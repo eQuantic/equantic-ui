@@ -82,9 +82,9 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
     public InputSink Under(Matrix2D matrix) =>
         new(regions, Clip, suppressFocusStops, Transform is { } outer ? matrix * outer : matrix);
 
-    /// <summary>The same sink with no clip: fixed chrome takes its presses wherever it is drawn, past the edges of
-    /// the scrollers it is written in, as it is drawn there (#2161).</summary>
-    public InputSink Unclipped() => new(regions, null, suppressFocusStops, Transform);
+    /// <summary>The same sink at the window, with no clip and no transform: fixed chrome takes its presses where it
+    /// is drawn, past the edges of the scrollers it is written in, whose containing block is the window (#2161).</summary>
+    public InputSink AtTheWindow() => new(regions, null, suppressFocusStops);
 
     /// <summary>
     /// The same sink, with Tab stops suppressed — a control that is ONE stop for what it holds

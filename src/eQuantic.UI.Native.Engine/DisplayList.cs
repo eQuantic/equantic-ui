@@ -777,17 +777,6 @@ public sealed class DisplayListBuilder
     public void PopClip() => _clip = _clipStack.Pop();
 
     /// <summary>
-    /// Draws what follows with NO clip until the matching <see cref="PopClip"/>: fixed chrome, the web's
-    /// <c>position: fixed</c>, which the scrollers and clipping boxes it is written in do not clip, since its
-    /// containing block is the window and not them (#2161).
-    /// </summary>
-    public void PushUnclipped()
-    {
-        _clipStack.Push(_clip);
-        _clip = null;
-    }
-
-    /// <summary>
     /// Ready for the next frame, keeping every internal buffer's CAPACITY — the render loop hands
     /// the same builder to every frame instead of growing fresh lists 120 times a second.
     /// </summary>

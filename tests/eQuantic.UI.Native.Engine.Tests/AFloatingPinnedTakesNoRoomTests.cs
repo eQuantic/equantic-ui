@@ -101,19 +101,20 @@ public class AFloatingPinnedTakesNoRoomTests
     }
 
     /// <summary>A header a component builds: the line asks of what the component built, as it asks a Spacer's.</summary>
-    private sealed class Bar : StatelessComponent
+    private sealed class Bar(List<string> pressed) : StatelessComponent
     {
         public override VisualNode Build(ComponentContext context) =>
-            new Pinned(Fill(40, Header), offset: 8) { Float = true };
+            new Pinned(new Pressable(Fill(40, Header), () => pressed.Add("header")), offset: 8) { Float = true };
     }
 
     [Fact]
-    public void BuiltByAComponent_TheHeaderTakesNoGapEither()
+    public void BuiltByAComponent_TheHeaderTakesNoGapEither_AndIsAboveTheRows()
     {
+        var pressed = new List<string>();
         var content = new Column(gap: 10) { Width = SizeValue.Fill };
-        content.Add(new Bar());
-        content.Add(Fill(60, Row));
-        content.Add(Fill(60, Row));
+        content.Add(new Bar(pressed));
+        content.Add(new Pressable(Fill(60, Row), () => pressed.Add("row 0")));
+        content.Add(new Pressable(Fill(60, Row), () => pressed.Add("row 1")));
         var host = new PhotonHost(new ScrollView(content) { Width = 200, Height = 200 },
             PhotonTheme.Instance, ThemeMode.Light, 300, 200);
 
@@ -121,6 +122,42 @@ public class AFloatingPinnedTakesNoRoomTests
 
         column.Children[1].Bounds.Y.Should().Be(0);
         column.Children[2].Bounds.Y.Should().Be(70);
+        TopFillAt(host, 100, 20).Should().Be(Header.Light, "the header lies over row 0 and is drawn above it");
+        host.Tap(100, 20).Should().BeTrue();
+        pressed.Should().Equal(["header"]);
+    }
+
+    /// <summary>The web's fixed header is at <c>z-index: 110</c> in the page, so it is above what is drawn after the
+    /// scroll view it is written in, not only above its own column's rows.</summary>
+    [Fact]
+    public void WhatIsDrawnAfterItsScrollView_IsUnderTheHeader()
+    {
+        var pressed = new List<string>();
+        var aside = new ColorToken(Color.FromRgb(0x20, 0x90, 0x40));
+        var content = new Column(gap: 0) { Width = SizeValue.Fill };
+        content.Add(new Pinned(new Pressable(Fill(40, Header), () => pressed.Add("header"))) { Float = true });
+        content.Add(Fill(400, Row));
+        var page = new Row(gap: 0) { Width = SizeValue.Fill };
+        page.Add(new ScrollView(content) { Width = 200, Height = 200 });
+        page.Add(new Pressable(new Box(new BoxStyle { Width = 100, Height = 200, Background = aside }),
+            () => pressed.Add("aside")));
+        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 300, 200);
+
+        TopFillAt(host, 250, 20).Should().Be(Header.Light);
+        host.Tap(250, 20).Should().BeTrue();
+        host.Tap(250, 100).Should().BeTrue();
+        pressed.Should().Equal(["header", "aside"]);
+    }
+
+    /// <summary>Painted at the end of the page, the header keeps its place in the document: Tab reaches it first.</summary>
+    [Fact]
+    public void TabReachesTheHeaderWhereItIsWritten()
+    {
+        var frame = Host([], offset: 0).RenderFrame(new DisplayListBuilder());
+
+        frame.FocusStops.Should().HaveCountGreaterThan(1);
+        frame.FocusStops[0].Pressable!.Child.Should().BeOfType<Box>()
+            .Which.Style.Background.Should().Be(Header, "the header is the first stop, as it is the first in the document");
     }
 
     [Fact]

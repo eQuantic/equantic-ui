@@ -117,6 +117,14 @@ internal sealed class PressScope
     /// measured against it, whatever scrollers it is written in (#2161).</summary>
     public Rect Window { get; init; }
 
+    /// <summary>How deep the paint walk is in this layer: back at zero, the layer's root is drawn and its
+    /// <see cref="Fixed"/> chrome follows it.</summary>
+    public int EmitDepth { get; set; }
+
+    /// <summary>The fixed chrome kept for the end of this layer (#2161), in the order it was written; null while
+    /// there is none.</summary>
+    public List<EmitVisitor.FixedChrome>? Fixed { get; set; }
+
     /// <summary>Whether an <see cref="Primitives.InView"/> reports in this frame: only in a tree that
     /// is drawn again, a frame realized with a live owner (see <see cref="InViewState"/>).</summary>
     public bool ReportsInView { get; init; }
