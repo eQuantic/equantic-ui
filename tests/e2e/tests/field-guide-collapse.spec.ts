@@ -1,0 +1,330 @@
+import { test, expect, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+/**
+ * The field guide's collapsing bar and pinned section headers, measured in a real browser (#1558, tasks 4.3, 5.5 and 5.6),
+ * on the sample's `/field-guide`, in chromium and in firefox.
+ *
+ * The design leans on three CSS claims no unit test can settle, because they are the layout engine's:
+ *
+ * 1. A NEGATIVE `top` on a sticky element: the bar is `maxExtent` tall in flow and sticks at `Offset - CollapseExtent`, so a
+ *    bar 200 tall that collapses by 144 sticks at -144.
+ * 2. Sticky NESTED in sticky: the toolbar is a pinned header inside the bar's, so it stays at the viewport's start while the
+ *    bar goes up, and goes with the bar's end.
+ * 3. `calc(var(--eq-collapse) * 100%)` as a `color-mix` percentage, which is how the collapsed look blends a colour.
+ *
+ * What each offset must read is `fixtures/field-guide-collapse.json`, written once: Photon reads the same file over the same
+ * screen (`TheFieldGuideCollapseTableTests`), so the two targets are held to one set of numbers and not to two that agree.
+ *
+ * Every top is read against the scroll view's own rectangle, the viewport's start. The offsets are set by scrolling the view
+ * as a reader does, and each case waits for the runtime's fraction (`--eq-collapse`, written once a frame) to settle before it
+ * reads anything that follows it, so a frame that came late is waited for and a wrong number is reported, not timed out on.
+ */
+
+type Row = {
+  offset: number;
+  fraction: number;
+  barTop: number;
+  toolbarTop: number;
+  titleScale: number;
+  backgroundOpacity: number;
+  pinned: { family: string; top: number };
+};
+
+type Table = {
+  barHeight: number;
+  toolbarHeight: number;
+  collapseExtent: number;
+  offsets: Row[];
+  pushedOff: { offset: number; header: { family: string; top: number }; next: { family: string; top: number } };
+  collapsedBackgroundTop: { pin: number; parallax: number; none: number };
+};
+
+const table: Table = JSON.parse(readFileSync(join(__dirname, '..', 'fixtures', 'field-guide-collapse.json'), 'utf8'));
+
+type Rect = { top: number; height: number; left: number; width: number };
+
+/** What one scroll offset reads, every length from the scroll view's start. */
+type Reading = {
+  scrollTop: number;
+  fraction: number;
+  view: Rect;
+  bar: Rect;
+  toolbar: Rect;
+  headers: Record<string, Rect>;
+  titleTransform: string;
+  backgroundOpacity: number;
+  backgroundTop: number;
+  shadows: string;
+};
+
+/** The scale of a computed `matrix(a, b, c, d, e, f)`: `a`, which is the scale when nothing rotates or skews. */
+const scaleOf = (transform: string): number => {
+  if (transform === 'none') return 1;
+  const match = /^matrix\(([^)]*)\)$/.exec(transform);
+  if (!match) throw new Error(`not a 2D matrix: ${transform}`);
+  return Number(match[1].split(',')[0]);
+};
+
+/**
+ * Collects what the page reports as wrong while it is used: an exception, a console error or a rejected promise would be
+ * what the runtime's development overlay shows, and a measurement taken on a page that threw proves nothing.
+ */
+function watch(page: Page): string[] {
+  const problems: string[] = [];
+  page.on('pageerror', (error) => problems.push(`error: ${error.message}`));
+  page.on('console', (message) => {
+    if (message.type() === 'error') problems.push(`console: ${message.text()}`);
+  });
+  return problems;
+}
+
+async function open(page: Page): Promise<void> {
+  await page.goto('/field-guide');
+  await page.waitForFunction(() => '__EQ_HYDRATION__' in window);
+  await page.waitForLoadState('networkidle');
+}
+
+/** Scrolls the guide's own view, the surface the bar and the headers pin to. */
+async function scrollTo(page: Page, offset: number): Promise<void> {
+  await page.locator('[data-eq-scroll]').evaluate((view, top) => {
+    view.scrollTop = top;
+  }, offset);
+}
+
+/** The fraction the runtime published to the bar, which is what every look that follows the collapse reads. */
+const fractionOf = (page: Page): Promise<number> =>
+  page.locator('[data-eq-collapse]').evaluate((bar) => Number(bar.style.getPropertyValue('--eq-collapse')));
+
+/** Scrolls to <paramref name="offset"/> and waits for the runtime's fraction to be the table's, then reads. */
+async function measure(page: Page, row: { offset: number; fraction: number }): Promise<Reading> {
+  await scrollTo(page, row.offset);
+  await expect
+    .poll(() => fractionOf(page), { message: `the fraction the runtime published at ${row.offset}` })
+    .toBeCloseTo(row.fraction, 3);
+  return read(page);
+}
+
+/**
+ * Reads the guide as the browser has laid it out. The elements are found by what the realizer writes: the bar is the header
+ * that collapses (`data-eq-collapse`), the toolbar the header pinned inside it, the title the box around the page's one level-1
+ * heading, and the background the box the bar's stack draws first.
+ */
+function read(page: Page): Promise<Reading> {
+  return page.locator('[data-eq-scroll]').evaluate((view): Reading => {
+    const viewRect = view.getBoundingClientRect();
+    const rect = (element: Element): Rect => {
+      const box = element.getBoundingClientRect();
+      return { top: box.top - viewRect.top, height: box.height, left: box.left - viewRect.left, width: box.width };
+    };
+    const bar = view.querySelector<HTMLElement>('[data-eq-collapse]')!;
+    const toolbar = bar.querySelector('[data-eq-pinned]')!;
+    const barBox = bar.firstElementChild!;
+    // The bar's box holds a stack: the background's wrapper and the column of the toolbar and the title. The wrapper holds the
+    // box that states the background's collapsed look, which is the one that fades and moves.
+    const background = barBox.firstElementChild!.firstElementChild!.firstElementChild!;
+    const title = bar.querySelector('h1')!.parentElement!;
+    // The chain is the tree `SliverAppBar.Build` writes, and nothing the realizer marks: a change of that tree must fail here,
+    // naming the chain, and not read the toolbar's column or the title's box as the background.
+    if (background.contains(title) || background.querySelector('[data-eq-pinned]') || background.getBoundingClientRect().height !== bar.getBoundingClientRect().height)
+      throw new Error('the bar\'s first box is not the background: the bar\'s tree is not the one this chain reads');
+    const headers: Record<string, Rect> = {};
+    for (const heading of view.querySelectorAll('h2')) headers[heading.textContent ?? ''] = rect(heading.closest('[data-eq-pinned]')!);
+    return {
+      scrollTop: view.scrollTop,
+      fraction: Number(bar.style.getPropertyValue('--eq-collapse')),
+      view: rect(view),
+      bar: rect(bar),
+      toolbar: rect(toolbar),
+      headers,
+      titleTransform: getComputedStyle(title).transform,
+      backgroundOpacity: Number(getComputedStyle(background).opacity),
+      backgroundTop: rect(background).top,
+      shadows: getComputedStyle(barBox).boxShadow,
+    };
+  });
+}
+
+const near = (value: number, expected: number, what: string) =>
+  expect(value, what).toBeCloseTo(expected, 0);
+
+test.describe('the field guide, measured in the browser', () => {
+  test('the bar goes up by its collapse and stops, and the toolbar stays at the viewport\'s start at every offset', async ({ page }) => {
+    const problems = watch(page);
+    await open(page);
+
+    for (const row of table.offsets) {
+      const reading = await measure(page, row);
+      const at = `scrolled to ${row.offset}`;
+
+      // Claim 1: a negative sticky `top`. The bar is in flow at the start, goes up with the content by the offset, and sticks at
+      // -144: sticky read as the arithmetic says it does.
+      near(reading.bar.top, row.barTop, `the bar's top, ${at}`);
+      near(reading.bar.height, table.barHeight, `the bar's height, ${at}`);
+      near(reading.bar.width, reading.view.width, `the bar spans the view, ${at}`);
+
+      // Claim 2: sticky nested in sticky. The toolbar is inside the bar that is going up, and it is at the viewport's start.
+      near(reading.toolbar.top, row.toolbarTop, `the toolbar's top, ${at}`);
+      near(reading.toolbar.height, table.toolbarHeight, `the toolbar's height, ${at}`);
+      near(reading.toolbar.width, reading.view.width, `the toolbar spans the view, ${at}`);
+    }
+    expect(problems).toEqual([]);
+  });
+
+  test('a section header pins under the toolbar, and the next one pushes it off at its section\'s end', async ({ page }) => {
+    const problems = watch(page);
+    await open(page);
+
+    for (const row of table.offsets) {
+      const reading = await measure(page, row);
+      const at = `scrolled to ${row.offset}`;
+
+      near(reading.headers[row.pinned.family]?.top ?? Number.NaN, row.pinned.top, `${row.pinned.family}'s header, ${at}`);
+      // The one that is pinned is never above the line the bar's minimum leaves (the toolbar's 56) unless it is being pushed.
+      if (row.offset >= table.collapseExtent) expect(row.pinned.top).toBe(table.toolbarHeight);
+    }
+
+    // The end of Mammals' section: its header is held above the line it pins at by the section's end, and the next family's
+    // header is right under it, which is what a section pushing the one before it off looks like.
+    const pushed = table.pushedOff;
+    const reading = await measure(page, { offset: pushed.offset, fraction: 1 });
+    near(reading.headers[pushed.header.family]?.top ?? Number.NaN, pushed.header.top, `${pushed.header.family}'s header, pushed off`);
+    expect(pushed.header.top, 'the pushed header is above the line it pins at').toBeLessThan(table.toolbarHeight);
+    near(reading.headers[pushed.next.family]?.top ?? Number.NaN, pushed.next.top, `${pushed.next.family}'s header, pushing`);
+    near(
+      reading.headers[pushed.next.family].top - reading.headers[pushed.header.family].top,
+      reading.headers[pushed.header.family].height,
+      'the next header is right under the one it pushes',
+    );
+    expect(problems).toEqual([]);
+  });
+
+  test('the title scales from 1.5 to 1 and the background fades from 1 to 0 with the collapse', async ({ page }) => {
+    const problems = watch(page);
+    await open(page);
+
+    for (const row of table.offsets) {
+      const reading = await measure(page, row);
+      const at = `scrolled to ${row.offset}`;
+
+      expect(scaleOf(reading.titleTransform), `the title's computed scale, ${at}`).toBeCloseTo(row.titleScale, 3);
+      expect(reading.backgroundOpacity, `the background's computed opacity, ${at}`).toBeCloseTo(row.backgroundOpacity, 3);
+    }
+    expect(problems).toEqual([]);
+  });
+
+  test('a colour blends by the fraction: calc(var() * 100%) is a color-mix percentage', async ({ page }) => {
+    const problems = watch(page);
+    await open(page);
+
+    // The bar's collapsed elevation is a shadow whose colour the lowering writes as `color-mix(in srgb, <colour> calc(var(--eq-collapse) * 100%), transparent)`.
+    // If a browser refused the percentage, the declaration would be dropped and the shadow would be missing at every offset. The
+    // blend is premultiplied: the colour keeps its channels and its alpha is the fraction of the colour's own.
+    const alphaOf = (shadows: string): number => {
+      // The last shadow of the list is the elevation's: the first is the ring's, transparent, which the box always carries.
+      const match = /color\(srgb [^/]*\/ ([\d.]+)\) [^,]*$/.exec(shadows);
+      if (!match) throw new Error(`no shadow colour in: ${shadows}`);
+      return Number(match[1]);
+    };
+    const full = alphaOf((await measure(page, { offset: 2000, fraction: 1 })).shadows);
+    expect(full, 'the elevation is drawn once the bar has collapsed').toBeGreaterThan(0.05);
+
+    for (const row of table.offsets.slice(0, 3)) {
+      const reading = await measure(page, row);
+      expect(alphaOf(reading.shadows), `the shadow's alpha, scrolled to ${row.offset}`).toBeCloseTo(full * row.fraction, 2);
+    }
+    expect(problems).toEqual([]);
+  });
+});
+
+test.describe('the flexible space\'s background, by CollapseMode', () => {
+  /**
+   * The sample draws one mode, the default (parallax). The other two are driven through the product's own lowering and not
+   * through a stylesheet written here: the page's import map names the runtime's modules, so the test imports the transpiled
+   * `SliverAppBar`, `FlexibleSpaceBar` and `CustomScrollView` the page itself runs, builds the same tree the sample builds with
+   * the mode it asks for, and mounts it with the runtime's own `StatefulComponent.mount`, in the page's own stylesheet.
+   * What it reads is the browser's layout of what the runtime lowered. The parallax mount is the control: it must read what the
+   * real screen reads, or the harness would be measuring itself.
+   */
+  async function mounted(page: Page, mode: 'pin' | 'parallax' | 'none'): Promise<{ barTop: number; backgroundTop: number; opacity: number }> {
+    await page.evaluate(
+      async ({ mode, offset }) => {
+        const runtime = await import('@equantic/runtime');
+        const { CustomScrollView } = await import('@equantic/runtime/CustomScrollView.js');
+        const { SliverAppBar } = await import('@equantic/runtime/SliverAppBar.js');
+        const { FlexibleSpaceBar } = await import('@equantic/runtime/FlexibleSpaceBar.js');
+        const { SliverList } = await import('@equantic/runtime/SliverList.js');
+        const { StatefulComponent, Box, BoxStyle, Text, SizeValue } = runtime as Record<string, any>;
+
+        class Guide extends StatefulComponent {
+          build() {
+            return new CustomScrollView(
+              [
+                new SliverAppBar(
+                  new Text('Field guide'),
+                  null,
+                  null,
+                  new FlexibleSpaceBar(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fill }), null), mode),
+                  200,
+                  true,
+                ),
+                new SliverList(100, (row: number) => new Text(`Species ${row}`, 'bodyM'), 56),
+              ],
+              { width: SizeValue.fill, height: SizeValue.fixed(560) },
+            );
+          }
+        }
+        const host = document.createElement('div');
+        host.id = 'collapse-mode-probe';
+        host.style.cssText = 'position: fixed; left: 0; top: 0; width: 720px; z-index: 99999; background: white;';
+        document.body.appendChild(host);
+        new Guide().mount(host);
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        (host.querySelector('[data-eq-scroll]') as HTMLElement).scrollTop = offset;
+      },
+      { mode, offset: table.offsets.at(-1)!.offset },
+    );
+    const probe = page.locator('#collapse-mode-probe');
+    const bar = probe.locator('[data-eq-collapse]');
+    await expect
+      .poll(() => bar.evaluate((element) => Number((element as HTMLElement).style.getPropertyValue('--eq-collapse'))), {
+        message: `the fraction of the ${mode} bar, fully scrolled`,
+      })
+      .toBeCloseTo(1, 3);
+    return probe.locator('[data-eq-scroll]').evaluate((view) => {
+      const viewTop = view.getBoundingClientRect().top;
+      const bar = view.querySelector('[data-eq-collapse]')!;
+      // The bar's box, its stack, the stack's first child (the background's wrapper) and the box that states the look.
+      const background = bar.firstElementChild!.firstElementChild!.firstElementChild!.firstElementChild!;
+      if (background.querySelector('h1, [data-eq-pinned]')) throw new Error('the bar\'s first box is not the background: the bar\'s tree is not the one this chain reads');
+      return {
+        barTop: bar.getBoundingClientRect().top - viewTop,
+        backgroundTop: background.getBoundingClientRect().top - viewTop,
+        opacity: Number(getComputedStyle(background).opacity),
+      };
+    });
+  }
+
+  test('fully collapsed, the background is drawn at -C under Pin, -C/4 under Parallax and 0 under None', async ({ page }) => {
+    const problems = watch(page);
+    await open(page);
+
+    // The control: what the sample's own screen (parallax) draws is what the mount of the same mode draws.
+    const real = await measure(page, table.offsets.at(-1)!);
+    expect(real.backgroundTop, 'the sample draws parallax').toBeCloseTo(table.collapsedBackgroundTop.parallax, 1);
+
+    for (const mode of ['pin', 'parallax', 'none'] as const) {
+      const drawn = await mounted(page, mode);
+      expect(drawn.barTop, `the ${mode} bar is collapsed and stuck at -C`).toBeCloseTo(-table.collapseExtent, 1);
+      expect(drawn.backgroundTop, `the ${mode} background's drawn top, from the viewport's start`).toBeCloseTo(
+        table.collapsedBackgroundTop[mode],
+        1,
+      );
+      // Every mode fades the background to nothing once the bar has collapsed.
+      expect(drawn.opacity, `the ${mode} background's opacity`).toBeCloseTo(0, 3);
+      await page.locator('#collapse-mode-probe').evaluate((host) => host.remove());
+    }
+    expect(problems).toEqual([]);
+  });
+});
