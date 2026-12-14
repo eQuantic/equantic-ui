@@ -1,0 +1,30 @@
+## 1. The vocabulary
+
+- [ ] 1.1 Merge main once #2358 is on it, which brings `CurveSimulation` and `AnimationRepeat`
+- [ ] 1.2 `LoopEffect` appends `Scale = 1` and `Fade = 2`, with the enum-values baseline and `EnumValueAbiTests`
+- [ ] 1.3 `LoopMotion(child, effect, from, to, durationMs, curve, repeat, phase, hideAtRest)`: `From`/`To` replace `FromX`/`ToX`, `repeat: None` and a phase outside 0 up to 1 are refused, and the factory mirrors it
+- [ ] 1.4 `ProgressBar` and `EmptyState` call the new shape, and the PublicAPI files declare it
+
+## 2. Photon
+
+- [ ] 2.1 `EmitLoopMotion` reads the loop's value from a `CurveSimulation` at the frame's time plus the phase, and applies it: a translate for `SlideX`, a scale about the centre for `Scale`, a group-opacity layer for `Fade`
+- [ ] 2.2 Reduce Motion draws the child still, or nothing where `hideAtRest`, and keeps no frame active
+- [ ] 2.3 Prove it through a `PhotonHost` stepped in time: every scenario of the spec, each failing with the most plausible wrong change (a scale about the corner, a phase in milliseconds, `Reverse` ignored, a fade on each child instead of the group, Reduce Motion ignored)
+
+## 3. The web
+
+- [ ] 3.1 The generated stylesheet carries `eq-scale` and `eq-fade` beside `eq-slide-x`, under the same Reduce Motion rule
+- [ ] 3.2 The C# lowering and the runtime's twin write the effect's keyframe, the curve as `cubic-bezier()`, the phase as a negative delay and `Reverse` as `alternate`, pinned identical by the parity fixture
+- [ ] 3.3 Prove it in a browser: a sample's live dot pulses and its typing dots fade in turn, and `prefers-reduced-motion` stills them
+
+## 4. Parity, samples and documentation
+
+- [ ] 4.1 `docs/FLUTTER-PARITY.md` gains the row of Flutter's repeating `ScaleTransition`, `FadeTransition` and `Interval`, pinned by `FlutterParityPinTests`
+- [ ] 4.2 A sample's live dot and typing line, in `DefaultUIDashboard` and in `PhotonDesktop`, watched in a browser and in the desktop shell
+- [ ] 4.3 The wiki's `WriteOnceComponents` documents the effects, the phase and the composition, in every language it is written in, under the version mark of the next release, and Upgrading carries the break
+- [ ] 4.4 A ledger entry citing #713
+
+## 5. Proof and archive
+
+- [ ] 5.1 The full local suites, `TestRuntime` and the samples (`DefaultUIDashboard`, `PhotonDesktop`, `WalletMobile`) build and pass
+- [ ] 5.2 `./scripts/check-openspec.sh`, then `openspec archive a-loop-pulses-and-fades-in-turn --yes`

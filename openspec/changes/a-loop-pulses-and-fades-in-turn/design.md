@@ -1,0 +1,105 @@
+## Context
+
+`LoopMotion` wraps one child and moves it for as long as it is on screen. It was built for the shimmer and the
+indeterminate bar, so its one effect, `SlideX`, translates the child by fractions of its own width. Photon resolves the
+offset from the frame clock in `EmitVisitor.ResolveLoopOffset` (linear, `TimeMs % DurationMs`). The web lowers it to a
+`div` carrying the generated `eq-slide-x` keyframes, with the endpoints in custom properties, and a
+`prefers-reduced-motion` rule in the generated stylesheet stops it. A live dot's pulse and a typing indicator need a
+scale, an opacity, a curve, a back and forth, and siblings that run in turn.
+
+## Prior art
+
+**Flutter.** A loop is an `AnimationController` the widget creates in `initState`, starts with `repeat()` or
+`repeat(reverse: true)` and disposes in `dispose`. `ScaleTransition` and `FadeTransition` read it, and a
+`CurvedAnimation` bends it. Siblings run in turn on one controller through `Interval(begin, end)`, which squeezes each
+child's motion into a window of the period (`animation_controller.dart`, `transitions.dart`, `curves.dart`). The cost is
+the controller: a `TickerProviderStateMixin`, a dispose that leaks when forgotten, and a stateful widget for a dot that
+pulses. The parity table already records why this SDK has no controller (`AnimationController` + `TickerProvider`,
+DIFFERENT).
+
+**.NET MAUI.** `VisualElement.ScaleTo` and `FadeTo` are imperative tasks on a view. A loop is an `Animation` with child
+animations, each given a begin and a finish ratio of the parent's period, which is `Interval` again, committed with
+`repeat: () => true` (`Animation.cs`). It runs on the UI thread's ticker, and an app that leaves the page has to call
+`AbortAnimation` or the loop runs on.
+
+**Blazor.** Nothing of its own. A component writes CSS keyframes in its scoped stylesheet, staggers siblings with
+`animation-delay`, and leaves Reduce Motion to a media query the developer remembers to write.
+
+**What this design takes and leaves.** It takes Flutter's two transitions as effects of the node that already loops,
+and keeps the vocabulary's shape: a loop is a function of time, with no controller to create or dispose. For the
+stagger it takes Blazor's phase over Flutter's and MAUI's interval. An interval squeezes each child into a window, so
+a child is still for the rest of the period. A typing indicator's dots all move all the time, each a third of a period
+behind the one before, which a phase says in one number, and which CSS says natively as a negative delay. A window, if a
+later need asks for one, is a curve that holds still at its ends.
+
+## Decisions
+
+### 1. Two effects, combined by composition
+
+`LoopEffect` gains `Scale` and `Fade`. A pulse is a ring that grows and fades at once: a `Scale` loop inside a `Fade`
+loop with the same period and curve. A combined member (`Pulse`) would be the first of a product of every effect with
+every other. Two wrappers are how the vocabulary composes every other capability, and each target already composes a
+transform with a group opacity (Photon's `Presence` does both).
+
+The enum is a vocabulary enum, so C# bakes its values into the consuming assembly: `SlideX` keeps 0, and the two are
+appended (`EnumValueAbiTests`).
+
+### 2. The loop's knobs: unit, curve, direction, phase
+
+- `from` and `to` carry the effect's own unit: a fraction of the node's width for `SlideX` (CSS `translateX(%)` has the
+  same base), a factor for `Scale`, an opacity for `Fade`. `FromX`/`ToX` named one effect's unit, and go.
+- `curve:` is a `Curve`, linear when null, which is what every loop moves on today. A pulse eases out.
+- `repeat:` is #1559's `AnimationRepeat`. `Restart` starts each period again, `Reverse` goes back and forth, and `None`
+  is refused when the node is made.
+- `phase:` is a fraction of the period, at least 0 and below 1, that the loop is ahead by. A phase outside that range is
+  refused.
+- `hideAtRest:` joins the constructor, so the factory mirrors the constructor parameter for parameter.
+
+### 3. Photon runs the loop on #1559's simulation
+
+A loop is a `CurveSimulation(from, to, DurationMs, curve, repeat)` read at the frame's time plus `phase × DurationMs`,
+which is exactly the value an `AnimatedBuilder` would hand its builder for the same motion. `ResolveLoopOffset`'s own
+arithmetic goes, so there is one formula for a value that moves, and the conformance suite already holds it equal in
+.NET and in the browser. The effect then applies the value:
+
+- `SlideX` translates by `value × width`, as today;
+- `Scale` scales by `value` about the node's centre;
+- `Fade` paints the subtree inside a group-opacity layer of `value`, as `Presence` does.
+
+A frame with a loop on screen keeps `MotionScope.Active`, as `SlideX` does now.
+
+### 4. The web keeps the browser's clock
+
+A loop on the web is a CSS animation, which the compositor runs off the main thread and which needs no frame of the
+runtime's. Running it through the frame ticker, as `AnimatedBuilder` does, would put a page's every pulse on the main
+thread for no gain: no builder reads the value. The generated stylesheet carries one keyframe per effect
+(`eq-slide-x`, `eq-scale`, `eq-fade`), each between the custom properties `--eq-loop-from` and `--eq-loop-to`. The
+wrapper's `animation` carries the duration, the curve as `cubic-bezier(x1, y1, x2, y2)` (`linear` when null), a delay
+of `-(phase × duration)` and `alternate` for `Reverse`. CSS plays an alternate iteration backwards, timing function
+included, which is the value `CurveSimulation` gives for `Reverse`, so the two targets agree at every time.
+
+A `Scale` wrapper scales about its own centre (`transform-origin` is centred by default). A `Fade` wrapper animates its
+own `opacity`, which composites its subtree as one group, as Photon's layer does.
+
+### 5. Reduce Motion, on every frame
+
+The web's generated rule (`.eq-loop { animation: none; }`, and `visibility: hidden` for `eq-loop-rest-hidden`) applies
+to the new keyframes with no change, and the browser applies a media query the moment it changes. Photon reads
+`MotionScope.Reduced` in every emit. A still loop draws its child as it is: no translate, a scale of 1 and an opacity of
+1, or nothing where `hideAtRest:` asks. A pulse ring is `hideAtRest: true`, so Reduce Motion shows the dot alone.
+
+## Rejected
+
+- **A `Pulse` effect.** A product of effects, where composition already gives every pair.
+- **An `Interval`.** A window squeezes a child's motion and stills it for the rest of the period, which no case asks
+  for, and the phase is the one number a stagger needs.
+- **The frame ticker on the web.** It would move a compositor animation onto the main thread for a value nothing
+  reads.
+
+## Risks / Trade-offs
+
+- **The break.** `fromX`/`toX` and the `HideAtRest` initializer go. Two call sites of the SDK move, and an app's
+  `LoopMotion` meets a compile error with a one-line migration.
+- **The web's clock starts when the wrapper is inserted.** Siblings inserted in one pass start together, so their
+  phases hold. A sibling inserted later starts its own clock, as a CSS animation always has, and Photon's frame clock
+  is global. The two agree on each loop's shape, and may differ by where in the period a late sibling begins.
