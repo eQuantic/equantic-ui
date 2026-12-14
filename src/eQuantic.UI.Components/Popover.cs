@@ -29,13 +29,16 @@ public sealed class Popover : StatelessComponent
     public VisualNode Content { get; init; }
     public bool Open { get; init; }
     public Action? OnDismiss { get; init; }
-    public AnchorPlacement Placement { get; }
 
     /// <summary>
     /// This popover's own style, member by member ahead of the theme's <see cref="IAppTheme.Menu"/> slot: a
     /// member left null is the slot's, and one the slot leaves null is the default.
     /// </summary>
     public MenuTheme? Style { get; init; }
+
+    /// <summary>Where the panel stands against its trigger, under its start edge by default: the constructor's last
+    /// parameter, as the factory's (#2140).</summary>
+    public AnchorPlacement Placement { get; }
 
     public override VisualNode Build(ComponentContext context)
     {

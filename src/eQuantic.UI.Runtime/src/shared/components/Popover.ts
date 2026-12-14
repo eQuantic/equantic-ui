@@ -6,8 +6,8 @@ export class Popover extends StatelessComponent {
     declare content: VisualNode;
     declare open: boolean;
     declare onDismiss: (() => void) | null;
-    declare placement: $AnchorPlacementValue;
     declare style: any;
+    declare placement: $AnchorPlacementValue;
 
     constructor(trigger?: any, content?: any, open?: any, onDismiss: any = null, style: any = null, placement: any = 'bottomStart', props?: any) {
         super();
