@@ -40,7 +40,7 @@ export class EntryLines extends StatelessComponent {
             if (text.length === 0) continue;
             let measure: any; 
             let width = (measure = this._grid.measure) != null ? measure(text) : Math.fround(Math.fround(text.length) * this._grid.cell.width);
-            layers.add(new Positioned(new Box(new BoxStyle({ width: SizeValue.fixed(Math.fround(Math.ceil(width) + 2)), height: SizeValue.fixed(lineHeight) }), new Text(text, this._role, this._palette.cellText, 1, null, false, false, null, 0, { spans: this.toned(line, text) })), Math.fround(Math.fround(this._grid.origin.y - this._corner.y) + Math.fround(Math.fround(line) * lineHeight)), null, null, Math.fround(this._grid.origin.x - this._corner.x)));
+            layers.add(new Positioned(new Box(new BoxStyle({ width: SizeValue.fixed(Math.fround(Math.ceil(width) + 2)), height: SizeValue.fixed(lineHeight) }), new Text(text, this._role, this._palette.cellText, 1, null, false, false, null, 0, false, false, this.toned(line, text))), Math.fround(Math.fround(this._grid.origin.y - this._corner.y) + Math.fround(Math.fround(line) * lineHeight)), null, null, Math.fround(this._grid.origin.x - this._corner.x)));
         }
         let composing: any; 
         if (this._active && (composing = this._entry.composition) != null && !composing.isEmpty) {

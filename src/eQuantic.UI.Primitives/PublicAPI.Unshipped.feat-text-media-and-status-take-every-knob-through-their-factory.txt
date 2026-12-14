@@ -1,0 +1,14 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Primitives.Image.CornerRadius.init -> void
+*REMOVED*eQuantic.UI.Primitives.Image.DarkSource.init -> void
+*REMOVED*eQuantic.UI.Primitives.Image.FocalPoint.init -> void
+*REMOVED*eQuantic.UI.Primitives.Image.Image(string! source, float width, float height, eQuantic.UI.Primitives.ImageFit fit = eQuantic.UI.Primitives.ImageFit.Cover, string! label = "") -> void
+*REMOVED*eQuantic.UI.Primitives.Image.Zoom.init -> void
+*REMOVED*eQuantic.UI.Primitives.Text.ExcludeFromSemantics.init -> void
+*REMOVED*eQuantic.UI.Primitives.Text.Gradient.init -> void
+*REMOVED*eQuantic.UI.Primitives.Text.Italic.init -> void
+*REMOVED*eQuantic.UI.Primitives.Text.Spans.init -> void
+*REMOVED*eQuantic.UI.Primitives.Text.Text(string! content, eQuantic.UI.Primitives.TypeRole? role = null, eQuantic.UI.Primitives.ColorToken? color = null, int? maxLines = null, eQuantic.UI.Primitives.TextAlignment? align = null, bool mono = false, bool tabular = false, eQuantic.UI.Primitives.TypeStyle? styleOverride = null, int headingLevel = 0) -> void
+*REMOVED*eQuantic.UI.Primitives.Text.Transition.init -> void
+eQuantic.UI.Primitives.Image.Image(string! source, float width, float height, eQuantic.UI.Primitives.ImageFit fit = eQuantic.UI.Primitives.ImageFit.Cover, string! label = "", string? darkSource = null, eQuantic.UI.Primitives.CornerRadii cornerRadius = default(eQuantic.UI.Primitives.CornerRadii), eQuantic.UI.Primitives.Point? focalPoint = null, float zoom = 1) -> void
+eQuantic.UI.Primitives.Text.Text(string! content, eQuantic.UI.Primitives.TypeRole? role = null, eQuantic.UI.Primitives.ColorToken? color = null, int? maxLines = null, eQuantic.UI.Primitives.TextAlignment? align = null, bool mono = false, bool tabular = false, eQuantic.UI.Primitives.TypeStyle? styleOverride = null, int headingLevel = 0, bool italic = false, bool excludeFromSemantics = false, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.TextRun!>? spans = null, eQuantic.UI.Primitives.LinearGradient? gradient = null, eQuantic.UI.Primitives.TransitionSpec? transition = null) -> void

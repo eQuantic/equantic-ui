@@ -184,22 +184,22 @@ internal static class CodeGoToView
         var name = CodeCompletionView.Fit(entry.Name, columns);
         var row = new Row(gap: Space.S1) { Width = SizeValue.Fill, Height = SizeValue.Fill };
         if (entry.Kind is { } kind) row.Add(CodeCompletionView.Glyph(theme, metrics, KindOf(kind)));
-        row.Add(new Text(name, TypeRole.LabelSmall, ink, maxLines: 1)
+        row.Add(new Text(name, TypeRole.LabelSmall, ink, maxLines: 1,
+            spans: CodeCompletionView.Marked(name, entry.Matches, ink, accent))
         {
             Mono = true,
             StyleOverride = metrics.Style,
-            Spans = CodeCompletionView.Marked(name, entry.Matches, ink, accent),
         });
         // The container has what the name left, less the two columns between them.
         var room = columns - CodeLineCells.WidthOf(name, 4) - 2;
         if (entry.Container is { Length: > 0 } held && room >= 2)
         {
             var container = CodeCompletionView.Fit(held, room);
-            row.Add(new Text(container, TypeRole.LabelSmall, theme.TextMuted, maxLines: 1)
+            row.Add(new Text(container, TypeRole.LabelSmall, theme.TextMuted, maxLines: 1,
+                spans: CodeCompletionView.Marked(container, entry.ContainerMatches, theme.TextMuted, accent))
             {
                 Mono = true,
                 StyleOverride = metrics.Style,
-                Spans = CodeCompletionView.Marked(container, entry.ContainerMatches, theme.TextMuted, accent),
             });
         }
 

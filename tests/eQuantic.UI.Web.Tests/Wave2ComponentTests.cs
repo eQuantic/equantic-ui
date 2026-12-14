@@ -131,10 +131,8 @@ public class Wave2ComponentTests
     [Fact]
     public void EmptyState_WellTitleAndAction()
     {
-        var node = Render(new EmptyState(new Icon(Icons.Search), "No results", "Try a broader term.")
-        {
-            Action = new Button("Clear filters"),
-        });
+        var node = Render(new EmptyState(new Icon(Icons.Search), "No results", "Try a broader term.",
+            action: new Button("Clear filters")));
         var well = node.Children[0];
         well.Attributes["style"].Should().Contain("width: 64px");
         well.Attributes["style"].Should().Contain($"background-color: {TokenCss.Value(Theme.SurfaceSubtle)}");
@@ -232,7 +230,7 @@ public class Wave2ComponentTests
     [Fact]
     public void ClosedFences_AvatarImage_And_BannerDismiss()
     {
-        var avatar = Render(new Avatar("AB", SizeVariant.Large, name: "Ana") { ImageSource = "/ana.jpg" });
+        var avatar = Render(new Avatar("AB", SizeVariant.Large, name: "Ana", imageSource: "/ana.jpg"));
         avatar.Tag.Should().Be("img");
         avatar.Attributes["style"].Should().Contain("border-radius: 999px");
 

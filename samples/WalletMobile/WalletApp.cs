@@ -613,11 +613,9 @@ public sealed class WalletApp : StatefulComponent
     private VisualNode Cards(IAppTheme theme)
     {
         var empty = new EmptyState(new Icon(Icons.Mail), "No cards yet",
-            "Add a physical or virtual card to start paying with eQuantic Wallet.")
-        {
-            Action = new Button("Add card", Variant.Primary, leading: new Icon(Icons.Plus)),
-            SecondaryAction = new Button("Learn about virtual cards", Variant.Link),
-        };
+            "Add a physical or virtual card to start paying with eQuantic Wallet.",
+            action: new Button("Add card", Variant.Primary, leading: new Icon(Icons.Plus)),
+            secondaryAction: new Button("Learn about virtual cards", Variant.Link));
 
         var page = new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
         page.Add(new AppBar("Cards",

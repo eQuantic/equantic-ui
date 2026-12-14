@@ -417,10 +417,7 @@ public static partial class Gallery
         var people = new Row(gap: Space.S2) { Cross = CrossAlign.Center };
         people.Add(new Avatar("AB", SizeVariant.Small, "Ana Beatriz"));
         people.Add(new Avatar("AB", SizeVariant.Medium, "Ana Beatriz"));
-        people.Add(new Avatar("AB", SizeVariant.Large, "Ana Beatriz")
-        {
-            Status = PresenceStatus.Online,
-        });
+        people.Add(new Avatar("AB", SizeVariant.Large, "Ana Beatriz", status: PresenceStatus.Online));
         people.Add(new Avatar("AB", SizeVariant.XLarge, "Ana Beatriz"));
         var identity = Labelled(theme, people,
             $"Avatar {Sizing.Avatar(SizeVariant.Small):0}/{Sizing.Avatar(SizeVariant.Medium):0}"
@@ -432,7 +429,7 @@ public static partial class Gallery
         badges.Add(new Chip("Pending", ChipKind.Tag) { Variant = Variant.Warning });
         badges.Add(new Chip("Failed", ChipKind.Tag) { Variant = Variant.Destructive });
         badges.Add(new Badge(12));
-        badges.Add(new Badge { Dot = true });
+        badges.Add(new Badge(dot: true));
         var status = Labelled(theme, badges, "Tag · tonal status · Badge count · Badge dot");
 
         var chips = new Row(gap: Space.S2) { Cross = CrossAlign.Center, Wrap = true };
@@ -637,13 +634,11 @@ public static partial class Gallery
             "Toast · inverse surface, docks bottom-trailing, leaves on its own", 240);
 
         var empty = new EmptyState(new Icon(Icons.Search), "No transactions yet",
-            "They will appear here once you transfer.")
-        {
-            Action = new Button("New transfer", Variant.Primary, SizeVariant.Small)
+            "They will appear here once you transfer.",
+            action: new Button("New transfer", Variant.Primary, SizeVariant.Small)
             {
                 OnPressed = () => { },
-            },
-        };
+            });
 
         var bottom = new Row(gap: Space.S5)
         {
@@ -1051,10 +1046,8 @@ public static partial class Gallery
         {
             // The bytes as a data URI: no temporary file, no path to clean up, and the same node
             // shows it on every target.
-            pick.Add(new Image(picked.ToDataUri(), 240, 160, ImageFit.Contain, picked.Name ?? "picked")
-            {
-                CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Medium)),
-            });
+            pick.Add(new Image(picked.ToDataUri(), 240, 160, ImageFit.Contain, picked.Name ?? "picked",
+                cornerRadius: new CornerRadii(theme.Shape(ShapeScale.Medium))));
             pick.Add(Label(theme, $"{picked.Name} · {picked.Width}×{picked.Height} · "
                 + $"{picked.ByteCount / 1024} KB · {picked.MimeType}"));
         }
@@ -1170,10 +1163,8 @@ public static partial class Gallery
         });
         if (state.Captured is { } still)
         {
-            filming.Add(new Image(still.ToDataUri(), 160, 120, ImageFit.Cover, "captured still")
-            {
-                CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Small)),
-            });
+            filming.Add(new Image(still.ToDataUri(), 160, 120, ImageFit.Cover, "captured still",
+                cornerRadius: new CornerRadii(theme.Shape(ShapeScale.Small))));
             filming.Add(Label(theme, $"{still.Width}×{still.Height} · {still.ByteCount / 1024} KB · {still.MimeType}"));
         }
         column.Add(Card(theme, "Camera",

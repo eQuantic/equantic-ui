@@ -816,6 +816,12 @@ export class Text extends VisualNode {
     tabular?: boolean,
     styleOverride?: TypeStyleValue | null,
     headingLevel?: number,
+    // The knobs after the heading level are constructor parameters too, in the C# order (#2147).
+    italic?: boolean,
+    excludeFromSemantics?: boolean,
+    spans?: import('./nodes').TextRunValue[] | null,
+    gradient?: LinearGradient | null,
+    transition?: TransitionSpec | null,
     config?: TextConfig,
   ) {
     super();
@@ -831,6 +837,11 @@ export class Text extends VisualNode {
       if (tabular !== undefined) this.tabular = tabular;
       if (styleOverride !== undefined && styleOverride !== null) this.styleOverride = styleOverride;
       if (headingLevel !== undefined) this.headingLevel = headingLevel;
+      if (italic !== undefined) this.italic = italic;
+      if (excludeFromSemantics !== undefined) this.excludeFromSemantics = excludeFromSemantics;
+      if (spans !== undefined) this.spans = spans;
+      if (gradient !== undefined) this.gradient = gradient;
+      if (transition !== undefined) this.transition = transition;
       if (config) Object.assign(this, config);
     }
     // LAST, after every path that can write the field — the positional argument, the config in
@@ -1861,14 +1872,15 @@ export class Image extends VisualNode {
     height: number,
     fit = 'cover',
     label = '',
+    // Every knob is a constructor parameter, in the C# order, as the factory mirrors it (#2147).
+    darkSource: string | null = null,
+    cornerRadius?: CornerRadii | null,
+    focalPoint: { x: number; y: number } | null = null,
+    zoom = 1,
     config?: VisualNodeConfig & {
       // Also constructor parameters: an initializer that sets one reaches the config (#1823).
       fit?: string;
       label?: string;
-      cornerRadius?: CornerRadii;
-      darkSource?: string | null;
-      focalPoint?: { x: number; y: number };
-      zoom?: number;
     },
   ) {
     super();
@@ -1877,14 +1889,18 @@ export class Image extends VisualNode {
     this.height = height;
     this.fit = fit;
     this.label = label;
+    this.darkSource = darkSource;
+    if (cornerRadius) this.cornerRadius = cornerRadius;
+    if (focalPoint) this.focalPoint = focalPoint;
+    this.zoom = zoom;
     if (config) Object.assign(this, config);
-    // The C# init accessors' rules, so a page refuses in the browser what it refuses on the server.
+    // The C# constructor's rules, so a page refuses in the browser what it refuses on the server.
     const { x, y } = this.focalPoint;
     if (!(x >= 0 && x <= 1) || !(y >= 0 && y <= 1)) {
-      throw exception('System.ArgumentOutOfRangeException', 'A focal point is a fraction of the picture on each axis, from 0 to 1. (Parameter \'FocalPoint\')');
+      throw exception('System.ArgumentOutOfRangeException', 'A focal point is a fraction of the picture on each axis, from 0 to 1. (Parameter \'focalPoint\')');
     }
     if (!(this.zoom >= 1) || !Number.isFinite(this.zoom)) {
-      throw exception('System.ArgumentOutOfRangeException', 'A zoom draws the picture at its fit (1) or closer, never farther. (Parameter \'Zoom\')');
+      throw exception('System.ArgumentOutOfRangeException', 'A zoom draws the picture at its fit (1) or closer, never farther. (Parameter \'zoom\')');
     }
   }
 }

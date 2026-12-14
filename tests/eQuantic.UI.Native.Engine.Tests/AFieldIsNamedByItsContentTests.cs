@@ -170,10 +170,8 @@ public class AFieldIsNamedByItsContentTests
     [Fact]
     public void ATitleBuiltFromStyledRuns_IsDrawn_AndNamesTheEntry()
     {
-        var styled = () => new TextInput("", _ => { }, title: new Text("")
-        {
-            Spans = [new TextRun("Billing ") { Weight = FontWeight.Bold }, new TextRun("email")],
-        });
+        var styled = () => new TextInput("", _ => { }, title: new Text("",
+            spans: [new TextRun("Billing ") { Weight = FontWeight.Bold }, new TextRun("email")]));
 
         Web(styled()).Should().Equal([("Billing email", null)]);
         Photon(styled()).Should().Equal([("Billing email", null)]);

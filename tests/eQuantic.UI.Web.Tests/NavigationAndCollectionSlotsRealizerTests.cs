@@ -33,7 +33,7 @@ public class NavigationAndCollectionSlotsRealizerTests
         new Case("Table", () => new DataTable([new DataColumn("Name", GridTrack.Flex())],
                 [new DataRow("a", [new Text("Ana")])]),
             Photon.With(table: new TableTheme { DataRowHeight = 61 }), ["min-height:61px"]),
-        new Case("Badge", () => new Badge(3) { Dot = true },
+        new Case("Badge", () => new Badge(3, dot: true),
             Photon.With(badge: new BadgeTheme { DotSize = 14 }), ["width:14px", "height:14px"]),
         new Case("Calendar", () => new Calendar(new DateOnly(2026, 11, 11)),
             Photon.With(calendar: new CalendarTheme { CellSize = 50 }), ["width:50px", "height:50px"]),
@@ -62,7 +62,7 @@ public class NavigationAndCollectionSlotsRealizerTests
         const string source = "# One\n\n| a |\n|---|\n| b |";
         var theme = Photon.With(markdown: new MarkdownTheme { BlockGap = 23, TableRadius = 17 });
 
-        var own = Css(new Markdown(source) { Style = new MarkdownTheme { BlockGap = 31 } }, theme);
+        var own = Css(new Markdown(source, style: new MarkdownTheme { BlockGap = 31 }), theme);
         own.Should().Contain("gap:31px", "the document's own gap wins over the slot's");
         own.Should().NotContain("gap:23px");
         own.Should().Contain("border-radius:17px", "a member the document leaves null is the slot's");
@@ -89,7 +89,7 @@ public class NavigationAndCollectionSlotsRealizerTests
             "height:80px", "width:64px", "height:32px");
         Expect("the top app bar", new AppBar("Wallet"), "height:64px");
         Expect("the one-line list item", new ListItem("Ana", onPressed: () => { }), "min-height:56px");
-        Expect("the small badge", new Badge(3) { Dot = true }, "width:6px", "height:6px");
+        Expect("the small badge", new Badge(3, dot: true), "width:6px", "height:6px");
         Expect("the date picker's day", new Calendar(new DateOnly(2026, 11, 11)), "width:40px", "height:40px");
 
         missing.Should().BeEmpty("MaterialTheme fills the navigation and collection slots from Material 3's specifications");

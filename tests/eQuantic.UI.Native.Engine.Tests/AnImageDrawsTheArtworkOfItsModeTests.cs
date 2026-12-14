@@ -32,7 +32,7 @@ public class AnImageDrawsTheArtworkOfItsModeTests
         }
     }
 
-    private static readonly Image Wordmark = new("ink.png", 60, 20) { DarkSource = "white.png" };
+    private static readonly Image Wordmark = new("ink.png", 60, 20, darkSource: "white.png");
 
     private static PhotonHost Host(ThemeMode mode, PairLoader loader) =>
         new(Wordmark, PhotonTheme.Instance, mode, 200, 100) { ImageLoader = loader };

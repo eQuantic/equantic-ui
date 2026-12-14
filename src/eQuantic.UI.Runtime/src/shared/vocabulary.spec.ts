@@ -139,7 +139,7 @@ describe('transpiled components carry C#’s implicit value-type defaults', () =
   });
 
   it('an explicitly supplied enum value still wins', () => {
-    expect(new Avatar(VisualNode.fromString('AB'), 'small', 'Ana', null, { status: 'online' }).status).toBe('online');
+    expect(new Avatar(VisualNode.fromString('AB'), 'small', 'Ana', null, null, 'online').status).toBe('online');
   });
 
   it('the default keeps the presence dot OFF, matching the SSR tree', () => {

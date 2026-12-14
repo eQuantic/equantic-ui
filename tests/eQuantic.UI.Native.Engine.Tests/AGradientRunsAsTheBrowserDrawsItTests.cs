@@ -199,10 +199,8 @@ public class AGradientRunsAsTheBrowserDrawsItTests
     [Fact]
     public void AText_TakesTheSameLineAndTheSameMix()
     {
-        var text = new Text("A gradient headline")
-        {
-            Gradient = new LinearGradient(Black, new ColorToken(Color.Transparent), GradientDirection.ToBottomRight),
-        };
+        var text = new Text("A gradient headline",
+            gradient: new LinearGradient(Black, new ColorToken(Color.Transparent), GradientDirection.ToBottomRight));
         var host = new PhotonHost(text, PhotonTheme.Instance, ThemeMode.Light, 480, 120)
         {
             TextRasterizer = new FixedWidthRasterizer(),
