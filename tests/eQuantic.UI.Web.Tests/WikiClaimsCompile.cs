@@ -121,6 +121,40 @@ public class WikiClaimsCompile
                 | WebSandbox.Payment);
     }
 
+    /// <summary>Components, "CustomScrollView and SliverList" (#2065): two lists in one scroll view, one of
+    /// a fixed extent and one of an extent by item, and an app's own sliver.</summary>
+    [Fact]
+    public void TheScrollViewOfSlivers_Compiles()
+    {
+        VisualNode RowFor(int i) => Text($"Row {i}");
+        VisualNode SectionFor(int i) => Text($"Section {i}");
+
+        _ = CustomScrollView(
+            slivers:
+            [
+                new SliverList(count: 5_000, itemBuilder: i => RowFor(i), itemExtent: 44),
+                new SliverList(count: 800, itemBuilder: i => SectionFor(i),
+                    itemExtentBuilder: i => i % 10 == 0 ? 64 : 40),
+                new Banner(),
+            ],
+            width: SizeValue.Fill,
+            height: SizeValue.Fill,
+            cacheExtent: 250);
+    }
+
+    private sealed class Banner : Sliver
+    {
+        private const float Extent = 120;
+
+        public override SliverGeometry Layout(SliverConstraints constraints) =>
+            new(ScrollExtent: Extent,
+                PaintExtent: Math.Clamp(Extent - constraints.ScrollOffset, 0, constraints.RemainingPaintExtent),
+                FirstBuilt: 0, LastBuilt: 0);
+
+        public override VisualNode Build(SliverConstraints constraints) =>
+            Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fixed(Extent) }, Text("Welcome"));
+    }
+
     // Components, "Talking to the framed page" (#2078): an editor that frames the site it edits hears
     // which text was tapped there, and tells the frame to read its texts again after a save.
     private sealed class SiteEditor : Primitives.StatefulComponent
@@ -413,6 +447,17 @@ public class WikiClaimsCompile
                 DescriptionPart("It cannot be undone."),
             ])),
             Column(children: [LabelPart("Email"), TextEntry(_email, SetEmail), DescriptionPart("We never share it.")]),
+        ]);
+    }
+
+    /// <summary>Components, "A part takes a name of its own" (preview.80, #1935): a rating drawn as glyphs, and an
+    /// avatar with its status, each one picture named by its author.</summary>
+    private sealed class NamedPartPage : Primitives.StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context) => Column(children:
+        [
+            Semantics(Row(children: [Icon(Icons.Heart), Icon(Icons.Heart), Icon(Icons.Heart)]), "Rated 3 of 5"),
+            Semantics(Row(children: [Avatar("JD"), Icon(Icons.CheckCircle)]), "Jane Doe, online"),
         ]);
     }
 
@@ -934,13 +979,26 @@ public class WikiClaimsCompile
             ContextMenu(child, items, onSelect, enabled: false),
         ]);
 
+    /// <summary>Components' "A button's, a field's or an action's icon is the app's own node", and Upgrading's calls for
+    /// it (#2091).</summary>
+    private static VisualNode GlyphSlotsTakeTheAppsNode(Action create, Action toggle, string phone, Action<string> onChanged,
+        VisualNode row, Action archive) =>
+        Column(children: [
+            Button("New invoice", onPressed: create, leading: Icon(Icons.Plus)),
+            IconButton(Icon(Icons.Heart), "Favourite", onPressed: toggle, selectedIcon: Icon(Icons.HeartFilled)),
+            TextInput(phone, onChanged, "Phone", leading: Row(gap: 4, children: [Text("+55")])),
+            TextInput(phone, onChanged, "Email", leading: Icon(Icons.Mail)),
+            CultureSwitcher([new CultureOption("en", "English")], icon: Icon(Icons.Search)),
+            new SwipeableRow(row, actionTitle: "Archive", Icon(Icons.Check), onAction: archive),
+        ]);
+
     /// <summary>Components' "A list row, a section or an action shows the app's own content", and Upgrading's call that
     /// names what moved (#1615).</summary>
     private static VisualNode ListsShowTheAppsOwnContent(Action open, VisualNode details, VisualNode row, Action archive) =>
         Column(children: [
             ListItem(Row(gap: Space.S1, children: [Text("Inbox"), Badge(3)]), "3 new", onPressed: open),
             new Accordion([new AccordionItem(Row(gap: Space.S2, children: [Icon(Icons.Info), Text("Shipping")])) { Content = details }]),
-            new SwipeableRow(row, actionTitle: "Archive", Icons.Check, onAction: archive),
+            new SwipeableRow(row, actionTitle: "Archive", Icon(Icons.Check), onAction: archive),
         ]);
 
     /// <summary>Components' "A style of your own for lists, cards and tables", and Upgrading's calls for it (#1614).</summary>

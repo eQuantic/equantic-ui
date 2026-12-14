@@ -1,4 +1,5 @@
-import { Box, BoxStyle, BuildContext, EdgeInsets, KeyChord, ModalTheme, Overlay, Positioned, Presence, Pressable, SdkStrings, Shortcut, SizeValue, Stack, StatelessComponent, VisualNode } from "../runtime-exports";
+import { Box, BoxStyle, BuildContext, EdgeInsets, KeyChord, ModalTheme, Overlay, Positioned, Presence, Pressable, Shortcut, SizeValue, Stack, StatelessComponent, VisualNode } from "../runtime-exports";
+import { SdkStrings } from "./SdkStrings";
 
 export class Drawer extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Drawer';

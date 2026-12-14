@@ -1,0 +1,12 @@
+{
+  "types": 300,
+  "measuredWith": "the fastest of 3 builds of one tree, eqc\u0027s own build only, over a synthetic catalogue of 300 classes and a registry that reaches them",
+  "modulesWithThePackage": 303,
+  "savedModules": 1,
+  "coldMilliseconds": 1086,
+  "coldMillisecondsWithoutIt": 25,
+  "saveMilliseconds": 78,
+  "saveMillisecondsWithoutIt": 20,
+  "unrelatedSaveMilliseconds": 54,
+  "unrelatedSaveMillisecondsWithoutIt": 16
+}

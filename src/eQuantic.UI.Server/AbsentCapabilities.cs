@@ -179,6 +179,19 @@ internal static class AbsentCapabilities
     }
 
     /// <summary>
+    /// Not absent either, for the reason <see cref="NetworkStatus"/> gives: the markup is rendered to be
+    /// seen, so it is rendered as the app in front. A page that drew its paused face here would send that
+    /// face to every crawler and every first paint. The browser reads the page's real state when it
+    /// hydrates, and a tab opened in the background then hears it is hidden (#1566).
+    /// </summary>
+    internal sealed class AppLifecycle : IAppLifecycle
+    {
+        public AppLifecycleState Current => AppLifecycleState.Resumed;
+
+        public IDisposable Subscribe(Action<AppLifecycleState> onChanged) => NoSubscription.Instance;
+    }
+
+    /// <summary>
     /// Server rendering has no page to keep a connection for: a component that subscribes in
     /// <c>OnMount</c> renders here and connects nothing, and the browser subscribes once the page runs
     /// there. The connection reads as disconnected, with no event received.

@@ -1,4 +1,20 @@
-import { $eq, $SizeVariantValue, Box, BoxStyle, BuildContext, Button, CodeBlock, CodeDecoration, CodeDiffLayout, CodeDiffSource, CodeEditorController, CodeGrid, CodeLanguages, CodeLineChange, CodePatchFile, CodePosition, CodeRange, CodeRow, CodeSurface, ColorToken, Column, CornerRadii, Directionality, Flexible, Icon, IconButton, IconGlyph, KeyChord, Point, Row, ScrollView, SdkStrings, Shortcut, Size, SizeValue, StatefulComponent, Text, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, $SizeVariantValue, Box, BoxStyle, BuildContext, ColorToken, Column, CornerRadii, Directionality, Flexible, Icon, IconGlyph, KeyChord, Point, Row, ScrollView, Shortcut, Size, SizeValue, StatefulComponent, Text, UiComponent, VisualNode } from "../runtime-exports";
+import { Button } from "./Button";
+import { CodeBlock } from "./CodeBlock";
+import { CodeDecoration } from "./CodeDecoration";
+import { CodeDiffLayout } from "./CodeDiffLayout";
+import { CodeDiffSource } from "./CodeDiffSource";
+import { CodeEditorController } from "./CodeEditorController";
+import { CodeGrid } from "./CodeGrid";
+import { CodeLanguages } from "./CodeLanguages";
+import { CodeLineChange } from "./CodeLineChange";
+import { CodePatchFile } from "./CodePatchFile";
+import { CodePosition } from "./CodePosition";
+import { CodeRange } from "./CodeRange";
+import { CodeRow } from "./CodeRow";
+import { IconButton } from "./IconButton";
+import { SdkStrings } from "./SdkStrings";
+import { CodeSurface } from "../code-surface-node";
 
 export class CodeDiff extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.CodeDiff';
@@ -150,10 +166,10 @@ export class CodeDiff extends StatefulComponent {
         let whole = new Column(8, 'start', 'stretch', false, null, null, { width: SizeValue.fill, height: bounded ? SizeValue.fill : SizeValue.hug });
         if (this.showToolbar) whole.add(this.toolbar(theme, source, inline));
         whole.add(bounded ? new Flexible(frame) : frame);
-        let shortcuts: VisualNode = new Shortcut(whole, new KeyChord('F7'), () => this.stepTo(true), { focusScoped: true });
-        shortcuts = new Shortcut(shortcuts, new KeyChord('F7', 1), () => this.stepTo(false), { focusScoped: true });
-        shortcuts = new Shortcut(shortcuts, new KeyChord('F5', 2), () => this.stepTo(true), { focusScoped: true });
-        shortcuts = new Shortcut(shortcuts, new KeyChord('F5', 2 | 1), () => this.stepTo(false), { focusScoped: true });
+        let shortcuts: VisualNode = new Shortcut(whole, new KeyChord('F7'), () => this.stepTo(true), true);
+        shortcuts = new Shortcut(shortcuts, new KeyChord('F7', 1), () => this.stepTo(false), true);
+        shortcuts = new Shortcut(shortcuts, new KeyChord('F5', 2), () => this.stepTo(true), true);
+        shortcuts = new Shortcut(shortcuts, new KeyChord('F5', 2 | 1), () => this.stepTo(false), true);
         let capped = bounded && this.maxHeight > 0;
         return new Directionality('leftToRight', new Box(new BoxStyle({ width: SizeValue.fill, height: this.height, maxHeight: capped ? SizeValue.fixed(this.maxHeight) : SizeValue.hug }), shortcuts));
     }
@@ -263,9 +279,9 @@ export class CodeDiff extends StatefulComponent {
         bar.add(new Text(`+${$eq.text.format(addedLines, null, undefined, undefined, 'int32')}`, 'labelSmall', theme.colors('success').base, 1, null, false, false, null, 0, { tabular: true }));
         bar.add(new Text(`−${$eq.text.format(removedLines, null, undefined, undefined, 'int32')}`, 'labelSmall', theme.colors('destructive').base, 1, null, false, false, null, 0, { tabular: true }));
         let none = $eq.collections.count(source.changes) === 0;
-        bar.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronUp')), SdkStrings.previousChange, 'standard', 'medium', null, null, { size: 'small', disabled: none, onPressed: () => this.stepTo(false) }));
-        bar.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronDown')), SdkStrings.nextChange, 'standard', 'medium', null, null, { size: 'small', disabled: none, onPressed: () => this.stepTo(true) }));
-        bar.add(new Button(VisualNode.fromString(inline ? SdkStrings.showSideBySide : SdkStrings.showInline), 'ghost', 'small', null, null, { onPressed: () => this.setState(() => {
+        bar.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronUp')), SdkStrings.previousChange, 'standard', 'medium', null, null, null, { size: 'small', disabled: none, onPressed: () => this.stepTo(false) }));
+        bar.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronDown')), SdkStrings.nextChange, 'standard', 'medium', null, null, null, { size: 'small', disabled: none, onPressed: () => this.stepTo(true) }));
+        bar.add(new Button(VisualNode.fromString(inline ? SdkStrings.showSideBySide : SdkStrings.showInline), 'ghost', 'small', null, null, null, { onPressed: () => this.setState(() => {
             this._inlineChosen = true;
             this._inlineChoice = !inline;
         }) }));

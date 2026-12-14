@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "CodeDiffer$maxRounds.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Code/Diff/CodeDiffer.cs"
+    ],
+    "names" : [],
+    "mappings" : "AAmCsB"
+}

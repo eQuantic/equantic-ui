@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "CodePatch$gitHeaderPaths.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Code/Diff/CodePatch.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAoJI;IAEI;IACA,eAAe;IACf"
+}

@@ -5,7 +5,7 @@ import { photonTheme } from './design-system.generated';
 import type { HtmlNode } from '../core/types';
 import { beginParts, containerLowered, controlLowered, inPartsWalk, otherLowered, partLowered } from './naming-parts';
 import { lowerRecorded, patchableAt, recordOf } from './lowered-records';
-import type { Element as Position } from './runtime-exports';
+import type { Element as Position } from './components/Element';
 import {
   Anchored,
   Column,
@@ -306,7 +306,7 @@ describe('the part that names only its container, on the web', () => {
   const dialog = (namesContainer: boolean, entries: number) =>
     new Overlay(
       column(
-        new LabelPart(text('Rename file'), { namesContainer }),
+        new LabelPart(text('Rename file'), namesContainer),
         ...Array.from({ length: entries }, () => new TextEntry('', null)),
       ),
     );

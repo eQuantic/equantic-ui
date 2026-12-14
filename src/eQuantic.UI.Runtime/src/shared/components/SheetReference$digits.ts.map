@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "SheetReference$digits.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Sheet/Document/SheetReference.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAyGI;IAAA;IAAA;QAEI;QACA,0CAAyC;QACzC;QACA;QACA;YAEI;YACA,qCAAsB;YACtB;;QAEJ,kCAAgC;QAChC;QACA;KAdJ;IAAA"
+}

@@ -164,6 +164,7 @@ internal sealed class NamedSourceTypes
                 // A reduced extension call is written on its receiver, and its twin is called on the
                 // static class that declares it.
                 Type((method.ReducedFrom ?? method).ContainingType);
+                Function(method.ReducedFrom ?? method);
                 Type(method.ReturnType);
                 foreach (var parameter in method.Parameters) Type(parameter.Type);
                 foreach (var argument in method.TypeArguments) Type(argument);
@@ -174,6 +175,7 @@ internal sealed class NamedSourceTypes
                 return;
             case IFieldSymbol field:
                 Type(field.ContainingType);
+                Function(field);
                 Type(field.Type);
                 return;
             case IEventSymbol @event:
@@ -213,6 +215,25 @@ internal sealed class NamedSourceTypes
                     declarations.Add(new ReferencedType(twin, ClrName(definition), reference.SyntaxTree.FilePath));
                 }
                 return;
+        }
+    }
+
+    /// <summary>
+    /// A method or a constant of a static class that crosses as functions (<see cref="StaticFunctions"/>): the module
+    /// that code imports is the function's, <c>./Prices$net</c>, and the type it means is the class that declares it,
+    /// found where that class is declared, as every name a module imports is.
+    /// </summary>
+    private void Function(ISymbol member)
+    {
+        if (!member.HasFunction()) return;
+        var home = member.ContainingType.OriginalDefinition;
+        var name = member.FunctionName();
+        foreach (var reference in home.ReadDeclarations())
+        {
+            if (string.IsNullOrEmpty(reference.SyntaxTree.FilePath)) continue;
+            if (!_declarations.TryGetValue(name, out var declarations))
+                _declarations[name] = declarations = [];
+            declarations.Add(new ReferencedType(name, ClrName(home), reference.SyntaxTree.FilePath));
         }
     }
 

@@ -86,6 +86,9 @@ internal sealed class PhotonAccessibility
             {
                 AccessibilityLabel = node.Label,
                 AccessibilityValue = ValueOf(node),
+                // What describes it, which VoiceOver reads after a pause, as WebKit reads aria-describedby on iOS: a
+                // field's helper or error, or how to sort the item it stands in (#1920, #1596).
+                AccessibilityHint = node.Description,
                 // The binding types this as the raw NSUInteger the selector takes; the enum is
                 // still where the meaning is written.
                 AccessibilityTraits = (ulong)TraitsOf(node),

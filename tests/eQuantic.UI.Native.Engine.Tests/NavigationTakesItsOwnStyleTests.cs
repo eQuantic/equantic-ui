@@ -22,7 +22,7 @@ public class NavigationTakesItsOwnStyleTests
     private static readonly ColorToken Ink = new(Color.FromRgb(0x12, 0x34, 0x56));
 
     private static readonly NavItem[] Destinations =
-        [new(Icons.Search, "Search"), new(Icons.Mail, "Inbox"), new(Icons.Person, "Profile")];
+        [new(new Icon(Icons.Search), "Search"), new(new Icon(Icons.Mail), "Inbox"), new(new Icon(Icons.Person), "Profile")];
 
     public enum Probe { Width, Height, Cell, Ink }
 
@@ -39,7 +39,7 @@ public class NavigationTakesItsOwnStyleTests
         new Case("Tabs", new NavigationTheme { TabHeight = 60 }, new NavigationTheme { TabHeight = 72 },
             style => new Tabs(["All", "Income"], 0, style: style), Probe.Height, 60, 72),
         new Case("AppBar", new NavigationTheme { AppBarHeight = 70 }, new NavigationTheme { AppBarHeight = 82 },
-            style => new AppBar("Wallet", style), Probe.Height, 70, 82),
+            style => new AppBar("Wallet", style: style), Probe.Height, 70, 82),
         new Case("BottomNavigation", new NavigationTheme { BarHeight = 70 }, new NavigationTheme { BarHeight = 84 },
             style => new BottomNavigation(Destinations, 0, style: style), Probe.Height, 70, 84),
         new Case("NavigationRail", new NavigationTheme { RailWidth = 90 }, new NavigationTheme { RailWidth = 104 },

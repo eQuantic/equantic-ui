@@ -119,7 +119,7 @@ public static class TypeSymbolExtensions
         // The name first, which answers for nearly every top-level type without reading its symbol.
         && (type.ContainingType is not null || eQuantic.UI.JsNames.Untaken(type.Name) != type.Name)
         && (type.Locations.Any(location => location.IsInSource)
-            || Services.RuntimeProvidedTypeScanner.IsTranspiledNamespace(type.ContainingNamespace?.ToDisplayString() ?? string.Empty))
+            || type.IsTranspiledRuntime())
             ? type.TwinTypeName()
             : null;
 
@@ -434,6 +434,13 @@ public static class TypeSymbolExtensions
     /// web adapter <c>VisualNodeComponent</c>".
     /// </para>
     /// <para>
+    /// The namespace answers only for a type whose ASSEMBLY the runtime can carry
+    /// (<see cref="RuntimeCarriesTheAssemblyOf"/>): a namespace says where a type is declared, and any assembly
+    /// can declare one in <c>eQuantic.UI.Sheet.*</c>. A package of write-once C# whose namespace starts like the
+    /// engine's, <c>eQuantic.UI.Sheet.Formulas</c>, was imported from <c>@equantic/runtime</c>, which has no such
+    /// export, and the page did not load.
+    /// </para>
+    /// <para>
     /// This answers WHERE AN IMPORT COMES FROM, and it is deliberately not the question the
     /// extension-home lowering asks. That one is "does the runtime export a home under this name",
     /// which only the attribute can answer: the namespace is too broad, because
@@ -451,8 +458,7 @@ public static class TypeSymbolExtensions
     /// </para>
     /// </summary>
     public static bool IsRuntimeProvided(this INamedTypeSymbol type) =>
-        Services.RuntimeProvidedTypeScanner.IsRuntimeProvidedNamespace(
-            type.ContainingNamespace?.ToDisplayString() ?? string.Empty)
+        type.IsInARuntimeNamespace(Services.RuntimeProvidedTypeScanner.RuntimeNamespaces)
         // By its name as written too, where the attribute binds to an error type (a compilation that
         // does not reference it), as PlainClassModule reads [ServerOnly].
         || type.GetAttributes().Any(a => a.AttributeClass?.Name is "RuntimeProvidedAttribute" or "RuntimeProvided")
@@ -461,6 +467,62 @@ public static class TypeSymbolExtensions
         // (`CodeBlock$CodeMetrics`). Where the owner said so by the attribute, the reference imported
         // a sibling module nothing writes (found by Copilot's third review of #654).
         || type.ContainingType?.IsRuntimeProvided() == true;
+
+    /// <summary>
+    /// Whether <paramref name="type"/> is of the SHARED VOCABULARY: the visual vocabulary and the three
+    /// engines, whose enums cross as string unions and whose records are built and copied the vocabulary's
+    /// way (<see cref="Services.RuntimeProvidedTypeScanner.VocabularyNamespaces"/>), declared by an assembly the
+    /// runtime carries. Asked of the symbol, as <see cref="IsRuntimeProvided"/> is.
+    /// </summary>
+    public static bool IsVocabulary(this ITypeSymbol? type) =>
+        type is INamedTypeSymbol named && named.IsInARuntimeNamespace(Services.RuntimeProvidedTypeScanner.VocabularyNamespaces);
+
+    /// <summary>
+    /// Whether the twin of <paramref name="type"/> in the runtime is one eqc WRITES: the runtime's types but
+    /// the visual vocabulary's, many of whose twins are written by hand. The two engines, the component
+    /// library and the charts are transpiled whole, so each class and struct in them is a real JavaScript
+    /// class built by this compiler's rules (a struct zero-constructs, a class answers <c>instanceof</c>),
+    /// and a rule that holds for an emitted twin is a guess about a hand-written one.
+    /// </summary>
+    public static bool IsTranspiledRuntime(this ITypeSymbol? type) =>
+        type is INamedTypeSymbol named
+        && named.IsInARuntimeNamespace(Services.RuntimeProvidedTypeScanner.RuntimeNamespaces)
+        && !named.IsInARuntimeNamespace(Services.RuntimeProvidedTypeScanner.HandWrittenNamespaces);
+
+    /// <summary>Whether <paramref name="type"/> is declared in one of <paramref name="roots"/> or a namespace
+    /// nested inside one, never merely in a longer name that starts the same way, by an assembly the runtime
+    /// can carry.</summary>
+    private static bool IsInARuntimeNamespace(this INamedTypeSymbol type, IReadOnlyList<string> roots)
+    {
+        // The namespace first, which answers no for nearly every type without reading its assembly.
+        var space = type.ContainingNamespace?.ToDisplayString() ?? string.Empty;
+        foreach (var root in roots)
+            if (space == root || space.StartsWith(root + ".", StringComparison.Ordinal))
+                return RuntimeCarriesTheAssemblyOf(type);
+        return false;
+    }
+
+    /// <summary>
+    /// Whether the assembly <paramref name="type"/> is declared by is one the runtime can carry: the assembly
+    /// decides, ahead of any namespace.
+    /// <list type="bullet">
+    /// <item>A type read from METADATA is the runtime's when the runtime carries its assembly
+    /// (<see cref="Services.RuntimeProvidedTypeScanner.RuntimeAssemblies"/>), and nothing else's: a package
+    /// of the app's own compiled elsewhere may name its namespaces as it likes.</item>
+    /// <item>A type declared in SOURCE is the runtime's own sources, which the app's build parses beside
+    /// the app's (the component libraries), unless its assembly is one the build compiled APART from its
+    /// source: a project the app references, or a package that carries its sources with a marker. Such an
+    /// assembly says so (<see cref="Services.ProjectCompilations.SourceLibraryKey"/>) and is the app's,
+    /// whatever its namespaces are called.</item>
+    /// </list>
+    /// </summary>
+    private static bool RuntimeCarriesTheAssemblyOf(INamedTypeSymbol type)
+    {
+        if (type.ContainingAssembly is not { } assembly) return false;
+        return type.Locations.Any(location => location.IsInSource)
+            ? !Services.ProjectCompilations.IsCompiledApart(assembly)
+            : Services.RuntimeProvidedTypeScanner.RuntimeAssemblies.Contains(assembly.Name);
+    }
 
     /// <summary>
     /// A vocabulary value type whose browser twin is its data alone, as <c>[TwinIsData]</c> declares

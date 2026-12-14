@@ -1,4 +1,5 @@
-import { $eq, BuildContext, Button, Column, StatefulComponent, Text, UiComponent, VisualNode } from "@equantic/runtime";
+import { $eq, BuildContext, Column, StatefulComponent, Text, UiComponent, VisualNode } from "@equantic/runtime";
+import { Button } from "../components/Button";
 
 export class NestedChild extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Web.Tests.Fixtures.NestedChild';

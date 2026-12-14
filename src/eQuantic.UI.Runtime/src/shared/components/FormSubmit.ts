@@ -1,4 +1,6 @@
-import { $SizeVariantValue, $VariantValue, BuildContext, Button, FormController, StatelessComponent, VisualNode } from "../runtime-exports";
+import { $SizeVariantValue, $VariantValue, BuildContext, StatelessComponent, VisualNode } from "../runtime-exports";
+import { Button } from "./Button";
+import { FormController } from "./FormController";
 
 export class FormSubmit extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.FormSubmit';
@@ -31,7 +33,7 @@ export class FormSubmit extends StatelessComponent {
     }
 
     build(_context: BuildContext) {
-        return new Button(this.child, this.variant, this.size, null, this.style, { loading: this.form.submitting, expand: this.wide, onPressed: () => this.form.submitAsync(this.onSubmit) });
+        return new Button(this.child, this.variant, this.size, null, this.style, null, { loading: this.form.submitting, expand: this.wide, onPressed: () => this.form.submitAsync(this.onSubmit) });
     }
 }
 

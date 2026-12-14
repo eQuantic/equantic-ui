@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "CodeCompletionView$pageMarkWidth.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/CodeCompletionView.cs"
+    ],
+    "names" : [],
+    "mappings" : "AAuCwB"
+}

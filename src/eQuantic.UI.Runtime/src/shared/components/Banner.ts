@@ -1,4 +1,5 @@
-import { $IconsValue, $VariantValue, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, Flexible, Icon, IconGlyph, LiveRegion, NoticeTheme, Pressable, Row, SdkStrings, SizeValue, StatelessComponent, TypeStyle, VisualNode } from "../runtime-exports";
+import { $IconsValue, $VariantValue, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, EdgeInsets, Flexible, Icon, IconGlyph, LiveRegion, NoticeTheme, Pressable, Row, SizeValue, StatelessComponent, TypeStyle, VisualNode } from "../runtime-exports";
+import { SdkStrings } from "./SdkStrings";
 
 export class Banner extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.Banner';

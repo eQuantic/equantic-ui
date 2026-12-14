@@ -401,8 +401,9 @@ public class SpreadsheetComponentTests
         var cornerX = Spreadsheet.HeaderWidth + 96f;
         var cornerY = Spreadsheet.HeaderHeight + 28f;
 
-        host.PressDown(cornerX - 2f, cornerY - 2f);
-        host.PointerMove(cornerX - 2f, cornerY - 2f + 2 * 28f);      // two rows down
+        // Ctrl held: "row 0" would count on to "row 1" and "row 2", and the copy swapped in pours it as it is (#987).
+        host.PressDown(cornerX - 2f, cornerY - 2f, modifiers: KeyModifiers.Control);
+        host.PointerMove(cornerX - 2f, cornerY - 2f + 2 * 28f, modifiers: KeyModifiers.Control);      // two rows down
         sheet.FillTarget.Should().NotBeNull("the drag previews live");
         host.PressUp(cornerX - 2f, cornerY - 2f + 2 * 28f);
 
@@ -412,6 +413,29 @@ public class SpreadsheetComponentTests
 
         sheet.Undo();
         sheet.Document.GetCell(new CellRef(1, 0)).Should().Be("row 1", "one drag, one inverse");
+    }
+
+    [Fact]
+    public void ADoubleClickOnTheFillHandle_FillsDownToTheDataBesideIt()
+    {
+        var (host, sheet) = Open(rows: 40);
+        sheet.Document.SetCell(new CellRef(0, 1), "1");
+        sheet.Document.SetCell(new CellRef(1, 1), "2");
+        sheet.Selection = new SheetRange(new CellRef(0, 1), new CellRef(1, 1));
+        host.Invalidate();
+        host.RenderFrame(new DisplayListBuilder(), 32);
+        var cornerX = Spreadsheet.HeaderWidth + 2 * 96f;
+        var cornerY = Spreadsheet.HeaderHeight + 2 * 28f;
+
+        host.PressDown(cornerX - 2f, cornerY - 2f);
+        host.PressUp(cornerX - 2f, cornerY - 2f);
+        host.PressDown(cornerX - 2f, cornerY - 2f, clickCount: 2);
+        host.PressUp(cornerX - 2f, cornerY - 2f);
+
+        sheet.Document.GetCell(new CellRef(39, 1)).Should().Be("40", "column A holds forty rows, and B counts on to its last");
+        sheet.Selection.Should().Be(new SheetRange(new CellRef(0, 1), new CellRef(39, 1)));
+        sheet.Undo();
+        sheet.Document.GetCell(new CellRef(2, 1)).Should().BeEmpty("one double-click, one inverse");
     }
 
     [Fact]

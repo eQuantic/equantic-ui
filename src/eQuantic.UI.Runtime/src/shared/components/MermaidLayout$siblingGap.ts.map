@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "MermaidLayout$siblingGap.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/MermaidLayout.cs"
+    ],
+    "names" : [],
+    "mappings" : "AAqBwB"
+}

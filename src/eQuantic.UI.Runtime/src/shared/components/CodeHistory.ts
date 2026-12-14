@@ -1,4 +1,9 @@
-import { $eq, CodeDocument, CodeEdit, CodePosition, CodeRange, CodeStep } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { CodeDocument } from "./CodeDocument";
+import { CodeEdit } from "./CodeEdit";
+import { CodePosition } from "./CodePosition";
+import { CodeRange } from "./CodeRange";
+import { CodeStep } from "./CodeStep";
 
 export class CodeHistory {
     constructor() {

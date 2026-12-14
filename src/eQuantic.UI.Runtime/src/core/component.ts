@@ -35,7 +35,7 @@ import { scheduleRenderFlush } from './render-scheduler';
  * SERVER DATA (the C# `IServerPrefetch` twin): the fields the server's prefetch filled arrive as
  * `window.__INITIAL_STATE__` — one field map PER COMPONENT, under the name the server's realizer
  * gave it (a page's own component `Type#0`, every other one where it stands, `r{tree}/{type}@{slots}`,
- * read off its position in `lowering.ts`), each landing BEFORE that component builds, so the client's first tree is
+ * read off its position in `lowering/walk.ts`), each landing BEFORE that component builds, so the client's first tree is
  * the one the server already wrote as HTML and hydration matches instead of flashing the field
  * defaults. Inside a component's entry the keys are the field names it declares.
  *
@@ -305,8 +305,9 @@ function pageContext(serviceProvider: ServiceProvider): RenderContext {
     // A page builds with no position, so it reads its culture's direction, as the C# frame does.
     textDirection: activeTextDirection(),
     typeScale: getPhotonTypeScale(),
-    measureText: measurePhotonText,
-    monoAdvance: photonMonoAdvance,
+    // No `Theme` stands above a page, so its faces are the active theme's (#2300).
+    measureText: (text, style, faces) => measurePhotonText(text, style, 1, faces ?? getPhotonTheme()),
+    monoAdvance: (style) => photonMonoAdvance(style, 1, getPhotonTheme()),
   };
 }
 

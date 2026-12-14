@@ -205,12 +205,12 @@ public sealed class TimePicker : StatefulComponent
         // not, enabled while it is, so opening moves nothing in it and the focus stays on the
         // trigger (#567).
         var moving = open && highlight >= 0;
-        picker = new Shortcut(picker, KeyChord.Escape, Close) { Enabled = open };
+        picker = new Shortcut(picker, KeyChord.Escape, Close, enabled: open);
         picker = new Shortcut(picker, KeyChord.ArrowDown,
-            () => SetState(() => _highlight = Math.Min(times.Count - 1, highlight + 1))) { Enabled = moving };
+            () => SetState(() => _highlight = Math.Min(times.Count - 1, highlight + 1)), enabled: moving);
         picker = new Shortcut(picker, KeyChord.ArrowUp,
-            () => SetState(() => _highlight = Math.Max(0, highlight - 1))) { Enabled = moving };
-        picker = new Shortcut(picker, KeyChord.Enter, () => Pick(times[highlight])) { Enabled = moving };
+            () => SetState(() => _highlight = Math.Max(0, highlight - 1)), enabled: moving);
+        picker = new Shortcut(picker, KeyChord.Enter, () => Pick(times[highlight]), enabled: moving);
         if (title is null) return picker;
 
         // The title above the picker, in a field's look and at a field's gap, naming the combobox through its part as a

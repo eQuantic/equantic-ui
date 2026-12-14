@@ -1,16 +1,32 @@
-import { $eq, CellRef, SheetCellSnapshot, SheetSpans } from "../runtime-exports";
+import { $eq, $SheetAxisValue } from "../runtime-exports";
+import { CellRef } from "./CellRef";
+import { SheetCellInput } from "./SheetCellInput";
+import { SheetCellSnapshot } from "./SheetCellSnapshot";
+import { SheetEdit } from "./SheetEdit";
+import { SheetRange } from "./SheetRange";
+import { SheetShift } from "./SheetShift";
+import { SheetSpans } from "./SheetSpans";
+import { SheetStep } from "./SheetStep";
+import { SheetValue } from "./SheetValue";
+import { SheetValueReader } from "./SheetValueReader";
 
 export class SheetDocument {
     constructor(rows: number = 1000, cols: number = 26) {
         this._cells = $eq.collections.dictionary<bigint, string>();
+        this._values = $eq.collections.dictionary<bigint, SheetValue>();
         this._rowHeights = $eq.collections.dictionary<number, number>();
         this._colWidths = $eq.collections.dictionary<number, number>();
+        this._depth = 0;
+        this._stepCells = [];
+        this._stepOpen = $eq.collections.dictionary<bigint, boolean>();
         this.rowSpans = null!;
         this.columnSpans = null!;
         this.sizeVersion = 0;
         this.version = 0;
         this.rows = 0;
         this.cols = 0;
+        this._reader = SheetValueReader.default;
+        this._calculator = null;
         this.rows = Math.max(1, rows);
         this.cols = Math.max(1, Math.min(cols, 16384));
         this.rowSpans = new SheetSpans(this, 'rows');
@@ -18,14 +34,20 @@ export class SheetDocument {
     }
 
     _cells!: any;
+    _values!: any;
     _rowHeights!: any;
     _colWidths!: any;
+    _depth!: number;
+    _stepCells!: CellRef[];
+    _stepOpen!: any;
     rowSpans!: SheetSpans;
     columnSpans!: SheetSpans;
     sizeVersion!: number;
     version!: number;
     rows!: number;
     cols!: number;
+    _reader!: SheetValueReader;
+    _calculator!: any;
     static defaultRowHeight: number = 28;
     static defaultColWidth: number = 96;
 
@@ -41,14 +63,229 @@ export class SheetDocument {
         return this._cells;
     }
 
-    getCell(cell: CellRef) {
-        let value: any; 
-        return (($0, $1) => ($0.has($1) ? ((value = $0.get($1)), true) : ((value = null!), false)))(this._cells, cell.key) ? value : '';
+    get values(): any {
+        return this._values;
     }
 
-    setCell(cell: CellRef, value: string) {
-        if (this.getCell(cell) === value) return;
-        if (value.length === 0) this._cells.delete(cell.key); else $eq.mapSet(this._cells, cell.key, value);
+    get reader(): SheetValueReader {
+        return this._reader;
+    }
+
+    set reader(value: SheetValueReader) {
+        let before = this._reader;
+        this._reader = value;
+        let changed: CellRef[] = [];
+        for (const [key, input] of this._cells) {
+            let text = $eq.text.trim(input);
+            if (SheetDocument.isWord(text, before) || SheetDocument.isWord(text, value)) $eq.collections.listAdd(changed, CellRef.fromKey(key));
+        }
+        const step = this.beginStep();
+        try {
+            for (const cell of $eq.collections.listWalk(changed)) {
+                let input = this.getCell(cell);
+                let calculator: any; 
+                if ((calculator = this._calculator) != null && calculator.claims(input)) continue;
+                let read = value.read(input);
+                if ($eq.equals(read, this.getValue(cell))) continue;
+                $eq.mapSet(this._values, cell.key, read);
+                this.version = this.version + 1 | 0;
+                this.touch(cell, false);
+            }
+            let words = !$eq.text.equals(before.trueWord, value.trueWord, 'ordinal') || !$eq.text.equals(before.falseWord, value.falseWord, 'ordinal');
+            let calculating: any; 
+            if (words && (calculating = this._calculator) != null) for (const [key, input] of this._cells) if (calculating.claims(input)) this.touch(CellRef.fromKey(key), true);
+        } finally {
+            if (step && typeof step.dispose === 'function') {
+                step.dispose();
+            }
+        }
+    }
+
+    get calculator(): any {
+        return this._calculator;
+    }
+
+    set calculator(value: any) {
+        if ((this._calculator === value)) return;
+        if (!(value == null) && !(value.holder == null) && !(value.holder === this)) throw $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], 'A calculator serves one sheet: its graph is that sheet\'s, and another document already holds it.');
+        const step = this.beginStep();
+        try {
+            let former: CellRef[] = [];
+            let before: any; 
+            if ((before = this._calculator) != null) {
+                for (const [key, input] of this._cells) {
+                    let cell = CellRef.fromKey(key);
+                    if (before.claims(input)) $eq.collections.listAdd(former, cell);
+                    before.bind(cell, '');
+                }
+                before.holder = null;
+            }
+            this._calculator = value;
+            if (!(value == null)) {
+                value.holder = this;
+                for (const [key, input] of this._cells) value.bind(CellRef.fromKey(key), input);
+            }
+            for (const cell of $eq.collections.listWalk(former)) {
+                let input = this.getCell(cell);
+                if (!(value == null) && value.claims(input)) continue;
+                $eq.mapSet(this._values, cell.key, this.reader.read(input));
+                this.version = this.version + 1 | 0;
+                this.touch(cell, false);
+            }
+            if (value == null) return;
+            for (const [key, input] of this._cells) if (value.claims(input)) this.touch(CellRef.fromKey(key), true);
+        } finally {
+            if (step && typeof step.dispose === 'function') {
+                step.dispose();
+            }
+        }
+    }
+
+    static isWord(text: string, reader: SheetValueReader) {
+        return $eq.text.equals(text, reader.trueWord, 'ordinalIgnoreCase') || $eq.text.equals(text, reader.falseWord, 'ordinalIgnoreCase');
+    }
+
+    beginStep() {
+        this._depth = this._depth + 1 | 0;
+        return new SheetStep(this);
+    }
+
+    getCell(cell: CellRef) {
+        let input: any; 
+        return (($0, $1) => ($0.has($1) ? ((input = $0.get($1)), true) : ((input = null!), false)))(this._cells, cell.key) ? input : '';
+    }
+
+    entered(cell: CellRef) {
+        let input = this.getCell(cell);
+        return this.claims(input) ? (this._calculator!).display(input) : input;
+    }
+
+    getValue(cell: CellRef) {
+        let value!: SheetValue; 
+        return (($0, $1) => ($0.has($1) ? ((value = $0.get($1)), true) : ((value = SheetValue.$zero()), false)))(this._values, cell.key) ? value : SheetValue.empty;
+    }
+
+    setCell(cell: CellRef, input: string) {
+        if (this.getCell(cell) === input) return;
+        const step = this.beginStep();
+        try {
+            let calculator: any; 
+            if ((calculator = this._calculator) != null) calculator.bind(cell, input);
+            let open = this.claims(input);
+            this.store(cell, input, input.length === 0 || open ? SheetValue.empty : this.reader.read(input), open);
+        } finally {
+            if (step && typeof step.dispose === 'function') {
+                step.dispose();
+            }
+        }
+    }
+
+    setValue(cell: CellRef, input: string, value: SheetValue) {
+        if (input.length === 0) value = SheetValue.empty;
+        if (this.getCell(cell) === input && $eq.equals(this.getValue(cell), value)) return;
+        const step = this.beginStep();
+        try {
+            let calculator: any; 
+            if ((calculator = this._calculator) != null) calculator.bind(cell, input);
+            this.store(cell, input, value, false);
+        } finally {
+            if (step && typeof step.dispose === 'function') {
+                step.dispose();
+            }
+        }
+    }
+
+    shown(cell: CellRef) {
+        let input = this.getCell(cell);
+        return this.claims(input) ? this.reader.write(this.getValue(cell)) : input;
+    }
+
+    heldIn(range: SheetRange) {
+        let held: CellRef[] = [];
+        if (range.rowCount * range.colCount <= this._cells.size) {
+            for (let cell = range.topLeft; range.contains(cell); cell = range.after(cell)) if (this._cells.has(cell.key)) $eq.collections.listAdd(held, cell);
+            return held;
+        }
+        for (const key of this._cells.keys()) {
+            let cell = CellRef.fromKey(key);
+            if (range.contains(cell)) $eq.collections.listAdd(held, cell);
+        }
+        $eq.collections.listSortBy(held, (a, b) => a.compareTo(b), 'System.Comparison`1[eQuantic.UI.Sheet.CellRef]');
+        return held;
+    }
+
+    claims(input: string) {
+        let calculator: any; 
+        return input.length > 0 && (calculator = this._calculator) != null && calculator.claims(input);
+    }
+
+    relocated(input: string, from: CellRef, to: CellRef) {
+        return this.claims(input) ? (this._calculator!).relocate(input, from, to) : input;
+    }
+
+    snapshot(cell: CellRef) {
+        return new SheetCellSnapshot(cell, this.getCell(cell), this.getValue(cell));
+    }
+
+    settle(edit: SheetEdit) {
+        for (const snapshot of $eq.collections.listWalk(edit.before)) $eq.collections.listAdd(edit.after, this.snapshot(snapshot.cell));
+    }
+
+    restore(snapshot: SheetCellSnapshot) {
+        return this.setValue(snapshot.cell, snapshot.input, snapshot.value);
+    }
+
+    store(cell: CellRef, input: string, value: SheetValue, open: boolean) {
+        if (input.length === 0) {
+            this._cells.delete(cell.key);
+            this._values.delete(cell.key);
+        } else {
+            $eq.mapSet(this._cells, cell.key, input);
+            $eq.mapSet(this._values, cell.key, value);
+        }
+        if (!open) this.version = this.version + 1 | 0;
+        this.touch(cell, open);
+    }
+
+    touch(cell: CellRef, open: boolean) {
+        if (this._calculator == null) return;
+        if (!this._stepOpen.has(cell.key)) $eq.collections.listAdd(this._stepCells, cell);
+        $eq.mapSet(this._stepOpen, cell.key, open);
+    }
+
+    endStep() {
+        this._depth = this._depth - 1 | 0;
+        if (this._depth === 0) this.recalculate();
+    }
+
+    recalculate() {
+        let cells = this._stepCells;
+        let open = this._stepOpen;
+        this._stepCells = [];
+        this._stepOpen = $eq.collections.dictionary<bigint, boolean>();
+        let calculator: any; 
+        if (cells.length === 0 || !((calculator = this._calculator) != null)) return;
+        let follows = calculator.dependents(cells);
+        let circular = calculator.circular;
+        let ordered: any = $eq.collections.dictionary<bigint, boolean>();
+        for (const cell of $eq.collections.sequenceWalk(follows)) $eq.mapSet(ordered, cell.key, true);
+        for (const cell of $eq.collections.sequenceWalk(circular)) $eq.mapSet(ordered, cell.key, true);
+        for (const cell of $eq.collections.sequenceWalk(circular)) this.put(cell, SheetValue.fromNumber(0), open.has(cell.key) && $eq.mapGet(open, cell.key));
+        for (const cell of $eq.collections.listWalk(cells)) {
+            if (!$eq.mapGet(open, cell.key) || ordered.has(cell.key)) continue;
+            this.compute(calculator, cell, true);
+        }
+        for (const cell of $eq.collections.sequenceWalk(follows)) this.compute(calculator, cell, open.has(cell.key) && $eq.mapGet(open, cell.key));
+    }
+
+    compute(calculator: any, cell: CellRef, open: boolean) {
+        if (this.getCell(cell).length === 0) return;
+        this.put(cell, calculator.evaluate(cell, this), open);
+    }
+
+    put(cell: CellRef, value: SheetValue, open: boolean) {
+        if (!open && $eq.equals(value, this.getValue(cell))) return;
+        $eq.mapSet(this._values, cell.key, value);
         this.version = this.version + 1 | 0;
     }
 
@@ -80,48 +317,67 @@ export class SheetDocument {
         return this._cells.has(cell.key);
     }
 
-    shiftRows(atRow: number, delta: number) {
-        let removed: SheetCellSnapshot[] = [];
-        let moved: SheetCellSnapshot[] = [];
-        for (const [key, value] of this._cells) {
-            let cell = CellRef.fromKey(key);
-            if (cell.row < atRow) continue;
-            if (delta < 0 && cell.row < (atRow - delta | 0)) {
-                $eq.collections.listAdd(removed, new SheetCellSnapshot(cell, value));
-                continue;
+    shift(axis: $SheetAxisValue, at: number, delta: number, followed: SheetEdit | null) {
+        let rows = axis === 'rows';
+        const step = this.beginStep();
+        try {
+            let rewritten: SheetCellInput[] = [];
+            let calculator: any; 
+            if (!(followed == null) && (calculator = this._calculator) != null) rewritten = calculator.shift(new SheetShift(axis, at, delta));
+            let removed: SheetCellSnapshot[] = [];
+            let moved: SheetCellSnapshot[] = [];
+            for (const key of this._cells.keys()) {
+                let cell = CellRef.fromKey(key);
+                let line = rows ? cell.row : cell.col;
+                if (line < at) continue;
+                if (delta < 0 && line < (at - delta | 0)) {
+                    $eq.collections.listAdd(removed, this.snapshot(cell));
+                    continue;
+                }
+                $eq.collections.listAdd(moved, this.snapshot(cell));
             }
-            $eq.collections.listAdd(moved, new SheetCellSnapshot(cell, value));
+            this.move(removed, moved, rows ? delta : 0, rows ? 0 : delta);
+            if (rows) {
+                SheetDocument.shiftSizes(this._rowHeights, at, delta);
+                this.rows = Math.max(1, this.rows + delta | 0);
+            } else {
+                SheetDocument.shiftSizes(this._colWidths, at, delta);
+                this.cols = Math.max(1, Math.min(this.cols + delta | 0, 16384));
+            }
+            this.sizeVersion = this.sizeVersion + 1 | 0;
+            this.version = this.version + 1 | 0;
+            if (followed == null) return;
+            $eq.collections.addRange(followed.removed, removed);
+            for (const formula of $eq.collections.sequenceWalk(rewritten)) {
+                $eq.collections.listAdd(followed.before, this.snapshot(formula.cell));
+                this.setCell(formula.cell, formula.input);
+            }
+        } finally {
+            if (step && typeof step.dispose === 'function') {
+                step.dispose();
+            }
         }
-        for (const snapshot of $eq.collections.listWalk(removed)) this._cells.delete(snapshot.cell.key);
-        for (const snapshot of $eq.collections.listWalk(moved)) this._cells.delete(snapshot.cell.key);
-        for (const snapshot of $eq.collections.listWalk(moved)) $eq.mapSet(this._cells, new CellRef(snapshot.cell.row + delta | 0, snapshot.cell.col).key, snapshot.value);
-        SheetDocument.shiftSizes(this._rowHeights, atRow, delta);
-        this.rows = Math.max(1, this.rows + delta | 0);
-        this.sizeVersion = this.sizeVersion + 1 | 0;
-        this.version = this.version + 1 | 0;
-        return removed;
     }
 
-    shiftCols(atCol: number, delta: number) {
-        let removed: SheetCellSnapshot[] = [];
-        let moved: SheetCellSnapshot[] = [];
-        for (const [key, value] of this._cells) {
-            let cell = CellRef.fromKey(key);
-            if (cell.col < atCol) continue;
-            if (delta < 0 && cell.col < (atCol - delta | 0)) {
-                $eq.collections.listAdd(removed, new SheetCellSnapshot(cell, value));
-                continue;
-            }
-            $eq.collections.listAdd(moved, new SheetCellSnapshot(cell, value));
+    move(removed: SheetCellSnapshot[], moved: SheetCellSnapshot[], rows: number, cols: number) {
+        for (const snapshot of $eq.collections.listWalk(removed)) this.vacate(snapshot.cell);
+        for (const snapshot of $eq.collections.listWalk(moved)) this.vacate(snapshot.cell);
+        for (const snapshot of $eq.collections.listWalk(moved)) {
+            let to = new CellRef(snapshot.cell.row + rows | 0, snapshot.cell.col + cols | 0);
+            $eq.mapSet(this._cells, to.key, snapshot.input);
+            $eq.mapSet(this._values, to.key, snapshot.value);
+            let calculator: any; 
+            if ((calculator = this._calculator) != null) calculator.bind(to, snapshot.input);
+            this.touch(to, false);
         }
-        for (const snapshot of $eq.collections.listWalk(removed)) this._cells.delete(snapshot.cell.key);
-        for (const snapshot of $eq.collections.listWalk(moved)) this._cells.delete(snapshot.cell.key);
-        for (const snapshot of $eq.collections.listWalk(moved)) $eq.mapSet(this._cells, new CellRef(snapshot.cell.row, snapshot.cell.col + delta | 0).key, snapshot.value);
-        SheetDocument.shiftSizes(this._colWidths, atCol, delta);
-        this.cols = Math.max(1, Math.min(this.cols + delta | 0, 16384));
-        this.sizeVersion = this.sizeVersion + 1 | 0;
-        this.version = this.version + 1 | 0;
-        return removed;
+    }
+
+    vacate(cell: CellRef) {
+        this._cells.delete(cell.key);
+        this._values.delete(cell.key);
+        let calculator: any; 
+        if ((calculator = this._calculator) != null) calculator.bind(cell, '');
+        this.touch(cell, false);
     }
 
     static shiftSizes(sizes: any, at: number, delta: number) {

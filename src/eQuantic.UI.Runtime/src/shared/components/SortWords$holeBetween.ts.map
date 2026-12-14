@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "SortWords$holeBetween.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Primitives/Sorting/SortWords.cs"
+    ],
+    "names" : [],
+    "mappings" : "AAwCI;IAEI;IACA;QAEI;QACA,4BAA4B;QAC5B;;IAEJ"
+}

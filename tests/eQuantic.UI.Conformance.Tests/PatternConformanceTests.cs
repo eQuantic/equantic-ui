@@ -88,6 +88,84 @@ public class PatternConformanceTests
         ConformanceRunner.AssertStatementsSameAsDotNet(statements);
     }
 
+    // Records, because the harness emits only a prelude's records as classes of the browser's side.
+    private const string ShapesPrelude =
+        "abstract record Shape; sealed record Circle : Shape; sealed record Square : Shape; sealed record Nothing : Shape;\n"
+        + "record Tag(string Name);";
+
+    /// <summary>
+    /// A bare type name as a case label of a switch STATEMENT (<c>case Circle:</c>) parses as a constant label and
+    /// BINDS as a type pattern, as it does in a switch expression and after <c>is</c>: it lowered to
+    /// <c>$s === Circle</c>, the class compared with the value, never true, with no diagnostic (#2222). It tests the
+    /// type, beside a constant label and a default, alone or with its sibling in one section, and with a guard.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("object o = new Circle(); switch (o) { case 5: return \"five\"; case Circle: return \"circle\"; default: return \"other\"; }")]
+    [InlineData("object o = new Square(); switch (o) { case 5: return \"five\"; case Circle: return \"circle\"; default: return \"other\"; }")]
+    [InlineData("object o = 5; switch (o) { case 5: return \"five\"; case Circle: return \"circle\"; default: return \"other\"; }")]
+    [InlineData("object o = 6; switch (o) { case 5: return \"five\"; case Circle: return \"circle\"; default: return \"other\"; }")]
+    [InlineData("Shape o = new Square(); switch (o) { case Circle: return 1; case Square: return 2; default: return 3; }")]
+    [InlineData("Shape o = new Nothing(); switch (o) { case Circle: return 1; case Square: return 2; default: return 3; }")]
+    [InlineData("Shape o = new Square(); switch (o) { case Circle: case Square: return \"round or square\"; default: return \"other\"; }")]
+    [InlineData("Shape o = new Nothing(); switch (o) { case Circle: case Square: return \"round or square\"; default: return \"other\"; }")]
+    [InlineData("Shape o = new Square(); switch (o) { case Circle when o is not null: return 1; case Square when o is not null: return 2; default: return 3; }")]
+    [InlineData("Shape o = new Square(); switch (o) { case Square: break; default: return \"other\"; } return \"square\";")]
+    [InlineData("object o = new Tag(\"a\"); switch (o) { case \"a\": return \"text\"; case Tag: return \"tag\"; default: return \"other\"; }")]
+    [InlineData("object o = \"a\"; switch (o) { case \"a\": return \"text\"; case Tag: return \"tag\"; default: return \"other\"; }")]
+    [InlineData("Shape o = null; switch (o) { case Circle: return 1; case null: return 2; default: return 3; }")]
+    public void ABareTypeAsASwitchStatementsCase_TestsTheType(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertStatementsSameAsDotNet(statements, ShapesPrelude);
+    }
+
+    private const string ShapeClasses = """
+        public abstract class Shape { }
+        public sealed class Circle : Shape { }
+        public sealed class Square : Shape { }
+        public static class Shapes { public sealed class Round : Shape { } }
+        public interface ILabelled { }
+        public sealed class Named : ILabelled { }
+        """;
+
+    private static readonly (string Name, string Statements)[] ShapeCases =
+    [
+        ("a class beside a constant and a default",
+            "object o = new Circle(); switch (o) { case 5: return \"five\"; case Circle: return \"circle\"; default: return \"other\"; }"),
+        ("a class that is another",
+            "object o = new Square(); switch (o) { case 5: return \"five\"; case Circle: return \"circle\"; default: return \"other\"; }"),
+        ("the constant of the same label list",
+            "object o = 5; switch (o) { case 5: return \"five\"; case Circle: return \"circle\"; default: return \"other\"; }"),
+        ("a base type's value, each arm its own type",
+            "Shape s = new Square(); switch (s) { case Circle: return 1; case Square: return 2; default: return 3; }"),
+        ("a nested class by its qualified name",
+            "object o = new Shapes.Round(); switch (o) { case Shapes.Round: return \"round\"; default: return \"other\"; }"),
+        ("a qualified name that does not match",
+            "object o = new Circle(); switch (o) { case Shapes.Round: return \"round\"; default: return \"other\"; }"),
+        ("a qualified name in a switch expression",
+            "object o = new Shapes.Round(); return o switch { Shapes.Round => \"round\", _ => \"other\" };"),
+        ("a qualified name in a switch expression that does not match",
+            "object o = new Square(); return o switch { Shapes.Round => \"round\", _ => \"other\" };"),
+        ("an interface the value implements",
+            "object o = new Named(); switch (o) { case ILabelled: return \"labelled\"; default: return \"other\"; }"),
+        ("an interface the value does not implement",
+            "object o = new Circle(); switch (o) { case ILabelled: return \"labelled\"; default: return \"other\"; }"),
+        ("two types sharing a section",
+            "Shape s = new Square(); switch (s) { case Circle: case Square: return \"round or square\"; default: return \"other\"; }"),
+    ];
+
+    /// <summary>
+    /// The classes of an app, run as a build writes them (<see cref="ModuleGraph"/>), where the statement harness above
+    /// holds only records: a class's label imports the class (a free <c>Circle</c> is a <c>ReferenceError</c> in the
+    /// browser), a nested one is named as its twin is, and an interface asks what the value's class declares it implements.
+    /// A qualified name parses as a member access, which was no type name for the test of a constant pattern (#2222).
+    /// </summary>
+    [SkippableTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ABareTypeAsACase_TestsTheType_OfTheClassesOfAnApp(bool typeAnnotations) =>
+        ModuleGraph.AssertSameAsDotNet(ShapeClasses, typeAnnotations, ShapeCases);
+
     /// <summary>
     /// A collection's <c>Count</c> in a property pattern reads as the collection's class answers it: a
     /// Set's <c>size</c>, the runtime queue's <c>count</c>, and an open face's helper. It read

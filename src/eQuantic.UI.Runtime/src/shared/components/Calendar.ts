@@ -1,4 +1,6 @@
-import { $eq, $NavigableMoveValue, Box, BoxStyle, BuildContext, CalendarNames, CalendarTheme, Column, CornerRadii, CultureCalendar, DateOnly, Flexible, Icon, IconButton, IconGlyph, Navigable, Pressable, Row, SdkStrings, SizeValue, Spacer, StatefulComponent, StyleDiff, Text, UiComponent, VisualNodeExtensions } from "../runtime-exports";
+import { $eq, $NavigableMoveValue, Box, BoxStyle, BuildContext, CalendarNames, CalendarTheme, Column, CornerRadii, CultureCalendar, DateOnly, Flexible, Icon, IconGlyph, Navigable, Pressable, Row, SizeValue, Spacer, StatefulComponent, StyleDiff, Text, UiComponent, VisualNodeExtensions } from "../runtime-exports";
+import { IconButton } from "./IconButton";
+import { SdkStrings } from "./SdkStrings";
 
 export class Calendar extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.Calendar';

@@ -1,4 +1,5 @@
-import { $eq, $MaskResultHintValue, MaskEngine } from "../runtime-exports";
+import { $eq, $MaskResultHintValue } from "../runtime-exports";
+import { MaskEngine } from "./MaskEngine";
 
 export class MaskEditor {
     constructor(engine: MaskEngine = null!) {

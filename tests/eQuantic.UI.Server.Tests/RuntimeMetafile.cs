@@ -1,0 +1,98 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace eQuantic.UI.Server.Tests;
+
+/// <summary>
+/// The bundler's metafile of the runtime's set (#2196), read for what the core reaches: the inputs that are the static import
+/// closure of the core's entry, which of them are transpiled twins, and which input two outputs carry. What is core is read
+/// from the graph the build wrote, never from a list of names.
+/// </summary>
+internal sealed class RuntimeMetafile
+{
+    /// <summary>The core's entry, an input of the scratch folder the set is built from.</summary>
+    private const string CoreEntry = "runtime.ts";
+
+    private static readonly Regex Twin = new(@"/shared/components/([^/]+)\.ts$", RegexOptions.CultureInvariant);
+
+    private readonly Dictionary<string, List<string>> _imports = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, List<string>> _carriedBy = new(StringComparer.Ordinal);
+
+    private RuntimeMetafile(JsonDocument metafile)
+    {
+        var root = metafile.RootElement;
+        foreach (var input in root.GetProperty("inputs").EnumerateObject())
+            _imports[input.Name] = input.Value.GetProperty("imports").EnumerateArray()
+                .Where(import => import.GetProperty("kind").GetString() == "import-statement")
+                .Select(import => import.GetProperty("path").GetString()!)
+                .ToList();
+        foreach (var output in root.GetProperty("outputs").EnumerateObject())
+            foreach (var input in output.Value.GetProperty("inputs").EnumerateObject())
+                if (input.Value.GetProperty("bytesInOutput").GetInt64() > 0)
+                    (_carriedBy.TryGetValue(input.Name, out var outputs) ? outputs : _carriedBy[input.Name] = []).Add(output.Name);
+    }
+
+    /// <summary>The metafile in <paramref name="json"/>.</summary>
+    public static RuntimeMetafile Parse(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        return new RuntimeMetafile(document);
+    }
+
+    /// <summary>Every input the core's entry reaches by static import, itself first.</summary>
+    public IReadOnlyList<string> CoreInputs()
+    {
+        _imports.ContainsKey(CoreEntry).Should().BeTrue("the metafile holds the core's entry, {0}", CoreEntry);
+        var seen = new List<string>();
+        var pending = new Stack<string>([CoreEntry]);
+        while (pending.Count > 0)
+        {
+            var input = pending.Pop();
+            if (seen.Contains(input)) continue;
+            seen.Add(input);
+            if (_imports.TryGetValue(input, out var imports))
+                foreach (var import in Enumerable.Reverse(imports)) pending.Push(import);
+        }
+        return seen;
+    }
+
+    /// <summary>
+    /// The twins of the core that no hand-written module of the core imports, each with the modules that do import it. A twin the
+    /// core reaches only through another twin the core needs is accounted for: the engine's modules import each other. A twin
+    /// reached through a module under <c>shared/components/</c> that is not a twin (a barrel) is not: the barrel imports every
+    /// one of them, whatever the core needs. A twin is a name <paramref name="twins"/> holds.
+    /// </summary>
+    public IReadOnlyList<string> TwinsTheCoreDoesNotImport(IReadOnlySet<string> twins)
+    {
+        var core = CoreInputs();
+        bool IsTwin(string input) => Named(input) is { } name && twins.Contains(name);
+        var accounted = new HashSet<string>(StringComparer.Ordinal);
+        var pending = new Queue<string>();
+        void Account(string module)
+        {
+            foreach (var import in _imports.GetValueOrDefault(module, []))
+                if (IsTwin(import) && accounted.Add(import)) pending.Enqueue(import);
+        }
+        foreach (var input in core.Where(input => Named(input) is null)) Account(input);
+        while (pending.Count > 0) Account(pending.Dequeue());
+
+        var problems = core.Where(input => IsTwin(input) && !accounted.Contains(input))
+            .Select(input => $"{Named(input)} is in the core, and only {Importers(core, input)} import it")
+            .ToList();
+        problems.AddRange(core.Where(input => Named(input) is not null && !IsTwin(input))
+            .Select(input => $"{Named(input)} sits among the twins and is none: a barrel, which imports every twin"));
+        return problems;
+    }
+
+    /// <summary>The inputs written into two or more outputs, each with the outputs that carry it.</summary>
+    public IReadOnlyList<string> InputsInTwoOutputs() =>
+        _carriedBy.Where(pair => pair.Value.Count > 1)
+            .Select(pair => $"{pair.Key} in {string.Join(", ", pair.Value)}").Order(StringComparer.Ordinal).ToList();
+
+    /// <summary>The twin's name when <paramref name="input"/> is a module of <c>shared/components/</c>.</summary>
+    private static string? Named(string input) => Twin.Match(input) is { Success: true } match ? match.Groups[1].Value : null;
+
+    private string Importers(IReadOnlyList<string> core, string input) =>
+        string.Join(", ", core.Where(other => _imports.GetValueOrDefault(other, []).Contains(input))
+            .Select(other => Named(other) ?? Path.GetFileName(other)).Order(StringComparer.Ordinal));
+}

@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "CodeHoverCard$mark.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/CodeHoverCard.cs"
+    ],
+    "names" : [],
+    "mappings" : "AAkBwB"
+}

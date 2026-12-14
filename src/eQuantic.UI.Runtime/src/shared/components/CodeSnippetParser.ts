@@ -1,4 +1,5 @@
-import { $eq, CodeSnippetPart, StringBuilder } from "../runtime-exports";
+import { $eq, StringBuilder } from "../runtime-exports";
+import { CodeSnippetPart } from "./CodeSnippetPart";
 
 export class CodeSnippetParser {
     constructor(source: string) {

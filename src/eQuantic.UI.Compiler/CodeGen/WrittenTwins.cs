@@ -50,6 +50,23 @@ internal sealed class WrittenTwins
     }
 
     /// <summary>
+    /// Records one write of the function <paramref name="function"/> of <paramref name="home"/>, a static class that
+    /// crosses as functions (<see cref="StaticFunctions"/>): the module of the function is <c>./Prices$net</c>, and
+    /// the type it means is the class that declares it, as a write of that class's own twin would say.
+    /// </summary>
+    public void WroteFunction(INamedTypeSymbol home, string function)
+    {
+        var definition = home.OriginalDefinition;
+        if (!definition.Locations.Any(location => location.IsInSource))
+        {
+            _runtime.Add(function);
+            return;
+        }
+        if (!_written.TryGetValue(function, out var written)) _written[function] = written = [];
+        written.Add(definition);
+    }
+
+    /// <summary>
     /// Records what <paramref name="written"/>, a name or an annotation a writer built as text, writes of
     /// <paramref name="type"/>: each type of the source or of the runtime within it (its elements, its type
     /// arguments, what it is nested in) once for each use of its twin's name the text holds. A name two types of it

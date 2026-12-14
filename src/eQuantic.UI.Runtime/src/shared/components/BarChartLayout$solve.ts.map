@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "BarChartLayout$solve.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Charts/BarChartLayout.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAkGI;IAII;IACA;IACA;IACA;IAIA;IACA;IAEA;IACA;QAEI,sCAAgB;;IAGpB;IACA;IAEA;QAEI;QACA;YAEI;YACA,aAAY;YACZ;YACA,mBAAmB;YACnB;YACA;YACA;gBAEI;gBACA;gBACA;gBACA;gBACA;;;YAMJ;YACA,mBAAmB;YACnB;YACA;YACA;YACA;gBAEI,gDAA0B,uBACrB;;YAGT;YACA;YACA;gBAEI;gBACA;gBACA;gBACA;gBACA;oBAEI;oBACA;oBACA;oBACA;;oBAIA;oBACA;oBACA;oBACA;;gBAGJ;gBACA;gBAEA;oBAEI,YAAY,oDACP;oBACL,gBAAgB;;gBAGpB;;;;IAKZ"
+}

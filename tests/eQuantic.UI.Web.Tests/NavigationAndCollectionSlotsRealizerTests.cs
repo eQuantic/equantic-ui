@@ -85,7 +85,7 @@ public class NavigationAndCollectionSlotsRealizerTests
                 if (!css.Contains(declaration, StringComparison.Ordinal)) missing.Add($"{what}: {declaration}");
         }
 
-        Expect("the navigation bar", new BottomNavigation([new NavItem(Icons.Search, "Search"), new NavItem(Icons.Mail, "Inbox"), new NavItem(Icons.Person, "Profile")], 0),
+        Expect("the navigation bar", new BottomNavigation([new NavItem(new Icon(Icons.Search), "Search"), new NavItem(new Icon(Icons.Mail), "Inbox"), new NavItem(new Icon(Icons.Person), "Profile")], 0),
             "height:80px", "width:64px", "height:32px");
         Expect("the top app bar", new AppBar("Wallet"), "height:64px");
         Expect("the one-line list item", new ListItem("Ana", onPressed: () => { }), "min-height:56px");

@@ -330,8 +330,8 @@ public class NullableStructConformanceTests
             public SheetCellSnapshot? Last { get; private set; }
             public Probe? Reading { get; set; }
             public Cents? Total { get; set; }
-            public void Record(int row, string value) => Last = new SheetCellSnapshot(new CellRef(row, 0), value);
-            public string? LastValue() => Last?.Value;
+            public void Record(int row, string value) => Last = new SheetCellSnapshot(new CellRef(row, 0), value, SheetValue.FromText(value));
+            public string? LastValue() => Last?.Value.Text;
             public int? ReadingValue() => Reading?.Value;
             public bool? ReadingPresent() => Reading?.HasValue;
             public int? TotalCount() => Total?.Count;

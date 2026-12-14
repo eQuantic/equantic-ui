@@ -1,4 +1,6 @@
-import { $eq, CodeLanguageRules, CodeToken } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { CodeLanguageRules } from "./CodeLanguageRules";
+import { CodeToken } from "./CodeToken";
 
 export class JsonLanguage {
     static $interfaces = ['eQuantic.UI.Code.ICodeLanguage'];

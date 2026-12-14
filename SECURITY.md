@@ -24,7 +24,7 @@ project, and issues in an app's own code that the SDK does not generate.
 
 ## Supported versions
 
-The project is in preview and every release is a prerelease (`0.2.0-preview.N`). Fixes land in the
+The project is in preview and every release is a prerelease (`0.x.0-preview.N`). Fixes land in the
 next preview; there are no patch releases for older previews. Keep `global.json` on the latest
 preview — the [Upgrading](https://github.com/eQuantic/equantic-ui/wiki/Upgrading) page and each
 release's notes say what moved.

@@ -1,0 +1,18 @@
+<Project>
+    <!-- This app is the one built from the repository's own tree, so unlike the rest of benchmarks/ it
+         takes the repository's props, as the samples do: the SDK resolves beside the source it builds. -->
+    <PropertyGroup>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+    <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../../../'))" />
+
+    <!-- Its publish is what a package consumer's would be (benchmarks/README.md, "the published artifact"). The SDK's
+         libraries reach it as projects, and a project reference copies its documentation file and its symbols into the
+         publish, where a package's leaves both out: NuGet copies no documentation file and no symbols from a package
+         by default, and the packages carry no symbols. The app itself writes no documentation file either, as an app
+         does not unless it asks; the repository's props ask for one for the libraries it ships. -->
+    <PropertyGroup>
+        <GenerateDocumentationFile>false</GenerateDocumentationFile>
+        <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
+    </PropertyGroup>
+</Project>

@@ -34,9 +34,6 @@ public static class UIExtensions
     // invalidating only when the code actually changes.
     public static readonly string BuildId = GetDeterministicBuildId();
 
-    /// <summary>The runtime with the dev loop, which a page imports where the server serves that loop.</summary>
-    internal const string DevRuntimeFile = "runtime.dev.js";
-
     /// <summary>
     /// Whether a page of this server runs the dev loop, the error overlay and the hot-reload client: in
     /// Development, where the overlay installs, and wherever the server streams rebuilds. The server
@@ -108,6 +105,9 @@ public static class UIExtensions
         // added to as pages name other families.
         services.TryAddSingleton(provider => ServedFonts.Of(options.Theme ?? PhotonTheme.Instance, options.AssembliesToScan,
             provider.GetService<ILoggerFactory>()?.CreateLogger("eQuantic.UI.Fonts")));
+        // What every page links and no request changes (#2283): the stylesheet a page is drawn from, and the data of a
+        // theme the runtime does not carry, answered from /_equantic/shell by the hash of their text.
+        services.TryAddSingleton(provider => new ShellResources(options, provider.GetRequiredService<ServedFonts>()));
         // The origins whose pages may call the app's actions besides its own host (#678): read from
         // configuration, added to in Program.cs, and checked at start, so a malformed one stops the app
         // instead of refusing the page it was written for.
@@ -215,6 +215,7 @@ public static class UIExtensions
         services.TryAddSingleton<eQuantic.UI.Primitives.IBiometrics, AbsentCapabilities.Biometrics>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IPasskeys, AbsentCapabilities.Passkeys>();
         services.TryAddSingleton<eQuantic.UI.Primitives.INetworkStatus, AbsentCapabilities.NetworkStatus>();
+        services.TryAddSingleton<eQuantic.UI.Primitives.IAppLifecycle, AbsentCapabilities.AppLifecycle>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IServerEvents, AbsentCapabilities.ServerEvents>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IAnalytics, AbsentCapabilities.Analytics>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IClock, AbsentCapabilities.Clock>();
@@ -418,6 +419,28 @@ public static class UIExtensions
             }
         }
 
+        // What every page links and no request changes (#2283), by the hash of its text: immutable, and compressed as
+        // the rest of what every user receives alike. Public as the runtime is: a sign-in page under an app's fallback
+        // policy is drawn from the same sheet.
+        endpoints.MapGetAndHead(ShellResources.Route + "/{file}", async context =>
+        {
+            var resources = context.RequestServices.GetRequiredService<ShellResources>();
+            var file = (string?)context.GetRouteValue("file") ?? "";
+            // A culture's address another instance wrote from other ICU data is answered with this instance's file for that
+            // culture, which is not the address's text and so is never kept (#2292).
+            var (resource, cacheControl) = resources.Find(file) is { } found
+                ? (found, "public, max-age=31536000, immutable")
+                : (resources.CultureStandIn(file), "no-cache");
+            if (resource is null)
+            {
+                context.Response.StatusCode = 404;
+                return;
+            }
+            context.Response.ContentType = resource.ContentType;
+            context.Response.Headers["Cache-Control"] = cacheControl;
+            await context.Response.WriteAsync(resource.Text);
+        }).AllowAnonymous();
+
         // A culture switch's format half (#471): what the culture a page switches to with no reload
         // formats with and what its calendar is called, written from .NET as the shell writes them
         // for a request in that culture, so a number reads after the switch as the server writes it
@@ -490,40 +513,38 @@ public static class UIExtensions
             await context.Response.SendFileAsync(favicon);
         }).AllowAnonymous().WithOrder(1);
 
-        // Map Runtime JS (immutable via BuildId in URL, long cache): runtime.js for every page, and the
-        // same runtime with the dev loop for a page the server serves the dev loop to (#1359).
-        // Literal routes, one per runtime: a pattern would match as broadly as /_equantic/{name}.js below,
-        // and the two would be ambiguous.
-        foreach (var file in new[] { "runtime.js", DevRuntimeFile })
+        // The runtime's set (#2196): the core, the dev runtime and the modules the core does not carry, each under ONE
+        // URL, a folder named by the hash of the set's files. The hash comes from the build that wrote the set and
+        // changes with the SDK, never with an app's build, so a module has the same URL before and after a hot reload and
+        // its lowering registers once per document. Immutable, and compressed as the rest of what every user receives alike.
+        // The folder is a literal route, as the old runtime's were: a pattern would match as broadly as
+        // /_equantic/{name}.js below, and the two would be ambiguous.
+        endpoints.MapGetAndHead(ServedRuntimeSet.Route + "/{set}/{**file}", async context =>
         {
-            endpoints.MapGetAndHead("/_equantic/" + file, async context =>
+            var set = ServedRuntimeSet.Current;
+            var file = (string?)context.GetRouteValue("file") ?? string.Empty;
+            var environment = context.RequestServices.GetRequiredService<IWebHostEnvironment>();
+            if ((string?)context.GetRouteValue("set") != set.Hash
+                || !set.Serves(file, environment.IsDevelopment(), ServesDevLoop(context)))
             {
-                // The dev runtime is answered only where the dev loop is: a production server ships it in
-                // its assembly and never serves it.
-                if (file == DevRuntimeFile && !ServesDevLoop(context))
-                {
-                    context.Response.StatusCode = 404;
-                    return;
-                }
-                context.Response.ContentType = "application/javascript";
-                context.Response.Headers["Cache-Control"] = "public, max-age=31536000, immutable";
-                var assembly = typeof(UIExtensions).Assembly;
-                var resourceName = "eQuantic.UI.Server." + file;
-                using var stream = assembly.GetManifestResourceStream(resourceName);
-
-                if (stream == null)
-                {
-                    context.Response.StatusCode = 404;
-                    var resources = string.Join(", ", assembly.GetManifestResourceNames());
-                    await context.Response.WriteAsync($"console.error('Runtime embedded resource not found: {resourceName}. Available: {resources}');");
-                    return;
-                }
-                await stream.CopyToAsync(context.Response.Body);
-            })
-            // The SDK's own code is public: a sign-in page under an app's fallback policy has to load it
-            // to come alive (#673). What a page may show is the page's route's to decide.
-            .AllowAnonymous();
-        }
+                context.Response.StatusCode = 404;
+                return;
+            }
+            using var stream = set.Open(file);
+            if (stream is null)
+            {
+                context.Response.StatusCode = 404;
+                return;
+            }
+            context.Response.ContentType = file.EndsWith(".map", StringComparison.Ordinal) ? "application/json" : "application/javascript";
+            context.Response.Headers["Cache-Control"] = file.EndsWith(".map", StringComparison.Ordinal)
+                ? "no-cache"
+                : "public, max-age=31536000, immutable";
+            await stream.CopyToAsync(context.Response.Body);
+        })
+        // The SDK's own code is public: a sign-in page under an app's fallback policy has to load it
+        // to come alive (#673). What a page may show is the page's route's to decide.
+        .AllowAnonymous();
 
         // Debug/Fallback: Manually serve component files if StaticFiles misses them
         endpoints.MapGetAndHead("/_equantic/{name}.js", async context =>
@@ -631,25 +652,8 @@ public static class UIExtensions
 
         if (environment.IsDevelopment())
         {
-            // The served runtime's map (#1108), embedded beside the runtime it maps: a frame inside the
-            // SDK leads to the SDK's C# where eqc transpiled it and to the runtime's module elsewhere,
-            // and the overlay names it so. The overlay asks for it as `<frame's URL>.map`. Development
-            // alone, under the same condition as the overlay; its sources are names, it carries no text.
-            foreach (var map in new[] { "runtime.js.map", DevRuntimeFile + ".map" })
-            {
-                endpoints.MapGetAndHead("/_equantic/" + map, async context =>
-                {
-                    using var stream = typeof(UIExtensions).Assembly.GetManifestResourceStream("eQuantic.UI.Server." + map);
-                    if (stream is null)
-                    {
-                        context.Response.StatusCode = 404;
-                        return;
-                    }
-                    context.Response.ContentType = "application/json";
-                    context.Response.Headers.CacheControl = "no-cache";
-                    await stream.CopyToAsync(context.Response.Body);
-                }).AllowAnonymous();
-            }
+            // The runtime's maps (#1108) are answered by the set's own route above, in Development alone: a frame inside the
+            // SDK leads to the SDK's C# where eqc transpiled it and to the runtime's module elsewhere.
 
             // The stage-one source maps (TS intermediate → C#, C# text embedded) for the error
             // overlay's second hop, mapped where the overlay installs, in Development alone: the
@@ -934,17 +938,6 @@ public static class UIExtensions
         target.Length > 0 && target[0] == '/'
         && (target.Length == 1 || (target[1] != '/' && target[1] != '\\'));
 
-    /// <summary>The theme's stylesheet for each mode a request can paint in, written once per theme:
-    /// it depends on nothing else, and every page carries it.</summary>
-    private static readonly ConditionalWeakTable<IAppTheme, string?[]> ThemeSheets = new();
-
-    private static string ThemeStyles(IAppTheme theme, ThemeMode? mode)
-    {
-        var sheets = ThemeSheets.GetValue(theme, _ => new string?[3]);
-        var slot = mode switch { ThemeMode.Light => 1, ThemeMode.Dark => 2, _ => 0 };
-        return sheets[slot] ??= ThemeStylesheet.Generate(theme, mode);
-    }
-
     private static async Task ServeAppShell(HttpContext context, Type? page, DeclaredPage? declared)
     {
         // Never stored, by the browser or by any cache between it and the server, and said here once
@@ -966,8 +959,10 @@ public static class UIExtensions
 
         var shell = options.HtmlShell;
         // The request's nonce, on every script and style the shell writes (#1266): the template's
-        // own, the app's head tags and CSS, and the page's assets.
-        var nonce = ShellNonce.Of(context);
+        // own, the app's head tags and CSS, and the page's assets. Only where a policy reads it: with
+        // none written, the attribute admitted nothing and was sent on every element (#2283).
+        var policy = context.RequestServices.GetService<ContentSecurityPolicy>();
+        var nonce = policy is null ? null : ShellNonce.Of(context);
         // The head tags rendered for THIS request: the HtmlShell is a singleton, so this list is the
         // request's own, and what the page adds below never reaches the next request.
         var headTags = shell.HeadTags.Select(tag => tag.Render(nonce)).ToList();
@@ -976,7 +971,9 @@ public static class UIExtensions
         // Photon's, the one the browser runtime falls back to. It carries the document's rules and
         // every variable the lowered markup names, so a page whose app chose no theme is drawn from
         // one rather than left to the browser's defaults with variables nothing defines. The
-        // template writes it before the app's own CSS, so an app's rule wins every tie with it.
+        // template writes it before the app's own CSS, so an app's rule wins every tie with it. It is
+        // the same for every page and every visitor, so an app may choose to link it once the browser
+        // has it (ShellResources, #2283, #2298).
         //
         // The mode THIS request paints in: what the visitor last chose, or the app's declared
         // default when they have not chosen. The cookie is written by the browser's own controller
@@ -985,20 +982,23 @@ public static class UIExtensions
         // already carries the right mode, instead of the default arriving and hydration correcting
         // it in front of the reader.
         var requestedMode = ThemeCookie.Resolve(context, options.InitialThemeMode, options.ThemeCookie?.Name);
-        // The faces the theme and the app's catalogs ship, declared ahead of the sheet that names them.
+        // The faces the theme and the app's catalogs ship are declared in it, and their files preloaded here.
         var fonts = context.RequestServices.GetRequiredService<ServedFonts>();
-        var themeStyles = fonts.Rules + ThemeStyles(options.Theme ?? PhotonTheme.Instance, requestedMode);
+        var resources = context.RequestServices.GetRequiredService<ShellResources>();
+        // In the head, so the first paint waits for nothing; linked only when the app chose to link it and the request's
+        // cookie says the browser's cache holds it (#2298).
+        var style = resources.StyleFor(context, requestedMode);
 
         // A CHOSEN theme also crosses as data, into window.__EQ_THEME__, so boot can setPhotonTheme
         // before hydration and the client's re-renders resolve the colours and shapes the server
-        // rendered. With none chosen the runtime already carries Photon's.
-        var themeDataJson = options.Theme is { } appTheme ? ThemeBridge.SerializeJson(appTheme) : null;
+        // rendered. Photon's, chosen or not, the runtime already carries, so nothing crosses for it.
 
         // Track L D4/D5: the request's culture rides the shell — <html lang> for assistive tech
-        // (pronunciation follows it), and window.__EQ_CULTURE__ with the format culture's data and
-        // the ACTIVE catalog inlined, so the client writes every number and date as the server wrote
-        // them and resolves exactly the strings it rendered, before hydration. The format culture
-        // travels on every page, catalog or not (#471). The culture itself is ASP.NET's answer
+        // (pronunciation follows it), and window.__EQ_CULTURE__ with the ACTIVE catalog inlined, so the
+        // client writes every number and date as the server wrote them and resolves exactly the strings
+        // it rendered, before hydration. The format culture travels on every page, catalog or not
+        // (#471): a named culture's data as the file the shell links for it, and the data of a culture
+        // the app changed written into __EQ_CULTURE__ (#2292). The culture itself is ASP.NET's answer
         // (RequestLocalization when the app wired it, the process default otherwise) — the SDK
         // only reads the statics, per the plan.
         var uiCulture = System.Globalization.CultureInfo.CurrentUICulture;
@@ -1192,14 +1192,24 @@ public static class UIExtensions
         // (#526); a `</script>` closed the element, and the theme cookie's name went in raw. The
         // serializer's default encoder escapes every code unit a script cannot carry, `<` among them,
         // and JSON is a JavaScript expression.
+        // The page's MODULE, which the build names after the type and the types it is nested in
+        // (TwinName.OfType, #584), so a page declared inside a class loads the module eqc wrote.
+        var pageModule = page is null ? null : TwinName.OfType(page);
+        // The layout's module, named as a page's is, on every document of an app that declared
+        // one: the browser shows each write-once page inside it, the one it hydrates and every one
+        // it navigates to, and a page written as DOM without it, as the server renders them.
+        var layoutModule = options.Layout is { } layout ? TwinName.OfType(layout) : null;
+        var devLoop = ServesDevLoop(context);
+
+        // The modules the boot reaches, fetched from the head at once rather than found one import at a time (#2196):
+        // the core's closure, the layout's graph and the page's, each by the URL the browser then imports it by.
+        var modulePreloads = ServedModuleGraph
+            .Of(context.RequestServices.GetService<IWebHostEnvironment>()?.WebRootFileProvider)
+            .Preloads(ServedRuntimeSet.Current, devLoop, BuildId, layoutModule, pageModule);
+
         var configJson = JsonSerializer.Serialize(new ClientConfig(
-            // The page's MODULE, which the build names after the type and the types it is nested in
-            // (TwinName.OfType, #584), so a page declared inside a class loads the module eqc wrote.
-            Page: page is null ? null : TwinName.OfType(page),
-            // The layout's module, named as a page's is, on every document of an app that declared
-            // one: the browser shows each write-once page inside it, the one it hydrates and every one
-            // it navigates to, and a page written as DOM without it, as the server renders them.
-            Layout: options.Layout is { } layout ? TwinName.OfType(layout) : null,
+            Page: pageModule,
+            Layout: layoutModule,
             Version: BuildId,
             Ssr: ssrEnabled,
             // Whether this server streams rebuilds, so the page listens exactly when there is a stream.
@@ -1235,22 +1245,29 @@ public static class UIExtensions
 
         var hasServerActions = surface.HasServerActions;
 
+        // A named format culture's data is a file the shell links, unless the request's culture is not .NET's own (#2292).
+        var cultureFormat = resources.FormatOf(formatCulture);
         var template = HtmlTemplateEngine.FromResource("eQuantic.UI.Server.Templates.app-shell.html");
         var html = template.Render(ctx =>
         {
             // Variables
             // The nonce first: a value written before it can never be read as its placeholder.
-            ctx.Set("Nonce", nonce)
-               .Set("HtmlClass", shell.HtmlClass)
+            ctx.Set("NonceAttribute", ShellNonce.Attribute(nonce))
+               .SetOrEmpty("HtmlClass", shell.HtmlClass)
                .Set("HtmlLang", htmlLang)
                .Set("HtmlDir", htmlDir)
                .Set("Title", System.Web.HttpUtility.HtmlEncode(metadata.Title ?? string.Empty))
                .Set("MetadataTags", metadata.RenderTags())
                .SetOrEmpty("FontPreloads", fonts.Preloads)
                .Set("BuildId", BuildId)
-               .Set("RuntimeFile", ServesDevLoop(context) ? DevRuntimeFile : "runtime.js")
-               // A style element's text, which nothing in it can end (#1295).
-               .Set("ThemeStyles", StyleElementText.Of(themeStyles))
+               // The runtime's set, in a folder its hash names: the import map points the core and the prefix at it.
+               .Set("RuntimeSet", ServedRuntimeSet.Current.Hash)
+               .Set("RuntimeFile", ServedRuntimeSet.CoreFile(devLoop))
+               .SetOrEmpty("ModulePreloads", string.Join("\n        ",
+                   modulePreloads.Select(url => HtmlTag.Link("modulepreload", url).Render(nonce))))
+               .SetOrEmpty("ShellStyle", style.Inline)
+               .SetOrEmpty("ShellStylesheet", style.Linked)
+               .SetOrEmpty("ShellStylesheetFetched", style.Fetched)
                // One element per AddStyles call, so a malformed chunk cannot swallow the next one.
                .SetOrEmpty("AppStyles", string.Join("\n        ",
                    shell.Styles.Select(css => $"<style{ShellNonce.Attribute(nonce)}>{StyleElementText.Of(css)}</style>")))
@@ -1259,10 +1276,10 @@ public static class UIExtensions
                .Set("SsrContent", ssrContent)
                .SetOrEmpty("VectorDefs", vectorDefs)
                .Set("ConfigJson", configJson)
-               .Set("IsDevelopmentBool", isDevelopment ? "true" : "false")
                .SetOrEmpty("InitialState", serializedState != null ? $"window.__INITIAL_STATE__ = {serializedState};" : null)
-               .SetOrEmpty("ThemeData", themeDataJson != null ? $"window.__EQ_THEME__ = {themeDataJson};" : null)
-               .SetOrEmpty("CultureData", $"window.__EQ_CULTURE__ = {CultureBridge.BuildCultureData(context, uiCulture, formatCulture, ModulesOf(page, options))};");
+               .SetOrEmpty("ThemeData", resources.ThemeDataUrl)
+               .SetOrEmpty("CultureFormatData", cultureFormat.Url)
+               .SetOrEmpty("CultureData", $"window.__EQ_CULTURE__ = {CultureBridge.BuildCultureData(context, uiCulture, formatCulture, cultureFormat.Written, ModulesOf(page, options))};");
 
             // Conditions
             ctx.When("IsDevelopment", isDevelopment)
@@ -1281,7 +1298,7 @@ public static class UIExtensions
 
         // The page's policy, with the nonce its scripts carry, when the app turned one on (#1267), and
         // the frame hosts alone may frame it when that policy does not already say so (#2078).
-        context.RequestServices.GetService<ContentSecurityPolicy>()?.WriteTo(context.Response, nonce);
+        if (policy is not null) policy.WriteTo(context.Response, nonce!);
         context.RequestServices.GetService<FrameHosts>()?.RestrictFraming(context.Response);
         context.Response.ContentType = "text/html";
         await context.Response.WriteAsync(html);

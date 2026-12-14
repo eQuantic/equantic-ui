@@ -466,6 +466,16 @@
         <Error
             Text="eQuantic.UI: Standard components not found. Ensure the eQuantic.UI.Components package (version $(EQuanticUIVersion)) is installed."
             Condition="'$(_StandardComponentsDir)' == '' Or !Exists('$(_StandardComponentsDir)')" />
+        <PropertyGroup>
+            <!-- The runtime's set, where the Server package ships it (tools/runtime/), or beside a source tree where the
+                 Server's build wrote it (wwwroot/runtime/): its manifest tells eqc which module of the set each name the
+                 runtime provides is imported from (#2196). -->
+            <_RuntimeSetDir Condition="'$(PkgeQuantic_UI_Server)' != ''">$(PkgeQuantic_UI_Server)/tools/runtime</_RuntimeSetDir>
+            <_RuntimeSetDir
+                Condition="'$(_RuntimeSetDir)' == '' And Exists('$(MSBuildThisFileDirectory)../../eQuantic.UI.Server/wwwroot/runtime/runtime.modules.json')">$(MSBuildThisFileDirectory)../../eQuantic.UI.Server/wwwroot/runtime</_RuntimeSetDir>
+        </PropertyGroup>
+        <Error Condition="'$(_RuntimeSetDir)' == '' Or !Exists('$(_RuntimeSetDir)/runtime.modules.json')"
+            Text="eQuantic.UI: the runtime's set was not found. It ships inside the eQuantic.UI.Server package (version $(EQuanticUIVersion)) at tools/runtime/; try 'dotnet restore --force'." />
 
         <Message Text="eQuantic.UI: Compiling components..." Importance="high" />
         <MakeDir Directories="$(MSBuildProjectDirectory)/$(EQuanticOutputPath)" />
@@ -526,7 +536,15 @@
              nothing. Two kinds are left out because they are read another way: the SDK's own
              projects, which an app beside the source tree references in place of packages and whose
              types the runtime provides, and an icon pack, whose constants are inlined where they are
-             used (the marker above). -->
+             used (the marker above).
+
+             A PACKAGE OF WRITE-ONCE C# is the third kind, and is kept (#2207). It declares itself as an icon
+             pack does, with a marker at the root of its tools/source, EqSourceLibrary.marker: its own
+             statement that its C# reaches the browser, and what its compiler compiled (the Compile items and
+             the DefineConstants, written by its pack). The marker stands in the list for the project file a
+             package has none of. Beside the source tree, one of the SDK's own projects whose directory holds
+             that marker is kept too, where every other project under the root is left to the runtime: the
+             package is compiled with the app, and the runtime is the same with it and without it. -->
         <PropertyGroup>
             <_EqSdkSourceRoot Condition="'$(IsEQuanticDevMode)' == 'true'">$([System.IO.Path]::GetFullPath('$(_DevRootDir)'))</_EqSdkSourceRoot>
             <_EqcProjectsFile>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)equantic.projects.txt</_EqcProjectsFile>
@@ -539,7 +557,15 @@
             <!-- Keyed by the project FILE from here on, so its own directory can be asked of it. -->
             <_EqcReferencedProject Include="@(_EqcProjectAssembly->'%(MSBuildSourceProjectFile)')" />
             <_EqcProject Include="@(_EqcReferencedProject)"
-                Condition="!Exists('%(RootDir)%(Directory)EQuanticIconPack.marker') And ('$(_EqSdkSourceRoot)' == '' Or !$([System.String]::Copy('%(FullPath)').StartsWith('$(_EqSdkSourceRoot)')))" />
+                Condition="!Exists('%(RootDir)%(Directory)EQuanticIconPack.marker') And ('$(_EqSdkSourceRoot)' == '' Or Exists('%(RootDir)%(Directory)EqSourceLibrary.marker') Or !$([System.String]::Copy('%(FullPath)').StartsWith('$(_EqSdkSourceRoot)')))" />
+            <!-- A package that carries its sources: <pkg>/lib/<tfm>/X.dll (or ref/) → <pkg>/tools/source/EqSourceLibrary.marker,
+                 found as an icon pack is, from the assembly MSBuild resolved. A project's assembly never is one. -->
+            <_EqcSourcePackage Include="@(ReferencePathWithRefAssemblies)"
+                Condition="'%(ReferencePathWithRefAssemblies.MSBuildSourceProjectFile)' == '' And Exists('%(ReferencePathWithRefAssemblies.RootDir)%(ReferencePathWithRefAssemblies.Directory)../../tools/source/EqSourceLibrary.marker')">
+                <EqAssembly>%(FullPath)</EqAssembly>
+                <EqMarker>$([System.IO.Path]::GetFullPath('%(RootDir)%(Directory)../../tools/source/EqSourceLibrary.marker'))</EqMarker>
+            </_EqcSourcePackage>
+            <_EqcProject Include="@(_EqcSourcePackage->'%(EqMarker)')" />
         </ItemGroup>
 
         <!--
@@ -645,6 +671,8 @@
             <!-- What the C# compiler compiled, for the app and each project above (#828). -->
             <_EqcArgument Include="sources-list" Value="--sources" Condition="'$(_EqcSourcesFile)' != ''" />
             <_EqcArgument Include="sources-list-file" Value="$(_EqcSourcesFile)" Condition="'$(_EqcSourcesFile)' != ''" />
+            <_EqcArgument Include="runtime-modules" Value="--runtime-modules" Condition="'$(_RuntimeSetDir)' != ''" />
+            <_EqcArgument Include="runtime-modules-file" Value="$(_RuntimeSetDir)/runtime.modules.json" Condition="'$(_RuntimeSetDir)' != ''" />
             <_EqcArgument Include="ref-sources" Value="--ref-sources" Condition="'@(_EqcRefSourceFinal)' != ''" />
             <_EqcArgument Include="ref-sources-file" Value="$(_EqcRefSourcesFile)" Condition="'@(_EqcRefSourceFinal)' != ''" />
             <!-- The generated tree for THIS configuration. eqc cannot infer it: a project built Debug
@@ -702,30 +730,33 @@
     </Target>
 
     <!--
-        The runtime beside the app's modules, for the tools that load them outside a server (the VS
-        Code preview reads wwwroot/_equantic/runtime.js). A running app never reads this copy: the
-        Server answers /_equantic/runtime.js with the bundle it embeds, ahead of the static files.
-        So the copy is THAT bundle, byte for byte: from the Server package, or beside a source tree
-        from the Server project's own build output. It used to come from a separate runtime package
-        holding a library build without `boot` (#335), which no page could have started from.
+        The runtime's set beside the app's modules, for the tools that load them outside a server (the VS Code
+        preview reads wwwroot/_equantic/runtime/runtime.js and maps `@equantic/runtime/` to that folder). A running
+        app never reads this copy: the Server answers /_equantic/runtime/<set hash>/ with the set it embeds, ahead of
+        the static files. So the copy is THAT set, byte for byte: from the Server package, or beside a source tree
+        from the Server project's own build output (#2196). The flat runtime.js an earlier SDK copied here is removed.
     -->
     <Target Name="CopyEQuanticRuntime" AfterTargets="CompileEQuanticUI"
         Condition="'$(EnableEQuanticUICompilation)' == 'true'">
         <PropertyGroup>
-            <_RuntimeSourcePath Condition="'$(PkgeQuantic_UI_Server)' != ''">$(PkgeQuantic_UI_Server)/tools/runtime/runtime.js</_RuntimeSourcePath>
-            <_RuntimeSourcePath
-                Condition="'$(_RuntimeSourcePath)' == '' And Exists('$(MSBuildThisFileDirectory)../../eQuantic.UI.Server/wwwroot/runtime.js')">$(MSBuildThisFileDirectory)../../eQuantic.UI.Server/wwwroot/runtime.js</_RuntimeSourcePath>
-            <_RuntimeDestPath>$(MSBuildProjectDirectory)/$(EQuanticOutputPath)runtime.js</_RuntimeDestPath>
+            <_RuntimeSourceDir Condition="'$(PkgeQuantic_UI_Server)' != ''">$(PkgeQuantic_UI_Server)/tools/runtime</_RuntimeSourceDir>
+            <_RuntimeSourceDir
+                Condition="'$(_RuntimeSourceDir)' == '' And Exists('$(MSBuildThisFileDirectory)../../eQuantic.UI.Server/wwwroot/runtime/runtime.js')">$(MSBuildThisFileDirectory)../../eQuantic.UI.Server/wwwroot/runtime</_RuntimeSourceDir>
+            <_RuntimeDestDir>$(MSBuildProjectDirectory)/$(EQuanticOutputPath)runtime/</_RuntimeDestDir>
         </PropertyGroup>
 
         <Error
-            Text="eQuantic.UI: the served runtime was not found. It ships inside the eQuantic.UI.Server package (version $(EQuanticUIVersion)) at tools/runtime/runtime.js; try 'dotnet restore --force'."
-            Condition="'$(_RuntimeSourcePath)' == '' Or !Exists('$(_RuntimeSourcePath)')" />
+            Text="eQuantic.UI: the runtime's set was not found. It ships inside the eQuantic.UI.Server package (version $(EQuanticUIVersion)) at tools/runtime/; try 'dotnet restore --force'."
+            Condition="'$(_RuntimeSourceDir)' == '' Or !Exists('$(_RuntimeSourceDir)/runtime.js')" />
 
-        <Copy SourceFiles="$(_RuntimeSourcePath)" DestinationFiles="$(_RuntimeDestPath)" SkipUnchangedFiles="true" />
-        <!-- The base stylesheet an earlier SDK copied here and no page linked (#335): a file its writer
-             stopped producing goes with it, as a generator's leftovers do, instead of being served. -->
-        <Delete Files="$(MSBuildProjectDirectory)/$(EQuanticOutputPath)equantic.css" />
+        <ItemGroup>
+            <_RuntimeSetFile Include="$(_RuntimeSourceDir)/**/*" Exclude="$(_RuntimeSourceDir)/**/*.map;$(_RuntimeSourceDir)/runtime.meta.json" />
+        </ItemGroup>
+        <Copy SourceFiles="@(_RuntimeSetFile)" DestinationFiles="@(_RuntimeSetFile->'$(_RuntimeDestDir)%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+        <!-- The base stylesheet an earlier SDK copied here and no page linked (#335), and the runtime it copied flat
+             before the set had a folder of its own: a file its writer stopped producing goes with it, as a generator's
+             leftovers do, instead of being served. -->
+        <Delete Files="$(MSBuildProjectDirectory)/$(EQuanticOutputPath)equantic.css;$(MSBuildProjectDirectory)/$(EQuanticOutputPath)runtime.js" />
     </Target>
 
     <PropertyGroup>

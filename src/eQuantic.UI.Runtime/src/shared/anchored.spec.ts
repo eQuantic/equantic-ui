@@ -4,6 +4,9 @@ import { activeShortcuts, commitShortcuts, resetShortcuts } from '../dom/shortcu
 import type { LoweringContext } from './lowering';
 import { photonTheme } from './design-system.generated';
 import type { AnchoredNode, VisualNodeValue } from './nodes';
+import { StyleChannels } from './value-types';
+import './code-surface-node';
+import { CodeEditorController } from './components/CodeEditorController';
 
 const ctx: LoweringContext = { textPrimary: photonTheme.textPrimary };
 
@@ -85,6 +88,57 @@ describe('anchored lowering (C# cross-pin)', () => {
  * A menu opened with the keyboard has to be closable with it, and the outside-tap scrim is no help
  * to someone who never touched the mouse.
  */
+/**
+ * An open panel is the web's element above its page and its scrim: a press on it that no control of it takes is the
+ * panel's and moves no keyboard, as Photon's panel is (#989). The browser moves the keyboard on a press's `mousedown`,
+ * to what it lands on or, on what takes none, to nothing: a field being edited behind the panel would lose its caret,
+ * and a formula bar its hint, to a press on a hint's text.
+ */
+describe('a press on an open anchored panel (#989, C# cross-pin)', () => {
+  type Declared = { events: Record<string, (event: Event) => void> };
+
+  /** The panel's own `mousedown`, mounted on a page with the controls a panel may hold. */
+  function mounted() {
+    const host = lowerVisualNode(anchored({ open: true }), ctx) as unknown as { children: Declared[] };
+    const handler = host.children[host.children.length - 1].events['mousedown'];
+    expect(handler, 'the panel declares the press it takes').toBeTypeOf('function');
+    const panel = document.createElement('div');
+    panel.addEventListener('mousedown', handler);
+    const padding = panel.appendChild(document.createElement('span'));
+    const field = panel.appendChild(document.createElement('input'));
+    const button = panel.appendChild(document.createElement('button'));
+    const inButton = button.appendChild(document.createElement('span'));
+    const stop = panel.appendChild(document.createElement('div'));
+    stop.tabIndex = -1;
+    const inStop = stop.appendChild(document.createElement('span'));
+    // A focusable ancestor ABOVE the panel is not a control of it: the page around holds one often (a tree, a dialog).
+    const page = document.createElement('div');
+    page.tabIndex = -1;
+    page.appendChild(panel);
+    document.body.appendChild(page);
+    return { padding, field, inButton, inStop, panel };
+  }
+
+  const pressed = (on: Element) => {
+    const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    on.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+
+  it('moves no keyboard where no control of the panel is pressed, whatever stands around the panel', () => {
+    const { padding, panel } = mounted();
+    expect(pressed(padding), 'a hint\'s text').toBe(true);
+    expect(pressed(panel), 'the panel\'s own padding').toBe(true);
+  });
+
+  it('leaves a field, a button and a tab stop of the panel to take the keyboard they take', () => {
+    const { field, inButton, inStop } = mounted();
+    expect(pressed(field), 'a field takes the caret').toBe(false);
+    expect(pressed(inButton), 'a button takes the focus').toBe(false);
+    expect(pressed(inStop), 'a tab stop inside the panel takes it').toBe(false);
+  });
+});
+
 describe('tooltip semantics (describesAnchor, C# cross-pin)', () => {
   it('wires role=tooltip + a deterministic id + aria-describedby on the anchor', () => {
     const node = anchored({
@@ -139,6 +193,40 @@ describe('anchored dismissal by keyboard', () => {
     commitShortcuts();
     expect(activeShortcuts().filter((b) => b.chord === 'escape')).toHaveLength(0);
   });
+
+  // A panel with motion stays mounted while closed so its transitions have an element to glide, and a
+  // mounted panel that is closed is not on screen: it holds no Escape, as Photon's registers it only while open (#2215).
+  it('a closed panel with motion stays mounted and holds no Escape', () => {
+    const host = lowerVisualNode(
+      anchored({ open: false, onDismiss: () => {}, motion: { channels: StyleChannels.opacity, durationMs: 200 } }),
+      ctx,
+    )!;
+    commitShortcuts();
+
+    expect(host.children.some((child) => child.attributes['class']?.includes('eq-anchor-panel'))).toBe(true);
+    expect(activeShortcuts().filter((b) => b.chord === 'escape')).toHaveLength(0);
+  });
+
+  it('an open panel closes on Escape beside a closed motion panel after it', () => {
+    let first = 0;
+    let second = 0;
+    const motion = { channels: StyleChannels.opacity, durationMs: 200 };
+    lowerVisualNode(
+      {
+        nodeKind: 'column',
+        children: [
+          anchored({ open: true, onDismiss: () => first++, motion }),
+          anchored({ open: false, onDismiss: () => second++, motion }),
+        ],
+      } as unknown as VisualNodeValue,
+      ctx,
+    );
+    commitShortcuts();
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+
+    expect({ first, second }).toEqual({ first: 1, second: 0 });
+  });
 });
 
 describe('a listbox anchored to a field (C# cross-pin)', () => {
@@ -174,6 +262,65 @@ describe('a listbox anchored to a field (C# cross-pin)', () => {
       ) as unknown as Lowered,
     ).find((node) => node.tag === 'input')!;
     expect(closed.attributes['aria-expanded']).toBe('false');
+  });
+});
+
+describe('a listbox anchored around a code surface (#989, C# cross-pin)', () => {
+  type Lowered = { tag: string; attributes: Record<string, string | undefined>; children: Lowered[] };
+  const all = (node: Lowered): Lowered[] => [node, ...node.children.flatMap(all)];
+
+  /**
+   * A formula bar's field is a code surface whose list stands outside its clip, the panel of an anchored listbox
+   * around it. The surface's door is a textarea, which HTML allows no role but the textbox it is, so it never takes the
+   * combobox role nor the aria-expanded only a combobox takes (axe's aria-allowed-role failed the page on it, #989): it
+   * names the panel and points at the active option while the list shows, and says it completes from it, as a code
+   * surface's own options make its door say.
+   */
+  it('keeps the code door a textbox that completes from the list', () => {
+    const field = {
+      nodeKind: 'codeSurface',
+      child: { nodeKind: 'text', content: '=co', role: 'bodyM' },
+      model: new CodeEditorController('=co'),
+      notes: [],
+      label: 'Formula bar',
+    };
+    const open = all(
+      lowerVisualNode(
+        anchored({ anchor: field as unknown as VisualNodeValue, open: true, panelRole: 'listbox', activeIndex: 0 }),
+        ctx,
+      ) as unknown as Lowered,
+    );
+    const door = open.find((node) => node.tag === 'textarea')!;
+    expect(door.attributes['role']).toBeUndefined();
+    expect(door.attributes['aria-haspopup']).toBe('listbox');
+    expect(door.attributes['aria-expanded']).toBeUndefined();
+    expect(door.attributes['aria-controls']).toMatch(/^eq-panel-/);
+    expect(door.attributes['aria-activedescendant']).toBe(`${door.attributes['aria-controls']}-0`);
+    expect(door.attributes['aria-autocomplete']).toBe('list');
+    expect(door.attributes['aria-multiline']).toBe('true');
+    // A textbox does not name the list it controls, as a combobox would, so the list carries the field's name (axe:
+    // aria-input-field-name).
+    const list = open.find((node) => node.attributes['role'] === 'listbox')!;
+    expect(list.attributes['id']).toBe(door.attributes['aria-controls']);
+    expect(list.attributes['aria-label']).toBe('Formula bar');
+
+    const closed = all(
+      lowerVisualNode(
+        anchored({ anchor: field as unknown as VisualNodeValue, open: false, panelRole: 'listbox' }),
+        ctx,
+      ) as unknown as Lowered,
+    ).find((node) => node.tag === 'textarea')!;
+    expect(closed.attributes['role']).toBeUndefined();
+    expect(closed.attributes['aria-expanded']).toBeUndefined();
+    expect(closed.attributes['aria-controls']).toBeUndefined();
+    expect(closed.attributes['aria-autocomplete']).toBeUndefined();
+  });
+
+  it('leaves a code surface no listbox hangs from a multiline textbox', () => {
+    const field = { nodeKind: 'codeSurface', child: { nodeKind: 'text', content: 'x', role: 'bodyM' }, model: new CodeEditorController('x'), notes: [] };
+    const door = all(lowerVisualNode(field as unknown as VisualNodeValue, ctx) as unknown as Lowered).find((node) => node.tag === 'textarea')!;
+    expect(door.attributes['role']).toBeUndefined();
+    expect(door.attributes['aria-multiline']).toBe('true');
   });
 });
 

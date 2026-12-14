@@ -2,9 +2,13 @@ using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Components;
 
-/// <summary>One BottomNavigation destination (spec B4): glyph pair (outline/filled) + a REQUIRED
-/// label; <see cref="BadgeCount"/> anchors a count Badge (B7) to the icon's top-end corner.</summary>
-public sealed record NavItem(Icons Icon, string Label, Icons? SelectedIcon = null)
+/// <summary>One BottomNavigation destination (spec B4): an icon node, an optional selected icon (outline/filled
+/// by convention) and a REQUIRED label; <see cref="BadgeCount"/> anchors a count Badge (B7) to the icon's
+/// top-end corner. As Flutter's <c>NavigationDestination(icon:, selectedIcon:, label:)</c>, the icons are nodes
+/// the app writes as <c>Icon(Icons.Mail)</c> (or a pack's glyph, or an avatar) and the label is the destination's
+/// name. The bar draws the node inside the pill and hands it the selection's tint and the slot's icon size; a
+/// node that names its own colour keeps it, which is what <paramref name="SelectedIcon"/> is for.</summary>
+public sealed record NavItem(VisualNode Icon, string Label, VisualNode? SelectedIcon = null)
 {
     public int BadgeCount { get; init; }
 }
@@ -70,15 +74,19 @@ public sealed class BottomNavigation : StatelessComponent
             var isActive = i == Selected;
             var index = i;
 
-            var glyph = isActive && item.SelectedIcon is { } filled ? filled : item.Icon;
+            var icon = isActive ? item.SelectedIcon ?? item.Icon : item.Icon;
             var tint = isActive ? primary.OnSubtle : slot?.InactiveColor ?? theme.TextMuted;
 
-            var icon = new Icon(glyph, slot?.BarIconSize ?? IconSize.Md, tint);
-            var iconNode = item.BadgeCount > 0 ? Badge.Over(icon, item.BadgeCount) : (VisualNode)icon;
+            var iconNode = item.BadgeCount > 0 ? Badge.Over(icon, item.BadgeCount) : icon;
 
             var pillContent = iconNode.Centered();
             var pill = new Box(new BoxStyle
             {
+                // The selection's tint and the slot's icon size, handed down to the developer's node as
+                // Flutter's IconTheme hands them to an Icon: one that names neither takes these, one that
+                // names its own colour keeps it.
+                Foreground = tint,
+                Content = new ContentStyle { IconSize = slot?.BarIconSize ?? IconSize.Md },
                 Width = slot?.BarPillWidth ?? 56,
                 Height = slot?.BarPillHeight ?? 26,
                 Background = isActive ? primary.Subtle : null,

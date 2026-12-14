@@ -1,4 +1,6 @@
-import { $eq, $SizeVariantValue, $TextEntryKindValue, Box, BoxStyle, BuildContext, Column, ContentStyle, ControlMetrics, CornerRadii, DescriptionPart, EdgeInsets, Flexible, Icon, IconGlyph, InputTheme, LabelPart, LiveRegion, Row, SdkStrings, SizeValue, StatefulComponent, Text, TextEntry, UiComponent } from "../runtime-exports";
+import { $eq, $SizeVariantValue, $TextEntryKindValue, Box, BoxStyle, BuildContext, Column, ContentStyle, CornerRadii, DescriptionPart, EdgeInsets, Flexible, InputTheme, LabelPart, LiveRegion, Row, SizeValue, StatefulComponent, Text, TextEntry, UiComponent } from "../runtime-exports";
+import { ControlMetrics$height } from "./ControlMetrics$height";
+import { SdkStrings } from "./SdkStrings";
 
 export class TextInput extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.TextInput';
@@ -115,7 +117,7 @@ export class TextInput extends StatefulComponent {
         if (this.titleHidden && !named) throw $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], 'A field whose title is hidden is named by its semanticLabel (a DateTimePicker\'s dateSemanticLabel): ' + 'give it one, with the words the form draws beside it, or show the title (#1609).');
         let theme = context.theme;
         let slot = InputTheme.merge(theme.input, this.style);
-        let height = ControlMetrics.height(context, this.size, (slot?.controls ?? null));
+        let height = ControlMetrics$height(context, this.size, (slot?.controls ?? null));
         let title = TextInput.drawn(this.title);
         let error = TextInput.drawn(this.error);
         let hasError = !(error == null);
@@ -129,7 +131,7 @@ export class TextInput extends StatefulComponent {
         let row = new Row(slot?.gap ?? 10, 'start', 'center', false, null, null, { height: SizeValue.fill, cross: 'center' });
         let leading: any; 
         if ((leading = this.leading) != null) {
-            row.add(new Icon(IconGlyph.fromIcons(leading), slot?.iconSize ?? 20, theme.textMuted));
+            row.add(new Box(new BoxStyle({ foreground: theme.textMuted, content: new ContentStyle({ iconSize: slot?.iconSize ?? 20 }) }), leading));
         }
         let prefix: any; 
         if ((($0) => (($0 != null && $0.length > 0) && (prefix = $0, true)))(this.prefix)) row.add(TextInput.affix(prefix, theme));

@@ -25,6 +25,10 @@ public sealed class WindowsCapabilities : IPhotonCapabilities
         // (#1022).
         services.TryAddSingleton<IFileSaver>(provider =>
             new DialogFileSaver(provider.GetRequiredService<IFileDialogs>()));
+        // Files a person chooses for the page to read or send, through the same open dialog, each read without its
+        // path, and typed as Windows types it (#1216).
+        services.TryAddSingleton<IFilePicker>(provider =>
+            new DialogFilePicker(provider.GetRequiredService<IFileDialogs>(), WindowsMimeTypes.Of));
         // The same two-method clipboard the text fields use, offered as a SERVICE.
         services.TryAddSingleton<ITextClipboard, WindowsClipboard>();
         // The app's own durable key/value store — the registry, under the app's own key.
@@ -32,6 +36,8 @@ public sealed class WindowsCapabilities : IPhotonCapabilities
         // The vault, for what IAppStorage must never hold — DPAPI, this user on this machine.
         services.TryAddSingleton<ISecretStore, WindowsSecretStore>();
         services.TryAddSingleton<INetworkStatus, WindowsNetworkStatus>();
+        // Whether the window is in front, in view or minimized, which the window reports into this relay (#1566).
+        services.TryAddSingleton<IAppLifecycle>(_ => WindowsAppLifecycle.Relay);
         // The URLs this app is opened WITH. Install() is idempotent, so whichever of the two runs
         // first — the runner, or the first app that resolves this — the other gets the same relay.
         services.TryAddSingleton<IDeepLinks>(_ => WindowsDeepLinks.Install());

@@ -195,8 +195,7 @@ public static class DefaultValue
         // declaration has no class, and its zero would name one nothing wrote.
         var written = type.Locations.Any(location => location.IsInSource)
             ? RecordTypeEmitter.EmitsTwin(type)
-            : Services.RuntimeProvidedTypeScanner.IsTranspiledNamespace(type.ContainingNamespace?.ToDisplayString() ?? "")
-              || type.TwinIsTranspiled();
+            : type.IsTranspiledRuntime() || type.TwinIsTranspiled();
         if (!written) return null;
         var zeros = type.TypeArguments.Select(argument => Of(argument, named, typeParameter));
         return $"{type.TwinReference()}.$zero({string.Join(", ", zeros)})";

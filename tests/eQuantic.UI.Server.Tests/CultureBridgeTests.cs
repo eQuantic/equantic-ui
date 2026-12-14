@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace eQuantic.UI.Server.Tests;
 
@@ -49,6 +50,81 @@ public class CultureBridgeTests
         var request = new HttpRequestMessage(HttpMethod.Get, "/");
         request.Headers.Add("Accept-Language", acceptLanguage);
         return client.SendAsync(request);
+    }
+
+    /// <summary>
+    /// How a page's format culture travels (#2292). The invariant culture's not at all: it is the runtime's own
+    /// (<c>INVARIANT_FORMAT</c>, which <c>format-subset.spec.ts</c> compares with what <c>CultureFormatBridge</c> writes
+    /// for it) and the one a page boots in (#2283). A culture .NET ships, as the file the shell links for it, the same for
+    /// every page in that culture. One the app changed, which no file holds, written into the document, from the one
+    /// serialization the comparison made, and the document writes what it is handed.
+    /// </summary>
+    [Fact]
+    public void AFormatCulture_IsLinked_Written_OrNeither()
+    {
+        var resources = new ShellResources(new UIOptions(), ServedFonts.Of(Primitives.PhotonTheme.Instance, [], null));
+        var context = new Microsoft.AspNetCore.Http.DefaultHttpContext
+        {
+            RequestServices = new ServiceCollection().BuildServiceProvider(),
+        };
+        var invariant = System.Globalization.CultureInfo.InvariantCulture;
+        var portuguese = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+        var changed = (System.Globalization.CultureInfo)portuguese.Clone();
+        changed.NumberFormat.CurrencySymbol = "BRL";
+
+        resources.FormatOf(invariant).Should().Be(default(ShellResources.CultureFormatLink),
+            "the runtime boots in the invariant format");
+        var named = resources.FormatOf(portuguese);
+        named.Url.Should().MatchRegex("^/_equantic/shell/culture\\.pt-BR\\.[0-9a-f]{16}\\.js$");
+        named.Written.Should().BeNull("a named culture's format is the file the shell links, not text every document repeats");
+        var own = resources.FormatOf(changed);
+        own.Url.Should().BeNull("no file holds a culture the app changed");
+        own.Written.Should().Be(Web.CultureFormatBridge.SerializeJson(changed));
+
+        using var plain = JsonDocument.Parse(CultureBridge.BuildCultureData(context, invariant, invariant, resources.FormatOf(invariant).Written));
+        using var linked = JsonDocument.Parse(CultureBridge.BuildCultureData(context, invariant, portuguese, named.Written));
+        using var written = JsonDocument.Parse(CultureBridge.BuildCultureData(context, invariant, changed, own.Written));
+
+        plain.RootElement.GetProperty("formatName").GetString().Should().BeEmpty();
+        plain.RootElement.TryGetProperty("format", out _).Should().BeFalse();
+        linked.RootElement.GetProperty("formatName").GetString().Should().Be("pt-BR");
+        linked.RootElement.TryGetProperty("format", out _).Should().BeFalse();
+        written.RootElement.GetProperty("format").GetProperty("numberFormat").GetProperty("currencySymbol")
+            .GetString().Should().Be("BRL", "a culture no file holds still travels, in the document");
+    }
+
+    /// <summary>
+    /// A request culture the app changed is not the culture .NET ships under its name, so no file holds its data: the page
+    /// links none, and its document carries the data the server formatted with, as before #2292. Linked, it would have
+    /// handed the browser .NET's own pt-BR, or a file another instance cannot write.
+    /// </summary>
+    [Fact]
+    public async Task ACultureTheAppChanged_TravelsInTheDocument_AndLinksNoFile()
+    {
+        var custom = (System.Globalization.CultureInfo)System.Globalization.CultureInfo.GetCultureInfo("pt-BR").Clone();
+        custom.NumberFormat.CurrencySymbol = "BRL";
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            WebRootPath = Directory.CreateTempSubdirectory("eq-culture-").FullName,
+        });
+        builder.WebHost.UseTestServer();
+        builder.Services.AddUI(options => options.EnableSsr = false);
+        await using var app = builder.Build();
+        app.UseRequestLocalization(new RequestLocalizationOptions
+        {
+            DefaultRequestCulture = new Microsoft.AspNetCore.Localization.RequestCulture(custom),
+            SupportedCultures = [custom],
+            SupportedUICultures = [custom],
+        });
+        app.MapUI();
+        await app.StartAsync();
+
+        // This app declares no page: its not-found page is drawn from the same shell, culture and all.
+        var html = await (await app.GetTestClient().GetAsync("/")).Content.ReadAsStringAsync();
+
+        ShellSheet.CultureDataUrl(html).Should().BeNull("no file holds a culture the app changed");
+        CultureData(html).GetProperty("format").GetProperty("numberFormat").GetProperty("currencySymbol").GetString()
+            .Should().Be("BRL", "the browser formats with the data the server formatted with");
     }
 
     [Fact]
@@ -168,7 +244,9 @@ public class CultureBridgeTests
         var data = CultureData(html);
         data.GetProperty("formatName").GetString().Should().Be("pt-BR");
         data.TryGetProperty("strings", out _).Should().BeFalse("an app with no resx has no strings to send");
-        var format = data.GetProperty("format");
+        data.TryGetProperty("format", out _).Should().BeFalse("the format culture's data is the file the page links");
+        html.Should().NotContain("\"numberFormat\"", "no document carries a culture's format data (#2292)");
+        var format = await LinkedFormat(client, html, "pt-BR");
         format.GetProperty("numberFormat").GetProperty("currencySymbol").GetString().Should().Be("R$");
         format.GetProperty("numberFormat").GetProperty("numberDecimalSeparator").GetString().Should().Be(",");
         format.GetProperty("dateTimeFormat").GetProperty("shortDatePattern").GetString().Should().Be("dd/MM/yyyy");
@@ -182,11 +260,13 @@ public class CultureBridgeTests
         var (app, client, _) = await StartAppAsync();
         await using var _1 = app;
 
-        var data = CultureData(await (await GetWithLanguage(client, "fr")).Content.ReadAsStringAsync());
+        var html = await (await GetWithLanguage(client, "fr")).Content.ReadAsStringAsync();
+        var data = CultureData(html);
+        var format = await LinkedFormat(client, html, "fr");
 
         var culture = System.Globalization.CultureInfo.GetCultureInfo("fr");
-        data.GetProperty("format").GetRawText().Should().Be(eQuantic.UI.Web.CultureFormatBridge.SerializeJson(culture));
-        data.GetProperty("format").GetProperty("numberFormat").GetProperty("currencySymbol").GetString().Should().Be("¤",
+        format.GetRawText().Should().Be(eQuantic.UI.Web.CultureFormatBridge.SerializeJson(culture));
+        format.GetProperty("numberFormat").GetProperty("currencySymbol").GetString().Should().Be("¤",
             "a neutral culture has no currency of its own, and .NET writes the generic ¤ for it");
         data.GetProperty("strings").GetProperty("Strings/Hero.Title").GetString().Should().StartWith("Build products");
     }
@@ -257,6 +337,65 @@ public class CultureBridgeTests
     }
 
     /// <summary>The object the shell assigns to <c>window.__EQ_CULTURE__</c>.</summary>
+    /// <summary>
+    /// A named format culture's data travels as a file under the shell's folder (#2292): fetched from the page's head and
+    /// deferred, so it is asked for beside the modules and has run before the boot module, answered immutable, the same
+    /// address on any instance of the app, whether or not that instance rendered the culture. An address of the culture
+    /// under a hash this instance does not write, which another instance's ICU data gives, is answered with this
+    /// instance's file and never kept. An address that is no culture's file is not found.
+    /// </summary>
+    [Fact]
+    public async Task ANamedCulturesFormat_IsAFileTheShellLinks_AnsweredByAnyInstance()
+    {
+        var (app, client, _) = await StartAppAsync(withCatalogs: false);
+        await using var _1 = app;
+        var (other, otherClient, _) = await StartAppAsync(withCatalogs: false);
+        await using var _2 = other;
+
+        var html = await (await GetWithLanguage(client, "pt-BR")).Content.ReadAsStringAsync();
+        var url = ShellSheet.CultureDataUrl(html);
+        url.Should().MatchRegex("^/_equantic/shell/culture\\.pt-BR\\.[0-9a-f]{16}\\.js$");
+        html.IndexOf(url!, StringComparison.Ordinal).Should().BeLessThan(html.IndexOf("</head>", StringComparison.Ordinal),
+            "asked for from the head, beside the modules, rather than once the last byte of the content has arrived");
+        html.Should().Contain($"<script src=\"{url}\" defer",
+            "deferred, so it blocks no first paint and runs after the parse, before the boot module that installs it");
+
+        var response = await client.GetAsync(url);
+        response.StatusCode.Should().Be(System.Net.HttpStatusCode.OK);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("text/javascript");
+        response.Headers.CacheControl!.ToString().Should().Be("public, max-age=31536000, immutable");
+        var text = await response.Content.ReadAsStringAsync();
+        (await otherClient.GetStringAsync(url)).Should().Be(text, "an instance that never rendered pt-BR writes the same file");
+
+        using var standIn = await otherClient.GetAsync("/_equantic/shell/culture.pt-BR.0123456789abcdef.js");
+        standIn.StatusCode.Should().Be(System.Net.HttpStatusCode.OK,
+            "an instance whose ICU data gives another hash still hands the page its culture, rather than leave it to Intl");
+        standIn.Headers.CacheControl!.NoCache.Should().BeTrue("the answer is not that address's text, so it is never kept");
+        (await standIn.Content.ReadAsStringAsync()).Should().Be(text);
+
+        foreach (var missing in new[]
+                 {
+                     "/_equantic/shell/culture.xx-XX.0123456789abcdef.js",
+                     "/_equantic/shell/culture.pt-BR.0123456789ABCDEF.js",
+                     "/_equantic/shell/culture.pt-BR.0123.js",
+                     url!.Replace("pt-BR", "pt-br", StringComparison.Ordinal),
+                 })
+            (await client.GetAsync(missing)).StatusCode.Should().Be(System.Net.HttpStatusCode.NotFound, missing);
+    }
+
+    /// <summary>The format the file the page links hands the browser, for the culture it says it is for.</summary>
+    private static async Task<JsonElement> LinkedFormat(HttpClient client, string html, string culture)
+    {
+        var url = ShellSheet.CultureDataUrl(html);
+        url.Should().NotBeNull("a page in a named culture links that culture's data");
+        const string marker = "window.__EQ_CULTURE_FORMAT__ = ";
+        var text = await client.GetStringAsync(url);
+        text.Should().StartWith(marker);
+        using var document = JsonDocument.Parse(text[marker.Length..].TrimEnd().TrimEnd(';'));
+        document.RootElement.GetProperty("name").GetString().Should().Be(culture);
+        return document.RootElement.GetProperty("format").Clone();
+    }
+
     private static JsonElement CultureData(string html)
     {
         const string marker = "window.__EQ_CULTURE__ = ";

@@ -80,7 +80,7 @@ function resolveSidecar(context: vscode.ExtensionContext): string {
  */
 function bundledRuntime(context: vscode.ExtensionContext): string {
   const fromRepo = path.resolve(path.join(
-    context.extensionPath, '..', '..', 'src', 'eQuantic.UI.Server', 'wwwroot', 'runtime.js'));
+    context.extensionPath, '..', '..', 'src', 'eQuantic.UI.Server', 'wwwroot', 'runtime', 'runtime.js'));
   if (context.extensionMode === vscode.ExtensionMode.Development && fs.existsSync(fromRepo)) return fromRepo;
 
   const bundled = path.join(context.extensionPath, 'runtime', 'runtime.js');
@@ -100,7 +100,7 @@ async function hostFor(context: vscode.ExtensionContext, layout: ProjectLayout):
   const sidecar = new Sidecar(dll, (line) => log(line));
   sidecar.start();
 
-  const result = await sidecar.initialize(layout.dir, layout.refsFile, layout.generatedDir);
+  const result = await sidecar.initialize(layout.dir, layout.refsFile, layout.generatedDir, layout.runtimeModules);
   log(`design host ready for ${result.assemblyName}: ${result.sourceFiles} source files, ${result.references} references, ${result.elapsedMs} ms`);
 
   hosts.set(layout.dir, sidecar);

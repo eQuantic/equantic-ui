@@ -156,8 +156,8 @@ public class VariantMatrixTests(ITestOutputHelper output)
             compared++;
 
             // Without the one attribute the wrapper writes, on the control's root and nowhere else, and without the
-            // scope a grid's cell ids and a naming part's ids are hashed from: it is their place in the tree, and the
-            // wrapper is one step down it. A dir="rtl" anywhere below the root is the control's own and stays, so a control that
+            // scope a grid's cell ids, a merge's part ids and a naming part's ids are hashed from: it is their place in
+            // the tree, and the wrapper is one step down it. A dir="rtl" anywhere below the root is the control's own and stays, so a control that
             // writes one only under right to left differs here.
             if (WithoutTheWrappersDir(webTurned!) is not { } unwrapped)
             {
@@ -177,7 +177,7 @@ public class VariantMatrixTests(ITestOutputHelper output)
             + "a control that flips by context.TextDirection fails here");
     }
 
-    private static readonly System.Text.RegularExpressions.Regex CellScope = new(@"(eq-t?cell-)[a-z0-9]+-");
+    private static readonly System.Text.RegularExpressions.Regex CellScope = new(@"(eq-(?:t?cell|merge)-)[a-z0-9]+-");
 
     /// <summary>A naming part's id, its scope hashed from its path (#1916): the field's title and line below (#1609).</summary>
     private static readonly System.Text.RegularExpressions.Regex PartScope = new(@"(eq-(?:label|desc)-)[a-z0-9]+");

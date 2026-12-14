@@ -21,7 +21,7 @@ import { clickGuards, type ClickGuards } from '../dom/click-guard';
 import { logger } from '../utils/logger';
 import { modifiersOf } from './css-values';
 import type { TableScrollModelLike, TableViewCellNode, TableViewportNode } from './nodes';
-import type { Element as Position } from './runtime-exports';
+import type { Element as Position } from './components/Element';
 import { DISPOSABLE, nodeStateFor, type NodeState } from './node-states';
 
 /** What the latest pass said about one viewport. */

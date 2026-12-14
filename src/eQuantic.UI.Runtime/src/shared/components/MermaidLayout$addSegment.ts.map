@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "MermaidLayout$addSegment.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/MermaidLayout.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AA4bI;IAEI,4BAA0B;IAC1B;QAEI;QACA;QACA;QAAA;QAEA;;IAEJ;IACA;IACA;IAAA"
+}

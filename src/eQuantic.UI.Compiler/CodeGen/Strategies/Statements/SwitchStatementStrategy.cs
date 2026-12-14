@@ -5,7 +5,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Statements;
 
 /// <summary>
 /// <c>switch</c> statements. Constant labels only → a native JavaScript <c>switch</c>. Any
-/// pattern label (<c>case int n when n > 3:</c>) or decimal label → an if/else chain over the subject bound once
+/// pattern label (<c>case int n when n > 3:</c>, and <c>case Circle:</c>, which binds as a type pattern) or decimal label → an if/else chain over the subject bound once
 /// (<c>const $s = …</c>), because JavaScript's switch has no patterns; the pattern's bindings are
 /// hoisted once for the whole chain and assigned inside each arm's condition.
 /// </summary>
@@ -34,6 +34,8 @@ public class SwitchStatementStrategy : IStatementStrategy
         var usesPatterns = switchStmt.Sections
             .SelectMany(s => s.Labels)
             .Any(l => l is CasePatternSwitchLabelSyntax
+                // `case Circle:` parses as a constant and binds as a type pattern: a test, which a native switch never writes.
+                || (l is CaseSwitchLabelSyntax && PatternConverter.TestsAType(l, context))
                 || (l is CaseSwitchLabelSyntax && PatternConverter.DecimalConstant(l, context) is not null)
                 || (l is CaseSwitchLabelSyntax && Boxing.BoxedConstant(context.SemanticHelper.GetOperation(l) switch
                 {
@@ -132,6 +134,10 @@ public class SwitchStatementStrategy : IStatementStrategy
                 {
                     switch (label)
                     {
+                        case CaseSwitchLabelSyntax typed when PatternConverter.TestsAType(typed, context):
+                            labelConditions.Add(PatternConverter.TypeCheck(typed.Value, Subject, context));
+                            break;
+
                         case CaseSwitchLabelSyntax constant:
                             labelConditions.Add(PatternConverter.ConstantMatch(constant, constant.Value, Subject, context));
                             break;

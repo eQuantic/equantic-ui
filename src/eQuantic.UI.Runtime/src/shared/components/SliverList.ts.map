@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "SliverList.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/SliverList.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;;;IAUA;;QAIqB;QAqBjB;QAEA;QAGA;QAGA;QApBI,eACI;QACJ,uDACI;QAGJ;QACA;QACA;QACA;;;IAlBa;IAqBjB;IAEA;IAGA;IAGA;;IAEA;QAEI;QACA;QACA,sBAAgB;QAGhB;QACA;QACA,6DACI;QACJ;;;IAGJ;QAEI;QACA;QACA;YAGI,+BAA+B;YAC/B;;QAEJ;QACA,gBAAgB;QAChB,0EACI;QACJ;QACA,eAAe;QACf;;;IAIJ;QAEI,oCAA+B;QAC/B;;;IAIJ;QAEI,oCAA+B;QAC/B;QAEA;QACA;QACA;YAEI;YACA,8BAA8B,mBACzB;;QAET;;;IAGJ;QAEI,6BAAyB;QACzB;QACA,+CAAgC;QAChC;QACA;;;IAlGR"
+}

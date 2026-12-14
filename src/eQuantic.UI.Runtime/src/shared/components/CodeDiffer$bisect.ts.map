@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "CodeDiffer$bisect.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Code/Diff/CodeDiffer.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAoII;IAEI;IACA;IACA;IAKA;IACA;IAEA;IACA;IACA;IACA;QAEI;QACA;;IAEJ;IACA;IACA;IAEA;IACA;IACA;IACA;IACA;IACA;QAEI;YAEI;YACA;YAGA;YACA;gBAEI;gBACA;;YAEJ;YACA;gBAEI;mBAEC;gBAED;mBAEC;gBAED;gBACA;oBAEI;oBACA;oBACA;;;;QAKZ;YAEI;YACA;YAGA;YACA;gBAEI;gBACA;;YAEJ;YACA;gBAEI;mBAEC;gBAED;mBAEC;gBAED;gBACA;oBAEI;oBACA;oBACA;wBAEI;wBACA;wBACA;;;;;;IAQpB,0CAAgC;IAChC,0CAAgC"
+}

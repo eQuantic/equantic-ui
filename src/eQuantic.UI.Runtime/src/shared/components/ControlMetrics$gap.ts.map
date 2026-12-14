@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "ControlMetrics$gap.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/ControlMetrics.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAiCI;IACI"
+}

@@ -1,0 +1,13 @@
+<Project>
+    <!-- The benchmarks are outside the repository's main build and its rules for shipping projects:
+         they chain to nothing above, so a root property (the version, the warnings-as-errors bar, the
+         public API analyzers) never reaches an app being MEASURED. An app that needs the repository's
+         own props (the eQuantic.UI one, which is built from this tree) says so in its own folder. -->
+    <PropertyGroup>
+        <IsPackable>false</IsPackable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <LangVersion>latest</LangVersion>
+        <InvariantGlobalization>true</InvariantGlobalization>
+    </PropertyGroup>
+</Project>

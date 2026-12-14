@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "ChartsUI$chartSeries.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Charts/ChartsUI.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AA+BI;IACI"
+}

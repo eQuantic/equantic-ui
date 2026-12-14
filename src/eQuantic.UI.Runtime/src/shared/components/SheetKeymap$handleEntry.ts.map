@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "SheetKeymap$handleEntry.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Sheet/Editing/SheetKeymap.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAmFI;IAGI;IACA;IAIA;IAAA;QAEI;QACA;;IAEJ,kFAAsE;;QACtE;QAEI;YACI;YACA;eACJ;YACI;YACA;eAEJ;YACI;YACA,oBAAoB;YACpB;eACJ;YACI;YACA,oBAAoB;YACpB;eACJ;YACI;YACA;eACJ;YACI;YACA;;;IAGR;IACA;IACA,0GAEI;IACJ;QAEI;QACA,oBAAoB;QACpB;;IAGJ;IAGA"
+}

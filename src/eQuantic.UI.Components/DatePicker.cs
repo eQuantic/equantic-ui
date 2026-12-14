@@ -198,7 +198,7 @@ public sealed class DatePicker : StatefulComponent
         // listener around an input for as long as the calendar is open. Around the opener whether
         // the panel is up or not, and enabled while it is, so opening moves nothing in the tree and
         // the keyboard focus stays where it was (#567).
-        return new Shortcut(opener, KeyChord.Escape, Close) { Enabled = _open && !Disabled };
+        return new Shortcut(opener, KeyChord.Escape, Close, enabled: _open && !Disabled);
     }
 
     /// <summary>

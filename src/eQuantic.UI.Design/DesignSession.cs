@@ -95,10 +95,15 @@ public sealed class DesignSession
     /// Builds the compilation the whole session runs on. Measured at ~200 ms for a real project
     /// (71 files, 316 references), paid once at activation rather than on the first keystroke.
     /// </summary>
-    public InitializeResult Initialize(string projectDir, string? refsFile, string? generatedDir)
+    public InitializeResult Initialize(string projectDir, string? refsFile, string? generatedDir, string? runtimeModules = null)
     {
         var watch = Stopwatch.StartNew();
         _projectDir = projectDir;
+        // The runtime the preview mounts with holds the code editor's family in modules of their own: a page that names
+        // one imports it from the module that exports it, as a built page does (#2196).
+        _compiler.RuntimeModules = runtimeModules is { Length: > 0 } manifest && File.Exists(manifest)
+            ? RuntimeModules.Read(manifest)
+            : null;
 
         var sources = new List<string>();
         sources.AddRange(ProjectCompilationHelper.GetProjectSourceFiles(projectDir));

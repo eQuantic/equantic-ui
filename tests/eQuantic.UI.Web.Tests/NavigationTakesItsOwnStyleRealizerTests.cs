@@ -22,7 +22,7 @@ public class NavigationTakesItsOwnStyleRealizerTests
     private const string OwnCss = "#123456";
 
     private static readonly NavItem[] Destinations =
-        [new(Icons.Search, "Search"), new(Icons.Mail, "Inbox"), new(Icons.Person, "Profile")];
+        [new(new Icon(Icons.Search), "Search"), new(new Icon(Icons.Mail), "Inbox"), new(new Icon(Icons.Person), "Profile")];
 
     /// <summary>A case: the theme's slot and the instance's, the component built with a style or without, and
     /// the declaration the instance's value writes (and the theme's).</summary>
@@ -37,7 +37,7 @@ public class NavigationTakesItsOwnStyleRealizerTests
         new Case("Tabs", new NavigationTheme { TabHeight = 60 }, new NavigationTheme { TabHeight = 72 },
             style => new Tabs(["All", "Income"], 0, style: style), "height:72px", "height:60px"),
         new Case("AppBar", new NavigationTheme { AppBarHeight = 70 }, new NavigationTheme { AppBarHeight = 82 },
-            style => new AppBar("Wallet", style), "height:82px", "height:70px"),
+            style => new AppBar("Wallet", style: style), "height:82px", "height:70px"),
         new Case("BottomNavigation", new NavigationTheme { BarHeight = 70 }, new NavigationTheme { BarHeight = 84 },
             style => new BottomNavigation(Destinations, 0, style: style), "height:84px", "height:70px"),
         new Case("NavigationRail", new NavigationTheme { RailWidth = 90 }, new NavigationTheme { RailWidth = 104 },

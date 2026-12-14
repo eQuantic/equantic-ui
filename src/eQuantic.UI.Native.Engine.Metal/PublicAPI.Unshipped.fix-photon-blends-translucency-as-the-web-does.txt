@@ -1,3 +1,0 @@
-#nullable enable
-*REMOVED*[EQX0001]const eQuantic.UI.Native.Engine.Metal.MetalBackend.PixelFormatBgra8UnormSrgb = 81 -> ulong
-[EQX0001]const eQuantic.UI.Native.Engine.Metal.MetalBackend.PixelFormatBgra8Unorm = 80 -> ulong

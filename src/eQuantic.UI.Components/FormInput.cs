@@ -20,7 +20,7 @@ namespace eQuantic.UI.Components;
 public sealed class FormInput : StatelessComponent
 {
     public FormInput(FormController form, string name, VisualNode? title = null,
-        string? placeholder = null, VisualNode? helper = null, Icons? leading = null,
+        string? placeholder = null, VisualNode? helper = null, VisualNode? leading = null,
         SizeVariant size = SizeVariant.Large, TextEntryKind kind = TextEntryKind.Text,
         string? prefix = null, string? suffix = null, InputTheme? style = null, string? semanticLabel = null)
     {
@@ -55,7 +55,9 @@ public sealed class FormInput : StatelessComponent
     /// is one, and the line is always reserved, so a swap never shifts the form.</summary>
     public VisualNode? Helper { get; init; }
 
-    public Icons? Leading { get; init; }
+    /// <summary>What leads the field's row, handed to <see cref="TextInput.Leading"/>: <c>Icon(Icons.Mail)</c>, or a
+    /// node of the developer's own (#2091).</summary>
+    public VisualNode? Leading { get; }
     public SizeVariant Size { get; init; }
 
     /// <summary>What the field takes, as <see cref="TextInput.Kind"/>: a form's e-mail or phone field

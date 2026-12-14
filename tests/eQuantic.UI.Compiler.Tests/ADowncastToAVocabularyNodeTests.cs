@@ -82,6 +82,8 @@ public class ADowncastToAVocabularyNodeTests
         ts.Should().NotContain("as Vault", "the owner never crosses, so its nested type has no twin to name");
     }
 
+    /// <summary>The module of the class, or the modules of its functions where it crosses as them (#2196), as one
+    /// text.</summary>
     private static CompilationResult Compile(string source, string component)
     {
         var path = component + ".cs";
@@ -95,6 +97,9 @@ public class ADowncastToAVocabularyNodeTests
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
         var compiler = new ComponentCompiler { TypeAnnotations = true };
         compiler.SetProjectCompilation(compilation);
-        return compiler.CompileSource(source, path).Single(r => r.ComponentName == component);
+        var modules = compiler.CompileSource(source, path)
+            .Where(r => r.ComponentName == component || r.ComponentName.StartsWith(component + "$", StringComparison.Ordinal))
+            .ToList();
+        return new CompilationResult { ComponentName = component, TypeScript = string.Join("\n", modules.Select(r => r.TypeScript)) };
     }
 }

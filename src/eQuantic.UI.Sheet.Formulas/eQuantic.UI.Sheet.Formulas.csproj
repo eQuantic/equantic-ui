@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <PackageId>eQuantic.UI.Sheet.Formulas</PackageId>
+    <Description>The formula engine of eQuantic.UI's spreadsheet, opt-in: Excel's grammar, its operators, errors and functions, and the recalculation that touches only what changed, written once in C#. An app references this package and gives its sheet's controller a FormulaCalculator; an app that does not pays nothing for it.</Description>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The engine's seam (ISheetCalculator) and the values it computes. The formulas know nothing of any
+         host or realizer: the same code runs in a Photon window and, transpiled into the app's bundle, in a
+         browser. -->
+    <ProjectReference Include="..\eQuantic.UI.Sheet\eQuantic.UI.Sheet.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The parser, the writer and the evaluator are the package's own: a test reads them where an app never does. -->
+    <InternalsVisibleTo Include="eQuantic.UI.Native.Engine.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "MermaidLayout$sortByNeighbors.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/MermaidLayout.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AA4RI;IAGI;IACA;IACA;QAEI;QACA;QACA;QACA;YAEI;YACA;YACA;YACA,mCAAkC;YAClC,sCAAqC;YACrC,kBAAkB;YAClB;YACA;;QAEJ;QACA;;IAIJ;QAEI;QACA;QACA;QACA;QACA;YAEI;YACA;YACA;YACA;;QAEJ;QACA;QACA"
+}

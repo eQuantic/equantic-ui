@@ -25,11 +25,17 @@ Flag, as a defect:
 - A generated file built from concatenated strings instead of a writer on CodeWriter.
 - A patch where a structural fix exists, a home-grown mechanism where .NET or MSBuild has one, a
   warning where a failing check would do, or a pin that rewrites itself without an EQ_UPDATE_* variable.
+- A block of six lines of code copied from one file into another instead of one implementation both
+  use: NoRepeatedCodeTests names the pair, and its baseline (repeated-code.baseline.txt) only shrinks.
 - A test that cannot fail: one that passes without the fix, or with the most plausible wrong fix;
   a golden that is the only proof of a state (pressed, focus, selection); a pin over a hand-written
   list where the set can be derived; a guard on the good path only.
 - A claim about what .NET does (rounding, formatting, parsing, ordering) that the change relies on
   without having measured it: .NET is the oracle.
+- A change that adds a feature or changes how one works whose OpenSpec design has no Prior art
+  section: the docs/FLUTTER-PARITY.md row where one applies, how Flutter, Blazor and .NET MAUI solve the
+  same problem, read in their documentation and source (docs/PRIOR-ART.md), and what this design does better or differently. And code taken from
+  those projects instead of the idea written again in this SDK's terms.
 - The word "widget" for our types or in prose (the term is component), and a new identifier that
   carries the company's name (the short identity is Eq: eqc, $eq, EQ diagnostics).
 

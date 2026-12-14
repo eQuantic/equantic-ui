@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "MenuPanel$withKeys.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/MenuPanel.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AAmGI;IAEI;IACA;IACA"
+}

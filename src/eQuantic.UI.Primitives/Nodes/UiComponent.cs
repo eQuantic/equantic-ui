@@ -171,18 +171,33 @@ public sealed class ComponentContext
     /// caller that has to place something exactly should ask once and reuse the number, which for
     /// a monospaced face is all it ever needs: one advance times a column.
     /// </para>
+    /// <para>
+    /// Measured in the face the same text is drawn in: a style that names no family takes the face of
+    /// this context's <see cref="Theme"/>, the nearest <see cref="Primitives.Theme"/> above the position,
+    /// before any measurer reads it (#2300). Resolved HERE, in the context that asks, and never in the
+    /// owner's, which answers the frame's theme: a section that asks for the platform's face would be
+    /// measured in the app's. A shell resolves a family it is handed and falls to the platform's face
+    /// for none, so a style left unnamed was measured in a face no text of it was drawn in.
+    /// </para>
     /// </summary>
-    public float MeasureText(string text, TypeStyle style)
+    public float MeasureText(string text, TypeStyle style) => Measure(text, style.WithThemeFace(Theme));
+
+    /// <summary>
+    /// <paramref name="text"/> in <paramref name="resolved"/>, a style whose face was already resolved
+    /// where it was asked for, by the measurer of this context's frame: a position measures with its
+    /// owner's, as every build of it does, and nothing on the way resolves the face again.
+    /// </summary>
+    private float Measure(string text, TypeStyle resolved)
     {
-        // A position measures with its owner's measurer: the frame's, as every build of it does.
-        if (_position is { } at) return at.Owner.Context.MeasureText(text, style);
-        return _measureText is null || text.Length == 0 ? 0 : _measureText(text, style);
+        if (_position is { } at) return at.Owner.Context.Measure(text, resolved);
+        return _measureText is null || text.Length == 0 ? 0 : _measureText(text, resolved);
     }
 
     /// <summary>
     /// The advance of ONE character in a monospaced style — the number a code editor turns every
     /// column into. Measured over a run and divided, because a single glyph's advance can round
-    /// differently than the run it sits in.
+    /// differently than the run it sits in. In this context's code face, through
+    /// <see cref="MeasureText"/>, as a code block's rows are drawn in it.
     /// </summary>
     public float MonoAdvance(TypeStyle style)
     {

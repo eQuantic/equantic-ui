@@ -73,8 +73,8 @@ export interface DateTimeFormatData {
   /** Sunday first, as `System.DayOfWeek` counts. */
   dayNames: string[];
   abbreviatedDayNames: string[];
-  /** What heads a day's column in a calendar: .NET's `ShortestDayNames`, CLDR's short width, which
-   * `Intl` does not offer (#2019). Sunday first. */
+  /** What heads a day's column in a calendar: CLDR's short width, from the table the SDK carries on
+   * every host (#2032), which `Intl` does not offer (#2019). Sunday first. */
   shortestDayNames: string[];
   /** January first, twelve of them. */
   monthNames: string[];
@@ -86,6 +86,15 @@ export interface DateTimeFormatData {
   pmDesignator: string;
   /** The calendar every number of a date above is counted in (#1191). */
   calendar: CalendarData;
+}
+
+/**
+ * A culture's `TextInfo`, under .NET's own names: what a person types a list with, which is the
+ * culture's own answer and follows neither its decimal separator nor its group one (de-CH has a decimal
+ * point and lists with `;`).
+ */
+export interface TextInfoData {
+  listSeparator: string;
 }
 
 /**
@@ -140,6 +149,7 @@ export interface CalendarMonths {
 export interface CultureFormat {
   numberFormat: NumberFormatData;
   dateTimeFormat: DateTimeFormatData;
+  textInfo: TextInfoData;
 }
 
 const INVARIANT_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -214,6 +224,7 @@ export const INVARIANT_FORMAT: CultureFormat = Object.freeze({
     pmDesignator: 'PM',
     calendar: Object.freeze({ name: 'System.Globalization.GregorianCalendar', twoDigitYearMax: 2049, yearOffset: 0 }),
   }),
+  textInfo: Object.freeze({ listSeparator: ',' }),
 });
 
 /** The patterns a one-letter standard specifier stands for, by .NET's names for them. */

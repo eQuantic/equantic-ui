@@ -33,11 +33,11 @@ public class NavigationHandoffFidelityTests
             .Select(candidate => candidate.Attributes.GetValueOrDefault("style", "") ?? "")
             .ToList();
 
-    private static readonly NavItem[] Items =
+    private static NavItem[] Items() =>
     [
-        new(Icons.Notifications, "Activity"),
-        new(Icons.Search, "Search"),
-        new(Icons.Person, "Profile"),
+        new(new Icon(Icons.Notifications), "Activity"),
+        new(new Icon(Icons.Search), "Search"),
+        new(new Icon(Icons.Person), "Profile"),
     ];
 
     /// <summary>C16: the pill is 52×30, and the cell it sits in is 80×56 with the whole cell as the
@@ -45,7 +45,7 @@ public class NavigationHandoffFidelityTests
     [Fact]
     public void TheRailsPillAndCellAreItsOwn()
     {
-        var styles = Styles(new NavigationRail(Items, 0));
+        var styles = Styles(new NavigationRail(Items(), 0));
 
         styles.Should().Contain(style => style.Contains("width: 52px") && style.Contains("height: 30px"),
             "C16's pill, not the bar's 56×26");
@@ -57,7 +57,7 @@ public class NavigationHandoffFidelityTests
     [Fact]
     public void TheBarKeepsTheBarsPill()
     {
-        var styles = Styles(new BottomNavigation(Items, 0));
+        var styles = Styles(new BottomNavigation(Items(), 0));
 
         styles.Should().Contain(style => style.Contains("width: 56px") && style.Contains("height: 26px"));
         styles.Should().Contain(style => style.Contains("height: 56px"), "B4's bar is 56 tall");
@@ -71,7 +71,7 @@ public class NavigationHandoffFidelityTests
     [Fact]
     public void TheRailPaintsItsOwnTrailingEdge()
     {
-        var styles = Styles(new NavigationRail(Items, 0));
+        var styles = Styles(new NavigationRail(Items(), 0));
 
         // Its END edge alone, as logical widths, so the edge stands on the reader's end under rtl (#1568).
         styles.Should().Contain(style => style.Contains("border-inline-width: 0 1px")
@@ -84,8 +84,8 @@ public class NavigationHandoffFidelityTests
     [Fact]
     public void TheSelectedLabelIsHeavier()
     {
-        var selected = Styles(new NavigationRail(Items, 0));
-        var others = Styles(new NavigationRail(Items, 2));
+        var selected = Styles(new NavigationRail(Items(), 0));
+        var others = Styles(new NavigationRail(Items(), 2));
 
         selected.Count(style => style.Contains("font-weight: 700")).Should()
             .BeGreaterThan(0, "the selected destination's label is bold");

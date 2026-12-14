@@ -46,6 +46,11 @@ internal static class PlatformMemberRead
     /// number format's are. Declared before <see cref="CarriedByName"/>, which reads it as the type is initialized.</summary>
     private static readonly string[] DateTimeFormatMembers = ["DateSeparator", "TimeSeparator"];
 
+    /// <summary>The members of <c>TextInfo</c> the culture's data carries by their names, read only: the list
+    /// separator, which is the culture's own answer and not its decimal separator's. Declared before
+    /// <see cref="CarriedByName"/>, which reads it as the type is initialized.</summary>
+    private static readonly string[] TextInfoMembers = ["ListSeparator"];
+
     /// <summary>
     /// The members the browser reads by their own name, each by the type that declares it first (an
     /// override is its root's), with what carries it.
@@ -77,6 +82,8 @@ internal static class PlatformMemberRead
         // And its date and time format's separators, which a mask's `/` and `:` stand for (#1969). Its patterns and
         // names travel too, under other shapes than .NET's (an array where .NET hands out a copy), and are not read.
         .. DateTimeFormatMembers.Select(member => ("System.Globalization.DateTimeFormatInfo", member)),
+        // And its text info's list separator, which a formula's arguments are typed with.
+        .. TextInfoMembers.Select(member => ("System.Globalization.TextInfo", member)),
     ];
 
 
@@ -157,9 +164,10 @@ internal static class PlatformMemberRead
     }
 
     /// <summary>Whether a member carried by its name is carried for reading only: a culture's number
-    /// format and its date and time format, whose objects every formatter of the page reads.</summary>
+    /// format, its date and time format and its text info, whose objects every reader of the page shares.</summary>
     private static bool IsReadOnlyCarried(ISymbol? symbol) =>
-        symbol is IPropertySymbol && Root(symbol).Type is "System.Globalization.NumberFormatInfo" or "System.Globalization.DateTimeFormatInfo";
+        symbol is IPropertySymbol
+        && Root(symbol).Type is "System.Globalization.NumberFormatInfo" or "System.Globalization.DateTimeFormatInfo" or "System.Globalization.TextInfo";
 
     /// <summary>Whether <paramref name="node"/> is written: the left of an assignment, simple or compound,
     /// the operand of an increment or a decrement, or an argument passed by <c>ref</c> or <c>out</c>, never by

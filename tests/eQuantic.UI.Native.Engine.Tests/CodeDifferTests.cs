@@ -264,7 +264,7 @@ public class CodeDifferTests
         {
             // A minute for a show or a diff of one file, which answers in milliseconds: a git that hangs
             // fails the case rather than holding the test host (#971).
-            var (exitCode, output, _) = ChildProcess.Run("git", arguments, TimeSpan.FromMinutes(1), AppContext.BaseDirectory);
+            var (exitCode, output, _) = ChildProcess.Git(arguments, TimeSpan.FromMinutes(1), AppContext.BaseDirectory);
             return exitCode == 0 || (allowDifferences && exitCode == 1) ? output : null;
         }
         catch (System.ComponentModel.Win32Exception)

@@ -787,7 +787,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         type is not null
         && (type.Locations.Any(location => location.IsInSource)
             || type.TwinIsTranspiled()
-            || Services.RuntimeProvidedTypeScanner.IsTranspiledNamespace(type.ContainingNamespace?.ToDisplayString() ?? string.Empty));
+            || type.IsTranspiledRuntime());
 
     /// <summary>
     /// A record or a struct built as C# builds it (#413): the constructor the call binds, with its
@@ -809,7 +809,7 @@ public class ObjectCreationStrategy : IExpressionIrStrategy
         // twin that takes a trailing CONFIG OBJECT, the shape UI-component classes accept
         // (`new Row(gap, { height: … })`). Positional args pass through.
         if (!TwinIsWritten(type)
-            && Services.RuntimeProvidedTypeScanner.IsVocabularyNamespace(type.ContainingNamespace?.ToDisplayString() ?? string.Empty))
+            && type.IsVocabulary())
         {
             // Each way out of this branch writes the name once, so it is registered here (#830, #1989); the
             // construction below names it itself.

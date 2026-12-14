@@ -20,6 +20,7 @@ describe('dateTimeFormatInfo', () => {
     const data: CultureFormat = {
       numberFormat: INVARIANT_FORMAT.numberFormat,
       dateTimeFormat: { ...INVARIANT_FORMAT.dateTimeFormat, dateSeparator: '.', timeSeparator: '.' },
+      textInfo: INVARIANT_FORMAT.textInfo,
     };
     installCulture('fi-FI', 'fi-FI', {}, data);
     expect(dateTimeFormatInfo(false).dateSeparator).toBe('.');

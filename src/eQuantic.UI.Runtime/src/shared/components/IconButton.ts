@@ -1,8 +1,10 @@
-import { $SizeVariantValue, Box, BoxStyle, BuildContext, ControlMetrics, CornerRadii, Icon, IconButtonTheme, Pressable, StatelessComponent, StyleDiff, VisualNodeExtensions } from "../runtime-exports";
+import { $SizeVariantValue, Box, BoxStyle, BuildContext, ContentStyle, CornerRadii, IconButtonTheme, Pressable, StatelessComponent, StyleDiff, VisualNode, VisualNodeExtensions } from "../runtime-exports";
+import { ControlMetrics$atSize } from "./ControlMetrics$atSize";
+import { ControlMetrics$height } from "./ControlMetrics$height";
 
 export class IconButton extends StatelessComponent {
     static $typeId = 'eQuantic.UI.Components.IconButton';
-    declare glyph: Icon;
+    declare icon: VisualNode;
     declare label: string;
     declare kind: string;
     declare size: $SizeVariantValue;
@@ -10,21 +12,23 @@ export class IconButton extends StatelessComponent {
     declare disabled: boolean;
     declare style: any;
     declare selected: boolean;
-    declare selectedGlyph: any;
+    declare selectedIcon: any;
 
-    constructor(glyph?: any, label?: any, kind: any = 'standard', size: any = 'medium', onPressed: any = null, style: any = null, props?: any) {
+    constructor(icon?: any, label?: any, kind: any = 'standard', size: any = 'medium', onPressed: any = null, style: any = null, selectedIcon: any = null, props?: any) {
         super();
-        if (glyph !== undefined) this.glyph = glyph;
+        if (icon !== undefined) this.icon = icon;
         if (label !== undefined) this.label = label;
         if (kind !== undefined) this.kind = kind;
         if (size !== undefined) this.size = size;
         if (onPressed !== undefined) this.onPressed = onPressed;
         if (style !== undefined) this.style = style;
+        if (selectedIcon !== undefined) this.selectedIcon = selectedIcon;
         if (this.kind === undefined) this.kind = 'standard';
         if (this.size === undefined) this.size = 'small';
         if (this.disabled === undefined) this.disabled = false;
         if (this.selected === undefined) this.selected = false;
-        this.glyph = glyph;
+        this.icon = icon;
+        this.selectedIcon = selectedIcon;
         this.label = label;
         this.kind = kind;
         this.size = size;
@@ -37,8 +41,8 @@ export class IconButton extends StatelessComponent {
         let theme = context.theme;
         let primary = theme.colors('primary');
         let slot = IconButtonTheme.merge(theme.iconButton, this.style);
-        let side = ControlMetrics.height(context, this.size, (slot?.controls ?? null));
-        let iconSize = ControlMetrics.atSize((slot?.iconSize ?? null), this.size) ?? (() => { const $s = this.size; if ($s === 'small') return 16; if ($s === 'medium') return 20; return 24; })();
+        let side = ControlMetrics$height(context, this.size, (slot?.controls ?? null));
+        let iconSize = ControlMetrics$atSize((slot?.iconSize ?? null), this.size) ?? (() => { const $s = this.size; if ($s === 'small') return 16; if ($s === 'medium') return 20; return 24; })();
         let quietFill = slot?.quietFill ?? theme.surfaceSubtle;
         let tonalPress = primary.pressed.withOpacity(slot?.tonalPressOpacity ?? Math.fround(0.24));
         let fill = (() => { const $s = this.kind; if ($s === 'tonal') return primary.subtle; if ($s === 'filled') return primary.base; return null; })();
@@ -49,13 +53,13 @@ export class IconButton extends StatelessComponent {
             if ((filled = fill) != null) fill = filled.withOpacity(opacity);
             tint = tint.withOpacity(opacity);
         }
-        let filledGlyph: any; 
-        let glyph = (this.selected && (filledGlyph = this.selectedGlyph) != null ? filledGlyph : this.glyph).glyph;
-        let content = VisualNodeExtensions.centered(new Icon(glyph, iconSize, tint));
+        let selectedIcon: any; 
+        let shown = this.selected && (selectedIcon = this.selectedIcon) != null ? selectedIcon : this.icon;
+        let content = VisualNodeExtensions.centered(new Box(new BoxStyle({ foreground: tint, content: new ContentStyle({ iconSize: iconSize }) }), shown));
         let pressedFill = (() => { const $s = this.kind; if ($s === 'filled') return primary.pressed; if ($s === 'tonal') return tonalPress; return quietFill; })();
         let hoverFill = (() => { const $s = this.kind; if ($s === 'filled') return primary.hover; if ($s === 'tonal') return primary.subtle.midpointWith(tonalPress); return quietFill; })();
         let box = new Box(new BoxStyle({ width: side, height: side, background: fill, cornerRadius: new CornerRadii(slot?.radius ?? theme.shape('full')), borderWidth: this.kind === 'outline' ? slot?.outlineWidth ?? 1 : 0, borderColor: slot?.outlineColor ?? theme.borderStrong, hover: this.disabled ? null : new StyleDiff({ background: hoverFill }), pressed: this.disabled ? null : new StyleDiff({ background: pressedFill }) }), content);
-        return new Pressable(box, this.disabled ? null : this.onPressed, { disabled: this.disabled, label: this.label, selected: this.selectedGlyph == null && !this.selected ? null : this.selected });
+        return new Pressable(box, this.disabled ? null : this.onPressed, { disabled: this.disabled, label: this.label, selected: this.selectedIcon == null && !this.selected ? null : this.selected });
     }
 }
 

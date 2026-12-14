@@ -34,7 +34,7 @@ public class NullableEqualityTests
     [InlineData("return EqualityComparer<Spot?>.Default.Equals(a, b);")]
     public void ANullableStructsEquality_BuildsAsItsDefaultComparer(string body)
     {
-        var probe = ProjectProbe.Compile(Source(body)).Should().ContainSingle(result => result.ComponentName == "Probe").Which;
+        var probe = ProjectProbe.Compile(Source(body)).Should().ContainSingle(result => result.ComponentName == "Probe$same").Which;
 
         probe.Errors.Concat(probe.Warnings).Select(diagnostic => $"{diagnostic.Code} {diagnostic.Message}")
             .Should().BeEmpty("the call lowers to the comparison its value type's default comparer is");
@@ -45,7 +45,7 @@ public class NullableEqualityTests
     public void TheDefaultComparerReadAlone_IsStillRefused()
     {
         var probe = ProjectProbe.Compile(Source("var comparer = EqualityComparer<Spot?>.Default; return comparer != null;"))
-            .Should().ContainSingle(result => result.ComponentName == "Probe").Which;
+            .Should().ContainSingle(result => result.ComponentName == "Probe$same").Which;
 
         probe.Errors.Should().ContainSingle().Which.Message
             .Should().StartWith("'System.Collections.Generic.EqualityComparer<Spot?>.Default' has no JavaScript translation");

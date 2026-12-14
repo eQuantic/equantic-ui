@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "CodeCompletionView$pageMark.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Components/CodeCompletionView.cs"
+    ],
+    "names" : [],
+    "mappings" : ";;AA+XI;IAEI;IACA;IAKA,mBAAmB;IACnB;IACA;IACA;IAOA"
+}

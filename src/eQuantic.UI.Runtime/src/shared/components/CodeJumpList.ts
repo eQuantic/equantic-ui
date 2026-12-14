@@ -1,4 +1,8 @@
-import { $eq, CodeChange, CodeEdit, CodeEditorController, CodeRange } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
+import { CodeChange } from "./CodeChange";
+import { CodeEdit } from "./CodeEdit";
+import { CodeEditorController } from "./CodeEditorController";
+import { CodeRange } from "./CodeRange";
 
 export class CodeJumpList {
     constructor(editor: CodeEditorController) {

@@ -10,7 +10,8 @@ context: |
   components realize on the web (server rendering and hydration) and natively through Photon,
   its own GPU engine and shells. CLAUDE.md is the project guide and its Workflow section is the
   working agreement; the GitHub wiki (https://github.com/eQuantic/equantic-ui/wiki) is the user
-  documentation, in English and Brazilian Portuguese. Write every artifact in English.
+  documentation, in English, Portuguese, Spanish, French and German, and the documentation site
+  (https://ui.equantic.tech) is built from it. Write every artifact in English.
   The product principle decides designs: a developer using the SDK writes only C#, appsettings
   and fluent configuration in Program.cs, never a platform artifact (a plist, a manifest,
   JavaScript, HTML, CSS). The vocabulary speaks no target's language.
@@ -27,16 +28,17 @@ rules:
     - "Name every part the change reaches (eqc, the runtime, the web realizer, the Photon shells, the SDKs, the templates) and say whether the public surface or the developer surface moves"
     - "A break is allowed in preview: name what goes, what replaces it, and the one migration line an upgrading app needs"
     - "Name the rules of docs/PRINCIPLES.md the change follows, and any it bends, with why"
+    - "A change that adds a feature or changes how one works carries a design.md, which opens with the prior art"
   specs:
     - "A capability gets its spec when a change first touches it, not before"
     - "State behaviour as observable requirements, each with a scenario a test can execute; for a translation rule, the scenario is the C# input and the answer .NET gives for it"
   design:
-    - "Answer how Flutter solves the same problem before inventing a mechanism, and cite docs/FLUTTER-PARITY.md where a row applies"
+    - "Open with a Prior art section: how Flutter, Blazor and .NET MAUI solve the same problem, read in their documentation and their source (docs/PRIOR-ART.md lists both by area; cite docs/FLUTTER-PARITY.md where a row applies), what each does and why, what it costs the people who use it, and what this design does better or differently. Their code is never copied, only the idea"
     - "Prefer the structural fix to the patch and the mechanism .NET already has to a home-grown one; an instrument that fails beats one that warns"
   tasks:
     - "End every task group with the check that proves it against the real thing (the conformance suite executed on both sides, a sample in a browser, a shell in a simulator), not only a unit test"
     - "Prove each fix as docs/PROVING.md says: the test fails without the fix and with the most plausible wrong one, and a claim about what .NET does is measured"
-    - "Include the documentation in the same pull request: the wiki page in every language it is written in, and one entry for the ledger citing the issue, as a file of its own under docs/ledger/"
+    - "Include the documentation in the same pull request: the wiki page in every language it is written in, a section the change brings under the version mark of the release it ships in, and one entry for the ledger citing the issue, as a file of its own under docs/ledger/"
 
 operations:
   apply:

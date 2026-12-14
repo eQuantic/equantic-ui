@@ -95,19 +95,32 @@ public sealed class MarkupHost
     /// browser names it (#1477), and what an earlier round loaded is put back on the fresh instance at
     /// that position before it builds. Its atomic rules, density, route, expansion scope, gradients, faces,
     /// link policy and error boundary are the render's: an escape-hatch page's bridge reads its page's route (#1395).
+    /// A bridge drawn in a theme of its own hands the theme whose faces are in effect where it stands as
+    /// <c>standsIn</c> (<see cref="StandsIn"/>); null draws the tree in the faces around it.
     /// </summary>
-    internal static HtmlElement DrawOnce(VisualNode node, IAppTheme theme, float typeScale, RenderChannels channels)
+    internal static HtmlElement DrawOnce(VisualNode node, IAppTheme theme, float typeScale, RenderChannels channels,
+        IAppTheme? standsIn = null)
     {
         var host = new MarkupHost(theme, typeScale, channels.Density, channels.Route, channels.Boundary, live: false)
         {
             Tree = channels.NextTree(),
             PutBackFrom = channels.Expansion,
+            StandsIn = standsIn,
         };
         host.Build(node);
         var lowered = host.Lower(channels);
         host.EndFrame();
         return lowered;
     }
+
+    /// <summary>
+    /// The theme whose faces are in effect where this host's tree stands, when the tree is drawn in a theme of its
+    /// own (a bridge's, #2300): where the host's theme's faces differ from it, the tree's root carries their face
+    /// scope, as a <see cref="Primitives.Theme"/>'s child does, so the tree is drawn, and measured, in its own theme's faces,
+    /// as Photon draws a frame in its theme. Null for a tree drawn in the faces around it (TS twin: the bridge's
+    /// <c>scopeWhereFacesDiffer</c>).
+    /// </summary>
+    internal IAppTheme? StandsIn { get; init; }
 
     /// <summary>Which tree of its render this host draws, in the order the render draws them: what its
     /// components' server data keys start with.</summary>
@@ -157,9 +170,9 @@ public sealed class MarkupHost
     public HtmlElement Lower(RenderChannels? channels = null)
     {
         var root = Owner.Root ?? throw new InvalidOperationException("Nothing was built yet: call Build before Lower.");
-        var lowered = new WebLoweringVisitor(_context, _measurer, new ElementFrame(root, Tree, KeyDepth), channels)
-                          .Lower(root.Configuration, horizontalAxis: null)
-                      ?? new RealizedElement("span");
+        var visitor = new WebLoweringVisitor(_context, _measurer, new ElementFrame(root, Tree, KeyDepth), channels);
+        var lowered = visitor.Lower(root.Configuration, horizontalAxis: null) ?? new RealizedElement("span");
+        if (StandsIn is { } around) visitor.ScopeRoot(lowered, around);
         if (channels is not null)
             StyleAtomizer.AtomizeTree(lowered, ThemeVarMap.For(Theme), channels.Styles);
         return lowered;

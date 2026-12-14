@@ -281,7 +281,7 @@ public sealed class WalletApp : StatefulComponent
     private VisualNode TabBar(IAppTheme theme)
     {
         var bar = new BottomNavigation(
-            WalletData.Tabs.Select(t => new NavItem(t.Icon, t.Label) { BadgeCount = t.Badge }).ToArray(),
+            WalletData.Tabs.Select(t => new NavItem(new Icon(t.Icon), t.Label) { BadgeCount = t.Badge }).ToArray(),
             _tab,
             Go);
 
@@ -300,7 +300,7 @@ public sealed class WalletApp : StatefulComponent
     private VisualNode Rail(IAppTheme theme)
     {
         var rail = new NavigationRail(
-            WalletData.Tabs.Select(t => new NavItem(t.Icon, t.Label) { BadgeCount = t.Badge }).ToArray(),
+            WalletData.Tabs.Select(t => new NavItem(new Icon(t.Icon), t.Label) { BadgeCount = t.Badge }).ToArray(),
             _tab,
             Go);
 
@@ -322,11 +322,9 @@ public sealed class WalletApp : StatefulComponent
 
     private VisualNode Transactions(IAppTheme theme)
     {
-        var bar = new AppBar("Transactions")
-        {
-            Leading = new IconButton(new Icon(Icons.ChevronLeft), "Back"),
-            Actions = [new IconButton(new Icon(Icons.Search), "Filter")],
-        };
+        var bar = new AppBar("Transactions",
+            leading: new IconButton(new Icon(Icons.ChevronLeft), "Back"),
+            actions: [new IconButton(new Icon(Icons.Search), "Filter")]);
 
         var search = new Box(new BoxStyle
         {
@@ -346,7 +344,7 @@ public sealed class WalletApp : StatefulComponent
         list.Add(SectionLabel(theme, "Today"));
 
         // The first row reveals its action on a swipe; the rest are plain.
-        list.Add(new SwipeableRow(EntryRow(theme, _ledger.Today[0]), "Dispute", Icons.Warning,
+        list.Add(new SwipeableRow(EntryRow(theme, _ledger.Today[0]), "Dispute", new Icon(Icons.Warning),
             () => SetState(() => _rowOpen = false))
         {
             Open = _rowOpen,
@@ -431,7 +429,7 @@ public sealed class WalletApp : StatefulComponent
         }
 
         var content = new Column(gap: Space.S4) { Width = SizeValue.Fill };
-        content.Add(new AppBar("") { Leading = new IconButton(new Icon(Icons.ChevronLeft), "Back") });
+        content.Add(new AppBar("", leading: new IconButton(new Icon(Icons.ChevronLeft), "Back")));
         content.Add(identity);
         content.Add(Grouped(theme, rows));
         content.Add(new Accordion([
@@ -468,10 +466,9 @@ public sealed class WalletApp : StatefulComponent
         body.Add(new TextInput("R$ 640,00", null, "Amount"));
         body.Add(amounts);
         body.Add(new Banner(Variant.Info, "Instant transfers settle in up to 10 seconds."));
-        body.Add(new Button("Confirm R$ 640,00", Variant.Primary, SizeVariant.XLarge)
+        body.Add(new Button("Confirm R$ 640,00", Variant.Primary, SizeVariant.XLarge, leading: new Icon(Icons.Check))
         {
             Expand = true,
-            Leading = CuratedIcons.Resolve(Icons.Check),
         });
 
         var sheet = new Column(gap: Space.S4) { Width = SizeValue.Fill };
@@ -618,19 +615,14 @@ public sealed class WalletApp : StatefulComponent
         var empty = new EmptyState(new Icon(Icons.Mail), "No cards yet",
             "Add a physical or virtual card to start paying with eQuantic Wallet.")
         {
-            Action = new Button("Add card", Variant.Primary)
-            {
-                Leading = CuratedIcons.Resolve(Icons.Plus),
-            },
+            Action = new Button("Add card", Variant.Primary, leading: new Icon(Icons.Plus)),
             SecondaryAction = new Button("Learn about virtual cards", Variant.Link),
         };
 
         var page = new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
-        page.Add(new AppBar("Cards")
-        {
-            Leading = new IconButton(new Icon(Icons.ChevronLeft), "Back"),
-            Actions = [new IconButton(new Icon(Icons.Plus), "Add card")],
-        });
+        page.Add(new AppBar("Cards",
+            leading: new IconButton(new Icon(Icons.ChevronLeft), "Back"),
+            actions: [new IconButton(new Icon(Icons.Plus), "Add card")]));
         page.Add(new Flexible(empty, 1));
         page.Add(new Box(new BoxStyle
         {

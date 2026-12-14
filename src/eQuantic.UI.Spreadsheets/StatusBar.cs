@@ -8,7 +8,8 @@ namespace eQuantic.UI.Spreadsheets;
 /// <summary>
 /// Excel's status bar, a component the app places beside its grid over the same controller (#984): while the
 /// selection holds two or more cells in use, the Average and the Sum of the numbers among them and the Count of
-/// them, in the page's language and culture; and while Excel's add mode (Shift+F8) is on, it says so. It reads
+/// them, in the page's language and culture; while a cell is on a circular reference, it names one; and while
+/// Excel's add mode (Shift+F8) is on, it says so. It reads
 /// the engine's summary (<see cref="SheetController.Summary"/>), which a key that moves nothing does not read
 /// again.
 /// </summary>
@@ -19,18 +20,16 @@ public sealed class StatusBar : StatefulComponent
 
     private const TypeRole BarType = TypeRole.Caption;
 
-
     private StatusBar _config;
 
-    /// <summary>What a refresh of the controller does here: build again, as one delegate.</summary>
-    private readonly Action _rebuild;
-    private SheetController? _listening;
+    /// <summary>Listens to the controller while the bar is mounted, and builds again at every refresh.</summary>
+    private readonly SheetSubscription _subscription;
 
     public StatusBar(SheetController controller)
     {
         Controller = controller;
         _config = this;
-        _rebuild = () => SetState(() => { });
+        _subscription = new SheetSubscription(() => SetState(() => { }));
     }
 
     public SheetController Controller { get; private set; }
@@ -41,24 +40,14 @@ public sealed class StatusBar : StatefulComponent
     public override void AdoptConfig(UiComponent next)
     {
         if (next is not StatusBar fresh) return;
-        if (_listening is not null) Listen(fresh.Controller);
+        _subscription.Follow(fresh.Controller);
         Controller = fresh.Controller;
         _config = fresh;
     }
 
-    protected override void OnMount() => Listen(Controller);
+    protected override void OnMount() => _subscription.Listen(Controller);
 
-    protected override void OnUnmount() => Listen(null);
-
-    /// <summary>Listens to <paramref name="controller"/>'s refreshes, and to no other: a press in the grid
-    /// changes what the bar sums.</summary>
-    private void Listen(SheetController? controller)
-    {
-        if (ReferenceEquals(_listening, controller)) return;
-        if (_listening is not null) _listening.Refreshed -= _rebuild;
-        _listening = controller;
-        if (controller is not null) controller.Refreshed += _rebuild;
-    }
+    protected override void OnUnmount() => _subscription.Listen(null);
 
     public override VisualNode Build(ComponentContext context)
     {
@@ -68,6 +57,7 @@ public sealed class StatusBar : StatefulComponent
         var padding = Padding;
 
         var line = new Row(gap: 16);
+        if (Controller.Circular is { } circular) line.Add(Words(SdkStrings.CircularReference(circular.ToA1()), palette));
         if (Controller.AddingRanges) line.Add(Words(SdkStrings.AddToSelection, palette));
         line.Add(new Spacer());
         var summary = Controller.Summary;

@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "ZonePlacement$furthest.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Primitives/Sorting/ZonePlacement.cs"
+    ],
+    "names" : [],
+    "mappings" : "AAkBI;IAEI;IACA"
+}

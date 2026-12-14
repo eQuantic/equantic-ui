@@ -8,9 +8,13 @@
 // package and from every system that packs one: a project the target did not run for, or a host
 // that changed the text on its way, shows here and nowhere else.
 //
+// A GIF the README shows moves, and nuget.org gives it no control to stop it, so a package shows its
+// still, the PNG of the same name, in its place (#2200).
+//
 // usage: dotnet run scripts/check-package-readme.cs -- <folder of packages> [<README.md>]
 using System.IO.Compression;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 if (args.Length is < 1 or > 2 || !Directory.Exists(args[0]))
@@ -53,7 +57,9 @@ foreach (var package in packages)
 
     using var bytes = new MemoryStream();
     using (var content = packed.Open()) content.CopyTo(bytes);
-    var expected = readme.Replace(Picture, $"](https://raw.githubusercontent.com/eQuantic/equantic-ui/v{version}/assets/readme/");
+    var address = $"https://raw.githubusercontent.com/eQuantic/equantic-ui/v{version}/assets/readme/";
+    var expected = Regex.Replace(readme.Replace(Picture, "](" + address),
+        @"\]\(" + Regex.Escape(address) + @"(?<name>[A-Za-z0-9._-]+)\.gif\)", match => "](" + address + match.Groups["name"].Value + ".png)");
     if (bytes.ToArray().AsSpan().SequenceEqual(Encoding.UTF8.GetBytes(expected))) continue;
 
     var written = Encoding.UTF8.GetString(bytes.ToArray());
