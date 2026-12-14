@@ -648,8 +648,17 @@ public sealed partial class PhotonHost
         var move = _focus.Traverse(step > 0);
         // A Stop edge, or a closed loop of one stop, answers the place the focus already holds: nothing moves, and the field
         // that has the keyboard keeps its caret and its selection, where landing on it again would begin editing it anew.
-        // The browser's driver keeps the key the same way, and moves nothing.
-        if (move.To is FocusPlace place && place.Id == FocusedId) return true;
+        // The browser's driver keeps the key the same way, and moves nothing. The key is the keyboard's all the same, and
+        // the ring follows the keyboard: a control the pointer focused shows it now, as landing on it showed it.
+        if (move.To is FocusPlace place && place.Id == FocusedId)
+        {
+            if (_textAt is null && !_focusVisible)
+            {
+                _focusVisible = true;
+                NeedsRender = true;
+            }
+            return true;
+        }
         // No stop the walk may take, and no modal layer that holds the keyboard by holding it nowhere: the key is not this
         // frame's, as the browser's driver leaves it to the page.
         if (move.To is null && _lastFrame!.ModalFocusScope() is null) return false;

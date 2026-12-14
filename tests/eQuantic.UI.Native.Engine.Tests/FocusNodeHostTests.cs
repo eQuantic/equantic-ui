@@ -375,6 +375,23 @@ public class FocusNodeHostTests
     }
 
     [Fact]
+    public void AStopEdge_PastAPressedButton_ShowsItsRing_AndMovesNothing()
+    {
+        // A Tab the edge keeps is the keyboard's, and the ring follows the keyboard: the button the pointer focused shows
+        // its ring, as it did when the walk landed on it again (#1897).
+        var host = Scoped(TraversalEdgeBehavior.Stop);
+        var at = CenterOf(host, "C");
+        host.PressDown(at.X, at.Y);
+        host.PressUp(at.X, at.Y);
+        Frame(host);
+        Held(host).Should().Be("C");
+        host.FocusVisible.Should().BeFalse("a press shows no ring");
+
+        Tab(host, 1).Should().Equal(["C"], "past C the scope keeps the keyboard on C");
+        host.FocusVisible.Should().BeTrue("a Tab is the keyboard's, and the ring follows it");
+    }
+
+    [Fact]
     public void WithNothingFocused_AndNoStopTabMayTake_TheKeyIsNotTheFrames()
     {
         // The one control skips traversal and nothing has the keyboard: the walk answers nowhere, and with no modal layer
