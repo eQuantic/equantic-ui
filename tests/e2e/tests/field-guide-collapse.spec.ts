@@ -93,17 +93,26 @@ async function scrollTo(page: Page, offset: number): Promise<void> {
   }, offset);
 }
 
-/** The fraction the runtime published to the bar, which is what every look that follows the collapse reads. */
-const fractionOf = (page: Page): Promise<number> =>
-  page.locator('[data-eq-collapse]').evaluate((bar) => Number(bar.style.getPropertyValue('--eq-collapse')));
-
-/** Scrolls to <paramref name="offset"/> and waits for the runtime's fraction to be the table's, then reads. */
-async function measure(page: Page, row: { offset: number; fraction: number }): Promise<Reading> {
+/**
+ * Scrolls to the row's offset and waits until the view has settled there, then reads. Settled is three things: the scroll is
+ * where it was sent, the runtime's fraction is the table's, and every header the caller will read is BUILT. The last matters
+ * after a long jump: the view builds the sections in reach when the scroll event lands, a frame after the jump, so a header
+ * the previous offset left unbuilt is not in the document yet, and reading at once would measure its absence.
+ */
+async function measure(page: Page, row: { offset: number; fraction: number }, headers: string[] = []): Promise<Reading> {
   await scrollTo(page, row.offset);
+  let reading!: Reading;
   await expect
-    .poll(() => fractionOf(page), { message: `the fraction the runtime published at ${row.offset}` })
-    .toBeCloseTo(row.fraction, 3);
-  return read(page);
+    .poll(
+      async () => {
+        reading = await read(page);
+        const missing = headers.filter((family) => !(family in reading.headers));
+        return missing.length === 0 && Math.abs(reading.scrollTop - row.offset) < 0.5 && Math.abs(reading.fraction - row.fraction) < 0.001;
+      },
+      { message: `the view settled at ${row.offset}, with ${headers.join(', ') || 'no header'} built and the fraction ${row.fraction}` },
+    )
+    .toBe(true);
+  return reading;
 }
 
 /**
@@ -177,7 +186,7 @@ test.describe('the field guide, measured in the browser', () => {
     await open(page);
 
     for (const row of table.offsets) {
-      const reading = await measure(page, row);
+      const reading = await measure(page, row, [row.pinned.family]);
       const at = `scrolled to ${row.offset}`;
 
       near(reading.headers[row.pinned.family]?.top ?? Number.NaN, row.pinned.top, `${row.pinned.family}'s header, ${at}`);
@@ -188,7 +197,7 @@ test.describe('the field guide, measured in the browser', () => {
     // The end of Mammals' section: its header is held above the line it pins at by the section's end, and the next family's
     // header is right under it, which is what a section pushing the one before it off looks like.
     const pushed = table.pushedOff;
-    const reading = await measure(page, { offset: pushed.offset, fraction: 1 });
+    const reading = await measure(page, { offset: pushed.offset, fraction: 1 }, [pushed.header.family, pushed.next.family]);
     near(reading.headers[pushed.header.family]?.top ?? Number.NaN, pushed.header.top, `${pushed.header.family}'s header, pushed off`);
     expect(pushed.header.top, 'the pushed header is above the line it pins at').toBeLessThan(table.toolbarHeight);
     near(reading.headers[pushed.next.family]?.top ?? Number.NaN, pushed.next.top, `${pushed.next.family}'s header, pushing`);
