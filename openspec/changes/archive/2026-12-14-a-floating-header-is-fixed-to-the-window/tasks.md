@@ -16,4 +16,4 @@
 
 - [x] 4.1 `AFloatingPinnedTakesNoRoomTests`, failing without the fix
 - [x] 4.2 `Pinned`'s doc, and a ledger entry under `docs/ledger/`
-- [ ] 4.3 Every test project of the solution with the Conformance suite in full, each read by its exit code
+- [x] 4.3 Every test project of the solution with the Conformance suite in full, each read by its exit code
