@@ -38,11 +38,15 @@ The element tree that persists between builds, and what lets a build skip a subt
 
 - Flutter: [`framework.dart`](https://github.com/flutter/flutter/blob/master/packages/flutter/lib/src/widgets/framework.dart)
   (`Element.updateChild`, `Element.rebuild`, `BuildOwner.buildScope`, `Widget.canUpdate`, `InheritedElement`).
-- Blazor: [`ComponentBase.cs`](https://github.com/dotnet/aspnetcore/blob/main/src/Components/Components/src/ComponentBase.cs)
-  (`SetParametersAsync`, `ShouldRender`),
+- Blazor: the skip is in the diff,
+  [`RenderTreeDiffBuilder.cs`](https://github.com/dotnet/aspnetcore/blob/main/src/Components/Components/src/RenderTree/RenderTreeDiffBuilder.cs)
+  (a retained child component is not given its parameters again when they did not change), through
+  [`ParameterView.cs`](https://github.com/dotnet/aspnetcore/blob/main/src/Components/Components/src/ParameterView.cs)
+  (`DefinitelyEquals`) and
   [`ChangeDetection.cs`](https://github.com/dotnet/aspnetcore/blob/main/src/Components/Components/src/ChangeDetection.cs)
-  (when a parameter counts as unchanged),
-  [`ParameterView.cs`](https://github.com/dotnet/aspnetcore/blob/main/src/Components/Components/src/ParameterView.cs),
+  (when a parameter counts as unchanged); a component's own say is
+  [`ComponentBase.cs`](https://github.com/dotnet/aspnetcore/blob/main/src/Components/Components/src/ComponentBase.cs)
+  (`SetParametersAsync`, `ShouldRender`), and its state is
   [`ComponentState.cs`](https://github.com/dotnet/aspnetcore/blob/main/src/Components/Components/src/Rendering/ComponentState.cs).
 - Docs: [Flutter's performance best practices](https://docs.flutter.dev/perf/best-practices),
   [Blazor's rendering performance](https://learn.microsoft.com/aspnet/core/blazor/performance/rendering).

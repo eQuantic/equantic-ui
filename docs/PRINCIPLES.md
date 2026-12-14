@@ -78,10 +78,10 @@ problem, listed area by area in [PRIOR-ART.md](PRIOR-ART.md), and opens with a P
 each does, why it got there, what it costs the people who use it, and what this design does better or
 differently. Their solutions were tested exhaustively; their code is never copied, only the idea, written
 again in this SDK's terms. The case: the benchmark's grid lowers every row again when one cell changes
-(#2288). Blazor skips a component whose parameters did not change (`ChangeDetection`, read by
-`ComponentBase`), and Flutter's `Element.updateChild` keeps an element whose widget is identical. Both
+(#2288). Blazor's diff skips a retained child whose parameters did not change (`RenderTreeDiffBuilder`,
+through `ParameterView.DefinitelyEquals` and `ChangeDetection`), and Flutter's `Element.updateChild` keeps an element whose widget is identical. Both
 answers are in their source, not in their guides. The OpenSpec design rules (`openspec/config.yaml`)
-and the review instructions hold this; no test does yet.
+and the review instructions hold this; no test does yet (#2335 adds the check).
 
 ### 7. The design handoff is the authority, and it lives here
 
