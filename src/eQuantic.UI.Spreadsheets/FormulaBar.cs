@@ -144,13 +144,14 @@ public sealed class FormulaBar : StatefulComponent
             }
         }
         else _offers.Forget();
-        var hinted = new Anchored(field, hint ?? new Box(), open: hint is not null, at: hintAt, gap: 0);
+        var hinted = new Anchored(field, hint ?? new Box(), at: hintAt, gap: 0, open: hint is not null);
+        // In the constructor's order, so the twin passes each argument straight through.
         return new Anchored(hinted, list ?? new Box(),
+            at: listAt,
+            gap: 0,
             open: list is not null,
             panelRole: AnchorPanelRole.Listbox,
-            activeIndex: highlighted,
-            at: listAt,
-            gap: 0);
+            activeIndex: highlighted);
     }
 
     /// <summary>The page's words for why an entry was refused, or null while it was not.</summary>
