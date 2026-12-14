@@ -65,7 +65,7 @@ Each scheme a `builder.Workspace.Opens…` line opens, and each an `OpenUrlPolic
 app's code widens by, SHALL be declared on the compiled assembly, once,
 lower-cased, in ordinal order. The iOS partial manifest SHALL list those schemes and the app's own
 under `LSApplicationQueriesSchemes`. An Android app SHALL carry a `queries` element with a VIEW intent
-for `http`, `https` and each opened scheme, merged into the manifest it ships, and an added or removed
+for `http`, `https`, `geo` (the map's, #916) and each opened scheme, merged into the manifest it ships, and an added or removed
 line SHALL reach the next build's manifest.
 
 #### Scenario: The declarations
@@ -84,6 +84,11 @@ line SHALL reach the next build's manifest.
 
 - **WHEN** each public `Opens…` method of the workspace builder that takes no argument is called
 - **THEN** the schemes the generator declares for that call are the ones the policy opens at run time
+
+#### Scenario: An app that opens nothing more
+
+- **WHEN** an Android app with no `Opens…` line is built
+- **THEN** its merged manifest lists `http`, `https` and `geo`
 
 #### Scenario: Without the list
 
@@ -136,3 +141,55 @@ app. A name the builder refuses SHALL declare nothing.
 - **WHEN** an app writes `builder.Workspace?.OpensMail()`, `builder.Bundle?.UrlScheme("acme")`,
   `builder.Capabilities?.UseCamera(…)` and `builder.Entitlements?.RequireNetworkClient()`
 - **THEN** each is declared on the assembly as the same call through `.` is
+
+### Requirement: Every Photon shell opens a place in the person's map
+
+Every Photon shell (macOS, Windows, iOS, Android) SHALL register an `IMaps`.
+
+- `SearchAsync(query)` SHALL open the person's map searching for the text, and `ShowAsync(latitude, longitude, label)`
+  SHALL open it on the point, named by the label.
+- Each SHALL hand the system the first of the shell's links that something claims, asked in the query form, and SHALL
+  answer false, handing nothing, when nothing claims any. Windows' links are `bingmaps:` then Bing Maps' web page,
+  Android's `geo:` then Google Maps' web page, and Apple's `https://maps.apple.com`.
+- `IsAvailable` SHALL answer whether something claims one of the shell's links, opening nothing.
+- A blank query SHALL throw `ArgumentException`. A latitude outside -90 to 90 or a longitude outside -180 to 180, NaN
+  included, SHALL throw `ArgumentOutOfRangeException`. Either way the system SHALL never be asked.
+- Coordinates SHALL be written with a point for the decimals in every culture.
+- The links SHALL NOT pass the app's `OpenUrlPolicy`, and the app SHALL declare nothing for them.
+
+#### Scenario: A search on Android
+
+- **WHEN** an app on the Android emulator calls `SearchAsync("Praça do Comércio, Lisboa")`
+- **THEN** the system is handed `geo:0,0?q=Pra%C3%A7a%20do%20Com%C3%A9rcio%2C%20Lisboa`, the answer is true, and the
+  map app comes to the front searching for it
+
+#### Scenario: A point with a label on Windows
+
+- **WHEN** an app on Windows with the Maps app calls `ShowAsync(38.7077, -9.1365, "Shop")`
+- **THEN** the system is handed `bingmaps:?cp=38.7077~-9.1365&lvl=16&collection=point.38.7077_-9.1365_Shop`
+
+#### Scenario: A device without the map app
+
+- **WHEN** nothing claims `bingmaps` on a Windows where the browser claims `https`
+- **THEN** the same point opens on Bing Maps' web page, and nothing is shown for the missing app
+
+#### Scenario: A coordinate in a Portuguese culture
+
+- **WHEN** the current culture is `pt-BR` and an Android app calls `ShowAsync(-23.5505, -46.6333)`
+- **THEN** the system is handed `geo:-23.5505,-46.6333?q=-23.5505,-46.6333`
+
+#### Scenario: The caller's mistake
+
+- **WHEN** `SearchAsync("  ")` or `ShowAsync(91, 0)` is called
+- **THEN** it throws, and the system is never asked
+
+### Requirement: Windows sees the schemes an app from the Store claims
+
+The Windows shell SHALL answer that something claims a scheme when Windows names either a command or an app id for its
+protocol.
+
+#### Scenario: The Maps app
+
+- **WHEN** `CanOpen` is asked about a `bingmaps:` link the app's policy allows, on a Windows where the Maps app is
+  installed for the person
+- **THEN** it answers true, where asking for a command alone answered false
