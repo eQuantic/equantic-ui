@@ -380,6 +380,28 @@ internal static unsafe partial class Win32
     public static partial IntPtr FindWindowW(string? className, string? windowName);
 
     [LibraryImport(User32)]
+    public static partial IntPtr GetForegroundWindow();
+
+    [LibraryImport(User32)]
+    public static partial IntPtr GetShellWindow();
+
+    [LibraryImport(User32)]
+    public static partial IntPtr GetDesktopWindow();
+
+    [LibraryImport(User32)]
+    public static partial uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
+
+    [LibraryImport(User32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool IsWindowVisible(IntPtr hwnd);
+
+    /// <summary>Calls <paramref name="callback"/> with each top-level window and <paramref name="state"/>, until it
+    /// answers 0.</summary>
+    [LibraryImport(User32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool EnumWindows(delegate* unmanaged<IntPtr, nint, int> callback, nint state);
+
+    [LibraryImport(User32)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool GetClientRect(IntPtr hwnd, RECT* rect);
 
