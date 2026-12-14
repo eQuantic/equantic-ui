@@ -35,13 +35,20 @@ public sealed class SliverAppBar : Sliver
     /// <param name="actions">What stands at the end of the toolbar.</param>
     /// <param name="flexibleSpace">The background, and how the title and the background move as the bar collapses; with
     /// none, the title stays in the toolbar.</param>
-    /// <param name="expandedHeight">The height the bar occupies expanded; the toolbar's when it is less.</param>
+    /// <param name="expandedHeight">The height the bar occupies expanded; the toolbar's when it is less. A bar with
+    /// nothing to collapse (this at or below the toolbar's height, zero by default) is drawn collapsed, as Flutter draws it:
+    /// the title is the toolbar's and the flexible space's background is not drawn.</param>
     /// <param name="pinned">Whether the bar stays at the viewport's start once collapsed.</param>
     /// <param name="style">This bar's own look, laid over the theme's <see cref="IAppTheme.Navigation"/> slot with
     /// <see cref="NavigationTheme.Merge"/>.</param>
+    /// <exception cref="ArgumentOutOfRangeException">An <paramref name="expandedHeight"/> below zero, or not a number.</exception>
     public SliverAppBar(VisualNode? title = null, VisualNode? leading = null, IReadOnlyList<VisualNode>? actions = null,
         FlexibleSpaceBar? flexibleSpace = null, float expandedHeight = 0, bool pinned = false, NavigationTheme? style = null)
     {
+        // Compared so that NaN, which is greater than nothing and less than nothing, is refused as well: it would make the
+        // bar's height and the extent it collapses by NaN, and the view's arithmetic with them.
+        if (!(expandedHeight >= 0))
+            throw new ArgumentOutOfRangeException(nameof(expandedHeight), expandedHeight, "A bar's height is zero or more.");
         Title = title;
         Leading = leading;
         Actions = actions;
@@ -85,7 +92,12 @@ public sealed class SliverAppBar : Sliver
 
         var theme = context.Theme;
         var toolbar = new NavigationToolbar(theme, slot, Leading, Actions);
-        var flexibleSpace = FlexibleSpace;
+        // A bar with nothing to collapse has collapsed already. Flutter's FlexibleSpaceBar takes the fraction
+        // clampDouble(1 - (current - min) / delta, 0, 1), and clampDouble answers the maximum for the NaN a delta of zero makes
+        // of the quotient: the bar is drawn fully collapsed. Its title is then the toolbar's, at its own size and as the
+        // one heading, there is no flexible region for a title to stand in, and the background is left out: the collapsed look
+        // of a background has an opacity of 0 in every mode, so drawing it would paint a layer nothing ever shows.
+        var flexibleSpace = collapse > 0 ? FlexibleSpace : null;
 
         var stack = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
         if (flexibleSpace is not null && flexibleSpace.Background is { } background)

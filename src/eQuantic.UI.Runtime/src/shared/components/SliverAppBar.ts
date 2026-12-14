@@ -1,4 +1,4 @@
-import { $CollapseModeValue, Box, BoxStyle, Column, EdgeInsets, Flexible, NavigationTheme, Pinned, SizeValue, Stack, StyleDiff, Transform2D, VisualNode } from "../runtime-exports";
+import { $CollapseModeValue, $eq, Box, BoxStyle, Column, EdgeInsets, Flexible, NavigationTheme, Pinned, SizeValue, Stack, StyleDiff, Transform2D, VisualNode } from "../runtime-exports";
 import { FlexibleSpaceBar } from "./FlexibleSpaceBar";
 import { NavigationToolbar } from "./NavigationToolbar";
 import { SliverConstraints } from "./SliverConstraints";
@@ -16,6 +16,7 @@ export class SliverAppBar extends Sliver {
         this.expandedHeight = 0;
         this.pinned = false;
         this.style = null;
+        if (!(expandedHeight >= 0)) throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'A bar\'s height is zero or more.', { paramName: 'expandedHeight', actualValue: $eq.box(expandedHeight, 'System.Single') });
         this.title = title;
         this.leading = leading;
         this.actions = actions;
@@ -50,7 +51,7 @@ export class SliverAppBar extends Sliver {
         if (geometry.lastBuilt < geometry.firstBuilt) return SliverPersistentHeader.gap(height);
         let theme = context.theme;
         let toolbar = new NavigationToolbar(theme, slot, this.leading, this.actions);
-        let flexibleSpace = this.flexibleSpace;
+        let flexibleSpace = collapse > 0 ? this.flexibleSpace : null;
         let stack = new Stack('topStart', { width: SizeValue.fill, height: SizeValue.fill });
         let background: any; 
         if (!(flexibleSpace == null) && (background = flexibleSpace.background) != null) {

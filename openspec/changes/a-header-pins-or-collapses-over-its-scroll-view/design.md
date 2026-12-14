@@ -271,6 +271,10 @@ Pinned(offset: Overlap) { CollapseExtent = C, ScrolledStyle = none }       ← i
   title, whose bottom-start lands in the toolbar's band when the bar has collapsed (the bar's bottom is then at
   `Overlap + toolbar`), scaled from `expandedTitleScale` to 1. The scale and its compensating fractional translate are
   both linear in the fraction, so the bottom-start corner stays put exactly at every fraction, not only at the ends.
+  A bar with nothing to collapse (`C = 0`: no `expandedHeight`, or one at or below the toolbar's) is drawn FULLY
+  COLLAPSED, as Flutter draws it (its `FlexibleSpaceBar` takes `clampDouble(1 - (current - min) / delta, 0, 1)`, and
+  `clampDouble` answers the maximum for the NaN a zero delta makes): the title is the toolbar's, at scale 1 and as the one
+  heading, there is no flexible title region, and the background is left out, since its collapsed opacity is 0 in every mode.
 - The background follows Flutter's `_getCollapsePadding`, which positions it at a top of `-(maxExtent - currentExtent)`
   for `pin`, `0` for `none` and minus a quarter of the shrink for `parallax`, while Flutter's bar keeps its top at the
   viewport's start. Here the bar's top moves up by the shrink, so each translation adds the shrink back: `pin` moves
