@@ -181,7 +181,8 @@ role through the theme bridge.
 
 ### Requirement: A flight follows its path
 
-`FlightPath.Straight` SHALL answer `Rect.Lerp(begin, end, t)`. `FlightPath.Arc` SHALL answer Flutter's
+`FlightPath.At` SHALL take `t` as a `double` and narrow it to a single once, where it meets the rect.
+`FlightPath.Straight` SHALL answer `Rect.Lerp(begin, end, (float)t)`. `FlightPath.Arc` SHALL answer Flutter's
 `MaterialRectArcTween` rule: the diagonal whose direction projects most on the vector between the two boxes' centres
 is chosen, each of its two corners moves along its own arc (straight when it moves 2 points or less on either axis), and
 the box at `t` is the rectangle the two corners span, computed in double and rounded to single once per number, with

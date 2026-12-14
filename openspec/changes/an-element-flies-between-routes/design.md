@@ -283,9 +283,14 @@ public abstract class FlightPath
 {
     public static readonly FlightPath Straight;   // Rect.Lerp
     public static readonly FlightPath Arc;        // Flutter's MaterialRectArcTween rule
-    public abstract Rect At(Rect begin, Rect end, float t);
+    public abstract Rect At(Rect begin, Rect end, double t);
 }
 ```
+
+`t` is a `double` at the seam, the number type of everything that hands it one: #1559's `Simulation` answers `X(double)`,
+and `HeroShuttle.Progress` is a `double`. A `Rect` is four singles, so a path narrows `t` ONCE, inside, where it meets
+the rect (`Rect.Lerp` takes the single), and no caller converts. One narrowing point is also one place for the
+per-operation rounding measured above to hold, rather than one per call site.
 
 A type, not a bool and not an enum: Flutter's answer is an object (`createRectTween` hands back a `RectTween`), and an
 abstract class with two kinds is the shape `Simulation` already has here (#1559), so a third path, the SDK's or an
