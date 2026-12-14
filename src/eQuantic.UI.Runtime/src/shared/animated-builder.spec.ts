@@ -406,6 +406,36 @@ describe('an AnimatedBuilder in the browser', () => {
       expect(shown(container)).toBe(1);
       expect(queue).toHaveLength(0);
     });
+
+    it('brings a moving value to its target when the reader asks for it mid-run, and tells onEnd (C# twin)', () => {
+      let ended = 0;
+      const container = mount(new Page(1, { from: 0, onEnd: () => ended++ }));
+      frame(0);
+      frame(50);
+      expect(shown(container)).toBeLessThan(1);
+
+      // No build runs: the setting changed under a page that holds still.
+      reduced = true;
+      frame(60);
+
+      expect(shown(container)).toBe(1);
+      expect(ended).toBe(1);
+      expect(queue).toHaveLength(0);
+    });
+
+    it('holds a repeating run at its target from the frame the reader asks for it', () => {
+      const container = mount(new Page(1, { from: 0, repeat: 'restart' }));
+      frame(0);
+      frame(50);
+
+      reduced = true;
+      frame(60);
+      expect(shown(container)).toBe(1);
+      frame(160);
+
+      expect(shown(container)).toBe(1);
+      expect(queue).toHaveLength(0);
+    });
   });
 
   describe('when the page leaves', () => {

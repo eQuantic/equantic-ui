@@ -118,6 +118,9 @@ export class AnimatedBuilderState implements NodeState {
     if (animation === null || node === null) return;
     const now = tick.timeMs;
     try {
+      // The reader may ask for less motion while the value moves, with no build to hand the run the setting: the
+      // frame hands it, so the value is at its target from this frame, as Photon's measure does on its own frame.
+      if (prefersReducedMotion()) node.update(animation, true, now);
       const value = animation.valueAt(now);
       if (value !== this.drawn && this.redraw(node, value)) this.drawn = value;
       // After the frame that drew the resting value, so a SetState in the node's onEnd builds normally.
