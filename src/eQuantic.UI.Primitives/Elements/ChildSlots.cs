@@ -42,7 +42,7 @@ internal static class ChildSlots
         "box" => NodeSlots.One(((Box)node).Child),
         "cameraPreview" => NodeSlots.None,
         "canvas" => NodeSlots.None,
-        "codeSurface" => CodeSurfaceSlots((CodeSurface)node),
+        "codeSurface" => OfferingSlots(((CodeSurface)node).Child, ((CodeSurface)node).Options, ((CodeSurface)node).Notes),
         "column" => NodeSlots.Listed(((Column)node).Children),
         "dragDismiss" => NodeSlots.One(((DragDismiss)node).Child),
         "draggable" => NodeSlots.One(((Draggable)node).Child),
@@ -93,7 +93,7 @@ internal static class ChildSlots
         "row" => NodeSlots.Listed(((Row)node).Children),
         "safeArea" => NodeSlots.One(((SafeArea)node).Child),
         "scrollView" => NodeSlots.One(((ScrollView)node).Child),
-        "sheetSurface" => NodeSlots.One(((SheetSurface)node).Child),
+        "sheetSurface" => OfferingSlots(((SheetSurface)node).Child, ((SheetSurface)node).Options, ((SheetSurface)node).Notes),
         "shortcut" => NodeSlots.One(((Shortcut)node).Child),
         "simulated" => NodeSlots.One(((Simulated)node).Child),
         "spacer" => NodeSlots.None,
@@ -123,11 +123,12 @@ internal static class ChildSlots
             shown == 2 ? node.Expanded : null);
     }
 
-    // The code, what it offers at its caret when it offers anything, then each note it explains with:
-    // the order the layout measures them in.
-    private static NodeSlots CodeSurfaceSlots(CodeSurface node) => node.Notes.Count == 0
-        ? NodeSlots.Two(node.Child, node.Options)
-        : node.Options is { } options
-            ? NodeSlots.Listed([node.Child, options, .. node.Notes])
-            : NodeSlots.Listed([node.Child, .. node.Notes]);
+    // A surface's child (the code, a sheet's grid), what it offers at its caret when it offers anything, then each note
+    // it explains with: the order the layout measures them in. A code surface's and a sheet's alike (#989).
+    private static NodeSlots OfferingSlots(VisualNode child, VisualNode? options, IReadOnlyList<VisualNode> notes) =>
+        notes.Count == 0
+            ? NodeSlots.Two(child, options)
+            : options is { } offered
+                ? NodeSlots.Listed([child, offered, .. notes])
+                : NodeSlots.Listed([child, .. notes]);
 }

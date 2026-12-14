@@ -44,16 +44,16 @@ export class SheetFormulaBar {
         return (($old) => (this._focusVersion = $old + 1 | 0, $old))(this._focusVersion);
     }
 
-    take() {
+    take(keepPoint: boolean = false) {
         if (!this._sheet.editing) this._sheet.beginEdit(this._sheet.document.entered(this._sheet.activeCell), 'edit');
-        this._sheet.enterEditMode();
+        if (!keepPoint || this._sheet.editMode !== 'point') this._sheet.enterEditMode();
         this._sheet.holdEntryIn('formulaBar');
     }
 
     handleKey(key: string, modifiers: number, convention: $KeyboardConventionValue, clipboard: any) {
         if (!this._sheet.editing && (key === 'Tab' || key === 'Escape')) return false;
         if (SheetKeymap$isModifierKey(key)) return false;
-        this.take();
+        this.take(true);
         let claimed = SheetKeymap$handle(this._sheet, key, modifiers, convention, clipboard);
         if (!this._sheet.editing) this._sheet.requestFocus();
         return claimed;
@@ -109,7 +109,10 @@ export class SheetFormulaBar {
     }
 
     focusChanged(focused: boolean) {
-        if (!focused && this.holdsTheCaret) this._sheet.entry.focusChanged(false);
+        if (focused || !this.holdsTheCaret) return;
+        let explained = this._sheet.entry.signatureHelp.isOpen && this._sheet.pointsByPress();
+        this._sheet.entry.focusChanged(false);
+        if (explained) this._sheet.entry.signatureHelp.invoke();
     }
 
     cursorAt(_position: Point) {

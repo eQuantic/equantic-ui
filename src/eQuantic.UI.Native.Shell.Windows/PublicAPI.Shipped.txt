@@ -18,6 +18,8 @@
 [EQX0001]eQuantic.UI.Native.Shell.Windows.PhotonWindow
 [EQX0001]eQuantic.UI.Native.Shell.Windows.PhotonWindow.AveragePresentMs.get -> double
 [EQX0001]eQuantic.UI.Native.Shell.Windows.PhotonWindow.FramesPresented.get -> int
+[EQX0001]eQuantic.UI.Native.Shell.Windows.PhotonWindow.Lifecycle.get -> eQuantic.UI.Primitives.AppLifecycleRelay?
+[EQX0001]eQuantic.UI.Native.Shell.Windows.PhotonWindow.Lifecycle.set -> void
 [EQX0001]eQuantic.UI.Native.Shell.Windows.PhotonWindow.OnCopyData.get -> System.Action<string!>?
 [EQX0001]eQuantic.UI.Native.Shell.Windows.PhotonWindow.OnCopyData.set -> void
 [EQX0001]eQuantic.UI.Native.Shell.Windows.PhotonWindow.PhotonWindow(string! className, string! title, float width = 800, float height = 600, eQuantic.UI.Primitives.WindowChrome chrome = eQuantic.UI.Primitives.WindowChrome.Standard, bool resizable = true, float minWidth = 0, float minHeight = 0, bool smoothScroll = true) -> void

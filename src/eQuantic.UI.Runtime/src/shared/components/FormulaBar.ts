@@ -1,6 +1,8 @@
-import { $eq, $SheetEntryProblemValue, $TypeRoleValue, Box, BoxStyle, BuildContext, Column, EdgeInsets, Point, Size, SizeValue, StatefulComponent, Text, TypeStyle, UiComponent } from "../runtime-exports";
+import { $eq, $SheetEntryProblemValue, $TypeRoleValue, Anchored, Box, BoxStyle, BuildContext, Column, EdgeInsets, Point, Rect, Size, SizeValue, StatefulComponent, Text, TypeStyle, UiComponent, VisualNode } from "../runtime-exports";
+import { CodeBlock } from "./CodeBlock";
 import { CodeDocument } from "./CodeDocument";
 import { CodeGrid } from "./CodeGrid";
+import { CodeOffers } from "./CodeOffers";
 import { EntryDecorator } from "./EntryDecorator";
 import { EntryLines } from "./EntryLines";
 import { SdkStrings } from "./SdkStrings";
@@ -15,6 +17,7 @@ export class FormulaBar extends StatefulComponent {
     _rebuild: () => void;
     _subscription: SheetSubscription;
     _decorator: EntryDecorator;
+    _offers: CodeOffers = new CodeOffers();
 
     static get padding() {
         return EdgeInsets.symmetric(8, 5);
@@ -22,6 +25,10 @@ export class FormulaBar extends StatefulComponent {
 
     declare controller: SheetController;
     declare width: SizeValue;
+
+    get offering() {
+        return this.controller.formulaBar.holdsTheCaret && (this.controller.entry.completion.isOpen || this.controller.entry.signatureHelp.isOpen);
+    }
 
     constructor(controller?: any, props?: any) {
         super();
@@ -31,7 +38,7 @@ export class FormulaBar extends StatefulComponent {
         this._config = this;
         this._rebuild = () => this.setState(() => {});
         this._subscription = new SheetSubscription(this._rebuild);
-        this._decorator = new EntryDecorator(this._rebuild);
+        this._decorator = new EntryDecorator(this._rebuild, () => this.offering);
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -48,8 +55,9 @@ export class FormulaBar extends StatefulComponent {
         let widest = 0;
         for (const line of $eq.collections.listWalk(lines)) widest = Math.max(widest, measure(line));
         let height = Math.fround(Math.fround(Math.fround(Math.fround(Math.max(1, lines.length)) * type.lineHeight) + padding.top) + padding.bottom);
-        let text = editing ? new EntryLines(this.controller.entry, bar.grid, Point.zero, FormulaBar.barType, palette, bar.holdsTheCaret) : FormulaBar.atRest(lines, padding, type, palette);
-        return this._decorator.decorate(theme, this.controller, bar, text, widest, height, padding, this._config.width, SdkStrings.formulaBar, FormulaBar.words(this.controller.entryProblem));
+        let text = editing ? new EntryLines(this.controller.entry, bar.grid, Point.zero, FormulaBar.barType, palette, bar.holdsTheCaret, this.controller.entryReferences) : FormulaBar.atRest(lines, padding, type, palette);
+        let field = this._decorator.decorate(theme, this.controller, bar, text, widest, height, padding, this._config.width, SdkStrings.formulaBar, FormulaBar.words(this.controller.entryProblem));
+        return this.offered(context, field, Math.fround(height + 2));
     }
 
     adoptConfig(next: UiComponent) {
@@ -66,6 +74,36 @@ export class FormulaBar extends StatefulComponent {
 
     onUnmount() {
         return this._subscription.listen(null);
+    }
+
+    offered(context: BuildContext, field: VisualNode, fieldHeight: number) {
+        let bar = this.controller.formulaBar;
+        let list: VisualNode | null = null;
+        let hint: VisualNode | null = null;
+        let highlighted = -1;
+        let listAt = Point.zero;
+        let hintAt = Point.zero;
+        let entry = this.controller.entry;
+        if (this.offering) {
+            entry.grid = bar.grid;
+            let slid = this._decorator.slid;
+            let offers = this._offers.build(context, entry, CodeBlock.metricsFor(context, 'small', false, 0), -100_000, 100_000, 0, 0, false, true, (line) => new Rect(Math.fround(line.x - slid), 0, line.width, fieldHeight), this.controller.entryCallStart, (index: number) => {
+                if (entry.completion.select(index)) entry.completion.accept();
+                this.controller.refresh();
+            });
+            list = offers[0];
+            highlighted = offers[2];
+            listAt = new Point(Math.max(0, offers[1].x), offers[1].y);
+            if ($eq.collections.count(offers[3]) > 0) {
+                let note = $eq.collections.item(offers[3], $eq.collections.count(offers[3]) - 1 | 0);
+                hint = note.child;
+                hintAt = new Point(Math.max(0, note.start ?? 0), note.top ?? fieldHeight);
+            }
+        } else this._offers.forget();
+        let $n0: any; let $n1: any; let $n2: any; 
+        let hinted = new Anchored(($n0 = field, $n1 = hint ?? new Box(), $n2 = !(hint == null), $n0), $n1, 'bottomStart', hintAt, 0, $n2);
+        let $n3: any; let $n4: any; let $n5: any; 
+        return new Anchored(($n3 = hinted, $n4 = list ?? new Box(), $n5 = !(list == null), $n3), $n4, 'bottomStart', listAt, 0, $n5, null, false, false, 'listbox', highlighted);
     }
 
     static words(problem: $SheetEntryProblemValue) {

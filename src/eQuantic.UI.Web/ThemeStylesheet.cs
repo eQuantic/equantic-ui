@@ -114,11 +114,11 @@ public static class ThemeStylesheet
         // lowering having to learn about a theme it cannot see. The app keeps the last word: this
         // sheet comes before the app's own CSS, so an app's own `:root` rule wins.
         if (FaceName.Usable(theme.MonoFamily?.Name) is { } code)
-            css.AppendLine($"  --eq-font-mono: \"{code}\", {TokenCss.MonoFallback};");
+            css.AppendLine($"  {TokenCss.FontMonoVariable}: {TokenCss.FaceVariable(code, mono: true)};");
         // And its TEXT FACE, by the same rule: `SansStack` is `var(--eq-font-family, …)`, and the
         // document below and every role with no face of its own are set in it.
         if (FaceName.Usable(theme.TextFamily?.Name) is { } text)
-            css.AppendLine($"  --eq-font-family: \"{text}\", {TokenCss.SansFallback};");
+            css.AppendLine($"  {TokenCss.FontFamilyVariable}: {TokenCss.FaceVariable(text, mono: false)};");
 
         // Motion (§06).
         css.AppendLine($"  --eq-motion-fast: {Motion.FastMs}ms;");
@@ -163,12 +163,25 @@ public static class ThemeStylesheet
         // opacity is the UA's: Firefox draws it at 54% unless told, which is not the theme's colour.
         css.AppendLine("body { margin: 0; background: var(--eq-color-background); color: var(--eq-color-text-primary); "
             + $"font-family: {TokenCss.SansStack}; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }}");
+        // A SECTION'S FACES (#2300): a Theme whose faces differ from the ones in effect above it redeclares both
+        // face variables on its child's own element, which carries this class. The variables reach every mono
+        // class, mono run and named face below, which read them where they are used; `font-family` itself
+        // does not, since it inherits as a COMPUTED value, resolved at the body, so the scope says it again.
+        // At zero specificity: a text's own face and a role's outrank it, in any order. A field stands inside its
+        // `.eq-field` shell, which takes the scope, so its `inherit` reads the scope's face; a pressable that is
+        // the scope's own element is the one exception, said after the pressable's reset below.
+        css.AppendLine($":where(.{WebLoweringVisitor.FaceScope}) {{ font-family: {TokenCss.SansStack}; }}");
         css.AppendLine(theme.OnSelection is null
             ? "::selection { background: var(--eq-color-selection); }"
             : "::selection { background: var(--eq-color-selection); color: var(--eq-color-on-selection); }");
         css.AppendLine("::placeholder { color: var(--eq-color-placeholder); opacity: 1; }");
         // The placeholder a page shows until its module mounts, when the server did not render it
         // (the shell's and boot.ts's): centred in the frame, as the shell's base block styled it.
+        // What every layout box declares (a Box, a Row, a Column), stated once by the class each carries rather than
+        // as two atomic classes on each (#2283): its borders draw inside its bounds, as Photon's do, and it is a target.
+        // FIRST of the classes, and at a class's specificity, so every rule below and every atomic class outranks it,
+        // as a box that paints nothing does with its `pointer-events: none`.
+        css.AppendLine($".{WebLoweringVisitor.LayoutBox} {{ box-sizing: border-box; pointer-events: auto; }}");
         css.AppendLine(".eq-loading { display: flex; justify-content: center; align-items: center; height: 100vh; font-size: 1.5rem; }");
         // The page's own scrollbars only when the theme has an opinion on them. `scrollbar-color` is
         // inherited by every element, and Chromium ignores `::-webkit-scrollbar` wherever it is set,
@@ -231,6 +244,20 @@ public static class ThemeStylesheet
         // Interaction mechanics (spec §01; feedback at Fast motion). A pressed fill is no mechanic of
         // the control's: it is the Pressed diff of the box it fills, written as an atomic rule in the
         // pressed family (#616), and nothing here may outrank it.
+        // The user agent's button neutralized on every pressable, enabled or not, so the child carries all
+        // its visuals: the same seven declarations on every control, stated here once rather than as seven
+        // atomic classes on each (#2283). At a class's specificity, as the atomic classes were, so an app's
+        // `button { … }` does not outrank it. Its buttontext would stand between the text and icons inside
+        // and the foreground they inherit (#614), and `none` inherits from any transparent row above it,
+        // which a control, a target by definition, refuses.
+        css.AppendLine($".{WebLoweringVisitor.PressableReset} {{ padding: 0; background: none; border: none; font-family: inherit; "
+            + "color: inherit; text-align: start; pointer-events: auto; }");
+        // A pressable that IS a section's own element (#2300): its reset's `inherit` took the face from outside
+        // the section, for the button and every label in it. At the reset's own weight and after it, so the scope's
+        // face wins there, and a text's own face and an atomic class, both later, still outrank it.
+        css.AppendLine($".{WebLoweringVisitor.PressableReset}:where(.{WebLoweringVisitor.FaceScope}) {{ font-family: {TokenCss.SansStack}; }}");
+        // Only an enabled control is pointed at as one.
+        css.AppendLine(".eq-pressable { cursor: pointer; }");
         css.AppendLine(".eq-pressable { -webkit-tap-highlight-color: transparent; }");
         // The fill's fade is a DEFAULT, at zero specificity: at (0,2,0) it replaced the surface's own
         // transition (0,1,0), so a press that scales and a hover that lifts a control snapped,

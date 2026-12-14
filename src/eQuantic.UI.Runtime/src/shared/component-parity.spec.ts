@@ -21,6 +21,7 @@ import { lowerVisualNode } from './lowering';
 import { measurePhotonText, setPhotonTheme } from './photon-context';
 import type { HtmlNode } from '../core/types';
 import { TAKES_KEY_FIRST } from '../dom/shortcuts';
+import { VisualNodeComponent } from './visual-node-component';
 import {
   AdaptiveNode,
   Anchored,
@@ -71,6 +72,7 @@ import {
   Text,
   TextEntry,
   TextRun,
+  Theme,
   TransitionSpec,
   VectorDrawing,
   VectorPaint,
@@ -80,7 +82,7 @@ import { Listener } from './listener-node';
 import { RawGestureDetector } from './raw-gesture-detector-node';
 import { Sortable, SortableItem } from './sortable-nodes';
 import { TableViewCell } from './table-nodes';
-import { Color, ColorToken, EdgeInsets, Point, SizeValue, SortAnnouncements, StyleChannels, TableRange, Transform2D } from './value-types';
+import { Color, ColorToken, EdgeInsets, FontFamily, Point, SizeValue, SortAnnouncements, StyleChannels, TableRange, Transform2D, type AppTheme } from './value-types';
 import { Accordion } from './components/Accordion';
 import { AccordionItem } from './components/AccordionItem';
 import { ContextMenu } from './components/ContextMenu';
@@ -154,7 +156,12 @@ setPhotonTheme(photonTheme);
 installCulture('en-US', 'en-US', {}, calendarFormat(calendarNames['en-US']));
 
 const lower = (node: unknown): HtmlNode =>
-  lowerVisualNode(node as never, {
+  // A bridge renders itself, in its own theme, as the C# `VisualNodeComponent.Render` does (review of #2315).
+  node instanceof VisualNodeComponent
+    ? node.render()
+    : node instanceof InDocument
+      ? node.render()
+      : lowerVisualNode(node as never, {
     textPrimary: photonTheme.textPrimary,
     // The runtime's own measurer, as every page's context carries it: a spreadsheet sizes its row
     // numbers with it (happy-dom has no canvas, so it answers 0 and the column keeps its floor).
@@ -1184,6 +1191,48 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     // A subtree that reads right to left (C# twin, #1568).
     'directionality-rtl': still(new Directionality('rightToLeft', startAndEnd())),
     'directionality-ltr': still(new Directionality('leftToRight', startAndEnd())),
+    // A section that names its own faces (C# twin, #2300).
+    'theme-faces-differ': still(new Theme(section(), facedLines())),
+    'theme-faces-equal': still(new Theme({ ...photonTheme, textFamily: undefined, monoFamily: undefined } as AppTheme, facedLines())),
+    'theme-faces-nested': still(
+      new Theme(
+        section(),
+        new Theme(
+          { ...photonTheme, textFamily: new FontFamily('Newsreader'), monoFamily: new FontFamily('Victor Mono') } as AppTheme,
+          new Text('Pricing', 'bodyM', photonTheme.textPrimary),
+        ),
+      ),
+    ),
+    'theme-faces-mono-child': still(new Theme(section(), new Text('let x = 1;', 'bodyM', photonTheme.textPrimary, null, null, true))),
+    // Bridges drawn in a theme of their own (C# twin: `BridgeCases`, review of #2315).
+    'bridge-faces-differ': still(
+      new VisualNodeComponent(facedLines() as never, { ...photonTheme, monoFamily: new FontFamily('Victor Mono') } as AppTheme),
+    ),
+    'bridge-faces-equal': still(new VisualNodeComponent(facedLines() as never, { ...photonTheme } as AppTheme)),
+    'bridge-themeless-in-a-faced-document': still(
+      new InDocument(facedDocument(), new VisualNodeComponent(new Theme(facedDocument(), facedLines()) as never)),
+    ),
+    'bridge-styled-list': still(
+      new VisualNodeComponent(
+        new List([new ListItem(VisualNode.fromString('Inbox'))], true, new ListTheme({ itemHeight: 61 })) as never,
+        { ...photonTheme, monoFamily: new FontFamily('Victor Mono') } as AppTheme,
+      ),
+    ),
+    // Sections on different elements (C# twin, #2300).
+    'theme-faces-nested-apart': still(
+      new Theme(
+        section(),
+        column(
+          8,
+          new Theme(
+            { ...photonTheme, textFamily: undefined, monoFamily: undefined } as AppTheme,
+            column(8, new Text('inside', 'bodyM', photonTheme.textPrimary)),
+          ),
+          new Text('after', 'bodyM', photonTheme.textPrimary),
+          new Theme(section(), new Text('again', 'bodyM', photonTheme.textPrimary)),
+        ),
+      ),
+    ),
     'shifted-centre': still(
       new Stack()
         .with(new Box(new BoxStyle({ width: 200, height: 100 })))
@@ -1207,6 +1256,41 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         ),
     ),
   };
+}
+
+/** A bridge rendered in a document of another theme (C# twin: `Bridged`'s `document`), the page's put back after it. */
+class InDocument {
+  constructor(
+    readonly document: AppTheme,
+    readonly bridge: VisualNodeComponent,
+  ) {}
+
+  render(): HtmlNode {
+    setPhotonTheme(this.document);
+    try {
+      return this.bridge.render();
+    } finally {
+      setPhotonTheme(photonTheme);
+    }
+  }
+}
+
+/** A document whose text face is its own (C# twin: `FacedDocument`). */
+function facedDocument(): AppTheme {
+  return { ...photonTheme, textFamily: new FontFamily('Atkinson Hyperlegible Next') } as AppTheme;
+}
+
+/** The section the face cases place, Photon's theme with its own faces (C# twin: `SubtreeFacesTheme.Section`). */
+function section(): AppTheme {
+  return { ...photonTheme, textFamily: new FontFamily('Fraunces'), monoFamily: new FontFamily('Victor Mono') } as AppTheme;
+}
+
+/** A paragraph and a line of code (C# twin: `FacedLines`). */
+function facedLines(): Column {
+  const lines = new Column(8);
+  lines.add(new Text('Pricing', 'bodyM', photonTheme.textPrimary) as never);
+  lines.add(new Text('let x = 1;', 'bodyM', photonTheme.textPrimary, null, null, true) as never);
+  return lines;
 }
 
 /** The stack of the directionality cases (C# twin: `StartAndEnd`). */

@@ -1,8 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { materializeTheme, type ThemeData } from './theme-bridge';
 import { photonTheme } from './design-system.generated';
-import { FontFile, type AppTheme } from './value-types';
+import { ColorToken, FontFile, type AppTheme } from './value-types';
+import { ReferenceTones } from './reference-tones';
 import { AppThemeExtensions, MarkdownTheme, NavigationTheme } from './theme-slots';
+import { SheetTheme } from './sheet-theme';
+import { SheetPalette } from './components/SheetPalette';
 // The SAME fixture the C# ThemeBridgeTests pins (ThemeBridge.SerializeJson(PhotonTheme.Instance)).
 // Round-tripping it back to the generated photonTheme proves the C# serializer and the TS materializer
 // agree byte-for-byte — the guarantee that a client hydrates the exact theme the server rendered.
@@ -112,17 +115,72 @@ describe('theme bridge: a distinct theme materializes to distinct values', () =>
     expect(materializeTheme(base).monoFamily).toBeUndefined();
   });
 
-  it("carries the sheet's slot with the members it names, and none when the theme answers none", () => {
+  it("carries the sheet's slot with the members it names, and none for a theme that names none", () => {
     const data = photonData as unknown as ThemeData;
-    expect(materializeTheme(data).sheet).toBeNull();
+    // Photon names no sheet colour, so its theme has no slot, as C# `PhotonTheme.Instance.Sheet` is null: the tones a
+    // formula's references are drawn in are derived in the browser from its series (#989).
+    const photon = materializeTheme(data);
+    expect(data.sheet).toBeUndefined();
+    expect(photon.sheet ?? null).toBeNull();
+    expect(photonTheme.sheet ?? null).toBeNull();
     const gridline = [
       [18, 52, 86, 1],
       [101, 67, 33, 1],
     ] as const;
     const slotted = materializeTheme({ ...data, sheet: { gridline } } as unknown as ThemeData);
-    expect(slotted.sheet).not.toBeNull();
     expect(slotted.sheet!.gridline!.light).toEqual({ r: 18, g: 52, b: 86, a: 1 });
     expect(slotted.sheet!.headerText).toBeNull();
+    expect(slotted.sheet!.references).toBeNull();
+  });
+
+  it("keeps the More legs of the slot's colours, and derives the tones' More legs against the cell's own (#989)", () => {
+    // A cell that steps up at More to a dark surface: the tones' More legs are derived against it, as C# derives them on
+    // Photon (`ReferenceTones.Derive` over the token's four legs), not against the cell's light and dark.
+    const cell = [
+      [255, 255, 255, 255],
+      [20, 24, 30, 255],
+      [32, 32, 32, 255],
+      [8, 8, 8, 255],
+    ] as const;
+    const legs = cell.map(([r, g, b, a]) => ({ r, g, b, a }));
+    const slotted = materializeTheme({ ...photonData, sheet: { cellBackground: cell } } as unknown as ThemeData);
+
+    const held = slotted.sheet!.cellBackground!;
+    expect([held.light, held.dark, held.moreLight, held.moreDark]).toEqual(legs);
+    const whole = (t: ColorToken) => [t.light, t.dark, t.moreLight ?? t.light, t.moreDark ?? t.dark];
+    const against = ReferenceTones.derive(photonTheme.data.series, new ColorToken(legs[0], legs[1], legs[2], legs[3]));
+    const asLight = ReferenceTones.derive(photonTheme.data.series, new ColorToken(legs[0], legs[1]));
+    expect(SheetTheme.referencesOf(slotted).map(whole)).toEqual(against.map(whole));
+    expect(against.map(whole), 'the More legs of the answer depend on the surface they are derived against').not.toEqual(
+      asLight.map(whole),
+    );
+  });
+
+  it('reads every sheet colour as its default for a theme that names no slot', () => {
+    const theme = materializeTheme(photonData as unknown as ThemeData);
+    const palette = SheetPalette.of(theme);
+    expect(palette.gridline).toEqual(theme.border);
+    expect(palette.headerBackground).toEqual(theme.surfaceSubtle);
+    expect(palette.cellBackground).toEqual(theme.surface);
+    expect(palette.cellText).toEqual(theme.textPrimary);
+    expect(palette.activeOutline).toEqual(theme.focusRing);
+    expect(palette.references).toEqual(SheetTheme.referencesOf(theme));
+  });
+
+  it("derives the tones of Photon's yellow, light leg #a16c00, and takes the ones a theme's slot names", () => {
+    const theme = materializeTheme(photonData as unknown as ThemeData);
+    expect(SheetTheme.referencesOf(theme)[3].light).toEqual({ r: 0xa1, g: 0x6c, b: 0x00, a: 255 });
+    expect(SheetTheme.referencesOf(theme)[3].dark).toEqual({ r: 0xc9, g: 0x85, b: 0x00, a: 255 });
+    // The slot's own list is taken as it is, as C# `SheetTheme.ReferencesOf` takes it.
+    const named = [
+      [
+        [1, 2, 3, 255],
+        [4, 5, 6, 255],
+      ],
+    ];
+    const slotted = materializeTheme({ ...photonData, sheet: { references: named } } as unknown as ThemeData);
+    expect(SheetTheme.referencesOf(slotted)).toHaveLength(1);
+    expect(SheetTheme.referencesOf(slotted)[0].dark).toEqual({ r: 4, g: 5, b: 6, a: 255 });
   });
 
   // The document's two members a theme need not answer (#1038): the text face beside the code face,

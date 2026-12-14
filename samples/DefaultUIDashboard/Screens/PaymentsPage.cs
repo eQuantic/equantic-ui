@@ -130,9 +130,8 @@ public sealed class PaymentsPage : StatefulComponent
                 PaletteEntry(theme),
                 Spacer(),
                 Sandbox(theme),
-                new Button("New payment", Variant.Primary, SizeVariant.Small)
+                new Button("New payment", Variant.Primary, SizeVariant.Small, leading: new Icon(Icons.Plus))
                 {
-                    Leading = CuratedIcons.Resolve(Icons.Plus),
                     OnPressed = () => SetState(() => _newPayment = true),
                 },
             ]))
@@ -233,10 +232,7 @@ public sealed class PaymentsPage : StatefulComponent
 
     private VisualNode ExportMenu() =>
         new Menu(
-            new Button("Export", Variant.Outline, SizeVariant.Small)
-            {
-                Leading = CuratedIcons.Resolve(Icons.ChevronDown),
-            },
+            new Button("Export", Variant.Outline, SizeVariant.Small, leading: new Icon(Icons.ChevronDown)),
             [new MenuItem("Export as CSV"), new MenuItem("Export as JSON"), new MenuItem("Export as PDF")],
             index => SetState(() => _notice =
                 $"{ExportFormats[index]} export queued for {Visible().Count} rows."))

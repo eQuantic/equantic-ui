@@ -14,6 +14,12 @@ namespace eQuantic.UI.Web;
 internal sealed partial class WebLoweringVisitor
 {
     /// <summary>
+    /// The class every pressable carries, enabled or not, whose rule in the theme's stylesheet neutralizes the
+    /// user agent's button (#2283): the TypeScript twin writes the same name (<c>PRESSABLE_RESET</c>).
+    /// </summary>
+    internal const string PressableReset = "eq-press";
+
+    /// <summary>
     /// Draws the subtree in the given states. The web cannot force <c>:hover</c> or
     /// <c>:focus-visible</c> from CSS — nothing can, which is the point of the pseudo-class — so
     /// the diffs those rules carry are folded into the BASE style instead. What the reader sees is
@@ -583,24 +589,17 @@ internal sealed partial class WebLoweringVisitor
         var treeItem = pressable.Role == PressableRole.TreeItem;
         var element = new RealizedElement(treeItem ? "div" : wrapping ? "span" : "button")
         {
-            // Neutralize UA button chrome — the child carries ALL visuals (same as native).
+            // The UA button's chrome neutralized, so the child carries ALL visuals (as native), by the
+            // class every pressable carries: the reset is the same on every one of them, so the theme's
+            // stylesheet states it once (ThemeStylesheet.PressableReset) instead of each button naming its
+            // seven atomic classes (#2283). A control is a target by definition, and the reset says so
+            // because `none` inherits from any transparent row above it.
+            ClassName = PressableReset,
             Style = new HtmlStyle
             {
-                Padding = "0",
-                Border = "none",
-                Background = "none",
-                FontFamily = "inherit",
-                // The user agent's buttontext would stand between the text and icons inside and the
-                // foreground they inherit (#614).
-                Color = "inherit",
-                Cursor = pressable.Disabled ? null : "pointer",
-                TextAlign = TextAlign.Start,
                 // A Fill child needs the 100% chain to pass through the button (scrim et al.).
                 Width = fills.Width ? "100%" : null,
                 MaxWidth = Size(cap),
-                // A control is a target by definition, and says so because `none` inherits from
-                // any transparent row above it.
-                PointerEvents = "auto",
                 Height = fills.Height ? "100%" : null,
             },
             Disabled = pressable.Disabled && !wrapping && !treeItem ? true : null,
@@ -622,7 +621,7 @@ internal sealed partial class WebLoweringVisitor
             // substituted, so a simulated control still behaves like the control it is picturing. A
             // simulated PRESS needs no marker: its boxes lay their Pressed diff inline.
             element.ClassName = "eq-pressable"
-                + (pictured.HasFlag(SimulatedState.Focused) ? " eq-focused" : "");
+                + (pictured.HasFlag(SimulatedState.Focused) ? " eq-focused" : "") + " " + PressableReset;
             if (child is not null) LiftThroughBoxlessWrappers(child);
         }
 

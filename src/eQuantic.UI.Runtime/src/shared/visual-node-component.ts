@@ -13,11 +13,13 @@ import { ElementRoots, enterPass, exitPass } from './element-roots';
 import { lowerVisualNode } from './lowering';
 import {
   ambientLoweringContext,
+  faceNames,
   getPhotonTheme,
   getPhotonTypeScale,
-  setPhotonTheme,
+  setAmbientTheme,
   themedLoweringContext,
 } from './photon-context';
+import { scopeWhereFacesDiffer } from './lowering/tree';
 import type { AppTheme } from './value-types';
 
 /**
@@ -68,13 +70,19 @@ export class VisualNodeComponent extends HtmlElement {
     enterPass(this._instances, null, true);
     try {
       // Inside the try, so the finally that puts the ambient theme back covers every way out.
-      if (this.theme) setPhotonTheme(this.theme, this.typeScale);
+      if (this.theme) setAmbientTheme(this.theme, this.typeScale);
       // Component roots are wire-compatible: the lowering expands them via build() (nodeKind
       // dispatch), so the cast states what the runtime already does.
-      return lowerVisualNode(this.node as VisualNodeValue, context);
+      const lowered = lowerVisualNode(this.node as VisualNodeValue, context);
+      // A bridge with a theme of its own is a themed subtree, as Photon draws it in its frame's theme: where
+      // its faces differ from the ones in effect where it stands, its root carries their scope, and its text
+      // is drawn and measured in them (C# twin: `MarkupHost.StandsIn`, review of #2315).
+      return this.theme
+        ? (scopeWhereFacesDiffer(lowered, this.theme, faceNames(ambientTheme)) as HtmlNode)
+        : lowered;
     } finally {
       exitPass();
-      setPhotonTheme(ambientTheme, ambientScale);
+      setAmbientTheme(ambientTheme, ambientScale);
     }
   }
 }

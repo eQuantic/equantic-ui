@@ -15,19 +15,20 @@ public class Wave2ComponentTests
     private static HtmlNode Render(VisualNode node) => WebRealizer.Lower(node, Theme).Render();
 
     [Fact]
-    public void IconButton_SizesAndSelectedGlyphSwap()
+    public void IconButton_SizesAndSelectedIconSwap()
     {
         var node = Render(new IconButton(new Icon(Icons.Heart), "Favorite", IconButtonKind.Filled, SizeVariant.Large, () => { }));
         node.Tag.Should().Be("button");
         node.Attributes["aria-label"].Should().Be("Favorite");
         node.Children[0].Attributes["style"].Should().Contain("width: 48px");
 
-        var selected = Render(new IconButton(new Icon(Icons.Heart), "Favorite", onPressed: () => { })
+        var selected = Render(new IconButton(new Icon(Icons.Heart), "Favorite", onPressed: () => { },
+            selectedIcon: new Icon(Icons.HeartFilled))
         {
             Selected = true,
-            SelectedGlyph = new Icon(Icons.HeartFilled),
         });
-        selected.Children[0].Children[0].Children[0].Children[0].Attributes["d"]
+        // The glyph's path wherever the button draws it: the icon is a node now, in a box that states its look (#2091).
+        Walk(selected).Single(element => element.Tag == "path").Attributes["d"]
             .Should().Be(IconRegistry.Path(Icons.HeartFilled), "selected swaps outline → filled glyph");
     }
 

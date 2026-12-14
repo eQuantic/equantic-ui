@@ -19,6 +19,7 @@ public sealed class FormulaCalculator : ISheetCalculator
     private readonly FormulaGraph _graph = new();
     private SheetDocument? _holder;
     private FormulaEvaluator? _evaluator;
+    private FormulaEntryAssist? _assist;
 
     /// <summary>A calculator over <paramref name="catalog"/>, <see cref="FormulaCatalog.Standard"/> when none is given.</summary>
     public FormulaCalculator(FormulaCatalog? catalog = null) => _catalog = catalog ?? FormulaCatalog.Standard;
@@ -35,7 +36,9 @@ public sealed class FormulaCalculator : ISheetCalculator
     }
 
     /// <inheritdoc />
-    public ISheetEntryAssist? Assist => null;
+    /// <remarks>The assist reads the entry in the culture's form, with the words for true and false of the document that
+    /// holds the calculator, so it answers once a document holds it, and null before.</remarks>
+    public ISheetEntryAssist? Assist => _holder is null ? null : _assist ??= new FormulaEntryAssist(this, _catalog);
 
     /// <inheritdoc />
     public bool Claims(string input) => input.Length > 0 && input[0] == '=';
@@ -89,18 +92,20 @@ public sealed class FormulaCalculator : ISheetCalculator
     }
 
     /// <inheritdoc />
-    public SheetEntryReading Store(string typed) =>
-        new FormulaEntry(FormulaDialect.OfTheCulture(Words())).Store(typed);
+    public SheetEntryReading Store(string typed) => new FormulaEntry(Typed()).Store(typed);
 
     /// <inheritdoc />
     public string Display(string input)
     {
         var read = new FormulaParser(input, FormulaDialect.Excel).Parse();
-        return read.Root is { } root ? new FormulaWriter(FormulaDialect.OfTheCulture(Words())).Write(root) : input;
+        return read.Root is { } root ? new FormulaWriter(Typed()).Write(root) : input;
     }
 
     /// <summary>The words for true and false the sheet reads and writes.</summary>
     private SheetValueReader Words() => _holder is { } holder ? holder.Reader : SheetValueReader.Default;
+
+    /// <summary>The form the person types in, read now: the culture's punctuation and the sheet's words.</summary>
+    internal FormulaDialect Typed() => FormulaDialect.OfTheCulture(Words());
 
     /// <inheritdoc />
     public IReadOnlyList<SheetCellInput> Shift(SheetShift shift) => Rewritten(new FormulaShifter(shift));

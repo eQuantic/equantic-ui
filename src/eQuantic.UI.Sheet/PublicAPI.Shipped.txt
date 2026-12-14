@@ -15,17 +15,49 @@ eQuantic.UI.Sheet.CellRef.Key.get -> long
 eQuantic.UI.Sheet.CellRef.Row.get -> int
 eQuantic.UI.Sheet.CellRef.Row.init -> void
 eQuantic.UI.Sheet.CellRef.ToA1() -> string!
+eQuantic.UI.Sheet.ISheetCalculator
+eQuantic.UI.Sheet.ISheetCalculator.Assist.get -> eQuantic.UI.Sheet.ISheetEntryAssist?
+eQuantic.UI.Sheet.ISheetCalculator.Bind(eQuantic.UI.Sheet.CellRef cell, string! input) -> void
+eQuantic.UI.Sheet.ISheetCalculator.Circular.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.CellRef>!
+eQuantic.UI.Sheet.ISheetCalculator.Claims(string! input) -> bool
+eQuantic.UI.Sheet.ISheetCalculator.Dependents(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.CellRef>! changed) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.CellRef>!
+eQuantic.UI.Sheet.ISheetCalculator.Display(string! input) -> string!
+eQuantic.UI.Sheet.ISheetCalculator.Evaluate(eQuantic.UI.Sheet.CellRef cell, eQuantic.UI.Sheet.SheetDocument! document) -> eQuantic.UI.Sheet.SheetValue
+eQuantic.UI.Sheet.ISheetCalculator.Holder.get -> eQuantic.UI.Sheet.SheetDocument?
+eQuantic.UI.Sheet.ISheetCalculator.Holder.set -> void
+eQuantic.UI.Sheet.ISheetCalculator.Move(eQuantic.UI.Sheet.SheetRange source, eQuantic.UI.Sheet.CellRef to) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.SheetCellInput>!
+eQuantic.UI.Sheet.ISheetCalculator.Relocate(string! input, eQuantic.UI.Sheet.CellRef from, eQuantic.UI.Sheet.CellRef to) -> string!
+eQuantic.UI.Sheet.ISheetCalculator.Shift(eQuantic.UI.Sheet.SheetShift shift) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.SheetCellInput>!
+eQuantic.UI.Sheet.ISheetCalculator.Store(string! typed) -> eQuantic.UI.Sheet.SheetEntryReading
+eQuantic.UI.Sheet.ISheetEntryAssist
+eQuantic.UI.Sheet.ISheetEntryAssist.Completion.get -> eQuantic.UI.Code.ICodeCompletionProvider!
+eQuantic.UI.Sheet.ISheetEntryAssist.CycleAnchor(string! text, int offset) -> (string! Text, int Caret)
+eQuantic.UI.Sheet.ISheetEntryAssist.Language.get -> eQuantic.UI.Code.ICodeLanguage!
+eQuantic.UI.Sheet.ISheetEntryAssist.ReferenceSlot(string! text, int offset) -> eQuantic.UI.Code.CodeRange?
+eQuantic.UI.Sheet.ISheetEntryAssist.References(string! text, eQuantic.UI.Sheet.CellRef cell) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.SheetReferenceMark>!
+eQuantic.UI.Sheet.ISheetEntryAssist.Signatures.get -> eQuantic.UI.Code.ICodeSignatureProvider!
 eQuantic.UI.Sheet.SheetAxis
 eQuantic.UI.Sheet.SheetAxis.Cols = 1 -> eQuantic.UI.Sheet.SheetAxis
 eQuantic.UI.Sheet.SheetAxis.Rows = 0 -> eQuantic.UI.Sheet.SheetAxis
+eQuantic.UI.Sheet.SheetCellInput
+eQuantic.UI.Sheet.SheetCellInput.Cell.get -> eQuantic.UI.Sheet.CellRef
+eQuantic.UI.Sheet.SheetCellInput.Cell.init -> void
+eQuantic.UI.Sheet.SheetCellInput.Deconstruct(out eQuantic.UI.Sheet.CellRef Cell, out string! Input) -> void
+eQuantic.UI.Sheet.SheetCellInput.Equals(eQuantic.UI.Sheet.SheetCellInput other) -> bool
+eQuantic.UI.Sheet.SheetCellInput.Input.get -> string!
+eQuantic.UI.Sheet.SheetCellInput.Input.init -> void
+eQuantic.UI.Sheet.SheetCellInput.SheetCellInput() -> void
+eQuantic.UI.Sheet.SheetCellInput.SheetCellInput(eQuantic.UI.Sheet.CellRef Cell, string! Input) -> void
 eQuantic.UI.Sheet.SheetCellSnapshot
 eQuantic.UI.Sheet.SheetCellSnapshot.Cell.get -> eQuantic.UI.Sheet.CellRef
 eQuantic.UI.Sheet.SheetCellSnapshot.Cell.init -> void
-eQuantic.UI.Sheet.SheetCellSnapshot.Deconstruct(out eQuantic.UI.Sheet.CellRef Cell, out string! Value) -> void
+eQuantic.UI.Sheet.SheetCellSnapshot.Deconstruct(out eQuantic.UI.Sheet.CellRef Cell, out string! Input, out eQuantic.UI.Sheet.SheetValue Value) -> void
 eQuantic.UI.Sheet.SheetCellSnapshot.Equals(eQuantic.UI.Sheet.SheetCellSnapshot other) -> bool
+eQuantic.UI.Sheet.SheetCellSnapshot.Input.get -> string!
+eQuantic.UI.Sheet.SheetCellSnapshot.Input.init -> void
 eQuantic.UI.Sheet.SheetCellSnapshot.SheetCellSnapshot() -> void
-eQuantic.UI.Sheet.SheetCellSnapshot.SheetCellSnapshot(eQuantic.UI.Sheet.CellRef Cell, string! Value) -> void
-eQuantic.UI.Sheet.SheetCellSnapshot.Value.get -> string!
+eQuantic.UI.Sheet.SheetCellSnapshot.SheetCellSnapshot(eQuantic.UI.Sheet.CellRef Cell, string! Input, eQuantic.UI.Sheet.SheetValue Value) -> void
+eQuantic.UI.Sheet.SheetCellSnapshot.Value.get -> eQuantic.UI.Sheet.SheetValue
 eQuantic.UI.Sheet.SheetCellSnapshot.Value.init -> void
 eQuantic.UI.Sheet.SheetController
 eQuantic.UI.Sheet.SheetController.ActiveCell.get -> eQuantic.UI.Sheet.CellRef
@@ -40,10 +72,12 @@ eQuantic.UI.Sheet.SheetController.CellAt(eQuantic.UI.Primitives.Point point) -> 
 eQuantic.UI.Sheet.SheetController.CellEditorGrid.get -> eQuantic.UI.Code.CodeGrid
 eQuantic.UI.Sheet.SheetController.Changed.get -> System.Action<eQuantic.UI.Sheet.SheetEdit!>?
 eQuantic.UI.Sheet.SheetController.Changed.set -> void
+eQuantic.UI.Sheet.SheetController.Circular.get -> eQuantic.UI.Sheet.CellRef?
+eQuantic.UI.Sheet.SheetController.CircularNoticed.get -> bool
 eQuantic.UI.Sheet.SheetController.ClaimsEscape(eQuantic.UI.Primitives.KeyboardConvention convention) -> bool
 eQuantic.UI.Sheet.SheetController.ClearSelection() -> bool
 eQuantic.UI.Sheet.SheetController.CommitEdit() -> bool
-eQuantic.UI.Sheet.SheetController.CommitFill() -> bool
+eQuantic.UI.Sheet.SheetController.CommitFill(bool swapped = false) -> bool
 eQuantic.UI.Sheet.SheetController.CopyText() -> string!
 eQuantic.UI.Sheet.SheetController.CurrentRegion(eQuantic.UI.Sheet.CellRef cell) -> eQuantic.UI.Sheet.SheetRange
 eQuantic.UI.Sheet.SheetController.CursorAt(eQuantic.UI.Primitives.Point position) -> eQuantic.UI.Primitives.PointerCursor
@@ -55,14 +89,17 @@ eQuantic.UI.Sheet.SheetController.Editing.get -> bool
 eQuantic.UI.Sheet.SheetController.EditorBounds.get -> eQuantic.UI.Primitives.Rect
 eQuantic.UI.Sheet.SheetController.EditorRange.get -> eQuantic.UI.Sheet.SheetRange
 eQuantic.UI.Sheet.SheetController.Entry.get -> eQuantic.UI.Code.CodeEditorController!
+eQuantic.UI.Sheet.SheetController.EntryProblem.get -> eQuantic.UI.Sheet.SheetEntryProblem
 eQuantic.UI.Sheet.SheetController.EntryView.get -> eQuantic.UI.Sheet.SheetEntryView
-eQuantic.UI.Sheet.SheetController.Fill(eQuantic.UI.Sheet.SheetRange source, eQuantic.UI.Sheet.SheetRange target, eQuantic.UI.Sheet.SheetSelection? selectionBefore = null) -> bool
+eQuantic.UI.Sheet.SheetController.Fill(eQuantic.UI.Sheet.SheetRange source, eQuantic.UI.Sheet.SheetRange target, eQuantic.UI.Sheet.SheetSelection? selectionBefore = null, bool series = false, bool swapped = false) -> bool
+eQuantic.UI.Sheet.SheetController.FillClear.get -> eQuantic.UI.Sheet.SheetRange?
 eQuantic.UI.Sheet.SheetController.FillDown() -> bool
 eQuantic.UI.Sheet.SheetController.FillRight() -> bool
 eQuantic.UI.Sheet.SheetController.FillSelection(string! value) -> bool
 eQuantic.UI.Sheet.SheetController.FillSelectionWithEntry() -> bool
 eQuantic.UI.Sheet.SheetController.FillSource.get -> eQuantic.UI.Sheet.SheetRange?
 eQuantic.UI.Sheet.SheetController.FillTarget.get -> eQuantic.UI.Sheet.SheetRange?
+eQuantic.UI.Sheet.SheetController.FillToData() -> bool
 eQuantic.UI.Sheet.SheetController.Filling.get -> bool
 eQuantic.UI.Sheet.SheetController.FocusChanged(bool focused) -> void
 eQuantic.UI.Sheet.SheetController.FocusVersion.get -> int
@@ -82,6 +119,7 @@ eQuantic.UI.Sheet.SheetController.LastCellInUse() -> eQuantic.UI.Sheet.CellRef
 eQuantic.UI.Sheet.SheetController.Move(int dRow, int dCol, eQuantic.UI.Sheet.SheetMotion motion = eQuantic.UI.Sheet.SheetMotion.Cell, bool extend = false) -> void
 eQuantic.UI.Sheet.SheetController.MovePage(int direction, bool extend = false) -> bool
 eQuantic.UI.Sheet.SheetController.MovePageAcross(int direction, bool extend = false) -> bool
+eQuantic.UI.Sheet.SheetController.MoveRange(eQuantic.UI.Sheet.SheetRange source, eQuantic.UI.Sheet.CellRef to) -> bool
 eQuantic.UI.Sheet.SheetController.Moved.get -> eQuantic.UI.Sheet.SheetMove
 eQuantic.UI.Sheet.SheetController.NameBox.get -> eQuantic.UI.Sheet.SheetNameBox!
 eQuantic.UI.Sheet.SheetController.NextCorner() -> void
@@ -108,7 +146,7 @@ eQuantic.UI.Sheet.SheetController.Selection.get -> eQuantic.UI.Sheet.SheetRange
 eQuantic.UI.Sheet.SheetController.Selection.set -> void
 eQuantic.UI.Sheet.SheetController.SetCell(eQuantic.UI.Sheet.CellRef cell, string! value) -> bool
 eQuantic.UI.Sheet.SheetController.SetComposition(string! text) -> bool
-eQuantic.UI.Sheet.SheetController.SheetController(int rows = 1000, int cols = 26) -> void
+eQuantic.UI.Sheet.SheetController.SheetController(int rows = 1000, int cols = 26, eQuantic.UI.Sheet.ISheetCalculator? calculator = null) -> void
 eQuantic.UI.Sheet.SheetController.ShowActiveCell() -> void
 eQuantic.UI.Sheet.SheetController.Step(int dRow, int dCol) -> void
 eQuantic.UI.Sheet.SheetController.Summary.get -> eQuantic.UI.Sheet.SheetSummary
@@ -119,20 +157,31 @@ eQuantic.UI.Sheet.SheetController.TypeNow(bool time) -> void
 eQuantic.UI.Sheet.SheetController.Undo() -> bool
 eQuantic.UI.Sheet.SheetController.UpdateFill(eQuantic.UI.Sheet.CellRef at) -> void
 eQuantic.UI.Sheet.SheetDocument
+eQuantic.UI.Sheet.SheetDocument.BeginStep() -> eQuantic.UI.Sheet.SheetStep!
+eQuantic.UI.Sheet.SheetDocument.Calculator.get -> eQuantic.UI.Sheet.ISheetCalculator?
+eQuantic.UI.Sheet.SheetDocument.Calculator.set -> void
 eQuantic.UI.Sheet.SheetDocument.Cells.get -> System.Collections.Generic.IReadOnlyDictionary<long, string!>!
 eQuantic.UI.Sheet.SheetDocument.Clamp(eQuantic.UI.Sheet.CellRef cell) -> eQuantic.UI.Sheet.CellRef
 eQuantic.UI.Sheet.SheetDocument.ColWidth(int col) -> float
 eQuantic.UI.Sheet.SheetDocument.Cols.get -> int
 eQuantic.UI.Sheet.SheetDocument.ColumnSpans.get -> eQuantic.UI.Sheet.SheetSpans!
+eQuantic.UI.Sheet.SheetDocument.Entered(eQuantic.UI.Sheet.CellRef cell) -> string!
 eQuantic.UI.Sheet.SheetDocument.GetCell(eQuantic.UI.Sheet.CellRef cell) -> string!
+eQuantic.UI.Sheet.SheetDocument.GetValue(eQuantic.UI.Sheet.CellRef cell) -> eQuantic.UI.Sheet.SheetValue
 eQuantic.UI.Sheet.SheetDocument.HasValue(eQuantic.UI.Sheet.CellRef cell) -> bool
+eQuantic.UI.Sheet.SheetDocument.Reader.get -> eQuantic.UI.Sheet.SheetValueReader!
+eQuantic.UI.Sheet.SheetDocument.Reader.set -> void
 eQuantic.UI.Sheet.SheetDocument.RowHeight(int row) -> float
 eQuantic.UI.Sheet.SheetDocument.RowSpans.get -> eQuantic.UI.Sheet.SheetSpans!
 eQuantic.UI.Sheet.SheetDocument.Rows.get -> int
-eQuantic.UI.Sheet.SheetDocument.SetCell(eQuantic.UI.Sheet.CellRef cell, string! value) -> void
+eQuantic.UI.Sheet.SheetDocument.SetCell(eQuantic.UI.Sheet.CellRef cell, string! input) -> void
 eQuantic.UI.Sheet.SheetDocument.SetColWidth(int col, float width) -> void
 eQuantic.UI.Sheet.SheetDocument.SetRowHeight(int row, float height) -> void
+eQuantic.UI.Sheet.SheetDocument.SetValue(eQuantic.UI.Sheet.CellRef cell, string! input, eQuantic.UI.Sheet.SheetValue value) -> void
 eQuantic.UI.Sheet.SheetDocument.SheetDocument(int rows = 1000, int cols = 26) -> void
+eQuantic.UI.Sheet.SheetDocument.Shown(eQuantic.UI.Sheet.CellRef cell) -> string!
+eQuantic.UI.Sheet.SheetDocument.Snapshot(eQuantic.UI.Sheet.CellRef cell) -> eQuantic.UI.Sheet.SheetCellSnapshot
+eQuantic.UI.Sheet.SheetDocument.Values.get -> System.Collections.Generic.IReadOnlyDictionary<long, eQuantic.UI.Sheet.SheetValue>!
 eQuantic.UI.Sheet.SheetDocument.Version.get -> int
 eQuantic.UI.Sheet.SheetEdit
 eQuantic.UI.Sheet.SheetEdit.After.get -> System.Collections.Generic.List<eQuantic.UI.Sheet.SheetCellSnapshot>!
@@ -172,9 +221,33 @@ eQuantic.UI.Sheet.SheetEntryLanguage.Name.get -> string!
 eQuantic.UI.Sheet.SheetEntryLanguage.Rules.get -> eQuantic.UI.Code.CodeLanguageRules!
 eQuantic.UI.Sheet.SheetEntryLanguage.SheetEntryLanguage() -> void
 eQuantic.UI.Sheet.SheetEntryLanguage.Tokenize(string! line, int state, System.Collections.Generic.List<eQuantic.UI.Code.CodeToken>! into) -> int
+eQuantic.UI.Sheet.SheetEntryProblem
+eQuantic.UI.Sheet.SheetEntryProblem.Misplaced = 1 -> eQuantic.UI.Sheet.SheetEntryProblem
+eQuantic.UI.Sheet.SheetEntryProblem.None = 0 -> eQuantic.UI.Sheet.SheetEntryProblem
+eQuantic.UI.Sheet.SheetEntryProblem.Parentheses = 2 -> eQuantic.UI.Sheet.SheetEntryProblem
+eQuantic.UI.Sheet.SheetEntryProblem.Size = 4 -> eQuantic.UI.Sheet.SheetEntryProblem
+eQuantic.UI.Sheet.SheetEntryProblem.Text = 3 -> eQuantic.UI.Sheet.SheetEntryProblem
+eQuantic.UI.Sheet.SheetEntryReading
+eQuantic.UI.Sheet.SheetEntryReading.Deconstruct(out string! Input, out eQuantic.UI.Sheet.SheetEntryProblem Problem) -> void
+eQuantic.UI.Sheet.SheetEntryReading.Equals(eQuantic.UI.Sheet.SheetEntryReading other) -> bool
+eQuantic.UI.Sheet.SheetEntryReading.Input.get -> string!
+eQuantic.UI.Sheet.SheetEntryReading.Input.init -> void
+eQuantic.UI.Sheet.SheetEntryReading.Problem.get -> eQuantic.UI.Sheet.SheetEntryProblem
+eQuantic.UI.Sheet.SheetEntryReading.Problem.init -> void
+eQuantic.UI.Sheet.SheetEntryReading.SheetEntryReading() -> void
+eQuantic.UI.Sheet.SheetEntryReading.SheetEntryReading(string! Input, eQuantic.UI.Sheet.SheetEntryProblem Problem) -> void
 eQuantic.UI.Sheet.SheetEntryView
 eQuantic.UI.Sheet.SheetEntryView.Cell = 0 -> eQuantic.UI.Sheet.SheetEntryView
 eQuantic.UI.Sheet.SheetEntryView.FormulaBar = 1 -> eQuantic.UI.Sheet.SheetEntryView
+eQuantic.UI.Sheet.SheetError
+eQuantic.UI.Sheet.SheetError.DivideByZero = 2 -> eQuantic.UI.Sheet.SheetError
+eQuantic.UI.Sheet.SheetError.Name = 5 -> eQuantic.UI.Sheet.SheetError
+eQuantic.UI.Sheet.SheetError.None = 0 -> eQuantic.UI.Sheet.SheetError
+eQuantic.UI.Sheet.SheetError.NotAvailable = 7 -> eQuantic.UI.Sheet.SheetError
+eQuantic.UI.Sheet.SheetError.Null = 1 -> eQuantic.UI.Sheet.SheetError
+eQuantic.UI.Sheet.SheetError.Number = 6 -> eQuantic.UI.Sheet.SheetError
+eQuantic.UI.Sheet.SheetError.Reference = 4 -> eQuantic.UI.Sheet.SheetError
+eQuantic.UI.Sheet.SheetError.Value = 3 -> eQuantic.UI.Sheet.SheetError
 eQuantic.UI.Sheet.SheetFormulaBar
 eQuantic.UI.Sheet.SheetFormulaBar.Carets.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.Rect>!
 eQuantic.UI.Sheet.SheetFormulaBar.ClaimsEscape(eQuantic.UI.Primitives.KeyboardConvention convention) -> bool
@@ -275,6 +348,17 @@ eQuantic.UI.Sheet.SheetRange.SheetRange(eQuantic.UI.Sheet.CellRef cell) -> void
 eQuantic.UI.Sheet.SheetRange.TopLeft.get -> eQuantic.UI.Sheet.CellRef
 eQuantic.UI.Sheet.SheetRange.TopRow.get -> int
 eQuantic.UI.Sheet.SheetReference
+eQuantic.UI.Sheet.SheetReferenceMark
+eQuantic.UI.Sheet.SheetReferenceMark.Deconstruct(out eQuantic.UI.Code.CodeRange Span, out eQuantic.UI.Sheet.SheetRange Range, out int Tint) -> void
+eQuantic.UI.Sheet.SheetReferenceMark.Equals(eQuantic.UI.Sheet.SheetReferenceMark other) -> bool
+eQuantic.UI.Sheet.SheetReferenceMark.Range.get -> eQuantic.UI.Sheet.SheetRange
+eQuantic.UI.Sheet.SheetReferenceMark.Range.init -> void
+eQuantic.UI.Sheet.SheetReferenceMark.SheetReferenceMark() -> void
+eQuantic.UI.Sheet.SheetReferenceMark.SheetReferenceMark(eQuantic.UI.Code.CodeRange Span, eQuantic.UI.Sheet.SheetRange Range, int Tint) -> void
+eQuantic.UI.Sheet.SheetReferenceMark.Span.get -> eQuantic.UI.Code.CodeRange
+eQuantic.UI.Sheet.SheetReferenceMark.Span.init -> void
+eQuantic.UI.Sheet.SheetReferenceMark.Tint.get -> int
+eQuantic.UI.Sheet.SheetReferenceMark.Tint.init -> void
 eQuantic.UI.Sheet.SheetSelection
 eQuantic.UI.Sheet.SheetSelection.<Clone>$() -> eQuantic.UI.Sheet.SheetSelection!
 eQuantic.UI.Sheet.SheetSelection.Active.get -> eQuantic.UI.Sheet.CellRef
@@ -286,7 +370,23 @@ eQuantic.UI.Sheet.SheetSelection.Ranges.get -> System.Collections.Generic.IReadO
 eQuantic.UI.Sheet.SheetSelection.Ranges.init -> void
 eQuantic.UI.Sheet.SheetSelection.SheetSelection(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.SheetRange>! Ranges, eQuantic.UI.Sheet.CellRef Active) -> void
 eQuantic.UI.Sheet.SheetSelection.SheetSelection(eQuantic.UI.Sheet.SheetRange range) -> void
+eQuantic.UI.Sheet.SheetSeries
+eQuantic.UI.Sheet.SheetSeries.At(int position) -> string!
+eQuantic.UI.Sheet.SheetSeries.SheetSeries(System.Collections.Generic.IReadOnlyList<string!>! inputs, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Sheet.SheetValue>! values, eQuantic.UI.Sheet.SheetValueReader! reader, bool series = true) -> void
+eQuantic.UI.Sheet.SheetShift
+eQuantic.UI.Sheet.SheetShift.At.get -> int
+eQuantic.UI.Sheet.SheetShift.At.init -> void
+eQuantic.UI.Sheet.SheetShift.Axis.get -> eQuantic.UI.Sheet.SheetAxis
+eQuantic.UI.Sheet.SheetShift.Axis.init -> void
+eQuantic.UI.Sheet.SheetShift.Deconstruct(out eQuantic.UI.Sheet.SheetAxis Axis, out int At, out int Delta) -> void
+eQuantic.UI.Sheet.SheetShift.Delta.get -> int
+eQuantic.UI.Sheet.SheetShift.Delta.init -> void
+eQuantic.UI.Sheet.SheetShift.Equals(eQuantic.UI.Sheet.SheetShift other) -> bool
+eQuantic.UI.Sheet.SheetShift.SheetShift() -> void
+eQuantic.UI.Sheet.SheetShift.SheetShift(eQuantic.UI.Sheet.SheetAxis Axis, int At, int Delta) -> void
 eQuantic.UI.Sheet.SheetSpans
+eQuantic.UI.Sheet.SheetStep
+eQuantic.UI.Sheet.SheetStep.Dispose() -> void
 eQuantic.UI.Sheet.SheetSummary
 eQuantic.UI.Sheet.SheetSummary.Average.get -> decimal?
 eQuantic.UI.Sheet.SheetSummary.Average.init -> void
@@ -300,27 +400,59 @@ eQuantic.UI.Sheet.SheetSummary.SheetSummary() -> void
 eQuantic.UI.Sheet.SheetSummary.SheetSummary(int Count, int Numbers, decimal? Sum, decimal? Average) -> void
 eQuantic.UI.Sheet.SheetSummary.Sum.get -> decimal?
 eQuantic.UI.Sheet.SheetSummary.Sum.init -> void
+eQuantic.UI.Sheet.SheetValue
+eQuantic.UI.Sheet.SheetValue.Date.get -> System.DateTime
+eQuantic.UI.Sheet.SheetValue.Equals(eQuantic.UI.Sheet.SheetValue other) -> bool
+eQuantic.UI.Sheet.SheetValue.Error.get -> eQuantic.UI.Sheet.SheetError
+eQuantic.UI.Sheet.SheetValue.IsNumeric.get -> bool
+eQuantic.UI.Sheet.SheetValue.IsTrue.get -> bool
+eQuantic.UI.Sheet.SheetValue.Kind.get -> eQuantic.UI.Sheet.SheetValueKind
+eQuantic.UI.Sheet.SheetValue.Number.get -> double
+eQuantic.UI.Sheet.SheetValue.SheetValue() -> void
+eQuantic.UI.Sheet.SheetValue.Text.get -> string!
+eQuantic.UI.Sheet.SheetValueKind
+eQuantic.UI.Sheet.SheetValueKind.Boolean = 3 -> eQuantic.UI.Sheet.SheetValueKind
+eQuantic.UI.Sheet.SheetValueKind.Date = 4 -> eQuantic.UI.Sheet.SheetValueKind
+eQuantic.UI.Sheet.SheetValueKind.Empty = 0 -> eQuantic.UI.Sheet.SheetValueKind
+eQuantic.UI.Sheet.SheetValueKind.Error = 5 -> eQuantic.UI.Sheet.SheetValueKind
+eQuantic.UI.Sheet.SheetValueKind.Number = 1 -> eQuantic.UI.Sheet.SheetValueKind
+eQuantic.UI.Sheet.SheetValueKind.Text = 2 -> eQuantic.UI.Sheet.SheetValueKind
+eQuantic.UI.Sheet.SheetValueReader
+eQuantic.UI.Sheet.SheetValueReader.FalseWord.get -> string!
+eQuantic.UI.Sheet.SheetValueReader.Read(string! input) -> eQuantic.UI.Sheet.SheetValue
+eQuantic.UI.Sheet.SheetValueReader.SheetValueReader(string! trueWord = "TRUE", string! falseWord = "FALSE") -> void
+eQuantic.UI.Sheet.SheetValueReader.TrueWord.get -> string!
+eQuantic.UI.Sheet.SheetValueReader.Write(eQuantic.UI.Sheet.SheetValue value) -> string!
 eQuantic.UI.Sheet.TsvCodec
 override eQuantic.UI.Sheet.CellRef.GetHashCode() -> int
+override eQuantic.UI.Sheet.SheetCellInput.GetHashCode() -> int
 override eQuantic.UI.Sheet.SheetCellSnapshot.GetHashCode() -> int
+override eQuantic.UI.Sheet.SheetEntryReading.GetHashCode() -> int
 override eQuantic.UI.Sheet.SheetGrid.GetHashCode() -> int
 override eQuantic.UI.Sheet.SheetRange.GetHashCode() -> int
+override eQuantic.UI.Sheet.SheetReferenceMark.GetHashCode() -> int
 override eQuantic.UI.Sheet.SheetSelection.Equals(object? obj) -> bool
 override eQuantic.UI.Sheet.SheetSelection.GetHashCode() -> int
 override eQuantic.UI.Sheet.SheetSelection.ToString() -> string!
+override eQuantic.UI.Sheet.SheetShift.GetHashCode() -> int
 override eQuantic.UI.Sheet.SheetSpans.Count.get -> int
 override eQuantic.UI.Sheet.SheetSpans.ExtentOf(int index) -> double
 override eQuantic.UI.Sheet.SheetSpans.IndexAt(double offset) -> int
 override eQuantic.UI.Sheet.SheetSpans.OffsetOf(int index) -> double
 override eQuantic.UI.Sheet.SheetSpans.Total.get -> double
 override eQuantic.UI.Sheet.SheetSummary.GetHashCode() -> int
+override eQuantic.UI.Sheet.SheetValue.GetHashCode() -> int
 static eQuantic.UI.Sheet.CellRef.ColumnName(int col) -> string!
 static eQuantic.UI.Sheet.CellRef.FromKey(long key) -> eQuantic.UI.Sheet.CellRef
 static eQuantic.UI.Sheet.CellRef.ParseA1(string! text) -> eQuantic.UI.Sheet.CellRef?
 static eQuantic.UI.Sheet.CellRef.operator !=(eQuantic.UI.Sheet.CellRef left, eQuantic.UI.Sheet.CellRef right) -> bool
 static eQuantic.UI.Sheet.CellRef.operator ==(eQuantic.UI.Sheet.CellRef left, eQuantic.UI.Sheet.CellRef right) -> bool
+static eQuantic.UI.Sheet.SheetCellInput.operator !=(eQuantic.UI.Sheet.SheetCellInput left, eQuantic.UI.Sheet.SheetCellInput right) -> bool
+static eQuantic.UI.Sheet.SheetCellInput.operator ==(eQuantic.UI.Sheet.SheetCellInput left, eQuantic.UI.Sheet.SheetCellInput right) -> bool
 static eQuantic.UI.Sheet.SheetCellSnapshot.operator !=(eQuantic.UI.Sheet.SheetCellSnapshot left, eQuantic.UI.Sheet.SheetCellSnapshot right) -> bool
 static eQuantic.UI.Sheet.SheetCellSnapshot.operator ==(eQuantic.UI.Sheet.SheetCellSnapshot left, eQuantic.UI.Sheet.SheetCellSnapshot right) -> bool
+static eQuantic.UI.Sheet.SheetEntryReading.operator !=(eQuantic.UI.Sheet.SheetEntryReading left, eQuantic.UI.Sheet.SheetEntryReading right) -> bool
+static eQuantic.UI.Sheet.SheetEntryReading.operator ==(eQuantic.UI.Sheet.SheetEntryReading left, eQuantic.UI.Sheet.SheetEntryReading right) -> bool
 static eQuantic.UI.Sheet.SheetGrid.Default.get -> eQuantic.UI.Sheet.SheetGrid
 static eQuantic.UI.Sheet.SheetGrid.operator !=(eQuantic.UI.Sheet.SheetGrid left, eQuantic.UI.Sheet.SheetGrid right) -> bool
 static eQuantic.UI.Sheet.SheetGrid.operator ==(eQuantic.UI.Sheet.SheetGrid left, eQuantic.UI.Sheet.SheetGrid right) -> bool
@@ -328,19 +460,46 @@ static eQuantic.UI.Sheet.SheetKeymap.Handle(eQuantic.UI.Sheet.SheetController! s
 static eQuantic.UI.Sheet.SheetRange.operator !=(eQuantic.UI.Sheet.SheetRange left, eQuantic.UI.Sheet.SheetRange right) -> bool
 static eQuantic.UI.Sheet.SheetRange.operator ==(eQuantic.UI.Sheet.SheetRange left, eQuantic.UI.Sheet.SheetRange right) -> bool
 static eQuantic.UI.Sheet.SheetReference.TryParse(string! text, int rows, int cols, out eQuantic.UI.Sheet.SheetRange range) -> bool
+static eQuantic.UI.Sheet.SheetReferenceMark.operator !=(eQuantic.UI.Sheet.SheetReferenceMark left, eQuantic.UI.Sheet.SheetReferenceMark right) -> bool
+static eQuantic.UI.Sheet.SheetReferenceMark.operator ==(eQuantic.UI.Sheet.SheetReferenceMark left, eQuantic.UI.Sheet.SheetReferenceMark right) -> bool
 static eQuantic.UI.Sheet.SheetSelection.operator !=(eQuantic.UI.Sheet.SheetSelection? left, eQuantic.UI.Sheet.SheetSelection? right) -> bool
 static eQuantic.UI.Sheet.SheetSelection.operator ==(eQuantic.UI.Sheet.SheetSelection? left, eQuantic.UI.Sheet.SheetSelection? right) -> bool
+static eQuantic.UI.Sheet.SheetShift.operator !=(eQuantic.UI.Sheet.SheetShift left, eQuantic.UI.Sheet.SheetShift right) -> bool
+static eQuantic.UI.Sheet.SheetShift.operator ==(eQuantic.UI.Sheet.SheetShift left, eQuantic.UI.Sheet.SheetShift right) -> bool
 static eQuantic.UI.Sheet.SheetSummary.operator !=(eQuantic.UI.Sheet.SheetSummary left, eQuantic.UI.Sheet.SheetSummary right) -> bool
 static eQuantic.UI.Sheet.SheetSummary.operator ==(eQuantic.UI.Sheet.SheetSummary left, eQuantic.UI.Sheet.SheetSummary right) -> bool
+static eQuantic.UI.Sheet.SheetValue.CodeOf(eQuantic.UI.Sheet.SheetError error) -> string!
+static eQuantic.UI.Sheet.SheetValue.Empty.get -> eQuantic.UI.Sheet.SheetValue
+static eQuantic.UI.Sheet.SheetValue.ErrorOf(string! text) -> eQuantic.UI.Sheet.SheetError
+static eQuantic.UI.Sheet.SheetValue.FromBoolean(bool value) -> eQuantic.UI.Sheet.SheetValue
+static eQuantic.UI.Sheet.SheetValue.FromDate(System.DateTime date) -> eQuantic.UI.Sheet.SheetValue
+static eQuantic.UI.Sheet.SheetValue.FromError(eQuantic.UI.Sheet.SheetError error) -> eQuantic.UI.Sheet.SheetValue
+static eQuantic.UI.Sheet.SheetValue.FromNumber(double number) -> eQuantic.UI.Sheet.SheetValue
+static eQuantic.UI.Sheet.SheetValue.FromSerial(double serial) -> eQuantic.UI.Sheet.SheetValue
+static eQuantic.UI.Sheet.SheetValue.FromText(string! text) -> eQuantic.UI.Sheet.SheetValue
+static eQuantic.UI.Sheet.SheetValue.operator !=(eQuantic.UI.Sheet.SheetValue left, eQuantic.UI.Sheet.SheetValue right) -> bool
+static eQuantic.UI.Sheet.SheetValue.operator ==(eQuantic.UI.Sheet.SheetValue left, eQuantic.UI.Sheet.SheetValue right) -> bool
+static eQuantic.UI.Sheet.SheetValueReader.Default.get -> eQuantic.UI.Sheet.SheetValueReader!
 static eQuantic.UI.Sheet.TsvCodec.Parse(string! text) -> System.Collections.Generic.List<System.Collections.Generic.List<string!>!>!
 static eQuantic.UI.Sheet.TsvCodec.Serialize(eQuantic.UI.Sheet.SheetDocument! document, eQuantic.UI.Sheet.SheetRange range) -> string!
+static readonly eQuantic.UI.Sheet.SheetValue.Epoch -> System.DateTime
 ~override eQuantic.UI.Sheet.CellRef.Equals(object obj) -> bool
 ~override eQuantic.UI.Sheet.CellRef.ToString() -> string
+~override eQuantic.UI.Sheet.SheetCellInput.Equals(object obj) -> bool
+~override eQuantic.UI.Sheet.SheetCellInput.ToString() -> string
 ~override eQuantic.UI.Sheet.SheetCellSnapshot.Equals(object obj) -> bool
 ~override eQuantic.UI.Sheet.SheetCellSnapshot.ToString() -> string
+~override eQuantic.UI.Sheet.SheetEntryReading.Equals(object obj) -> bool
+~override eQuantic.UI.Sheet.SheetEntryReading.ToString() -> string
 ~override eQuantic.UI.Sheet.SheetGrid.Equals(object obj) -> bool
 ~override eQuantic.UI.Sheet.SheetGrid.ToString() -> string
 ~override eQuantic.UI.Sheet.SheetRange.Equals(object obj) -> bool
 ~override eQuantic.UI.Sheet.SheetRange.ToString() -> string
+~override eQuantic.UI.Sheet.SheetReferenceMark.Equals(object obj) -> bool
+~override eQuantic.UI.Sheet.SheetReferenceMark.ToString() -> string
+~override eQuantic.UI.Sheet.SheetShift.Equals(object obj) -> bool
+~override eQuantic.UI.Sheet.SheetShift.ToString() -> string
 ~override eQuantic.UI.Sheet.SheetSummary.Equals(object obj) -> bool
 ~override eQuantic.UI.Sheet.SheetSummary.ToString() -> string
+~override eQuantic.UI.Sheet.SheetValue.Equals(object obj) -> bool
+~override eQuantic.UI.Sheet.SheetValue.ToString() -> string

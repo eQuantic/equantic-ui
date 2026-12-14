@@ -1,3 +1,0 @@
-#nullable enable
-eQuantic.UI.Compiler.Services.AppBuild.ReferencedTypesCompiled.get -> int
-eQuantic.UI.Compiler.Services.AppBuild.ReferencedTypesWalked.get -> int

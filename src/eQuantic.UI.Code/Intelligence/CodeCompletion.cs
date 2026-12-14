@@ -559,7 +559,11 @@ public sealed class CodeCompletion
         if (offer.Item.Snippet is { } snippet && range.Start.Line == caret.Line && range.End.Line == caret.Line)
             return _editor.InsertSnippetAround(snippet, caret.Column - range.Start.Column, range.End.Column - caret.Column);
         if (_editor.HasOtherCarets && range.Start.Line == caret.Line && range.End.Line == caret.Line)
-            return _editor.ReplaceAroundEveryCaret(caret.Column - range.Start.Column, range.End.Column - caret.Column, text);
+        {
+            var replaced = _editor.ReplaceAroundEveryCaret(caret.Column - range.Start.Column, range.End.Column - caret.Column, text);
+            if (replaced) Written(text);
+            return replaced;
+        }
 
         // Accepting what is already there is a step that changes nothing, and nothing to undo.
         if (_editor.Document.TextIn(range) == text)
@@ -568,7 +572,19 @@ public sealed class CodeCompletion
             return true;
         }
         _editor.Apply(range, text);
+        Written(text);
         return true;
+    }
+
+    /// <summary>
+    /// An entry written that ends in a character the panel of a call opens on asks for the panel as typing that
+    /// character would: a function's name written with its parenthesis is a call begun (#989). VS Code's function
+    /// completions carry <c>editor.action.triggerParameterHints</c> for it, and Excel shows its ScreenTip as soon as
+    /// Tab writes <c>SUM(</c>.
+    /// </summary>
+    private void Written(string text)
+    {
+        if (text.Length > 0) _editor.SignatureHelp.Typed(text[text.Length - 1]);
     }
 
     /// <summary>
