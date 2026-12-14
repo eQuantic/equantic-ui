@@ -35,10 +35,13 @@ async function load(page: Page, path: string) {
   const read = await page.evaluate(() => {
     const config = (window as unknown as { __EQ_CONFIG: { page: string; version: string } }).__EQ_CONFIG;
     // The document's classic scripts, by the element that fetched them: the shell's data, run before the boot module.
+    // Only the shell's are set apart; any other classic script under /_equantic/ stays among the modules, where a module
+    // fetched as a classic script fails the checks.
     const classic = [...document.querySelectorAll('script[src]')]
       .filter((element) => (element as HTMLScriptElement).type !== 'module')
       .map((element) => ({ src: (element as HTMLScriptElement).src, deferred: (element as HTMLScriptElement).defer }));
-    const classicUrls = new Set(classic.map((script) => script.src));
+    const classicUrls = new Set(classic.map((script) => script.src)
+      .filter((src) => new URL(src).pathname.startsWith('/_equantic/shell/')));
     const scripts = performance
       .getEntriesByType('resource')
       .filter((entry) => new URL(entry.name).pathname.startsWith('/_equantic/') && new URL(entry.name).pathname.endsWith('.js'));
@@ -109,6 +112,9 @@ for (const locale of ['en-US', 'pt-BR']) {
       const { links, pageModule, fetched, violations, late, classic, classicFetches } = await load(page, '/code');
 
       // The culture's format data, a deferred classic script of the shell's, fetched once and named by no modulepreload.
+      const ours = classic.filter((script) => new URL(script.src).pathname.startsWith('/_equantic/'));
+      expect(ours.filter((script) => !new URL(script.src).pathname.startsWith('/_equantic/shell/')).map((script) => script.src),
+        'every classic script the SDK links is the shell\'s data').toEqual([]);
       const culture = classic.filter((script) => new URL(script.src).pathname.startsWith('/_equantic/shell/culture.'));
       expect(culture.length, `the page asked in ${locale} links its culture's format data as a classic script`).toBe(1);
       expect(culture.every((script) => script.deferred), 'deferred, so it runs before the boot module and blocks no paint')
