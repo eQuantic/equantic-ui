@@ -299,7 +299,8 @@ export async function boot(): Promise<void> {
         // The catalogs the build wrote, so a switch asks for no file that is not there (#825).
         catalogs?: string[];
         // How the format culture writes a number and a date, and what its calendar is called, from
-        // .NET's own NumberFormatInfo and DateTimeFormatInfo. Shipped rather than derived: the
+        // .NET's own NumberFormatInfo and DateTimeFormatInfo, when the server writes it here; a named
+        // culture's comes in window.__EQ_CULTURE_FORMAT__ instead (#2292). Shipped rather than derived: the
         // server's ICU and the browser's do not always agree (ar-EG abbreviates Sunday with the
         // definite article in one and without it in the other), and text that differs between the
         // SSR HTML and the hydrated tree is a flicker nobody catches.
@@ -310,11 +311,17 @@ export async function boot(): Promise<void> {
       };
     }).__EQ_CULTURE__;
     if (cultureData) {
+      const formatName = cultureData.formatName ?? cultureData.name ?? '';
+      // A named format culture's data is the file the shell links for it, the same for every page in it, which has run
+      // by now: a deferred script in the head runs before this module (#2292). It is taken only for the culture it
+      // names, so a file that does not match the page never formats it, and the page then formats through Intl.
+      const linked = (window as unknown as { __EQ_CULTURE_FORMAT__?: { name?: string; format?: CultureFormat } })
+        .__EQ_CULTURE_FORMAT__;
       installCulture(
         cultureData.name ?? '',
-        cultureData.formatName ?? cultureData.name ?? '',
+        formatName,
         cultureData.strings ?? {},
-        cultureData.format,
+        cultureData.format ?? (linked?.name === formatName ? linked.format : undefined),
         cultureData.catalogs,
         cultureData.rightToLeft,
       );
