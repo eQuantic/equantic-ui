@@ -95,12 +95,15 @@ test.describe('The first Tab goes from where the person is', () => {
   /**
    * Raw markup after the app, as an escape hatch writes it: a paragraph, then a control inside a `Focus` host that skips
    * traversal, then a control the walk lands on. The host answers the driver as the lowering's own does (`eq-focus`,
-   * `lowering.ts` `answerFocus`), with a node of the runtime's that skips traversal.
+   * `lowering/focus.ts` `answerFocus`), with a node of the runtime's that skips traversal. The node and its attachment
+   * are the library's, which is not the core: each comes from the module of the set that exports it.
    */
   async function tail(page: Page): Promise<void> {
     await page.evaluate(async () => {
-      const runtime = (await import('@equantic/runtime' as string)) as {
+      const { FocusNode } = (await import('@equantic/runtime/FocusNode.js' as string)) as {
         FocusNode: new () => { skipTraversal: boolean };
+      };
+      const { FocusAttachment } = (await import('@equantic/runtime/FocusAttachment.js' as string)) as {
         FocusAttachment: new (node: unknown, onFocusChange: null, autofocus: boolean) => unknown;
       };
       const block = document.createElement('div');
@@ -109,9 +112,9 @@ test.describe('The first Tab goes from where the person is', () => {
         '<div data-eq-focus="node"><button aria-label="Skipped">Skipped</button></div>' +
         '<button aria-label="After">After</button>';
       document.body.appendChild(block);
-      const node = new runtime.FocusNode();
+      const node = new FocusNode();
       node.skipTraversal = true;
-      const attachment = new runtime.FocusAttachment(node, null, false);
+      const attachment = new FocusAttachment(node, null, false);
       block.querySelector('[data-eq-focus]')!.addEventListener('eq-focus', (event) => {
         (event as CustomEvent<{ attachment: unknown }>).detail.attachment = attachment;
       });
