@@ -14,6 +14,7 @@
 - [x] 2.1 A page in pt-BR carries no format data and links the file, which holds pt-BR's format and is answered
       `immutable`; a wrong hash and an unknown culture are not found; another instance answers the address
 - [x] 2.2 The guard fails when a named culture's format data is back in a document
+- [x] 2.4 A culture the app changed links no file and carries its own data in the document (review, round 1)
 - [x] 2.3 `DocumentBudgetTests` re-recorded, its diff read (every dashboard document, asked in English, 1,874 bytes
       lighter); `FirstPaintTests` still passes; `boot-culture.spec.ts` fails with main's boot and with the name check
       removed

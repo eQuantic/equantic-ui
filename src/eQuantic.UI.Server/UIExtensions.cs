@@ -1238,6 +1238,8 @@ public static class UIExtensions
 
         var hasServerActions = surface.HasServerActions;
 
+        // A named format culture's data is a file the shell links, unless the request's culture is not .NET's own (#2292).
+        var cultureFormatUrl = resources.CultureDataUrl(formatCulture);
         var template = HtmlTemplateEngine.FromResource("eQuantic.UI.Server.Templates.app-shell.html");
         var html = template.Render(ctx =>
         {
@@ -1269,8 +1271,8 @@ public static class UIExtensions
                .Set("ConfigJson", configJson)
                .SetOrEmpty("InitialState", serializedState != null ? $"window.__INITIAL_STATE__ = {serializedState};" : null)
                .SetOrEmpty("ThemeData", resources.ThemeDataUrl)
-               .SetOrEmpty("CultureFormatData", resources.CultureDataUrl(formatCulture))
-               .SetOrEmpty("CultureData", $"window.__EQ_CULTURE__ = {CultureBridge.BuildCultureData(context, uiCulture, formatCulture, ModulesOf(page, options))};");
+               .SetOrEmpty("CultureFormatData", cultureFormatUrl)
+               .SetOrEmpty("CultureData", $"window.__EQ_CULTURE__ = {CultureBridge.BuildCultureData(context, uiCulture, formatCulture, cultureFormatUrl is not null, ModulesOf(page, options))};");
 
             // Conditions
             ctx.When("IsDevelopment", isDevelopment)

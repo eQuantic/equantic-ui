@@ -37,6 +37,12 @@ of its text, so a release that changes the data changes the address.
    in the culture the server rendered. Placed after `#app`, it blocks no first paint (`FirstPaintTests`).
 4. **The script names its culture.** `window.__EQ_CULTURE_FORMAT__ = { name, format }`. Boot installs it only when
    `name` is the page's format culture, so a stale file can never format a page in another culture.
-5. **When the file did not run, `Intl` formats the page.** That is the runtime's answer for a culture installed with no
+5. **Only .NET's own culture has a file.** The file of `pt-BR` is what .NET ships under that name, so every instance
+   writes it alike. A request's culture can be another object of the same name: one the app changed (a currency symbol
+   set in `RequestLocalizationOptions`), or a user override on Windows. Its data is compared with the file's (the same
+   serialization the document carried before, once per request), and when they differ the page links no file and its
+   document carries the data, as before. Linking it would have handed the browser .NET's data while the server
+   formatted with the app's, or a file another instance cannot write.
+6. **When the file did not run, `Intl` formats the page.** That is the runtime's answer for a culture installed with no
    data, the one it gave a page with no data before #471. It needs a blocked or missing script, which a page's own
    modules would suffer too.

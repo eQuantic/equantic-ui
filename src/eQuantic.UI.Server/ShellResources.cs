@@ -78,7 +78,7 @@ internal sealed class ShellResources
 
     /// <summary>A file per format culture a page was rendered or asked in. Only a culture .NET knows has one, so the set is
     /// bounded by .NET's own list.</summary>
-    private readonly ConcurrentDictionary<string, Resource> _cultures = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, (Resource File, string Format)> _cultures = new(StringComparer.Ordinal);
 
     /// <summary>The name a culture's file starts with, before the culture's own name and the hash.</summary>
     private const string CulturePrefix = "culture.";
@@ -129,8 +129,18 @@ internal sealed class ShellResources
     /// for the invariant culture, whose format the runtime boots in. The script sets <c>window.__EQ_CULTURE_FORMAT__</c>
     /// to the culture's name and its format, from .NET's own data (<see cref="CultureFormatBridge"/>): the same for every
     /// page and visitor in the culture, so it is linked rather than written into every document (#2292).
+    /// <para>
+    /// The file is .NET's own culture of that name, which any instance writes alike. A request's culture whose data is not
+    /// that culture's (one the app changed, a user override, a culture .NET does not ship) has no file: null, and the
+    /// document carries its data, as every document did before.
+    /// </para>
     /// </summary>
-    public string? CultureDataUrl(CultureInfo culture) => culture.Name.Length == 0 ? null : CultureData(culture).Url;
+    public string? CultureDataUrl(CultureInfo culture)
+    {
+        if (culture.Name.Length == 0 || Predefined(culture.Name) is not { } predefined) return null;
+        var linked = CultureData(predefined);
+        return linked.Format == CultureFormatBridge.SerializeJson(culture) ? linked.File.Url : null;
+    }
 
     /// <summary>The resource a file name under <see cref="Route"/> names, or null when none has that name.</summary>
     public Resource? Find(string file) =>
@@ -145,10 +155,15 @@ internal sealed class ShellResources
             return null;
         var named = file[CulturePrefix.Length..^".js".Length];
         var dot = named.LastIndexOf('.');
-        if (dot <= 0) return null;
+        return dot > 0 && Predefined(named[..dot]) is { } culture ? CultureData(culture).File : null;
+    }
+
+    /// <summary>The culture .NET ships under <paramref name="name"/>, or null when it ships none.</summary>
+    private static CultureInfo? Predefined(string name)
+    {
         try
         {
-            return CultureData(CultureInfo.GetCultureInfo(named[..dot], predefinedOnly: true));
+            return CultureInfo.GetCultureInfo(name, predefinedOnly: true);
         }
         catch (CultureNotFoundException)
         {
@@ -156,11 +171,14 @@ internal sealed class ShellResources
         }
     }
 
-    private Resource CultureData(CultureInfo culture) => _cultures.GetOrAdd(culture.Name, _ =>
+    /// <summary>The file of a culture .NET ships, and the format data it holds, which a request's culture is compared with.</summary>
+    private (Resource File, string Format) CultureData(CultureInfo culture) => _cultures.GetOrAdd(culture.Name, _ =>
+    {
+        var format = CultureFormatBridge.SerializeJson(culture);
         // The serializer's encoder escapes every code unit a script cannot carry, `<` among them, as the theme's does.
-        Resource.Of($"window.__EQ_CULTURE_FORMAT__ = {{\"name\":{JsonSerializer.Serialize(culture.Name)},"
-            + $"\"format\":{CultureFormatBridge.SerializeJson(culture)}}};\n", "js", "text/javascript; charset=utf-8",
-            CulturePrefix + culture.Name + "."));
+        return (Resource.Of($"window.__EQ_CULTURE_FORMAT__ = {{\"name\":{JsonSerializer.Serialize(culture.Name)},"
+            + $"\"format\":{format}}};\n", "js", "text/javascript; charset=utf-8", CulturePrefix + culture.Name + "."), format);
+    });
 
     private static int Slot(ThemeMode? mode) => mode switch { ThemeMode.Light => 1, ThemeMode.Dark => 2, _ => 0 };
 

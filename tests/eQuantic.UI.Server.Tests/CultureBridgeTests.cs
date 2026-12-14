@@ -56,10 +56,10 @@ public class CultureBridgeTests
     /// The shell writes no format data into a document. The invariant culture's is the runtime's own
     /// (<c>INVARIANT_FORMAT</c>, which <c>format-subset.spec.ts</c> compares with what <c>CultureFormatBridge</c> writes
     /// for it) and the one a page boots in (#2283), and a named culture's travels in the file the shell links for it,
-    /// the same for every page in that culture (#2292).
+    /// the same for every page in that culture (#2292). Only a culture no file holds, one the app changed, is written.
     /// </summary>
     [Fact]
-    public void TheShellWritesNoFormatData_ForAnyCulture()
+    public void TheShellWritesNoFormatData_ButForACultureNoFileHolds()
     {
         var context = new Microsoft.AspNetCore.Http.DefaultHttpContext
         {
@@ -68,14 +68,51 @@ public class CultureBridgeTests
         var invariant = System.Globalization.CultureInfo.InvariantCulture;
         var portuguese = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
 
-        using var plain = JsonDocument.Parse(CultureBridge.BuildCultureData(context, invariant, invariant));
-        using var named = JsonDocument.Parse(CultureBridge.BuildCultureData(context, invariant, portuguese));
+        using var plain = JsonDocument.Parse(CultureBridge.BuildCultureData(context, invariant, invariant, formatLinked: false));
+        using var named = JsonDocument.Parse(CultureBridge.BuildCultureData(context, invariant, portuguese, formatLinked: true));
+        using var own = JsonDocument.Parse(CultureBridge.BuildCultureData(context, invariant, portuguese, formatLinked: false));
 
         plain.RootElement.GetProperty("formatName").GetString().Should().BeEmpty();
         plain.RootElement.TryGetProperty("format", out _).Should().BeFalse("the runtime boots in the invariant format");
         named.RootElement.GetProperty("formatName").GetString().Should().Be("pt-BR");
         named.RootElement.TryGetProperty("format", out _).Should().BeFalse(
             "a named culture's format is the file the shell links, not text every document repeats");
+        own.RootElement.GetProperty("format").GetProperty("numberFormat").GetProperty("numberDecimalSeparator")
+            .GetString().Should().Be(",", "a culture no file holds still travels, in the document");
+    }
+
+    /// <summary>
+    /// A request culture the app changed is not the culture .NET ships under its name, so no file holds its data: the page
+    /// links none, and its document carries the data the server formatted with, as before #2292. Linked, it would have
+    /// handed the browser .NET's own pt-BR, or a file another instance cannot write.
+    /// </summary>
+    [Fact]
+    public async Task ACultureTheAppChanged_TravelsInTheDocument_AndLinksNoFile()
+    {
+        var custom = (System.Globalization.CultureInfo)System.Globalization.CultureInfo.GetCultureInfo("pt-BR").Clone();
+        custom.NumberFormat.CurrencySymbol = "BRL";
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            WebRootPath = Directory.CreateTempSubdirectory("eq-culture-").FullName,
+        });
+        builder.WebHost.UseTestServer();
+        builder.Services.AddUI(options => options.EnableSsr = false);
+        await using var app = builder.Build();
+        app.UseRequestLocalization(new RequestLocalizationOptions
+        {
+            DefaultRequestCulture = new Microsoft.AspNetCore.Localization.RequestCulture(custom),
+            SupportedCultures = [custom],
+            SupportedUICultures = [custom],
+        });
+        app.MapUI();
+        await app.StartAsync();
+
+        // This app declares no page: its not-found page is drawn from the same shell, culture and all.
+        var html = await (await app.GetTestClient().GetAsync("/")).Content.ReadAsStringAsync();
+
+        ShellSheet.CultureDataUrl(html).Should().BeNull("no file holds a culture the app changed");
+        CultureData(html).GetProperty("format").GetProperty("numberFormat").GetProperty("currencySymbol").GetString()
+            .Should().Be("BRL", "the browser formats with the data the server formatted with");
     }
 
     [Fact]

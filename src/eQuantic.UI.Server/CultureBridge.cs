@@ -37,10 +37,12 @@ internal static class CultureBridge
     /// <param name="context">The request.</param>
     /// <param name="uiCulture">The culture the page's strings are in.</param>
     /// <param name="formatCulture">The culture its numbers and dates are written in.</param>
+    /// <param name="formatLinked">Whether the page links the format culture's data as a file (#2292), which the document
+    /// then does not repeat.</param>
     /// <param name="modules">The modules the page is drawn from (its own and the layout's), whose strings it
     /// ships (#1782); null ships the whole catalog.</param>
     internal static string BuildCultureData(HttpContext context, CultureInfo uiCulture, CultureInfo formatCulture,
-        IReadOnlyCollection<string>? modules = null)
+        bool formatLinked, IReadOnlyCollection<string>? modules = null)
     {
         var webRoot = WebRoot(context);
         var stringsDir = Path.Combine(webRoot, "_equantic", "strings");
@@ -51,11 +53,13 @@ internal static class CultureBridge
         // The catalog file is the build's own System.Text.Json output (default encoder escapes
         // '<', '>' and '&'), so inlining it RAW inside a <script> is safe by construction; the
         // culture names and the format data serialize through the encoder too.
-        // The format culture's data is not written here. The invariant culture's is the runtime's own (INVARIANT_FORMAT,
-        // which format-subset.spec.ts compares with what CultureFormatBridge writes for it), and a named culture's is the
-        // file the shell links for it (ShellResources.CultureDataUrl), the same for every page in it (#2283, #2292).
+        // The invariant culture's format is the runtime's own (INVARIANT_FORMAT, which format-subset.spec.ts compares with
+        // what CultureFormatBridge writes for it), and a named culture's is the file the shell links for it
+        // (ShellResources.CultureDataUrl), the same for every page in it (#2283, #2292). Only a culture with data of its own,
+        // which no file holds, is written here.
         return $"{{\"name\":{JsonSerializer.Serialize(uiCulture.Name)}," +
             $"\"formatName\":{JsonSerializer.Serialize(formatCulture.Name)}," +
+            (formatCulture.Name.Length == 0 || formatLinked ? "" : $"\"format\":{Web.CultureFormatBridge.SerializeJson(formatCulture)},") +
             $"\"rightToLeft\":{RightToLeft(uiCulture)}" +
             (catalog is null ? "" : $",\"strings\":{catalog}") +
             $",\"catalogs\":{written}" + "}";
