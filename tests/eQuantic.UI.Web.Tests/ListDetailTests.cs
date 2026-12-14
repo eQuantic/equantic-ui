@@ -232,6 +232,17 @@ public class ListDetailTests
             "each shape's bar holds its own heading of the words");
     }
 
+    /// <summary>A builder that returns nothing draws no bar, as a null title did: <c>() =&gt; open?.Subject</c> for an
+    /// item with no subject reaches the pane as a null node, and a bar around nothing is an empty heading.</summary>
+    [Fact]
+    public void ATitleBuilderThatReturnsNothing_DrawsNoBar_InEitherShape()
+    {
+        var html = Render(new ListDetail(Inbox, listTitle: () => null!));
+
+        Walk(html).Where(node => node.Tag == "h1").Should().BeEmpty("no shape has a title to head it with");
+        TextsIn(html).Should().Contain("First message", "the list itself is still drawn");
+    }
+
     /// <summary>Nothing chosen on a phone means the LIST is the screen: no detail bar, and no back
     /// affordance to a place the reader never left.</summary>
     [Fact]

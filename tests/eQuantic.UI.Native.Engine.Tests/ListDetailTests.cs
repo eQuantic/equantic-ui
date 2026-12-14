@@ -176,6 +176,20 @@ public class ListDetailTests
         (heading.Role, heading.Label, heading.HeadingLevel).Should().Be((SemanticRole.StaticText, "Inbox", 1));
     }
 
+    /// <summary>A builder that returns nothing draws no bar, as a null title did: <c>() =&gt; open?.Subject</c> for an
+    /// item with no subject reaches the pane as a null node, and a bar around nothing is an empty heading.</summary>
+    [Theory]
+    [InlineData(390)]
+    [InlineData(1100)]
+    public void ATitleBuilderThatReturnsNothing_DrawsNoBar(int width)
+    {
+        var host = new PhotonHost(new ListDetail(Inbox, listTitle: () => null!),
+            PhotonTheme.Instance, ThemeMode.Light, width, 700);
+        host.RenderFrame(new DisplayListBuilder());
+
+        host.Semantics().Where(node => node.HeadingLevel > 0).Should().BeEmpty("the shape has no title to head it with");
+    }
+
     private sealed class Probe(string marker) : StatefulComponent
     {
         public int Builds { get; private set; }

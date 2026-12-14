@@ -43,7 +43,9 @@ overload or conversion is added for the bare string: one shape, as the preview r
 - [A call site that wrote `Title = "Inbox"` stops compiling] → CS0029 names the line, and the Upgrading page carries
   the migration under 0.2.0-preview.81.
 - [The constructor takes the titles after `detail`, so an `onBack` passed by position now lands on `listTitle`] → a
-  lambda that returns nothing does not convert to `Func<VisualNode>`, so the call stops compiling rather than
-  changing meaning, and the migration says to pass `onBack` and `style` by name.
+  lambda that returns nothing does not convert to `Func<VisualNode>`, so most such calls stop compiling. One does not:
+  an expression lambda whose value is a string, such as `() => _openId = null` over a `string?` field, converts
+  through the string's implicit conversion, with only a nullable warning. So the migration says to pass `onBack` and
+  `style` by name, and a title builder that returns nothing draws no bar rather than a bar around nothing.
 - [A builder that returns the same instance each call defeats the rule] → the doc comments say each call must return
   a new tree, as `List` and `Detail` already do, and `NoNodeIsReachableByTwoPaths` fails on it in a test.

@@ -794,7 +794,7 @@ of plain text SHALL keep the id it has today.
 `listTitle` and `title` after `detail`, which the factory mirrors. It SHALL call each builder once
 for every shape that shows its pane, the compact and the wide, and hand each call's tree to that pane's `AppBar` as
 its title, so the bar's title type, one line, colour and level-1 heading apply to whatever the app built. A null
-builder SHALL draw no bar, as a null string did. No node of the built tree SHALL be reachable by two paths.
+builder, or a builder that returns no node, SHALL draw no bar, as a null string did. No node of the built tree SHALL be reachable by two paths.
 
 #### Scenario: A string title, through the builder
 
@@ -813,3 +813,8 @@ builder SHALL draw no bar, as a null string did. No node of the built tree SHALL
 - **WHEN** the title builder returns a stateful component of the app's own, with an item chosen
 - **THEN** on the web each shape mounts its own instance of the title, each built once, and on Photon the shape that
   is laid out builds one, and no instance is reachable by two paths
+
+#### Scenario: A builder that returns no title
+
+- **WHEN** an app writes `ListDetail(list, listTitle: () => open?.Subject)` and the string is null
+- **THEN** neither shape draws the list's bar, on either target, as a null `ListTitle` drew none
