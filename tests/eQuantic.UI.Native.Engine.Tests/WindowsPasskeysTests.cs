@@ -76,6 +76,23 @@ public class WindowsPasskeysTests(ITestOutputHelper output)
         (await passkeys.AuthenticateAsync("""{ "challenge": "Yw" }""")).Outcome.Should().Be(PasskeyOutcome.Failed);
     }
 
+    /// <summary>
+    /// A relying party that lists more algorithms than a thread's stack holds: the list is the server's JSON, so its
+    /// length is not this app's to trust. The ceremony reaches the API, which refuses a ceremony with no owner before
+    /// it prompts, and the app is still running to hear it.
+    /// </summary>
+    [WindowsFact]
+    public async Task ALongListOfAlgorithms_ReachesTheApi_WithoutOverflowingTheStack()
+    {
+        var parameters = string.Join(",", Enumerable.Repeat("""{ "type": "public-key", "alg": -7 }""", 200_000));
+        var options = $$"""
+            { "challenge": "{{B64("c")}}", "rp": { "id": "example.com" }, "user": { "id": "{{B64("u")}}" },
+              "pubKeyCredParams": [ {{parameters}} ] }
+            """;
+
+        (await new WindowsPasskeys(() => IntPtr.Zero).CreateAsync(options)).Outcome.Should().Be(PasskeyOutcome.Failed);
+    }
+
     [WindowsFact]
     public async Task ATokenAlreadyCancelled_EndsTheCeremonyBeforeItStarts()
     {

@@ -60,9 +60,12 @@ internal static class PasskeyJson
         var algorithms = new List<int>();
         if (options.TryGetProperty("pubKeyCredParams", out var parameters) && parameters.ValueKind == JsonValueKind.Array)
             foreach (var parameter in parameters.EnumerateArray())
-                if (Text(parameter, "type") == "public-key" && parameter.TryGetProperty("alg", out var alg)
-                    && alg.TryGetInt32(out var algorithm))
+                if (Text(parameter, "type") == "public-key" && parameter.TryGetProperty("alg", out var alg))
+                {
+                    // An algorithm is a COSE number: one written otherwise is not the relying party's JSON.
+                    if (alg.ValueKind != JsonValueKind.Number || !alg.TryGetInt32(out var algorithm)) return null;
                     algorithms.Add(algorithm);
+                }
         return new Creation(
             rpId,
             Text(rp, "name") ?? rpId,
@@ -186,8 +189,13 @@ internal static class PasskeyJson
         _ => WebAuthn.UserVerificationPreferred,
     };
 
+    /// <summary>The timeout in milliseconds, 0 (the API's own) when there is none or it is not a count, null included,
+    /// which a server's serializer can write for an absent one.</summary>
     private static uint Timeout(JsonElement options) =>
-        options.TryGetProperty("timeout", out var timeout) && timeout.TryGetUInt32(out var milliseconds) ? milliseconds : 0;
+        options.TryGetProperty("timeout", out var timeout) && timeout.ValueKind == JsonValueKind.Number
+            && timeout.TryGetUInt32(out var milliseconds)
+            ? milliseconds
+            : 0;
 
     private static Known[] Credentials(JsonElement options, string name)
     {
@@ -199,7 +207,7 @@ internal static class PasskeyJson
             var transports = 0u;
             if (credential.TryGetProperty("transports", out var named) && named.ValueKind == JsonValueKind.Array)
                 foreach (var transport in named.EnumerateArray())
-                    transports |= transport.GetString() switch
+                    transports |= (transport.ValueKind == JsonValueKind.String ? transport.GetString() : null) switch
                     {
                         "usb" => WebAuthn.TransportUsb,
                         "nfc" => WebAuthn.TransportNfc,

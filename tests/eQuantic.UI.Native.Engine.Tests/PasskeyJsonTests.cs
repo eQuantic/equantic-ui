@@ -92,8 +92,24 @@ public class PasskeyJsonTests
     [InlineData("""{ "challenge": "Yw", "rp": { "name": "Example" }, "user": { "id": "dQ" } }""")]          // no relying party id
     [InlineData("""{ "challenge": "Yw", "rp": { "id": "example.com" } }""")]                               // no user
     [InlineData("""{ "challenge": "not base64url!", "rp": { "id": "example.com" }, "user": { "id": "dQ" } }""")]
+    [InlineData("""{ "challenge": "Yw", "rp": { "id": "example.com" }, "user": { "id": "dQ" }, "pubKeyCredParams": [ { "type": "public-key", "alg": "ES256" } ] }""")]
     public void CreationOptionsThatAreNotTheRelyingPartysJson_AreRefused(string json) =>
         PasskeyJson.ReadCreation(json).Should().BeNull();
+
+    [Fact]
+    public void ValuesOfAnotherKind_AreReadAsTheSpecificationConvertsThem_NeverThrown()
+    {
+        // A server's serializer can write an absent timeout as null, and a transport list can carry what is not a name.
+        var creation = PasskeyJson.ReadCreation("""
+            { "challenge": "Yw", "rp": { "id": "example.com" }, "user": { "id": "dQ" }, "timeout": null,
+              "excludeCredentials": [ { "type": "public-key", "id": "Yw", "transports": [1, null, "usb"] } ] }
+            """)!;
+        var request = PasskeyJson.ReadRequest("""{ "challenge": "Yw", "rpId": "example.com", "timeout": "soon" }""")!;
+
+        creation.TimeoutMilliseconds.Should().Be(0);
+        creation.Exclude[0].Transports.Should().Be(WebAuthn.TransportUsb);
+        request.TimeoutMilliseconds.Should().Be(0);
+    }
 
     [Fact]
     public void ARequest_IsReadWhole()

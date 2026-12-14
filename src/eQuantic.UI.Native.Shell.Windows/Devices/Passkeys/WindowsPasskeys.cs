@@ -122,6 +122,8 @@ internal sealed unsafe class WindowsPasskeys : IPasskeys
         fixed (char* rpId = request.RpId, rpName = request.RpName, userName = request.UserName,
                displayName = request.UserDisplayName, publicKey = "public-key", sha256 = "SHA-256")
         fixed (byte* userId = request.UserId, client = clientData)
+        // On the heap: the list is the relying party's, as long as its JSON makes it, and no thread's stack holds that.
+        fixed (WebAuthn.CoseCredentialParameter* algorithms = new WebAuthn.CoseCredentialParameter[request.Algorithms.Length])
         {
             var rp = new WebAuthn.RpEntityInformation
             {
@@ -137,7 +139,6 @@ internal sealed unsafe class WindowsPasskeys : IPasskeys
                 pwszName = userName,
                 pwszDisplayName = displayName,
             };
-            var algorithms = stackalloc WebAuthn.CoseCredentialParameter[request.Algorithms.Length];
             for (var i = 0; i < request.Algorithms.Length; i++)
                 algorithms[i] = new WebAuthn.CoseCredentialParameter
                 {
