@@ -41,7 +41,10 @@ Do not read `docs/LEDGER.md` or an audit whole: search them for the term you nee
 
 1. State the request as the general capability it reveals, never as one app's case.
 2. Before inventing a name or a mechanism, find Flutter's answer in `docs/FLUTTER-PARITY.md`, and
-   say which of its three trees the question is about.
+   say which of its three trees the question is about. Then read how Flutter, Blazor and .NET MAUI
+   built it, in the documentation and the source `docs/PRIOR-ART.md` lists for the area, and open the
+   design with a Prior art section: what each does and why, and what this design does better or
+   differently. Take the idea, never their code.
 3. Ask of every new name: would this word exist if the web did not?
 4. Find what the tree already has: a sibling to imitate, a mechanism .NET, MSBuild or Roslyn
    already offers. Prefer the structural fix, and the instrument that fails to the one that warns.
