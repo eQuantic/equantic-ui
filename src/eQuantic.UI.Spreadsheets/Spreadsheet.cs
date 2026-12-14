@@ -292,9 +292,11 @@ public sealed class Spreadsheet : StatefulComponent
         else if (DigitsShown(Controller.Document) != _digits || Controller.Pointed is not null) SetState(() => { });
     }
 
+    /// <summary>The window changed size (a resize, a rotation, a phone keyboard going away): a row number that gained a digit
+    /// widens its column, and the outline of a range being pointed is cut to the window the grid has now (#989).</summary>
     private void ViewportChanged(Size viewport)
     {
-        if (DigitsShown(Controller.Document) != _digits) SetState(() => { });
+        if (DigitsShown(Controller.Document) != _digits || Controller.Pointed is not null) SetState(() => { });
     }
 
     /// <summary>The table's cell at a row and a column: the corner, a column header, a row number, or the

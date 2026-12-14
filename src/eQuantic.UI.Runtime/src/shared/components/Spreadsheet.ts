@@ -161,7 +161,7 @@ export class Spreadsheet extends StatefulComponent {
     }
 
     viewportChanged(_viewport: Size) {
-        if (this.digitsShown(this.controller.document) !== this._digits) this.setState(() => {});
+        if (this.digitsShown(this.controller.document) !== this._digits || !(this.controller.pointed == null)) this.setState(() => {});
     }
 
     cell(row: number, column: number, document: SheetDocument, palette: SheetPalette, numbers: number) {
