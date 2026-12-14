@@ -299,19 +299,24 @@ in `FlutterParityPinTests` moves from the absence of `Hero` to its presence in t
 
 ## Open Questions
 
-For Edgar:
-1. **The flight's motion role.** `null` means `Motion.Enter` (300 ms, decelerate). Flutter's default curve is in-out
+For Edgar. Two of them decide the CONTRACT and three decide behaviour, and the difference sets when each can be
+answered. From 1.0 a member leaves only in a major (CLAUDE.md, "At 1.0 the rule inverts"), and a constructor parameter
+added later is a `*REMOVED*` line for the signature it replaces, which waits for 2.0, the argument #2122 made for the
+factories' knobs. So whatever `Hero` may take later is a parameter of 1.0's `Hero`, defaulted, even where its first
+implementation is the minimal one. Questions 2 and 3 are of that kind and are answered before the code. Questions 1, 4
+and 5 change what the node does, not its signature, and a minor can change them.
+1. **The flight's motion role** (behaviour: `motion:` is already a parameter). `null` means `Motion.Enter` (300 ms, decelerate). Flutter's default curve is in-out
    (`fastOutSlowIn`), and Material 3 uses an emphasized curve for shared elements. Does the handoff want a role of its
    own for a flight (`docs/design/tokens.json`, `motion.roles`)? A new role is a handoff change (principle 7), so this
    change does not add one.
-2. **Straight or on an arc.** Flutter's default path is straight and Material's is an arc (`MaterialRectArcTween`).
+2. **Straight or on an arc** (contract). Flutter's default path is straight and Material's is an arc (`MaterialRectArcTween`).
    An arc can be added later as a property of the node without a break.
-3. **A flight builder and a placeholder.** Flutter's `flightShuttleBuilder` and `placeholderBuilder` are not taken.
+3. **A flight builder and a placeholder** (contract). Flutter's `flightShuttleBuilder` and `placeholderBuilder` are not taken.
    A builder handed the flight's progress would rebuild a subtree every frame, which `AnimatedBuilder` already does on
    both targets, so it can be added as an optional parameter later. Principle 15 asks this of a ready-made component;
    `Hero` is a vocabulary block. Is that line where Edgar wants it?
-4. **The departing half of the crossfade under Reduce Motion.** Photon could replay the departed Hero's last paint as
+4. **The departing half of the crossfade under Reduce Motion** (behaviour). Photon could replay the departed Hero's last paint as
    `PresenceClock` does; the web would have to clone the departed element after its removal (it is still in memory).
    Worth it, or is the arriving fade enough?
-5. **The duplicate tag in development**: a `DevelopmentNotices` notice (this design), or an exception, as Flutter's
+5. **The duplicate tag in development** (behaviour): a `DevelopmentNotices` notice (this design), or an exception, as Flutter's
    debug `assert` is? The notice keeps the page working while the developer reads it.
