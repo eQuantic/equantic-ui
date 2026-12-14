@@ -140,3 +140,11 @@ shrink, each with its reason, and a knob not on it SHALL fail the factory contra
 
 - **WHEN** a factory gains a parameter for a knob the baseline lists
 - **THEN** the test fails until the baseline is regenerated, which removes that knob's line
+
+#### Scenario: An anchored panel, an overlay and a banner
+
+- **WHEN** a screen opens a panel under its anchor, lays a non-modal layer over the page, or shows a banner with an
+  action and a dismiss
+- **THEN** it writes `Anchored(anchor, panel, open: isOpen, onDismiss: Close)`, `Overlay(sheet, modal: false)` and
+  `Banner(status, title, primaryAction: retry, onDismiss: Hide)`, and so for every knob of `Anchored`, `Overlay`,
+  `Popover`, `Tooltip`, `Banner` and `Drawer`, and an initializer that sets one does not compile
