@@ -19,6 +19,8 @@
 //
 // usage: dotnet run scripts/runtime-core-split.cs -- [runtime set folder]
 //        (default: src/eQuantic.UI.Server/wwwroot/runtime, which a build of the Server writes)
+// A measurement run by hand, not a gate: no CI job runs it, and a module of the core that no source map
+// names fails it, so a change of the metafile's or the maps' shape shows the next time it runs.
 #:property PublishAot=false
 using System.Globalization;
 using System.IO.Compression;
@@ -68,6 +70,16 @@ foreach (var output in core)
 // Which byte of each output came from which module, from the output's source map.
 var files = core.Select(output => new CoreFile(output, File.ReadAllBytes(Path.Combine(folder, output)),
     SourceMap.Owners(Path.Combine(folder, output + ".map"), File.ReadAllText(Path.Combine(folder, output))))).ToList();
+
+// The two sources of names must agree, or every saving reads 0 while the report looks right.
+var mapped = files.SelectMany(file => file.Owners).OfType<string>().ToHashSet(StringComparer.Ordinal);
+var unnamed = raw.Where(pair => pair.Value > 0 && !mapped.Contains(pair.Key)).Select(pair => pair.Key).Order(StringComparer.Ordinal).ToList();
+if (unnamed.Count > 0)
+{
+    Console.Error.WriteLine($"{unnamed.Count} module(s) of the metafile have no byte in any source map, so names no longer match:");
+    foreach (var module in unnamed.Take(10)) Console.Error.WriteLine($"  {module}");
+    return 1;
+}
 
 var report = new StringBuilder();
 report.AppendLine("## The core's files").AppendLine();
@@ -136,16 +148,33 @@ sealed record CoreFile(string Name, byte[] Bytes, string?[] Owners)
 /// <summary>Module names: the metafile's paths are relative to the bundler's folder, the maps' to src/.</summary>
 static class Module
 {
-    private static readonly string Base = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "src", "eQuantic.UI.Runtime", "a", "b"));
-    private static readonly string Src = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "src"));
+    private static readonly string[] Projects = ["eQuantic.UI.Runtime/src/", "eQuantic.UI.Sdk/"];
 
-    public static string FromMetafile(string path) => Path.GetRelativePath(Src, Path.GetFullPath(Path.Combine(Base, path))).Replace('\\', '/');
+    /// <summary>A path cut at the project it lives in, however deep the bundler's folder is: the metafile's paths are
+    /// relative to that folder, and the maps' to src/. A path in neither project is the set's generated entry.</summary>
+    public static string FromMetafile(string path) => Cut(path);
 
-    public static string FromSourceMap(string path) => path.Replace('\\', '/').TrimStart('.', '/');
+    public static string FromSourceMap(string path) => Cut(path);
+
+    private static string Cut(string path)
+    {
+        path = path.Replace('\\', '/');
+        foreach (var project in Projects)
+        {
+            var at = path.IndexOf(project, StringComparison.Ordinal);
+            if (at >= 0) return path[at..];
+        }
+        // The bundler runs inside the runtime's project, so its own modules come as `../…/src/…`, at any depth.
+        while (path.StartsWith("../", StringComparison.Ordinal) || path.StartsWith("./", StringComparison.Ordinal))
+            path = path[(path.IndexOf('/') + 1)..];
+        return path.StartsWith("src/", StringComparison.Ordinal) ? "eQuantic.UI.Runtime/" + path : Entry + Path.GetFileName(path);
+    }
+
+    private const string Entry = "(entry)/";
 
     public static string Short(string module) => module.StartsWith("eQuantic.UI.Runtime/src/", StringComparison.Ordinal)
         ? module["eQuantic.UI.Runtime/src/".Length..]
-        : module.StartsWith("eQuantic.UI.Runtime/a/b/", StringComparison.Ordinal) ? "the set's generated entry" : module;
+        : module.StartsWith(Entry, StringComparison.Ordinal) ? "the set's generated entry" : module;
 
     /// <summary>For every module of the core, the modules of the core that import it.</summary>
     public static Dictionary<string, List<string>> Importers(JsonElement inputs, HashSet<string> core)
@@ -274,7 +303,8 @@ static class Compress
     {
         using var encoder = new BrotliEncoder(quality, 22);
         var buffer = new byte[BrotliEncoder.GetMaxCompressedLength(data.Length)];
-        encoder.Compress(data, buffer, out _, out var written, isFinalBlock: true);
+        var status = encoder.Compress(data, buffer, out _, out var written, isFinalBlock: true);
+        if (status != System.Buffers.OperationStatus.Done) throw new InvalidOperationException($"Brotli stopped with {status}");
         return written;
     }
 
