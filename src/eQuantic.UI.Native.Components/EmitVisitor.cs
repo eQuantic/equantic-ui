@@ -322,6 +322,28 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     /// to is scrolled the header draws its <c>ScrolledStyle</c> under its content (#506).</summary>
     public Nothing Visit(Pinned node, EmitState s)
     {
+        if (node.Float) EmitFloating(node, s); else EmitPinned(node, s);
+        return Nothing.Value;
+    }
+
+    /// <summary>
+    /// A floating header is fixed chrome, the web's <c>position: fixed</c>: its containing block is the window, so the
+    /// scrollers and clipping boxes it is written in clip none of it, in what it draws, in the presses it takes, or in
+    /// what counts as on screen (#2161). Layout put it against the window; the scroll it is written in still decides
+    /// its <c>ScrolledStyle</c>, as the web's runtime reads the header's nearest scroller.
+    /// </summary>
+    private void EmitFloating(Pinned node, EmitState s)
+    {
+        s.Builder.PushUnclipped();
+        var surface = s.Press.Surface;
+        s.Press.Surface = s.Press.Window;
+        EmitPinned(node, s with { Input = s.Input.Unclipped() });
+        s.Press.Surface = surface;
+        s.Builder.PopClip();
+    }
+
+    private void EmitPinned(Pinned node, EmitState s)
+    {
         var chrome = PinnedStyle(node, s.Press.SurfaceScrolled);
         if (chrome is { } drawn) EmitStyledChrome(drawn, box: null, s);
         // The header's scroll reaches every box under it, which shows its Scrolled diff (#1769), up
@@ -331,7 +353,6 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         // The scrolled diff's foreground descends like a box's, as the web writes it as `color` (#614).
         Descend(chrome?.Foreground is { } foreground ? s with { Foreground = foreground } : s);
         s.Press.InScrolledHeader = outerScrolledHeader;
-        return Nothing.Value;
     }
 
     /// <summary>A flex container is chrome only when it declares a background; otherwise it is pure

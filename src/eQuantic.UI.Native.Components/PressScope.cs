@@ -113,6 +113,10 @@ internal sealed class PressScope
     /// <summary>The surface an <see cref="Primitives.InView"/> is measured against.</summary>
     public Rect Surface { get; set; }
 
+    /// <summary>The window, the surface of fixed chrome: what a floating <see cref="Primitives.Pinned"/> shows is
+    /// measured against it, whatever scrollers it is written in (#2161).</summary>
+    public Rect Window { get; init; }
+
     /// <summary>Whether an <see cref="Primitives.InView"/> reports in this frame: only in a tree that
     /// is drawn again, a frame realized with a live owner (see <see cref="InViewState"/>).</summary>
     public bool ReportsInView { get; init; }

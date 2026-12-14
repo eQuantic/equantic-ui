@@ -1,0 +1,142 @@
+using eQuantic.UI.Native.Components;
+using eQuantic.UI.Native.Engine;
+using eQuantic.UI.Primitives;
+using FluentAssertions;
+
+namespace eQuantic.UI.Native.Engine.Tests;
+
+/// <summary>
+/// A floating <see cref="Pinned"/> is the fixed header. The web lowers it as <c>position: fixed</c>, its
+/// <c>Offset</c> from the window's top, <c>left: 0</c> and <c>right: 0</c>: it spans the window, takes no room in its
+/// parent and no gap there, and stays where it is while the content scrolls under it. Measured in Chrome with the
+/// tree below in a window 500 wide: the header at (0, 8, 500, 40), scrolled or not, the first row at 0 and the second
+/// at 70. Photon laid it out in its column like any child, a gap below it, and pinned it like a sticky header once the
+/// rows scrolled past it (#2161).
+/// </summary>
+public class AFloatingPinnedTakesNoRoomTests
+{
+    private static readonly ColorToken Header = new(Color.FromRgb(0xC0, 0x30, 0x30));
+    private static readonly ColorToken Row = new(Color.FromRgb(0xE0, 0xE4, 0xE8));
+
+    /// <summary>A 300 by 200 window, and in it a scroll view 200 wide on a column with a gap of 10: a floating header
+    /// 40 tall at 8 from the window's top, then eight rows 60 tall, scrolled to <paramref name="offset"/>. Every press
+    /// is logged by what took it.</summary>
+    private static PhotonHost Host(List<string> pressed, float offset)
+    {
+        var content = new Column(gap: 10) { Width = SizeValue.Fill };
+        content.Add(new Pinned(new Pressable(Fill(40, Header), () => pressed.Add("header")), offset: 8) { Float = true });
+        for (var i = 0; i < 8; i++)
+        {
+            var row = i;
+            content.Add(new Pressable(Fill(60, Row), () => pressed.Add($"row {row}")));
+        }
+
+        var scroll = new ScrollView(content) { Width = 200, Height = 200, Offset = offset };
+        return new PhotonHost(scroll, PhotonTheme.Instance, ThemeMode.Light, 300, 200) { SmoothScroll = false };
+    }
+
+    private static Box Fill(float height, ColorToken color) =>
+        new(new BoxStyle { Width = SizeValue.Fill, Height = height, Background = color });
+
+    /// <summary>The colour of the last fill drawn over the window point (<paramref name="x"/>, <paramref name="y"/>),
+    /// inside the clip it was drawn under: what the eye sees there.</summary>
+    private static Color? TopFillAt(PhotonHost host, float x, float y)
+    {
+        var builder = new DisplayListBuilder();
+        host.RenderFrame(builder);
+        Color? top = null;
+        foreach (var command in builder.Build().Commands)
+        {
+            if (command.Kind != DrawCommandKind.FillRRect) continue;
+            var bounds = command.Transform.TransformBounds(command.Shape.Rect);
+            if (command.Clip is { } clip && !Contains(clip.Rect, x, y)) continue;
+            if (Contains(bounds, x, y)) top = command.Paint.Color;
+        }
+
+        return top;
+    }
+
+    private static bool Contains(Rect rect, float x, float y) =>
+        x >= rect.Left && x < rect.Right && y >= rect.Top && y < rect.Bottom;
+
+    [Fact]
+    public void AtRest_TheHeaderSpansTheWindowAtItsOffset_AndTheRowsStartWhereItWouldHave()
+    {
+        var frame = Host([], offset: 0).RenderFrame(new DisplayListBuilder());
+        var column = frame.Root.Children[0];
+
+        column.Children[0].Bounds.Should().Be(new Rect(0, 8, 300, 40),
+            "a fixed header stands at its offset from the window's top and spans the window, as the web's does");
+        column.Children[1].Bounds.Y.Should().Be(0, "the header takes no room in its column");
+        column.Children[2].Bounds.Y.Should().Be(70, "and no gap: the second row is one row and one gap below the first");
+    }
+
+    [Fact]
+    public void Scrolled_TheHeaderStaysWhereItIs_AndTheRowsMoveUnderIt()
+    {
+        var frame = Host([], offset: 100).RenderFrame(new DisplayListBuilder());
+        var column = frame.Root.Children[0];
+
+        column.Children[0].Bounds.Should().Be(new Rect(0, 8, 300, 40), "a fixed header does not scroll");
+        column.Children[1].Bounds.Y.Should().Be(-100);
+        column.Children[2].Bounds.Y.Should().Be(-30);
+    }
+
+    [Fact]
+    public void Scrolled_TheHeaderIsDrawnAndPressedOverTheRows_AndPastTheScrollViewsEdge()
+    {
+        var pressed = new List<string>();
+        var host = Host(pressed, offset: 100);
+
+        TopFillAt(host, 100, 20).Should().Be(Header.Light, "the header is above the rows that scroll under it");
+        TopFillAt(host, 250, 20).Should().Be(Header.Light,
+            "past the scroll view's edge too: a fixed element is not clipped by the scroller it is written in");
+        host.Tap(100, 20).Should().BeTrue();
+        host.Tap(250, 20).Should().BeTrue();
+        pressed.Should().Equal(["header", "header"]);
+
+        pressed.Clear();
+        host.Tap(100, 60).Should().BeTrue();
+        pressed.Should().Equal(["row 2"], "below the header the row is pressed (row 2 lies at 40 to 100)");
+    }
+
+    /// <summary>A header a component builds: the line asks of what the component built, as it asks a Spacer's.</summary>
+    private sealed class Bar : StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context) =>
+            new Pinned(Fill(40, Header), offset: 8) { Float = true };
+    }
+
+    [Fact]
+    public void BuiltByAComponent_TheHeaderTakesNoGapEither()
+    {
+        var content = new Column(gap: 10) { Width = SizeValue.Fill };
+        content.Add(new Bar());
+        content.Add(Fill(60, Row));
+        content.Add(Fill(60, Row));
+        var host = new PhotonHost(new ScrollView(content) { Width = 200, Height = 200 },
+            PhotonTheme.Instance, ThemeMode.Light, 300, 200);
+
+        var column = host.RenderFrame(new DisplayListBuilder()).Root.Children[0];
+
+        column.Children[1].Bounds.Y.Should().Be(0);
+        column.Children[2].Bounds.Y.Should().Be(70);
+    }
+
+    [Fact]
+    public void InAWrappingRow_TheHeaderTakesNoRoomAndNoGap()
+    {
+        var line = new Row(gap: 10) { Wrap = true, Width = SizeValue.Fill };
+        line.Add(new Pinned(Fill(40, Header)) { Float = true });
+        line.Add(new Box(new BoxStyle { Width = 60, Height = 20 }));
+        line.Add(new Box(new BoxStyle { Width = 60, Height = 20 }));
+        var host = new PhotonHost(line, PhotonTheme.Instance, ThemeMode.Light, 300, 200);
+
+        var root = host.RenderFrame(new DisplayListBuilder()).Root;
+
+        root.Children[0].Bounds.Should().Be(new Rect(0, 0, 300, 40));
+        root.Children[1].Bounds.X.Should().Be(0);
+        root.Children[2].Bounds.X.Should().Be(70);
+        root.Bounds.Height.Should().Be(20, "the line is as tall as what it lays out, without the header");
+    }
+}
