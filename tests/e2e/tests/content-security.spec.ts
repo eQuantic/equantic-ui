@@ -42,10 +42,13 @@ async function violationsOf(page: Page): Promise<string[]> {
  * choosing an option writes the request culture's cookie through the app's own culture controller, and the first load
  * that follows names the culture it was served in (`<html lang>`). A page served in another culture goes through the
  * server's localization, its strings and the cookie, so a policy proved on the default page proves nothing about it
- * (#2346, #2356). Each culture is answered with the page `/` loaded through that cookie, as a returning visitor's is,
- * and `onEach` hears what the switch itself raised while the runtime re-rendered the page into the culture.
+ * (#2346, #2356). The culture each option chose is the one its cookie names (`uic=`), and `onEach` hears it with what
+ * the switch itself raised while the runtime re-rendered the open page into it.
  */
-async function culturesThroughTheSwitcher(page: Page, onEach: (raisedBySwitch: string[]) => Promise<void>): Promise<string[]> {
+async function culturesThroughTheSwitcher(
+  page: Page,
+  onEach: (culture: string, raisedBySwitch: string[]) => Promise<void>,
+): Promise<string[]> {
   const switcher = () => page.locator('[aria-haspopup="menu"]').filter({ hasText: /\S/ });
   await page.goto('/i18n');
   // The other menus of the page open on an icon; the switcher's trigger names the language it is in.
@@ -62,15 +65,21 @@ async function culturesThroughTheSwitcher(page: Page, onEach: (raisedBySwitch: s
     const before = (await page.context().cookies()).find((cookie) => cookie.name === '.AspNetCore.Culture')?.value;
     await switcher().click();
     await page.getByRole('menuitem').nth(index).click();
-    // The controller writes the cookie; the first option may be the culture the page is already in.
-    await expect.poll(async () => (await page.context().cookies()).some((cookie) =>
-      cookie.name === '.AspNetCore.Culture' && (index === 0 || cookie.value !== before)),
-      `choosing option ${index} writes the culture cookie`).toBe(true);
-    // The runtime re-renders the open page into the culture (Arabic mirrors it with no reload): what that raised is
-    // the switch's own, and no other test switches.
-    await onEach(await violationsOf(page));
-    const culture = await page.evaluate(() => document.documentElement.lang);
-    cultures.push(culture);
+    // The controller writes the cookie at once; the first option may be the culture the page is already in.
+    let chosen = '';
+    await expect.poll(async () => {
+      const cookie = (await page.context().cookies()).find((each) => each.name === '.AspNetCore.Culture');
+      if (!cookie || (index > 0 && cookie.value === before)) return '';
+      chosen = /uic=([^|]+)/.exec(decodeURIComponent(cookie.value))?.[1] ?? '';
+      return chosen;
+    }, `choosing option ${index} writes the culture cookie`).not.toBe('');
+    // The runtime re-renders the open page into the culture when its catalog arrives, which may be later, and sets
+    // <html lang> at that point (Arabic mirrors the page with no reload). What the re-render raised is the switch's own,
+    // and no other test switches, so it is collected only once it has landed.
+    await expect.poll(() => page.evaluate(() => document.documentElement.lang), `/i18n re-renders into ${chosen}`)
+      .toBe(chosen);
+    await onEach(chosen, await violationsOf(page));
+    cultures.push(chosen);
   }
   return cultures;
 }
@@ -153,9 +162,9 @@ test.describe('The dashboard under the strict Content-Security-Policy', () => {
     };
 
     // By the cookie the switcher writes: the first page, as a visitor who chose the language loads it next.
-    const cultures = await culturesThroughTheSwitcher(page, async (raisedBySwitch) => {
-      const served = await load('/', 'the switcher\'s cookie');
-      for (const violation of raisedBySwitch) offences.push(`/i18n switching to ${served}: ${violation}`);
+    const cultures = await culturesThroughTheSwitcher(page, async (culture, raisedBySwitch) => {
+      for (const violation of raisedBySwitch) offences.push(`/i18n switching to ${culture}: ${violation}`);
+      await load('/', 'the switcher\'s cookie', culture);
     });
     expect(new Set(cultures).size, `the switcher's options are distinct cultures: ${cultures.join(', ')}`).toBe(cultures.length);
     test.info().annotations.push({ type: 'cultures', description: cultures.join(', ') });
