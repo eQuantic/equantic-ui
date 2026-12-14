@@ -84,9 +84,10 @@ public class FormulaExcelAgreementTests(ITestOutputHelper output)
         {
             // The culture Excel computed in.
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+            var document = Loaded(table);
             foreach (var fixture in table.Cases)
             {
-                var ours = Answer(fixture);
+                var ours = Answer(document, fixture);
                 var excel = workbook.Rows[fixture.Row].Value;
                 if (!Agree(ours, excel))
                     differences[fixture.Id] = $"{fixture.WrittenFormula}: ours {Describe(ours)}, Excel's {Describe(excel)}";
@@ -133,26 +134,35 @@ public class FormulaExcelAgreementTests(ITestOutputHelper output)
         return known;
     }
 
-    /// <summary>The case computed as the workbook holds it: its inputs from column C on, as their kinds, and its formula in
-    /// column B, on the case's own row.</summary>
-    private static SheetValue Answer(FormulaFixtureCase fixture)
+    /// <summary>The workbook's inputs, loaded once into one sheet: each case's from column C on, on the case's own row. A case
+    /// reads its own row, and a table's formula reads the rows after it, which are the inputs of the cases that follow.</summary>
+    private static SheetDocument Loaded(FormulaFixtureTable table)
     {
-        var document = new SheetDocument(fixture.Row + 1, 40) { Calculator = new FormulaCalculator() };
-        for (var index = 0; index < fixture.Inputs.Count; index++)
+        var document = new SheetDocument(table.Cases.Max(fixture => fixture.Row) + 20, 40) { Calculator = new FormulaCalculator() };
+        foreach (var fixture in table.Cases)
         {
-            var input = fixture.Inputs[index];
-            var at = new CellRef(fixture.Row - 1, 2 + index);
-            var written = fixture.WrittenInput(index);
-            switch (input.Kind)
+            for (var index = 0; index < fixture.Inputs.Count; index++)
             {
-                case FormulaFixtureInputKind.Number: document.SetValue(at, written, SheetValue.FromNumber(input.Number)); break;
-                case FormulaFixtureInputKind.Boolean: document.SetValue(at, written, SheetValue.FromBoolean(input.Number != 0)); break;
-                case FormulaFixtureInputKind.Error: document.SetValue(at, written, SheetValue.FromError(SheetValue.ErrorOf(written))); break;
-                case FormulaFixtureInputKind.Date: document.SetValue(at, written, SheetValue.FromSerial(input.Number)); break;
-                case FormulaFixtureInputKind.Text: document.SetValue(at, written, SheetValue.FromText(written)); break;
-                case FormulaFixtureInputKind.Formula: document.SetCell(at, written); break;
+                var input = fixture.Inputs[index];
+                var at = new CellRef(fixture.Row - 1, 2 + index);
+                var written = fixture.WrittenInput(index);
+                switch (input.Kind)
+                {
+                    case FormulaFixtureInputKind.Number: document.SetValue(at, written, SheetValue.FromNumber(input.Number)); break;
+                    case FormulaFixtureInputKind.Boolean: document.SetValue(at, written, SheetValue.FromBoolean(input.Number != 0)); break;
+                    case FormulaFixtureInputKind.Error: document.SetValue(at, written, SheetValue.FromError(SheetValue.ErrorOf(written))); break;
+                    case FormulaFixtureInputKind.Date: document.SetValue(at, written, SheetValue.FromSerial(input.Number)); break;
+                    case FormulaFixtureInputKind.Text: document.SetValue(at, written, SheetValue.FromText(written)); break;
+                    case FormulaFixtureInputKind.Formula: document.SetCell(at, written); break;
+                }
             }
         }
+        return document;
+    }
+
+    /// <summary>The case computed as the workbook holds it: its formula in column B, on the case's own row of the loaded sheet.</summary>
+    private static SheetValue Answer(SheetDocument document, FormulaFixtureCase fixture)
+    {
         var cell = new CellRef(fixture.Row - 1, 1);
         document.SetCell(cell, fixture.WrittenFormula);
         return document.GetValue(cell);

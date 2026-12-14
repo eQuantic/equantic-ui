@@ -70,8 +70,8 @@ public class FormulaTwinConformanceTests
 
     private static string Number(double number) => number.ToString("R", CultureInfo.InvariantCulture);
 
-    /// <summary>The probe: an app's C# that loads each case into a sheet of its own, as an app loads a workbook, and answers
-    /// what the cell holds and shows. The cases are its data, so both targets read the same ones.</summary>
+    /// <summary>The probe: an app's C# that loads every case's inputs into one sheet, as an app loads a workbook, and answers
+    /// what each case's cell holds and shows. The cases are its data, so both targets read the same ones.</summary>
     private static string ProbeOf(FormulaFixtureTable table)
     {
         var cases = table.Cases;
@@ -90,16 +90,17 @@ public class FormulaTwinConformanceTests
             """
                 public static List<string> Run()
                 {
+                    var document = new SheetDocument(Rows[Rows.Length - 1] + 20, 40);
+                    document.Calculator = new FormulaCalculator();
+                    for (var index = 0; index < Formulas.Length; index++) Load(document, index);
                     var answers = new List<string>();
-                    for (var index = 0; index < Formulas.Length; index++) answers.Add(Answer(index));
+                    for (var index = 0; index < Formulas.Length; index++) answers.Add(Answer(document, index));
                     return answers;
                 }
 
-                private static string Answer(int index)
+                private static void Load(SheetDocument document, int index)
                 {
                     var row = Rows[index];
-                    var document = new SheetDocument(row + 1, 40);
-                    document.Calculator = new FormulaCalculator();
                     for (var input = 0; input < Kinds[index].Length; input++)
                     {
                         var at = new CellRef(row - 1, 2 + input);
@@ -113,8 +114,11 @@ public class FormulaTwinConformanceTests
                         else if (kind == "Text") document.SetValue(at, written, SheetValue.FromText(written));
                         else if (kind == "Formula") document.SetCell(at, written);
                     }
+                }
 
-                    var cell = new CellRef(row - 1, 1);
+                private static string Answer(SheetDocument document, int index)
+                {
+                    var cell = new CellRef(Rows[index] - 1, 1);
                     document.SetCell(cell, Formulas[index]);
                     var value = document.GetValue(cell);
                     return value.Kind + "|" + value.Number.ToString("G17", CultureInfo.InvariantCulture) + "|" + value.Text

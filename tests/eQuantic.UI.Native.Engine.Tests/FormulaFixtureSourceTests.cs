@@ -9,7 +9,7 @@ using Xunit;
 namespace eQuantic.UI.Native.Engine.Tests;
 
 /// <summary>
-/// The fixture's source (#989, task 1.14): <c>formulas.fixture.tsv</c> holds every function of the first tier, every
+/// The fixture's source (#989, task 1.14): <c>formulas.fixture.tsv</c> holds every function of the four tiers, every
 /// operator, the coercions and each scenario's formula, and from it an unsaved workbook is written for Excel to calculate
 /// once. Nothing here asks Excel: it holds that the table says what it must, that the engine reads every formula in it,
 /// and that the workbook carries the inputs and the formulas and no value.
@@ -49,6 +49,63 @@ public class FormulaFixtureSourceTests
             called.Should().Contain(function.Name, "a function of the catalogue the fixture never calls is pinned against nothing");
     }
 
+    /// <summary>The functions of tiers 2 to 4 (design decision 7 of <c>a-sheet-calculates-its-formulas</c>), written before
+    /// any of them is, so that Excel computes their rows first (task 1.1 of <c>the-catalogue-grows-and-speaks-the-culture</c>).
+    /// Each tier's functions join the catalogue as they are written, and <see cref="TheTable_HoldsEveryFunctionOfTierOne"/>
+    /// reads them from it; this list holds the rows in the meantime.</summary>
+    private static readonly string[] LaterTiers =
+    [
+        "SUMIF", "SUMIFS", "COUNTIF", "COUNTIFS", "AVERAGEIF", "AVERAGEIFS", "MAXIFS", "MINIFS", "MEDIAN", "MODE.SNGL", "STDEV.S", "STDEV.P",
+        "VAR.S", "VAR.P", "LARGE", "SMALL", "RANK.EQ", "SUMPRODUCT", "IFS", "SWITCH", "XOR", "FIND", "SEARCH", "SUBSTITUTE", "REPLACE", "REPT",
+        "EXACT", "VALUE", "TEXTJOIN", "PROPER", "CEILING.MATH", "FLOOR.MATH", "EXP", "LN", "LOG", "LOG10", "RAND", "RANDBETWEEN",
+        "DATE", "TIME", "YEAR", "MONTH", "DAY", "HOUR", "MINUTE", "SECOND", "TODAY", "NOW", "WEEKDAY", "WEEKNUM", "EDATE", "EOMONTH", "DATEDIF",
+        "DAYS", "NETWORKDAYS", "WORKDAY", "DATEVALUE", "TIMEVALUE",
+        "VLOOKUP", "HLOOKUP", "XLOOKUP", "MATCH", "XMATCH", "INDEX", "CHOOSE", "ROW", "COLUMN", "ROWS", "COLUMNS", "OFFSET", "INDIRECT",
+    ];
+
+    [Fact]
+    public void TheTable_HoldsEveryFunctionOfTiersTwoToFour_AndEachOneManyTimes()
+    {
+        LaterTiers.Should().HaveCount(38 + 20 + 13).And.OnlyHaveUniqueItems();
+        var calls = Table.Cases.SelectMany(fixture => Calls(FormulaTestSupport.Parse(fixture.WrittenFormula))).Select(name => name.ToUpperInvariant())
+            .GroupBy(name => name).ToDictionary(group => group.Key, group => group.Count());
+
+        foreach (var function in LaterTiers)
+            calls.GetValueOrDefault(function).Should().BeGreaterThanOrEqualTo(8, function + " is a function whose rows hold its cases and the edges Excel decides");
+    }
+
+    [Fact]
+    public void ARowMark_IsTheCasesRow_OrARowBelowOrAboveIt()
+    {
+        var fixture = new FormulaFixtureCase("x", "=SUM(C{row}:D{row+2},C{row-1})", [FormulaFixtureInput.Read("=C{row+1}")], "", 10);
+
+        fixture.WrittenFormula.Should().Be("=SUM(C10:D12,C9)");
+        fixture.WrittenInput(0).Should().Be("=C11");
+    }
+
+    [Fact]
+    public void ATableRow_IsACaseOfItsOwn_NamedAfterTheCaseThatReadsItAndFollowingItInOrder()
+    {
+        // A formula that names a row below its own reads the inputs of the cases after it (the fixture's header says so).
+        // Those are the table's rows: `<id>.r2`, `<id>.r3`, one after the other right behind their head, and no case that
+        // reads a row below it names one the file does not have.
+        var cases = Table.Cases.ToList();
+        var rows = new System.Text.RegularExpressions.Regex(@"^(?<head>.+)\.r(?<number>\d+)$");
+        for (var index = 0; index < cases.Count; index++)
+        {
+            var match = rows.Match(cases[index].Id);
+            if (!match.Success) continue;
+            var head = match.Groups["head"].Value;
+            var number = int.Parse(match.Groups["number"].Value, CultureInfo.InvariantCulture);
+            cases[index - 1].Id.Should().Be(number == 2 ? head : head + ".r" + (number - 1), cases[index].Id + " follows the row it continues");
+        }
+
+        var below = new System.Text.RegularExpressions.Regex(@"\{row\+(\d+)\}");
+        foreach (var (fixture, index) in cases.Select((fixture, index) => (fixture, index)))
+            foreach (var reach in below.Matches(fixture.Formula + "|" + string.Join("|", fixture.Inputs.Select(input => input.Text))).Select(mark => int.Parse(mark.Groups[1].Value, CultureInfo.InvariantCulture)))
+                index.Should().BeLessThan(cases.Count - reach, fixture.Id + " names a row below it that the file does not have");
+    }
+
     [Fact]
     public void TheTable_HoldsEveryOperator_AndSignAndPercent()
     {
@@ -79,12 +136,13 @@ public class FormulaFixtureSourceTests
     {
         Table.Cases.Select(fixture => fixture.Id).Should().OnlyHaveUniqueItems();
         Table.Cases.Should().HaveCountGreaterThan(300);
+        Table.Cases.Max(fixture => fixture.Row).Should().BeLessThan(10_000, "the sheet the engine's tests write them into holds each case on its row");
         foreach (var fixture in Table.Cases)
         {
             var read = new FormulaParser(fixture.WrittenFormula, FormulaDialect.Excel).Parse();
             read.Problem.Should().Be(SheetEntryProblem.None, fixture.Id + ": " + fixture.WrittenFormula);
             fixture.Inputs.Count.Should().BeLessThan(10, fixture.Id);
-            foreach (var input in fixture.Inputs.Where(input => input.Kind == FormulaFixtureInputKind.Formula).Select(input => input.Text.Replace("{row}", "1")))
+            foreach (var input in fixture.Inputs.Select((input, index) => (input, index)).Where(pair => pair.input.Kind == FormulaFixtureInputKind.Formula).Select(pair => fixture.WrittenInput(pair.index)))
                 new FormulaParser(input, FormulaDialect.Excel).Parse().Problem.Should().Be(SheetEntryProblem.None, fixture.Id + ": " + input);
         }
     }
@@ -130,6 +188,14 @@ public class FormulaFixtureSourceTests
     [InlineData("=IFERROR(CONCAT(C2),\"CONCAT(\")", "IFERROR(_xlfn.CONCAT(C2),\"CONCAT(\")")]
     [InlineData("=1+IFNA(C2,0)", "1+_xlfn.IFNA(C2,0)")]
     [InlineData("=CONCATENATE(C2)", "CONCATENATE(C2)")]
+    [InlineData("=RANK.EQ(C2,C2:E2,1)", "_xlfn.RANK.EQ(C2,C2:E2,1)")]
+    [InlineData("=STDEV.S(C2:E2)+VAR.P(C2:E2)", "_xlfn.STDEV.S(C2:E2)+_xlfn.VAR.P(C2:E2)")]
+    [InlineData("=CEILING.MATH(-6.3,2,1)", "_xlfn.CEILING.MATH(-6.3,2,1)")]
+    [InlineData("=IFS(C2>1,\"a\",TRUE,\"b\")", "_xlfn.IFS(C2>1,\"a\",TRUE,\"b\")")]
+    [InlineData("=XLOOKUP(\"b\",C2:E2,F2:H2,\"none\",0,-1)", "_xlfn.XLOOKUP(\"b\",C2:E2,F2:H2,\"none\",0,-1)")]
+    [InlineData("=DAYS(C2,D2)+DATEDIF(C2,D2,\"D\")", "_xlfn.DAYS(C2,D2)+DATEDIF(C2,D2,\"D\")")]
+    [InlineData("=SUMIFS(C2:E2,C2:E2,\">1\")+COUNTIFS(C2:E2,1)+AVERAGEIFS(C2:E2,C2:E2,1)+RANDBETWEEN(1,2)", "SUMIFS(C2:E2,C2:E2,\">1\")+COUNTIFS(C2:E2,1)+AVERAGEIFS(C2:E2,C2:E2,1)+RANDBETWEEN(1,2)")]
+    [InlineData("=INDEX(C2:E2,1,1)&TEXTJOIN(\"STDEV.S(\",TRUE,C2)", "INDEX(C2:E2,1,1)&_xlfn.TEXTJOIN(\"STDEV.S(\",TRUE,C2)")]
     [InlineData("=#N/A", "#N/A")]
     [InlineData("=C$2+$C2", "C$2+$C2")]
     public void AFutureFunction_IsStoredUnderItsPrefix_AndNothingElseIs(string formula, string stored) =>
@@ -217,9 +283,10 @@ public class FormulaFixtureSourceTests
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
         try
         {
-            var document = new SheetDocument(rows: 1000, cols: 26);
+            var document = new SheetDocument(rows: Table.Cases.Max(fixture => fixture.Row) + 20, cols: 26);
             var evaluator = new FormulaEvaluator(document, FormulaCatalog.Standard);
             var report = new List<string>();
+            // Every input first: a table's rows are the cases after the one that reads them.
             foreach (var fixture in Table.Cases)
             {
                 for (var i = 0; i < fixture.Inputs.Count; i++)
@@ -238,6 +305,9 @@ public class FormulaFixtureSourceTests
                             break;
                     }
                 }
+            }
+            foreach (var fixture in Table.Cases)
+            {
                 var value = evaluator.Evaluate(FormulaTestSupport.Parse(fixture.WrittenFormula), new CellRef(fixture.Row - 1, 1));
                 report.Add(fixture.Id + "\t" + fixture.WrittenFormula + "\t" + value.Kind + "\t" + (value.Kind == SheetValueKind.Error ? SheetValue.CodeOf(value.Error) : value.Kind == SheetValueKind.Text ? value.Text : value.Number.ToString("R", CultureInfo.InvariantCulture)));
             }
