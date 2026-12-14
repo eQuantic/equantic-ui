@@ -43,6 +43,12 @@
     <ProjectReference Include="..\eQuantic.Build\eQuantic.Build.csproj"
       ReferenceOutputAssembly="false" Private="false" PrivateAssets="All" SkipGetTargetFrameworkProperties="true"
       GlobalPropertiesToRemove="TargetFramework;RuntimeIdentifier;RuntimeIdentifiers;SelfContained;PublishAot;PublishTrimmed" />
+    <!-- The runtime's project writes the twins' maps the set is composed with (#2164), so a cold build has to restore and
+         order it before this project: the edge does both. Nothing links against it and it ships nothing, so it is no
+         dependency of the package. Asked for its maps through the MSBuild task alone, a clean checkout had never
+         restored it, and the Server's build failed with NETSDK1004. -->
+    <ProjectReference Include="..\eQuantic.UI.Runtime\eQuantic.UI.Runtime.csproj"
+      ReferenceOutputAssembly="false" Private="false" PrivateAssets="All" />
   </ItemGroup>
 
   <ItemGroup>
