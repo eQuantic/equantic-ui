@@ -10,7 +10,7 @@
 
 ## 3. Draw it over the page
 
-- [x] 3.1 What it draws, the presses it takes and what counts as on screen are not clipped by what it is written in
+- [x] 3.1 It is painted at the end of its layer, at the window, keeping its place in the document
 
 ## 4. Proof, documentation and the suites
 

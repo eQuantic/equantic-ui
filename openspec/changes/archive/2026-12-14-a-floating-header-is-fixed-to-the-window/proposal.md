@@ -16,8 +16,10 @@ Nothing an app writes changes. A floating header on Photon is where the web puts
 - A line gives it no room and no gap, a single line and a wrapping one, whether it is written there or built by a
   component there. `LayoutTransparency` says it is not transparent, as an `Overlay` is not, so a parent's intrinsic
   size does not count it either.
-- The scrollers and clipping boxes it is written in do not clip it: what it draws, the presses it takes and what
-  counts as on screen are the window's (`DisplayListBuilder.PushUnclipped`, experimental surface).
+- It is painted at the end of its layer, above everything the page drew, as the web's `z-index: 110` is above
+  the page, whether it is written in a column or a component built it. The scrollers, clipping boxes and transforms
+  it is written in reach none of what it draws, the presses it takes or what counts as on screen in it, and its
+  focus stops, shortcuts and live regions keep its place in the document.
 
 ## Capabilities
 
@@ -28,4 +30,4 @@ Nothing an app writes changes. A floating header on Photon is where the web puts
 ## Impact
 
 - `AFloatingPinnedTakesNoRoomTests` lays out, draws and presses the tree measured in Chrome.
-- `DisplayListBuilder` gains `PushUnclipped` on the experimental native surface.
+- No public member changes.
