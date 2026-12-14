@@ -16,4 +16,6 @@
   `scripts/registration-probe.cs` calls every `IServiceCollection` extension of the contract assemblies once and
   twice, with a timeout on every resolution. Against the trial's Release build it reproduces, in
   about twenty seconds, the resolution of the authorization result handler that never returns after a second `AddUI`.
-  `docs/PRIOR-ART.md` gains the upstream files the review reads, by its question.
+  `docs/PRIOR-ART.md` gains the upstream files the review reads, by its question. The working agreement's spec
+  (`openspec/specs/working-agreement`) now says that a release starting a stable major line is preceded by the review,
+  with every contract finding filed before the tag.
