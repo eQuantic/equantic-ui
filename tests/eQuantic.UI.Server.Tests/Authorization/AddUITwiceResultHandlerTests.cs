@@ -60,14 +60,18 @@ public class AddUITwiceResultHandlerTests
         return await resolution;
     }
 
-    /// <summary>What the handler answers a refused request: a client navigation when <paramref name="navigation"/>.</summary>
+    /// <summary>
+    /// What the handler answers a refused request: a client navigation when <paramref name="navigation"/>, refused to a
+    /// visitor who is signed in and lacks the policy when <paramref name="forbidden"/>, to an anonymous one otherwise.
+    /// </summary>
     private static async Task<(int Status, bool Marked)> RefuseAsync(IAuthorizationMiddlewareResultHandler handler,
-        bool navigation)
+        bool navigation, bool forbidden = false)
     {
         var context = new DefaultHttpContext();
         if (navigation) context.Request.Headers["X-EQ-Navigate"] = "1";
         await handler.HandleAsync(_ => Task.CompletedTask, context,
-            new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build(), PolicyAuthorizationResult.Challenge());
+            new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build(),
+            forbidden ? PolicyAuthorizationResult.Forbid() : PolicyAuthorizationResult.Challenge());
         return (context.Response.StatusCode, context.Response.Headers.ContainsKey("X-EQ-Navigate"));
     }
 
@@ -89,9 +93,46 @@ public class AddUITwiceResultHandlerTests
         (await RefuseAsync(handler, navigation: true)).Should().Be(appHandler == AppHandler.AfterAddUI
             ? (StatusCodes.Status418ImATeapot, false)
             : (StatusCodes.Status401Unauthorized, true));
+        (await RefuseAsync(handler, navigation: true, forbidden: true)).Should().Be(appHandler == AppHandler.AfterAddUI
+            ? (StatusCodes.Status418ImATeapot, false)
+            : (StatusCodes.Status403Forbidden, true));
         if (appHandler != AppHandler.None)
             (await RefuseAsync(handler, navigation: false)).Status.Should().Be(StatusCodes.Status418ImATeapot,
                 "the app's own handler still answers every refusal that is not a navigation");
+        await provider.DisposeAsync();
+    }
+
+    /// <summary>The app's decorator of the handler it finds registered, which passes every refusal on.</summary>
+    private sealed class PassingHandler(IAuthorizationMiddlewareResultHandler inner) : IAuthorizationMiddlewareResultHandler
+    {
+        public Task HandleAsync(RequestDelegate next, HttpContext context, AuthorizationPolicy policy,
+            PolicyAuthorizationResult authorizeResult) => inner.HandleAsync(next, context, policy, authorizeResult);
+    }
+
+    /// <summary>
+    /// An app that decorates the handler <c>AddUI</c> registered, between two calls, the way a decorator does: it takes
+    /// the registration out and registers its own over the factory it found. The second call wraps the app's decorator,
+    /// which builds the SDK's handler from that factory, and each of the two resolves its inner handler by a key of its
+    /// own decoration: under one key the SDK's handler resolved the app's decorator, which built the SDK's handler again,
+    /// and the resolution never returned (round 1 of the review of #2387).
+    /// </summary>
+    [Fact]
+    public async Task AnAppsDecoratorOfTheSdksHandler_BetweenTheTwoCalls_Resolves_AndARefusedNavigationIsAnswered()
+    {
+        IServiceCollection services = new ServiceCollection();
+        services.AddUI();
+        var sdks = services.Last(d => d.ServiceType == typeof(IAuthorizationMiddlewareResultHandler) && !d.IsKeyedService);
+        services.Remove(sdks);
+        var factory = sdks.ImplementationFactory!;
+        services.Add(new ServiceDescriptor(typeof(IAuthorizationMiddlewareResultHandler),
+            provider => new PassingHandler((IAuthorizationMiddlewareResultHandler)factory(provider)), sdks.Lifetime));
+        services.AddUI();
+        var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+
+        var handler = await ResolveWithinTheBound(provider);
+
+        (await RefuseAsync(handler, navigation: true)).Should().Be((StatusCodes.Status401Unauthorized, true),
+            "the SDK's handler in front answers a refused navigation");
         await provider.DisposeAsync();
     }
 
