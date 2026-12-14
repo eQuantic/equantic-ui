@@ -15,19 +15,32 @@ Photon is one build, so the element jumps. `docs/FLUTTER-PARITY.md` lists `Hero`
 
 ## What Changes
 
-- **A node, `Hero(tag, child, motion)`**, Flutter's name and shape. It is layout-transparent: its child lays out and
-  draws where it stands. When one commit (a navigation's page swap, a build that switches screens) takes away the Hero
-  showing a tag and shows another Hero of the same tag somewhere else, the arriving child flies from the departed one's
-  box to its own, above everything the app draws, and lands in place.
+- **A node, `Hero(tag, child, motion, path, shuttle, placeholder)`**, Flutter's name and knobs. It is
+  layout-transparent: its child lays out and draws where it stands. When one commit (a navigation's page swap, a build
+  that switches screens) takes away the Hero showing a tag and shows another Hero of the same tag somewhere else, a
+  shuttle flies from the departed one's box to the arriving one's, above everything the app draws, and lands in place.
+  Edgar settled the contract on 2026-12-14, and every knob lands before 1.0:
   - `tag` is a `string`. Two Heroes are the same element when their tags are equal.
-  - `motion` is the flight's `MotionSpec`, the arriving Hero's, and `null` means `Motion.Enter` (300 ms,
-    decelerate), the handoff's role for "things arriving": the handoff names motion by role and never by
-    milliseconds, and it has no role for a flight yet (an open question in the design).
-- **What flies is the arriving child's picture**, taken when the flight starts, as a sortable item's copy is taken on
-  both targets (#1537), scaled uniformly to cover the in-flight box and clipped to it, so a wide header flying into a
-  square thumbnail is cropped and never squeezed. The arriving Hero keeps its box, its semantics and its input during
-  the flight and draws nothing there until it lands.
-- **The rules are written once in C#** (`HeroFlights`, `HeroFlight`, `Rect.Lerp`, in `eQuantic.UI.Primitives`) and
+  - `motion` (`MotionSpec?`) overrides the flight's motion for one Hero; null means the theme's flight role.
+  - `path` (`FlightPath?`) is the path the box flies along: `FlightPath.Straight` (the default) or `FlightPath.Arc`,
+    Flutter's `MaterialRectArcTween` rule. An abstract type, as `Simulation` is, so a third path is not a break.
+  - `shuttle` (`Func<HeroShuttle, VisualNode>?`, Flutter's `flightShuttleBuilder`) builds what flies, on every frame,
+    handed the eased progress, the in-flight size and the two Heroes' children as pictures (`From`, `To`). Null means
+    `To`: the arriving child's picture, taken when the flight starts, scaled uniformly to cover the in-flight box and
+    clipped to it, so a wide header flying into a square thumbnail is cropped and never squeezed.
+  - `placeholder` (`Func<HeroPlaceholder, VisualNode>?`, Flutter's `placeholderBuilder`) stands at the arriving Hero's
+    place during the flight, handed its size and its child. Null means today's empty box of the Hero's size: the child
+    kept in place, drawn transparent, keeping its semantics and its input.
+- **A fifth motion role, `Flight`, in the handoff and in the theme.**
+  - `Motion.Flight = new MotionSpec(Motion.SlowMs, Curve.Standard)`, 300 ms on the standard curve, on the handoff's
+    ladder, published as `motion.roles.flight` in `docs/design/tokens.json` and pinned by `HandoffTokenPinTests`.
+  - `IAppTheme.MotionRoles` (a `MotionRoles?` slot record, null by default) lets a theme give its own:
+    `MaterialTheme` gives Material 3's container transform, 500 ms (`md.sys.motion.duration.long2`) on the emphasized
+    easing, whose cubic is `Curve.Standard`. Where M3 and the handoff disagree (500 against 300), each theme answers
+    for its own design system; the design says why.
+  - The theme crosses to the browser through the theme bridge, as the rest of it does.
+- **The rules are written once in C#** (`HeroFlights`, `HeroFlight`, `FlightPath`, `Rect.Lerp`, in
+  `eQuantic.UI.Primitives`) and
   transpiled into the runtime, so the browser and Photon decide the same flights and draw the same box at the same
   time:
   - a tag shown by one side only does not fly; the arriving Hero is drawn in place at once;
@@ -35,11 +48,11 @@ Photon is one build, so the element jumps. `docs/FLUTTER-PARITY.md` lists `Hero`
     has no box (an adaptive arm the browser hides) is not counted;
   - a matched Hero inside another matched Hero flies inside its outer Hero's picture, and not on its own;
   - a commit that takes the arriving Hero away mid-flight and shows its tag again elsewhere starts the next flight
-    from where the picture is, as `AnimatedBuilder` starts a new target from where its value is (#1559);
+    from where the shuttle is, as `AnimatedBuilder` starts a new target from where its value is (#1559);
   - the destination box is read again on every frame, so the scroll the router applies after a forward navigation
     (`Router.activate` → `applyScroll`, `src/eQuantic.UI.Runtime/src/router/router.ts`) is followed, not overshot.
-- **Reduce Motion** replaces the flight with the handoff's crossfade: nothing moves, and the arriving Hero fades in at
-  its own box over `Motion.ReducedCrossfadeMs`.
+- **Reduce Motion** replaces the flight with the arrival half of the handoff's crossfade, as Edgar chose: nothing
+  moves, neither builder is called, and the arriving Hero fades in at its own box over `Motion.ReducedCrossfadeMs`.
 - **The web flies on the runtime's own frame ticker, not on the browser's View Transitions API.** The design says
   why: a view transition must be started before the change it animates, and a Hero learns that it flies only after a
   commit; and its box at a given time would not be the C# one Photon draws.
@@ -56,6 +69,17 @@ Pressable(Hero($"photo-{item.Id}", Image(item.Thumbnail, ImageFit.Cover)), () =>
 
 // The detail page
 Hero($"photo-{Id}", Image(item.Picture, ImageFit.Cover))
+
+// The knobs, when a Hero wants them
+Hero($"photo-{Id}", Image(item.Picture, ImageFit.Cover),
+    path: FlightPath.Arc,
+    shuttle: s => Stack(width: SizeValue.Fill, height: SizeValue.Fill, children: [
+        Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill, Opacity = (float)(1 - s.Progress) }, s.From),
+        Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill, Opacity = (float)s.Progress }, s.To)]),
+    placeholder: p => Box(new BoxStyle { Width = p.Size.Width, Height = p.Size.Height, Background = theme.SurfaceSubtle }))
+
+// A theme's own flight
+public MotionRoles? MotionRoles => new() { Flight = new MotionSpec(500, Curve.Standard) };
 ```
 
 ## Capabilities
@@ -74,23 +98,38 @@ None.
 ## Impact
 
 Parts reached, in order:
-- **The vocabulary** (`eQuantic.UI.Primitives`): the `Hero` node and its factory, `NodeKind.Hero` (appended, as the
-  enums are append-only), `Rect.Lerp`, `HeroFlights` and `HeroFlight` (client code, `[TwinIsTranspiled]`), and the
-  handoff's motion roles read as they are (no new token).
-- **The runtime** (TypeScript): `Rect.lerp` on the hand-written twin in `shared/value-types.ts`; a `heroes` module
-  that keeps each Hero's state on its position, snapshots the boxes before a commit, matches after it, and flies a
-  copy of the arriving element in a layer of its own on the frame ticker; the lowering strategy of the node; the
-  seams in the render flush and in `navigateToPage`.
-- **The web realizer** (`eQuantic.UI.Web`): the server lowers a Hero to its child alone, with no wrapper.
+- **The design handoff** (`docs/design/`): `tokens.json` gains `motion.roles.flight` (300 ms, standard) with a note
+  that Material's theme answers 500 ms; the Foundations page's motion roles (section 06) list the role.
+- **The vocabulary** (`eQuantic.UI.Primitives`): `Motion.Flight`; the `MotionRoles` record and
+  `IAppTheme.MotionRoles`, forwarded by `OverriddenTheme`; the `Hero` node (`NodeKind` `"hero"`) and its factory;
+  `FlightPath` with `Straight` and `Arc`; `HeroShuttle` and `HeroPlaceholder`; `Rect.Lerp`; `HeroFlights` and
+  `HeroFlight` (client code, `[TwinIsTranspiled]`).
+- **The themes**: `PhotonTheme` takes the handoff's role by the slot's default; `MaterialTheme`
+  (`eQuantic.UI.Material`) sets `MotionRoles` to Material 3's flight.
+- **The runtime** (TypeScript): `Rect.lerp` on the hand-written twin in `shared/value-types.ts`; `motionRoles` on the
+  browser's `AppTheme`, its default in `interface-defaults.ts` and its wire form in `theme-bridge.ts`; `Motion.flight` in
+  the generated design system; a `heroes` module that keeps each Hero's state on its position, reads the boxes before
+  a commit, matches after it, and flies each shuttle in a layer of its own on the frame ticker, rebuilding a
+  developer's shuttle builder per frame as `animated-builders.ts` does; the lowering strategy of the node; the seams in
+  the render flush and in `navigateToPage`.
+- **The web realizer and the server** (`eQuantic.UI.Web`): the server lowers a Hero to its child alone, with no
+  wrapper; `ThemeBridge.SerializeJson` carries the theme's `MotionRoles`.
 - **Photon** (`eQuantic.UI.Native.Components`, `eQuantic.UI.Native.Framework`): a `HeroState` on the position, the
-  paint walk records each live Hero's window box, and the host lays out and paints a flying child a second time at the
-  in-flight size, above the page and its overlay layers, as a sortable item's copy is drawn (#1537).
+  paint walk records each live Hero's window box and last paint, the host draws the default shuttle as a picture and a
+  builder's shuttle in a root of its own laid out at the in-flight size per frame, above the page and its overlay
+  layers, and swaps a placeholder in at the start and out at the landing.
 - **eqc**: no change of its own beyond transpiling the new types.
 - **The SDKs and the templates**: none.
 
-The public surface grows (`Hero`, `UI.Hero`, `NodeKind.Hero`, `Rect.Lerp`, `HeroFlights`, `HeroFlight`) in `src/eQuantic.UI.Primitives/PublicAPI.Unshipped.txt` and the factory's file. Nothing is
-removed, so there is **no break** and no migration line. The developer surface
-(`tests/eQuantic.UI.Web.Tests/developer-surface.baseline.txt`) does not move.
+The public surface grows, and nothing is removed, so there is **no break** and no migration line:
+- `src/eQuantic.UI.Primitives/PublicAPI.Unshipped.txt`: `Hero` (its constructor and properties `Tag`, `Child`,
+  `Motion`, `Path`, `Shuttle`, `Placeholder`), `FlightPath` (`Straight`, `Arc`, `At`), `HeroShuttle`
+  (`Progress`, `Size`, `From`, `To`), `HeroPlaceholder` (`Size`, `Child`), `MotionRoles` (`Flight`),
+  `IAppTheme.MotionRoles`, `Motion.Flight`, `Rect.Lerp`, `HeroFlights`, `HeroFlight`;
+- the factory `UI.Hero`, in the file that declares the factories;
+- `src/eQuantic.UI.Material/PublicAPI.Unshipped.txt`: `MaterialTheme.MotionRoles`.
+
+The developer surface (`tests/eQuantic.UI.Web.Tests/developer-surface.baseline.txt`) does not move: a theme is C#.
 
 Principles followed (`docs/PRINCIPLES.md`):
 - 2, think as an SDK: the request is "a list-to-detail flies its picture"; the capability is a shared element over
@@ -98,8 +137,11 @@ Principles followed (`docs/PRINCIPLES.md`):
 - 4, written once and realized per target: the flight's rules and its box over time are one C# source.
 - 5, the vocabulary speaks no target's language: `Hero` and `tag` are Flutter's words, and no `view-transition-name`
   or other web word reaches C#.
-- 6, ask Flutter and read how it was built: the name, the default shuttle, the hidden destination and the re-read
-  destination are Flutter's (`heroes.dart`).
+- 6, ask Flutter and read how it was built: the name, the knobs, the default shuttle, the hidden destination, the
+  re-read destination and the arc's rule are Flutter's (`heroes.dart`, `arc.dart`).
+- 7, the design handoff is the authority: the flight's role is published in `docs/design/` and pinned, on the
+  handoff's ladder; Material's 500 ms lives in Material's theme, not in the handoff.
+- 15, customized all the way: the shuttle and the placeholder take the developer's own nodes.
 - 9, the structural fix and the instrument that fails: a duplicated tag is reported, never guessed at.
 - 13, nothing is kept beside anything.
 

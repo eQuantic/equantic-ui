@@ -119,20 +119,38 @@ What the code says today, measured in this tree (`47ebd34c4`) and in #1559's (`e
 
 ## Goals / Non-Goals
 
-**Goals:** a `Hero` node on both targets; the flight's rules written once; the destination followed while it moves;
-Reduce Motion; a list-to-detail that flies in `DefaultUIDashboard` and in `PhotonDesktop`; the parity row SAME.
+**Goals:** a `Hero` node on both targets, with Flutter's knobs (the motion, the path, the shuttle builder, the
+placeholder builder); the flight's motion as a role of the theme, published in the design handoff; the flight's rules
+and its arithmetic written once; the destination followed while it moves; Reduce Motion; a list-to-detail that flies
+in `DefaultUIDashboard` and in `PhotonDesktop`; the parity row SAME.
 
-**Non-Goals:** a router for Photon; a route transition (the pages do not slide or fade, as they do not today); a
-flight builder or a placeholder builder (open question 3); an arc (open question 2); a flight driven by a gesture
-(Flutter's `transitionOnUserGestures`, which needs an interactive back gesture neither target has).
+**Non-Goals:** a router for Photon; a route transition (the pages do not slide or fade, as they do not today); a flight
+driven by a gesture (Flutter's `transitionOnUserGestures`, which needs an interactive back gesture neither target
+has); moving the readers of the four existing motion roles onto the theme (see Follow-ups).
 
 ## Decisions
 
-### 1. `Hero(string tag, VisualNode child, MotionSpec? motion = null)`, Flutter's name
+Edgar settled the contract on 2026-12-14: the flight gets its own motion role in the theme (decision 3), the path is a
+parameter, straight by default with the arc as its second value (decision 5), and the shuttle and placeholder builders
+land now (decision 7). They are public signatures, and they land before 1.0 so that 1.0 does not ship a `Hero` whose
+widening would be a break. He confirmed the arrival-only fade under Reduce Motion (decision 9) and the development
+notice for a duplicated tag (decision 2).
 
-A `SingleChildNode`, `NodeKind` `"hero"`, and a factory of the same shape in `UI`. It is layout-transparent like
-`Presence`: its child lays out and draws where it stands, and the server lowers it to its child alone, with no wrapper
-and no attribute.
+### 1. `Hero`, Flutter's name, and its signature
+
+```csharp
+public Hero(
+    string tag,
+    VisualNode child,
+    MotionSpec? motion = null,                          // null: the theme's MotionRoles.Flight, else Motion.Flight
+    FlightPath? path = null,                            // null: FlightPath.Straight
+    Func<HeroShuttle, VisualNode>? shuttle = null,      // null: the arriving Hero's picture (shuttle => shuttle.To)
+    Func<HeroPlaceholder, VisualNode>? placeholder = null) // null: the child kept in place, drawn transparent
+```
+
+A `SingleChildNode` whose `NodeKind` is `"hero"` (a string, as `Presence`'s `"presence"` is), and a factory of the same
+shape in `UI`. It is layout-transparent like `Presence`: its child lays out and draws where it stands, and the server
+lowers it to its child alone, with no wrapper and no attribute.
 
 - **The name.** `Hero` would exist if the web did not: it is Flutter's, and the vocabulary's names come from Flutter
   when one is missing (`EdgeInsets`, `Positioned`). "Shared element" is Android's and Compose's name for the same idea
@@ -141,11 +159,10 @@ and no attribute.
 - **The tag is a `string`.** Flutter's is any `Object` compared with `==`. Here the tag is compared on two targets,
   one of them after hydration in a browser, and a `string` compares the same everywhere with nothing to transpile. An
   app tags by its own identity: `$"photo-{item.Id}"`.
-- **`motion` is the arriving Hero's**, as Flutter takes the arriving route's animation and the Hero's curve for a
-  push. `null` means `Motion.Enter` (300 ms, decelerate): the design handoff names motion by ROLE and never by
-  milliseconds (`docs/design/tokens.json`, `motion.api`), its roles are press, state, enter and exit, and a flight is a
-  thing arriving at its place. Flutter's `fastOutSlowIn` is an in-out curve; whether the handoff wants a role of its
-  own for a flight is open question 1.
+- **Whose knobs a flight uses.** The ARRIVING Hero's `motion`, `path` and `placeholder`, as Flutter takes the arriving
+  Hero's curve and tween for a push. The shuttle is the arriving Hero's builder, else the departed Hero's, else the
+  default: Flutter's precedence (`toHero.widget.flightShuttleBuilder ?? fromHero.widget.flightShuttleBuilder ??
+  _defaultHeroFlightShuttleBuilder`). The departed Hero's placeholder is never drawn, since its place is already gone.
 
 ### 2. A flight is a departure and an arrival of one tag in one commit
 
@@ -165,14 +182,14 @@ Hero it is inside, if any) and asks which flights start:
   no arrival is gone, as it is today. This is Flutter's `endFlight` for the arrival.
 - **A tag with two Heroes that have a box on one side does not fly**, and in development `DevelopmentNotices` says so,
   naming the tag and which side held it twice. Flutter asserts in debug; this reports in development and costs
-  nothing in production. A Hero with no box (an empty rect, as the `AdaptiveNode` arm the browser hides with a media
+  nothing in production, and the page keeps working while the developer reads it (Edgar's choice). A Hero with no box (an empty rect, as the `AdaptiveNode` arm the browser hides with a media
   query has) is not counted, which is what keeps the template's two-armed shell
   from reporting every screen.
 - **A matched Hero inside another matched Hero does not fly on its own**: it is part of its outer Hero's picture.
   Flutter flies both, and the inner one is drawn twice. When only the inner tag matches (a card that is not a Hero on
   the detail page, around a picture that is), the inner one flies.
 - **A flight diverted.** When a commit takes away the arriving Hero of a flight in progress and another Hero of the
-  same tag arrives, the next flight starts from the box the picture is at in that commit, as Flutter's `divert` does
+  same tag arrives, the next flight starts from the box the shuttle is at in that commit, as Flutter's `divert` does
   and as `AnimatedBuilder` starts a new target from where its value is (#1559, decision 4). When none arrives, the
   flight ends at once.
 - **A Hero that stays in place while it is the destination of a flight** keeps flying; a later commit that does not
@@ -184,16 +201,74 @@ not fly. A key on either Hero, or on the screen around it, separates them. A lis
 alike, and the alternative, flying a Hero whenever its box moves in a commit, would fly a picture every time a text
 above it grows by a line.
 
-### 3. The box over time: `HeroFlight`, a `CurveSimulation` from 0 to 1 and `Rect.Lerp`
+### 3. The flight's motion is a role of the theme: `Flight`
 
-`HeroFlight` (written once, transpiled) holds the box the flight starts from, a `CurveSimulation` from 0 to 1 over
-the motion, and its start time. Asked at a frame's time with the destination's box AT THAT FRAME, it answers the
-in-flight box: `Rect.Lerp(from, destination, x)`, where `x` is the simulation's value. It is done when the
-simulation is, and the frame that draws it done draws the arriving Hero in place and no picture.
+**What the tree has.** The motion roles are four statics on `Motion` (`Press`, `State`, `Enter`, `Exit`, in
+`src/eQuantic.UI.Primitives/Theme/Tokens.cs`), each a `MotionSpec` on the handoff's ladder of 100, 200 and 300 ms.
+`IAppTheme` carries NO motion today: neither `PhotonTheme` nor `MaterialTheme` (the two themes that ship, with the
+internal `OverriddenTheme` wrapper) says anything about motion, and the browser receives the roles as constants of the
+generated design system (`design-system.generated.ts`, `Motion.press`…). `tokens.json` publishes the four roles under
+`motion.roles`, and `HandoffTokenPinTests.Motion` compares each role's milliseconds and settles every leaf of the
+section; `HandoffSdkCoverageTests` fails on a public member of `Motion` that `tokens.json` neither publishes nor
+exempts.
 
-The destination is read on every frame, as Flutter re-reads `toHeroOrigin`: the router's `applyScroll` after a forward
-navigation, an image above the destination that decodes, or a window resized mid-flight move the end, and the flight
-follows instead of landing where the destination was.
+So "a role in the theme" means two new things, and both are here:
+- **The handoff's role**, `Motion.Flight`, a fifth static beside the four, published as `motion.roles.flight` in
+  `tokens.json` and in the Foundations page's motion roles (section 06), and pinned by `HandoffTokenPinTests` as the
+  other four are. Its doc says what it is for, as theirs do: "A shared element flying between two places (a `Hero`)."
+- **The theme's slot**, `MotionRoles? IAppTheme.MotionRoles => null`, a sealed record with nullable `init` properties
+  in the shape of every slot record (`ButtonTheme`, `SortableTheme`): null means the handoff's role. It carries
+  `Flight` alone, because only a `Hero` reads a role from the theme in this change; a role joins the record when its
+  readers move to it (Follow-ups), and adding an `init` property to the record is not a break.
+
+**The name of the role.** The four roles name what is happening, in one word: a press, a state change, an entrance, an
+exit. Flutter's code and docs call this one a FLIGHT (`_HeroFlight`, "in-flight", `flightShuttleBuilder`), Material 3
+calls the pattern a container transform and Compose a shared element; the word that names what happens, in this
+vocabulary's own register, is `Flight`. It would exist if the web did not.
+
+**The name of the slot.** The family slots are named `XTheme` with a property `X` (`ButtonTheme Button`). A property
+named `Motion` would hide the static class `Motion` inside every theme: measured with a .NET 10 file app, a theme
+declaring `MotionTheme? Motion => …` and reading `Motion.SlowMs` in its body fails with CS1061 ("'MotionTheme' does not
+contain a definition for 'SlowMs'"). The record and the property are therefore both `MotionRoles`, the handoff's own
+word (`motion.roles`), and C#'s rule for a member named like its type keeps `Motion.SlowMs` and `MotionRoles.…`
+resolving: measured with the same app, a theme declaring `MotionRoles MotionRoles => …` compiles, reads
+`Motion.SlowMs`, and a theme that does not declare it answers the interface's default.
+
+**The default spec, and where M3 and the handoff disagree.** Material 3's tokens (`md.sys.motion`, read in
+`material-web`'s `tokens/versions/v0_192/_md-sys-motion.scss`) and its container transform
+(`MaterialContainerTransform.java` in material-components-android, which enters over `motionDurationLong2` and returns
+over `motionDurationMedium4`, eased by `motionEasingEmphasizedInterpolator`) give **500 ms** entering, 400 ms
+returning, on the emphasized easing, whose CSS token is `cubic-bezier(0.2, 0, 0, 1)`. That cubic is exactly
+`Curve.Standard`, so the curve agrees. The duration does not: the handoff's ladder stops at 300 ms ("nothing between
+the rungs"), and 500 ms is not on it.
+- **`Motion.Flight` = `new MotionSpec(SlowMs, Curve.Standard)`, 300 ms on the standard curve**, the handoff's ladder.
+  The handoff is the authority of the design system it describes (principle 7), its roles are rungs, and the slowest
+  rung is the one for a surface travelling the screen. `PhotonTheme` takes it by the slot's default.
+- **`MaterialTheme.MotionRoles = new() { Flight = new MotionSpec(500, Curve.Standard) }`**, M3's `duration-long2` on
+  the emphasized token's cubic, because `MaterialTheme` is Material 3 and answers M3's tokens wherever it answers at
+  all. One spec, not two: neither target can tell a return from an arrival (decision 7), so M3's shorter return is not
+  taken.
+
+So the disagreement is resolved by the theme, which is what putting the role in the theme is for: the handoff's design
+system flies in 300 ms and Material's in 500. Recorded as a handoff decision in `tokens.json`'s note on the role.
+
+**Where it is resolved.** `Hero.motion` is a per-instance override. When it is null, the realizer reads
+`MotionRoles?.Flight` of the theme in force where the ARRIVING Hero stands, else `Motion.Flight`. The browser receives
+the slot through the theme bridge (`ThemeBridge.SerializeJson` and `materializeTheme`), the default through
+`interface-defaults.ts` (`VocabularyInterfaceDefaultsTests` holds every default to a twin), and `Motion.flight`
+through the generated design system. `OverriddenTheme` forwards the slot, or a `MaterialTheme` with a family override
+would lose its 500 ms.
+
+### 4. The box over time: `HeroFlight`, a `CurveSimulation` from 0 to 1, and the path
+
+`HeroFlight` (written once, transpiled) holds the box the flight starts from, the path, a `CurveSimulation` from 0 to
+1 over the motion, and its start time. Asked at a frame's time with the destination's box AT THAT FRAME, it answers
+the in-flight box, `path.At(from, destination, x)`, where `x` is the simulation's value. It is done when the
+simulation is, and the frame that draws it done draws the arriving Hero in place and no shuttle.
+
+The destination is read on every frame, as Flutter re-reads `toHeroOrigin` and makes its tween again: the router's
+`applyScroll` after a forward navigation, an image above the destination that decodes, or a window resized mid-flight
+move the end, and the flight follows instead of landing where the destination was.
 
 `Rect.Lerp(Rect a, Rect b, float t)` is new on `Rect`, the per-type lerp #1559's design left for this slice. Its twin
 is hand-written (`value-types.ts`), so it must round EACH operation to a single as RyuJIT does, not compute in double
@@ -201,37 +276,113 @@ and round once. Measured with `dotnet fsi` on .NET 10.0.301: for `a = 656.125f`,
 `a + (b - a) * t` is `1186.7366f`, and the same in double rounded once to a single is `1186.73645f`. That pair is the
 conformance scenario.
 
-Straight, not on an arc. Flutter's straight `RectTween` is its default, and the arc is Material's
-(`MaterialRectArcTween`, given by `MaterialApp`). Whether this design system wants an arc is open question 2.
+### 5. The path: `FlightPath`, straight by default, the arc as its second value
 
-### 4. What flies: the arriving child's picture, covering the in-flight box
+```csharp
+public abstract class FlightPath
+{
+    public static readonly FlightPath Straight;   // Rect.Lerp
+    public static readonly FlightPath Arc;        // Flutter's MaterialRectArcTween rule
+    public abstract Rect At(Rect begin, Rect end, float t);
+}
+```
+
+A type, not a bool and not an enum: Flutter's answer is an object (`createRectTween` hands back a `RectTween`), and an
+abstract class with two kinds is the shape `Simulation` already has here (#1559), so a third path, the SDK's or an
+app's, is a subclass and not a break. It is client code, transpiled, so a path an app writes flies in the browser too.
+`t` is the eased progress, so a path never sees the curve.
+
+The name: Flutter's word is a `Tween`, which names the mechanism (in-betweening) and nothing a reader of the node
+recognises; the thing the parameter chooses is the PATH the box flies along, which is also Material's word ("arc
+path", `PathMotion` in material-components-android). `FlightPath` pairs it with the role.
+
+**`Straight`** is `Rect.Lerp(begin, end, t)`: Flutter's default `RectTween`.
+
+**`Arc`** is Flutter's `MaterialRectArcTween` rule (`material/arc.dart`, read on master on 2026-12-14), written again:
+- it picks the diagonal of the box, among top-left/bottom-right and top-right/bottom-left in both orders, whose
+  direction has the largest projection on the vector between the two boxes' centres;
+- each of that diagonal's two corners travels its own arc (`MaterialPointArcTween`): when the corner moves more than
+  2 points on both axes, along the circle through its start and end whose centre lies on the end's row (when it moves
+  more vertically) or on the start's column (when it moves more horizontally), at the angle lerped between the start's
+  and the end's; otherwise straight;
+- the box at `t` is the rectangle the two corners span; `t = 0` and `t = 1` answer the ends exactly.
+
+The arithmetic is double, as Dart's is, and each of the four numbers of the answer is rounded to a single once.
+Measured with a .NET 10 file app transcribing that rule: from `(16, 400, 48, 48)` to `(200, 40, 160, 120)` at
+`t = 0.5`, `Arc` answers `(150.07317, 273.0322, 126.425446, 57.84789)`, and `Straight` answers `(108, 220, 104, 84)`.
+That pair is the path's conformance scenario. The engineer checks the transcription against Flutter's own
+`MaterialRectArcTween` on the same input before pinning (a Dart run, or Flutter's `arc_test.dart`), since the numbers
+above are this design's transcription.
+
+### 6. The default shuttle: the arriving child's picture, covering the in-flight box
 
 Flutter lays the destination's child out again in the overlay at every in-flight size. That needs the child node in
 a second tree, and here a node belongs to one tree (a position, a key, a state; the template's `AppShell` says so where
-it builds its screen twice). So the picture is the arriving Hero's own drawing, taken once when the flight starts, as
-the sortable copy is on both targets (#1537):
+it builds its screen twice). So the default shuttle is the arriving Hero's own PICTURE, taken once when the flight
+starts, as the sortable copy is on both targets (#1537):
 - **Photon** paints the arriving Hero's subtree once more into a builder of its own, at rest, outside every clip, with
-  nothing that remembers (the copy rule of `RecordCopy`), and draws that picture over the frame.
-- **The web** clones the arriving Hero's element into a layer of its own, as `dom/carry.ts`, `lift` clones the carried item.
-  The clone loses what its place gave it, so the runtime copies onto the clone's wrapper the custom properties and the
-  inherited text properties the destination computes, copies each `<canvas>`'s pixels into the clone's, and strips
-  `id` attributes. A video or an embedded frame flies as an empty box (a written limit).
+  nothing that remembers (the copy rule of `RecordCopy`).
+- **The web** clones the arriving Hero's element, as `dom/carry.ts`, `lift` clones the carried item. The clone loses
+  what its place gave it, so the runtime copies onto the clone's wrapper the custom properties and the inherited text
+  properties the Hero computes (read when the Hero mounts and when the theme changes), copies each `<canvas>`'s pixels
+  into the clone's, and strips `id` attributes. A video or an embedded frame flies as an empty box (a written limit).
 
-The picture is drawn scaled UNIFORMLY to cover the in-flight box, centred, and clipped to it. A picture scaled on
-each axis apart would squeeze a wide header into a square thumbnail at the start of the flight; covering it shows
-what a `Cover` image in the thumbnail shows, which is the case the node is for. A text Hero whose two boxes differ
-much in shape is cropped during the flight; Flutter's re-layout would re-wrap it (a written difference).
+A picture is drawn scaled UNIFORMLY to cover its box, centred, and clipped to it. A picture scaled on each axis apart
+would squeeze a wide header into a square thumbnail at the start of the flight; covering it shows what a `Cover` image
+in the thumbnail shows, which is the case the node is for. A text Hero whose two boxes differ much in shape is cropped
+during the flight; Flutter's re-layout would re-wrap it (a written difference, which a shuttle builder can answer).
 
-**Where it draws.** Above everything the host draws, as Flutter's flights are at the top of the navigator's overlay:
-on Photon, after the page and its overlay layers; on the web, in a layer at the end of the document shown above
-every layer the page has, the browser's top layer included. The layer takes no pointer and is hidden from assistive
-technology.
+**Where the shuttle draws.** Above everything the host draws, as Flutter's flights are at the top of the navigator's
+overlay: on Photon, after the page and its overlay layers; on the web, in a layer at the end of the document shown
+above every layer the page has, the browser's top layer included. The layer takes no pointer and is hidden from
+assistive technology.
 
-**The arriving Hero during the flight** keeps its box, its semantics and its input, and draws nothing at its place
-(opacity 0 on the web, which keeps the accessibility tree and the hit test, where `visibility: hidden` would drop
-both; on Photon, its paint goes to the picture's builder and not the frame's). The departed Hero is already gone.
+### 7. The builders: `HeroShuttle` and `HeroPlaceholder`
 
-### 5. Each target's half
+```csharp
+public readonly record struct HeroShuttle(double Progress, Size Size, VisualNode From, VisualNode To);
+public readonly record struct HeroPlaceholder(Size Size, VisualNode Child);
+```
+
+**The shuttle builder** (`Func<HeroShuttle, VisualNode>`, Flutter's `flightShuttleBuilder`) is called on every frame
+of the flight and its answer is laid out at the in-flight box's size, at the in-flight box, as Flutter's
+`Positioned.fromRect` lays its shuttle out. It is handed:
+- `Progress`, the eased value the path is evaluated at (0 at the departed box, 1 at the destination), the moving value
+  Flutter hands as its `Animation<double>`;
+- `Size`, the in-flight box's size at that frame;
+- `From` and `To`, the two Heroes' children, each as a node that draws its PICTURE covering the box it is laid out
+  in. Pictures and not the children themselves, because a child node belongs to its own tree (decision 6), and
+  because the departed child's tree is gone by the time the flight starts. `From` is the departed Hero's last drawing:
+  Photon keeps each live Hero's last paint as `PresenceClock` keeps a presence's (a reference per frame), and the web
+  clones the departed element after the commit removed it, while the Hero's state still holds it.
+
+The default is `shuttle => shuttle.To`, decision 6's behaviour. A crossfade is a `Stack` of two `Box`es filling it,
+`From` under a `BoxStyle.Opacity` of `1 - Progress` and `To` under `Progress`, written by the app.
+
+**No direction.** Flutter hands `HeroFlightDirection.push` or `.pop`. Neither target here can tell them apart in one
+way: Photon has no history, a screen switch has no direction, and on the web only the router knows a traversal from a
+link. `From`, `To` and `Progress` carry what Flutter's builders use the direction for (which child to show, which way to
+fade). A direction can join the record later; the record is only ever made by the SDK, so a new member is not a break
+for an app that reads it.
+
+**Rebuilt per frame, as `AnimatedBuilder`'s builder is (#1559).** On Photon the host calls the builder at layout
+with the frame's progress, memoized on the progress, and lays its answer out in the flight's own root above the
+frame. On the web the flight layer holds the builder's subtree, lowered and reconciled under the layer on each frame
+of the `WebFrameTicker`, by the path `animated-builders.ts` takes for its child; a `From` or `To` lowers to a holder the
+runtime fills with the clone, covering it. The flight's root is its own tree on both targets: nothing the builder
+answers is a node of the page.
+
+**The placeholder builder** (`Func<HeroPlaceholder, VisualNode>`, Flutter's `placeholderBuilder`) is called when the
+flight starts, and its answer stands at the ARRIVING Hero's place, in the child's stead, until the flight lands; it is
+handed the Hero's size and its child, which it may wrap (the child then stands in one tree, the page's). The default,
+when it is null, is today's: the child kept in place and drawn transparent, which reads as an empty box of the Hero's
+size, Flutter's default `SizedBox`, and keeps the child's semantics and input (opacity 0 on the web, which keeps the
+accessibility tree and the hit test where `visibility: hidden` would drop both; on Photon, its paint goes to the
+picture's builder and not the frame's). A placeholder builder costs the Hero two builds of its own subtree, at the
+start and at the landing, never one per frame. The departed Hero's place is already gone, so its placeholder is never
+drawn.
+
+### 8. Each target's half
 
 **Photon.** A `HeroState` on the Hero's position. The paint walk records each live Hero's window box every frame, so a
 departure carries the box its Hero was last drawn at, and `HeroFlights` runs after the frame's build with the
@@ -244,7 +395,8 @@ coming, as a transition does. Proven through a `PhotonHost` stepped in time (`Re
   pass before any write, so no layout is forced between writes);
 - the state's `dispose` reports a departure with the box read before the commit;
 - after the commit it reads the arrivals' boxes, asks `HeroFlights`, and flies each flight on the `WebFrameTicker`:
-  one read of the destination's box and one write of the clone's transform and clip per frame;
+  one read of the destination's box and one write of the flight root's box per frame, and, when the flight's shuttle
+  is a developer's builder, the builder's subtree lowered and reconciled under that root (decision 7);
 - hydration adopts the server's subtree and starts nothing, since nothing departed.
 
 #### Why the runtime's frame ticker, and not View Transitions
@@ -259,7 +411,7 @@ by no builder either, so the question was weighed again, and View Transitions lo
   runtime's layer takes none, and the page under it keeps its input.
 - **One flight per tag.** A duplicated name skips every flight of the transition; here it costs one tag.
 - **One box on both targets.** The pseudo-elements interpolate in the browser's own terms, and the box at a given
-  time is not the C# one Photon draws. The flight's endpoint also moves (decision 3), which a view transition fixes
+  time is not the C# one Photon draws. The flight's endpoint also moves (decision 4), which a view transition fixes
   at capture.
 
 A flight lasts one motion role (300 ms by default) and starts after the commit's heavy work. Its per-frame cost on the
@@ -267,22 +419,24 @@ web is one rect read and one transform write per flying Hero, which the proof me
 Animation on the clone's transform with keyframes sampled from `HeroFlight`, stays possible later without changing
 the vocabulary, if the measurement asks for it.
 
-### 6. Reduce Motion: the handoff's crossfade, without movement
+### 9. Reduce Motion: an arrival-only fade
 
-"Reduce Motion replaces movement with crossfade" (`Presence`'s documentation, from the handoff, spec section 06). A
-matched tag does not move: the arriving Hero fades in at its own box over `Motion.ReducedCrossfadeMs` (120 ms), and
-nothing is drawn at the departed box. Turned on mid-flight, the picture is gone from the next frame and the arriving
-Hero finishes the fade. The departing half of a crossfade is not drawn, because the web does not keep the departed
-element's picture (open question 4).
+"Reduce Motion replaces movement with crossfade" (`Presence`'s documentation, from the handoff, spec section 06).
+Edgar chose the arrival-only half: a matched tag does not move, no shuttle and no placeholder are built, the arriving
+Hero fades in at its own box over `Motion.ReducedCrossfadeMs` (120 ms), and nothing is drawn at the departed box.
+Turned on mid-flight, the shuttle is gone from the next frame, the placeholder gives way to the child, and the
+arriving Hero finishes the fade.
 
-### 7. The parity row and its pin
+### 10. The parity row and its pin
 
-`Hero` / shared element: **SAME**. The text: "`Hero(tag, child, motion)`: Flutter's node, its tag, and its flight of
-the arriving child from the departed box to its own, above the page, following the destination as it moves, with a
-duplicated tag refused and a tag on one side drawn in place. Wider in one place: a Hero flies at any commit that swaps
-it, a page navigation or a build that switches screens, because Photon has no navigator. Narrower in two: the flying
-child is its picture covering the box rather than a layout at every size, and the path is straight." The row's probe
-in `FlutterParityPinTests` moves from the absence of `Hero` to its presence in the public surface.
+`Hero` / shared element: **SAME**. The text: "`Hero(tag, child, motion, path, shuttle, placeholder)`: Flutter's node
+and its knobs: the curve as the theme's `Flight` motion role, `createRectTween` as a `FlightPath` (`Straight`, or `Arc`
+on `MaterialRectArcTween`'s rule), `flightShuttleBuilder` and `placeholderBuilder`. The arriving child flies from the
+departed box to its own, above the page, following the destination as it moves; a duplicated tag is said and does not
+fly; a tag on one side is drawn in place. Wider in one place: a Hero flies at any commit that swaps it, a page
+navigation or a build that switches screens, because Photon has no navigator. Narrower in two: the children reach the
+shuttle as pictures, and the shuttle is handed no direction." The row's probe in `FlutterParityPinTests` moves from the
+absence of `Hero` to its presence in the public surface.
 
 ## Risks / Trade-offs
 
@@ -293,30 +447,35 @@ in `FlutterParityPinTests` moves from the absence of `Hero` to its presence in t
   mounts tens, not thousands. Measured in the proof on the gallery sample.
 - **The clone is not the element.** Styles inherited from a subtree theme, a canvas, a video: the copied properties
   and pixels cover the first two, and the third is a written limit.
-- **Two pictures on Photon** for the length of a flight: the copy's builder, as a sortable item's.
+- **Two pictures on Photon** for the length of a flight: the copy's builder, as a sortable item's, and the departed
+  Hero's last paint, kept for every live Hero as a presence's is.
+- **A developer's shuttle builder rebuilds a subtree every frame** on the web, as `AnimatedBuilder` does; the node's
+  documentation says to keep it to the drawing that reads the progress, and the proof measures the gallery's.
+- **The arc's trigonometry** is .NET's `Math` on one side and the browser's on the other, which may differ in a
+  double's last place. Each answer is rounded to a single, which absorbs such a difference in every case the
+  conformance suite tries; a case it does not absorb is a finding, never a tolerance.
+- **`MaterialTheme`'s 500 ms is off the handoff's ladder** on purpose (decision 3), and `HandoffSdkCoverageTests`
+  does not read themes, so no exemption is needed; `tokens.json`'s note on the role says so.
 - **The same position on both sides** keeps a Hero from flying (decision 2's limit). A key fixes it, and the node's
   documentation says so.
 
-## Open Questions
+## Answered
 
-For Edgar. Two of them decide the CONTRACT and three decide behaviour, and the difference sets when each can be
-answered. From 1.0 a member leaves only in a major (CLAUDE.md, "At 1.0 the rule inverts"), and a constructor parameter
-added later is a `*REMOVED*` line for the signature it replaces, which waits for 2.0, the argument #2122 made for the
-factories' knobs. So whatever `Hero` may take later is a parameter of 1.0's `Hero`, defaulted, even where its first
-implementation is the minimal one. Questions 2 and 3 are of that kind and are answered before the code. Questions 1, 4
-and 5 change what the node does, not its signature, and a minor can change them.
-1. **The flight's motion role** (behaviour: `motion:` is already a parameter). `null` means `Motion.Enter` (300 ms, decelerate). Flutter's default curve is in-out
-   (`fastOutSlowIn`), and Material 3 uses an emphasized curve for shared elements. Does the handoff want a role of its
-   own for a flight (`docs/design/tokens.json`, `motion.roles`)? A new role is a handoff change (principle 7), so this
-   change does not add one.
-2. **Straight or on an arc** (contract). Flutter's default path is straight and Material's is an arc (`MaterialRectArcTween`).
-   An arc can be added later as a property of the node without a break.
-3. **A flight builder and a placeholder** (contract). Flutter's `flightShuttleBuilder` and `placeholderBuilder` are not taken.
-   A builder handed the flight's progress would rebuild a subtree every frame, which `AnimatedBuilder` already does on
-   both targets, so it can be added as an optional parameter later. Principle 15 asks this of a ready-made component;
-   `Hero` is a vocabulary block. Is that line where Edgar wants it?
-4. **The departing half of the crossfade under Reduce Motion** (behaviour). Photon could replay the departed Hero's last paint as
-   `PresenceClock` does; the web would have to clone the departed element after its removal (it is still in memory).
-   Worth it, or is the arriving fade enough?
-5. **The duplicate tag in development** (behaviour): a `DevelopmentNotices` notice (this design), or an exception, as Flutter's
-   debug `assert` is? The notice keeps the page working while the developer reads it.
+Edgar's answers of 2026-12-14, recorded where they decide:
+1. The flight's motion: its own role in the theme. Decision 3 (`Motion.Flight`, `MotionRoles.Flight`).
+2. The path: a parameter, straight by default, the arc second. Decision 5 (`FlightPath`).
+3. The shuttle and placeholder builders: both now. Decision 7.
+4. Reduce Motion: an arrival-only fade. Decision 9.
+5. A duplicated tag: a development notice, and no flight for that tag. Decision 2.
+
+No question is open for Edgar.
+
+## Follow-ups
+
+- **The four existing roles on the theme.** `MotionRoles` carries `Flight` alone because nothing else reads a role from
+  the theme yet. The 19 readers of `Motion.Press`, `State`, `Enter` and `Exit` (the catalog's `Slider`,
+  `SegmentedControl`, `DataTable`, `Pagination`, `PageIndicator`, the spreadsheet, `TransitionSpec`'s default, Photon's
+  `TransitionClock` and the samples) move to the theme in an issue of their own under #193, which adds each role to
+  the record as its readers move and gives `MaterialTheme` M3's values for them. It is its own change because it moves
+  the timing of every component under `MaterialTheme`, which needs its own proof and its own captures.
+- **The transcription of the arc** is checked against Flutter's own numbers before its pin is written (decision 5).
