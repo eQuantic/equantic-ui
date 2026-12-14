@@ -607,7 +607,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Drawer.cs  public float Width { get; init; } = 320;
+  Drawer.cs  DrawerEdge edge = DrawerEdge.Start, float width = 320)
   Drawer.cs  Width = Width,
   ```
 
@@ -1043,7 +1043,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Tooltip.cs  OpenOnHover = true,
+  Tooltip.cs  return new Anchored(Child, pill, placement: Placement, openOnHover: true, describesAnchor: true);
   src/eQuantic.UI.Primitives/Nodes/Anchored.cs  leaves = closed); never fires on touch. Composes with <see cref="Open"/> (either shows
       /// the panel).
   ```
@@ -2604,12 +2604,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Tooltip.cs  return new Anchored(Child, pill)
-          {
-              Placement = Placement,
-              OpenOnHover = true,
-              DescribesAnchor = true,
-          };
+  Tooltip.cs  return new Anchored(Child, pill, placement: Placement, openOnHover: true, describesAnchor: true);
   ```
 
 ### C14 Select · behaviour · **unverified**
@@ -3399,7 +3394,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Dialog.cs            Alert = Actions.Any(action => action.Variant == Variant.Destructive),
+  Dialog.cs            alert: Actions.Any(action => action.Variant == Variant.Destructive));
   ```
 
 ### C2 Modal · metric · **unverified**
