@@ -6,7 +6,8 @@
   written once in the vocabulary and transpiled into the runtime, decides where Tab, Shift+Tab and a request
   land on both targets, in each target's tree order, with Flutter's three scope edges (`TraversalEdgeBehavior`);
   a request is applied after the write that follows it and lands where the stop is, scrolling nothing, while a walk
-  brings the stop it reaches into view, and a modal layer's Tab walk is a closed-loop scope. At
+  brings the stop it reaches into view, and a modal layer's Tab walk is a closed-loop scope. The walk is not the
+  runtime's core: a page downloads it where it builds a `Focus`, or when its first modal layer opens. At
   the root Photon wraps and the web lets the browser's Tab leave the page; with nothing focused, the browser's Tab
   also enters it, from where the person is, past what the walk skips. Content the manager does not own (an
   `HtmlElement`'s input or link, an `iframe`, a native `select`) stays reachable in the browser's order.

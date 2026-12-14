@@ -47,7 +47,7 @@ import { DISPOSABLE, type NodeState } from '../shared/node-states';
 import { afterWrite, cancelAfterWrite } from '../shared/after-write';
 import { renderPending, scheduleRenderFlush } from '../core/render-scheduler';
 import { browserFocusablesUnder, focusablesUnder, onScreen, scrollersUnder } from './focusables';
-import { commitFocus, setFocusCommit } from './focus-commit';
+import { commitFocus, setFocusCommit, setFocusDriverInstaller } from './focus-commit';
 
 /** What marks a stop's chain: a `Focus` or `FocusScope` host, or a modal, open layer. */
 const MARKS = '[data-eq-focus], [data-eq-trap]';
@@ -130,6 +130,10 @@ export function installFocusManager(): void {
   setFocusCommit(commitFocusNodes);
   theManager();
 }
+
+// The light module the modal traps call holds the installer, so a layer that opens once this module has loaded (a page's
+// `Focus` lowering imported it) installs the driver at once, and one that opens before asks for this module.
+setFocusDriverInstaller(installFocusManager);
 
 /** Test seam: removes the driver's listeners and forgets its manager. */
 export function resetFocusManager(): void {

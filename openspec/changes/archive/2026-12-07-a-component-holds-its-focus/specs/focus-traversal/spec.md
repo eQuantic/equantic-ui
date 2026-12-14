@@ -199,3 +199,21 @@ browser's own `autofocus` do.
 
 - **WHEN** a form is first built with two fields, each wrapped in a `Focus(autofocus: true)`
 - **THEN** the first field has the keyboard after the first write
+
+### Requirement: A page downloads the focus walk only where it needs it
+
+The web runtime's core SHALL NOT carry the focus walk: its driver, the `FocusManager` it runs and their records. A
+page that builds a `Focus` or a `FocusScope` SHALL reach them through its node's module, so the document preloads them
+with the page's graph. The first modal layer a page opens SHALL ask for them, whatever wrote its marker, and until they
+have arrived the layer SHALL keep the focus inside itself. A page that builds neither and opens no modal layer SHALL NOT
+download them, and its Tab SHALL be the browser's.
+
+#### Scenario: A page with no Focus
+
+- **WHEN** a page that builds no `Focus` or `FocusScope` is loaded
+- **THEN** it has fetched no module of the focus walk, and Tab walks its controls in the browser's order
+
+#### Scenario: Its first dialog opens
+
+- **WHEN** that page opens a modal dialog
+- **THEN** the walk's driver is fetched, and once it has arrived Tab and Shift+Tab cycle inside the dialog

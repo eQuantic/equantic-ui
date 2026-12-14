@@ -305,13 +305,22 @@ async function tabsIn(page: Page, dialog: string, key: 'Tab' | 'Shift+Tab', pres
   return landed;
 }
 
+/** Whether the page fetched the focus walk's driver, the module the core asks for when the first modal layer opens. */
+function fetchedTheWalk(page: Page): Promise<boolean> {
+  return page.evaluate(() => performance.getEntriesByType('resource')
+    .some((entry) => /\/focus-manager-[0-9a-z]+\.js$/.test(new URL(entry.name).pathname)));
+}
+
 test.describe('The dashboard\'s dialogs walked by Tab', () => {
   test('a dialog keeps Tab and Shift+Tab inside, in a loop, and gives the focus back when it closes', async ({ page }) => {
     await open(page, '/');
+    // The home page builds no Focus: it has not downloaded the walk, and its dialog asks for it when it opens (#1897).
+    expect(await fetchedTheWalk(page), 'a page that builds no Focus downloads no focus walk').toBe(false);
     const invoker = page.getByRole('button', { name: 'New payment' }).filter({ visible: true });
     await invoker.click();
     const dialog = page.getByRole('dialog', { name: 'New payment' });
     await expect(dialog).toBeVisible();
+    await expect.poll(() => fetchedTheWalk(page), 'the dialog asked for the walk when it opened').toBe(true);
     await expect.poll(() => dialog.evaluate((layer) => layer.contains(document.activeElement)), 'the focus went into the dialog').toBe(true);
 
     const forward = await tabsIn(page, 'New payment', 'Tab', 6);
