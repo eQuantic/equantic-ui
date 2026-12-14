@@ -112,8 +112,8 @@ collapse range first: **`Pinned.CollapseExtent`**, and the header pins at `Offse
 
 - Web: `top: <Offset - CollapseExtent>px`, a negative `top` once anything collapses. The header is `maxExtent` tall in
   flow; as the view scrolls by `c` it moves up with the content and then sticks with only its last `minExtent`
-  showing. UNMEASURED: a negative sticky inset pins as the arithmetic says in chromium and firefox (CSS Positioned
-  Layout 3 allows it; task 4.3 measures it, and a failure reopens this decision).
+  showing. MEASURED (task 4.3): a negative sticky inset pins as the arithmetic says in chromium and firefox; the
+  computed `top` is `-144px` and the field guide's bar sticks at -144, and the toolbar, sticky inside it, stays at 0.
 - Photon: the same line in `PinSticky`, with the release (decision 3).
 
 The protocol states the extents and nothing per frame: the header sliver is always built while its parent builds, so a
@@ -146,7 +146,7 @@ Weighed for the web (the target that does not build per frame):
 |---|---|---|
 | **A. Flutter's rebuild through a builder of the shrink offset** | `SetState` on the `CustomScrollView`, whose build runs every sliver's `Build` again (the protocol runs in the VIEW's build, so the granularity is the view, not the header), the reconciler diffs the window's rows, DOM writes | a screenful of rows rebuilt and diffed per frame for a header that changed one number; the look lags the compositor-scrolled geometry by at least a frame; the first frame on the server cannot know the offset anyway. Not measured: the decision does not hinge on the number, because the rebuild is the whole view's by construction |
 | **B. A paused keyframe animation scrubbed by a negative `animation-delay`** driven by a custom property | one property write on the header | an animation's value sits in the ANIMATION origin, above every author declaration, so a control's hover, focus and press on the same member LOSE to it, contradicting the order #1770 established (resting, scrolled, then the control's states); one `@keyframes` per distinct diff |
-| **C. Each declaration interpolates on one inherited custom property** (chosen) | one property write on the header, `--eq-collapse`, only when it changed | none of B's: the declarations are ordinary author rules at a chosen weight; `calc()` for numbers and lengths, `color-mix(in srgb, …)` for colours, a shadow list padded to equal length as CSS pads one. UNMEASURED: `calc(var() * 100%)` as a `color-mix` percentage in chromium and firefox (task 4.3/5.6) |
+| **C. Each declaration interpolates on one inherited custom property** (chosen) | one property write on the header, `--eq-collapse`, only when it changed | none of B's: the declarations are ordinary author rules at a chosen weight; `calc()` for numbers and lengths, `color-mix(in srgb, …)` for colours, a shadow list padded to equal length as CSS pads one. MEASURED (task 5.6): `calc(var() * 100%)` as a `color-mix` percentage holds in chromium and firefox, a shadow's alpha reading full × fraction at 0.5 |
 | D. CSS scroll-driven animations (`animation-timeline`) | nothing in script | B's cascade problem, and not enabled by default in every browser the suite runs (firefox, UNMEASURED here); Photon still needs the fraction. A later replacement for the listener, not for the shape |
 
 So: **`BoxStyle.Collapsed`**, a `StyleDiff` beside `Scrolled`, `Hover`, `Focus` and `Pressed`. A box blends from its
@@ -362,8 +362,9 @@ floating design below in #2158's body.
   values and two inner lists of equal content compare **not equal** (`False`), two without an inner list compare equal
   (`True`). So the view's "did a built range move" cannot be record equality once `Inner` exists; it compares
   recursively (task 3.2).
-- Nothing else here is a claim about .NET. Every claim about a browser is marked UNMEASURED where it is made and is
-  measured by task 4.3 or 5.6 before the code that relies on it is called done.
+- Nothing else here is a claim about .NET. Every claim about a browser this change relies on was marked UNMEASURED
+  where it was made and is now MEASURED by tasks 4.3 and 5.6 in chromium and firefox; the two still marked UNMEASURED
+  (scroll-driven animations, `scrollend`) belong to designs this change does not build.
 
 ## Decisions taken on the open questions
 
