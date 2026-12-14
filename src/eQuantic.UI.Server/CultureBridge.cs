@@ -12,10 +12,12 @@ namespace eQuantic.UI.Server;
 /// <c>window.__EQ_CULTURE__ = { name, formatName, format, rightToLeft, strings, catalogs }</c>, applied by boot BEFORE
 /// hydration, so the client writes every number and date as the server wrote them, names a month as
 /// the server named it, and resolves exactly the strings it rendered. The FORMAT culture travels with
-/// every page (<c>format</c>, from .NET's own data — see <see cref="Web.CultureFormatBridge"/>, whose
-/// day and month names are what a calendar says too), whether or not the app has a single string to
-/// translate: a page with no catalog was handed no culture at all, so the
-/// browser formatted in its HOST's locale while the server formatted in the request's (#471). The
+/// every page (from .NET's own data — see <see cref="Web.CultureFormatBridge"/>, whose day and month
+/// names are what a calendar says too), whether or not the app has a single string to translate: a
+/// page with no catalog was handed no culture at all, so the browser formatted in its HOST's locale
+/// while the server formatted in the request's (#471). A named culture's data is the file the shell
+/// links for it (<see cref="ShellResources.FormatOf"/>, #2292), and only the data of a culture the app
+/// changed, which no file holds, is written here as <c>format</c>. The
 /// strings travel when there are some: the catalog the request's UI culture resolves to, the build's
 /// own output (<c>wwwroot/_equantic/strings/{culture}.json</c>, eqc-emitted), walked exact culture →
 /// parents → <c>neutral.json</c> — the .NET fallback chain, already FLATTENED at emit time (D12), so
@@ -37,12 +39,13 @@ internal static class CultureBridge
     /// <param name="context">The request.</param>
     /// <param name="uiCulture">The culture the page's strings are in.</param>
     /// <param name="formatCulture">The culture its numbers and dates are written in.</param>
-    /// <param name="formatLinked">Whether the page links the format culture's data as a file (#2292), which the document
-    /// then does not repeat.</param>
+    /// <param name="format">The format culture's data, serialized, when the document carries it: a culture whose data no
+    /// file holds (<see cref="ShellResources.FormatOf"/>, #2292). Null when the page links it, or boots in the invariant
+    /// culture's.</param>
     /// <param name="modules">The modules the page is drawn from (its own and the layout's), whose strings it
     /// ships (#1782); null ships the whole catalog.</param>
     internal static string BuildCultureData(HttpContext context, CultureInfo uiCulture, CultureInfo formatCulture,
-        bool formatLinked, IReadOnlyCollection<string>? modules = null)
+        string? format, IReadOnlyCollection<string>? modules = null)
     {
         var webRoot = WebRoot(context);
         var stringsDir = Path.Combine(webRoot, "_equantic", "strings");
@@ -55,11 +58,11 @@ internal static class CultureBridge
         // culture names and the format data serialize through the encoder too.
         // The invariant culture's format is the runtime's own (INVARIANT_FORMAT, which format-subset.spec.ts compares with
         // what CultureFormatBridge writes for it), and a named culture's is the file the shell links for it
-        // (ShellResources.CultureDataUrl), the same for every page in it (#2283, #2292). Only a culture with data of its own,
+        // (ShellResources.FormatOf), the same for every page in it (#2283, #2292). Only a culture with data of its own,
         // which no file holds, is written here.
         return $"{{\"name\":{JsonSerializer.Serialize(uiCulture.Name)}," +
             $"\"formatName\":{JsonSerializer.Serialize(formatCulture.Name)}," +
-            (formatCulture.Name.Length == 0 || formatLinked ? "" : $"\"format\":{Web.CultureFormatBridge.SerializeJson(formatCulture)},") +
+            (format is null ? "" : $"\"format\":{format},") +
             $"\"rightToLeft\":{RightToLeft(uiCulture)}" +
             (catalog is null ? "" : $",\"strings\":{catalog}") +
             $",\"catalogs\":{written}" + "}";

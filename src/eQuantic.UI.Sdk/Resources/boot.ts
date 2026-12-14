@@ -313,8 +313,8 @@ export async function boot(): Promise<void> {
     if (cultureData) {
       const formatName = cultureData.formatName ?? cultureData.name ?? '';
       // A named format culture's data is the file the shell links for it, the same for every page in it, which has run
-      // by now: a classic script runs before a module (#2292). It is taken only for the culture it names, so a file
-      // that does not match the page never formats it, and the page then formats through Intl.
+      // by now: a deferred script in the head runs before this module (#2292). It is taken only for the culture it
+      // names, so a file that does not match the page never formats it, and the page then formats through Intl.
       const linked = (window as unknown as { __EQ_CULTURE_FORMAT__?: { name?: string; format?: CultureFormat } })
         .__EQ_CULTURE_FORMAT__;
       installCulture(

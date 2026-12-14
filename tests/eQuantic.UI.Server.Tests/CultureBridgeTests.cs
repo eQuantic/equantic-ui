@@ -53,32 +53,44 @@ public class CultureBridgeTests
     }
 
     /// <summary>
-    /// The shell writes no format data into a document. The invariant culture's is the runtime's own
+    /// How a page's format culture travels (#2292). The invariant culture's not at all: it is the runtime's own
     /// (<c>INVARIANT_FORMAT</c>, which <c>format-subset.spec.ts</c> compares with what <c>CultureFormatBridge</c> writes
-    /// for it) and the one a page boots in (#2283), and a named culture's travels in the file the shell links for it,
-    /// the same for every page in that culture (#2292). Only a culture no file holds, one the app changed, is written.
+    /// for it) and the one a page boots in (#2283). A culture .NET ships, as the file the shell links for it, the same for
+    /// every page in that culture. One the app changed, which no file holds, written into the document, from the one
+    /// serialization the comparison made, and the document writes what it is handed.
     /// </summary>
     [Fact]
-    public void TheShellWritesNoFormatData_ButForACultureNoFileHolds()
+    public void AFormatCulture_IsLinked_Written_OrNeither()
     {
+        var resources = new ShellResources(new UIOptions(), ServedFonts.Of(Primitives.PhotonTheme.Instance, [], null));
         var context = new Microsoft.AspNetCore.Http.DefaultHttpContext
         {
             RequestServices = new ServiceCollection().BuildServiceProvider(),
         };
         var invariant = System.Globalization.CultureInfo.InvariantCulture;
         var portuguese = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+        var changed = (System.Globalization.CultureInfo)portuguese.Clone();
+        changed.NumberFormat.CurrencySymbol = "BRL";
 
-        using var plain = JsonDocument.Parse(CultureBridge.BuildCultureData(context, invariant, invariant, formatLinked: false));
-        using var named = JsonDocument.Parse(CultureBridge.BuildCultureData(context, invariant, portuguese, formatLinked: true));
-        using var own = JsonDocument.Parse(CultureBridge.BuildCultureData(context, invariant, portuguese, formatLinked: false));
+        resources.FormatOf(invariant).Should().Be(default(ShellResources.CultureFormatLink),
+            "the runtime boots in the invariant format");
+        var named = resources.FormatOf(portuguese);
+        named.Url.Should().MatchRegex("^/_equantic/shell/culture\\.pt-BR\\.[0-9a-f]{16}\\.js$");
+        named.Written.Should().BeNull("a named culture's format is the file the shell links, not text every document repeats");
+        var own = resources.FormatOf(changed);
+        own.Url.Should().BeNull("no file holds a culture the app changed");
+        own.Written.Should().Be(Web.CultureFormatBridge.SerializeJson(changed));
+
+        using var plain = JsonDocument.Parse(CultureBridge.BuildCultureData(context, invariant, invariant, resources.FormatOf(invariant).Written));
+        using var linked = JsonDocument.Parse(CultureBridge.BuildCultureData(context, invariant, portuguese, named.Written));
+        using var written = JsonDocument.Parse(CultureBridge.BuildCultureData(context, invariant, changed, own.Written));
 
         plain.RootElement.GetProperty("formatName").GetString().Should().BeEmpty();
-        plain.RootElement.TryGetProperty("format", out _).Should().BeFalse("the runtime boots in the invariant format");
-        named.RootElement.GetProperty("formatName").GetString().Should().Be("pt-BR");
-        named.RootElement.TryGetProperty("format", out _).Should().BeFalse(
-            "a named culture's format is the file the shell links, not text every document repeats");
-        own.RootElement.GetProperty("format").GetProperty("numberFormat").GetProperty("numberDecimalSeparator")
-            .GetString().Should().Be(",", "a culture no file holds still travels, in the document");
+        plain.RootElement.TryGetProperty("format", out _).Should().BeFalse();
+        linked.RootElement.GetProperty("formatName").GetString().Should().Be("pt-BR");
+        linked.RootElement.TryGetProperty("format", out _).Should().BeFalse();
+        written.RootElement.GetProperty("format").GetProperty("numberFormat").GetProperty("currencySymbol")
+            .GetString().Should().Be("BRL", "a culture no file holds still travels, in the document");
     }
 
     /// <summary>
@@ -326,9 +338,11 @@ public class CultureBridgeTests
 
     /// <summary>The object the shell assigns to <c>window.__EQ_CULTURE__</c>.</summary>
     /// <summary>
-    /// A named format culture's data travels as a file under the shell's folder (#2292): linked by the page before its boot
-    /// module, answered immutable, the same address on any instance of the app, whether or not that instance rendered the
-    /// culture, and not found for a hash that is not the file's or a culture .NET does not know.
+    /// A named format culture's data travels as a file under the shell's folder (#2292): fetched from the page's head and
+    /// deferred, so it is asked for beside the modules and has run before the boot module, answered immutable, the same
+    /// address on any instance of the app, whether or not that instance rendered the culture. An address of the culture
+    /// under a hash this instance does not write, which another instance's ICU data gives, is answered with this
+    /// instance's file and never kept. An address that is no culture's file is not found.
     /// </summary>
     [Fact]
     public async Task ANamedCulturesFormat_IsAFileTheShellLinks_AnsweredByAnyInstance()
@@ -341,10 +355,10 @@ public class CultureBridgeTests
         var html = await (await GetWithLanguage(client, "pt-BR")).Content.ReadAsStringAsync();
         var url = ShellSheet.CultureDataUrl(html);
         url.Should().MatchRegex("^/_equantic/shell/culture\\.pt-BR\\.[0-9a-f]{16}\\.js$");
-        html.IndexOf(url!, StringComparison.Ordinal).Should().BeLessThan(html.IndexOf("import { boot }", StringComparison.Ordinal),
-            "the data has run before the boot module installs it");
-        html.IndexOf(url!, StringComparison.Ordinal).Should().BeGreaterThan(html.IndexOf("<div id=\"app\"", StringComparison.Ordinal),
-            "after the content, so the first paint waits for nothing");
+        html.IndexOf(url!, StringComparison.Ordinal).Should().BeLessThan(html.IndexOf("</head>", StringComparison.Ordinal),
+            "asked for from the head, beside the modules, rather than once the last byte of the content has arrived");
+        html.Should().Contain($"<script src=\"{url}\" defer",
+            "deferred, so it blocks no first paint and runs after the parse, before the boot module that installs it");
 
         var response = await client.GetAsync(url);
         response.StatusCode.Should().Be(System.Net.HttpStatusCode.OK);
@@ -353,10 +367,17 @@ public class CultureBridgeTests
         var text = await response.Content.ReadAsStringAsync();
         (await otherClient.GetStringAsync(url)).Should().Be(text, "an instance that never rendered pt-BR writes the same file");
 
+        using var standIn = await otherClient.GetAsync("/_equantic/shell/culture.pt-BR.0123456789abcdef.js");
+        standIn.StatusCode.Should().Be(System.Net.HttpStatusCode.OK,
+            "an instance whose ICU data gives another hash still hands the page its culture, rather than leave it to Intl");
+        standIn.Headers.CacheControl!.NoCache.Should().BeTrue("the answer is not that address's text, so it is never kept");
+        (await standIn.Content.ReadAsStringAsync()).Should().Be(text);
+
         foreach (var missing in new[]
                  {
-                     "/_equantic/shell/culture.pt-BR.0123456789abcdef.js",
                      "/_equantic/shell/culture.xx-XX.0123456789abcdef.js",
+                     "/_equantic/shell/culture.pt-BR.0123456789ABCDEF.js",
+                     "/_equantic/shell/culture.pt-BR.0123.js",
                      url!.Replace("pt-BR", "pt-br", StringComparison.Ordinal),
                  })
             (await client.GetAsync(missing)).StatusCode.Should().Be(System.Net.HttpStatusCode.NotFound, missing);

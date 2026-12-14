@@ -424,14 +424,20 @@ public static class UIExtensions
         // policy is drawn from the same sheet.
         endpoints.MapGetAndHead(ShellResources.Route + "/{file}", async context =>
         {
-            if (context.RequestServices.GetRequiredService<ShellResources>().Find((string?)context.GetRouteValue("file") ?? "")
-                is not { } resource)
+            var resources = context.RequestServices.GetRequiredService<ShellResources>();
+            var file = (string?)context.GetRouteValue("file") ?? "";
+            // A culture's address another instance wrote from other ICU data is answered with this instance's file for that
+            // culture, which is not the address's text and so is never kept (#2292).
+            var (resource, cacheControl) = resources.Find(file) is { } found
+                ? (found, "public, max-age=31536000, immutable")
+                : (resources.CultureStandIn(file), "no-cache");
+            if (resource is null)
             {
                 context.Response.StatusCode = 404;
                 return;
             }
             context.Response.ContentType = resource.ContentType;
-            context.Response.Headers["Cache-Control"] = "public, max-age=31536000, immutable";
+            context.Response.Headers["Cache-Control"] = cacheControl;
             await context.Response.WriteAsync(resource.Text);
         }).AllowAnonymous();
 
@@ -988,10 +994,11 @@ public static class UIExtensions
         // rendered. Photon's, chosen or not, the runtime already carries, so nothing crosses for it.
 
         // Track L D4/D5: the request's culture rides the shell — <html lang> for assistive tech
-        // (pronunciation follows it), and window.__EQ_CULTURE__ with the format culture's data and
-        // the ACTIVE catalog inlined, so the client writes every number and date as the server wrote
-        // them and resolves exactly the strings it rendered, before hydration. The format culture
-        // travels on every page, catalog or not (#471). The culture itself is ASP.NET's answer
+        // (pronunciation follows it), and window.__EQ_CULTURE__ with the ACTIVE catalog inlined, so the
+        // client writes every number and date as the server wrote them and resolves exactly the strings
+        // it rendered, before hydration. The format culture travels on every page, catalog or not
+        // (#471): a named culture's data as the file the shell links for it, and the data of a culture
+        // the app changed written into __EQ_CULTURE__ (#2292). The culture itself is ASP.NET's answer
         // (RequestLocalization when the app wired it, the process default otherwise) — the SDK
         // only reads the statics, per the plan.
         var uiCulture = System.Globalization.CultureInfo.CurrentUICulture;
@@ -1239,7 +1246,7 @@ public static class UIExtensions
         var hasServerActions = surface.HasServerActions;
 
         // A named format culture's data is a file the shell links, unless the request's culture is not .NET's own (#2292).
-        var cultureFormatUrl = resources.CultureDataUrl(formatCulture);
+        var cultureFormat = resources.FormatOf(formatCulture);
         var template = HtmlTemplateEngine.FromResource("eQuantic.UI.Server.Templates.app-shell.html");
         var html = template.Render(ctx =>
         {
@@ -1271,8 +1278,8 @@ public static class UIExtensions
                .Set("ConfigJson", configJson)
                .SetOrEmpty("InitialState", serializedState != null ? $"window.__INITIAL_STATE__ = {serializedState};" : null)
                .SetOrEmpty("ThemeData", resources.ThemeDataUrl)
-               .SetOrEmpty("CultureFormatData", cultureFormatUrl)
-               .SetOrEmpty("CultureData", $"window.__EQ_CULTURE__ = {CultureBridge.BuildCultureData(context, uiCulture, formatCulture, cultureFormatUrl is not null, ModulesOf(page, options))};");
+               .SetOrEmpty("CultureFormatData", cultureFormat.Url)
+               .SetOrEmpty("CultureData", $"window.__EQ_CULTURE__ = {CultureBridge.BuildCultureData(context, uiCulture, formatCulture, cultureFormat.Written, ModulesOf(page, options))};");
 
             // Conditions
             ctx.When("IsDevelopment", isDevelopment)

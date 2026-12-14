@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CultureFormat } from './utils/culture';
 
 /**
@@ -30,6 +30,11 @@ describe("a named culture's format data, linked rather than written into the doc
     page.__EQ_CULTURE__ = { name: 'pt-BR', formatName: 'pt-BR', rightToLeft: false };
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.spyOn(console, 'log').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    for (const name of ['__EQ_CONFIG', '__EQ_DEV__', '__EQ_CULTURE__', '__EQ_CULTURE_FORMAT__']) delete page[name];
   });
 
   it('is installed before hydration when it names the page\'s format culture', async () => {
