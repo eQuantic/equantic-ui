@@ -13,6 +13,7 @@ msbuild eQuantic.UI.Sdk EQuanticVectorsNamespace
 msbuild eQuantic.UI.Sdk EnableEQuanticUICompilation
 msbuild eQuantic.UI.Sdk EqcCliPath
 msbuild eQuantic.UI.Sdk IsEQuanticDevMode
+metadata eQuantic.UI.Sdk EmbeddedResource EQuanticFont
 msbuild eQuantic.UI.Sdk.Native EQuanticAppIconSource
 msbuild eQuantic.UI.Sdk.Native EQuanticAssetsDir
 msbuild eQuantic.UI.Sdk.Native EQuanticBundleId
@@ -34,6 +35,7 @@ msbuild eQuantic.UI.Sdk.Native EQuanticUIVersion
 msbuild eQuantic.UI.Sdk.Native EQuanticVectorsFile
 msbuild eQuantic.UI.Sdk.Native EQuanticVectorsNamespace
 msbuild eQuantic.UI.Sdk.Native IsEQuanticDevMode
+metadata eQuantic.UI.Sdk.Native EmbeddedResource EQuanticFont
 config EQuantic:ContentSecurityPolicy
 config EQuantic:FrameHost
 config EQuantic:ServerActions

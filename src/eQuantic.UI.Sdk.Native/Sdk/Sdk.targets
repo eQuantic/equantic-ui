@@ -405,11 +405,11 @@
             DependsOnTargets="_EQuanticAndroidIconArguments"
             Condition="'$(_EqPlatform)' == 'android' AND '$(EQuanticAppIconSource)' != '' AND '$(DesignTimeBuild)' != 'true'"
             Inputs="$(EQuanticAppIconSource);$(_EqIconToolDir)eqicon.dll;$(_EqAndroidIconStamp)"
-            Outputs="@(AndroidResource->WithMetadataValue('EqAppIcon', 'true'))">
+            Outputs="@(AndroidResource->WithMetadataValue('_EqAppIcon', 'true'))">
         <Error Condition="!Exists('$(_EqIconToolDir)eqicon.dll')" Code="EQ4001"
                Text="This app declares an icon ($(EQuanticAppIconSource)) but the eQuantic icon tool is missing at '$(_EqIconToolDir)eqicon.dll'. In a source-tree build this is a broken build graph (eQuantic.UI.Native.Build did not build); from a package the SDK package is broken. Neither is fixed by building twice." />
         <RunProgram Program="dotnet" Arguments="@(_EqAndroidIconArgument)" StandardOutputImportance="normal" />
-        <Touch Files="@(AndroidResource->WithMetadataValue('EqAppIcon', 'true'))" />
+        <Touch Files="@(AndroidResource->WithMetadataValue('_EqAppIcon', 'true'))" />
     </Target>
 
     <!--

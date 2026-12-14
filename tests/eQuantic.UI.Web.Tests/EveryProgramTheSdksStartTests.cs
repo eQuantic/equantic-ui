@@ -465,7 +465,7 @@ public class EveryProgramTheSdksStartTests
                 new XElement("ItemGroup", new XElement("IntermediateAssembly", new XAttribute("Include", "obj/Cash$Flow.dll"))),
                 new XElement("ItemGroup", buckets.Select(bucket => new XElement("AndroidResource",
                     new XAttribute("Include", $"$(_EqAssetsGenerated)/android/res/mipmap-{bucket}/ic_launcher.png"),
-                    new XAttribute("EqAppIcon", "true")))),
+                    new XElement("_EqAppIcon", "true")))),
                 UsingTasks(shipped),
                 Target(shipped, "_EQuanticAppIconInputs"),
                 Target(shipped, "_EQuanticAndroidIconArguments"),

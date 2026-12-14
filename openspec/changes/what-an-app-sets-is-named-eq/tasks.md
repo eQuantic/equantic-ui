@@ -14,19 +14,19 @@ with `MSBUILDDISABLENODEREUSE=1`.
 
 ## 1. The scanner reads the SDKs as MSBuild does
 
-- [ ] 1.1 Rewrite the property scan of `DeveloperSurfaceContractTests` over the parsed XML of each SDK's
+- [x] 1.1 Rewrite the property scan of `DeveloperSurfaceContractTests` over the parsed XML of each SDK's
   `Sdk.props`/`Sdk.targets` instead of two regular expressions: a property is a child element of a
   `PropertyGroup` or a `$(…)` reference, and it is the developer's when its name does not start with
   `_` and either starts with `Eq` or contains `EQuantic` (both spellings, for this change's span only;
   task 2.10 drops the second). Item metadata of `<EqAssembly>`'s kind, a child of an item, is no longer
   mistaken for a property. Verify: the regeneration with `EQ_UPDATE_DEVELOPER_SURFACE=1` writes the
   baseline byte for byte as committed.
-- [ ] 1.2 Add the fourth kind of line, `metadata <sdk> <ItemType> <Name>`: the item metadata an SDK reads
+- [x] 1.2 Add the fourth kind of line, `metadata <sdk> <ItemType> <Name>`: the item metadata an SDK reads
   from an app's items (`WithMetadataValue('<Name>', …)` over an item type the app can add to), same
   underscore rule. Verify: the regeneration adds exactly
   `metadata eQuantic.UI.Sdk EmbeddedResource EQuanticFont` and its native twin, and the
   `TheSurfaceAnAppWritesOutsideCSharp_IsTheCommittedOne` reach checks require a `metadata` line.
-- [ ] 1.3 Run `dotnet test tests/eQuantic.UI.Web.Tests --filter FullyQualifiedName~DeveloperSurface`
+- [x] 1.3 Run `dotnet test tests/eQuantic.UI.Web.Tests --filter FullyQualifiedName~DeveloperSurface`
   with the baseline from 1.2 committed: green, and red when one `metadata` line is deleted by hand.
 
 ## 2. Every MSBuild name the repository ships loses the company's name (one commit)

@@ -212,18 +212,29 @@
 
     <!-- Only when there is an icon to write them from. Android checks that every declared resource
          exists; a literal path nothing will ever write is five XA2001s about PNGs, for a cause about a
-         missing AppIcon. -->
+         missing AppIcon. The SDK's mark is a child element: MSBuild refuses a metadata ATTRIBUTE whose name
+         starts with an underscore (MSB4066), and a name the SDK keeps for itself starts with one. -->
     <ItemGroup Condition="'$(_EqPlatform)' == 'android' AND '$(EQuanticAppIconSource)' != ''">
         <AndroidResource Include="$(EQuanticGeneratedAssetsDir)/android/res/mipmap-mdpi/ic_launcher.png"
-                         Link="Resources/mipmap-mdpi/ic_launcher.png" EqAppIcon="true" />
+                         Link="Resources/mipmap-mdpi/ic_launcher.png">
+            <_EqAppIcon>true</_EqAppIcon>
+        </AndroidResource>
         <AndroidResource Include="$(EQuanticGeneratedAssetsDir)/android/res/mipmap-hdpi/ic_launcher.png"
-                         Link="Resources/mipmap-hdpi/ic_launcher.png" EqAppIcon="true" />
+                         Link="Resources/mipmap-hdpi/ic_launcher.png">
+            <_EqAppIcon>true</_EqAppIcon>
+        </AndroidResource>
         <AndroidResource Include="$(EQuanticGeneratedAssetsDir)/android/res/mipmap-xhdpi/ic_launcher.png"
-                         Link="Resources/mipmap-xhdpi/ic_launcher.png" EqAppIcon="true" />
+                         Link="Resources/mipmap-xhdpi/ic_launcher.png">
+            <_EqAppIcon>true</_EqAppIcon>
+        </AndroidResource>
         <AndroidResource Include="$(EQuanticGeneratedAssetsDir)/android/res/mipmap-xxhdpi/ic_launcher.png"
-                         Link="Resources/mipmap-xxhdpi/ic_launcher.png" EqAppIcon="true" />
+                         Link="Resources/mipmap-xxhdpi/ic_launcher.png">
+            <_EqAppIcon>true</_EqAppIcon>
+        </AndroidResource>
         <AndroidResource Include="$(EQuanticGeneratedAssetsDir)/android/res/mipmap-xxxhdpi/ic_launcher.png"
-                         Link="Resources/mipmap-xxxhdpi/ic_launcher.png" EqAppIcon="true" />
+                         Link="Resources/mipmap-xxxhdpi/ic_launcher.png">
+            <_EqAppIcon>true</_EqAppIcon>
+        </AndroidResource>
     </ItemGroup>
 
     <ItemGroup Condition="'$(_EqPlatform)' == 'android' AND '$(IsEQuanticDevMode)' == 'true'">
