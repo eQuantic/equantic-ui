@@ -105,7 +105,8 @@ public class DocumentShellTests
 
     /// <summary>
     /// A theme the runtime does not carry crosses as data, linked like the stylesheet: the same for every page, so a
-    /// browser reads it once (#2283). A classic script, so it has run before the boot module reads it.
+    /// browser reads it once (#2283). A deferred script in the head, so it is fetched beside the modules and has run
+    /// before the boot module reads it (#2292).
     /// </summary>
     [Fact]
     public async Task AnotherTheme_CrossesAsLinkedData_BeforeTheBoot()
@@ -123,8 +124,10 @@ public class DocumentShellTests
         var url = ShellSheet.ThemeDataUrl(page);
         url.Should().NotBeNull("a theme the runtime does not carry has to cross");
         page.Should().NotContain("window.__EQ_THEME__ =", "it is linked, not written into every document");
-        page.IndexOf(url!, StringComparison.Ordinal).Should().BeLessThan(
-            page.IndexOf("import { boot }", StringComparison.Ordinal), "the boot reads it, so it runs first");
+        page.IndexOf(url!, StringComparison.Ordinal).Should().BeLessThan(page.IndexOf("</head>", StringComparison.Ordinal),
+            "asked for from the head, beside the modules, rather than once the last byte of the content has arrived (#2292)");
+        page.Should().Contain($"<script src=\"{url}\" defer",
+            "deferred, so it blocks no first paint and has run before the boot module that reads it");
         using var response = await client.GetAsync(url);
         response.Content.Headers.ContentType!.MediaType.Should().Be("text/javascript");
         response.Headers.CacheControl!.ToString().Should().Be("public, max-age=31536000, immutable",
