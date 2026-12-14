@@ -1548,7 +1548,7 @@
     {
       "tag": "button",
       "attrs": {
-        "class": "eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-byqqyj eq-g7fowl eq-p7nbpw eq-pressable"
+        "class": "eq-press eq-pressable"
       },
       "events": [
         "click"
@@ -1564,7 +1564,7 @@
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-1eb13m5 eq-1xrfuoj eq-5hocaj eq-bo3n4y eq-cl6mtg eq-g7fowl eq-lift"
+                "class": "eq-1xrfuoj eq-5hocaj eq-bo3n4y eq-box eq-cl6mtg eq-lift"
               },
               "events": [],
               "children": []
@@ -1578,7 +1578,7 @@
     {
       "tag": "button",
       "attrs": {
-        "class": "eq-14ehxct eq-1esejbi eq-1etnzxl eq-1imlfss eq-1uykvw eq-akjizx eq-aplw5o eq-byqqyj eq-g7fowl eq-p7nbpw eq-pressable"
+        "class": "eq-akjizx eq-aplw5o eq-press eq-pressable"
       },
       "events": [
         "click"
@@ -1594,7 +1594,7 @@
             {
               "tag": "div",
               "attrs": {
-                "class": "eq-1eb13m5 eq-5ew4ww eq-akjizx eq-aplw5o eq-bo3n4y eq-cl6mtg eq-kngwsg eq-lift"
+                "class": "eq-5ew4ww eq-akjizx eq-aplw5o eq-bo3n4y eq-box eq-cl6mtg eq-kngwsg eq-lift"
               },
               "events": [],
               "children": []

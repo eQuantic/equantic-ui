@@ -23,6 +23,9 @@ import type { VisualNodeValue } from './nodes';
 const STANDARD_AT_HALF = 0.8778336048;
 const LINEAR = { x1: 0, y1: 0, x2: 1, y2: 1 };
 
+/** The end of the task that asked for a render, where the render runs since #2290. */
+const endOfTask = () => new Promise<void>((resolve) => queueMicrotask(resolve));
+
 /** The frame clock: what `requestAnimationFrame` has been asked for, and the time `performance.now` reads. */
 let queue: Array<{ id: number; run: (now: number) => void }> = [];
 let nextId = 1;
@@ -256,8 +259,10 @@ describe('an AnimatedBuilder in the browser', () => {
       expect(shown(container)).toBeCloseTo(0.5, 4);
 
       page.retarget(0);
+      // The build runs at the end of the task that asked for it (#2290), at the clock's 100 ms.
+      await endOfTask();
       frame(100);
-      // The build ran in this frame and the node drew the same value it had: nothing jumped.
+      // The build ran at this frame's time and the node drew the same value it had: nothing jumped.
       expect(shown(container)).toBeCloseTo(0.5, 4);
       frame(200);
       expect(shown(container)).toBeCloseTo(0.25, 4);
@@ -282,7 +287,7 @@ describe('an AnimatedBuilder in the browser', () => {
     });
   });
 
-  it('lets go of the ticker when a build hands it the value it is at', () => {
+  it('lets go of the ticker when a build hands it the value it is at', async () => {
     const page = new Page(1, { from: 0, motion: new MotionSpec(200, LINEAR) });
     const container = mount(page);
     frame(0);
@@ -291,6 +296,7 @@ describe('an AnimatedBuilder in the browser', () => {
     expect(queue).toHaveLength(1);
 
     page.retarget(0.5);
+    await endOfTask();
     frame(100);
 
     expect(shown(container)).toBe(0.5);
@@ -298,6 +304,10 @@ describe('an AnimatedBuilder in the browser', () => {
   });
 
   describe('with a repeat', () => {
+    it('is refused without a from, which a repeat starts each run at (C# twin)', () => {
+      expect(() => new AnimatedBuilder(1, () => new Text('a', 'label'), null, null, 'reverse')).toThrow(RangeError);
+    });
+
     it('hands the same value at 50 and 150 ms when it restarts', () => {
       const container = mount(
         new Page(1, { from: 0, motion: new MotionSpec(100, Curve.standard), repeat: 'restart' }),
