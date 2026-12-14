@@ -661,7 +661,7 @@ public class SharedComponentTranspilationTests
         // The library modules' MAPS are not written here: they are the build's (#2164), written by the runtime's project
         // through the same RuntimeTwins as this pipeline, and the Server's build composes the set's maps with them.
         // Committed, a map that holds all of its mappings on one line made any two pull requests that moved a line of
-        // the library's C# conflict there.
+        // the library's C# conflict there. They are compared below with the ones this pipeline makes.
 
         // The set the Server builds from the modules (#2196): each twin's entry, and the modules of the runtime's own
         // source that own a deferred lowering. There is no barrel: what the core carries is what the boot imports. Written
@@ -699,6 +699,29 @@ public class SharedComponentTranspilationTests
             File.ReadAllText(path).Should().Be(expected,
                 $"the committed transpiled {name} must be regenerated (EQ_UPDATE_TRANSPILED=1) after compiler/component changes");
         }
+
+        // And every twin's MAP as the build wrote it (#2164): the runtime's project writes them with eqc twin-maps, through
+        // RuntimeTwins as this pipeline does but against its own references, and the Server composes the served runtime's
+        // map with them, silently without one it cannot find. A map the build did not write, or wrote otherwise, is the
+        // overlay naming a C# line of other TypeScript than the module pinned above, and one no module carries is stale.
+        // This suite's build builds the Server, whose build writes them, so the folder is there to read.
+        var buildsMaps = Path.Combine(RepoRoot(), "src", "eQuantic.UI.Runtime", "obj", "twin-maps");
+        Directory.Exists(buildsMaps).Should().BeTrue("the Server's build, which this suite's build runs, writes the twins' maps there");
+        var maps = transpiled
+            .Where(module => embeddedNames.Contains(module.Result.ComponentName) && module.Result.SourceMap is not null)
+            .ToDictionary(module => module.Result.ComponentName, module => module.Result.SourceMap!);
+        foreach (var (name, map) in maps)
+        {
+            var path = Path.Combine(buildsMaps, $"{name}.ts.map");
+            File.Exists(path).Should().BeTrue($"the build writes {name}'s map, which the served runtime's map leads through");
+            File.ReadAllText(path).Should().Be(map, $"the build writes {name}'s map of the module pinned above");
+        }
+        var strayMaps = Directory.GetFiles(buildsMaps, "*.ts.map")
+            .Select(path => Path.GetFileName(path)[..^".ts.map".Length])
+            .Where(name => !maps.ContainsKey(name))
+            .OrderBy(name => name, StringComparer.Ordinal)
+            .ToArray();
+        string.Join(", ", strayMaps).Should().BeEmpty("the build writes no map that no module of the library carries");
 
         // Nothing but the twins: a file left behind by a component that was renamed
         // or removed would go on being executed by a spec that still imports it, and the comparison
