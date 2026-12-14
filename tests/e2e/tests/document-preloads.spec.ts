@@ -15,8 +15,9 @@ import { test, expect, type Page } from '@playwright/test';
  * timing is what tells a graph fetched in one round from one found an import at a time. (Chromium reports a module a link
  * fetched with the initiator `other`, as it reports one an import fetched, so the initiator tells nothing.) What fetched a
  * script does tell: the shell links its data, the theme's and a named culture's format (#2352), as deferred CLASSIC scripts,
- * which are no module of the graph and which no modulepreload names, so a script a classic `<script src>` of the document
- * fetched is set apart from the modules, by the element, never by the file's extension (#2391). The suite runs the
+ * which are no module of the graph and which no modulepreload names, so a script a classic `<script src>` of the shell's
+ * (`/_equantic/shell/`) fetched is set apart from the modules, by the element, never by the file's extension, and any
+ * other classic script under `/_equantic/` stays among them (#2391). The suite runs the
  * sample in Production; the same file runs against a Development server by pointing `E2E_PORT` at one, where the dev runtime's
  * closure is preloaded in place of the core's.
  */
@@ -115,10 +116,10 @@ for (const locale of ['en-US', 'pt-BR']) {
       const ours = classic.filter((script) => new URL(script.src).pathname.startsWith('/_equantic/'));
       expect(ours.filter((script) => !new URL(script.src).pathname.startsWith('/_equantic/shell/')).map((script) => script.src),
         'every classic script the SDK links is the shell\'s data').toEqual([]);
+      expect(ours.filter((script) => !script.deferred).map((script) => script.src),
+        'every shell script is deferred, so it runs before the boot module and blocks no paint').toEqual([]);
       const culture = classic.filter((script) => new URL(script.src).pathname.startsWith('/_equantic/shell/culture.'));
       expect(culture.length, `the page asked in ${locale} links its culture's format data as a classic script`).toBe(1);
-      expect(culture.every((script) => script.deferred), 'deferred, so it runs before the boot module and blocks no paint')
-        .toBe(true);
       expect(classicFetches.filter((name) => name === culture[0].src).length, 'and fetched once').toBe(1);
 
       const hrefs = links.map((link) => link.href);
