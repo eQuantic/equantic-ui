@@ -7,11 +7,11 @@
   the heading's colour, `InkOf`), and that a long single-line cell laid out on Photon is as wide as its column and
   every row's cells start at the header's x. Show each fails on `main` for the right reason (the box is there); the
   Photon geometry test passes on `main` already, and says so in its summary: it is the reference the web must meet.
-- [ ] 1.2 In `src/eQuantic.UI.Components/Table.cs`, state `Content = new ContentStyle { Role = TypeRole.BodyM, MaxLines = 1 }`
+- [x] 1.2 In `src/eQuantic.UI.Components/Table.cs`, state `Content = new ContentStyle { Role = TypeRole.BodyM, MaxLines = 1 }`
   on each row's `Box` and `Foreground = headerColor`, `Content = new ContentStyle { Role = TypeRole.Label, MaxLines = 1 }`
   on the header's `Box`; add a builder's node to the grid as it is. Leave the strings' path as it is. Update the XML
   documentation of `HeaderBuilder`, `CellBuilder` and the class (the look is the row's and the header's).
-- [ ] 1.3 Regenerate the twin `src/eQuantic.UI.Runtime/src/shared/components/Table.ts` with `EQ_UPDATE_TRANSPILED=1` on
+- [x] 1.3 Regenerate the twin `src/eQuantic.UI.Runtime/src/shared/components/Table.ts` with `EQ_UPDATE_TRANSPILED=1` on
   `SharedComponentTranspilationTests`, and the parity fixture with `EQ_UPDATE_PARITY_FIXTURE=1` on
   `ComponentParityFixtureTests` (`table-with-builders` loses the cell's and the heading's `div`); read both diffs, then
   run the runtime's suite (`dotnet build src/eQuantic.UI.Runtime -t:TestRuntime`), whose spec replays the fixture

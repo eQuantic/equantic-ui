@@ -34,19 +34,19 @@ export class Table extends StatelessComponent {
         let headerColor = slot?.tableHeaderColor ?? theme.textSecondary;
         for (let c = 0; c < $eq.collections.count(this.columns); c = c + 1 | 0) {
             let heading: any; 
-            header.add((heading = this.headerBuilder) != null ? new Box(new BoxStyle({ foreground: headerColor, content: new ContentStyle({ role: 'label', maxLines: 1 }) }), heading(c)) : new Text($eq.collections.item(this.columns, c), 'label', headerColor, 1));
+            header.add((heading = this.headerBuilder) != null ? heading(c) : new Text($eq.collections.item(this.columns, c), 'label', headerColor, 1));
         }
         let table = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
-        table.add(new Box(new BoxStyle({ width: SizeValue.fill, padding: padding, borderWidth: 0 }), header));
+        table.add(new Box(new BoxStyle({ width: SizeValue.fill, padding: padding, borderWidth: 0, foreground: headerColor, content: new ContentStyle({ role: 'label', maxLines: 1 }) }), header));
         table.add(new Divider());
         for (let r = 0; r < $eq.collections.count(this.rows); r = r + 1 | 0) {
             let row = new Grid(tracks, gap, null, { width: SizeValue.fill });
             let cells = $eq.collections.item(this.rows, r);
             for (let c = 0; c < $eq.collections.count(this.columns); c = c + 1 | 0) {
                 let cell: any; 
-                row.add((cell = this.cellBuilder) != null ? new Box(new BoxStyle({ content: new ContentStyle({ role: 'bodyM', maxLines: 1 }) }), cell(r, c)) : new Text(c < $eq.collections.count(cells) ? $eq.collections.item(cells, c) : '', 'bodyM', null, 1));
+                row.add((cell = this.cellBuilder) != null ? cell(r, c) : new Text(c < $eq.collections.count(cells) ? $eq.collections.item(cells, c) : '', 'bodyM', null, 1));
             }
-            table.add(new Box(new BoxStyle({ width: SizeValue.fill, minHeight: slot?.rowMinHeight ?? 44, padding: padding, hover: new StyleDiff({ background: slot?.hoverFill ?? theme.surfaceSubtle }) }), row));
+            table.add(new Box(new BoxStyle({ width: SizeValue.fill, minHeight: slot?.rowMinHeight ?? 44, padding: padding, hover: new StyleDiff({ background: slot?.hoverFill ?? theme.surfaceSubtle }), content: new ContentStyle({ role: 'bodyM', maxLines: 1 }) }), row));
             if (r < ($eq.collections.count(this.rows) - 1 | 0)) table.add(new Divider());
         }
         return table;
