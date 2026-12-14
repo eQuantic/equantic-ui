@@ -195,12 +195,10 @@ internal static class CodeGoToView
         if (entry.Container is { Length: > 0 } held && room >= 2)
         {
             var container = CodeCompletionView.Fit(held, room);
-            row.Add(new Text(container, TypeRole.LabelSmall, theme.TextMuted, maxLines: 1,
-                spans: CodeCompletionView.Marked(container, entry.ContainerMatches, theme.TextMuted, accent))
-            {
-                Mono = true,
-                StyleOverride = metrics.Style,
-            });
+            // Every knob by name, in the constructor's order, so the twin passes them straight through.
+            row.Add(new Text(container, TypeRole.LabelSmall, theme.TextMuted, maxLines: 1, mono: true,
+                styleOverride: metrics.Style,
+                spans: CodeCompletionView.Marked(container, entry.ContainerMatches, theme.TextMuted, accent)));
         }
 
         return new Pressable(new Box(new BoxStyle

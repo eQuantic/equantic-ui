@@ -109,7 +109,7 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
       photonTheme.textPrimary,
       photonTheme.colors('primary').base,
     );
-    const node = lower(new Text('Headline', 'display', null, 0, { gradient }));
+    const node = lower(new Text('Headline', 'display', null, 0, null, false, false, null, 0, false, false, null, gradient));
 
     // effectiveStyle presents the atomic rules SORTED, so assert each declaration on its own
     // rather than assuming the emission adjacency the C# inline-style string has.

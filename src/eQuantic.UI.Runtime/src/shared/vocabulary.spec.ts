@@ -178,7 +178,7 @@ describe('WebFrame content', () => {
 describe("a text's plain content", () => {
   it('is its content, or its runs joined when it is built from runs', () => {
     expect(new Text('Billing email').plainContent).toBe('Billing email');
-    const styled = new Text('', null, null, null, { spans: [{ content: 'Billing ' }, { content: 'email' }] as never });
+    const styled = new Text('', null, null, null, null, false, false, null, 0, false, false, [{ content: 'Billing ' }, { content: 'email' }] as never);
     expect(styled.content).toBe('');
     expect(styled.plainContent).toBe('Billing email');
   });

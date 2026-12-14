@@ -762,19 +762,12 @@ interface TextConfig extends VisualNodeConfig {
   /** 1..6, or 0 for text that is not part of the outline. */
   headingLevel?: number;
   mono?: boolean;
-  /** The SLANTED cut for the whole paragraph (C# `Text.Italic`). */
-  italic?: boolean;
   /** Tabular figures (tnum) — a changing number must not shift its row. */
   tabular?: boolean;
-  /** Drawn and never read (C# `Text.ExcludeFromSemantics`). */
-  excludeFromSemantics?: boolean;
-  spans?: import('./nodes').TextRunValue[] | null;
-  /** Fills the glyphs with a gradient instead of `color` (background-clip: text). */
-  gradient?: LinearGradient | null;
   /** Line alignment within the paragraph ('start' | 'center' | 'end'). */
   align?: string;
-  /** Spec S6: animates color changes (the design's transition-colors). */
-  transition?: TransitionSpec | null;
+  // Italic, the semantics exclusion, the runs, the gradient and the transition are constructor parameters only, as
+  // C# has no initializer for them (#2147).
 }
 
 export class Text extends VisualNode {

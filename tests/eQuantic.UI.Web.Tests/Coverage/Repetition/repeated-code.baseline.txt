@@ -56,7 +56,7 @@ src/eQuantic.UI.Components/BottomNavigation.cs  src/eQuantic.UI.Components/Navig
 src/eQuantic.UI.Components/BottomNavigation.cs  src/eQuantic.UI.Components/Tabs.cs  1  not looked at yet
 src/eQuantic.UI.Components/BottomSheet.cs  src/eQuantic.UI.Components/Dialog.cs  6  not looked at yet
 src/eQuantic.UI.Components/Checkbox.cs  src/eQuantic.UI.Components/RadioGroup.cs  1  not looked at yet
-src/eQuantic.UI.Components/CodeCompletionView.cs  src/eQuantic.UI.Components/CodeGoToView.cs  9  not looked at yet
+src/eQuantic.UI.Components/CodeCompletionView.cs  src/eQuantic.UI.Components/CodeGoToView.cs  8  not looked at yet
 src/eQuantic.UI.Components/CodeDiff.cs  src/eQuantic.UI.Components/CodeDiff.cs  2  not looked at yet
 src/eQuantic.UI.Components/CodeDiff.cs  src/eQuantic.UI.Components/CodeEditor.cs  11  not looked at yet
 src/eQuantic.UI.Components/CodeEditor.cs  src/eQuantic.UI.Components/CodeEditor.cs  1  not looked at yet

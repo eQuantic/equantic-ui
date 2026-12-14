@@ -19,7 +19,7 @@ export function CodeGoToView$entry(theme: any, metrics: CodeBlock$CodeMetrics, e
     let held: any; 
     if ((($0) => (($0 != null && $0.length > 0) && (held = $0, true)))(entry.container) && room >= 2) {
         let container = CodeCompletionView$fit(held, room);
-        row.add(new Text(container, 'labelSmall', theme.textMuted, 1, null, false, false, null, 0, false, false, CodeCompletionView$marked(container, entry.containerMatches, theme.textMuted, accent), null, null, { mono: true, styleOverride: metrics.style }));
+        row.add(new Text(container, 'labelSmall', theme.textMuted, 1, null, true, false, metrics.style, 0, false, false, CodeCompletionView$marked(container, entry.containerMatches, theme.textMuted, accent)));
     }
     let container2: any; 
     return new Pressable(new Box(new BoxStyle({ width: SizeValue.fill, height: metrics.lineHeight, padding: EdgeInsets.symmetric(8, 0), background: selected ? theme.colors('primary').subtle : null, hover: selected ? null : new StyleDiff({ background: theme.surfaceSubtle }) }), row), pressed, { role: 'option', selected: selected, canRequestFocus: false, label: (($0) => (($0 != null && $0.length > 0) && (container2 = $0, true)))(entry.container) ? entry.name + ', ' + container2 : entry.name });
