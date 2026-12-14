@@ -25,16 +25,27 @@
 //
 // What registering the SDK's services does is not read here: scripts/registration-probe.cs calls them and says.
 //
-// usage: dotnet run scripts/surface-inventory.cs -- [--configuration Debug|Release] [--experimental] [--out <file>]
-// Run it inside the repository, after a build in that configuration. With --out the reading is written to that file
+// A project's output is read in the target framework the project names, and refused when a source file of the project
+// is newer than it: a stale build would describe a surface that is no longer there.
+//
+// This file declares the types it needs after the program: a file-based program is the unit `dotnet run` compiles, so
+// nothing beside it can hold them. CLAUDE.md's one type per file governs src/, whose files a project compiles together.
+// scripts/registration-probe.cs finds the projects with a copy of the same code, kept the same.
+//
+// usage, inside the repository, after a build in that configuration, with MSBUILDDISABLENODEREUSE=1 set:
+//   python3 scripts/one-build-at-a-time.py -- dotnet run scripts/surface-inventory.cs -p:UseSharedCompilation=false --
+//     [--configuration Debug|Release] [--experimental] [--out <file>]
+// Compiling this file is a build, and so is asking MSBuild about a project, so the run takes the host's build lock.
+// With --out the reading is written to that file
 // (the review keeps it beside its report, docs/architecture-review/<version>/inventory.md, so the next review diffs it);
 // without it, to the standard output. The wiki is the clone beside the repository, equantic-ui.wiki, or the directory
 // EQ_WIKI_DIR names.
 //
-// It fails, naming them, when a project that declares a public API in a class it reads was not built, when a built one
-// carries no surface class, or when the wiki is not there: a review that missed an assembly or a page would read as
-// complete.
+// It fails, naming them, when a project that declares a public API in a class it reads was not built or is stale, when a
+// built one carries no surface class, or when the wiki is not there: a review that missed an assembly or a page would
+// read as complete. It exits 2 on a wrong argument.
 #:property PublishAot=false
+#:property UseSharedCompilation=false
 using System.Collections.Immutable;
 using System.Reflection;
 using System.Reflection.Metadata;
@@ -50,7 +61,7 @@ for (var i = 0; i < args.Length; i++)
 {
     switch (args[i])
     {
-        case "--configuration" when i + 1 < args.Length:
+        case "--configuration" when i + 1 < args.Length && args[i + 1] is "Debug" or "Release":
             configuration = args[++i];
             break;
         case "--experimental":
@@ -84,7 +95,7 @@ foreach (var project in Directory.GetFiles(Path.Combine(root, "src"), "*.csproj"
     var directory = Path.GetDirectoryName(project)!;
     var declaresApi = File.Exists(Path.Combine(directory, "PublicAPI.Shipped.txt"));
     var named = DeclaredAssemblyName(project);
-    var built = named is null ? null : Newest(directory, configuration, named);
+    var built = named is null ? null : Built(project, configuration, named);
     if (built is null)
     {
         // A project that declares no API ships no assembly of its own an app compiles against: a tool, a template, a
@@ -108,6 +119,11 @@ foreach (var project in Directory.GetFiles(Path.Combine(root, "src"), "*.csproj"
     var assembly = Assembly.Read(built);
     if (declaresApi && assembly.Surface is null)
         failures.Add($"{assembly.Name} carries no surface class: it was built before Directory.Build.targets wrote one, so build it again");
+    else if (declaresApi && classes.Contains(assembly.Surface!) && Stale(project, built) is { } newer)
+    {
+        failures.Add($"{assembly.Name} is older than {Relative(root, newer)}: build it again");
+        continue;
+    }
     assemblies.Add(assembly);
 }
 
@@ -253,10 +269,10 @@ if (failures.Count > 0)
 var sections = new List<(string Title, string What, List<string> Lines)>
 {
     ("Open to derivation, with nothing to override",
-        "Public classes and records that are neither sealed, abstract nor static, that an app can derive from (a constructor of theirs is public or protected), that declare no virtual, abstract or protected member of their own, and that no assembly here derives from. Each is a candidate to seal: an app can derive from it today, and sealing it after 1.0 is a break. A record's copy constructor, which the compiler writes, is not counted as a way in.",
+        "Public classes and records that are neither sealed, abstract nor static, that an app can derive from (a constructor of theirs is public or protected), that declare no virtual, abstract or protected member of their own (a method, a property, an event, a field or a nested type), and that no assembly here derives from. Each is a candidate to seal: an app can derive from it today, and sealing it after 1.0 is a break. A record's copy constructor, which the compiler writes, is not counted as a way in.",
         nothingToOverride),
     ("Open to derivation on purpose",
-        "Public types an app can derive from that are abstract, declare members a subclass overrides or uses, or that something here derives from, with those members. Each is an extension point the review confirms or closes. Constructors are not listed: an abstract type's protected constructor says nothing by itself.",
+        "Public types an app can derive from that are abstract, declare members a subclass overrides or uses, or that something here derives from, with those members. Each is an extension point the review confirms or closes. Constructors are not listed, since an abstract type's protected constructor says nothing by itself, and neither are finalizers and overrides, whose base declared the slot.",
         onPurpose),
     ("Closed to an app by its constructors",
         "Public classes and records left unsealed that no app can derive from, because none of their constructors is public, protected or protected internal: each is private, internal or private protected. Derivation stays inside the assembly.",
@@ -265,7 +281,7 @@ var sections = new List<(string Title, string What, List<string> Lines)>
         "Every public interface, with how many types across this repository's assemblies implement it. One with no implementation here is a contract only an app fills; one implemented once may be a seam nobody else needs.",
         interfaces),
     ("Settable after construction",
-        "Public instance properties with a public setter that is not init-only, on public classes, structs, records and record structs, but for the attributes and the DOM escape hatch, which follow. Each is state an app can change after it built the value; the review decides whether it should be an init or a constructor argument.",
+        "Public instance properties with a public setter that is not init-only, and public instance fields that are not read-only, on public classes, structs, records and record structs, but for the attributes and the DOM escape hatch, which follow. Each is state an app can change after it built the value; the review decides whether it should be an init or a constructor argument.",
         settable),
     ("Named arguments of attributes",
         "The settable properties of public attributes: an app writes them as named arguments, `[Page(\"/\", Title = \"…\")]`.",
@@ -312,6 +328,7 @@ Line();
 Line($"Per assembly, the public types whose name appears in none of the {codeRead} C# files of the samples and the templates, "
     + $"nor in the {pagesRead.Count} wiki pages its sidebar lists for app authors (every section but \"How it works\", \"Internals\" and \"Releases\"). "
     + "An attribute counts as named by its name without the suffix, and a static class by one of its methods too. "
+    + "A name is matched as a word, so a type named by a common word (`Row`, `Column`, `Text`, `Image`) counts as named wherever the word is written, and the count of types named nowhere is lower than the truth. "
     + "A type nobody names is evidence that an app does not need it, not proof: it may be a seam an app never writes, or a gap in the documentation.");
 Line();
 Line($"Wiki pages read: {string.Join(", ", pagesRead)}.");
@@ -374,13 +391,31 @@ static string? DeclaredAssemblyName(string project)
     return match.Groups[1].Value.Contains("$(", StringComparison.Ordinal) ? null : match.Groups[1].Value.Trim();
 }
 
-// A project's own output, bin/<configuration>/<tfm>/<name>.dll, the newest when it targets several.
-static string? Newest(string directory, string configuration, string name)
+// A project's own output, bin/<configuration>/<tfm>/<name>.dll: in the target frameworks the project names, the newest
+// of them, and anywhere under bin/<configuration> only when it names none. The same as scripts/registration-probe.cs.
+static string? Built(string project, string configuration, string name)
 {
-    var bin = Path.Combine(directory, "bin", configuration);
-    return Directory.Exists(bin)
-        ? Directory.GetFiles(bin, name + ".dll", SearchOption.AllDirectories).OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault()
-        : null;
+    var bin = Path.Combine(Path.GetDirectoryName(project)!, "bin", configuration);
+    if (!Directory.Exists(bin)) return null;
+    var frameworks = Regex.Match(File.ReadAllText(project), "<TargetFrameworks?>([^<$]*)</TargetFrameworks?>") is { Success: true } declared
+        ? declared.Groups[1].Value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        : [];
+    var candidates = frameworks.Length > 0
+        ? frameworks.Select(framework => Path.Combine(bin, framework, name + ".dll")).Where(File.Exists)
+        : Directory.GetFiles(bin, name + ".dll", SearchOption.AllDirectories);
+    return candidates.OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
+}
+
+// The project's newest source file when it is newer than the assembly built from it, or null when the build is current.
+// The same as scripts/registration-probe.cs.
+static string? Stale(string project, string built)
+{
+    var directory = Path.GetDirectoryName(project)!;
+    var newest = Directory.EnumerateFiles(directory, "*.*", SearchOption.AllDirectories)
+        .Where(file => file.EndsWith(".cs", StringComparison.Ordinal) || file.EndsWith(".csproj", StringComparison.Ordinal))
+        .Where(file => !Path.GetRelativePath(directory, file).Split(Path.DirectorySeparatorChar).Any(segment => segment is "bin" or "obj"))
+        .OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
+    return newest is not null && File.GetLastWriteTimeUtc(newest) > File.GetLastWriteTimeUtc(built) ? newest : null;
 }
 
 // What MSBuild says of a project in this configuration: its assembly's name, its surface class (_EqSurface,
@@ -594,8 +629,9 @@ sealed record TypeShape(
                 .Select(method => Access(method.Definition.Attributes)).Distinct().Order(StringComparer.Ordinal));
 
         // Members an app reaches only by deriving: a virtual it may override that this type declares (a new slot, not
-        // final), an abstract one, and a protected one. A record's own compiler-written members are its shape, not a
-        // decision, and are left out; so are constructors.
+        // final), an abstract one, a protected method, field or nested type. A record's own compiler-written members are
+        // its shape, not a decision, and are left out; so are constructors, finalizers and overrides, whose base declared
+        // the slot.
         var points = new List<string>();
         var pointAccessors = new Dictionary<string, (string Label, List<string> Roles)>(StringComparer.Ordinal);
         if (!isInterface && kind is "class" or "record")
@@ -603,8 +639,9 @@ sealed record TypeShape(
             foreach (var (methodHandle, method) in methods)
             {
                 var name = reader.GetString(method.Name);
-                if (name.Contains('<') || name is ".ctor" or ".cctor" || (isRecord && IsRecordMachinery(name))) continue;
+                if (name.Contains('<') || name is ".ctor" or ".cctor" or "Finalize" || (isRecord && IsRecordMachinery(name))) continue;
                 var flags = method.Attributes;
+                if ((flags & MethodAttributes.Virtual) != 0 && (flags & MethodAttributes.NewSlot) == 0) continue;
                 var overridable = (flags & MethodAttributes.Virtual) != 0 && (flags & MethodAttributes.Final) == 0
                     && (flags & MethodAttributes.NewSlot) != 0;
                 var isProtected = (flags & MethodAttributes.MemberAccessMask) is MethodAttributes.Family or MethodAttributes.FamORAssem;
@@ -623,6 +660,20 @@ sealed record TypeShape(
             }
             foreach (var (owner, (label, roles)) in pointAccessors)
                 points.Add(roles.Contains("event") ? $"{label} event {owner}" : $"{label} {owner} {{ {string.Join(" ", roles.Select(role => role + ";"))} }}");
+            foreach (var field in definition.GetFields().Select(reader.GetFieldDefinition))
+            {
+                var name = reader.GetString(field.Name);
+                var access = field.Attributes & FieldAttributes.FieldAccessMask;
+                if (name.Contains('<') || access is not (FieldAttributes.Family or FieldAttributes.FamORAssem)) continue;
+                points.Add($"{(access == FieldAttributes.Family ? "protected" : "protected internal")} field {name}");
+            }
+            foreach (var nested in definition.GetNestedTypes().Select(reader.GetTypeDefinition))
+            {
+                var name = reader.GetString(nested.Name);
+                var access = nested.Attributes & TypeAttributes.VisibilityMask;
+                if (name.Contains('<') || access is not (TypeAttributes.NestedFamily or TypeAttributes.NestedFamORAssem)) continue;
+                points.Add($"{(access == TypeAttributes.NestedFamily ? "protected" : "protected internal")} nested type {Names.Simple(name)}");
+            }
         }
 
         // What an app can write after construction: instance setters, the static ones apart.
@@ -637,6 +688,11 @@ sealed record TypeShape(
             if ((set.Attributes & MethodAttributes.Static) != 0) statics.Add(reader.GetString(property.Name));
             else if (kind is not ("enum" or "delegate")) settable.Add(reader.GetString(property.Name));
         }
+        if (kind is not ("enum" or "delegate"))
+            settable.AddRange(definition.GetFields().Select(reader.GetFieldDefinition)
+                .Where(field => (field.Attributes & (FieldAttributes.Static | FieldAttributes.InitOnly | FieldAttributes.Literal | FieldAttributes.SpecialName)) == 0
+                    && (field.Attributes & FieldAttributes.FieldAccessMask) == FieldAttributes.Public)
+                .Select(field => $"{reader.GetString(field.Name)} (field)"));
         statics.AddRange(definition.GetFields().Select(reader.GetFieldDefinition)
             .Where(field => (field.Attributes & FieldAttributes.Static) != 0
                 && (field.Attributes & FieldAttributes.FieldAccessMask) == FieldAttributes.Public
