@@ -15,7 +15,7 @@ get the same answers.
 
 #### Scenario: An app that calls AddUI twice
 
-- **WHEN** an app calls `AddUI` twice, with or without an authorization result handler of its own registered before or
-  between the two calls
-- **THEN** its result handler resolves, and a refused client navigation is answered 401 or 403 with the header, as with
-  one call
+- **WHEN** an app calls `AddUI` twice, with or without an authorization result handler of its own registered before the
+  first call or between the two
+- **THEN** its result handler resolves, and a refused client navigation is answered 401 or 403 with the header, while
+  every other refusal goes to the app's handler when it has one
