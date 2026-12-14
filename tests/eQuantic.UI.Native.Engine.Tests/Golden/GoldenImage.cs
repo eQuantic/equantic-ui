@@ -74,6 +74,33 @@ public static class GoldenImage
             "If the change is intentional, regenerate with EQ_UPDATE_GOLDENS=1 and review the new image.");
     }
 
+    /// <summary>
+    /// A text file kept beside a golden (<c>Goldens/&lt;name&gt;.txt</c>), compared whole: what the picture cannot say.
+    /// <c>EQ_UPDATE_GOLDENS=1</c> writes it, and the diff is read with the image's.
+    /// </summary>
+    public static void MatchText(string actual, string name)
+    {
+        var path = Path.Combine(GoldensDirectory(), name + ".txt");
+        if (Environment.GetEnvironmentVariable("EQ_UPDATE_GOLDENS") == "1")
+        {
+            File.WriteAllText(path, actual);
+            return;
+        }
+
+        if (!File.Exists(path))
+            throw new Xunit.Sdk.XunitException(
+                $"Golden text '{name}' does not exist ({path}). Run once with EQ_UPDATE_GOLDENS=1 to create it, then read it.");
+        var golden = File.ReadAllText(path);
+        if (golden == actual) return;
+
+        var actualPath = Path.Combine(Path.GetTempPath(), "photon-golden-failures", name + ".actual.txt");
+        Directory.CreateDirectory(Path.GetDirectoryName(actualPath)!);
+        File.WriteAllText(actualPath, actual);
+        throw new Xunit.Sdk.XunitException(
+            $"Golden text '{name}' differs from {path}; what was laid out is written to {actualPath}.\n"
+            + "If the change is intentional, regenerate with EQ_UPDATE_GOLDENS=1 and read the diff.");
+    }
+
     /// <summary>Absolute difference amplified ×8, alpha forced opaque — makes 1–2 value drifts visible.</summary>
     private static byte[] DiffImage(byte[] actual, byte[] golden)
     {

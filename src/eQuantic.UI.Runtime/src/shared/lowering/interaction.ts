@@ -327,20 +327,15 @@ export function lowerPressable(
   // is the tree's (the C# twin decides the same).
   const treeItem = pressable.role === 'treeItem';
   const node = element(treeItem ? 'div' : wrapping ? 'span' : 'button', {
-    padding: '0',
-    background: 'none',
-    border: 'none',
-    'font-family': 'inherit',
-    // The user agent's buttontext would stand between the content and its foreground (C# twin, #614).
-    color: 'inherit',
-    'text-align': 'start',
-    cursor: disabled ? undefined : 'pointer',
     // A Fill child needs the 100% chain to pass through the button (scrim et al.).
     width: fill.width ? '100%' : undefined,
     'max-width': sizeValue(cap),
-    'pointer-events': 'auto',
     height: fill.height ? '100%' : undefined,
   });
+  // The user agent's button neutralized by the class every pressable carries, whose rule the theme's
+  // stylesheet states once (C# ThemeStylesheet, #2283): padding, background, border, font, colour (#614),
+  // alignment and pointer-events, the same on every control.
+  prependClass(node, PRESSABLE_RESET);
 
   if (wrapping) {
     node.attributes['role'] = 'button';
@@ -499,6 +494,10 @@ export function lowerShortcut(
 }
 
 /** The attribute a focus-scoped shortcut's subtree carries, whose value names the scope. */
+/** The class every pressable carries, enabled or not, whose rule in the theme's stylesheet neutralizes the
+ * user agent's button (#2283); the C# twin is `WebLoweringVisitor.PressableReset`. */
+export const PRESSABLE_RESET = 'eq-press';
+
 const FOCUS_SCOPE = 'data-eq-focus-scope';
 
 /** Whether the keyboard focus is inside the element stamped with this scope: the focused element's

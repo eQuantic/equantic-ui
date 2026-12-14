@@ -957,13 +957,16 @@ jobs:
       # dashboard transpiles (AzulejoGoldenTests), and a headless Chrome opens the dashboard's /azulejo at
       # a device scale of 2 and is held to the same PNGs: the masks themselves within 2/255, the hero's
       # field and the three dark slabs within 4/255 at 99% of pixels, both targets blending alike (#1953).
+      # The same run holds the sheet's formula scenes (#989) to theirs: the dashboard's /sheet-goldens, set in a
+      # face whose advances are Photon's measurer's (it ships inside the dashboard, so the job needs no font of
+      # its own), the glyphs masked and every text box held to the box Photon laid it in.
       # It serves the Debug build above, as it was built.
-      - name: The browser draws the azulejo as Photon's goldens do
+      - name: The browser draws the azulejo and the sheet's formula scenes as Photon's goldens do
         if: env.EQ_RUN == 'true'
         shell: bash
         run: dotnet run scripts/check-cross-target-goldens.cs -- --out obj/cross-target-goldens
 
-      - name: Keep the azulejo's pictures when they differ
+      - name: Keep the cross-target pictures when they differ
         if: failure() && env.EQ_RUN == 'true'
         uses: actions/upload-artifact@v4
         with:

@@ -266,7 +266,8 @@ public class HtmlStyle
     /// The style's REGULAR declarations as ordered (property, value) pairs — the seam the web
     /// realizer's StyleAtomizer consumes (each pair becomes one deduplicated atomic class).
     /// Custom properties are deliberately NOT included: they are per-element inputs (tier 3 of the
-    /// style pipeline) and stay inline; read them from <see cref="CustomProperties"/>.
+    /// style pipeline) and stay inline; read them from <see cref="CustomProperties"/>. The atomizer
+    /// reads the theme's two face variables there too, and makes classes of them (#2300).
     /// </summary>
     public IReadOnlyList<KeyValuePair<string, string>> EnumerateDeclarations()
     {

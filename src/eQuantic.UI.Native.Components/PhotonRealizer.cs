@@ -98,8 +98,12 @@ public readonly record struct TextRegion(Rect Bounds, TextEntry Entry, Element E
 /// prefix-sum arithmetic over the window), a drag extends it, and the keys that follow speak
 /// Excel through the shared controller. <paramref name="Visible"/> is the part of
 /// <paramref name="Bounds"/> on screen, which is all a press can land on. Null where nothing clips
-/// it.</summary>
-public readonly record struct SheetRegion(Rect Bounds, SheetSurface Surface, Element Element, Rect? Visible = null);
+/// it. <paramref name="Offered"/> and <paramref name="Notes"/> are where what the surface offers and explains over its
+/// grid landed (<see cref="SheetSurface.Options"/>, <see cref="SheetSurface.Notes"/>, #989), on screen, as a code
+/// region's: a press there that no row took is theirs, and never reaches the grid, whose press would commit the
+/// entry.</summary>
+public readonly record struct SheetRegion(Rect Bounds, SheetSurface Surface, Element Element, Rect? Visible = null,
+    Rect? Offered = null, IReadOnlyList<Rect>? Notes = null);
 
 /// <summary>A surface that changes what the mouse pointer looks like (BoxStyle.Cursor — the CSS
 /// cursor mirror). The host answers CursorAt from these, topmost first.</summary>
@@ -203,6 +207,10 @@ public sealed class RealizeResult
     /// <summary>The notes code surfaces drew over their code, with the hit regions inside and under them.
     /// Empty in a frame that draws none.</summary>
     internal IReadOnlyList<CodeNoteLayer> NoteLayers { get; init; } = Array.Empty<CodeNoteLayer>();
+
+    /// <summary>The anchored panels shown in the frame, with where their layers' hit regions end: a press inside one that
+    /// no control of it takes is the panel's. Empty in a frame that shows none.</summary>
+    internal IReadOnlyList<AnchoredPanelLayer> PanelLayers { get; init; } = Array.Empty<AnchoredPanelLayer>();
 
     /// <summary>What a person may ask the menu of, in tree order, an outer target before what it holds (#1531).
     /// Empty in a frame with no target.</summary>
@@ -506,9 +514,10 @@ public static class PhotonRealizer
                 context, rootElement: layerElement, around: queued.Content);
             // An anchored panel past the viewport's start or end edge comes back inside, its inset from the edge, as
             // the web's runtime moves it (#1933): its width is known only now.
-            if (queued.KeptInside is { } kept && LaidOut(overlayLayout, kept) is { } laidPanel)
-                KeepInside(laidPanel, viewportWidth);
+            var laidPanel = queued.KeptInside is { } kept ? LaidOut(overlayLayout, kept) : null;
+            if (laidPanel is not null) KeepInside(laidPanel, viewportWidth);
             overlayRoots.Add(overlayLayout);
+            var firstCursor = input.CursorCount;
             realizedLayers.Add(queued.Layer);
             layerLooks.Add(queued.Content);
             // The UNCLIPPED sink: a layer lays out against the viewport, not inside whatever the
@@ -520,9 +529,13 @@ public static class PhotonRealizer
                 layerInput = layerInput.WithFocusNodes(layerFocus.LayerWithin(layerInput.FocusNodes));
             }
             EmitVisitor.Shared.Emit(new EmitState(overlayLayout, layerInput, new PressScope(pressed, focused, hovered, pressedAt, focusedId, textAt, caretIndex, caretVisible, selectionStart, selectionEnd, density, hoveredAt) { HoveredPart = hoveredPart, MarkedText = markedText, Composing = composing, Surface = new Rect(0, 0, viewportWidth, viewportHeight), ReportsInView = reportsInView, InScrolledHeader = queued.InScrolledHeader },
-                theme, mode, contrast, builder, motion, overlays) { Content = queued.Content });
+                theme, mode, contrast, builder, motion, overlays) { Content = queued.Content, Faces = layerElement.ThemeAbove() ?? theme });
             // What an editable combobox's list says, ONE mark a frame, read from the layer's layout (#1088).
             if (queued.Combo is { } combo) input.Add(combo.Mark(overlayLayout));
+            // The panel is the web's element, which takes a press where no control of it does (#989): its box, and where
+            // the layer's hit regions end, so a control the page shows over it is still the page's.
+            if (laidPanel?.Element is { } panelAt)
+                input.Add(new AnchoredPanelLayer(laidPanel.Bounds, panelAt, input.HitCount, firstCursor));
         }
 
         // The frame's end, for the tree: what a layer did not show this frame leaves it, and what
@@ -563,6 +576,7 @@ public static class PhotonRealizer
             LiveRegions = regions.LivesOrEmpty,
             TransformedRegions = regions.TransformedOrEmpty,
             NoteLayers = regions.NotesOrEmpty,
+            PanelLayers = regions.PanelsOrEmpty,
             ContextRegions = regions.ContextsOrEmpty,
             DropRegions = regions.DropsOrEmpty,
             PointerTargets = regions.PointerOrEmpty,

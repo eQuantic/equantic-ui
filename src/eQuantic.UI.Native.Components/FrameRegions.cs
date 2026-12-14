@@ -75,6 +75,7 @@ internal sealed class FrameRegions
         // The chains too (#1897): kept, they grew by every chain of every recycled frame, a table that doubled as it went
         // and that no frame ever let go of; a layer's chain was charged to every frame with that layer open.
         _chains?.Clear();
+        _panels?.Clear();
         return this;
     }
 
@@ -224,4 +225,15 @@ internal sealed class FrameRegions
 
     /// <summary>How many chains the frame before this one kept, which this frame's table is sized to.</summary>
     private readonly int _chainsLike;
+
+    /// <summary>
+    /// The anchored panels shown in the frame, as the hit regions see them. LAZY like the notes: most frames show none.
+    /// </summary>
+    public List<AnchoredPanelLayer> Panels => _panels ??= [];
+
+    /// <summary>What the frame reads back, without creating the list to find out it is empty.</summary>
+    public IReadOnlyList<AnchoredPanelLayer> PanelsOrEmpty =>
+        (IReadOnlyList<AnchoredPanelLayer>?)_panels ?? Array.Empty<AnchoredPanelLayer>();
+
+    private List<AnchoredPanelLayer>? _panels;
 }

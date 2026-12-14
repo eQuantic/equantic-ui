@@ -31,7 +31,7 @@ export class NameBox extends StatefulComponent {
         this._config = this;
         this._rebuild = () => this.setState(() => {});
         this._subscription = new SheetSubscription(this._rebuild, NameBox.place, NameBox.leave);
-        this._decorator = new EntryDecorator(this._rebuild);
+        this._decorator = new EntryDecorator(this._rebuild, () => false);
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -44,7 +44,7 @@ export class NameBox extends StatefulComponent {
         let measure = (text: string) => context.measureText(text, type);
         box.grid = new CodeGrid(new Point(padding.start, padding.top), new Size(4, type.lineHeight), undefined, measure);
         let shown = box.typing ? box.entry.document.line(0) : this.label();
-        let text = box.typing ? new EntryLines(box.entry, box.grid, Point.zero, NameBox.boxType, palette, true) : new Box(new BoxStyle({ padding: padding }), new Text(shown, NameBox.boxType, palette.cellText, 1));
+        let text = box.typing ? new EntryLines(box.entry, box.grid, Point.zero, NameBox.boxType, palette, true, []) : new Box(new BoxStyle({ padding: padding }), new Text(shown, NameBox.boxType, palette.cellText, 1));
         let height = Math.fround(Math.fround(type.lineHeight + padding.top) + padding.bottom);
         return this._decorator.decorate(theme, this.controller, box, text, measure(shown), height, padding, this._config.width, SdkStrings.nameBox, box.invalid ? SdkStrings.invalidReference : null);
     }

@@ -3,7 +3,9 @@ using eQuantic.UI.Server;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddUI(options => options.ScanAssembly(typeof(Program).Assembly).UseTheme(PhotonTheme.Instance));
+// Photon, or a theme the runtime does not carry when the configuration asks for one (#2283).
+IAppTheme theme = builder.Configuration["HydrationSite:Theme"] == "tinted" ? new HydrationSite.TintedTheme() : PhotonTheme.Instance;
+builder.Services.AddUI(options => options.ScanAssembly(typeof(Program).Assembly).UseTheme(theme));
 // CookiePage reads the request's cookies, in its prefetch and in its server action.
 builder.Services.AddHttpContextAccessor();
 

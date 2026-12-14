@@ -87,7 +87,7 @@ the GPU by Photon. The same components and the same theme, dark and light.
 | | Blazor WASM | JavaScript frameworks | **eQuantic.UI** |
 |---|---|---|---|
 | **Language** | C# | JavaScript / TypeScript | **C#, end to end** |
-| **Web payload** | the .NET runtime, downloaded | varies | **plain JavaScript and a small runtime**, whose gzipped size is a budget the test suite pins, and per-page code splitting |
+| **Web payload** | the .NET runtime, downloaded | varies | **plain JavaScript: a runtime core every page shares, and only the components each page uses**. The core's gzipped size is a budget the test suite pins, and what each page downloads is measured in [docs/SERVED-RUNTIME-GROWTH.md](docs/SERVED-RUNTIME-GROWTH.md#measured-again-after-2196-2240) |
 | **Native apps** | a separate MAUI codebase | a separate React Native / Electron app | **the same components**, rendered by Photon on macOS, iOS, Android and Windows |
 | **Styling** | CSS / Razor | CSS-in-JS / utility classes | **typed C#, no CSS authored**, with atomic classes generated |
 | **Server calls** | SignalR setup | REST / GraphQL setup | **built-in RPC** (`[ServerAction]`) |
@@ -400,13 +400,13 @@ HTTP/2 proxy, in a browser, by anyone: `./benchmarks/run.sh`. The fairness rules
 where Blazor wins, it is in the table.
 
 <!-- eq:bench-summary -->
-|  | Total bytes to interactive on `/` (cold) | Time to the first working click on `/` |
-|---|---|---|
-| eQuantic.UI | ‹pending› | ‹pending› |
-| Blazor Server | ‹pending› | ‹pending› |
-| Blazor WebAssembly | ‹pending› | ‹pending› |
+|  | Total bytes to interactive on `/` (cold) | Time to the first working click on `/` | First paint (FCP) on `/` |
+|---|---|---|---|
+| eQuantic.UI | 326.7 KB | 2,243 ms | 300 ms |
+| Blazor Server | 148.8 KB | 1,736 ms | 392 ms |
+| Blazor WebAssembly | 2,209.7 KB | 14,415 ms | 396 ms |
 
-Cold load on a weak 4G (1.6 Mbps down, 750 Kbps up, 150 ms RTT and a 4x slower CPU), over HTTP/2 behind one proxy, median of the counted rounds. Run ‹pending›, commit ‹pending›.
+Cold load on a weak 4G (1.6 Mbps down, 750 Kbps up, 150 ms RTT and a 4x slower CPU), over HTTP/2 behind one proxy, median of the counted rounds. Run 20261212-193053-62f1faf7, commit 62f1faf7f320adebfe61d569d54235bd5e36f57c.
 The method, every figure and the raw data are in [benchmarks/REPORT.md](benchmarks/REPORT.md); the fairness rules are in [benchmarks/README.md](benchmarks/README.md).
 <!-- /eq:bench-summary -->
 

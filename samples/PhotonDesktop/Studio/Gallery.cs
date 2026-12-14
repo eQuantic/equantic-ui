@@ -1041,9 +1041,8 @@ public static partial class Gallery
     private static VisualNode Device(IAppTheme theme, SectionState state, Action<Action> mutate)
     {
         var pick = Column(Space.S3);
-        pick.Add(new Button("Choose a picture…", Variant.Primary)
+        pick.Add(new Button("Choose a picture…", Variant.Primary, leading: new Icon(Icons.Plus))
         {
-            Leading = CuratedIcons.Resolve(Icons.Plus),
             OnPressed = state.OnPickImage,
             Disabled = state.OnPickImage is null,
         });
