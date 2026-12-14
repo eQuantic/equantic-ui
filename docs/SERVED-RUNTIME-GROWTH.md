@@ -508,9 +508,9 @@ less, compressed, without that area. Measured on 2026-12-14 at 1779a59f6:
 
 - The core is 579,133 bytes raw. The Server sends it at 207,876 bytes, compressed on the fly at Brotli's fastest level
   (quality 1). At Brotli 11 it is 156,623 bytes (#2338).
-- The .NET semantics in `utils/` are 41.1% of the core's module bytes (233,901): dates, numbers and culture 95,188, collections and LINQ
-  50,619, strings 18,911 and the rest 69,183. Every page downloads them because `$eq`, the runtime's exports and the
-  hydration import them all (#2339).
+- The .NET semantics (in `utils/`, with the culture and calendar data in `shared/`) are 41.1% of the core's module bytes
+  (233,901): dates, numbers and culture 95,188, collections and LINQ 50,619, strings 18,911 and the rest 69,183. Every
+  page downloads them because `$eq`, the runtime's exports and the hydration import them all (#2339).
 - The lowering is 63,146 bytes, the vocabulary, values and nodes 36,305, and the theme and design system 30,864.
 - The device realizations and server events are 31,627 bytes, registered at boot (#2340). The table's viewport and the
   other surfaces are 16,536 bytes, reached through the renderer (#2341).

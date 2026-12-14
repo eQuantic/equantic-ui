@@ -67,17 +67,31 @@ foreach (var output in core)
         raw[Module.FromMetafile(input.Name)] = raw.GetValueOrDefault(Module.FromMetafile(input.Name))
             + input.Value.GetProperty("bytesInOutput").GetInt64();
 
-// Which byte of each output came from which module, from the output's source map.
-var files = core.Select(output => new CoreFile(output, File.ReadAllBytes(Path.Combine(folder, output)),
-    SourceMap.Owners(Path.Combine(folder, output + ".map"), File.ReadAllText(Path.Combine(folder, output))))).ToList();
+// Which byte of each output came from which module, from the output's source map. A transpiled twin's map is composed
+// back to its C# source, so a `.cs` name is read as the twin of that name the metafile lists.
+var twins = new Twins(raw.Keys);
+var files = new List<CoreFile>();
+foreach (var output in core)
+{
+    var bytes = File.ReadAllBytes(Path.Combine(folder, output));
+    var owners = SourceMap.Owners(Path.Combine(folder, output + ".map"), File.ReadAllText(Path.Combine(folder, output)), twins.Resolve);
+    if (owners.Length != bytes.Length)
+    {
+        Console.Error.WriteLine($"{output}: the map's walk counts {owners.Length:N0} bytes where the file has {bytes.Length:N0}");
+        return 1;
+    }
+    files.Add(new CoreFile(output, bytes, owners));
+}
 
-// The two sources of names must agree, or every saving reads 0 while the report looks right.
+// The two sources of names must agree both ways, or a saving reads short while the report looks right.
 var mapped = files.SelectMany(file => file.Owners).OfType<string>().ToHashSet(StringComparer.Ordinal);
 var unnamed = raw.Where(pair => pair.Value > 0 && !mapped.Contains(pair.Key)).Select(pair => pair.Key).Order(StringComparer.Ordinal).ToList();
-if (unnamed.Count > 0)
+var unknown = mapped.Where(name => !raw.ContainsKey(name)).Order(StringComparer.Ordinal).ToList();
+if (unnamed.Count > 0 || unknown.Count > 0)
 {
-    Console.Error.WriteLine($"{unnamed.Count} module(s) of the metafile have no byte in any source map, so names no longer match:");
-    foreach (var module in unnamed.Take(10)) Console.Error.WriteLine($"  {module}");
+    Console.Error.WriteLine($"names no longer match: {unnamed.Count} module(s) of the metafile have no byte in any map, "
+        + $"and the maps name {unknown.Count} module(s) the metafile does not");
+    foreach (var module in unnamed.Concat(unknown).Take(10)) Console.Error.WriteLine($"  {module}");
     return 1;
 }
 
@@ -186,6 +200,8 @@ static class Module
             if (!core.Contains(from) || !input.Value.TryGetProperty("imports", out var imports)) continue;
             foreach (var import in imports.EnumerateArray())
             {
+                // Only a static import puts a module in the core, so only one explains why it is there.
+                if (import.GetProperty("kind").GetString() != "import-statement") continue;
                 var to = FromMetafile(import.GetProperty("path").GetString()!);
                 if (!core.Contains(to)) continue;
                 if (!importers.TryGetValue(to, out var list)) importers[to] = list = [];
@@ -234,10 +250,10 @@ static class Area
 /// <summary>Source map v3: which module each byte of the generated file came from.</summary>
 static class SourceMap
 {
-    public static string?[] Owners(string mapPath, string code)
+    public static string?[] Owners(string mapPath, string code, Func<string, string> resolve)
     {
         using var map = JsonDocument.Parse(File.ReadAllText(mapPath));
-        var sources = map.RootElement.GetProperty("sources").EnumerateArray().Select(source => Module.FromSourceMap(source.GetString()!)).ToArray();
+        var sources = map.RootElement.GetProperty("sources").EnumerateArray().Select(source => resolve(source.GetString()!)).ToArray();
         var mappings = map.RootElement.GetProperty("mappings").GetString()!;
         var lines = code.Split('\n');
         var owners = new List<string?>(Encoding.UTF8.GetByteCount(code));
@@ -273,6 +289,27 @@ static class SourceMap
             if (line < lines.Length - 1) owners.Add(owners.Count > 0 ? owners[^1] : null);
         }
         return owners.ToArray();
+    }
+}
+
+/// <summary>The transpiled twins the metafile lists, found again from the C# file a composed map names. One C# file can
+/// be several twins (a type and its extension members, `ChildSlots` and `ChildSlots$everyArm`): its bytes go to the one
+/// named exactly like it, or else to the first that starts with its name and a `$`. Every one of them is in the same area,
+/// so an area's figures hold, and only a module's own line can share its bytes with its siblings.</summary>
+sealed class Twins(IEnumerable<string> modules)
+{
+    private const string Folder = "eQuantic.UI.Runtime/src/shared/components/";
+
+    private readonly string[] _twins = modules.Where(module => module.StartsWith(Folder, StringComparison.Ordinal))
+        .Order(StringComparer.Ordinal).ToArray();
+
+    public string Resolve(string source)
+    {
+        if (!source.EndsWith(".cs", StringComparison.Ordinal)) return Module.FromSourceMap(source);
+        var name = Path.GetFileNameWithoutExtension(source);
+        return _twins.FirstOrDefault(twin => Path.GetFileNameWithoutExtension(twin) == name)
+            ?? _twins.FirstOrDefault(twin => Path.GetFileName(twin).StartsWith(name + "$", StringComparison.Ordinal))
+            ?? "(C#)/" + source;
     }
 }
 
