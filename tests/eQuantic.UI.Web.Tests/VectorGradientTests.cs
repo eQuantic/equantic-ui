@@ -34,7 +34,7 @@ public class VectorGradientTests
     [Fact]
     public void TheSameRunTwice_IsDeclaredOnceForTheDocument()
     {
-        var channels = new RenderChannels();
+        var channels = new RenderChannels(Theme);
         var page = new Column(gap: 0);
         page.Add(new Drawing(Sky(), 100, 100));
         page.Add(new Drawing(Sky(), 100, 100));

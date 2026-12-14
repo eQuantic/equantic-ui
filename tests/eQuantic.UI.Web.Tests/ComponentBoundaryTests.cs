@@ -57,7 +57,7 @@ public class ComponentBoundaryTests
             ? MarkupHost.ForPage(Theme, boundary: boundary)
             : MarkupHost.Structural(Theme, boundary: boundary);
         host.Build(node);
-        var lowered = host.Lower(new RenderChannels());
+        var lowered = host.Lower(new RenderChannels(Theme));
         host.EndFrame();
         return lowered;
     }

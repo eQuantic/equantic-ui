@@ -69,6 +69,7 @@ internal sealed class FrameRegions
         _sorts?.Clear();
         _transformed?.Clear();
         _notes?.Clear();
+        _panels?.Clear();
         return this;
     }
 
@@ -195,4 +196,15 @@ internal sealed class FrameRegions
         (IReadOnlyList<CodeNoteLayer>?)_notes ?? Array.Empty<CodeNoteLayer>();
 
     private List<CodeNoteLayer>? _notes;
+
+    /// <summary>
+    /// The anchored panels shown in the frame, as the hit regions see them. LAZY like the notes: most frames show none.
+    /// </summary>
+    public List<AnchoredPanelLayer> Panels => _panels ??= [];
+
+    /// <summary>What the frame reads back, without creating the list to find out it is empty.</summary>
+    public IReadOnlyList<AnchoredPanelLayer> PanelsOrEmpty =>
+        (IReadOnlyList<AnchoredPanelLayer>?)_panels ?? Array.Empty<AnchoredPanelLayer>();
+
+    private List<AnchoredPanelLayer>? _panels;
 }

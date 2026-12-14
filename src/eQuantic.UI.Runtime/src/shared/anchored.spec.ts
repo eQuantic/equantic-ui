@@ -5,6 +5,8 @@ import type { LoweringContext } from './lowering';
 import { photonTheme } from './design-system.generated';
 import type { AnchoredNode, VisualNodeValue } from './nodes';
 import { StyleChannels } from './value-types';
+import './code-surface-node';
+import { CodeEditorController } from './components/CodeEditorController';
 
 const ctx: LoweringContext = { textPrimary: photonTheme.textPrimary };
 
@@ -209,6 +211,65 @@ describe('a listbox anchored to a field (C# cross-pin)', () => {
       ) as unknown as Lowered,
     ).find((node) => node.tag === 'input')!;
     expect(closed.attributes['aria-expanded']).toBe('false');
+  });
+});
+
+describe('a listbox anchored around a code surface (#989, C# cross-pin)', () => {
+  type Lowered = { tag: string; attributes: Record<string, string | undefined>; children: Lowered[] };
+  const all = (node: Lowered): Lowered[] => [node, ...node.children.flatMap(all)];
+
+  /**
+   * A formula bar's field is a code surface whose list stands outside its clip, the panel of an anchored listbox
+   * around it. The surface's door is a textarea, which HTML allows no role but the textbox it is, so it never takes the
+   * combobox role nor the aria-expanded only a combobox takes (axe's aria-allowed-role failed the page on it, #989): it
+   * names the panel and points at the active option while the list shows, and says it completes from it, as a code
+   * surface's own options make its door say.
+   */
+  it('keeps the code door a textbox that completes from the list', () => {
+    const field = {
+      nodeKind: 'codeSurface',
+      child: { nodeKind: 'text', content: '=co', role: 'bodyM' },
+      model: new CodeEditorController('=co'),
+      notes: [],
+      label: 'Formula bar',
+    };
+    const open = all(
+      lowerVisualNode(
+        anchored({ anchor: field as unknown as VisualNodeValue, open: true, panelRole: 'listbox', activeIndex: 0 }),
+        ctx,
+      ) as unknown as Lowered,
+    );
+    const door = open.find((node) => node.tag === 'textarea')!;
+    expect(door.attributes['role']).toBeUndefined();
+    expect(door.attributes['aria-haspopup']).toBe('listbox');
+    expect(door.attributes['aria-expanded']).toBeUndefined();
+    expect(door.attributes['aria-controls']).toMatch(/^eq-panel-/);
+    expect(door.attributes['aria-activedescendant']).toBe(`${door.attributes['aria-controls']}-0`);
+    expect(door.attributes['aria-autocomplete']).toBe('list');
+    expect(door.attributes['aria-multiline']).toBe('true');
+    // A textbox does not name the list it controls, as a combobox would, so the list carries the field's name (axe:
+    // aria-input-field-name).
+    const list = open.find((node) => node.attributes['role'] === 'listbox')!;
+    expect(list.attributes['id']).toBe(door.attributes['aria-controls']);
+    expect(list.attributes['aria-label']).toBe('Formula bar');
+
+    const closed = all(
+      lowerVisualNode(
+        anchored({ anchor: field as unknown as VisualNodeValue, open: false, panelRole: 'listbox' }),
+        ctx,
+      ) as unknown as Lowered,
+    ).find((node) => node.tag === 'textarea')!;
+    expect(closed.attributes['role']).toBeUndefined();
+    expect(closed.attributes['aria-expanded']).toBeUndefined();
+    expect(closed.attributes['aria-controls']).toBeUndefined();
+    expect(closed.attributes['aria-autocomplete']).toBeUndefined();
+  });
+
+  it('leaves a code surface no listbox hangs from a multiline textbox', () => {
+    const field = { nodeKind: 'codeSurface', child: { nodeKind: 'text', content: 'x', role: 'bodyM' }, model: new CodeEditorController('x'), notes: [] };
+    const door = all(lowerVisualNode(field as unknown as VisualNodeValue, ctx) as unknown as Lowered).find((node) => node.tag === 'textarea')!;
+    expect(door.attributes['role']).toBeUndefined();
+    expect(door.attributes['aria-multiline']).toBe('true');
   });
 });
 

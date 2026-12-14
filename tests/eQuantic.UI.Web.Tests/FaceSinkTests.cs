@@ -21,7 +21,7 @@ public class FaceSinkTests
     [Fact]
     public void AFamilyATextNames_IsCollected_OnceHoweverOftenItIsNamed()
     {
-        var channels = new RenderChannels();
+        var channels = new RenderChannels(Theme);
         MarkupHost.DrawOnce(Named(Probe), Theme, 1f, channels).Render();
         MarkupHost.DrawOnce(Named(new FontFamily("Probe Sans", Probe.Files[0])), Theme, 1f, channels).Render();
         MarkupHost.DrawOnce(Named(new FontFamily("Georgia")), Theme, 1f, channels).Render();
@@ -32,8 +32,8 @@ public class FaceSinkTests
     [Fact]
     public void ARender_CollectsNothingIntoAnother()
     {
-        var mine = new RenderChannels();
-        var theirs = new RenderChannels();
+        var mine = new RenderChannels(Theme);
+        var theirs = new RenderChannels(Theme);
 
         MarkupHost.DrawOnce(Named(Probe), Theme, 1f, mine).Render();
         var alone = () => WebRealizer.Lower(Named(Probe), Theme).Render();

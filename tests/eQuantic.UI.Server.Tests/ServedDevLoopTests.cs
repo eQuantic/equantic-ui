@@ -70,9 +70,9 @@ public class ServedDevLoopTests
             var served = new ServedRuntime();
             using var dev = await client.GetAsync(served.Url("runtime.dev.js"));
 
-            document.Should().Contain($"\"@equantic/runtime\": \"{served.Url(runtime)}\"",
+            document.Should().Contain($"\"@equantic/runtime\":\"{served.Url(runtime)}\"",
                 "the import map names the runtime the server decided on");
-            document.Should().Contain($"\"@equantic/runtime/\": \"{served.Folder}\"",
+            document.Should().Contain($"\"@equantic/runtime/\":\"{served.Folder}\"",
                 "and the folder the rest of the runtime's set is imported from");
             dev.StatusCode.Should().Be(runtime == "runtime.dev.js" ? HttpStatusCode.OK : HttpStatusCode.NotFound,
                 "the dev runtime is answered only where the dev loop is served");

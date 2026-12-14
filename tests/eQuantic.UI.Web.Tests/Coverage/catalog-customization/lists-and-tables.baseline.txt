@@ -10,7 +10,6 @@ ListView  style  kept: a virtualised list draws what its builder returns and has
 SliverList  style  kept: a list of slivers draws what its item builder returns and has no look of its own (#1558)
 SliverMainAxisGroup  style  kept: a section of slivers draws what its slivers build and has no look of its own (#1558)
 SliverPersistentHeader  style  kept: a header draws the child it is given, whose boxes state its look and its collapse, and has no look of its own (#1558)
-SwipeableRow.ActionIcon  glyph  #2091: the revealed action's glyph, a node beside its title
 Table.Columns  text  kept: a column's name, drawn as its heading when no header builder draws it (#1614)
 Table.Rows  text  kept: a cell's words, drawn when no cell builder draws the cell (#1614)
 TableView  style  kept: a virtualised table draws what its cell builder returns and has no look of its own

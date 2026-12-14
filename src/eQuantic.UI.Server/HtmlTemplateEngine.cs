@@ -9,7 +9,8 @@ namespace eQuantic.UI.Server;
 
 /// <summary>
 /// Simple and fast HTML template engine using {{variable}} placeholders.
-/// Supports conditionals ({{#if}}...{{/if}}) and optional sections ({{?variable}}...{{/variable}}).
+/// Supports conditionals ({{#if}}...{{/if}}), optional sections ({{?variable}}...{{/variable}}) and
+/// comments ({{!-- ... --}}), which are the template's and never reach what it renders (#2283).
 /// Each placeholder of the template is filled once, and what fills it is never read as template.
 /// </summary>
 public class HtmlTemplateEngine
@@ -32,10 +33,16 @@ public class HtmlTemplateEngine
     private static readonly Regex _optionalRegex = new(@"\{\{\?(\w+)\}\}(.*?)\{\{/\1\}\}",
         RegexOptions.Compiled | RegexOptions.Singleline);
     private static readonly Regex _variableRegex = new(@"\{\{(\w+)\}\}", RegexOptions.Compiled);
+    // A comment, with the indentation before it and the line break after it when it stands on lines of its own.
+    private static readonly Regex _commentRegex = new(@"[ \t]*\{\{!--.*?--\}\}(?:[ \t]*\r?\n)?",
+        RegexOptions.Compiled | RegexOptions.Singleline);
 
     public HtmlTemplateEngine(string template)
     {
-        _template = template ?? throw new ArgumentNullException(nameof(template));
+        ArgumentNullException.ThrowIfNull(template);
+        // A comment explains the template to whoever edits it, and a document that carried it sent it to every
+        // visitor on every page (#2283).
+        _template = _commentRegex.Replace(template, string.Empty);
     }
 
     /// <summary>

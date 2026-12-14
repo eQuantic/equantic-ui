@@ -9,22 +9,7 @@ public sealed class ReportWriterTests
 {
     private readonly FrameworkCatalog _catalog = new();
 
-    /// <summary>Writes the sample run's raw JSON into a repository-shaped folder, the way a run does.</summary>
-    private RunFolder WriteSample(RunScope scope, bool quick = false)
-    {
-        File.WriteAllText(Path.Combine(scope.Path, "README.md"), $"# eQuantic.UI\n\n## Benchmarks\n\n{ReadmeSummary.Open}\nold\n{ReadmeSummary.Close}\n\nMore.\n");
-        var folder = new RunFolder(Path.Combine(scope.Path, "benchmarks", "results", "20261231-120000-abcdef12"));
-        var sample = new SampleRun(quick).Data;
-        folder.WriteRun(sample.Metadata);
-        var json = new Json();
-        json.Write(folder.ParityFile, sample.Parity);
-        json.Write(folder.EnvironmentFile, sample.Environment);
-        json.Write(folder.FactsFile, sample.Facts);
-        foreach (var round in sample.Rounds.Where(round => round.Error is null)) folder.WriteRound(round);
-        Directory.CreateDirectory(folder.Screenshots);
-        foreach (var name in sample.Screenshots) File.WriteAllBytes(Path.Combine(folder.Screenshots, name), []);
-        return folder;
-    }
+    private static RunFolder WriteSample(RunScope scope, bool quick = false) => new SampleRun(quick).WriteTo(scope.Path);
 
     [Fact]
     public void AReportWithNoRunIsEveryValueAsThePlaceholder()
@@ -33,8 +18,8 @@ public sealed class ReportWriterTests
 
         Assert.Contains(Placeholder.Token, report);
         Assert.DoesNotContain("no data", report);
-        // The headline has a row per framework and a placeholder in each of its two figures.
-        foreach (var framework in _catalog.All) Assert.Contains($"| {framework.Name} | {Placeholder.Token} | {Placeholder.Token} |", report);
+        // The headline has a row per framework and a placeholder in each of its three figures.
+        foreach (var framework in _catalog.All) Assert.Contains($"| {framework.Name} | {Placeholder.Token} | {Placeholder.Token} | {Placeholder.Token} |", report);
     }
 
     [Fact]
@@ -50,9 +35,10 @@ public sealed class ReportWriterTests
         Assert.DoesNotContain(Placeholder.Token, report);
         Assert.DoesNotContain(Placeholder.Token, readme);
         Assert.DoesNotContain("no data", report);
-        // The figures are the sample's: the median of 66,000 bytes and of 1,500 ms, from the two counted rounds
-        // that were scaled by 1 and 2 (the warm-up, scaled by 10, and the failed round are not counted).
-        Assert.Contains("| eQuantic.UI | 96.7 KB | 2,250 ms |", readme);
+        // The figures are the sample's: the median of 66,000 bytes, of 1,500 ms to the click and of a 400 ms first
+        // paint, from the two counted rounds that were scaled by 1 and 2 (the warm-up, scaled by 10, and the failed
+        // round are not counted).
+        Assert.Contains("| eQuantic.UI | 96.7 KB | 2,250 ms | 600 ms |", readme);
         Assert.Contains("[benchmarks/REPORT.md](benchmarks/REPORT.md)", readme);
         Assert.Contains("20261231-120000-abcdef12", report);
         Assert.Contains("v0.2.0-preview.99", report);

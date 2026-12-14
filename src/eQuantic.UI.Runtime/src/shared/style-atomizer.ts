@@ -4,7 +4,8 @@
  * the theme-variable rewrite and the class format are byte-identical to the C# side, so SSR markup
  * and client lowering agree by CLASS IDENTITY and hydration never repaints. Rules inserted at
  * runtime (dynamic values) are memoized forever — a repeated value is a Set hit, never a rewrite.
- * Custom properties (`--*`) are tier 3: per-element inputs that stay inline by design.
+ * Custom properties (`--*`) are tier 3: per-element inputs that stay inline by design, but for the theme's
+ * two face variables (`THEME_FACE_VARIABLES`), which a section's face scope redeclares (#2300).
  */
 
 import type { AppTheme, ColorToken } from './value-types';
@@ -13,6 +14,15 @@ import { COLLAPSE_MARKER, PINNED_MARKER, SCROLLED_MARKER } from './markers';
 import { createStyleElement } from '../utils/page-nonce';
 import type { HtmlNode } from '../core/types';
 import { reachedInto } from './lowered-records';
+import { FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE } from './face-stacks';
+
+/**
+ * The custom properties atomized like any declaration (C# `StyleAtomizer.ThemeFaceVariables`, #2300): the
+ * theme's text and code face variables, which a section's scope redeclares on its child's own element. A parent's
+ * inline tail on that element would be replayed whole over the child's own when the child is lowered again
+ * alone (lowered-records.ts), and a class is replayed by its place in the set. Every other `--*` stays inline.
+ */
+export const THEME_FACE_VARIABLES: readonly string[] = [FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE];
 
 /** FNV-1a 32-bit over UTF-16 code units, base36 — the exact C# `StyleAtomizer.Hash`. */
 export function hashDeclaration(text: string): string {
@@ -234,8 +244,23 @@ function ensureRule(className: string, declaration: string): void {
   }
 }
 
+/**
+ * The class each property and value was atomized to under a theme's variables, so a declaration a render writes
+ * again (every row of a table, every render of a page) is a lookup rather than a rewrite and a hash of its text
+ * (#2284: a re-render of BenchBoard's grid spent about a fifth of its time hashing the same declarations). A
+ * declaration found here has had its rule ensured: what the registry knows is forgotten only with this.
+ */
+let atomizedByTheme = new WeakMap<VarEntry[], Map<string, Map<string, string>>>();
+
+function atomizedUnder(vars: VarEntry[]): Map<string, Map<string, string>> {
+  let atomized = atomizedByTheme.get(vars);
+  if (!atomized) atomizedByTheme.set(vars, (atomized = new Map()));
+  return atomized;
+}
+
 /** Test hook: forget everything (jsdom re-mounts between specs). */
 export function resetAtomizerForTests(): void {
+  atomizedByTheme = new WeakMap();
   known.clear();
   ruleTexts.clear();
   sheet = null;
@@ -721,18 +746,25 @@ export function atomizeEntries(entries: Record<string, string | undefined>): Ato
   const vars = varMapFor(getPhotonTheme());
   const classes: string[] = [];
   const custom: string[] = [];
+  const atomized = atomizedUnder(vars);
 
   for (const name of Object.keys(entries)) {
     const value = entries[name];
     if (value === undefined) continue;
-    if (name.startsWith('--')) {
+    if (name.startsWith('--') && !THEME_FACE_VARIABLES.includes(name)) {
       custom.push(`${name}: ${value}`);
       continue;
     }
-    const rewritten = rewrite(value, vars);
-    const declaration = declarationFor(name, rewritten);
-    const className = atomicClass(declaration);
-    ensureRule(className, declaration);
+    let byValue = atomized.get(name);
+    let className = byValue?.get(value);
+    if (className === undefined) {
+      const rewritten = rewrite(value, vars);
+      const declaration = declarationFor(name, rewritten);
+      className = atomicClass(declaration);
+      ensureRule(className, declaration);
+      if (!byValue) atomized.set(name, (byValue = new Map()));
+      byValue.set(value, className);
+    }
     addOnce(classes, className);
   }
 

@@ -191,7 +191,10 @@ public static class ThemeBridge
     }
 
     /// <summary>Every slot the theme answers, by the name the browser reads it under: each member of
-    /// <see cref="IAppTheme"/> whose type is a slot record, in declaration order.</summary>
+    /// <see cref="IAppTheme"/> whose type is a slot record, in declaration order. A theme that names no spreadsheet slot
+    /// crosses none, as it names none: the browser derives the tones a formula's references are drawn in from the theme's
+    /// series, as Photon does (<see cref="ReferenceTones"/>), so the slot is the theme's own and not one the server
+    /// resolved.</summary>
     internal static IEnumerable<(string Name, object Slot)> Slots(IAppTheme theme) =>
         SlotProperties()
             .Select(property => (Camel(property.Name), property.GetValue(theme)))
@@ -210,7 +213,8 @@ public static class ThemeBridge
 
     /// <summary>
     /// A slot record as JSON: each member that answers, under its camel-cased name. A number (a float, an
-    /// int) as itself, a flag as true or false, an enum by its camel-cased name, a colour as the light/dark tuple, insets as
+    /// int) as itself, a flag as true or false, an enum by its camel-cased name, a colour as the light/dark tuple, a list
+    /// of colours as a list of them, insets as
     /// <c>[start, top, end, bottom]</c>, a type style as the type scale writes one, and a nested record
     /// (a ladder, a family's own ladder) the same way. <c>ThemeSlotsTests</c> holds every member of every
     /// slot to having a form here.
@@ -251,6 +255,9 @@ public static class ThemeBridge
             case ColorToken token:
                 Token(sb, token);
                 break;
+            case IReadOnlyList<ColorToken> tokens:
+                Tokens(sb, tokens);
+                break;
             case EdgeInsets insets:
                 sb.Append('[').Append(Num(insets.Start)).Append(',').Append(Num(insets.Top)).Append(',')
                   .Append(Num(insets.End)).Append(',').Append(Num(insets.Bottom)).Append(']');
@@ -267,7 +274,7 @@ public static class ThemeBridge
             default:
                 throw new NotSupportedException(
                     $"A slot member of type {value.GetType().Name} has no form in the theme's JSON: a slot holds "
-                    + "numbers, enums, colours, insets, type styles and records of them.");
+                    + "numbers, enums, colours and lists of them, insets, type styles and records of them.");
         }
     }
 
