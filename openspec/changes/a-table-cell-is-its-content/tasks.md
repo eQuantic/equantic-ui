@@ -1,6 +1,6 @@
 ## 1. A table's cell is its content (catalog-customization)
 
-- [ ] 1.1 Write the failing tests first, against the old shape: in `tests/eQuantic.UI.Native.Engine.Tests/TableBuildersTests.cs`,
+- [x] 1.1 Write the failing tests first, against the old shape: in `tests/eQuantic.UI.Native.Engine.Tests/TableBuildersTests.cs`,
   that a builder's cell and heading are the grid's items on the web (the lowered row grid's children are the text's
   `span`s, `eq-type-bodym` cut to one line, the header's `eq-type-label`) and on Photon (no `Box` between a `Grid` and
   the builder's `Text` in the `LayoutNode` tree, the text measured in `BodyM`/`Label` on one line, the heading drawn in

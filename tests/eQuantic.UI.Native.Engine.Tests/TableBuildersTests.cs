@@ -4,6 +4,7 @@ using eQuantic.UI.Native.Framework;
 using eQuantic.UI.Primitives;
 using eQuantic.UI.Testing;
 using FluentAssertions;
+using System.Text.RegularExpressions;
 using Xunit;
 
 namespace eQuantic.UI.Native.Engine.Tests;
@@ -23,8 +24,8 @@ public class TableBuildersTests
 
     private static IEnumerable<LayoutNode> Walk(LayoutNode node) => node.Children.SelectMany(Walk).Prepend(node);
 
-    private static LayoutNode Laid(VisualNode root, IAppTheme? theme = null) =>
-        LayoutEngine.Layout(root, 800, 600, new LayoutContext(theme ?? Theme, ApproximateTextMeasurer.Instance));
+    private static LayoutNode Laid(VisualNode root, IAppTheme? theme = null, float width = 800) =>
+        LayoutEngine.Layout(root, width, 600, new LayoutContext(theme ?? Theme, ApproximateTextMeasurer.Instance));
 
     private static string[] TextsOn(VisualNode root) =>
         Walk(Laid(root)).Select(node => node.Source).OfType<Text>().Select(text => text.Content).ToArray();
@@ -108,5 +109,108 @@ public class TableBuildersTests
         var laid = Laid(Sorting(i => new Text(Shown[i]), sortColumn: 1), theme);
         InkOf(laid, "How much").Should().Be(sorted, "the sorted column's heading takes the sorted colour");
         InkOf(laid, "Who").Should().Be(unsorted, "an unsorted heading takes the heading's colour");
+    }
+
+    // A table of three columns drawn twice from the same words: by its strings, and by builders that return the very
+    // same Text nodes. The strings' path states each text's role, colour and line limit on the text itself, so it is
+    // the reference the builders' shape has to meet. The first cell is far wider than its column.
+    private static readonly string[] Heads = ["Name", "Amount", "Notes"];
+    private static readonly IReadOnlyList<string>[] Cells =
+    [
+        ["ana-a-single-line-far-wider-than-the-third-of-a-narrow-table-that-holds-it", "12", "ok"],
+        ["rui", "7", "late"],
+    ];
+
+    private static readonly TableTheme Heading = new() { TableHeaderColor = PhotonTheme.Instance.Colors(Variant.Success).Base };
+
+    private static Table ByStrings() => new(Heads, Cells, style: Heading);
+
+    private static Table ByBuilders() => new(Heads, Cells, style: Heading,
+        headerBuilder: c => new Text(Heads[c]), cellBuilder: (r, c) => new Text(Cells[r][c]));
+
+    private static Table ByBuildersWithAnIcon() => new(Heads, Cells, style: Heading,
+        headerBuilder: c => new Text(Heads[c]),
+        cellBuilder: (r, c) => c == 1 ? new Icon(Icons.Check) : new Text(Cells[r][c]));
+
+    private static IEnumerable<LayoutNode> Grids(LayoutNode root) => Walk(root).Where(node => node.Source is Grid);
+
+    private static string[] SpansOf(string html) =>
+        Regex.Matches(html, "<span class=\"([^\"]*)\">([^<]*)</span>").Select(m => m.Groups[1].Value + "|" + m.Groups[2].Value).ToArray();
+
+    [Fact]
+    public void ABuildersCellAndHeading_AreTheGridsItems_AndLookAsTheStringsDo_OnTheWeb()
+    {
+        var html = HtmlOf(ByBuilders());
+        html.Should().NotMatchRegex("<div class=\"eq-box[^\"]*\"><(span|svg)",
+            "no box stands between the grid and what a builder draws: the row's and the header's boxes state the look");
+        // The strings' heading names its colour on the text; a builder's inherits it from the header's box, so the one
+        // class the texts differ by is the heading's colour, and it stands on the box that holds the header's grid.
+        var byStrings = SpansOf(HtmlOf(ByStrings()));
+        var colour = byStrings[0].Split('|')[0].Split(' ').Except(SpansOf(html)[0].Split('|')[0].Split(' ')).Should().ContainSingle(
+            "the heading's colour is the one class the strings' text names and the builder's inherits").Subject;
+        html.Should().MatchRegex($"<div class=\"eq-box[^\"]*\\b{colour}\\b[^\"]*\"><div class=\"eq-[^\"]*\"><span class=\"eq-type-label",
+            "the header's box states the heading's colour for what its grid holds");
+        SpansOf(html).Should().Equal(byStrings.Select(span => span.Replace(" " + colour, "")),
+            "a builder's text is cut to one line, in BodyM (in Label beside the heading's colour in the header) as the strings' own are");
+        SpansOf(html).Should().HaveCount(9).And.Contain(span => span.Contains("eq-type-label")).And.Contain(span => span.Contains("eq-type-bodym"));
+    }
+
+    [Fact]
+    public void ABuildersIcon_IsTheGridsItem_OnTheWeb()
+    {
+        HtmlOf(ByBuildersWithAnIcon()).Should().NotMatchRegex("<div class=\"eq-box[^\"]*\"><(span|svg)",
+            "a cell that is not a text gets no box either");
+    }
+
+    [Fact]
+    public void ABuildersCellAndHeading_AreTheGridsItems_OnPhoton()
+    {
+        var grids = Grids(Laid(ByBuildersWithAnIcon(), width: 400)).ToList();
+        grids.Should().HaveCount(3, "the header's and the two rows'");
+        foreach (var grid in grids)
+            grid.Children.Select(child => child.Source).Should().AllSatisfy(source => source.Should().NotBeOfType<Box>(),
+                "the look is stated on the box that holds the grid, so the grid's items are the builder's own nodes");
+        grids[0].Children.Select(child => child.Source).Should().AllBeOfType<Text>();
+        grids[1].Children.Select(child => child.Source.GetType()).Should().Equal(typeof(Text), typeof(Icon), typeof(Text));
+    }
+
+    [Fact]
+    public void ABuildersText_IsMeasuredAsTheStringsAre_InTheCellsAndTheHeadingsLook_OnPhoton()
+    {
+        // Same type, same lines, same bounds for every text, the long cell cut to its one line: the reference is the
+        // strings' path, whose texts name their own role and line limit. This holds on the old shape too (its box
+        // carried the look): it is the result the new shape has to keep.
+        static (string, float, float, float, float, float, int)[] Metrics(LayoutNode root) =>
+            Walk(root).Where(node => node.Source is Text && node.Text is not null)
+                .Select(node => (((Text)node.Source).Content, node.Bounds.X, node.Bounds.Y, node.Bounds.Width, node.Bounds.Height,
+                    node.Text!.LineHeight, node.Text.Lines.Count)).ToArray();
+        var built = Metrics(Laid(ByBuilders(), width: 400));
+        built.Should().Equal(Metrics(Laid(ByStrings(), width: 400)));
+        built.Should().OnlyContain(text => text.Item7 == 1, "every heading and cell is cut to one line, the long one too");
+    }
+
+    [Fact]
+    public void ABuildersHeading_IsDrawnInTheHeadingsColour_OnPhoton()
+    {
+        var laid = Laid(ByBuilders(), width: 400);
+        var colour = Heading.TableHeaderColor;
+        foreach (var head in Heads) InkOf(laid, head).Should().Be(colour);
+        InkOf(laid, "rui").Should().NotBe(colour, "a body cell takes the primary text, not the heading's colour");
+    }
+
+    [Fact]
+    public void ALongCellStaysInItsColumn_AndEveryRowsCellsStartUnderTheirHeadings_OnPhoton()
+    {
+        // The reference the web's lowering has to meet. It passes on the old shape: Photon's flex tracks never took a
+        // content minimum, which the web's wrapper did.
+        var laid = Laid(ByBuilders(), width: 400);
+        float[] X(string[] words) => words.Select(word =>
+            Walk(laid).Single(node => node.Source is Text text && text.Content == word).Bounds.X).ToArray();
+        var heads = X(Heads);
+        X([Cells[0][0], Cells[0][1], Cells[0][2]]).Should().Equal(heads);
+        X([Cells[1][0], Cells[1][1], Cells[1][2]]).Should().Equal(heads);
+        (heads[1] - heads[0]).Should().BeApproximately(heads[2] - heads[1], 0.01f, "three equal flex tracks, the long cell widening none");
+        var long0 = Walk(laid).Single(node => node.Source is Text text && text.Content == Cells[0][0]);
+        long0.Bounds.Right.Should().BeLessThan(heads[1], "the single line ends in its column, short of the next column's start");
     }
 }
