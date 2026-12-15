@@ -32,6 +32,13 @@
 // project cold, instead of keeping the compilation the save before it loaded, fails whatever its
 // numbers: that is the regression a save that recompiles everything is.
 //
+// A save the screen does not show is waited for while its path moves, and given up a minute after the
+// path ended without it (#2403). It is then made once more, on the page loaded afresh, with a warning
+// that says how far it got: a runner can lose one event of a save's path, and a run that stopped there
+// measured one edit of four and failed on the numbers it never counted. A second save of a run that has
+// to be made again fails the run, and so does one that is not shown the second time. A dotnet watch that
+// failed or exited ends the run at once, saying what it said: no save after it can be drawn.
+//
 // A save is of the dashboard's declarative screen unless `--screen sheet` names the spreadsheet's, the one screen whose
 // build reaches the formula package's modules (#2207), so what the package costs a save of the page that uses it is
 // measured the way a save of any other is.
@@ -110,6 +117,8 @@ var port = target == "web" ? FreePort() : 0;
 var measured = new List<Dictionary<string, double>>();
 var failures = new List<string>();
 Process? watch = null;
+// When the dotnet watch running now started: what an earlier one said is not this one's failure.
+var watchStarted = 0d;
 Process? chrome = null;
 Cdp? page = null;
 
@@ -122,12 +131,7 @@ try
         (chrome, page) = await OpenBrowser();
         await page.Send("Page.enable");
         await page.Send("Page.addScriptToEvaluateOnNewDocument", new { source = Observer });
-        await page.Send("Page.navigate", new { url = $"http://127.0.0.1:{port}{route}" });
-        await Until(async () => await page.Evaluate("document.readyState === 'complete' && !!window.__EQ_CONFIG") is JsonValue v
-            && v.GetValue<bool>(), TimeSpan.FromMinutes(2), "the page did not load");
-        // The page opens its stream to the server once it has started; a save before that is a save
-        // nobody is told about.
-        await Task.Delay(TimeSpan.FromSeconds(2));
+        await LoadThePage();
     }
     else
     {
@@ -141,15 +145,24 @@ try
     for (var run = 1; run <= runs; run++)
     {
         var marker = $"Edit to view {run}";
-        if (page is not null) await page.Evaluate($"sessionStorage.setItem('eq-edit-to-view:marker', {JsonSerializer.Serialize(marker)})");
-        // The machine's load as the edit is saved: a median taken at a load average of 80 says little
-        // about one at 5, so each run carries the load it ran under.
-        var load = LoadAverage();
-        var saved = Now();
-        File.WriteAllText(file, original.Replace(literal, JsonSerializer.Serialize(marker), StringComparison.Ordinal));
-        var parts = target == "web" ? await MeasureWeb(marker, saved) : await MeasureDesktop(saved);
+        Dictionary<string, double> parts;
+        try
+        {
+            parts = await Save(marker);
+        }
+        catch (TimeoutException notShown) when (WatchFailed() is null)
+        {
+            // A save the screen did not show is made once more, on the page loaded afresh where there is one
+            // (#2403). A runner can lose one event of a save's path, the file's change or the stream's frame,
+            // and a run that stopped there measured one edit of four and failed the queue's group on numbers it
+            // never counted. The warning says how far the save got, so a lost event is still read, and a second
+            // save of the run that has to be made again fails it below: twice is a path that loses saves.
+            Console.WriteLine($"::warning::{notShown.Message} So it is saved once more{(page is not null ? ", on the page loaded afresh" : "")}.");
+            if (page is not null) await LoadThePage();
+            parts = await Save($"{marker}, again");
+            parts["retried"] = 1;
+        }
         parts["cold"] = run == 1 ? 1 : 0;
-        if (load is { } average) parts["load"] = average;
         measured.Add(parts);
         Console.WriteLine($"{target} run {run}{(run == 1 ? " (cold)" : "")}: {Describe(parts)}");
         await Task.Delay(TimeSpan.FromSeconds(2));
@@ -204,6 +217,11 @@ if (reportPath is not null)
 WriteSummary();
 
 if (measured.Count < runs) failures.Add($"{measured.Count} of {runs} edits were measured");
+// One save made again is a runner that lost an event of its path; more in one run is a path that loses saves,
+// whatever each one then measured (#2403).
+if (measured.Count(r => r.ContainsKey("retried")) is > 1 and var retried)
+    failures.Add($"{target}: {retried} of {runs} saves were shown only when made again, where one is a runner that lost an event "
+        + "and more is a path that loses saves (the warnings above say how far each got)");
 // A warm save keeps the compilation the save before it loaded. One that loaded the project cold did the
 // whole app's work, and fails whatever its numbers (#1909).
 foreach (var index in warm.Select((r, i) => (r, i)).Where(p => p.r.TryGetValue("kept", out var kept) && kept == 0).Select(p => p.i))
@@ -269,6 +287,75 @@ string WhyItDrewOver(JsonNode state, JsonNode reloaded, double saved)
         + $"the server said: {(said.Any() ? string.Join(" | ", said) : "nothing")}.";
 }
 
+// Where a save's path got, from the server's lines, which HotReloadAnnouncementTests pins: the rebuild that took
+// the save, and the line that ended that rebuild, telling the page or saying it failed.
+(double? Seen, double? Ended, bool Failed) Reached(double saved)
+{
+    if (LineAfter(saved, "[eQuantic.HotReload] a source changed, rebuilding") is not { } seen) return (null, null, false);
+    foreach (var (at, text) in lines.Where(l => l.At >= seen))
+    {
+        if (text.Contains("[eQuantic.HotReload] the page hydrates", StringComparison.Ordinal)
+            || text.Contains("[eQuantic.HotReload] the page mounts", StringComparison.Ordinal))
+            return (seen, at, false);
+        if (text.Contains("[eQuantic.HotReload] eqc rebuild failed", StringComparison.Ordinal)
+            || text.Contains("[eQuantic.HotReload] rebuild error", StringComparison.Ordinal))
+            return (seen, at, true);
+    }
+    return (seen, null, false);
+}
+
+// How far a save the browser did not show got, each step of its path named, and the step it stopped at (#2403):
+// no rebuild took it, the rebuild was still running (a slow runner), the page did not hear the rebuild it was
+// told of, it heard it and did not reload, or it reloaded and shows other text. The failure named none of
+// them, so a slow runner and a page that never draws read the same, and a group of the queue was built again
+// on a line that could not say which.
+async Task<string> WhatTheSaveReached(double saved, JsonNode? state)
+{
+    var (seen, ended, failed) = Reached(saved);
+    // A stream that keeps failing to reconnect says so on every try: the same frame in a row is said once, with
+    // how many times it came.
+    var heard = new List<(string Frame, int Times)>();
+    foreach (var frame in (state?["frames"]?.AsArray() ?? [])
+        .Where(f => f!["at"]!.GetValue<double>() > saved)
+        .Select(f => $"{f!["name"]!.GetValue<string>()} {f["data"]?.GetValue<string>()}".Trim()))
+    {
+        if (heard.Count > 0 && heard[^1].Frame == frame) heard[^1] = (frame, heard[^1].Times + 1);
+        else heard.Add((frame, 1));
+    }
+    var documents = (state?["documents"]?.AsArray() ?? []).Where(d => d!["origin"]!.GetValue<double>() > saved).ToList();
+    var reloaded = documents.Count(d => d!["rebuild"]!.GetValue<bool>());
+    string shows;
+    try
+    {
+        // What the browser shows now: which edit's text, or the text before any, read the way the observer reads it.
+        var before = JsonSerializer.Serialize(JsonSerializer.Deserialize<string>(literal));
+        shows = (await page!.Evaluate(
+            "(() => { const t = document.body ? document.body.textContent : ''; const m = t.match(/Edit to view \\d+(, again)?/);"
+            + $" return (m ? '\"' + m[0] + '\"' : t.includes({before}) ? 'the text before any edit' : 'none of the edits')"
+            + " + ' in a document ' + document.readyState; })()"))?.GetValue<string>() ?? "nothing it could say";
+    }
+    catch (Exception ex) when (ex is InvalidOperationException or TimeoutException or WebSocketException)
+    {
+        shows = $"nothing it could say ({ex.Message})";
+    }
+    var verdict = WatchFailed() is { } gone ? gone
+        : seen is null ? "no rebuild took the save"
+        : ended is null ? "the rebuild was still running, so the runner is slow"
+        : failed ? "the rebuild failed"
+        : !heard.Any(h => h.Frame.StartsWith("rebuilt", StringComparison.Ordinal)) ? "the page did not hear the rebuild it was told of"
+        : reloaded == 0 ? "the page heard the rebuild and did not reload"
+        : "the page reloaded and does not show the edit";
+    var said = lines.Where(l => l.At > saved && (l.Text.Contains("dotnet watch", StringComparison.Ordinal)
+            || l.Text.Contains("[eQuantic.HotReload]", StringComparison.Ordinal)))
+        .Select(l => l.Text.Trim()).TakeLast(10).ToList();
+    var load = LoadAverage() is { } average ? average.ToString("F1", CultureInfo.InvariantCulture) : "unknown";
+    return $"It stopped where {verdict}: the server {(seen is { } s ? $"took the save {s - saved:F0}ms after it" : "never said a rebuild took it")}"
+        + (ended is { } e ? $", and {(failed ? "said the rebuild failed" : "told the page")} {e - saved:F0}ms after it" : "")
+        + $"; the page's streams heard [{string.Join(", ", heard.Select(h => h.Times > 1 ? $"{h.Frame} x{h.Times}" : h.Frame))}]; {documents.Count} documents started since the save, "
+        + $"{reloaded} of them the rebuild's; the browser shows {shows}; dotnet watch and the server said: "
+        + $"{(said.Count > 0 ? string.Join(" | ", said) : "nothing")}; the load is {load}.";
+}
+
 async Task<Dictionary<string, double>> MeasureWeb(string marker, double saved)
 {
     // The edit is on screen once the browser runs the code that draws it: a document the server's
@@ -277,18 +364,34 @@ async Task<Dictionary<string, double>> MeasureWeb(string marker, double saved)
     // until #1275), and it is reported apart, as "early".
     JsonNode? state = null;
     JsonNode? settled = null;
-    await Until(async () =>
+    // The save is waited for as long as its path moves, up to five minutes, which a cold rebuild on a loaded
+    // runner has needed half of; and no longer than a minute once the server has told the page of the rebuild
+    // or said it failed, or a minute and a half after a save no rebuild took (#2403). A slow runner is waited
+    // out; a page that will not show the save is said to be one, with how far the save got.
+    var waited = Stopwatch.StartNew();
+    while (true)
     {
         state = await page!.Evaluate("sessionStorage.getItem('eq-edit-to-view')") is JsonValue text
-            ? JsonNode.Parse(text.GetValue<string>()) : null;
-        if (state is null) return false;
-        var rebuilds = state["documents"]!.AsArray()
-            .Where(d => d!["rebuild"]!.GetValue<bool>() && d["origin"]!.GetValue<double>() > saved)
-            .Select(d => d!["origin"]!.GetValue<double>()).ToHashSet();
-        settled = state["draws"]!.AsArray().LastOrDefault(d => d!["marker"]!.GetValue<string>() == marker
-            && rebuilds.Contains(d["document"]!.GetValue<double>()));
-        return settled is not null;
-    }, TimeSpan.FromMinutes(5), $"the browser did not draw \"{marker}\" in a document the rebuild reloaded");
+            ? JsonNode.Parse(text.GetValue<string>()) : state;
+        if (state is not null)
+        {
+            var rebuilds = state["documents"]!.AsArray()
+                .Where(d => d!["rebuild"]!.GetValue<bool>() && d["origin"]!.GetValue<double>() > saved)
+                .Select(d => d!["origin"]!.GetValue<double>()).ToHashSet();
+            settled = state["draws"]!.AsArray().LastOrDefault(d => d!["marker"]!.GetValue<string>() == marker
+                && rebuilds.Contains(d["document"]!.GetValue<double>()));
+            if (settled is not null) break;
+        }
+        var reached = Reached(saved);
+        if (waited.Elapsed > TimeSpan.FromMinutes(5)
+            || WatchFailed() is not null
+            || (reached.Seen is null && waited.Elapsed > TimeSpan.FromSeconds(90))
+            || (reached.Ended is { } ended && Now() - ended > 60_000))
+            throw new TimeoutException($"the browser did not draw \"{marker}\" in a document the rebuild reloaded"
+                + (waited.Elapsed.TotalSeconds >= 1 ? $" in {waited.Elapsed.TotalSeconds:F0}s" : "")
+                + $". {await WhatTheSaveReached(saved, state)}");
+        await Task.Delay(25);
+    }
     var drawnAt = settled!["at"]!.GetValue<double>();
     var document = settled["document"]!.GetValue<double>();
 
@@ -360,6 +463,24 @@ async Task<Dictionary<string, double>> MeasureWeb(string marker, double saved)
     }
     parts["replay"] = drawnAt - document;
     return parts;
+}
+
+// The page loaded into the browser, a new document of it: at the start, and before a save is made again (#2403).
+async Task LoadThePage()
+{
+    var before = (await page!.Evaluate("performance.timeOrigin"))?.GetValue<double>() ?? 0;
+    await page.Send("Page.navigate", new { url = $"http://127.0.0.1:{port}{route}" });
+    // The document the navigation started, loaded: the one before it held the same config, and its context
+    // goes away under an evaluation, which then answers nothing.
+    var loaded = $"performance.timeOrigin > {before.ToString("R", CultureInfo.InvariantCulture)} && document.readyState === 'complete' && !!window.__EQ_CONFIG";
+    await Until(async () =>
+    {
+        try { return await page.Evaluate(loaded) is JsonValue v && v.GetValue<bool>(); }
+        catch (InvalidOperationException) { return false; }
+    }, TimeSpan.FromMinutes(2), "the page did not load");
+    // The page opens its stream to the server once it has started; a save before that is a save
+    // nobody is told about.
+    await Task.Delay(TimeSpan.FromSeconds(2));
 }
 
 async Task<(Process, Cdp)> OpenBrowser()
@@ -436,6 +557,32 @@ async Task<Dictionary<string, double>> MeasureDesktop(double saved)
 
 // ---- the parts both share --------------------------------------------------------------------
 
+// dotnet watch gone, in its own words: it said an unexpected error ended it, or its process exited. A save made then
+// is drawn by nothing, so it is neither waited for nor made again, and the failure says what ended it (#2403): the
+// first one measured "the rebuild was still running" for 300 seconds over a dotnet watch that had crashed.
+string? WatchFailed()
+{
+    const string Crash = "An unexpected error occurred";
+    if (lines.FirstOrDefault(l => l.At >= watchStarted && l.Text.Contains("dotnet watch", StringComparison.Ordinal)
+        && l.Text.Contains(Crash, StringComparison.Ordinal)).Text is { } said)
+        return $"dotnet watch failed, saying \"{said[said.IndexOf(Crash, StringComparison.Ordinal)..].Trim()}\"";
+    return watch is { HasExited: true } ? $"dotnet watch exited, with code {watch.ExitCode}" : null;
+}
+
+// One save, the file changed to show the marker, timed to the screen that shows it.
+async Task<Dictionary<string, double>> Save(string marker)
+{
+    if (page is not null) await page.Evaluate($"sessionStorage.setItem('eq-edit-to-view:marker', {JsonSerializer.Serialize(marker)})");
+    // The machine's load as the edit is saved: a median taken at a load average of 80 says little
+    // about one at 5, so each run carries the load it ran under.
+    var load = LoadAverage();
+    var saved = Now();
+    File.WriteAllText(file, original.Replace(literal, JsonSerializer.Serialize(marker), StringComparison.Ordinal));
+    var parts = target == "web" ? await MeasureWeb(marker, saved) : await MeasureDesktop(saved);
+    if (load is { } average) parts["load"] = average;
+    return parts;
+}
+
 Process StartWatch()
 {
     var start = new ProcessStartInfo("dotnet")
@@ -455,6 +602,7 @@ Process StartWatch()
         start.Environment["ASPNETCORE_ENVIRONMENT"] = "Development";
         start.Environment["ASPNETCORE_URLS"] = $"http://127.0.0.1:{port}";
     }
+    watchStarted = Now();
     var process = Process.Start(start) ?? throw new InvalidOperationException("dotnet watch did not start");
     process.OutputDataReceived += (_, e) => { if (e.Data is { } text) lines.Enqueue((Now(), text)); };
     process.ErrorDataReceived += (_, e) => { if (e.Data is { } text) lines.Enqueue((Now(), text)); };
@@ -561,7 +709,7 @@ static JsonObject Round(Dictionary<string, double> parts) =>
 // The counts (#1909) are said as counts, the kilobytes as kilobytes and the rest as milliseconds.
 static string Describe(Dictionary<string, double> parts) =>
     string.Join(", ", parts.Where(p => p.Key != "cold")
-        .Select(p => p.Key is "flips" or "documents" or "kept" or "walked" or "compiled" or "modules" or "bundled" ? $"{p.Key} {p.Value:F0}"
+        .Select(p => p.Key is "flips" or "documents" or "kept" or "walked" or "compiled" or "modules" or "bundled" or "retried" ? $"{p.Key} {p.Value:F0}"
             : p.Key is "bundledKb" ? $"bundled {p.Value:0.#}KB"
             : p.Key is "load" ? $"load {p.Value:F1}" : $"{p.Key} {p.Value:F0}ms"));
 
@@ -607,13 +755,18 @@ partial class Program
           // Every frame this document's stream receives, with what it said: a document that drew over is
           // explained by the frame that reloaded it (#1373).
           const listen = EventSource.prototype.addEventListener;
+          const hear = (name, data) => {
+            const heard = read();
+            (heard.frames = heard.frames || []).push({ document: origin, name, data, at: performance.timeOrigin + performance.now() });
+            write(heard);
+          };
           EventSource.prototype.addEventListener = function (type, listener, options) {
-            if (type === 'rebuilt' || type === 'server') {
-              listen.call(this, type, (event) => {
-                const heard = read();
-                (heard.frames = heard.frames || []).push({ document: origin, name: type, data: event.data, at: performance.timeOrigin + performance.now() });
-                write(heard);
-              });
+            if (type === 'rebuilt' || type === 'server') listen.call(this, type, (event) => hear(type, event.data));
+            // And the stream's own drops and returns, with its state after (2 is closed, for good): a save
+            // the page never heard of is told apart from one it heard and did not reload for (#2403).
+            if (type === 'rebuilt') {
+              listen.call(this, 'error', () => hear('error', String(this.readyState)));
+              listen.call(this, 'open', () => hear('open', String(this.readyState)));
             }
             return listen.call(this, type, listener, options);
           };
