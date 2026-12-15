@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "CurveEvaluator$bisectionIterations.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Primitives/Motion/CurveEvaluator.cs"
+    ],
+    "names" : [],
+    "mappings" : "AAgCsB"
+}

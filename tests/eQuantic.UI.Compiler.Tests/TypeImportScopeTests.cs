@@ -67,17 +67,53 @@ public class TypeImportScopeTests
 
     /// <summary>
     /// A vocabulary type the runtime ships no twin for is refused however it is named (Copilot's second
-    /// review of #705). <c>CurveEvaluator</c> lives in a namespace the runtime provides, so its name
-    /// routed to <c>@equantic/runtime</c> written bare or qualified, and through an alias once this change
-    /// resolved aliases, and the module died at load on an export the bundle has not. It carries
-    /// <c>[ServerOnly]</c> now, as <c>RRect</c> and <c>Matrix2D</c> do, so each spelling fails the build
-    /// where it is written instead.
+    /// review of #705). Its namespace is one the runtime provides, so its name routed to
+    /// <c>@equantic/runtime</c> written bare or qualified, and through an alias once this change resolved
+    /// aliases, and the module died at load on an export the bundle has not. <c>CurveEvaluator</c> was the
+    /// case until #1559 crossed it to the browser. <c>LayoutTransparency</c> carries <c>[ServerOnly]</c>, as
+    /// <c>RRect</c> and <c>Matrix2D</c> do, so each spelling fails the build where it is written instead.
+    /// </summary>
+    [Theory]
+    [InlineData("LayoutTransparency.IsLayoutTransparent(wrapper)")]
+    [InlineData("eQuantic.UI.Primitives.LayoutTransparency.IsLayoutTransparent(wrapper)")]
+    [InlineData("Lt.IsLayoutTransparent(wrapper)")]
+    [InlineData("wrapper.IsLayoutTransparent()")]
+    public void AVocabularyTypeTheRuntimeShipsNoTwinFor_IsRefusedHoweverItIsNamed(string call)
+    {
+        var source = $$"""
+            using eQuantic.UI.Primitives;
+            using Lt = eQuantic.UI.Primitives.LayoutTransparency;
+
+            namespace App;
+
+            public static class Wrappers
+            {
+                public static bool At(SingleChildNode wrapper) => {{call}};
+            }
+            """;
+
+        var wrappers = CompileWithVocabulary(source, "Wrappers");
+
+        wrappers.Errors.Should().Contain(error => error.Code == "EQ2010" && error.Message.Contains("LayoutTransparency.IsLayoutTransparent"),
+            "the runtime exports no LayoutTransparency, so naming it is refused at the build");
+        wrappers.TypeScript.Should().NotMatchRegex(@"import \{[^}]*\bLayoutTransparency\b",
+            "and no module imports a name the bundle has not");
+    }
+
+    /// <summary>
+    /// A vocabulary class whose twin the runtime transpiles as FUNCTIONS (<c>[TwinIsTranspiled]</c>, a
+    /// static class of methods) is reached through its function however it is named, the reduced call
+    /// on its receiver included (#1559). <c>curve.Ease(t)</c> IS <c>CurveEvaluator.Ease(curve, t)</c>, and
+    /// the lowering that sends a reduced call home asked only <c>[RuntimeProvided]</c> whether the runtime
+    /// exports the home: the qualified spellings went to <c>CurveEvaluator$ease</c> and the reduced one stayed
+    /// on the curve as <c>curve.ease(t)</c>, a method no curve has, in a build that reported nothing.
     /// </summary>
     [Theory]
     [InlineData("CurveEvaluator.Ease(curve, t)")]
     [InlineData("eQuantic.UI.Primitives.CurveEvaluator.Ease(curve, t)")]
     [InlineData("Ev.Ease(curve, t)")]
-    public void AVocabularyTypeTheRuntimeShipsNoTwinFor_IsRefusedHoweverItIsNamed(string call)
+    [InlineData("curve.Ease(t)")]
+    public void AVocabularyFunctionTheRuntimeShips_IsReachedHoweverItIsNamed(string call)
     {
         var source = $$"""
             using eQuantic.UI.Primitives;
@@ -93,10 +129,14 @@ public class TypeImportScopeTests
 
         var curves = CompileWithVocabulary(source, "Curves");
 
-        curves.Errors.Should().Contain(error => error.Code == "EQ2010",
-            "the runtime exports no CurveEvaluator, so naming it is refused at the build");
-        curves.TypeScript.Should().NotMatchRegex(@"import \{[^}]*\bCurveEvaluator\b",
-            "and no module imports a name the bundle has not");
+        curves.Errors.Should().BeEmpty("the runtime ships the evaluator's functions since #1559");
+        curves.TypeScript.Should().Contain("CurveEvaluator$ease(curve, t)",
+            "the call is the function's, with the curve first")
+            .And.NotContain("curve.ease(", "and never a method of the curve, which has none");
+        curves.TypeScript.Should().MatchRegex(@"import \{[^}]*\bCurveEvaluator\$ease\b[^}]*\} from ""@equantic/runtime""",
+            "the function is imported from the runtime that ships it")
+            .And.NotMatchRegex(@"import \{[^}]*\bCurveEvaluator\b(?!\$)",
+                "and the class, which crosses as functions and is no export, is not");
     }
 
     /// <summary>A file compiled as eqc compiles a project's: scanned by the dependency resolver first, whose

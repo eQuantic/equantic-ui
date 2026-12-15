@@ -522,22 +522,23 @@ public class InvocationStrategy : IExpressionIrStrategy
             //
             // The namespace alone is not enough to decide it. `eQuantic.UI.Primitives` routes
             // to the runtime IMPLICITLY, and the namespace holds types the runtime deliberately
-            // does not export — `CurveEvaluator` among them, the cubic-bezier solver a page
-            // never asks for because a web transition is a CSS timing function. Sending its
-            // `Ease` home would import a name the bundle has no export for, which fails the
-            // whole module at load rather than at the call. A home the vocabulary keeps on the
-            // host says so with [ServerOnly] and is refused below; any other home without the
-            // attribute keeps the reduced form it always had.
+            // does not export: `LayoutTransparency` among them, the question a realizer asks of
+            // a wrapper and a page never does. Sending its member home would import a name the
+            // bundle has no export for, which fails the whole module at load rather than at the
+            // call. A home the vocabulary keeps on the host says so with [ServerOnly] and is
+            // refused below. A home the runtime exports says so with an attribute and goes home.
+            // Any other home keeps the reduced form it always had.
             var declaredHere = symbol.ContainingType.Locations.Any(location => location.IsInSource);
 
             // A HOST-ONLY home is named by the reduced call as surely as by a qualified one:
-            // `curve.Ease(t)` IS `CurveEvaluator.Ease(curve, t)`, and the receiver is its first
-            // argument, not a type the member was reached through. So the fence asks about the
-            // home's own static, with no receiver to look through: asked with the receiver, a
-            // `Curve`, a `TypeStyle` or a `Text`, it saw a type that crosses and waved the call
-            // on. This was the way of naming a host-only symbol the fence did not count, and the
-            // call stayed on the receiver as `curve.ease(t)`, built with no diagnostic and threw
-            // in the browser (#518). A method group goes where a call goes, so it is refused here
+            // `wrapper.IsLayoutTransparent()` IS `LayoutTransparency.IsLayoutTransparent(wrapper)`,
+            // and the receiver is its first argument, not a type the member was reached through.
+            // So the fence asks about the home's own static, with no receiver to look through:
+            // asked with the receiver, a `Curve`, a `TypeStyle` or a `Text`, it saw a type that
+            // crosses and waved the call on. This was the way of naming a host-only symbol the
+            // fence did not count, and `curve.Ease(t)`, while its home was host-only, stayed on
+            // the receiver as `curve.ease(t)`, built with no diagnostic and threw in the
+            // browser (#518). A method group goes where a call goes, so it is refused here
             // too. It is asked FIRST, and on its own, so the verdict below still stands for every
             // home it lets through: `client.GetFromJsonAsync(url)` is HTTP networking (EQ2103),
             // where it was told as an extension with no translation (#816).
@@ -564,20 +565,28 @@ public class InvocationStrategy : IExpressionIrStrategy
                         : "Use an instance member, or add a strategy for it."));
             }
             // A FRAMEWORK home the runtime does not EXPORT keeps the reduced form it always
-            // had, and only the ATTRIBUTE can answer that. The namespace cannot: `CurveEvaluator`
-            // sits in `eQuantic.UI.Primitives` and the runtime exports no twin for it, so
-            // asking `IsRuntimeProvided()` here — which is the broader namespace-or-attribute
-            // rule the IMPORT routing uses — sent its `Ease` home again and imported a name the
-            // bundle has not. Measured, before `CurveEvaluator` was marked host-only and refused
-            // above: the case written for it failed on `import { Curve, CurveEvaluator }`.
+            // had, and only an ATTRIBUTE can answer that. Two say the runtime exports it:
+            // [RuntimeProvided], a twin the runtime holds under the home's own name, and
+            // [TwinIsTranspiled], a twin transpiled from the home's C# with the runtime, which for
+            // a static class that crosses as functions is one function per method
+            // (`CurveEvaluator$ease`, which a simulation and a page reach alike, #1559). Asked
+            // without the second, `curve.Ease(t)` stayed `curve.ease(t)` once its home crossed: a
+            // twin that failed tsc, and a page that would throw at the call. The namespace cannot
+            // answer it: `LayoutTransparency` sits in `eQuantic.UI.Primitives` and the runtime
+            // exports no twin for it, so asking `IsRuntimeProvided()` here, which is the broader
+            // namespace-or-attribute rule the IMPORT routing uses, sent such a home's member home
+            // and imported a name the bundle has not. Measured on `CurveEvaluator` before it was
+            // marked host-only (#518): the case written for it failed on
+            // `import { Curve, CurveEvaluator }`.
             //
             // The two questions are genuinely different, which is why the predicates are. This
             // one is "does the runtime export a home under this name", answered by the
-            // attribute's own contract. `RegisterIntroduced` answers "given that we emitted a
+            // attributes' own contracts. `RegisterIntroduced` answers "given that we emitted a
             // qualified call, where does its import come from", and there the namespace counts
             // too — a home the attribute marks must reach `UsedRuntimeTypes` whatever namespace
             // it lives in, which is the half that was missing.
-            else if (!declaredHere && !symbol.ContainingType.GetAttributes()
+            else if (!declaredHere && !symbol.ContainingType.TwinIsTranspiled()
+                     && !symbol.ContainingType.GetAttributes()
                          .Any(a => a.AttributeClass?.Name == "RuntimeProvidedAttribute"))
             {
                 return null;

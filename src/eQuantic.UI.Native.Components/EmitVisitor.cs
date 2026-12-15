@@ -478,6 +478,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
 
     /// <summary>The builder's child, which the layout built and measured: the node draws nothing of its own.</summary>
     public Nothing Visit(LayoutBuilder node, EmitState s) { Descend(s); return Nothing.Value; }
+    public Nothing Visit(AnimatedBuilder node, EmitState s) { EmitAnimated(node, s); return Nothing.Value; }
     public Nothing Visit(CustomMultiChildLayout node, EmitState s) { Descend(s); return Nothing.Value; }
     public Nothing Visit(CustomSingleChildLayout node, EmitState s) { Descend(s); return Nothing.Value; }
     public Nothing Visit(LayoutId node, EmitState s) { Descend(s); return Nothing.Value; }

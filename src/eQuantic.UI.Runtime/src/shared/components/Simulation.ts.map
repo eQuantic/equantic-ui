@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "Simulation.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Primitives/Motion/Simulation.cs"
+    ],
+    "names" : [],
+    "mappings" : ";IAYA;;IAII;IAGA;IAGA;;IAVJ"
+}
