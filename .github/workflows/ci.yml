@@ -552,6 +552,15 @@ jobs:
         shell: bash
         run: dotnet run scripts/check-package-surface.cs -- nupkgs
 
+      # The architecture review's two instruments run once before each major (#2355), so nothing else
+      # compiles them between reviews. This does, with the library they share, so a change that breaks
+      # one fails here and not on the day of the next review.
+      - name: The architecture review's instruments compile
+        shell: bash
+        run: |
+          dotnet build scripts/surface-inventory.cs -p:UseSharedCompilation=false
+          dotnet build scripts/registration-probe.cs -p:UseSharedCompilation=false
+
       - name: Upload All NuGet Packages
         uses: actions/upload-artifact@v4
         with:
