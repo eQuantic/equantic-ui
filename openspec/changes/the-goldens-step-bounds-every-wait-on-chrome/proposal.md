@@ -17,7 +17,9 @@ And the pictures were written only when a comparison failed, so a run cut short 
 
 ## What Changes
 
-- The step stops at 10 minutes, which leaves a starved runner room to report rather than the job's 60.
+- The step stops at 10 minutes, so a step that hangs on a runner that still answers fails with its log in 10 minutes
+  rather than the job's 60. A runner that stops answering honours no step's limit (a probe of this branch lost three
+  that way, #2412); the job's 60 minutes, which GitHub's service enforces, still bound that case.
 - Every wait the script makes on Chrome and on the dashboard is bounded and named: Chrome opening DevTools (and Chrome
   exiting before it does), the page it lists, the socket's connection, each command's answer (a navigation, a capture,
   a script and its promise), a page loading or settling. One that runs out fails the run as `Gave up waiting <time> for

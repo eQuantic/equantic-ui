@@ -962,8 +962,9 @@ jobs:
       # its own), the glyphs masked and every text box held to the box Photon laid it in.
       # It serves the Debug build above, as it was built. The step takes 17 to 29 seconds, and stops at 10 minutes:
       # the script bounds every wait on the browser and the dashboard and fails naming the one that ran out, within
-      # its own 5 minutes, and this limit is for a runner too starved to run it at all. A merge group's runner was
-      # lost 46 minutes into this step, with no log (#2402).
+      # its own 5 minutes, and this limit bounds what the script cannot, building it included. A runner that stops
+      # answering honours no step's limit (a merge group's was lost 46 minutes into this step, with no log, #2402,
+      # and three of a probe's the same way, #2412): the job's 60 minutes, which the service enforces, bound that.
       - name: The browser draws the azulejo and the sheet's formula scenes as Photon's goldens do
         if: env.EQ_RUN == 'true'
         shell: bash

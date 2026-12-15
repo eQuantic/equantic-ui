@@ -803,8 +803,8 @@ static class Png
 /// <summary>
 /// Every wait the run makes on the browser and on the dashboard, each bounded and named (#2402). A wait that runs out
 /// fails saying which it was and how long it was given, and the run's own limit bounds them all together, so a run slow
-/// at every wait, each just inside its own bound, still ends, naming the wait it was in. The CI step's limit stays the
-/// last resort, for a runner too starved to run this at all.
+/// at every wait, each just inside its own bound, still ends, naming the wait it was in. The CI step's limit bounds what
+/// the run cannot, building this program included.
 /// </summary>
 sealed class Waits(TimeSpan runLimit)
 {
