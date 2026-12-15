@@ -239,49 +239,15 @@ type ConfigOf<Wire extends VisualNodeValue, Taken extends keyof Wire = never> = 
   Omit<Wire, keyof VisualNodeValue | Taken>
 >;
 
-interface BoxStyleConfig {
+/**
+ * What a C# initializer hands a `BoxStyle`: every member of the class, each one optional, and the two sizes also as the
+ * number C#'s implicit float conversion leaves, which the constructor turns into a fixed size. It is written from the
+ * class, as `ConfigOf` is from a wire shape, so a member is declared ONCE and the two cannot disagree on it.
+ */
+type BoxStyleConfig = Partial<Omit<BoxStyle, 'width' | 'height'>> & {
   width?: SizeValue | number;
   height?: SizeValue | number;
-  minWidth?: number;
-  minHeight?: number;
-  /** A SizeValue in C# (a cap can be the window less an inset), or the number its implicit float
-   * conversion leaves; the lowering reads both. */
-  maxWidth?: SizeValue | number;
-  maxHeight?: SizeValue | number;
-  padding?: EdgeInsetsValue;
-  background?: ColorTokenValue | null;
-  /** The content color the box hands its descendants (C# `BoxStyle.Foreground`, #614). */
-  foreground?: ColorTokenValue | null;
-  content?: ContentStyle | null;
-  cornerRadius?: CornerRadii;
-  borderWidth?: number;
-  borderColor?: ColorTokenValue;
-  /** Which edges the border draws on — the C# `BorderSides` flags, as their numeric value. */
-  borderSides?: number;
-  elevation?: number;
-  clip?: boolean;
-  gradient?: LinearGradient | null;
-  patterns?: (GridPattern | DrawingPattern | ImagePattern)[] | null;
-  glow?: RadialGradient | null;
-  opacity?: number | null;
-  transform?: unknown;
-  aspectRatio?: number;
-  backdropBlur?: number;
-  shadow?: ShadowSpec | null;
-  shadows?: ShadowSpec[] | null;
-  insetHighlight?: ColorTokenValue | null;
-  blur?: number;
-  transition?: TransitionSpec | null;
-  hover?: StyleDiff | null;
-  focus?: StyleDiff | null;
-  pressed?: StyleDiff | null;
-  /** While the nearest pinned header around the box is scrolled (C# `BoxStyle.Scrolled`, #1769). */
-  scrolled?: StyleDiff | null;
-  /** In proportion to how far the nearest collapsing header has collapsed (C# `BoxStyle.Collapsed`, #1558). */
-  collapsed?: StyleDiff | null;
-  /** CSS cursor mirror — the C# PointerCursor member name in camelCase ('crosshair', 'colResize'). */
-  cursor?: string;
-}
+};
 
 /** Mirror of the C# `BoxStyle` record — constructed from the transpiled initializer config object.
  * Raw numbers normalize to fixed sizes (C#'s implicit float→SizeValue conversion). */
@@ -335,6 +301,7 @@ export class BoxStyle {
   scrolled?: StyleDiff | null;
   /** The nearest collapsing header's collapse (C# `BoxStyle.Collapsed`, #1558). */
   collapsed?: StyleDiff | null;
+  /** CSS cursor mirror — the C# PointerCursor member name in camelCase ('crosshair', 'colResize'). */
   cursor?: string;
 
   constructor(config?: BoxStyleConfig) {
