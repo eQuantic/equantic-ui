@@ -396,7 +396,7 @@ def read_tail(path, window=TAIL):
     A line can be longer than the window (151,748 bytes measured), so the window widens fourfold
     while a field is missing, up to the whole file.
     """
-    wanted = ("usage", "tool", "timestamp", "branch", "model")
+    wanted = ("usage", "tool", "timestamp", "branch", "model", "turn")
     try:
         size = os.path.getsize(path)
     except OSError:
@@ -421,6 +421,8 @@ def read_tail(path, window=TAIL):
             if "branch" not in found and isinstance(record.get("gitBranch"), str):
                 found["branch"] = record["gitBranch"]
             message = record.get("message")
+            if "turn" not in found and record.get("type") in ("user", "assistant"):
+                found["turn"] = "ended" if ended_turn(record) else "open"
             if record.get("type") == "assistant" and isinstance(message, dict):
                 if "usage" not in found and isinstance(message.get("usage"), dict):
                     found["usage"] = message["usage"]
@@ -444,6 +446,17 @@ def read_tail(path, window=TAIL):
     except (OSError, ValueError):
         found["first"] = None
     return found
+
+
+def ended_turn(record):
+    """An assistant's answer that ended its turn and called no tool: the agent waits for a message (#1552).
+    A tool result, a new prompt or a tool call after it means the agent is working."""
+    message = record.get("message")
+    if record.get("type") != "assistant" or not isinstance(message, dict):
+        return False
+    content = message.get("content")
+    calls = isinstance(content, list) and any(isinstance(p, dict) and p.get("type") == "tool_use" for p in content)
+    return message.get("stop_reason") == "end_turn" and not calls
 
 
 def doing(tool, tree):
@@ -522,6 +535,7 @@ def working(state, delivery, tree, index, sessions, now):
             "started": seen.get("first"),
             "running_for": None if first is None else now - first,
             "idle_for": None if last is None else now - last,
+            "idle": seen.get("turn") == "ended",
         })
     return shown
 
@@ -843,6 +857,16 @@ def _fixture_and_cases(scratch, check):
     command_marker = "COMMAND-MARKER-0b7c"
     agent(live, F, {"agentType": "engineer"},
           [act("feat/two", 5, "Bash", {"command": f"EQS_TOKEN={command_marker} /usr/bin/eqs runs ls"})])
+    # H finished its part and waits in its mailbox: its turn ended, and only a hook's record follows (#1552).
+    H = "a" + "h" * 16
+    agent(live, H, {"agentType": "debugger"}, [
+        act("feat/two", 400, "Read", {"file_path": "x"}),
+        {"type": "user", "timestamp": iso(390), "gitBranch": "feat/two",
+         "message": {"content": [{"type": "tool_result", "content": "ok"}]}},
+        {"type": "assistant", "timestamp": iso(380), "gitBranch": "feat/two",
+         "message": {"model": "claude-test", "stop_reason": "end_turn", "usage": {"input_tokens": 1},
+                     "content": [{"type": "text", "text": "Done; the report is at x."}]}},
+        {"type": "attachment", "timestamp": iso(379), "attachment": {"type": "hook_success"}}])
 
     # The tail widens: a last line longer than the window hides the tool use before it.
     wide = os.path.join(scratch, "wide.jsonl")
@@ -898,6 +922,11 @@ def _fixture_and_cases(scratch, check):
     check("an issue and a pull request written as strings are integers",
           by["7-notes"]["issue"] == 7 and by["7-notes"]["pull_request"] == 8)
     check("the running delivery is listed first", data["deliveries"][0]["key"] == "3-running")
+    told = in_flight(repo, now) or ""
+    check("a resumed session is told every delivery not done, and none done or broken",
+          all(f"- {k}:" in told for k in ("1-flat", "3-running", "4-failed"))
+          and not any(f"- {k}:" in told for k in ("2-nested", "5-broken", "6-odd")))
+    check("a running delivery is told at its stage in progress", "- 3-running: running at Implement;" in told)
     check("the broken state is listed with its error",
           by["5-broken"]["status"] == "broken" and by["5-broken"].get("error"))
 
@@ -944,7 +973,9 @@ def _fixture_and_cases(scratch, check):
 
     # -------------------------------------------------------------------------------- agents
     found = {a["id"]: a for a in running["agents"]}
-    check("B, C and F work on the running delivery, and only they", sorted(found) == [B, C, F])
+    check("B, C, F and the idle H are the running delivery's agents, and only they", sorted(found) == [B, C, F, H])
+    check("an agent whose turn ended with no tool call is idle", H in found and found[H]["idle"] is True)
+    check("an agent calling a tool is not idle", all(found[a]["idle"] is False for a in (B, C, F) if a in found))
     check("an agent of a live session the delivery does not own works on nothing, even on its branch",
           all(G not in {a["id"] for a in d.get("agents", [])} for d in data["deliveries"]))
     check("a Bash call's command never reaches the API",
@@ -1033,13 +1064,48 @@ def _fixture_and_cases(scratch, check):
         server.server_close()
 
 
+def in_flight(root, now=None):
+    """The lines a session that resumes or was compacted is told: every delivery not done, from its state
+    alone, so the orchestrator picks it up without rereading anything. None when there is none."""
+    now = time.time() if now is None else now
+    lines = []
+    for key, (tree, folder) in sorted(deliveries(root).items()):
+        path = readable(folder, "state.json")
+        try:
+            with open(path, encoding="utf-8") as f:
+                state = json.load(f)
+            item = normalise(state, now)
+        except Exception:  # an unreadable state is not this hook's to report: the board shows it
+            continue
+        if item["status"] == "done":
+            continue
+        current = next((s["name"] for s in item["stages"] if s["status"] in ("in_progress", "failed")), None) \
+            or next((s["name"] for s in item["stages"] if s["status"] == "pending"), None) or "Ship"
+        pr = f", pull request #{item['pull_request']}" if item["pull_request"] else ""
+        lines.append(f"- {key}: {item['status']} at {current}{pr}; state in {os.path.join(folder, 'state.json')}")
+    if not lines:
+        return None
+    return "\n".join(["Deliveries of the pipeline skill in flight (read one with `python3 .claude/skills/pipeline/state.py <folder> show` before acting):"]
+                     + lines)
+
+
 def main():
     parser = argparse.ArgumentParser(description="A read-only board of the pipeline skill's deliveries.")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("--in-flight", action="store_true",
+                        help="print the deliveries not done, for a SessionStart hook, and exit")
     args = parser.parse_args()
     if args.self_test:
         return self_test()
+    if args.in_flight:
+        try:
+            text = in_flight(REPO)
+        except Exception:  # a hook never stops a session from starting
+            text = None
+        if text:
+            print(text)
+        return 0
     server = Board(args.port, REPO, config_dir(), REPO)
     print(f"http://127.0.0.1:{server.server_address[1]}/  (read-only; Ctrl+C stops it)", flush=True)
     try:

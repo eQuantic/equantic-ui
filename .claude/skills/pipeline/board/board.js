@@ -147,14 +147,17 @@ function render() {
 
 function renderKpis(deliveries) {
   const all = view.data.deliveries;
-  const working = all.flatMap((d) => d.agents || []);
+  const listed = all.flatMap((d) => d.agents || []);
+  const working = listed.filter((a) => !a.idle);
+  const idle = listed.length - working.length;
   const live = working.filter((a) => a.live === true).length;
   const unknown = working.length - live;
+  const waiting = idle ? `; ${idle} idle, waiting for a message` : "";
   const tiles = [
     ["Deliveries running", number(all.filter((d) => d.status === "running").length), `${all.length} on disk`],
     view.data.registry
-      ? ["Agents working now", number(live), unknown ? `in live sessions; ${unknown} more of unknown liveness` : "in live sessions"]
-      : ["Agents working now", number(working.length), "liveness unknown: no session registry"],
+      ? ["Agents working now", number(live), (unknown ? `in live sessions; ${unknown} more of unknown liveness` : "in live sessions") + waiting]
+      : ["Agents working now", number(working.length), "liveness unknown: no session registry" + waiting],
     ["Tokens", number(deliveries.reduce((n, d) => n + (d.tokens || 0), 0)), view.tab === "running" ? "of the running deliveries" : "of every delivery"],
     ["Wall time", duration(deliveries.reduce((n, d) => n + (d.seconds || 0), 0)), "summed over the deliveries shown"],
   ];
@@ -248,20 +251,25 @@ function graph(d, picked) {
 }
 
 function agentsCard(d) {
-  const agents = d.agents || [];
-  const card = add(el("div", "card"), el("h2", null, `Agents working now (${agents.length})`));
+  // A working agent first, then the idle ones, which finished their part and wait for a message (#1552).
+  const agents = (d.agents || []).slice().sort((a, b) => Number(!!a.idle) - Number(!!b.idle));
+  const idle = agents.filter((a) => a.idle).length;
+  const title = `Agents working now (${agents.length - idle})${idle ? ` · ${idle} idle` : ""}`;
+  const card = add(el("div", "card"), el("h2", null, title));
   if (!agents.length) return add(card, el("p", "muted", "No agent is working on this delivery."));
   const list = el("div", "agents");
   for (const a of agents) {
     const facts = el("div", "facts muted");
     for (const value of [a.model && `${a.model}${a.effort ? ` · ${a.effort}` : ""}`, a.stage && `stage ${a.stage}`,
       a.context !== null && a.context !== undefined && `context now ${number(a.context)}`,
-      `running for ${duration(a.running_for)}`, `last activity ${duration(a.idle_for)} ago`,
+      `running for ${duration(a.running_for)}`,
+      a.idle ? `idle for ${duration(a.idle_for)}` : `last activity ${duration(a.idle_for)} ago`,
       a.live === null ? "liveness unknown" : null]) {
       if (value) add(facts, el("span", null, value));
     }
     add(list, add(el("div", "agent-card"),
-      add(el("div", "head"), pill("in_progress", a.type || "agent"), el("span", null, a.description || a.id)),
+      add(el("div", "head"), pill(a.idle ? "pending" : "in_progress", `${a.type || "agent"}${a.idle ? " · idle" : ""}`),
+        el("span", null, a.description || a.id)),
       el("div", "doing", a.doing || "no tool yet"), facts));
   }
   return add(card, list);
