@@ -166,7 +166,7 @@ describe('the core lowering reaches no deferred lowering', () => {
   }
 
   it('finds the deferred lowerings, by the kinds they register', () => {
-    expect(registrars.length).toBe(13);
+    expect(registrars.length).toBe(14);
     expect(registrars.flatMap(registeredBy).sort()).toEqual(deferred.map(({ kind }) => kind).sort());
   });
 
