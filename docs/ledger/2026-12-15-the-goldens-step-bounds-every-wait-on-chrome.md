@@ -5,4 +5,4 @@
   "The operation has timed out.". The step now stops at 10 minutes, and every wait the script makes on Chrome and the
   dashboard fails at its bound naming itself, inside a run limit of 5 minutes; a socket that closes fails what waits on
   it at once. Each picture is written as it is taken, and the step after it keeps them on any failure. What starved the
-  runner stays open for the next log ([#2402](https://github.com/eQuantic/equantic-ui/issues/2402)).
+  runner is #2412's question, for the next log ([#2402](https://github.com/eQuantic/equantic-ui/issues/2402)).

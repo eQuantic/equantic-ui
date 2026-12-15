@@ -32,8 +32,8 @@ And the pictures were written only when a comparison failed, so a run cut short 
 
 ## What does not change
 
-What starved or lost the runner is not known: its log did not survive. That is a follow-up issue under #2069, which
-this change gives a log the next time (the step ends within 10 minutes, and says how far it got). The comparisons, the
+What starved or lost the runner is not known: its log did not survive. That is #2412, which this change gives a log
+the next time (the step ends within 10 minutes, and says how far it got). The comparisons, the
 scenes and their bounds are unchanged.
 
 ## Impact

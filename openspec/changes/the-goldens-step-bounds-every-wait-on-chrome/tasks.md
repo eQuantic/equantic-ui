@@ -18,5 +18,7 @@
 - [x] 3.1 The self-check every run makes first fails a wait that holds, at its bound and at the run's
 - [x] 3.2 Against a Chrome that stops answering in each way (the socket, a capture, an awaited script, a closed socket,
       every answer slow), main's script hangs or fails naming nothing, and this one fails naming the wait
-- [x] 3.3 On the macOS runner: the branch's step passes, a Chrome stopped mid-run fails it naming the wait with the
-      pictures taken kept, and a step held past its limit is stopped with them kept as well
+- [x] 3.3 The branch's step passes against the real Chrome and dashboard, locally (12 seconds) and on the macOS runner
+      (23 seconds), every picture written as it was taken
+- [ ] 3.4 On the macOS runner, a Chrome stopped mid-run fails the step naming the wait with the pictures taken kept,
+      and a step held past its limit is stopped with them kept as well
