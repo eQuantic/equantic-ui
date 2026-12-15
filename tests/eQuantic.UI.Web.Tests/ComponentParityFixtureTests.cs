@@ -211,6 +211,14 @@ public class ComponentParityFixtureTests
             new Pressable(new AdaptiveNode(LiftCard(), medium: LiftCard()), () => { }),
             new Pressable(new Image("/light.png", 40, 40, label: "logo") { DarkSource = "/dark.png" }, () => { })),
             NoPresses),
+        // A value that moves (#1559): the child built for the value the node appears at, in a wrapper that
+        // draws no box, and a control around it reads the fill and the cap of what it built.
+        ("animated-builder", new AnimatedBuilder(1,
+            value => new Text(value == 0 ? "at start" : "after", TypeRole.BodyM, Theme.TextPrimary), from: 0), NoPresses),
+        ("pressable-through-animated-builder",
+            new Pressable(new AnimatedBuilder(1, _ => LiftCard(), from: 0), () => { }), NoPresses),
+        ("pressable-around-capped-animated-builder", new Pressable(new AnimatedBuilder(1,
+            _ => new Box(new BoxStyle { Width = SizeValue.Fill, MaxWidth = 640, Height = 40 }), from: 0), () => { }), NoPresses),
         // A state that leaves nothing to draw writes the ring's slot alone: a hover that sets the
         // elevation to 0 over a box whose only shadow was its elevation.
         ("box-hover-drops-shadow", new Box(new BoxStyle
@@ -454,7 +462,7 @@ public class ComponentParityFixtureTests
         // group named by its part, and a checkbox named by the part beside it.
         ("field-named-and-described-by-its-parts", Stack(8,
             new LabelPart(new Text("Email", TypeRole.Label, Theme.TextPrimary)),
-            new TextEntry("", _ => { }) { Description = "Required" },
+            new TextEntry("", _ => { }, description: "Required"),
             new DescriptionPart(new Text("We never share it.", TypeRole.Caption, Theme.TextPrimary))), NoPresses),
         ("group-named-by-its-part", new Group(Stack(8,
             new LabelPart(new Text("Shipping", TypeRole.Title, Theme.TextPrimary)),

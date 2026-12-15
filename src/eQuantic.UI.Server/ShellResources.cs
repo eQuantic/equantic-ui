@@ -1,5 +1,8 @@
+using System.Collections.Concurrent;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using eQuantic.UI.Primitives;
 using eQuantic.UI.Server.Assets;
 using eQuantic.UI.Web;
@@ -11,8 +14,8 @@ namespace eQuantic.UI.Server;
 /// <summary>
 /// What every page of an app carries and no request changes, served once beside the document instead of
 /// inside it (#2283): the stylesheet a page is drawn from (the shell's frame, the faces the theme and the
-/// app's catalogs ship, and the theme's sheet in the mode the request paints in) and, for a theme the
-/// runtime does not already carry, the theme's data.
+/// app's catalogs ship, and the theme's sheet in the mode the request paints in), for a theme the runtime does not
+/// already carry, the theme's data, and for a named format culture, that culture's format data (#2292).
 /// <para>
 /// Each is linked from the document by the hash of its text and answered from that address compressed and
 /// immutable, as the runtime's set is, so a browser reads it once for every page it visits. Written into
@@ -31,8 +34,10 @@ namespace eQuantic.UI.Server;
 /// it is written: without it every page carries the sheet.
 /// </para>
 /// <para>
-/// Every text is a function of the app's options alone, so any instance of the app answers any address
-/// another instance wrote, and a hash nothing here writes is not found.
+/// Every text is a function of the app's options, or of a culture its address names, so any instance of the app answers
+/// any address another instance wrote, and a hash nothing here writes is not found. A culture's text is also a function of
+/// the ICU data .NET reads it from, which instances on different images may not share: a culture's address under a hash
+/// this instance does not write is answered with this instance's file for that culture, and never kept (<see cref="CultureStandIn"/>).
 /// </para>
 /// </summary>
 internal sealed class ShellResources
@@ -72,6 +77,13 @@ internal sealed class ShellResources
     private readonly ServedFonts _fonts;
     private readonly Lazy<Resource>[] _sheets;
     private readonly Lazy<Resource?> _themeData;
+
+    /// <summary>A file per format culture a page was rendered or asked in. Only a culture .NET knows has one, so the set is
+    /// bounded by .NET's own list.</summary>
+    private readonly ConcurrentDictionary<string, (Resource File, string Format)> _cultures = new(StringComparer.Ordinal);
+
+    /// <summary>The name a culture's file starts with, before the culture's own name and the hash.</summary>
+    private const string CulturePrefix = "culture.";
 
     public ShellResources(UIOptions options, ServedFonts fonts)
     {
@@ -114,10 +126,82 @@ internal sealed class ShellResources
     /// </summary>
     public string? ThemeDataUrl => _themeData.Value?.Url;
 
+    /// <summary>
+    /// How a page hands the browser its format culture's data before it hydrates (#2292): the address of a script that
+    /// sets <c>window.__EQ_CULTURE_FORMAT__</c> to the culture's name and its format, from .NET's own data
+    /// (<see cref="CultureFormatBridge"/>), or the data itself, for the document to write. Neither for the invariant
+    /// culture, whose format the runtime boots in.
+    /// <para>
+    /// The file is .NET's own culture of that name, the same for every page and visitor in it, so it is linked rather than
+    /// written into every document. A request's culture whose data is not that culture's (one the app changed, a user
+    /// override, a culture .NET does not ship) has no file, and the document carries its data, as every document did
+    /// before. The data is serialized once for the request, for the comparison and for the document alike.
+    /// </para>
+    /// </summary>
+    public CultureFormatLink FormatOf(CultureInfo culture)
+    {
+        if (culture.Name.Length == 0) return default;
+        var format = CultureFormatBridge.SerializeJson(culture);
+        return Predefined(culture.Name) is { } predefined && CultureData(predefined) is var linked && linked.Format == format
+            ? new CultureFormatLink(linked.File.Url, null)
+            : new CultureFormatLink(null, format);
+    }
+
     /// <summary>The resource a file name under <see cref="Route"/> names, or null when none has that name.</summary>
     public Resource? Find(string file) =>
         _sheets.Select(sheet => sheet.Value).Append(_themeData.Value)
+            .Append(CultureAddress(file) is { } address ? CultureData(address.Culture).File : null)
             .FirstOrDefault(resource => resource is not null && resource.File == file);
+
+    /// <summary>
+    /// This instance's file for the culture <paramref name="file"/> names, when the address is a culture's under a hash this
+    /// instance does not write, or null. Another instance wrote it, from the ICU data of its own image: the browser is
+    /// handed this instance's data for the culture the address names, which boot installs, rather than a page left to
+    /// format through <c>Intl</c>. The answer is not the address's text, so it is never kept as immutable.
+    /// </summary>
+    public Resource? CultureStandIn(string file) =>
+        CultureAddress(file) is { } address && IsHash(address.Hash) && CultureData(address.Culture).File is var own
+        && own.Hash != address.Hash
+            ? own
+            : null;
+
+    /// <summary>The culture and the hash a culture's address names, <c>culture.&lt;name&gt;.&lt;hash&gt;.js</c>, for a culture
+    /// .NET ships under exactly that name, or null for any other file.</summary>
+    private static (CultureInfo Culture, string Hash)? CultureAddress(string file)
+    {
+        if (!file.StartsWith(CulturePrefix, StringComparison.Ordinal) || !file.EndsWith(".js", StringComparison.Ordinal))
+            return null;
+        var named = file[CulturePrefix.Length..^".js".Length];
+        var dot = named.LastIndexOf('.');
+        if (dot <= 0) return null;
+        var name = named[..dot];
+        return Predefined(name) is { } culture && culture.Name == name ? (culture, named[(dot + 1)..]) : null;
+    }
+
+    /// <summary>Whether <paramref name="text"/> has the shape of the hash an address carries: 16 lowercase hex digits.</summary>
+    private static bool IsHash(string text) => text.Length == 16 && text.All(char.IsAsciiHexDigitLower);
+
+    /// <summary>The culture .NET ships under <paramref name="name"/>, or null when it ships none.</summary>
+    private static CultureInfo? Predefined(string name)
+    {
+        try
+        {
+            return CultureInfo.GetCultureInfo(name, predefinedOnly: true);
+        }
+        catch (CultureNotFoundException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The file of a culture .NET ships, and the format data it holds, which a request's culture is compared with.</summary>
+    private (Resource File, string Format) CultureData(CultureInfo culture) => _cultures.GetOrAdd(culture.Name, _ =>
+    {
+        var format = CultureFormatBridge.SerializeJson(culture);
+        // The serializer's encoder escapes every code unit a script cannot carry, `<` among them, as the theme's does.
+        return (Resource.Of($"window.__EQ_CULTURE_FORMAT__ = {{\"name\":{JsonSerializer.Serialize(culture.Name)},"
+            + $"\"format\":{format}}};\n", "js", "text/javascript; charset=utf-8", CulturePrefix + culture.Name + "."), format);
+    });
 
     private static int Slot(ThemeMode? mode) => mode switch { ThemeMode.Light => 1, ThemeMode.Dark => 2, _ => 0 };
 
@@ -133,16 +217,21 @@ internal sealed class ShellResources
             : Resource.Of($"window.__EQ_THEME__ = {json};\n", "js", "text/javascript; charset=utf-8");
     }
 
+    /// <summary>How a page's format culture travels: the address of its file, or its data written into the document.</summary>
+    /// <param name="Url">The script the shell links, for a culture whose data is .NET's own.</param>
+    /// <param name="Written">The data the document writes, for a culture whose data no file holds.</param>
+    public readonly record struct CultureFormatLink(string? Url, string? Written);
+
     /// <summary>One resource: its text, the hash of it, the file name the hash gives it and its media type.</summary>
     public sealed record Resource(string Text, string Hash, string File, string ContentType)
     {
         /// <summary>Where a page links it.</summary>
         public string Url => $"{Route}/{File}";
 
-        internal static Resource Of(string text, string extension, string contentType)
+        internal static Resource Of(string text, string extension, string contentType, string prefix = "")
         {
             var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..16];
-            return new Resource(text, hash, $"{hash}.{extension}", contentType);
+            return new Resource(text, hash, $"{prefix}{hash}.{extension}", contentType);
         }
     }
 }

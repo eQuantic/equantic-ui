@@ -1,0 +1,2 @@
+#nullable enable
+static eQuantic.UI.Components.UI.AnimatedBuilder(double value, System.Func<double, eQuantic.UI.Primitives.VisualNode!>! builder, eQuantic.UI.Primitives.MotionSpec? motion = null, double? from = null, eQuantic.UI.Primitives.AnimationRepeat repeat = eQuantic.UI.Primitives.AnimationRepeat.None, System.Action? onEnd = null) -> eQuantic.UI.Primitives.AnimatedBuilder!
