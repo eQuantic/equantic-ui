@@ -101,13 +101,14 @@ public sealed partial class PhotonHost
     /// <summary>The listeners and the gesture detectors of <paramref name="targets"/> that hear a pointer at
     /// <paramref name="point"/>, as indices, the latest painted first: one hit test for both, as Flutter's is one
     /// for every render object, so an opaque detector hides a listener behind it and the other way round.</summary>
-    private static List<int> HeardAt(IReadOnlyList<PointerTarget> targets, Point point)
+    private List<int> HeardAt(IReadOnlyList<PointerTarget> targets, Point point)
     {
         var under = new List<ListenerHits.Under>();
         var indices = new List<int>();
         for (var i = 0; i < targets.Count; i++)
         {
-            if (!targets[i].Visible.Contains(point)) continue;
+            // What an anchored panel stands over hears none of the pointer where the panel is (#2321).
+            if (!targets[i].Visible.Contains(point) || UnderAPanel(targets, i, point)) continue;
             under.Add(new ListenerHits.Under(i, targets[i].End, targets[i].Solid, targets[i].Behavior));
             indices.Add(i);
         }

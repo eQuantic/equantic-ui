@@ -28,11 +28,13 @@ const DETECTOR = 'data-eq-gestures';
 /**
  * What answers the pointer whatever it paints: a control, a field, an editable, an element Tab reaches. An element
  * taken out of the Tab order (`tabindex="-1"`, a modal layer, a roving item) answers only as what it is: the
- * pressable among them carries `eq-pressable`, and a layer that holds nothing answers nothing, as on Photon.
+ * pressable among them carries `eq-pressable`, and a layer that holds nothing answers nothing, as on Photon. An open
+ * anchored panel answers it over its whole box, its padding included, so the listeners and detectors of the page under
+ * it hear nothing there, as on Photon (#2321).
  */
 const ANSWERS =
   'button, a[href], input, textarea, select, [contenteditable=""], [contenteditable="true"], ' +
-  '[tabindex]:not([tabindex="-1"]), .eq-pressable';
+  '[tabindex]:not([tabindex="-1"]), .eq-pressable, .eq-anchor-panel';
 /** What draws by being what it is: an image, a vector (and what it holds), a canvas, a video, a frame. */
 const DRAWS = 'img, picture, svg, svg *, canvas, video, iframe';
 /** `ScrollView.WheelLine`'s web twin: how many dp a wheel's line is (table-viewports.ts measures the same). */

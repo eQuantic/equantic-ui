@@ -247,6 +247,31 @@ describe('a Listener, hearing the pointer in the browser', () => {
     ]);
   });
 
+  it('hears nothing under an open anchored panel, which answers the pointer over its whole box (#2321)', () => {
+    // The page's listener, and a panel hung over it that paints nothing at the point: its padding, a clear panel.
+    const page = filled();
+    const pageListener = listener('page', 'deferToChild', heard, page);
+    const panel = empty();
+    panel.className = 'eq-anchor-panel';
+    document.body.append(pageListener, panel);
+    placeAt(pageListener, 0, 40, 400, 300);
+    placeAt(page, 0, 40, 400, 300);
+    placeAt(panel, 0, 40, 260, 60);
+
+    // Below the panel, the page hears the press.
+    under(page, pageListener);
+    pointer('pointerdown', 200, 300, { buttons: 1 });
+    pointer('pointerup', 200, 300);
+    expect(heard.map((h) => h.event.phase)).toEqual(['down', 'up']);
+
+    // On the panel's padding, the panel takes it.
+    heard.length = 0;
+    under(panel, page, pageListener);
+    pointer('pointerdown', 200, 52, { buttons: 1 });
+    pointer('pointerup', 200, 52);
+    expect(heard).toEqual([]);
+  });
+
   it('hears a cancelled press as a cancel, and nothing after it', () => {
     const child = filled();
     const l = listener('L', 'defer', heard, child);
