@@ -21,8 +21,8 @@
 //
 // Every call of an extension, every Build() and every resolution runs on a thread of its own and is abandoned after
 // --timeout seconds (10 by default; a fraction is allowed). A hang may hold the provider's lock, so the services are
-// built again and the rest asked of the new provider. The whole run stops after --deadline seconds (300 by default),
-// writing what it measured and naming the step it was in.
+// built again and the rest asked of the new provider. The run stops --deadline seconds (300 by default) after it found
+// the projects, writing what it measured and naming the step it was in. A failure of the probe itself writes the same.
 //
 // The projects are found by scripts/instruments, the small library this shares with scripts/surface-inventory.cs: every
 // project file under src/, its assembly where MSBuild says the build wrote it, and a stale build refused. The types only
@@ -109,29 +109,39 @@ void RemoveContent()
 Probe.ContentRoot = content.FullName;
 Probe.Timeout = timeout;
 
-// The deadline: whatever happens, the run ends, with what it measured, and says where it was. Once the report is being
-// written, the run ends on its own code.
-var watchdog = new Thread(() =>
+// What the run measured until it stopped, written once: by the deadline, or by a failure of the probe itself. False when
+// the report was already being written.
+bool WriteStopped(string why)
 {
-    Thread.Sleep(deadline);
     lock (progress)
     {
-        if (finished) return;
+        if (finished) return false;
+        finished = true;
         report.Line($"# What the SDK registers, measured from the {configuration} build");
         report.Line();
-        report.Line($"**The probe stopped after {Probe.Seconds(deadline)}, in this step:** {Report.Step}. What it measured before:");
+        report.Line($"**The probe stopped {why}, in this step:** {Report.Step}. What it measured before:");
         report.Line();
         report.Line(Report.Header);
         foreach (var summary in summaries) report.Line(summary);
         Problems(report, problems);
         report.Append(sections.ToString());
-        report.Flush();
     }
+    report.Flush();
+    return true;
+}
+
+// The deadline, counted from the end of finding the projects: whatever happens after, the run ends, with what it
+// measured, and says where it was. Once the report is being written, the run ends on its own code. The main thread may
+// be creating a builder on this run's folder, so no new one starts, and the folder goes once the one under way is done,
+// or is left when it does not end in time.
+var watchdog = new Thread(() =>
+{
+    Thread.Sleep(deadline);
+    if (!WriteStopped($"after {Probe.Seconds(deadline)}")) return;
     Console.Error.WriteLine($"registration-probe: stopped after {Probe.Seconds(deadline)}, in: {Report.Step}");
-    RemoveContent();
+    if (Probe.Stop(TimeSpan.FromSeconds(10))) RemoveContent();
     Environment.Exit(3);
 }) { IsBackground = true };
-watchdog.Start();
 
 var code = 1;
 try
@@ -141,12 +151,17 @@ try
     var located = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     var surfaceOf = new Dictionary<string, string>(StringComparer.Ordinal);
     var unread = new List<string>();
-    foreach (var project in BuiltProjects.Find(root, configuration, classes, unread))
+    var found = Stopwatch.StartNew();
+    var projects = BuiltProjects.Find(root, configuration, classes, unread);
+    found.Stop();
+    foreach (var project in projects)
     {
         located.TryAdd(project.AssemblyName, project.AssemblyPath);
         if (project.Surface is { } surface) surfaceOf[project.AssemblyName] = surface;
     }
     foreach (var problem in unread) problems.Enqueue(problem);
+    Console.Error.WriteLine($"registration-probe: found the projects in {Probe.Seconds(found.Elapsed)}");
+    watchdog.Start();
     foreach (var folder in new[] { "src", "tests", "samples" }.Select(folder => Path.Combine(root, folder)).Where(Directory.Exists))
     {
         foreach (var file in Directory.EnumerateFiles(folder, "*.dll", SearchOption.AllDirectories))
@@ -314,6 +329,8 @@ try
     Report.Step = "writing the report";
     lock (progress)
     {
+        // The deadline may have written the report already, and it ends the run on 3.
+        if (finished) throw new DeadlinePassed();
         finished = true;
         report.Line($"# What the SDK registers, measured from the {configuration} build");
         report.Line();
@@ -335,6 +352,19 @@ try
     report.Flush();
     foreach (var problem in problems) Console.Error.WriteLine($"registration-probe: {problem}");
     code = problems.Count == 0 ? 0 : 1;
+}
+catch (DeadlinePassed)
+{
+    // The deadline wrote the report, and ends the run on 3.
+    code = 3;
+}
+catch (Exception exception)
+{
+    // A failure of the probe itself still leaves its report and its folder behind it, not a crash.
+    problems.Enqueue($"the probe itself failed: {exception.GetType().Name}: {FirstLine(exception.Message)}");
+    WriteStopped("on a failure of its own");
+    foreach (var problem in problems) Console.Error.WriteLine($"registration-probe: {problem}");
+    code = 1;
 }
 finally
 {
@@ -447,6 +477,9 @@ enum Kind { AppsOwn, Other, Nothing, NotAsked, Hung, Threw, BuildHung, BuildFail
 /// <summary>A step that did not complete: an extension that threw or did not return.</summary>
 sealed class StepFailed(string message) : Exception(message);
 
+/// <summary>The deadline passed, and the run stops before it creates another builder on its folder.</summary>
+sealed class DeadlinePassed() : Exception("the deadline passed");
+
 /// <summary>The scenarios, and the steps they are made of, each under the timeout.</summary>
 static class Probe
 {
@@ -454,6 +487,18 @@ static class Probe
     public static string ContentRoot { get; set; } = Path.GetTempPath();
 
     public static TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(10);
+
+    // Set when the deadline passed; the builders being created on the content root.
+    private static int stopping;
+    private static int building;
+
+    /// <summary>Stops the run from creating another builder, and waits for the one under way: true when none is left
+    /// within <paramref name="wait"/>, and the content root may go.</summary>
+    public static bool Stop(TimeSpan wait)
+    {
+        Interlocked.Exchange(ref stopping, 1);
+        return SpinWait.SpinUntil(() => Volatile.Read(ref building) == 0, wait);
+    }
 
     public static string Seconds(TimeSpan span) => $"{span.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture)} s";
 
@@ -577,16 +622,26 @@ static class Probe
     /// <summary>A builder in Development, its content root this run's folder, with no configuration file watched.</summary>
     private static WebApplicationBuilder Builder(bool validate = true)
     {
-        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        // Counted before the deadline is read, and the deadline is set before the count is: one of the two sees the other.
+        Interlocked.Increment(ref building);
+        try
         {
-            EnvironmentName = Environments.Development,
-            ApplicationName = "RegistrationProbe",
-            ContentRootPath = ContentRoot,
-            Args = ["--hostBuilder:reloadConfigOnChange=false"],
-        });
-        builder.Logging.ClearProviders();
-        if (!validate) builder.Host.UseDefaultServiceProvider(options => { options.ValidateScopes = false; options.ValidateOnBuild = false; });
-        return builder;
+            if (Volatile.Read(ref stopping) == 1) throw new DeadlinePassed();
+            var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+            {
+                EnvironmentName = Environments.Development,
+                ApplicationName = "RegistrationProbe",
+                ContentRootPath = ContentRoot,
+                Args = ["--hostBuilder:reloadConfigOnChange=false"],
+            });
+            builder.Logging.ClearProviders();
+            if (!validate) builder.Host.UseDefaultServiceProvider(options => { options.ValidateScopes = false; options.ValidateOnBuild = false; });
+            return builder;
+        }
+        finally
+        {
+            Interlocked.Decrement(ref building);
+        }
     }
 
     /// <summary>Disposes what a scenario built, under the timeout; a disposal that does not return is left.</summary>
