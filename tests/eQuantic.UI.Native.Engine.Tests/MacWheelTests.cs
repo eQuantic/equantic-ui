@@ -14,6 +14,14 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// The host's tests start from the travel; this is where the travel starts, the selectors, the signs
 /// and the precise flag, and a swipe sideways is where it went wrong before both axes were read: the
 /// window read <c>scrollingDeltaY</c> alone, and a horizontal swipe moved nothing.
+/// <para>
+/// Each event carries the deltas its case means, written into it after Quartz makes it (#2167). AppKit reads a wheel's
+/// travel from the event's line delta and a trackpad's from its point delta (measured: zeroing the field zeroes
+/// <c>scrollingDeltaY</c>, and nothing else does), and Quartz computes those fields from the window server's state as it
+/// makes the event, its scroll acceleration included. A full suite on a loaded Mac once had Quartz make a three-line
+/// notch with no lines in it, and the case read a notch that moved nothing: a fact about the window server at that
+/// moment, not about this reader. So the case states the event, and reads back what it stated before AppKit does.
+/// </para>
 /// </summary>
 [SupportedOSPlatform("macos")]
 public partial class MacWheelTests
@@ -23,21 +31,45 @@ public partial class MacWheelTests
     private const uint UnitPixel = 0;
     private const uint UnitLine = 1;
 
+    // The fields of CGEventTypes.h a scroll event's travel lives in.
+    private const int DeltaAxis1 = 11;
+    private const int DeltaAxis2 = 12;
+    private const int IsContinuous = 88;
+    private const int PointDeltaAxis1 = 96;
+    private const int PointDeltaAxis2 = 97;
+
     [LibraryImport(CoreGraphics)]
     private static partial IntPtr CGEventCreateScrollWheelEvent2(IntPtr source, uint units, uint wheelCount,
         int wheel1, int wheel2, int wheel3);
+
+    [LibraryImport(CoreGraphics)]
+    private static partial void CGEventSetIntegerValueField(IntPtr scrollEvent, int field, long value);
+
+    [LibraryImport(CoreGraphics)]
+    private static partial long CGEventGetIntegerValueField(IntPtr scrollEvent, int field);
 
     [LibraryImport(CoreFoundation)]
     private static partial void CFRelease(IntPtr value);
 
     /// <summary>The scroll event AppKit makes of Quartz's: <paramref name="down"/> on the first wheel,
-    /// the vertical one, and <paramref name="across"/> on the second.</summary>
-    private static (float Across, float Down, bool Stepped) Read(uint units, int down, int across)
+    /// the vertical one, and <paramref name="across"/> on the second, in <paramref name="units"/>. Quartz is asked
+    /// for <paramref name="made"/> on the first wheel (the same <paramref name="down"/> unless a case says otherwise),
+    /// and the event is then told the deltas the case means, whatever Quartz made of them.</summary>
+    private static (float Across, float Down, bool Stepped) Read(uint units, int down, int across, int? made = null)
     {
-        var quartz = CGEventCreateScrollWheelEvent2(IntPtr.Zero, units, 2, down, across, 0);
+        var quartz = CGEventCreateScrollWheelEvent2(IntPtr.Zero, units, 2, made ?? down, across, 0);
         quartz.Should().NotBe(IntPtr.Zero);
         try
         {
+            // A wheel's lines are its line deltas, and a trackpad's points its point deltas, with the flag that says
+            // which the event is: the fields AppKit reads, stated rather than left to the window server.
+            var (first, second) = units == UnitLine ? (DeltaAxis1, DeltaAxis2) : (PointDeltaAxis1, PointDeltaAxis2);
+            CGEventSetIntegerValueField(quartz, first, down);
+            CGEventSetIntegerValueField(quartz, second, across);
+            CGEventSetIntegerValueField(quartz, IsContinuous, units == UnitLine ? 0 : 1);
+            (CGEventGetIntegerValueField(quartz, first), CGEventGetIntegerValueField(quartz, second)).Should().Be(
+                ((long)down, (long)across), "the event carries the deltas the case means before AppKit reads it");
+
             var appKit = Send(AppKitClass("NSEvent"), Sel("eventWithCGEvent:"), quartz);
             appKit.Should().NotBe(IntPtr.Zero, "AppKit makes an NSEvent of every Quartz event");
             return MacWheel.Read(appKit);
@@ -78,5 +110,18 @@ public partial class MacWheelTests
         stepped.Should().BeTrue("a wheel's lines glide");
         down.Should().Be(3 * Touch.WheelLine);
         across.Should().Be(0);
+    }
+
+    /// <summary>
+    /// The state the full suite once met (#2167): Quartz made a notch with no lines in it. The reader reads the lines the
+    /// event carries, so stated, they are read, and what the window server made of the notch decides nothing.
+    /// </summary>
+    [MacFact]
+    public void AWheelNotch_ReadsTheLinesItsEventCarries_WhateverQuartzMadeOfIt()
+    {
+        var (_, down, stepped) = Read(UnitLine, down: -3, across: 0, made: 0);
+
+        stepped.Should().BeTrue();
+        down.Should().Be(3 * Touch.WheelLine);
     }
 }
