@@ -23,8 +23,9 @@ holds 164 merges that conflicted on these two pages.
   written. In the default style a union shares the blank line two entries end with, and the second
   entry's heading meets the first one's last line.
 - `WikiUpgradingPagesTests` reads every copy of Upgrading and fails on what a union keeps that
-  nobody wrote: a release's heading twice, a subsection heading or an opening bold line twice in one
-  release's section, a heading with text right above it, and releases out of newest-first order.
+  nobody wrote: a release's heading twice, a subsection heading twice in one release's section, its
+  opening bold line ("What got simpler.") twice, a heading with text right above it, and releases out
+  of newest-first order.
   It checks the attribute on every copy, and merges two branches built from the real pages, in both
   conflict styles, to prove the merge and the guard.
 - The checkout's self-test merges two such branches through a merge group and reads the page.

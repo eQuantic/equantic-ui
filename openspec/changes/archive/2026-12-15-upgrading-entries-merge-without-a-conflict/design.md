@@ -62,7 +62,8 @@ A merge counts once for each page it conflicted on.
 | ...and git, without the attribute, conflicted | 164 |
 | ...of which neither side moved a release's heading | 96 |
 
-Over those 96, within one release, with the guard below applied to what the union wrote:
+Over those 96, within one release, with the guard below applied to what the union wrote (the wiki
+as it stood on 2026-12-15, before this change):
 
 | Union, conflict style | what the person wrote, entries perhaps in another order | the guard names it | blank lines only | the person wrote text while resolving |
 |---|---|---|---|---|
@@ -93,8 +94,10 @@ forgets it leaves a heading with text right above it, which the guard names.
 `UpgradingPage.Offences` reads a page line by line, skipping fenced code, and names:
 
 - a `##` heading seen before, which is two branches each adding the next release's heading;
-- a `###` heading or an opening bold line (`**What got simpler.**`) seen before in the same
-  release's section, which is a line both branches edited, kept twice;
+- a `###` heading seen before in the same release's section, or an opening bold line
+  (`**What got simpler.**`) seen before above the section's first `###`, where the release says
+  what it brought: a line both branches edited, kept twice. Below it, a bold opening such as
+  `**Nothing breaks.**` belongs to its entry, and two entries of one release may each have one;
 - a heading with text right above it, the default style's trace;
 - a release older than or equal to the one above it, since the releases go newest first.
 
@@ -108,5 +111,5 @@ it.
   queue's checkout does, reads master's.
 - Two branches that each add the next release's heading still need a person, after a release: the
   union keeps the heading twice, and the guard says so. Before, the merge conflicted.
-- An edit both branches make to the same prose line, other than a heading or an opening bold line,
-  is kept twice without a word. The replay found none within a release.
+- An edit both branches make to the same prose line, other than a heading or the release's opening
+  bold line, is kept twice without a word. The replay found none within a release.

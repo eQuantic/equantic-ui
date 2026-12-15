@@ -13,14 +13,16 @@ namespace eQuantic.UI.Web.Tests;
 /// </para>
 /// <list type="bullet">
 /// <item>a release's heading twice, when two branches each added it;</item>
-/// <item>a section's subsection heading, or a bold line that opens a paragraph ("What got simpler."),
-/// twice in one section, when two branches each edited that line and both versions were kept;</item>
+/// <item>a section's subsection heading twice in one release's section, or a bold line that opens a
+/// paragraph ("What got simpler.") twice above its first subsection, where the release says what it
+/// brought, when two branches each edited that line and both versions were kept. Inside an entry a
+/// bold opening ("Nothing breaks.") is the entry's own, and two entries may each have one;</item>
 /// <item>a heading with text right above it, when a merge in git's default conflict style shared the
 /// blank line both entries ended with, and the second entry's heading met the first one's last line.</item>
 /// </list>
 /// <para>
 /// And the releases stand newest first, the order every reader reads them in. A fenced block is code
-/// and is read as nothing here.
+/// and is read as nothing here, indented under a list item or not.
 /// </para>
 /// </summary>
 internal static partial class UpgradingPage
@@ -52,12 +54,14 @@ internal static partial class UpgradingPage
         var section = new Dictionary<string, int>(StringComparer.Ordinal);
         (ReleaseNumber Number, string Heading, int Line)? newest = null;
         var fenced = false;
+        var preamble = false;
 
         for (var index = 0; index < lines.Length; index++)
         {
             var line = lines[index];
             var number = index + 1;
-            if (line.StartsWith("```", StringComparison.Ordinal))
+            var trimmed = line.TrimStart();
+            if (trimmed.StartsWith("```", StringComparison.Ordinal) || trimmed.StartsWith("~~~", StringComparison.Ordinal))
             {
                 fenced = !fenced;
                 continue;
@@ -70,6 +74,7 @@ internal static partial class UpgradingPage
             if (line.StartsWith("## ", StringComparison.Ordinal))
             {
                 section.Clear();
+                preamble = true;
                 // A heading twice is one fault, said once: its order is not a second one.
                 if (releases.TryGetValue(line, out var first))
                 {
@@ -86,8 +91,9 @@ internal static partial class UpgradingPage
                 continue;
             }
 
+            if (line.StartsWith("### ", StringComparison.Ordinal)) preamble = false;
             var key = line.StartsWith("### ", StringComparison.Ordinal) ? line
-                : BoldLead().Match(line) is { Success: true } lead ? lead.Value
+                : preamble && BoldLead().Match(line) is { Success: true } lead ? lead.Value
                 : null;
             if (key is null) continue;
             if (section.TryGetValue(key, out var earlier))

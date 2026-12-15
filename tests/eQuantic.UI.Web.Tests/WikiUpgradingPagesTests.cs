@@ -155,12 +155,28 @@ public class WikiUpgradingPagesTests
 
             ### A break
 
+            **Nothing breaks.** An entry's own opening.
+
             ```bash
             ## a comment in a script, not a heading
             ### nor this
             ```
 
             **Migration:** what to write.
+
+            ### Another break
+
+            **Nothing breaks.** Another entry's, in the same release.
+
+            - A list item with its code:
+
+              ```csharp
+              var shown = true;
+              ```
+
+            ~~~bash
+            ## a comment in a fence of tildes
+            ~~~
 
             ## To 0.3.0-preview.1
 
@@ -220,7 +236,9 @@ public class WikiUpgradingPagesTests
         var lines = page.Split('\n').ToList();
         var heading = lines.FindIndex(line => line.StartsWith("## ", StringComparison.Ordinal));
         heading.Should().BeGreaterThan(-1, "an Upgrading page has a release's heading");
-        var next = lines.FindIndex(heading + 1, line => line.StartsWith("## ", StringComparison.Ordinal));
+        var next = lines.FindIndex(heading + 1, line => line.StartsWith("## ", StringComparison.Ordinal)) is var found and > -1
+            ? found
+            : lines.Count;
         var rule = lines.FindLastIndex(next - 1, next - heading, line => line == "---");
         rule.Should().BeGreaterThan(heading, "the newest release's section closes with a rule");
         var last = lines.FindLastIndex(rule - 1, rule - heading, line => line.Trim().Length > 0);

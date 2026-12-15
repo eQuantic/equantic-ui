@@ -9,9 +9,9 @@ written in, `merge=union`, and the merge queue's checkout of the wiki SHALL merg
 conflict style. Two wiki branches that each append an entry under the same release's heading SHALL
 then merge without a conflict, through `git merge` and through `scripts/checkout-wiki.sh`, with each
 entry whole. The docs guards SHALL fail when a copy of Upgrading holds a release's heading twice,
-the same subsection heading or opening bold line twice in one release's section, a heading with
-text right above it, or its releases out of newest-first order, naming the line, and when a copy
-is not marked `merge=union`.
+the same subsection heading twice in one release's section, the same opening bold line twice above
+the section's first subsection, a heading with text right above it, or its releases out of
+newest-first order, naming the line, and when a copy is not marked `merge=union`.
 
 #### Scenario: Two branches each add an entry
 
@@ -24,7 +24,7 @@ is not marked `merge=union`.
 #### Scenario: The merge queue's checkout reads a group with two entries
 
 - **WHEN** a merge group holds two pull requests whose wiki branches each added an entry under
-  Upgrading's next release
+  Upgrading's next release, on branches cut before the wiki's master marked the page union
 - **THEN** `scripts/checkout-wiki.sh` merges both onto master, and the page holds both entries, each
   under its blank line, in the group's order
 

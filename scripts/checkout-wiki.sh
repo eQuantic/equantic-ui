@@ -278,11 +278,23 @@ self_test() {
   git -C "$fixture" config user.email "self-test@example.invalid"
   git -C "$fixture" config commit.gpgsign false
   printf 'master\n' > "$fixture/Page.md"
-  # An Upgrading page that merges as the wiki's does (#2401): the default branch's attributes mark it union.
-  printf 'Upgrading.md merge=union\n' > "$fixture/.gitattributes"
   printf '## To 2\n\n- one\n\n### Old\n\nold text.\n\n---\n\n## To 1\n' > "$fixture/Upgrading.md"
-  git -C "$fixture" add Page.md .gitattributes Upgrading.md
+  git -C "$fixture" add Page.md Upgrading.md
   git -C "$fixture" commit --quiet -m "the default branch"
+  # Two pull requests that each add an entry under the next release's heading of Upgrading, at the same place,
+  # on branches cut before the default branch's attributes marked the page union (#2401), as every wiki branch
+  # open when that landed was: the attributes a merge reads are those of the branch it merges into.
+  local entry
+  for entry in one two; do
+    git -C "$fixture" checkout --quiet -b "feat/entry-$entry"
+    printf '## To 2\n\n- one\n- entry %s\n\n### Old\n\nold text.\n\n### Entry %s\n\n%s text.\n\n---\n\n## To 1\n' \
+      "$entry" "$entry" "$entry" > "$fixture/Upgrading.md"
+    git -C "$fixture" commit --quiet -am "an entry of Upgrading, $entry"
+    git -C "$fixture" checkout --quiet master
+  done
+  printf 'Upgrading.md merge=union\n' > "$fixture/.gitattributes"
+  git -C "$fixture" add .gitattributes
+  git -C "$fixture" commit --quiet -m "the Upgrading page merges with the union driver"
   git -C "$fixture" checkout --quiet -b fix/some-change
   printf 'branch\n' > "$fixture/Page.md"
   git -C "$fixture" commit --quiet -am "a pull request's pages"
@@ -304,15 +316,6 @@ self_test() {
   git -C "$fixture" add Landed.md
   git -C "$fixture" commit --quiet -m "a merged pull request's page, waiting"
   git -C "$fixture" checkout --quiet master
-  # Two pull requests that each add an entry under the next release's heading of Upgrading, at the same place.
-  local entry
-  for entry in one two; do
-    git -C "$fixture" checkout --quiet -b "feat/entry-$entry"
-    printf '## To 2\n\n- one\n- entry %s\n\n### Old\n\nold text.\n\n### Entry %s\n\n%s text.\n\n---\n\n## To 1\n' \
-      "$entry" "$entry" "$entry" > "$fixture/Upgrading.md"
-    git -C "$fixture" commit --quiet -am "an entry of Upgrading, $entry"
-    git -C "$fixture" checkout --quiet master
-  done
 
   # `gh api` stands in with the answers each case writes, already as its --jq prints them, and refuses
   # a call for another repository or another range, so the arguments are checked too.
@@ -471,10 +474,11 @@ STUB
   queue "two wiki branches that conflict fail, and leave nothing behind" \
     "refs/heads/gh-readonly-queue/main/pr-5-abc123" "(fails)"
 
-  # Two pull requests that each added an entry under Upgrading's next release (#2401): the union driver the
-  # default branch's attributes name merges them, and each entry is kept whole, its blank lines included, in the
-  # order the group merges them. Without the attribute they conflict and the run fails; in git's default
-  # conflict style the second entry's heading meets the first one's last line, and the page reads otherwise.
+  # Two pull requests that each added an entry under Upgrading's next release (#2401), on branches older than the
+  # attribute: the union driver the default branch's attributes name merges them, and each entry is kept whole,
+  # its blank lines included, in the order the group merges them. Without the attribute they conflict and the run
+  # fails; in git's default conflict style the second entry's heading meets the first one's last line, and the
+  # page reads otherwise.
   answers "✨ feat: an entry (#10)" "✨ feat: another entry (#11)"
   pull 10 eQuantic/equantic-ui feat/entry-one
   pull 11 eQuantic/equantic-ui feat/entry-two
