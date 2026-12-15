@@ -170,7 +170,7 @@ public abstract class Element
 
         if (child is not null)
         {
-            if (CanUpdate(child.Configuration, configuration))
+            if (Owner.CanUpdate(child.Configuration, configuration))
             {
                 child.Slot = slot;
                 child.Update(configuration, force);

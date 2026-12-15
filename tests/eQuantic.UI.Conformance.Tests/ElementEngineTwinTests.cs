@@ -438,7 +438,7 @@ public class ElementEngineTwinTests
     }
 
     /// <summary>
-    /// The transpiled engine's half of <c>KeyedListPerfTests</c>, the one the browser runs: every member of a keyed
+    /// The transpiled engine's half of <c>KeyedListMatchingTests</c>, the one the browser runs: every member of a keyed
     /// list replaced, whether every key changed or every key stayed with a member of another type, is matched by its
     /// key, and each new member is compared with at most the one old member its key names (#1505). Counted, not
     /// timed: the engine's comparisons are counted through <c>Element.canUpdate</c>, which every match goes through,

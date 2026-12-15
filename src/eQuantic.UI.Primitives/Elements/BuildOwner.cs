@@ -135,6 +135,25 @@ public sealed class BuildOwner
 
     internal void CountMark() => Marks++;
 
+    /// <summary>
+    /// How many times this tree has asked whether a position may keep its element for the node offered to it,
+    /// Flutter's <c>canUpdate</c>: the same runtime type and the same key. Every match asks it, so it is what matching
+    /// costs, counted rather than timed: a keyed list whose members all changed asks it at most once per new member,
+    /// for the one old member its key names, where the pass over the old list that #1505 removed asked it once per old
+    /// member for each new one. Read before and after a frame, it answers the same on a quiet machine and a loaded one
+    /// (#2072). An <see cref="int"/>, as <see cref="Marks"/> is, so the twin counts with an integer and not a BigInt
+    /// on every match: a long-lived tree wraps it, and a reader takes the difference, which the wrap leaves right.
+    /// </summary>
+    public int Comparisons { get; private set; }
+
+    /// <summary>Whether the element holding <paramref name="current"/> may take <paramref name="next"/>
+    /// (<see cref="Element.CanUpdate"/>), counted in <see cref="Comparisons"/>.</summary>
+    internal bool CanUpdate(VisualNode current, VisualNode next)
+    {
+        Comparisons++;
+        return Element.CanUpdate(current, next);
+    }
+
     /// <summary>Whether this owner's tree is drawn again: a host's is, and calls the lifecycle hooks; a
     /// structural one (<see cref="Structural"/>) is laid out once and calls none, nor anything else
     /// that would set state or start work for a tree nobody draws again.</summary>
@@ -254,7 +273,7 @@ public sealed class BuildOwner
         if (_parked.TryGetValue(key, out var parked))
         {
             _parked.Remove(key);
-            if (!Element.CanUpdate(parked.Configuration, configuration))
+            if (!CanUpdate(parked.Configuration, configuration))
             {
                 parked.Leave();
                 return null;
@@ -268,7 +287,7 @@ public sealed class BuildOwner
         // design rather than a mistake.
         if (HoldsEveryArm || !_held.TryGetValue(key, out var holders) || holders.Count != 1) return null;
         var held = holders[0];
-        if (!held.IsActive || held.Parent is not { } from || !Element.CanUpdate(held.Configuration, configuration)
+        if (!held.IsActive || held.Parent is not { } from || !CanUpdate(held.Configuration, configuration)
             || parent.IsAtOrBelow(held))
             return null;
         if (_placed.Contains(held))
@@ -344,7 +363,7 @@ public sealed class BuildOwner
             // not every reader of the theme.
             if (previous is not null && !ReferenceEquals(previous.Route, context.Route)) MarkRouteReaders();
 
-            if (Root is null || !Element.CanUpdate(Root.Configuration, root))
+            if (Root is null || !CanUpdate(Root.Configuration, root))
             {
                 if (Root is not null) Deactivate(Root);
                 Root = Element.Create(root);

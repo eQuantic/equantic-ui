@@ -178,7 +178,7 @@ public sealed class NodeElement : Element
             from = slot;
         }
 
-        if (from >= 0 && CanUpdate(_children[from]!.Configuration, slots[shown]!))
+        if (from >= 0 && Owner.CanUpdate(_children[from]!.Configuration, slots[shown]!))
         {
             _children[shown] = _children[from];
             _children[from] = null;
@@ -227,13 +227,13 @@ public sealed class NodeElement : Element
                 // passed over every old member once per new one (#1505).
                 if (byKey.TryGetValue(key, out var keyed))
                 {
-                    claimed = keyed.MatchStamp != stamp && CanUpdate(keyed.Configuration, node) ? keyed
+                    claimed = keyed.MatchStamp != stamp && Owner.CanUpdate(keyed.Configuration, node) ? keyed
                         : repeated ? NextUnclaimed(node, stamp)
                         : null;
                 }
             }
             else if (i < _children.Count && _children[i] is { } indexed && indexed.Configuration.Key is not { Length: > 0 }
-                     && indexed.MatchStamp != stamp && CanUpdate(indexed.Configuration, node))
+                     && indexed.MatchStamp != stamp && Owner.CanUpdate(indexed.Configuration, node))
             {
                 claimed = indexed;
             }
@@ -275,7 +275,7 @@ public sealed class NodeElement : Element
     {
         foreach (var old in _children)
         {
-            if (old is not null && old.MatchStamp != stamp && CanUpdate(old.Configuration, node)) return old;
+            if (old is not null && old.MatchStamp != stamp && Owner.CanUpdate(old.Configuration, node)) return old;
         }
 
         return null;
