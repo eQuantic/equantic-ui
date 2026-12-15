@@ -357,6 +357,50 @@ public class SpreadsheetFormulaEditingRenderTests : IDisposable
             .Contain(text => text.PlainContent == "SUM(number1, [number2], ...)");
     }
 
+    /// <summary>The platform takes the keyboard from the bar (another app's window, the iPad's hide-keyboard key), or a press
+    /// lands on something else: the hint of the call goes with the keyboard, as the cell's does, though a press on the grid
+    /// would have pointed into the call. It stays only for the press that does (#989).</summary>
+    [Fact]
+    public void TheKeyboardLeavingTheBar_ClosesTheHint_ThroughTheHost()
+    {
+        var (host, sheet) = Open();
+        TypeThroughTheBar(host, sheet, "=SUM(");
+        const string hint = "SUM(number1, [number2], ...)";
+        Drawn(host.LastFrame!).Select(node => node.Source).OfType<Text>().Should().Contain(text => text.PlainContent == hint);
+
+        host.EndEditing();
+        sheet.Refresh();
+        Frame(host);
+
+        sheet.Entry.SignatureHelp.IsOpen.Should().BeFalse();
+        Drawn(host.LastFrame!).Select(node => node.Source).OfType<Text>().Should().NotContain(text => text.PlainContent == hint);
+        sheet.Editing.Should().BeTrue("the entry stays open, as Excel keeps it while another window has the keyboard");
+    }
+
+    /// <summary>A page's field takes the keyboard from the bar, which closes the hint of the call, and a press on a cell then
+    /// points a reference into the call: the hint stays closed, as it does from the cell's view (#989).</summary>
+    [Fact]
+    public void APressOnACell_AfterTheKeyboardWentElsewhere_DoesNotBringTheHintBack_ThroughTheHost()
+    {
+        var (host, sheet) = Open();
+        TypeThroughTheBar(host, sheet, "=SUM(");
+        host.EndEditing();
+        sheet.Refresh();
+        Frame(host);
+        sheet.Entry.SignatureHelp.IsOpen.Should().BeFalse();
+        var grid = host.LastFrame!.SheetRegions.Single().Bounds;
+
+        host.PressDown(grid.X + Spreadsheet.HeaderWidth + 150, grid.Y + 300);
+        host.PressUp(grid.X + Spreadsheet.HeaderWidth + 150, grid.Y + 300);
+        sheet.Refresh();
+        Frame(host);
+
+        sheet.Entry.Document.Text.Should().StartWith("=SUM(").And.HaveLength(8, "the cell pressed is written into the call");
+        sheet.Entry.SignatureHelp.IsOpen.Should().BeFalse("the press did not take the keyboard from the bar");
+        Drawn(host.LastFrame!).Select(node => node.Source).OfType<Text>().Should()
+            .NotContain(text => text.PlainContent == "SUM(number1, [number2], ...)");
+    }
+
     /// <summary>The hint stands over the grid, and a press on its text is the hint's: it reaches no cell, whose press
     /// would point it into the formula (<c>=SUM(B2</c>) or, with a list showing and no row under the press, commit it. The
     /// web's panel is an element that takes the press and the pointer; Photon's is a layer of boxes, and only a control

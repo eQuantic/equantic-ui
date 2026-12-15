@@ -1219,6 +1219,24 @@ function resolveStackChild(
   return { node, position };
 }
 
+/** What the browser gives the keyboard on a press: a field, a button, a link, a stop of the Tab order. */
+const TAKES_THE_KEYBOARD =
+  'input, textarea, select, button, a[href], summary, [contenteditable="true"], [contenteditable=""], [tabindex]';
+
+/**
+ * A press on an open panel that lands on no control of it is the panel's, as on Photon: it moves no keyboard. The browser
+ * would move it on the press's `mousedown` to nothing, ending the editing of the field behind the panel (a formula bar
+ * holding `=SUM(` loses its caret, and with it the hint standing under it, to a press on the hint's text). A control
+ * inside the panel takes the keyboard it takes, and only what lies inside the panel counts: a stop of the page around it
+ * is not a control of the panel.
+ */
+function keepTheKeyboardOnAPanelPress(event: MouseEvent): void {
+  const panel = event.currentTarget as Element | null;
+  for (let at = event.target as Element | null; at && at !== panel; at = at.parentElement)
+    if (at.matches?.(TAKES_THE_KEYBOARD)) return;
+  event.preventDefault();
+}
+
 /** The C# BuildAnchorPanel twin. */
 function buildAnchorPanel(node: AnchoredNode, context: LoweringContext, path: string): HtmlNode {
   // A panel at a point of the anchor (#1531) takes no edge's class: its corner stands at the point, plus the gap
@@ -1250,6 +1268,8 @@ function buildAnchorPanel(node: AnchoredNode, context: LoweringContext, path: st
     visibility: closed || node.openOnHover === true ? 'hidden' : undefined,
     'pointer-events': closed ? 'none' : undefined,
   });
+  // A press on what the panel holds that is no control moves no keyboard (C# twin: the declared OnMouseDown).
+  panel.events['mousedown'] = keepTheKeyboardOnAPanelPress as unknown as EventHandler;
   if (node.matchAnchorWidth === true) prependClass(panel, 'eq-anchor-match');
   if (!at) prependClass(panel, anchorPlacementClass(node.placement));
   prependClass(panel, 'eq-anchor-panel');

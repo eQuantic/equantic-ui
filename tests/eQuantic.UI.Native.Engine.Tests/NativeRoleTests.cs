@@ -253,7 +253,7 @@ public class NativeRoleTests
     {
         var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
         page.Add(new Pressable(new Text("press", TypeRole.Label), () => { }) { Label = "Press" });
-        page.Add(new TextEntry("42", _ => { }) { Placeholder = "Search" });
+        page.Add(new TextEntry("42", _ => { }, placeholder: "Search"));
         page.Add(new Adjustable(new Text("x", TypeRole.Label), _ => { }) { Label = "Volume" });
         page.Add(new Pressable(new Text("14", TypeRole.Label), () => { })
             { Label = "14 July", Role = PressableRole.GridCell });

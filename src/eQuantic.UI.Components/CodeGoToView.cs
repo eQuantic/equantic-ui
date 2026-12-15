@@ -42,18 +42,16 @@ internal static class CodeGoToView
         var theme = context.Theme;
         var places = Lists(goTo.Mode);
         var listed = (goTo.Mode == CodeGoToMode.Symbol || places) && goTo.Entries.Count > 0;
-        var field = new TextEntry(goTo.Query, typed)
-        {
+        var field = new TextEntry(goTo.Query, typed,
             // A list of places is named by what it lists, and its text only filters it.
-            Label = places ? Title(goTo, goTo.Places.Count) : SdkStrings.GoTo,
-            Placeholder = places ? SdkStrings.FilterPlaces : SdkStrings.GoToStart,
-            Autofocus = true,
-            OnSubmit = accept,
-            OnFocusChanged = focused =>
+            label: places ? Title(goTo, goTo.Places.Count) : SdkStrings.GoTo,
+            placeholder: places ? SdkStrings.FilterPlaces : SdkStrings.GoToStart,
+            autofocus: true,
+            onSubmit: accept,
+            onFocusChanged: focused =>
             {
                 if (!focused) dismiss();
-            },
-        };
+            });
         var panel = listed
             ? List(theme, metrics, goTo, width, top, pick)
             : Said(theme, metrics, Saying(editor));

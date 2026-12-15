@@ -58,9 +58,9 @@ export class FormInput extends StatelessComponent {
     build(_context: BuildContext) {
         let field = this.form.field(this.name);
         if (field == null) return new Box();
-        return new TextInput(field.value, (value: string) => this.form.set(this.name, value), this.title, this.placeholder, this.helper, VisualNode.fromString(field.visibleError), this.leading, this.size, null, this.kind, this.prefix, this.suffix, this.style, this.semanticLabel, { formatter: this.formatter, obscure: this.obscure, autofocus: this.autofocus, disabled: this.disabled || this.form.submitting, onFocusChanged: (focused: boolean) => {
+        return new TextInput(field.value, (value: string) => this.form.set(this.name, value), this.title, this.placeholder, this.helper, VisualNode.fromString(field.visibleError), this.leading, this.size, null, this.kind, this.prefix, this.suffix, this.style, this.semanticLabel, this.disabled || this.form.submitting, this.autofocus, this.obscure, (focused: boolean) => {
             if (!focused) this.form.touch(this.name);
-        } });
+        }, { formatter: this.formatter });
     }
 }
 

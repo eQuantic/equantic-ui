@@ -1017,9 +1017,24 @@ public sealed class SheetController : ISheetSurfaceModel
 
     /// <summary>Whether a press on the grid points a reference into the entry rather than committing it: an assisted
     /// entry in Point mode, or one whose caret stands where an operand may start, in any mode.</summary>
-    internal bool PointsByPress() =>
+    private bool PointsByPress() =>
         Assisted && (EditMode == SheetEditMode.Point
             || PointSlot() is not null);
+
+    // Whether the formula bar showed the hint of its call when the press that is going on began: the keyboard leaves the bar
+    // for the grid before the press is heard, and that blur closes the hint (PressBegins).
+    private bool _hintAtPress;
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// The press that moves the keyboard off the formula bar to the grid blurs the bar before the sheet hears the press, and
+    /// the blur closes the hint of the call being written. When the press then points a reference into the call
+    /// (<see cref="PointByPress"/>) the hint is asked again, as it stays when the same press is made from the cell. The sheet
+    /// is told here, before the keyboard moves, and so remembers only what this press took the keyboard from: the keyboard
+    /// leaving the bar for anything else (a page's field, another window, the platform's hide-keyboard key) is no press of
+    /// the grid, and the hint it closed stays closed, as the cell's does.
+    /// </remarks>
+    public void PressBegins() => _hintAtPress = EntryView == SheetEntryView.FormulaBar && Entry.SignatureHelp.IsOpen;
 
     /// <summary>
     /// A press that points (#989): the pressed cell, or with <paramref name="band"/> its whole column or row, becomes
@@ -1029,6 +1044,7 @@ public sealed class SheetController : ISheetSurfaceModel
     /// </summary>
     private void PointByPress(SheetAxis? band, CellRef cell, bool stretch)
     {
+        var resume = _hintAtPress;
         if (EditMode != SheetEditMode.Point || _pointSpan is null)
         {
             StartPoint(PointSlot()!.Value, cell, cell, band);
@@ -1045,6 +1061,8 @@ public sealed class SheetController : ISheetSurfaceModel
         }
         _pointing = true;
         if (EntryView == SheetEntryView.FormulaBar) FormulaBar.RequestFocus();
+        // The press took the keyboard from the bar, whose blur closed the hint of the call this reference is written into.
+        if (resume) Entry.SignatureHelp.Invoke();
     }
 
     /// <summary>
@@ -2070,6 +2088,14 @@ public sealed class SheetController : ISheetSurfaceModel
     /// </para>
     /// </summary>
     public bool HandlePointer(PointerPhase phase, Point position, KeyModifiers modifiers, int clicks, PointerKind kind)
+    {
+        var changed = PointerAt(phase, position, modifiers, clicks, kind);
+        // The press is over, and what it remembered of the bar's hint with it (PressBegins).
+        if (phase is PointerPhase.Up or PointerPhase.Cancel) _hintAtPress = false;
+        return changed;
+    }
+
+    private bool PointerAt(PointerPhase phase, Point position, KeyModifiers modifiers, int clicks, PointerKind kind)
     {
         switch (phase)
         {

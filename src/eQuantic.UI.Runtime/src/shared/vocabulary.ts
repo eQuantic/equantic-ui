@@ -18,7 +18,6 @@ import type {
   PositionedNode,
   PressableNode,
   StyleDiffValue,
-  TextEntryNode,
   VectorGradientValue,
   VisualNodeValue,
 } from './nodes';
@@ -1151,7 +1150,6 @@ export class DragDismiss extends VisualNode {
 
 // `value`, `onChanged` and the rest of the constructor's parameters are also here: an initializer that sets one reaches
 // the config (#1823).
-interface TextEntryConfig extends VisualNodeConfig, ConfigOf<TextEntryNode> {}
 
 /** Mirror of the C# `TextEntry` (spec B9/B10): the browser owns caret/IME; >1 line is a textarea. */
 export class TextEntry extends VisualNode {
@@ -1178,14 +1176,43 @@ export class TextEntry extends VisualNode {
   selectOnFocus = false;
   lines = 1;
 
+  /** Every knob is a parameter, as the C# constructor takes it (#2142); the config carries only a node's own. */
   constructor(
     value: string,
     onChanged: ((value: string) => void) | null = null,
-    config?: TextEntryConfig,
+    label: string | null = null,
+    placeholder: string | null = null,
+    disabled = false,
+    obscure = false,
+    description: string | null = null,
+    invalid = false,
+    onSubmit: (() => void) | null = null,
+    onFocusChanged: ((focused: boolean) => void) | null = null,
+    kind: TextEntryKindValue = 'text',
+    formatter: ITextInputFormatter | null = null,
+    role = 'bodyL',
+    autofocus = false,
+    selectOnFocus = false,
+    lines = 1,
+    config?: VisualNodeConfig,
   ) {
     super();
     this.value = value;
     this.onChanged = onChanged;
+    this.label = label;
+    this.placeholder = placeholder;
+    this.disabled = disabled;
+    this.obscure = obscure;
+    this.description = description;
+    this.invalid = invalid;
+    this.onSubmit = onSubmit;
+    this.onFocusChanged = onFocusChanged;
+    this.kind = kind;
+    this.formatter = formatter;
+    this.role = role;
+    this.autofocus = autofocus;
+    this.selectOnFocus = selectOnFocus;
+    this.lines = lines;
     if (config) Object.assign(this, config);
   }
 }
