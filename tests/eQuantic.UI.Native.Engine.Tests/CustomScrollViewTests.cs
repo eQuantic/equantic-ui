@@ -155,13 +155,13 @@ public class CustomScrollViewTests
         both.Should().Throw<ArgumentException>().WithMessage("*an itemExtent for all of them, or an itemExtentBuilder*");
     }
 
-    /// <summary>A sliver is never the scroll view's direct child, one or many, as a group's slivers are never its own: a
+    /// <summary>A header is never the scroll view's direct child, alone or not, as a group's headers are never its own: a
     /// header pins against the column that holds it, and a header that IS the view's content has no column to be held by
     /// (the web's sticky and Photon's pin both read the node that holds a header, and the view's own content is held by
     /// nothing). Measured in a browser: a pinned header that is the whole content has no room to move either way, so what
     /// the column changes is that both targets publish how far it has collapsed.</summary>
     [Fact]
-    public void ALoneSliver_IsBuiltIntoTheSequencesColumn_NeverTheViewsDirectChild()
+    public void ALoneHeader_IsBuiltIntoTheSequencesColumn_NeverTheViewsDirectChild()
     {
         var view = new CustomScrollView([new SliverPersistentHeader(new Text("Bar"), 200, 56, pinned: true)]);
 
@@ -169,5 +169,20 @@ public class CustomScrollViewTests
 
         var column = scroll.Child.Should().BeOfType<Column>().Subject;
         column.Children.Should().ContainSingle().Which.Should().BeOfType<Pinned>();
+    }
+
+    /// <summary>A lone list is the view's content as it stands, the one node a <see cref="ListView"/> always had: the
+    /// column exists to hold a header, and every list of every app would otherwise carry a node, and its markup, that
+    /// holds nothing (373 bytes of the dashboard's <c>/rows</c> document when it did).</summary>
+    [Fact]
+    public void ALoneList_IsTheViewsContentAsItStands()
+    {
+        var view = new CustomScrollView([new SliverList(100, i => new Text($"Item {i}"), itemExtent: 20)]);
+
+        var scroll = (ScrollView)view.Build(new ComponentContext(PhotonTheme.Instance));
+
+        // The list's own column, whose first child is its first row: a holder would put the list's column there instead.
+        var list = scroll.Child.Should().BeOfType<Column>().Subject;
+        list.Children.First().Should().BeOfType<Text>();
     }
 }

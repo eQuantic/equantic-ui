@@ -237,6 +237,34 @@ describe('headers in a CustomScrollView in the browser (#1558; C# twin: SliverHe
     expect(header.parentElement).not.toBe(view);
   });
 
+  it('keeps a lone list as the scroll view\'s content, with no column to hold it', async () => {
+    // The column holds a header; a list held by one would carry a node, and its markup, that holds nothing.
+    const depth = (container: HTMLElement, text: string) => {
+      const view = container.querySelector<HTMLElement>('[data-eq-scroll]')!;
+      let element = [...view.querySelectorAll<HTMLElement>('*')].find(
+        (candidate) => candidate.children.length === 0 && candidate.textContent === text,
+      )!;
+      let steps = 0;
+      while (element !== view) {
+        element = element.parentElement!;
+        steps++;
+      }
+      return steps;
+    };
+    const alone = await mount(
+      () => new CustomScrollView([new SliverList(100, (i) => item('Item', i, 20), 20)]),
+    );
+    const stacked = await mount(
+      () =>
+        new CustomScrollView([
+          new SliverList(100, (i) => item('First', i, 20), 20),
+          new SliverList(100, (i) => item('Second', i, 20), 20),
+        ]),
+    );
+
+    expect(depth(alone, 'Item 0')).toBe(depth(stacked, 'First 0') - 1);
+  });
+
   it('pins a section header under the app bar by the overlap the view hands it', async () => {
     const counter = { builds: 0 };
     const container = await mount(
