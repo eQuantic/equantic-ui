@@ -475,6 +475,8 @@ this file wins.
 
 `python3 .claude/skills/pipeline/board/board.py` serves a local, read-only board of every delivery in
 flight, its stages, agents, tokens and time (`.claude/skills/pipeline/board/README.md`, #1524).
+`usage.py` beside the skill weighs a session's agents from their transcripts and says whether one is
+resumed or started fresh, and `state.py` writes a delivery's state (#2423).
 
 ## Project Overview
 
