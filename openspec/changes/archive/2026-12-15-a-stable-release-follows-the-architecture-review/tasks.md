@@ -14,9 +14,13 @@
 - [x] 2.2 `scripts/registration-probe.cs` calls every `IServiceCollection` extension of the contract
   assemblies once and twice, with a timeout on every step; proved against a Release build, where it
   reports the hang the trial round found
+- [x] 2.3 What the two instruments share is one small library, `scripts/instruments`, and CI compiles
+  both in the job that checks the packages' surface classes
 
 ## 3. The agreement and its documents
 
-- [x] 3.1 The working-agreement requirement that a stable major release is preceded by the review
+- [x] 3.1 The Workflow section of `CLAUDE.md` and `AGENTS.md`, alike, and `CLAUDE.md`'s Version
+  Management: a stable major release is preceded by the review, and its tag waits while a contract
+  finding is open; `WorkflowSectionTests` holds the two copies alike
 - [x] 3.2 `docs/PRIOR-ART.md` lists the upstream files the review reads, by its question
 - [x] 3.3 A ledger entry under `docs/ledger/` citing #2355

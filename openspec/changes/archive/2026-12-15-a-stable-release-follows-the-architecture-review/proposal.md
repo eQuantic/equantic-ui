@@ -10,12 +10,14 @@ later, or a shape kept for years. The 1.0 review (#2354) reviews that surface be
 writes its procedure down as a project skill, so the same review runs again before each major.
 
 Nothing in the working agreement says a stable release waits for that review. A release is Edgar's
-call (the Workflow section of `CLAUDE.md`), and the skill alone cannot hold a tag back: a procedure
-that no rule asks for runs when someone remembers it.
+call (the Workflow section of `CLAUDE.md` and `AGENTS.md`), and a releasing session reads that section
+and `CLAUDE.md`'s Version Management, not the skill. A procedure that no rule a session reads asks for
+runs when someone remembers it.
 
 ## What Changes
 
-- A release that starts a stable major line (1.0.0, then 2.0.0 and each major after it) is preceded by
+- The Workflow section of `CLAUDE.md` and `AGENTS.md`, and `CLAUDE.md`'s Version Management, say that a
+  release that starts a stable major line (1.0.0, then 2.0.0 and each major after it) is preceded by
   the architecture review, run from `.claude/skills/architecture-review` once the release's coordinator
   says the deliveries that shape a contract are on `main`.
 - Every finding of that review that changes a contract is filed as an issue under the review's feature,
@@ -26,7 +28,8 @@ that no rule asks for runs when someone remembers it.
   `scripts/registration-probe.cs`, beside its report, so the next review diffs them.
 
 Nothing an app writes changes: the SDK's public surface and its developer surface are untouched. The
-change reaches a Claude Code skill, two scripts, `docs/PRIOR-ART.md`, the ledger, and the
+change reaches the Workflow section of `CLAUDE.md` and `AGENTS.md`, `CLAUDE.md`'s Version Management, a
+Claude Code skill, two scripts and the library they share, CI, `docs/PRIOR-ART.md`, the ledger, and the
 working-agreement spec.
 
 ## Capabilities
@@ -39,5 +42,6 @@ working-agreement spec.
 
 ## Impact
 
-`.claude/skills/architecture-review/SKILL.md`, `scripts/surface-inventory.cs`,
-`scripts/registration-probe.cs`, `docs/PRIOR-ART.md`, `docs/README.md`, `docs/ledger/`.
+`CLAUDE.md`, `AGENTS.md`, `.claude/skills/architecture-review/SKILL.md`, `scripts/surface-inventory.cs`,
+`scripts/registration-probe.cs`, `scripts/instruments/`, `.github/workflows/ci.yml`, `docs/PRIOR-ART.md`,
+`docs/README.md`, `docs/ledger/`.

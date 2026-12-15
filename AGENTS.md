@@ -158,7 +158,11 @@ is not the owner's.
    Documentation below): the next pull request's guards read both, and a queue's run reads the wiki
    branches of its whole group already merged onto master.
 5. **A release is Edgar's call.** Merging a pull request never implies one; `CLAUDE.md`'s Version
-   Management section says what a bump touches.
+   Management section says what a bump touches. A release that opens a stable major line (1.0.0, then
+   each major after it) is preceded by the architecture review, run from
+   `.claude/skills/architecture-review` once the release's coordinator says every delivery that shapes a
+   contract is on `main`, and its tag waits while an issue the review filed for a contract finding is
+   open (#2355).
 
 Do not open thin pull requests: group a coherent body of work (a slice, a family of bugs, a refactor
 and the net that proves it). Commits inside it stay small; the pull request is the unit that must be
