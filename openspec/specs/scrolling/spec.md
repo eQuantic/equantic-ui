@@ -159,12 +159,12 @@ that moves no window builds nothing.
 
 ### Requirement: A header pins, or collapses and then pins, over its scroll view
 
-A `Pinned` SHALL be drawn, on the web and on Photon, at `min(max(flow, Offset - CollapseExtent), end - extent)` from
-the start of the viewport it pins to, where `flow` is where it stands in flow, `extent` its own extent along the axis,
-and `end` the end of its parent's content box (the parent's extent less its padding and border on that side). It
-SHALL be drawn there at every scroll offset, zero included. A `Pinned` nested in another SHALL pin inside it by the
-same rule, its parent being the node that holds it. A `CollapseExtent` below zero SHALL be refused where it is
-written.
+A `Pinned` that does not float SHALL be drawn, on the web and on Photon, at
+`min(max(flow, Offset - CollapseExtent), end - extent)` from the start of the viewport it pins to, where `flow` is where
+it stands in flow, `extent` its own extent along the axis, and `end` the end of its parent's content box (the parent's
+extent less its padding and border on that side). It SHALL be drawn there at every scroll offset, zero included. A
+`Pinned` nested in another SHALL pin inside it by the same rule, its parent being the node that holds it. A
+`CollapseExtent` below zero SHALL be refused where it is written.
 
 #### Scenario: An app bar that collapses into its toolbar
 
@@ -297,3 +297,29 @@ and the reading order SHALL be the bar, then each section's header before its ro
 
 - **WHEN** the field guide's bar is read at rest and collapsed, on the web and on Photon
 - **THEN** each reading finds one level-1 heading, the title, and the first section's header before its first row
+
+### Requirement: A floating header is fixed to the window
+
+A floating `Pinned` SHALL stand at its offset from the window's top, across the window's width, on the web and on
+Photon, whatever scroll view it is written in and however far that view has scrolled. It SHALL take no room and no
+gap in its parent, written there or built by a component there. It SHALL be drawn above the whole page and take the
+presses there, and the scrollers and clipping boxes it is written in SHALL clip none of what it draws or of the presses
+it takes. Its focus stops, shortcuts and live regions SHALL keep its place in the document.
+
+#### Scenario: At rest
+
+- **WHEN** a column with a gap of 10 in a scroll view narrower than the window holds a floating header 40 tall at 8
+  from the top, then rows 60 tall
+- **THEN** the header stands at 8 across the window's width, the first row at 0 and the second at 70
+
+#### Scenario: Scrolled
+
+- **WHEN** the view scrolls 100
+- **THEN** the header stays where it was and the rows move under it, and the header is drawn and pressed there,
+  past the scroll view's edge too
+
+#### Scenario: Built by a component, beside an aside
+
+- **WHEN** a component builds the floating header, or a panel is drawn after the scroll view it is written in
+- **THEN** the header is drawn above the rows and the panel and takes the press there, and Tab still reaches it
+  where it is written

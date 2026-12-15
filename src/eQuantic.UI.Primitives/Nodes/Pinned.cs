@@ -4,7 +4,8 @@ namespace eQuantic.UI.Primitives;
 /// Spec S7 — scroll-anchored chrome (section headers): the child renders in flow, but PINS to the
 /// start of the scroll viewport once scrolling would push it out, offset by <see cref="Offset"/>, and is
 /// let go at the end of its parent. Vertical scrolling, CSS <c>position: sticky; top</c> on the web and the
-/// layout's own pin on Photon, which draws it where the web does at every scroll offset.
+/// layout's own pin on Photon, which draws it where the web does at every scroll offset. A <see cref="Float"/>
+/// header is fixed chrome instead, out of the flow.
 /// </summary>
 public sealed class Pinned : SingleChildNode
 {
@@ -34,6 +35,7 @@ public sealed class Pinned : SingleChildNode
     /// <c>top</c> being where it is drawn, which the boxes inside it blend into their <see cref="BoxStyle.Collapsed"/>
     /// look by. A header that collapses nothing (zero, the default) passes the fraction of the one around it through.
     /// </para>
+    /// <para>A <see cref="Float"/> header is fixed to the window and collapses nothing, whatever this says.</para>
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">A negative extent, which would pin the header below where it
     /// stands in flow.</exception>
@@ -53,10 +55,11 @@ public sealed class Pinned : SingleChildNode
     private readonly float _collapseExtent;
 
     /// <summary>
-    /// FLOATING chrome (the fixed header): the bar paints ABOVE the page at the viewport edge and
-    /// takes no layout space — content slides underneath (give the first section its own top
-    /// padding). CSS <c>position:fixed; inset-inline:0</c>; Photon fence: the native realizer
-    /// pins floating chrome with the overlay pass when the shell lands.
+    /// FLOATING chrome (the fixed header): the bar paints ABOVE the page at <see cref="Offset"/> from the
+    /// window's top, spans the window, and takes no room and no gap in its parent, so the content slides
+    /// underneath (give the first section its own top padding). It does not scroll, and the scroller it is
+    /// written in does not clip it. The web writes <c>position: fixed; left: 0; right: 0</c>, and Photon lays
+    /// it out against the window the same way (#2161).
     /// </summary>
     public bool Float { get; init; }
 

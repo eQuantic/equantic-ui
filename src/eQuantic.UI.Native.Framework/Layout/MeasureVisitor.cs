@@ -157,9 +157,29 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
         Measure(_ctx.ArmOf(node), s.Constraints, _ctx, s.At?.ChildAt(_ctx.ArmSlotOf(node)));
 
     // Spec S7: a Pinned is measured in flow, like the wrapper it is; where it is DRAWN is decided after
-    // the scroll view's measure (PinSticky), once the offset is known.
-    public LayoutNode Visit(Pinned node, MeasureState s) =>
-        MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+    // the scroll view's measure (PinSticky), once the offset is known. A floating one is fixed chrome, out
+    // of the flow (MeasureFloating).
+    public LayoutNode Visit(Pinned node, MeasureState s) => node.Float
+        ? MeasureFloating(node, _ctx, s.At)
+        : MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+
+    /// <summary>
+    /// A floating <see cref="Pinned"/>, the web's <c>position: fixed; left: 0; right: 0</c>: its child is laid out
+    /// against the WINDOW, whatever room its parent has, stretched across it as a block is between a left and a right
+    /// of zero, and as tall as it comes out. The node itself is EMPTY in its parent's flow, so a line gives it no room
+    /// and no gap and a box that hugs it keeps none for it (#2161); <see cref="LayoutEngine"/> puts it at the window's
+    /// start, its <see cref="Pinned.Offset"/> down, once every ancestor is placed, so no scroll moves it.
+    /// </summary>
+    private LayoutNode MeasureFloating(Pinned node, LayoutContext ctx, Element? at)
+    {
+        var result = ctx.Node(node);
+        var window = LayoutConstraints.Of(ctx.WindowWidth, ctx.WindowHeight)
+            .Stretched(StretchKind.Block, StretchKind.None)
+            .DecidedByContent(false, true);
+        result.Adopt(Measure(node.Child, window, ctx, at?.ChildAt(0)));
+        result.Bounds = default;
+        return result;
+    }
 
     // The system's own margins. A desktop window has no cutouts, so the host reports zero and the
     // node measures as its child plus whatever padding the caller asked for on top — the SAME tree
