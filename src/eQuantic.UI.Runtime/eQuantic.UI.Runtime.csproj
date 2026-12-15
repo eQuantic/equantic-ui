@@ -49,7 +49,7 @@
         <_EqTwinSource Include="../eQuantic.UI.Components/*.cs;../eQuantic.UI.Charts/*.cs;../eQuantic.UI.Spreadsheets/*.cs" />
         <_EqTwinSource Include="../eQuantic.UI.Code/**/*.cs;../eQuantic.UI.Sheet/**/*.cs;../eQuantic.UI.Masking/**/*.cs"
                        Exclude="../*/obj/**;../*/bin/**" />
-        <_EqTwinSource Include="../eQuantic.UI.Primitives/Forms/*.cs;../eQuantic.UI.Primitives/Elements/*.cs;../eQuantic.UI.Primitives/Sorting/*.cs;../eQuantic.UI.Primitives/Gestures/*.cs" />
+        <_EqTwinSource Include="../eQuantic.UI.Primitives/Forms/*.cs;../eQuantic.UI.Primitives/Elements/*.cs;../eQuantic.UI.Primitives/Sorting/*.cs;../eQuantic.UI.Primitives/Gestures/*.cs;../eQuantic.UI.Primitives/Motion/*.cs" />
     </ItemGroup>
 
     <Target Name="_EqTwinMapInputs" DependsOnTargets="ResolveReferences">

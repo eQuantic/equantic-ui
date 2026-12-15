@@ -48,7 +48,8 @@ public class SharedComponentTranspilationTests
     /// how its build tells a transpiled twin from a hand-written one. A second copy of this list stopped at Forms, so
     /// Elements, Sorting and Gestures transpiled unmarked, and an object initializer on one of their classes crossed as a
     /// configuration their constructors drop (#1993). The forms' model, the element tree (docs/ELEMENT-TREE-PLAN.md 3.9),
-    /// the arithmetic of a sort (#1537) and the gesture arena an app's recognizer joins (#1563).
+    /// the arithmetic of a sort (#1537), the gesture arena an app's recognizer joins (#1563) and the simulations an
+    /// animated value runs on (#1559).
     /// </summary>
     internal static readonly IReadOnlyList<string> TranspiledPrimitivesFolders = RuntimeTwins.TranspiledPrimitivesFolders;
 
@@ -550,18 +551,20 @@ public class SharedComponentTranspilationTests
     }
 
     /// <summary>
-    /// A Primitives extension whose home the runtime does NOT provide. `CurveEvaluator` is the
-    /// cubic-bezier solver behind `Curve`; on the web a transition IS a CSS timing function, so the
-    /// browser evaluates the curve, the runtime exports no twin, and the home is `[ServerOnly]`.
+    /// A Primitives extension whose home the runtime does NOT provide. `LayoutTransparency` is the
+    /// question a realizer asks about a wrapper (does it carry no geometry of its own); a page never
+    /// names it, the runtime exports no twin, and the home is `[ServerOnly]`. It stands where
+    /// `CurveEvaluator` stood until #1559 crossed that one to the browser, a builder needing the eased
+    /// number itself.
     /// </summary>
-    private const string CurveSource = """
+    private const string HostOnlySource = """
         using eQuantic.UI.Primitives;
 
         namespace App;
 
-        public static class Curves
+        public static class Wrappers
         {
-            public static float At(Curve curve, float t) => curve.Ease(t);
+            public static bool At(SingleChildNode wrapper) => wrapper.IsLayoutTransparent();
         }
         """;
 
@@ -569,32 +572,32 @@ public class SharedComponentTranspilationTests
     /// A HOME GOES HOME ONLY IF THE RUNTIME SAYS IT PROVIDES ONE, and one the vocabulary keeps on the
     /// host is REFUSED. The namespace cannot decide it: `eQuantic.UI.Primitives` routes to the
     /// runtime implicitly, and it also holds types the runtime deliberately does not export. Sending
-    /// `CurveEvaluator.Ease` home would emit `import { CurveEvaluator } from "@equantic/runtime"`
+    /// `LayoutTransparency.IsLayoutTransparent` home would emit `import { LayoutTransparency } from "@equantic/runtime"`
     /// against a bundle with no such export, which fails the whole module at LOAD. The reduced form
-    /// this case pinned until #518 failed at the CALL instead, `curve.ease is not a function`, in a
+    /// this case pinned until #518 failed at the CALL instead, `wrapper.isLayoutTransparent is not a function`, in a
     /// build that reported nothing. Neither works, so the build says so: EQ2010, and no import.
     /// <para>
     /// `[RuntimeProvided]` is what sends a home home, and it is the attribute's own contract ("the
-    /// TS export must carry the SAME name"). `VisualNodeExtensions` carries it; `CurveEvaluator`
+    /// TS export must carry the SAME name"). `VisualNodeExtensions` carries it; `LayoutTransparency`
     /// carries `[ServerOnly]`.
     /// </para>
     /// <para>Mutation: take the attribute off `VisualNodeExtensions` and the shared twins revert to
     /// `.centered()`, failing the byte fixtures and the pin above; take `[ServerOnly]` off
-    /// `CurveEvaluator` and this case fails instead, on a build with no error.</para>
+    /// `LayoutTransparency` and this case fails instead, on a build with no error.</para>
     /// </summary>
     [Fact]
     public void AHostOnlyHome_IsRefused_AndNamesNoImport()
     {
-        var path = Path.Combine(RepoRoot(), "tests", "eQuantic.UI.Web.Tests", "Fixtures", "Curves.cs");
+        var path = Path.Combine(RepoRoot(), "tests", "eQuantic.UI.Web.Tests", "Fixtures", "Wrappers.cs");
         var compiler = new ComponentCompiler { SymbolsAreAuthoritative = false };
-        compiler.SetProjectCompilation(BindingCompilation(CurveSource, path));
+        compiler.SetProjectCompilation(BindingCompilation(HostOnlySource, path));
 
-        var result = compiler.CompileSource(CurveSource, path)
-            .Single(result => result.ComponentName == "Curves$at");
+        var result = compiler.CompileSource(HostOnlySource, path)
+            .Single(result => result.ComponentName == "Wrappers$at");
 
-        result.Errors.Should().Contain(error => error.Code == "EQ2010" && error.Message.Contains("CurveEvaluator.Ease"),
+        result.Errors.Should().Contain(error => error.Code == "EQ2010" && error.Message.Contains("LayoutTransparency.IsLayoutTransparent"),
             "the call names a home the runtime keeps no twin of, and the build is where to say so");
-        result.TypeScript.Should().NotContain("CurveEvaluator",
+        result.TypeScript.Should().NotContain("LayoutTransparency",
             "and nothing names, or imports, what the bundle has not");
     }
 
