@@ -51,6 +51,7 @@ internal static unsafe partial class Win32
     public const uint WM_ERASEBKGND = 0x0014;
     public const uint WM_SHOWWINDOW = 0x0018;
     public const uint WM_SETTINGCHANGE = 0x001A;
+    public const uint WM_CANCELMODE = 0x001F;
     public const uint WM_SETCURSOR = 0x0020;
     public const uint WM_GETMINMAXINFO = 0x0024;
     public const uint WM_GETOBJECT = 0x003D;
@@ -80,6 +81,7 @@ internal static unsafe partial class Win32
     public const uint WM_RBUTTONUP = 0x0205;
     public const uint WM_MOUSEWHEEL = 0x020A;
     public const uint WM_MOUSEHWHEEL = 0x020E;
+    public const uint WM_CAPTURECHANGED = 0x0215;
     public const uint WM_ENTERSIZEMOVE = 0x0231;
     public const uint WM_EXITSIZEMOVE = 0x0232;
     public const uint WM_MOUSELEAVE = 0x02A3;
