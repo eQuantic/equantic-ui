@@ -17,7 +17,7 @@ those win. A person's explicit instruction wins over this file: name the conflic
 
 The arguments are the version the review is for and the number of the review's feature issue: `$ARGUMENTS`. Below,
 `<version>` is the first and `#<feature>` the second. If either is missing, ask for it before anything else. Check both
-before they reach a command, a path or a branch name: the version must match `^[0-9]+(\.[0-9]+)*(-[0-9A-Za-z.]+)?$`
+before they reach a command, a path or a branch name: the version must match `^[0-9]+(\.[0-9]+)*(-[0-9a-z.]+)?$`
 (`1.0`, `2.0.0-preview.1`) and the feature must be a number. Refuse anything else, and say why.
 
 ## 1. Before starting
