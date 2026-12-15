@@ -441,11 +441,11 @@ public class ElementEngineTwinTests
     /// The transpiled engine's half of <c>KeyedListMatchingTests</c>, the one the browser runs: every member of a keyed
     /// list replaced, whether every key changed or every key stayed with a member of another type, is matched by its
     /// key, and each new member is compared with at most the one old member its key names (#1505). Counted, not
-    /// timed: the engine's comparisons are counted through <c>Element.canUpdate</c>, which every match goes through,
-    /// so the answer is the same on a quiet machine and a loaded one (#2050). Before #1505's fix, a key the old list
-    /// did not hold walked the whole old list, a comparison per old member for each new one: n² for n members. The
-    /// count has a floor as well as a ceiling, so a replacement whose comparisons stopped being counted fails rather
-    /// than reading 0.
+    /// timed (#2050): the transpiled owner counts every comparison it makes, <c>comparisons</c>, the twin of
+    /// <see cref="BuildOwner.Comparisons"/> that the C# half reads (#2072), so the answer is the same on a quiet machine
+    /// and a loaded one. Before #1505's fix, a key the old list did not hold walked the whole old list, a comparison
+    /// per old member for each new one: n² for n members. The count has a floor as well as a ceiling, so a replacement
+    /// whose comparisons stopped being counted fails rather than reading 0.
     /// </summary>
     [SkippableTheory]
     [InlineData(false)]
@@ -461,19 +461,17 @@ public class ElementEngineTwinTests
               return c; };
             const first = keyed('a', {{members}}, false), second = keyed(keysKept ? 'a' : 'b', {{members}}, keysKept);
             frame(first);
-            const canUpdate = Element.canUpdate;
-            let compared = 0;
-            Element.canUpdate = (old, node) => { compared++; return canUpdate.call(Element, old, node); };
-            try { frame(second); } finally { Element.canUpdate = canUpdate; }
-            trace.push('compared:' + compared);
+            const before = owner.comparisons;
+            frame(second);
+            trace.push('compared:' + ((owner.comparisons - before) | 0));
             """);
         trace.Should().HaveCount(1, "the script counts the comparisons of the replacement");
         var compared = int.Parse(trace[0]["compared:".Length..], System.Globalization.CultureInfo.InvariantCulture);
         // The count is the guard's only evidence, so it must have been taken: a replacement compares the list with
-        // the list it replaces, and every kept key's member with its old one. A count the engine no longer reports
-        // (a match that stops going through Element.canUpdate) would read 0 and pass any ceiling.
-        compared.Should().BeGreaterThanOrEqualTo(keysKept ? members : 1,
-            "the replacement's comparisons go through Element.canUpdate, where they are counted");
+        // the list it replaces, and every kept key's member with its old one. A count the owner no longer takes (a
+        // match that stops going through the owner's canUpdate) would read 0 and pass any ceiling.
+        compared.Should().BeGreaterThanOrEqualTo(1 + (keysKept ? members : 0),
+            "the replacement's comparisons go through the owner's canUpdate, where they are counted");
         // The list itself is compared with the list it replaces, and each new member with the old member its key
         // names, if any: never a pass over the old list.
         compared.Should().BeLessThanOrEqualTo(members + 1,

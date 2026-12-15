@@ -45,6 +45,7 @@ export class BuildOwner {
         this.frame = 0;
         this.rebuildingAll = false;
         this.marks = 0;
+        this.comparisons = 0;
         this.live = false;
         this.holdsEveryArm = false;
         this.windowWidth = 0;
@@ -88,6 +89,7 @@ export class BuildOwner {
     frame!: number;
     rebuildingAll!: boolean;
     marks!: number;
+    comparisons!: number;
     live!: boolean;
     holdsEveryArm!: boolean;
     windowWidth!: number;
@@ -159,6 +161,11 @@ export class BuildOwner {
         return (($old) => (this.marks = $old + 1 | 0, $old))(this.marks);
     }
 
+    canUpdate(current: VisualNode, next: VisualNode) {
+        this.comparisons = this.comparisons + 1 | 0;
+        return Element.canUpdate(current, next);
+    }
+
     hold(key: GlobalKey, element: Element) {
         let holders!: Element[]; 
         if (!(($0) => ($0.has(key) ? ((holders = $0.get(key)), true) : ((holders = null!), false)))(this._held)) {
@@ -187,7 +194,7 @@ export class BuildOwner {
         let parked!: Element; 
         if ((($0) => ($0.has(key) ? ((parked = $0.get(key)), true) : ((parked = null!), false)))(this._parked)) {
             this._parked.delete(key);
-            if (!Element.canUpdate(parked.configuration, configuration)) {
+            if (!this.canUpdate(parked.configuration, configuration)) {
                 parked.leave();
                 return null;
             }
@@ -198,7 +205,7 @@ export class BuildOwner {
         if (this.holdsEveryArm || !(($0) => ($0.has(key) ? ((holders = $0.get(key)), true) : ((holders = null!), false)))(this._held) || holders.length !== 1) return null;
         let held = holders[0];
         let from: any; 
-        if (!held.isActive || !((from = held.parent) != null) || !Element.canUpdate(held.configuration, configuration) || parent.isAtOrBelow(held)) return null;
+        if (!held.isActive || !((from = held.parent) != null) || !this.canUpdate(held.configuration, configuration) || parent.isAtOrBelow(held)) return null;
         if (this._placed.has(held)) {
             DevelopmentNotices.say(`${key} is placed at two positions in one frame: one of them starts again, with none of the ` + 'other\'s state. A global key names one position at a time.');
             return null;
@@ -239,7 +246,7 @@ export class BuildOwner {
         try {
             if (!(previous == null) && BuildOwner.frameValuesDiffer(previous, context)) this.markFrameReaders();
             if (!(previous == null) && !(previous.route === context.route)) this.markRouteReaders();
-            if (this.root == null || !Element.canUpdate(this.root.configuration, root)) {
+            if (this.root == null || !this.canUpdate(this.root.configuration, root)) {
                 if (!(this.root == null)) this.deactivate(this.root);
                 this.root = Element.create(root);
                 this.root.mount(this, null, 0);

@@ -18,7 +18,9 @@ Among the children of a `Row`, a `Column`, a `Stack`, a `Grid` and a `Navigable`
 SHALL be matched by its key wherever it moves, and a child without one by its index. A child no old
 child can be, because none held its key or the one that held it is of another type, SHALL be made
 without being compared with each old child (unless a key repeats among them), so replacing every
-member of a list SHALL cost what building the list and letting the old one go cost.
+member of a list SHALL cost what building the list and letting the old one go cost. The owner SHALL
+count every comparison it makes of an old node with a new one (`BuildOwner.Comparisons`), so that
+cost is read as a number of comparisons, the same on a quiet machine and a loaded one.
 
 #### Scenario: A parent rebuilds
 
@@ -47,10 +49,11 @@ member of a list SHALL cost what building the list and letting the old one go co
 
 #### Scenario: Every member of a long list replaced
 
-- **WHEN** a column of 10,000 text cells keyed `a0` to `a9999` rebuilds with text cells keyed `b0` to
-  `b9999`, or with rows keyed `a0` to `a9999`
-- **THEN** the rebuild costs less than twenty times what the first build of the column cost, on .NET
-  and on the transpiled engine
+- **WHEN** a column of 2,000 text cells keyed `a0` to `a1999` rebuilds with text cells keyed `b0` to
+  `b1999`, or with rows keyed `a0` to `a1999`
+- **THEN** the owner's count of comparisons grows by at most 2,001, the column with the column it
+  replaces and each new member with the one old member its key names, and by at least 1, or 2,001
+  when the keys are kept, on .NET and on the transpiled engine
 
 #### Scenario: The type at a position changes
 

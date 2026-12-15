@@ -71,7 +71,7 @@ export abstract class Element {
             return null;
         }
         if (!(child == null)) {
-            if (Element.canUpdate(child.configuration, configuration)) {
+            if (this.owner.canUpdate(child.configuration, configuration)) {
                 child.slot = slot;
                 child.update(configuration, force);
                 return child;
