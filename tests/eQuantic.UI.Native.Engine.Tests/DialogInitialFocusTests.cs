@@ -1,0 +1,95 @@
+using eQuantic.UI.Components;
+using eQuantic.UI.Native.Components;
+using eQuantic.UI.Native.Engine;
+using eQuantic.UI.Primitives;
+using FluentAssertions;
+using Xunit;
+
+namespace eQuantic.UI.Native.Engine.Tests;
+
+/// <summary>
+/// A <see cref="Dialog"/> opened from the keyboard puts the focus on its safe action, the <c>Ghost</c> one it marks
+/// <see cref="Pressable.InitialFocus"/>, so Enter pressed on reflex cancels instead of committing (#2099). The web lands
+/// it there; these cases drive the real component through <see cref="PhotonHost"/>, the keyboard's own path.
+/// </summary>
+public class DialogInitialFocusTests
+{
+    private static PhotonHost Host(VisualNode root) =>
+        new(root, PhotonTheme.Instance, ThemeMode.Light, 800, 600)
+        {
+            TextRasterizer = new FixedWidthRasterizer(),
+            Density = Density.Compact,
+            SmoothScroll = false,
+        };
+
+    private static void Settle(PhotonHost host)
+    {
+        host.RenderFrame(new DisplayListBuilder());
+        host.RenderFrame(new DisplayListBuilder());
+    }
+
+    /// <summary>A page whose one button asks to delete a card, and the dialog it opens: Keep, the safe action, and
+    /// Delete, the safe one first or last. Last, the dialog's first stop is Delete, so only the marker sends the focus
+    /// to Keep.</summary>
+    private sealed class Page(bool safeFirst) : StatefulComponent
+    {
+        private bool _asking;
+
+        public string Answer { get; private set; } = "";
+
+        public override VisualNode Build(ComponentContext context)
+        {
+            var page = new Stack();
+            page.Add(new Pressable(new Box(new BoxStyle { Width = SizeValue.Fixed(80), Height = SizeValue.Fixed(24) }),
+                () => SetState(() => _asking = true)) { Label = "Delete card" });
+            if (_asking)
+            {
+                var keep = new DialogAction(new Text("Keep"), () => SetState(() => { Answer = "kept"; _asking = false; }),
+                    Variant.Ghost);
+                var delete = new DialogAction(new Text("Delete"),
+                    () => SetState(() => { Answer = "deleted"; _asking = false; }), Variant.Destructive);
+                page.Add(new Dialog(new Text("Delete the card?"), new Text("It goes for good."),
+                    safeFirst ? [keep, delete] : [delete, keep]));
+            }
+            return page;
+        }
+    }
+
+    /// <summary>The page, its button focused from the keyboard and pressed with Enter.</summary>
+    private static (PhotonHost Host, Page Page) Opened(bool safeFirst)
+    {
+        var page = new Page(safeFirst);
+        var host = Host(page);
+        Settle(host);
+        host.FocusNext();
+        Settle(host);
+        (host.Focused?.Label).Should().Be("Delete card", "the keyboard is on the button that opens the dialog");
+        host.ActivateFocused().Should().BeTrue();
+        Settle(host);
+        return (host, page);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ADialogOpenedFromTheKeyboard_FocusesItsSafeAction(bool safeFirst)
+    {
+        var (host, _) = Opened(safeFirst);
+
+        host.Focused.Should().NotBeNull("the dialog takes the focus as it opens");
+        host.Focused!.InitialFocus.Should().BeTrue("the focus lands on the action the dialog marks, its Ghost one");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Enter_PressedOnReflexInTheDialog_Keeps(bool safeFirst)
+    {
+        var (host, page) = Opened(safeFirst);
+
+        host.ActivateFocused().Should().BeTrue();
+        Settle(host);
+
+        page.Answer.Should().Be("kept", "Enter on the action the dialog focused cancels instead of committing");
+    }
+}
