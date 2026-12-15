@@ -20,5 +20,5 @@
       every answer slow), main's script hangs or fails naming nothing, and this one fails naming the wait
 - [x] 3.3 The branch's step passes against the real Chrome and dashboard, locally (12 seconds) and on the macOS runner
       (23 seconds), every picture written as it was taken
-- [ ] 3.4 On the macOS runner, a Chrome stopped mid-run fails the step naming the wait with the pictures taken kept,
-      and a step held past its limit is stopped with them kept as well
+- [x] 3.4 On a runner (Linux, since macOS had no capacity to take the probe), a Chrome stopped mid-run fails the step
+      naming the wait with the pictures taken kept, and a step held past its limit is stopped with them kept as well
