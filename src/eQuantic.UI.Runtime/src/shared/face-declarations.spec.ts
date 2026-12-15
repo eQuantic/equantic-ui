@@ -268,6 +268,19 @@ describe('the faces of a family a page names', () => {
     expect(new Set(declaredRules().map(([family]) => family))).toEqual(new Set(['Probe S']));
   });
 
+  it('still refuses a family whose missing file it could not read to its end', async () => {
+    const { declareFamily } = await import('./face-declarations');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    unreadable = true;
+    missing.add('/_equantic/fonts/Acme.App/eQuantic.UI.Fonts/Probe-Italic.otf');
+
+    declareFamily(probe('Probe T'));
+    await settled();
+
+    expect(declaredRules()).toEqual([]);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('eQuantic.UI.Fonts/Probe-Italic.otf'));
+  });
+
   it('rebuilds a page that measured before the family was declared, once it is', async () => {
     const { declareFamily, dependOnFamily } = await import('./face-declarations');
     const rebuild = vi.fn();
