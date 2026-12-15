@@ -325,8 +325,12 @@ public static class UI
         new SafeArea(child, edges);
 
     /// <summary>Scroll-anchored chrome (spec S7): pins to the viewport start once scrolled.</summary>
-    public static Pinned Pinned(VisualNode child, float offset = 0) =>
-        new Pinned(child, offset);
+    /// <param name="child">The header.</param>
+    /// <param name="offset">Where the header pins, from the viewport's start.</param>
+    /// <param name="collapseExtent">How far the header scrolls past <paramref name="offset"/> before it pins, the
+    /// part of it that collapses (<see cref="Primitives.Pinned.CollapseExtent"/>).</param>
+    public static Pinned Pinned(VisualNode child, float offset = 0, float collapseExtent = 0) =>
+        new Pinned(child, offset) { CollapseExtent = collapseExtent };
 
     /// <summary>The viewport layer: the child escapes the page flow and paints above it.</summary>
     public static Overlay Overlay(VisualNode child) =>

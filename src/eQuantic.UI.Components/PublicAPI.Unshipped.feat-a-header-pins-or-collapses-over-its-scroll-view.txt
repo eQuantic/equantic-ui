@@ -64,3 +64,5 @@ eQuantic.UI.Components.SliverAppBar.Pinned.get -> bool
 eQuantic.UI.Components.SliverAppBar.Style.get -> eQuantic.UI.Primitives.NavigationTheme?
 override eQuantic.UI.Components.SliverAppBar.Layout(eQuantic.UI.Components.SliverConstraints! constraints, eQuantic.UI.Components.SliverContext! context) -> eQuantic.UI.Components.SliverGeometry!
 override eQuantic.UI.Components.SliverAppBar.Build(eQuantic.UI.Components.SliverConstraints! constraints, eQuantic.UI.Components.SliverContext! context) -> eQuantic.UI.Primitives.VisualNode!
+*REMOVED*static eQuantic.UI.Components.UI.Pinned(eQuantic.UI.Primitives.VisualNode! child, float offset = 0) -> eQuantic.UI.Primitives.Pinned!
+static eQuantic.UI.Components.UI.Pinned(eQuantic.UI.Primitives.VisualNode! child, float offset = 0, float collapseExtent = 0) -> eQuantic.UI.Primitives.Pinned!
