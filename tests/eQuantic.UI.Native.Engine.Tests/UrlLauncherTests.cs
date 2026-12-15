@@ -101,32 +101,51 @@ public class UrlLauncherTests
         shell.Asked.Should().BeEmpty();
     }
 
-    /// <summary>A shell that records what reached it, answering what the test says.</summary>
-    private sealed class Probe(OpenUrlPolicy policy, ILogger? logger = null)
-        : UrlLauncher(policy, logger ?? new RecordingLogger())
+    /// <summary>The launcher over a shell's door to the system that records what reached it, answering
+    /// what the test says.</summary>
+    private sealed class Probe(OpenUrlPolicy policy, ILogger<UrlLauncher>? logger = null) : IUrlLauncher
     {
-        public bool Takes { get; init; }
+        private readonly Door _door = new();
 
-        public bool Claims { get; init; }
+        private UrlLauncher Launcher => field ??= new(policy, _door, logger ?? new RecordingLogger());
 
-        public List<string> Handed { get; } = [];
+        public bool Takes { init => _door.Takes = value; }
 
-        public List<string> Asked { get; } = [];
+        public bool Claims { init => _door.Claims = value; }
 
-        protected override ValueTask<bool> Hand(Uri url)
+        public List<string> Handed => _door.Handed;
+
+        public List<string> Asked => _door.Asked;
+
+        public ValueTask<bool> OpenUrlAsync(Uri url) => Launcher.OpenUrlAsync(url);
+
+        public bool CanOpen(Uri url) => Launcher.CanOpen(url);
+
+        private sealed class Door : SystemLinks
         {
-            Handed.Add(url.AbsoluteUri);
-            return new(Takes);
-        }
+            public bool Takes { get; set; }
 
-        protected override bool Claimed(Uri url)
-        {
-            Asked.Add(url.AbsoluteUri);
-            return Claims;
+            public bool Claims { get; set; }
+
+            public List<string> Handed { get; } = [];
+
+            public List<string> Asked { get; } = [];
+
+            protected internal override ValueTask<bool> Hand(Uri url)
+            {
+                Handed.Add(url.AbsoluteUri);
+                return new(Takes);
+            }
+
+            protected internal override bool Claimed(Uri url)
+            {
+                Asked.Add(url.AbsoluteUri);
+                return Claims;
+            }
         }
     }
 
-    private sealed class RecordingLogger : ILogger
+    private sealed class RecordingLogger : ILogger<UrlLauncher>
     {
         public List<string> Warnings { get; } = [];
 
