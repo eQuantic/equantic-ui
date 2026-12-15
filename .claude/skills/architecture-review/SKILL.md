@@ -67,8 +67,10 @@ committed beside the report, so the next review diffs them against its own.
    It reads the assemblies the build stamped `contract` (`Directory.Build.targets`, #899) and writes what the
    signatures do not say: the classes and records an app can derive from that declare nothing to override and that
    nothing here derives from; the types open on purpose, with what a subclass overrides or uses; the unsealed types no
-   app can derive from, because no constructor of theirs is reachable; the interfaces and how many types implement
-   each; the properties an app may set after construction, with the attributes' named arguments, the DOM escape hatch
+   app can derive from, and why: no constructor of theirs is reachable (a record's copy constructor counts), or they
+   carry an abstract member that is internal or private protected, which a subclass would have to implement; the
+   interfaces, with how many classes and structs implement each, through a base included, and the interfaces that
+   extend each; the properties an app may set after construction, with the attributes' named arguments, the DOM escape hatch
    and the setters interfaces declare apart; the static state an app can write; the async members without a
    `CancellationToken`; the tuples in public signatures; the extension methods by the type they extend; and per
    assembly the public types no sample, template or wiki page for app authors names. Add `--experimental` to read the

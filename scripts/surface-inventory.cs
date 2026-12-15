@@ -9,8 +9,11 @@
 // - the classes and records an app can derive from although they declare nothing to override and nothing here derives
 //   from them, the candidates to seal;
 // - the types open for derivation on purpose, with the members a subclass overrides or uses, and what derives from them;
-// - the types left unsealed that no app can derive from, because no constructor of theirs is reachable outside;
-// - the interfaces, and how many types here implement each;
+// - the types left unsealed that no app can derive from, and why: no constructor of theirs is reachable outside (a
+//   record's copy constructor counts), or they carry an abstract member that is internal or private protected, which a
+//   subclass would have to implement and no app can;
+// - the interfaces, with how many classes and structs here implement each, through a base included, and the interfaces
+//   that extend each;
 // - the properties an app may set after construction, with the named arguments of attributes and the DOM escape hatch
 //   apart, the setters interfaces declare, and the static state an app can write;
 // - the async members that take no CancellationToken, the signatures that hold a tuple, and the extension methods,
