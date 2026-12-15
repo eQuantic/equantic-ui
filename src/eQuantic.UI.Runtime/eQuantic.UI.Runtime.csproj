@@ -39,19 +39,23 @@
     </ItemGroup>
 
     <PropertyGroup>
-        <EqTwinMapsDirectory>$(MSBuildProjectDirectory)/$(BaseIntermediateOutputPath)twin-maps/</EqTwinMapsDirectory>
+        <EqTwinMapsDirectory>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)', 'twin-maps'))</EqTwinMapsDirectory>
     </PropertyGroup>
 
+    <!-- The sources the maps are written from, as eqc reads them (RuntimeTwins): an edit to one writes the maps again,
+         since an edit inside a method leaves every reference assembly as it was. Read at evaluation, so that
+         TwinMapInputsTests asks MSBuild for this list without building, and fails when it and RuntimeTwins part. -->
+    <ItemGroup>
+        <_EqTwinSource Include="../eQuantic.UI.Components/*.cs;../eQuantic.UI.Charts/*.cs;../eQuantic.UI.Spreadsheets/*.cs" />
+        <_EqTwinSource Include="../eQuantic.UI.Code/**/*.cs;../eQuantic.UI.Sheet/**/*.cs;../eQuantic.UI.Masking/**/*.cs"
+                       Exclude="../*/obj/**;../*/bin/**" />
+        <_EqTwinSource Include="../eQuantic.UI.Primitives/Forms/*.cs;../eQuantic.UI.Primitives/Elements/*.cs;../eQuantic.UI.Primitives/Sorting/*.cs;../eQuantic.UI.Primitives/Gestures/*.cs" />
+    </ItemGroup>
+
     <Target Name="_EqTwinMapInputs" DependsOnTargets="ResolveReferences">
-        <ItemGroup>
-            <_EqTwinSource Include="../eQuantic.UI.Components/*.cs;../eQuantic.UI.Charts/*.cs;../eQuantic.UI.Spreadsheets/*.cs" />
-            <_EqTwinSource Include="../eQuantic.UI.Code/**/*.cs;../eQuantic.UI.Sheet/**/*.cs;../eQuantic.UI.Masking/**/*.cs"
-                           Exclude="../*/obj/**;../*/bin/**" />
-            <_EqTwinSource Include="../eQuantic.UI.Primitives/Forms/*.cs;../eQuantic.UI.Primitives/Elements/*.cs;../eQuantic.UI.Primitives/Sorting/*.cs;../eQuantic.UI.Primitives/Gestures/*.cs" />
-        </ItemGroup>
         <PropertyGroup>
             <_EqTwinMapsTool>$(MSBuildThisFileDirectory)../eQuantic.Build/bin/$(Configuration)/net10.0/eqc.dll</_EqTwinMapsTool>
-            <_EqTwinMapsReferences>$(IntermediateOutputPath)twin-maps.references</_EqTwinMapsReferences>
+            <_EqTwinMapsReferences>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'twin-maps.references'))</_EqTwinMapsReferences>
             <_EqTwinMapsStamp>$(EqTwinMapsDirectory).written</_EqTwinMapsStamp>
         </PropertyGroup>
         <!-- The tool is eqc and the compiler beside it: a change inside the compiler leaves eqc.dll as it was, since

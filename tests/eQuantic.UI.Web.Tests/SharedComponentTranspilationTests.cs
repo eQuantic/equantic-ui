@@ -707,21 +707,25 @@ public class SharedComponentTranspilationTests
         // This suite's build builds the Server, whose build writes them, so the folder is there to read.
         var buildsMaps = Path.Combine(RepoRoot(), "src", "eQuantic.UI.Runtime", "obj", "twin-maps");
         Directory.Exists(buildsMaps).Should().BeTrue("the Server's build, which this suite's build runs, writes the twins' maps there");
+        // The build writes the folder again only when a source, a reference or eqc changed, so a folder changed after it
+        // is repaired by deleting it, which the messages say.
+        const string Repair = " (a folder changed after the build wrote it is written again by deleting "
+            + "src/eQuantic.UI.Runtime/obj/twin-maps and building)";
         var maps = transpiled
             .Where(module => embeddedNames.Contains(module.Result.ComponentName) && module.Result.SourceMap is not null)
             .ToDictionary(module => module.Result.ComponentName, module => module.Result.SourceMap!);
         foreach (var (name, map) in maps)
         {
             var path = Path.Combine(buildsMaps, $"{name}.ts.map");
-            File.Exists(path).Should().BeTrue($"the build writes {name}'s map, which the served runtime's map leads through");
-            File.ReadAllText(path).Should().Be(map, $"the build writes {name}'s map of the module pinned above");
+            File.Exists(path).Should().BeTrue($"the build writes {name}'s map, which the served runtime's map leads through{Repair}");
+            File.ReadAllText(path).Should().Be(map, $"the build writes {name}'s map of the module pinned above{Repair}");
         }
         var strayMaps = Directory.GetFiles(buildsMaps, "*.ts.map")
             .Select(path => Path.GetFileName(path)[..^".ts.map".Length])
             .Where(name => !maps.ContainsKey(name))
             .OrderBy(name => name, StringComparer.Ordinal)
             .ToArray();
-        string.Join(", ", strayMaps).Should().BeEmpty("the build writes no map that no module of the library carries");
+        string.Join(", ", strayMaps).Should().BeEmpty($"the build writes no map that no module of the library carries{Repair}");
 
         // Nothing but the twins: a file left behind by a component that was renamed
         // or removed would go on being executed by a spec that still imports it, and the comparison

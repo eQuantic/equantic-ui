@@ -11,6 +11,8 @@
 - [x] 2.2 The maps leave the tree, `.gitattributes` and `.gitignore`, the guard `NoSourceMapIsCommitted`. Verify: the guard fails with the maps committed
 - [x] 2.3 The Server built from main and from this change. Verify: every served file of the runtime's set byte for byte the same, its 301 maps included
 - [x] 2.4 The maps are written again when the compiler beside eqc changes, which leaves eqc.dll as it was (author review). Verify: after a comment in the compiler, `WriteTwinMaps` is skipped with the old inputs and runs with the new
+- [x] 2.5 The Server asks the runtime's project for the maps with the reference's own global properties (review, round 2). Verify: in a build without `-c`, `WriteTwinMaps` runs on the instance the reference built, and eqc and the libraries are not built again by a second one
+- [x] 2.6 What `WriteTwinMaps` watches is what eqc reads (`TwinMapInputsTests`), and `eqc compose-map`, with no caller since #2260, goes (review, round 2). Verify: the test fails with a library left out of the project's inputs, and with a folder RuntimeTwins does not read
 
 ## 3. Proof
 
