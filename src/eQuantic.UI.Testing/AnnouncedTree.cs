@@ -420,8 +420,23 @@ internal sealed class AnnouncedTree
         if (Hidden(node)) return "";
         // The accessibility tree's children, so a name read from content takes what the element owns
         // and leaves what another element moved away.
-        var text = string.Concat(ReadingChildren(node).Select(TextOf));
+        var text = string.Concat(ReadingChildren(node).Select(ContentOf));
         return node.Tag is "div" or "p" or "li" or "section" or "article" ? $" {text} " : text;
+    }
+
+    /// <summary>
+    /// What a descendant gives a name computed from content (accname's step 2F, each child by the same computation): the
+    /// name its author gave it, an <c>aria-label</c> or an image's <c>alt</c>, and none of what it holds, which is how a
+    /// labelled icon names the button it sits in and a named part hides its own text (#2096); otherwise its text.
+    /// </summary>
+    private string ContentOf(HtmlNode node)
+    {
+        if (node.Tag != "#text" && !Hidden(node))
+        {
+            if (Attribute(node, "aria-label") is { } label && Collapse(label) is { Length: > 0 } named) return $" {named} ";
+            if (node.Tag == "img" && Attribute(node, "alt") is { } alt) return $" {Collapse(alt)} ";
+        }
+        return TextOf(node);
     }
 
     private bool Hidden(HtmlNode node) =>

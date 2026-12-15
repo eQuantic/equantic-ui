@@ -425,8 +425,13 @@ internal sealed partial class SemanticsVisitor
     /// through it.</summary>
     public bool Visit(OpacityMask node, LayoutNode laidOut) => Wraps;
 
-    /// <summary>Every Text string under a node, joined — the derived accessible name of a control
-    /// whose author gave it no explicit Label.</summary>
+    /// <summary>
+    /// What the parts under a node say, joined: the derived accessible name of a control whose author gave it no explicit
+    /// Label, and the words of a part that names or describes another. As the browser computes a name from content, a
+    /// part its author named gives that name and none of what it holds (#2096): a labelled <see cref="Icon"/>,
+    /// <see cref="Vector"/>, <see cref="Image"/> or <see cref="Drawing"/>, and a <see cref="Semantics"/> with a label,
+    /// as a child's <c>aria-label</c> or an image's <c>alt</c> is taken there. What a reader passes over is no part of it.
+    /// </summary>
     internal static string TextWithin(LayoutNode node)
     {
         var parts = new List<string>();
@@ -435,13 +440,35 @@ internal sealed partial class SemanticsVisitor
 
         static void Gather(LayoutNode node, List<string> parts)
         {
-            // PlainContent, for the reason the Text arm gives: a paragraph with runs has an empty
-            // Content. Here it costs more than a missing announcement — a control whose label happens
-            // to emphasise one word derived NO name at all, and a nameless button is announced as
-            // "button" and nothing else.
-            // A text drawn and never read is no part of a name either, as the web's aria-hidden says.
-            if (node.Source is Text { PlainContent.Length: > 0 } text && !HiddenFromReaders(text))
-                parts.Add(text.PlainContent);
+            switch (node.Source)
+            {
+                case Icon { Label.Length: > 0 } icon:
+                    parts.Add(icon.Label);
+                    return;
+                case Vector { Label.Length: > 0 } vector:
+                    parts.Add(vector.Label);
+                    return;
+                case Image { Label.Length: > 0 } image:
+                    parts.Add(image.Label);
+                    return;
+                case Drawing { Label.Length: > 0 } drawing:
+                    parts.Add(drawing.Label);
+                    return;
+                case Semantics { Label.Length: > 0 } named:
+                    parts.Add(named.Label);
+                    return;
+                // What a reader passes over, as the web's aria-hidden is.
+                case ExcludeSemantics { Excluding: true }:
+                    return;
+                // PlainContent, for the reason the Text arm gives: a paragraph with runs has an empty
+                // Content. Here it costs more than a missing announcement — a control whose label happens
+                // to emphasise one word derived NO name at all, and a nameless button is announced as
+                // "button" and nothing else.
+                // A text drawn and never read is no part of a name either, as the web's aria-hidden says.
+                case Text { PlainContent.Length: > 0 } text when !HiddenFromReaders(text):
+                    parts.Add(text.PlainContent);
+                    break;
+            }
             foreach (var child in node) Gather(child, parts);
         }
     }
