@@ -184,6 +184,14 @@ docs guards when it exists (`scripts/checkout-wiki.sh`), so the pull request is 
 pages it brings, while every other one still reads master, and so does a pull request from a fork,
 whose branch name can repeat one of this repository's. When the pull request merges, its wiki
 branch is merged into the wiki's master (rebased on master first if master has moved) and deleted.
+The Upgrading pages merge with git's union driver, which the wiki's `.gitattributes` names, so two
+wiki branches that each add an entry under the next release's heading merge without a conflict
+(#2401): an entry is a block of its own, a bullet appended to the release's "What got simpler" and
+a `###` section appended to its section, never an edit of a line another entry wrote. Merge and
+rebase the wiki with `-c merge.conflictStyle=diff3`, as the merge queue's checkout does, since in
+git's default style a union shares the blank line two entries end with. What a union keeps that
+nobody wrote, a release's heading twice or a line both branches edited kept twice, fails
+`WikiUpgradingPagesTests`.
 A page pushed to master before its change merges fails the wiki guards of every other pull request
 (#406). Locally the guards read `equantic-ui.wiki` beside the repository, which every local run
 shares, so keep that clone on master: to run them against a pull request's wiki branch, point

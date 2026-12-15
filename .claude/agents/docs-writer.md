@@ -42,7 +42,10 @@ server.
    this delivery's; never make another. A page changes in EVERY language it
    is written in, a new page in all five (English at the root; `pt-BR`, `es`, `fr`, `de` under
    `locale/`), in one commit there. Translate the meaning; keep code, identifiers and diagnostics
-   as they are. Do not push it: answer with the worktree's path.
+   as they are. An Upgrading entry is a block of its own under the next release's heading, a bullet
+   appended to "What got simpler" and a `###` section appended to the section, never an edit of a
+   line another entry wrote: the pages merge with git's union driver (#2401). Do not push it: answer
+   with the worktree's path.
 5. **The guards.** Run them with `EQ_WIKI_DIR` pointing at that worktree:
    `dotnet test tests/eQuantic.UI.Web.Tests --filter "FullyQualifiedName~DocsIndexTests|FullyQualifiedName~LedgerTests|FullyQualifiedName~WorkflowSectionTests|FullyQualifiedName~Wiki"`.
 6. **The words.** English in everything committed. *Component*, never "widget". No company name in
