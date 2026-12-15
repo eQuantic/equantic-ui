@@ -35,10 +35,14 @@ public sealed partial class PhotonHost
     private double PointerTime(double? shellMs) =>
         shellMs ?? Stopwatch.GetElapsedTime(_pointerClockStart).TotalMilliseconds;
 
-    /// <summary>A press went down at <paramref name="point"/>: the listeners under it hear it, and follow it.</summary>
+    /// <summary>A press went down at <paramref name="point"/>: the listeners under it hear it, and follow it. A press
+    /// still followed (a second finger landed, or another button went down through a press of its own) is cancelled
+    /// first where it was last, as the gesture router ends a pointer that goes down again: the host follows one press,
+    /// and the one it lets go of hears that it ended rather than being left in the state its down put it in (#2427).
+    /// </summary>
     private void HearDown(Point point, PointerKind kind, PointerButtons buttons, KeyModifiers modifiers, double timeMs)
     {
-        _listening = null;
+        HearCancel(timeMs);
         if (_lastFrame is not { PointerTargets: { Count: > 0 } targets }) return;
         var heard = HeardAt(targets, point);
         // A detector under the press is hit by the same rule and offers it to its recognizers instead (#1563).
