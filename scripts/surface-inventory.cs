@@ -81,8 +81,10 @@ var root = Repository.Root(Directory.GetCurrentDirectory());
 var failures = new List<string>();
 
 // Every project under src/ and the assembly its build wrote, a stale or a missing one named among the failures.
+var finding = System.Diagnostics.Stopwatch.StartNew();
 var assemblies = BuiltProjects.Find(root, configuration, classes, failures)
     .Select(project => Assembly.Read(project.AssemblyPath, project.Surface)).ToList();
+Console.Error.WriteLine($"surface-inventory: found the projects in {finding.Elapsed.TotalSeconds:0.0} s");
 
 var surface = assemblies.Where(assembly => assembly.Surface is { } kind && classes.Contains(kind))
     .OrderBy(assembly => assembly.Name, StringComparer.Ordinal).ToList();

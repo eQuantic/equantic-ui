@@ -19,23 +19,33 @@ public static class BuiltProjects
     /// older than a file it compiles, a project file or a Directory.Build file above it, or that carries no surface
     /// class is named in <paramref name="failures"/>; a stale one is left out, and one with no class is returned with
     /// none. A project that declares no API ships no assembly an app compiles against, and is read only when its
-    /// output is where its name says.
+    /// output is where its name says. MSBuild evaluates the projects a few at a time, <see cref="Parallelism"/> of
+    /// them, and the answers are read in the projects' order, so the result and the failures do not depend on which
+    /// evaluation ended first.
     /// </summary>
     public static IReadOnlyList<BuiltProject> Find(string root, string configuration, IReadOnlySet<string> classes, ICollection<string> failures)
     {
-        var found = new List<BuiltProject>();
-        foreach (var project in Directory.GetFiles(Path.Combine(root, "src"), "*.csproj", SearchOption.AllDirectories)
-            .Where(path => !Repository.InBuildOutput(root, path)).Order(StringComparer.Ordinal))
+        var projects = Directory.GetFiles(Path.Combine(root, "src"), "*.csproj", SearchOption.AllDirectories)
+            .Where(path => !Repository.InBuildOutput(root, path)).Order(StringComparer.Ordinal).ToList();
+        var declares = projects.Select(project => File.Exists(Path.Combine(Path.GetDirectoryName(project)!, "PublicAPI.Shipped.txt"))).ToList();
+        var evaluations = new Evaluation?[projects.Count];
+        Parallel.For(0, projects.Count, new ParallelOptions { MaxDegreeOfParallelism = Parallelism }, index =>
         {
-            var declaresApi = File.Exists(Path.Combine(Path.GetDirectoryName(project)!, "PublicAPI.Shipped.txt"));
-            if (!declaresApi)
+            if (declares[index]) evaluations[index] = Evaluate(projects[index], configuration);
+        });
+
+        var found = new List<BuiltProject>();
+        for (var index = 0; index < projects.Count; index++)
+        {
+            var project = projects[index];
+            if (!declares[index])
             {
                 if (DeclaredAssemblyName(project) is { } own && Built(project, configuration, own) is { } output)
                     found.Add(new BuiltProject(project, own, output, SurfaceClass(output), false));
                 continue;
             }
 
-            if (Evaluate(project, configuration) is not { } evaluation)
+            if (evaluations[index] is not { } evaluation)
             {
                 failures.Add($"{Repository.Relative(root, project)} declares a public API, and MSBuild could not evaluate it");
                 continue;
@@ -62,6 +72,10 @@ public static class BuiltProjects
         }
         return found;
     }
+
+    /// <summary>How many MSBuild evaluations run at once: half the processors, between one and four, so finding the
+    /// projects stays light on a machine that other builds share.</summary>
+    public static int Parallelism { get; } = Math.Clamp(Environment.ProcessorCount / 2, 1, 4);
 
     /// <summary>The surface class a build stamped into an assembly, read from its metadata without loading it.</summary>
     public static string? SurfaceClass(string path)
