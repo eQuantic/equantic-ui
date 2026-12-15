@@ -24,11 +24,10 @@
 // built again and the rest asked of the new provider. The whole run stops after --deadline seconds (300 by default),
 // writing what it measured and naming the step it was in.
 //
-// The projects are found as scripts/surface-inventory.cs finds them, and the two copies of that code are kept the same:
-// every project file under src/, its assembly by the name the project gives it in the output of its own target framework,
-// MSBuild asked when it is not there, and a stale output refused. This file declares the types it needs after the
-// program: a file-based program is the unit `dotnet run` compiles, so nothing beside it can hold them. CLAUDE.md's one
-// type per file governs src/, whose files a project compiles together.
+// The projects are found by scripts/instruments, the small library this shares with scripts/surface-inventory.cs: every
+// project file under src/, its assembly where MSBuild says the build wrote it, and a stale build refused. The types only
+// this program needs are declared after it, in this file, as a file-based program declares them; what it shares is in
+// scripts/instruments, one type per file.
 //
 // usage, inside the repository, after a build in that configuration, with MSBUILDDISABLENODEREUSE=1 set:
 //   python3 scripts/one-build-at-a-time.py -- dotnet run scripts/registration-probe.cs -p:UseSharedCompilation=false --
@@ -43,6 +42,7 @@
 // The web SDK runs a program in its project's folder, which for a file is scripts/; the repository is found from the
 // folder it was started in.
 #:property RunWorkingDirectory=$(MSBuildStartupDirectory)
+#:project instruments/Instruments.csproj
 using System.Diagnostics;
 using System.Globalization;
 using System.Linq.Expressions;
@@ -53,7 +53,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
 using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
+using Instruments;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
@@ -92,11 +92,7 @@ for (var i = 0; i < args.Length; i++)
     }
 }
 
-var root = Directory.GetCurrentDirectory();
-while (!File.Exists(Path.Combine(root, "Directory.Build.props")))
-{
-    root = Path.GetDirectoryName(root) ?? throw new InvalidOperationException("run it inside the repository");
-}
+var root = Repository.Root(Directory.GetCurrentDirectory());
 
 var report = new Report(outPath, root);
 var problems = new System.Collections.Concurrent.ConcurrentQueue<string>();
@@ -105,6 +101,11 @@ var sections = new StringBuilder();
 var progress = new object();
 var finished = false;
 var content = Directory.CreateTempSubdirectory("eq-registration-probe-");
+// This run's folder goes with the run, however it ends: by itself, by the deadline, or by an exception.
+void RemoveContent()
+{
+    try { content.Delete(recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+}
 Probe.ContentRoot = content.FullName;
 Probe.Timeout = timeout;
 
@@ -127,245 +128,219 @@ var watchdog = new Thread(() =>
         report.Flush();
     }
     Console.Error.WriteLine($"registration-probe: stopped after {Probe.Seconds(deadline)}, in: {Report.Step}");
+    RemoveContent();
     Environment.Exit(3);
 }) { IsBackground = true };
 watchdog.Start();
 
-// Where each assembly is: first every project's own output under src/, then any copy in the outputs of src/, tests/ and
-// samples/, where the packages a library depends on are copied beside the test or the app that runs it.
-var located = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-var surfaceOf = new Dictionary<string, string>(StringComparer.Ordinal);
-foreach (var project in Directory.GetFiles(Path.Combine(root, "src"), "*.csproj", SearchOption.AllDirectories)
-    .Where(path => !Segments(root, path).Any(segment => segment is "bin" or "obj")).Order(StringComparer.Ordinal))
+var code = 1;
+try
 {
-    var directory = Path.GetDirectoryName(project)!;
-    var declaresApi = File.Exists(Path.Combine(directory, "PublicAPI.Shipped.txt"));
-    var name = DeclaredAssemblyName(project);
-    var built = name is null ? null : Built(project, configuration, name);
-    if (built is null)
+    // Where each assembly is: first every project's own output under src/, then any copy in the outputs of src/, tests/ and
+    // samples/, where the packages a library depends on are copied beside the test or the app that runs it.
+    var located = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    var surfaceOf = new Dictionary<string, string>(StringComparer.Ordinal);
+    var unread = new List<string>();
+    foreach (var project in BuiltProjects.Find(root, configuration, classes, unread))
     {
-        if (!declaresApi) continue;
-        var asked = Ask(project, configuration);
-        if (asked?.TargetPath is { Length: > 0 } target && File.Exists(target))
+        located.TryAdd(project.AssemblyName, project.AssemblyPath);
+        if (project.Surface is { } surface) surfaceOf[project.AssemblyName] = surface;
+    }
+    foreach (var problem in unread) problems.Enqueue(problem);
+    foreach (var folder in new[] { "src", "tests", "samples" }.Select(folder => Path.Combine(root, folder)).Where(Directory.Exists))
+    {
+        foreach (var file in Directory.EnumerateFiles(folder, "*.dll", SearchOption.AllDirectories))
         {
-            built = target;
-            name = asked.AssemblyName;
+            var segments = Path.GetRelativePath(root, file).Split(Path.DirectorySeparatorChar).ToList();
+            var at = segments.IndexOf("bin");
+            if (at < 0 || at + 1 >= segments.Count || segments[at + 1] != configuration || segments.Contains("ref")) continue;
+            located.TryAdd(Path.GetFileNameWithoutExtension(file), file);
         }
+    }
+    AssemblyLoadContext.Default.Resolving += (context, name) =>
+        name.Name is { } simple && located.TryGetValue(simple, out var path) ? context.LoadFromAssemblyPath(path) : null;
+
+    var contracts = new List<System.Reflection.Assembly>();
+    foreach (var (name, _) in surfaceOf.Where(pair => classes.Contains(pair.Value)).OrderBy(pair => pair.Key, StringComparer.Ordinal))
+    {
+        try
+        {
+            contracts.Add(AssemblyLoadContext.Default.LoadFromAssemblyName(new AssemblyName(name)));
+        }
+        catch (Exception exception) when (exception is FileLoadException or FileNotFoundException or BadImageFormatException)
+        {
+            problems.Enqueue($"{name} could not be loaded: {FirstLine(exception.Message)}");
+        }
+    }
+
+    var extensions = new List<MethodInfo>();
+    foreach (var assembly in contracts)
+    {
+        Type[] types;
+        try
+        {
+            types = assembly.GetExportedTypes();
+        }
+        catch (Exception exception) when (exception is ReflectionTypeLoadException or TypeLoadException or FileNotFoundException)
+        {
+            problems.Enqueue($"{assembly.GetName().Name}'s types could not be read: {FirstLine(exception.Message)}");
+            continue;
+        }
+        extensions.AddRange(types.Where(type => type is { IsAbstract: true, IsSealed: true })
+            .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly))
+            .Where(method => method.IsDefined(typeof(ExtensionAttribute), false)
+                && method.GetParameters() is [var first, ..] && first.ParameterType == typeof(IServiceCollection)));
+    }
+    extensions = extensions.OrderBy(Name, StringComparer.Ordinal).ToList();
+
+    // AddUI by its signature, AddUI(IServiceCollection, Action<UIOptions>), and callable before anything else is.
+    var entries = extensions.Where(method => method.DeclaringType?.FullName == "eQuantic.UI.Server.UIExtensions" && method.Name == "AddUI"
+        && method.GetParameters() is [_, var configure]
+        && configure.ParameterType is { IsGenericType: true } action && action.GetGenericTypeDefinition() == typeof(Action<>)
+        && action.GetGenericArguments()[0].FullName == "eQuantic.UI.Server.UIOptions").ToList();
+    MethodInfo? addUI = null;
+    object?[]? addUIArguments = null;
+    if (entries.Count != 1)
+        problems.Enqueue($"AddUI(IServiceCollection, Action<UIOptions>) is found {entries.Count} times among the extensions read, so every extension is called alone");
+    else if (Arguments(entries[0], out var cannot) is not { } made)
+        problems.Enqueue($"{Name(entries[0])} cannot be called ({cannot}), so every extension is called alone");
+    else
+        (addUI, addUIArguments) = (entries[0], made);
+
+    var notCalled = new List<string>();
+    foreach (var extension in extensions)
+    {
+        Report.Step = Name(extension);
+        if (Arguments(extension, out var why) is not { } arguments)
+        {
+            notCalled.Add(Name(extension));
+            problems.Enqueue($"{Name(extension)} was not called: {why}");
+            lock (progress) summaries.Add($"| `{Name(extension)}` | not called: {why} | | | | |");
+            continue;
+        }
+
+        var prelude = extension == addUI ? null : addUI;
+        void Call(IServiceCollection services) => Probe.Invoke(extension, arguments, services);
+        void Arrange(IServiceCollection services)
+        {
+            if (prelude is not null) Probe.Invoke(prelude, addUIArguments!, services);
+        }
+
+        var section = new StringBuilder();
+        section.Append($"\n## `{Name(extension)}`\n");
+        section.Append(prelude is not null ? "\nCalled after one `AddUI()`.\n" : extension == addUI ? "" : "\nCalled alone: AddUI could not be.\n");
+
+        // One call.
+        Report.Step = $"{Name(extension)}, one call";
+        var once = Probe.Measure(services => Arrange(services), Call, null);
+        section.Append("\n### One call\n\n");
+        section.Append(once.Added.Count == 0 ? "It adds nothing.\n" : $"It adds {once.Added.Count} registrations:\n\n" + string.Concat(once.Added.OrderBy(ShowRegistration, StringComparer.Ordinal).Select(descriptor => $"- {ShowRegistration(descriptor)}\n")));
+        section.Append(once.Outcome());
+
+        // A second call.
+        Report.Step = $"{Name(extension)}, two calls";
+        var twice = Probe.Measure(services => { Arrange(services); Call(services); }, Call, once.Added);
+        section.Append($"\n### A second call\n\n");
+        if (twice.CallFailed is null)
+        {
+            section.Append(twice.Added.Count == 0 ? "It adds nothing.\n" : $"It adds {twice.Added.Count} registrations:\n\n" + string.Concat(twice.Added.OrderBy(ShowRegistration, StringComparer.Ordinal).Select(descriptor => $"- {ShowRegistration(descriptor)}\n")));
+            section.Append(twice.Removed.Count == 0 ? "\nIt removes nothing.\n" : $"\nIt removes {twice.Removed.Count}:\n\n" + string.Concat(twice.Removed.OrderBy(ShowRegistration, StringComparer.Ordinal).Select(descriptor => $"- {ShowRegistration(descriptor)}\n")));
+        }
+        section.Append(twice.Outcome());
+
+        // An app's own registration, made first, for each interface one call registers once. The others are named.
+        var interfaces = once.Added.Where(descriptor => !descriptor.IsKeyedService && descriptor.ServiceType.IsInterface)
+            .GroupBy(descriptor => descriptor.ServiceType).ToList();
+        var openGeneric = interfaces.Where(group => group.Key.ContainsGenericParameters).Select(group => Show(group.Key)).Order(StringComparer.Ordinal).ToList();
+        var many = interfaces.Where(group => !group.Key.ContainsGenericParameters && ManyByDesign(group.Key)).Select(group => Show(group.Key)).Order(StringComparer.Ordinal).ToList();
+        var repeated = interfaces.Where(group => !group.Key.ContainsGenericParameters && !ManyByDesign(group.Key) && group.Count() > 1)
+            .Select(group => $"{Show(group.Key)} ({group.Count()})").Order(StringComparer.Ordinal).ToList();
+        var replaceable = interfaces.Where(group => !group.Key.ContainsGenericParameters && !ManyByDesign(group.Key) && group.Count() == 1)
+            .Select(group => group.Key).OrderBy(service => Show(service), StringComparer.Ordinal).ToList();
+        var ownOnce = new List<(Owned Outcome, string Service)>();
+        var ownTwice = new List<(Owned Outcome, string Service)>();
+        foreach (var service in replaceable)
+        {
+            if (Stand(service) is not { } own)
+            {
+                ownOnce.Add((new Owned(Kind.NotAsked, "not asked: nothing can stand in for it"), Show(service)));
+                continue;
+            }
+            Report.Step = $"{Name(extension)}, the app's own {Show(service)}, one call";
+            ownOnce.Add((Probe.Own(service, own, services => { services.AddSingleton(service, own); Arrange(services); Call(services); }), Show(service)));
+            Report.Step = $"{Name(extension)}, the app's own {Show(service)}, two calls";
+            ownTwice.Add((Probe.Own(service, own, services => { services.AddSingleton(service, own); Arrange(services); Call(services); Call(services); }), Show(service)));
+        }
+        section.Append("\n### An app's own registration, made first\n\n");
+        if (replaceable.Count == 0)
+            section.Append("One call registers no interface once, so there is nothing an app's own could stand in for.\n");
         else
         {
-            if (asked?.Surface is null || classes.Contains(asked.Surface))
-                problems.Enqueue(asked is null
-                    ? $"{Relative(root, project)} was not built, and MSBuild could not say its surface class"
-                    : $"{asked.AssemblyName} ({asked.Surface ?? "no surface class"}) was not built in {configuration}");
-            continue;
+            section.Append($"For each of the {replaceable.Count} interfaces one call registers once, an instance standing in for the app's own was registered before the call.\n");
+            section.Append("\nAfter one call:\n\n").Append(Grouped(ownOnce));
+            section.Append("\nAfter two calls:\n\n").Append(Grouped(ownTwice));
         }
-    }
-
-    var surface = SurfaceClass(built);
-    located.TryAdd(name!, built);
-    if (declaresApi && surface is null)
-    {
-        problems.Enqueue($"{name} carries no surface class: it was built before Directory.Build.targets wrote one, so build it again");
-        continue;
-    }
-    if (surface is null) continue;
-    if (declaresApi && classes.Contains(surface) && Stale(project, built) is { } newer)
-    {
-        problems.Enqueue($"{name} is older than {Relative(root, newer)}: build it again");
-        continue;
-    }
-    surfaceOf[name!] = surface;
-}
-foreach (var folder in new[] { "src", "tests", "samples" }.Select(folder => Path.Combine(root, folder)).Where(Directory.Exists))
-{
-    foreach (var file in Directory.EnumerateFiles(folder, "*.dll", SearchOption.AllDirectories))
-    {
-        var segments = Segments(root, file).ToList();
-        var at = segments.IndexOf("bin");
-        if (at < 0 || at + 1 >= segments.Count || segments[at + 1] != configuration || segments.Contains("ref")) continue;
-        located.TryAdd(Path.GetFileNameWithoutExtension(file), file);
-    }
-}
-AssemblyLoadContext.Default.Resolving += (context, name) =>
-    name.Name is { } simple && located.TryGetValue(simple, out var path) ? context.LoadFromAssemblyPath(path) : null;
-
-var contracts = new List<System.Reflection.Assembly>();
-foreach (var (name, _) in surfaceOf.Where(pair => classes.Contains(pair.Value)).OrderBy(pair => pair.Key, StringComparer.Ordinal))
-{
-    try
-    {
-        contracts.Add(AssemblyLoadContext.Default.LoadFromAssemblyName(new AssemblyName(name)));
-    }
-    catch (Exception exception) when (exception is FileLoadException or FileNotFoundException or BadImageFormatException)
-    {
-        problems.Enqueue($"{name} could not be loaded: {FirstLine(exception.Message)}");
-    }
-}
-
-var extensions = new List<MethodInfo>();
-foreach (var assembly in contracts)
-{
-    Type[] types;
-    try
-    {
-        types = assembly.GetExportedTypes();
-    }
-    catch (Exception exception) when (exception is ReflectionTypeLoadException or TypeLoadException or FileNotFoundException)
-    {
-        problems.Enqueue($"{assembly.GetName().Name}'s types could not be read: {FirstLine(exception.Message)}");
-        continue;
-    }
-    extensions.AddRange(types.Where(type => type is { IsAbstract: true, IsSealed: true })
-        .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly))
-        .Where(method => method.IsDefined(typeof(ExtensionAttribute), false)
-            && method.GetParameters() is [var first, ..] && first.ParameterType == typeof(IServiceCollection)));
-}
-extensions = extensions.OrderBy(Name, StringComparer.Ordinal).ToList();
-
-// AddUI by its signature, AddUI(IServiceCollection, Action<UIOptions>), and callable before anything else is.
-var entries = extensions.Where(method => method.DeclaringType?.FullName == "eQuantic.UI.Server.UIExtensions" && method.Name == "AddUI"
-    && method.GetParameters() is [_, var configure]
-    && configure.ParameterType is { IsGenericType: true } action && action.GetGenericTypeDefinition() == typeof(Action<>)
-    && action.GetGenericArguments()[0].FullName == "eQuantic.UI.Server.UIOptions").ToList();
-MethodInfo? addUI = null;
-object?[]? addUIArguments = null;
-if (entries.Count != 1)
-    problems.Enqueue($"AddUI(IServiceCollection, Action<UIOptions>) is found {entries.Count} times among the extensions read, so every extension is called alone");
-else if (Arguments(entries[0], out var cannot) is not { } made)
-    problems.Enqueue($"{Name(entries[0])} cannot be called ({cannot}), so every extension is called alone");
-else
-    (addUI, addUIArguments) = (entries[0], made);
-
-var notCalled = new List<string>();
-foreach (var extension in extensions)
-{
-    Report.Step = Name(extension);
-    if (Arguments(extension, out var why) is not { } arguments)
-    {
-        notCalled.Add(Name(extension));
-        problems.Enqueue($"{Name(extension)} was not called: {why}");
-        lock (progress) summaries.Add($"| `{Name(extension)}` | not called: {why} | | | | |");
-        continue;
-    }
-
-    var prelude = extension == addUI ? null : addUI;
-    void Call(IServiceCollection services) => Probe.Invoke(extension, arguments, services);
-    void Arrange(IServiceCollection services)
-    {
-        if (prelude is not null) Probe.Invoke(prelude, addUIArguments!, services);
-    }
-
-    var section = new StringBuilder();
-    section.Append($"\n## `{Name(extension)}`\n");
-    section.Append(prelude is not null ? "\nCalled after one `AddUI()`.\n" : extension == addUI ? "" : "\nCalled alone: AddUI could not be.\n");
-
-    // One call.
-    Report.Step = $"{Name(extension)}, one call";
-    var once = Probe.Measure(services => Arrange(services), Call, null);
-    section.Append("\n### One call\n\n");
-    section.Append(once.Added.Count == 0 ? "It adds nothing.\n" : $"It adds {once.Added.Count} registrations:\n\n" + string.Concat(once.Added.OrderBy(ShowRegistration, StringComparer.Ordinal).Select(descriptor => $"- {ShowRegistration(descriptor)}\n")));
-    section.Append(once.Outcome());
-
-    // A second call.
-    Report.Step = $"{Name(extension)}, two calls";
-    var twice = Probe.Measure(services => { Arrange(services); Call(services); }, Call, once.Added);
-    section.Append($"\n### A second call\n\n");
-    if (twice.CallFailed is null)
-    {
-        section.Append(twice.Added.Count == 0 ? "It adds nothing.\n" : $"It adds {twice.Added.Count} registrations:\n\n" + string.Concat(twice.Added.OrderBy(ShowRegistration, StringComparer.Ordinal).Select(descriptor => $"- {ShowRegistration(descriptor)}\n")));
-        section.Append(twice.Removed.Count == 0 ? "\nIt removes nothing.\n" : $"\nIt removes {twice.Removed.Count}:\n\n" + string.Concat(twice.Removed.OrderBy(ShowRegistration, StringComparer.Ordinal).Select(descriptor => $"- {ShowRegistration(descriptor)}\n")));
-    }
-    section.Append(twice.Outcome());
-
-    // An app's own registration, made first, for each interface one call registers once. The others are named.
-    var interfaces = once.Added.Where(descriptor => !descriptor.IsKeyedService && descriptor.ServiceType.IsInterface)
-        .GroupBy(descriptor => descriptor.ServiceType).ToList();
-    var openGeneric = interfaces.Where(group => group.Key.ContainsGenericParameters).Select(group => Show(group.Key)).Order(StringComparer.Ordinal).ToList();
-    var many = interfaces.Where(group => !group.Key.ContainsGenericParameters && ManyByDesign(group.Key)).Select(group => Show(group.Key)).Order(StringComparer.Ordinal).ToList();
-    var repeated = interfaces.Where(group => !group.Key.ContainsGenericParameters && !ManyByDesign(group.Key) && group.Count() > 1)
-        .Select(group => $"{Show(group.Key)} ({group.Count()})").Order(StringComparer.Ordinal).ToList();
-    var replaceable = interfaces.Where(group => !group.Key.ContainsGenericParameters && !ManyByDesign(group.Key) && group.Count() == 1)
-        .Select(group => group.Key).OrderBy(service => Show(service), StringComparer.Ordinal).ToList();
-    var ownOnce = new List<(Owned Outcome, string Service)>();
-    var ownTwice = new List<(Owned Outcome, string Service)>();
-    foreach (var service in replaceable)
-    {
-        if (Stand(service) is not { } own)
+        if (repeated.Count + many.Count + openGeneric.Count > 0)
         {
-            ownOnce.Add((new Owned(Kind.NotAsked, "not asked: nothing can stand in for it"), Show(service)));
-            continue;
+            section.Append("\nNot asked:\n\n");
+            if (repeated.Count > 0) section.Append($"- registered more than once by one call ({repeated.Count}): {string.Join(", ", repeated.Select(name => $"`{name}`"))}\n");
+            if (many.Count > 0) section.Append($"- services the framework registers many of by design ({many.Count}): {string.Join(", ", many.Select(name => $"`{name}`"))}\n");
+            if (openGeneric.Count > 0) section.Append($"- open generic ({openGeneric.Count}): {string.Join(", ", openGeneric.Select(name => $"`{name}`"))}\n");
         }
-        Report.Step = $"{Name(extension)}, the app's own {Show(service)}, one call";
-        ownOnce.Add((Probe.Own(service, own, services => { services.AddSingleton(service, own); Arrange(services); Call(services); }), Show(service)));
-        Report.Step = $"{Name(extension)}, the app's own {Show(service)}, two calls";
-        ownTwice.Add((Probe.Own(service, own, services => { services.AddSingleton(service, own); Arrange(services); Call(services); Call(services); }), Show(service)));
-    }
-    section.Append("\n### An app's own registration, made first\n\n");
-    if (replaceable.Count == 0)
-        section.Append("One call registers no interface once, so there is nothing an app's own could stand in for.\n");
-    else
-    {
-        section.Append($"For each of the {replaceable.Count} interfaces one call registers once, an instance standing in for the app's own was registered before the call.\n");
-        section.Append("\nAfter one call:\n\n").Append(Grouped(ownOnce));
-        section.Append("\nAfter two calls:\n\n").Append(Grouped(ownTwice));
-    }
-    if (repeated.Count + many.Count + openGeneric.Count > 0)
-    {
-        section.Append("\nNot asked:\n\n");
-        if (repeated.Count > 0) section.Append($"- registered more than once by one call ({repeated.Count}): {string.Join(", ", repeated.Select(name => $"`{name}`"))}\n");
-        if (many.Count > 0) section.Append($"- services the framework registers many of by design ({many.Count}): {string.Join(", ", many.Select(name => $"`{name}`"))}\n");
-        if (openGeneric.Count > 0) section.Append($"- open generic ({openGeneric.Count}): {string.Join(", ", openGeneric.Select(name => $"`{name}`"))}\n");
+
+        // What went wrong, counted by kind, never by the words that describe it.
+        var owned = ownOnce.Concat(ownTwice).Select(pair => pair.Outcome.Kind).ToList();
+        var replaced = ownOnce.Count(pair => pair.Outcome.Kind is Kind.Other or Kind.Nothing);
+        var hung = once.Hung.Count + twice.Hung.Count + owned.Count(kind => kind == Kind.Hung);
+        var threw = once.Threw.Count + twice.Threw.Count + owned.Count(kind => kind == Kind.Threw);
+        var refused = new[] { once, twice }.Count(measured => measured.Refused is not null);
+        var buildsHung = new[] { once, twice }.Sum(measured => measured.BuildsHung) + owned.Count(kind => kind == Kind.BuildHung);
+        var buildsFailed = new[] { once, twice }.Sum(measured => measured.BuildsFailed) + owned.Count(kind => kind == Kind.BuildFailed);
+        var callsFailed = new[] { once.CallFailed, twice.CallFailed }.Count(failure => failure is not null) + owned.Count(kind => kind == Kind.CallFailed);
+        lock (progress)
+        {
+            summaries.Add($"| `{Name(extension)}` | {once.Added.Count} | {twice.Added.Count} added, {twice.Removed.Count} removed | {replaced} of {replaceable.Count} "
+                + $"| {threw} threw, {refused} refused at Build(), {buildsFailed} Build() failed, {callsFailed} calls failed | {hung}, and {buildsHung} Build() |");
+            sections.Append(section);
+        }
+        if (hung > 0) problems.Enqueue($"{Name(extension)}: {hung} resolutions did not return within {Probe.Seconds(timeout)}");
+        if (threw > 0) problems.Enqueue($"{Name(extension)}: {threw} resolutions threw");
+        if (refused > 0) problems.Enqueue($"{Name(extension)}: Build() refused the registrations {refused} times");
+        if (buildsHung > 0) problems.Enqueue($"{Name(extension)}: Build() did not return within {Probe.Seconds(timeout)}, {Times(buildsHung)}");
+        if (buildsFailed > 0) problems.Enqueue($"{Name(extension)}: Build() failed without validation, {Times(buildsFailed)}");
+        if (callsFailed > 0) problems.Enqueue($"{Name(extension)}: the call failed {Times(callsFailed)}: {once.CallFailed ?? twice.CallFailed ?? ownOnce.Concat(ownTwice).First(pair => pair.Outcome.Kind == Kind.CallFailed).Outcome.Text}");
     }
 
-    // What went wrong, counted by kind, never by the words that describe it.
-    var owned = ownOnce.Concat(ownTwice).Select(pair => pair.Outcome.Kind).ToList();
-    var replaced = ownOnce.Count(pair => pair.Outcome.Kind is Kind.Other or Kind.Nothing);
-    var hung = once.Hung.Count + twice.Hung.Count + owned.Count(kind => kind == Kind.Hung);
-    var threw = once.Threw.Count + twice.Threw.Count + owned.Count(kind => kind == Kind.Threw);
-    var refused = new[] { once, twice }.Count(measured => measured.Refused is not null);
-    var buildsHung = new[] { once, twice }.Sum(measured => measured.BuildsHung) + owned.Count(kind => kind == Kind.BuildHung);
-    var buildsFailed = new[] { once, twice }.Sum(measured => measured.BuildsFailed) + owned.Count(kind => kind == Kind.BuildFailed);
-    var callsFailed = new[] { once.CallFailed, twice.CallFailed }.Count(failure => failure is not null) + owned.Count(kind => kind == Kind.CallFailed);
+    Report.Step = "writing the report";
     lock (progress)
     {
-        summaries.Add($"| `{Name(extension)}` | {once.Added.Count} | {twice.Added.Count} added, {twice.Removed.Count} removed | {replaced} of {replaceable.Count} "
-            + $"| {threw} threw, {refused} refused at Build(), {buildsFailed} Build() failed, {callsFailed} calls failed | {hung}, and {buildsHung} Build() |");
-        sections.Append(section);
+        finished = true;
+        report.Line($"# What the SDK registers, measured from the {configuration} build");
+        report.Line();
+        if (Repository.Commit(root) is { } commit) report.Line($"Commit: `{commit}`.");
+        report.Line();
+        report.Line($"Each public extension method on `IServiceCollection` of the assemblies read, called on the services of `WebApplication.CreateBuilder` in Development, "
+            + "which validates scopes and every registration when the app is built. AddUI is called alone, and every other extension after one AddUI. "
+            + $"Each call, Build() and resolution was given {Probe.Seconds(timeout)}.");
+        report.Line();
+        report.Line($"Assemblies read ({contracts.Count}): {string.Join(", ", contracts.Select(assembly => assembly.GetName().Name))}.");
+        report.Line();
+        report.Line($"Extensions found: {extensions.Count}. Called: {extensions.Count - notCalled.Count}. Not called: {notCalled.Count}.");
+        report.Line();
+        report.Line(Report.Header);
+        foreach (var summary in summaries) report.Line(summary);
+        Problems(report, problems);
+        report.Append(sections.ToString());
     }
-    if (hung > 0) problems.Enqueue($"{Name(extension)}: {hung} resolutions did not return within {Probe.Seconds(timeout)}");
-    if (threw > 0) problems.Enqueue($"{Name(extension)}: {threw} resolutions threw");
-    if (refused > 0) problems.Enqueue($"{Name(extension)}: Build() refused the registrations {refused} times");
-    if (buildsHung > 0) problems.Enqueue($"{Name(extension)}: Build() did not return within {Probe.Seconds(timeout)}, {Times(buildsHung)}");
-    if (buildsFailed > 0) problems.Enqueue($"{Name(extension)}: Build() failed without validation, {Times(buildsFailed)}");
-    if (callsFailed > 0) problems.Enqueue($"{Name(extension)}: the call failed {Times(callsFailed)}: {once.CallFailed ?? twice.CallFailed ?? ownOnce.Concat(ownTwice).First(pair => pair.Outcome.Kind == Kind.CallFailed).Outcome.Text}");
+    report.Flush();
+    foreach (var problem in problems) Console.Error.WriteLine($"registration-probe: {problem}");
+    code = problems.Count == 0 ? 0 : 1;
 }
-
-Report.Step = "writing the report";
-lock (progress)
+finally
 {
-    finished = true;
-    report.Line($"# What the SDK registers, measured from the {configuration} build");
-    report.Line();
-    if (Commit(root) is { } commit) report.Line($"Commit: `{commit}`.");
-    report.Line();
-    report.Line($"Each public extension method on `IServiceCollection` of the assemblies read, called on the services of `WebApplication.CreateBuilder` in Development, "
-        + "which validates scopes and every registration when the app is built. AddUI is called alone, and every other extension after one AddUI. "
-        + $"Each call, Build() and resolution was given {Probe.Seconds(timeout)}.");
-    report.Line();
-    report.Line($"Assemblies read ({contracts.Count}): {string.Join(", ", contracts.Select(assembly => assembly.GetName().Name))}.");
-    report.Line();
-    report.Line($"Extensions found: {extensions.Count}. Called: {extensions.Count - notCalled.Count}. Not called: {notCalled.Count}.");
-    report.Line();
-    report.Line(Report.Header);
-    foreach (var summary in summaries) report.Line(summary);
-    Problems(report, problems);
-    report.Append(sections.ToString());
+    RemoveContent();
 }
-report.Flush();
-foreach (var problem in problems) Console.Error.WriteLine($"registration-probe: {problem}");
-try { content.Delete(recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
 // A service may have started a foreground thread, which would keep the process alive past its last line.
-var code = problems.Count == 0 ? 0 : 1;
 Environment.Exit(code);
 return code;
 
@@ -461,114 +436,6 @@ static Type Declaring(MethodInfo method)
     while (type.IsNested && type.Name.Contains('<')) type = type.DeclaringType!;
     return type;
 }
-
-static IEnumerable<string> Segments(string root, string path) => Path.GetRelativePath(root, path).Split(Path.DirectorySeparatorChar);
-
-static string Relative(string root, string path) => Path.GetRelativePath(root, path).Replace(Path.DirectorySeparatorChar, '/');
-
-// The <AssemblyName> a project file writes, or its file's name when it writes none; null when it computes one.
-// The same as scripts/surface-inventory.cs.
-static string? DeclaredAssemblyName(string project)
-{
-    var match = Regex.Match(File.ReadAllText(project), "<AssemblyName>([^<]*)</AssemblyName>");
-    if (!match.Success) return Path.GetFileNameWithoutExtension(project);
-    return match.Groups[1].Value.Contains("$(", StringComparison.Ordinal) ? null : match.Groups[1].Value.Trim();
-}
-
-// A project's own output, bin/<configuration>/<tfm>/<name>.dll: in the target frameworks the project names, the newest
-// of them, and anywhere under bin/<configuration> only when it names none. The same as scripts/surface-inventory.cs.
-static string? Built(string project, string configuration, string name)
-{
-    var bin = Path.Combine(Path.GetDirectoryName(project)!, "bin", configuration);
-    if (!Directory.Exists(bin)) return null;
-    var frameworks = Regex.Match(File.ReadAllText(project), "<TargetFrameworks?>([^<$]*)</TargetFrameworks?>") is { Success: true } declared
-        ? declared.Groups[1].Value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-        : [];
-    var candidates = frameworks.Length > 0
-        ? frameworks.Select(framework => Path.Combine(bin, framework, name + ".dll")).Where(File.Exists)
-        : Directory.GetFiles(bin, name + ".dll", SearchOption.AllDirectories);
-    return candidates.OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
-}
-
-// The project's newest source file when it is newer than the assembly built from it, or null when the build is current.
-// The same as scripts/surface-inventory.cs.
-static string? Stale(string project, string built)
-{
-    var directory = Path.GetDirectoryName(project)!;
-    var newest = Directory.EnumerateFiles(directory, "*.*", SearchOption.AllDirectories)
-        .Where(file => file.EndsWith(".cs", StringComparison.Ordinal) || file.EndsWith(".csproj", StringComparison.Ordinal))
-        .Where(file => !Path.GetRelativePath(directory, file).Split(Path.DirectorySeparatorChar).Any(segment => segment is "bin" or "obj"))
-        .OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
-    return newest is not null && File.GetLastWriteTimeUtc(newest) > File.GetLastWriteTimeUtc(built) ? newest : null;
-}
-
-// What MSBuild says of a project in this configuration: its assembly's name, its surface class (_EqSurface,
-// Directory.Build.targets) and where its build writes the assembly. Null when it cannot evaluate the project.
-// The same as scripts/surface-inventory.cs.
-static Asked? Ask(string project, string configuration)
-{
-    var start = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true };
-    foreach (var argument in new[] { "msbuild", project, "-nologo", $"-p:Configuration={configuration}",
-                 "-getProperty:AssemblyName", "-getProperty:_EqSurface", "-getProperty:TargetPath" })
-        start.ArgumentList.Add(argument);
-    using var process = Process.Start(start)!;
-    var errors = process.StandardError.ReadToEndAsync();
-    var output = process.StandardOutput.ReadToEnd();
-    process.WaitForExit();
-    _ = errors.Result;
-    if (process.ExitCode != 0) return null;
-    try
-    {
-        var properties = JsonDocument.Parse(output).RootElement.GetProperty("Properties");
-        string? Get(string name) => properties.TryGetProperty(name, out var value) && value.GetString() is { Length: > 0 } text ? text : null;
-        return new Asked(Get("AssemblyName") ?? Path.GetFileNameWithoutExtension(project), Get("_EqSurface"), Get("TargetPath"));
-    }
-    catch (JsonException)
-    {
-        return null;
-    }
-}
-
-// The surface class a build stamped into an assembly, read from its metadata without loading it.
-static string? SurfaceClass(string path)
-{
-    using var stream = File.OpenRead(path);
-    using var pe = new PEReader(stream);
-    if (!pe.HasMetadata) return null;
-    var reader = pe.GetMetadataReader();
-    foreach (var handle in reader.GetAssemblyDefinition().GetCustomAttributes())
-    {
-        var attribute = reader.GetCustomAttribute(handle);
-        if (attribute.Constructor.Kind != HandleKind.MemberReference) continue;
-        var parent = reader.GetMemberReference((MemberReferenceHandle)attribute.Constructor).Parent;
-        if (parent.Kind != HandleKind.TypeReference || reader.GetString(reader.GetTypeReference((TypeReferenceHandle)parent).Name) != "AssemblyMetadataAttribute") continue;
-        var blob = reader.GetBlobReader(attribute.Value);
-        if (blob.ReadUInt16() != 1) continue;
-        if (blob.ReadSerializedString() == "eQuantic.Surface") return blob.ReadSerializedString();
-    }
-    return null;
-}
-
-static string? Commit(string root)
-{
-    try
-    {
-        var start = new ProcessStartInfo("git") { RedirectStandardOutput = true, RedirectStandardError = true };
-        foreach (var argument in new[] { "-C", root, "rev-parse", "--short=9", "HEAD" }) start.ArgumentList.Add(argument);
-        using var process = Process.Start(start)!;
-        var output = process.StandardOutput.ReadToEnd().Trim();
-        process.StandardError.ReadToEnd();
-        process.WaitForExit();
-        return process.ExitCode == 0 && output.Length > 0 ? output : null;
-    }
-    catch (System.ComponentModel.Win32Exception)
-    {
-        return null;
-    }
-}
-
-/// <summary>What MSBuild answered for a project.</summary>
-sealed record Asked(string AssemblyName, string? Surface, string? TargetPath);
 
 /// <summary>What became of an app's own registration, by kind, which the counts read, and in words, which the report
 /// writes.</summary>
