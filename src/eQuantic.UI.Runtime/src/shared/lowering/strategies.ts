@@ -49,6 +49,7 @@ export const STRATEGIES = {
   vector: vectorStrategy,
   canvas: deferredTo('shared/canvas-node'),
   layoutBuilder: deferredTo('shared/layout-builder-node'),
+  animatedBuilder: deferredTo('shared/animated-builder-node'),
   customMultiChildLayout: deferredTo('shared/custom-layout-nodes'),
   customSingleChildLayout: deferredTo('shared/custom-layout-nodes'),
   layoutId: layoutIdStrategy,

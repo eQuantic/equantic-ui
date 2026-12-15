@@ -14,46 +14,63 @@ namespace eQuantic.UI.Server.Authorization;
 /// <para>
 /// Every other request goes to the handler the app had: its own when it registered one before
 /// <c>AddUI</c>, the framework's otherwise. One it registers after <c>AddUI</c> replaces this one,
-/// and answers a refused navigation itself.
+/// and answers a refused navigation itself. A second <c>AddUI</c> leaves this one where it is while it is still the
+/// last handler registered, and wraps the one the app put in front of it otherwise (#2383).
 /// </para>
 /// </summary>
 internal sealed class NavigationAuthorizationResultHandler(IAuthorizationMiddlewareResultHandler inner)
     : IAuthorizationMiddlewareResultHandler
 {
-    /// <summary>The key the app's own handler is kept under, so the container still builds and disposes it.</summary>
-    private static readonly object InnerKey = new();
+    /// <summary>
+    /// How one decoration builds this handler: in front of the handler it moved under <paramref name="key"/>, which the
+    /// container still builds and disposes, or in front of the framework's when there was none to move. Each decoration
+    /// has a key of its own (#2383): a second <c>AddUI</c> that wraps what the app put in front of this handler moves it
+    /// under a new key, and a handler the app built from this one's factory still resolves the inner handler of its
+    /// own decoration, never the app's handler that wraps it.
+    /// </summary>
+    private sealed class Front(object? key)
+    {
+        public object Create(IServiceProvider provider) => new NavigationAuthorizationResultHandler(key is null
+            ? new AuthorizationMiddlewareResultHandler()
+            : provider.GetRequiredKeyedService<IAuthorizationMiddlewareResultHandler>(key));
+    }
 
     /// <summary>
     /// Puts this handler in front of the one the app registered, keeping that one's lifetime and the
     /// container's ownership of it: a scoped handler with a scoped dependency is resolved from the
     /// request's scope and disposed with it (found by Copilot on #686). With none registered, the
     /// framework's handler is the inner one.
+    /// <para>
+    /// When the last handler registered is already this one, the caller is a second <c>AddUI</c>, which leaves it there:
+    /// taking it for the app's wrapped it in a second copy of itself (#2383). It is told by its factory, which only a
+    /// <see cref="Front"/> holds.
+    /// </para>
     /// </summary>
     public static void Decorate(IServiceCollection services)
     {
         var app = services.LastOrDefault(d =>
             d.ServiceType == typeof(IAuthorizationMiddlewareResultHandler) && !d.IsKeyedService);
+        if (app?.ImplementationFactory?.Target is Front) return;
         if (app is null)
         {
-            services.AddSingleton<IAuthorizationMiddlewareResultHandler>(_ =>
-                new NavigationAuthorizationResultHandler(new AuthorizationMiddlewareResultHandler()));
+            services.Add(new ServiceDescriptor(typeof(IAuthorizationMiddlewareResultHandler), new Front(null).Create,
+                ServiceLifetime.Singleton));
             return;
         }
 
+        var key = new object();
         services.Remove(app);
         services.Add(app switch
         {
             { ImplementationInstance: { } instance } =>
-                new ServiceDescriptor(typeof(IAuthorizationMiddlewareResultHandler), InnerKey, instance),
+                new ServiceDescriptor(typeof(IAuthorizationMiddlewareResultHandler), key, instance),
             { ImplementationFactory: { } factory } =>
-                new ServiceDescriptor(typeof(IAuthorizationMiddlewareResultHandler), InnerKey,
+                new ServiceDescriptor(typeof(IAuthorizationMiddlewareResultHandler), key,
                     (provider, _) => factory(provider), app.Lifetime),
-            _ => new ServiceDescriptor(typeof(IAuthorizationMiddlewareResultHandler), InnerKey,
+            _ => new ServiceDescriptor(typeof(IAuthorizationMiddlewareResultHandler), key,
                 app.ImplementationType!, app.Lifetime),
         });
-        services.Add(new ServiceDescriptor(typeof(IAuthorizationMiddlewareResultHandler),
-            provider => new NavigationAuthorizationResultHandler(
-                provider.GetRequiredKeyedService<IAuthorizationMiddlewareResultHandler>(InnerKey)),
+        services.Add(new ServiceDescriptor(typeof(IAuthorizationMiddlewareResultHandler), new Front(key).Create,
             app.Lifetime));
     }
 

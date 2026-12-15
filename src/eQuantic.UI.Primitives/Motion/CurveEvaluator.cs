@@ -16,15 +16,14 @@ namespace eQuantic.UI.Primitives;
 /// the curve is too flat for the derivative to help.
 /// </para>
 /// <para>
-/// HOST ONLY, because the web never asks it: a transition there IS a CSS timing function, so the
-/// realizer hands the curve to the browser and the browser evaluates it. The runtime ships no twin,
-/// and a component that names it, as <c>curve.Ease(t)</c> or <c>CurveEvaluator.Ease</c>, fails the
-/// build (EQ2010). It used to build with no diagnostic and throw in the browser, where the call
-/// stayed on the curve as <c>curve.ease(t)</c> (#518). The curve itself crosses: what stays on the
-/// host is the arithmetic, which only the targets that draw their own frames do.
+/// Written once and run on every target (#1559). A style's transition on the web is still a CSS timing function,
+/// which the browser evaluates. An <see cref="AnimatedBuilder"/> hands its builder the eased number itself, which
+/// CSS never hands back, so the runtime transpiles this class and the browser and Photon compute the same value
+/// for the same curve and the same moment. It was host-only until then, and a component that named it failed the
+/// build (EQ2010, #518).
 /// </para>
 /// </summary>
-[ServerOnly]
+[TwinIsTranspiled]
 public static class CurveEvaluator
 {
     // Browsers converge in a handful of steps; more iterations buy nothing a pixel can show.
@@ -32,6 +31,8 @@ public static class CurveEvaluator
     private const float NewtonMinSlope = 0.001f;
     private const float Precision = 1e-6f;
     private const int BisectionIterations = 24;
+    // How far inside the curve a vertical tangent's slope is read.
+    private const float SlopeStep = 0.001f;
 
     /// <summary>
     /// The eased progress 0..1 for a linear progress <paramref name="t"/> 0..1. Values outside the
@@ -47,6 +48,27 @@ public static class CurveEvaluator
         if (curve.X1 == curve.Y1 && curve.X2 == curve.Y2) return t;
 
         return Bezier(SolveForX(curve, t), curve.Y1, curve.Y2);
+    }
+
+    /// <summary>
+    /// How fast the eased progress moves per unit of linear progress at <paramref name="t"/>: the curve's slope
+    /// dy/dx there, which a simulation scales into a velocity. Outside 0..1 the progress has stopped, so the slope
+    /// is 0. Where the curve leaves its start vertically (x' = 0 at the endpoint, as <see cref="Curve.Decelerate"/>
+    /// does), the slope is read a step inside, since the vertical tangent itself has no finite value.
+    /// </summary>
+    public static float Slope(this Curve curve, float t)
+    {
+        if (t < 0 || t > 1) return 0;
+        if (curve.X1 == curve.Y1 && curve.X2 == curve.Y2) return 1;
+
+        var s = SolveForX(curve, t);
+        var run = BezierSlope(s, curve.X1, curve.X2);
+        if (MathF.Abs(run) < NewtonMinSlope)
+        {
+            s = s < 0.5f ? s + SlopeStep : s - SlopeStep;
+            run = BezierSlope(s, curve.X1, curve.X2);
+        }
+        return BezierSlope(s, curve.Y1, curve.Y2) / run;
     }
 
     /// <summary>The parameter s where the curve's x reaches <paramref name="x"/>.</summary>
