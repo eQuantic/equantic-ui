@@ -120,12 +120,14 @@ solution's own output); and prefer an instrument that FAILS to one that warns �
 and fails, regenerated behind an env var, never one that silently rewrites itself.
 
 **Ask how Flutter solves it, then read how Flutter, Blazor and .NET MAUI built it.** A doubt starts
-with the first question (`docs/PRINCIPLES.md` §6), answered concept by concept in `docs/FLUTTER-PARITY.md`,
-our verdict on each Flutter concept measured against this tree. A feature's design goes further: before it settles a
-mechanism it reads the three projects' documentation AND their source, listed area by area in
-`docs/PRIOR-ART.md`, and opens with a Prior art section saying what each does, why, and what we do
-better or differently. Their solutions were tested exhaustively by more apps than this SDK will see
-for years; their code is never copied, only the idea, written again in this SDK's terms.
+with the first question (`docs/PRINCIPLES.md` §6), answered concept by concept in
+`docs/FLUTTER-PARITY.md`, our verdict on each Flutter concept measured against this tree. A
+feature's design goes further: before it settles a mechanism it reads the three projects'
+documentation AND their source, listed area by area in `docs/PRIOR-ART.md`, Flutter FIRST (its
+answer weighs most; Blazor and MAUI come after it), and opens with a Prior art section saying what
+each does, why, and what we do better or differently. Their solutions were tested exhaustively by
+more apps than this SDK will see for years; their code is never copied, only the idea, written again
+in this SDK's terms.
 
 ### NO MEMBER SURVIVES TO KEEP AN OLD SHAPE ALIVE
 

@@ -6,6 +6,11 @@ source**. Flutter is where the vocabulary came from, Blazor is the .NET web fram
 see for years. Reading their internals is how we find the questions they already answered, the cases they found the
 hard way, and the shape that survived.
 
+**Flutter comes first.** The vocabulary came from it and the SDK follows its design, so its answer is read first and
+weighs most. Blazor and MAUI are read after it: Blazor mostly for what is the web's or .NET's own (render batches,
+prerendering, circuits, forms), MAUI for the platform bridge. Where they differ from Flutter, the design says why the
+difference is worth following; agreeing with them over Flutter is never the default.
+
 Start from [FLUTTER-PARITY.md](FLUTTER-PARITY.md): our own verdict on each Flutter concept (SAME, DIFFERENT, PARTIAL,
 GAP), measured against this tree and pinned by `FlutterParityPinTests`. It answers "how does Flutter solve this?" for
 what we already compared. This page is the next step, where that answer stops: how the three projects built it, in
@@ -182,11 +187,11 @@ The element tree that persists between builds, and what lets a build skip a subt
 
 ### Forms and validation
 
+- Flutter: [`form.dart`](https://github.com/flutter/flutter/blob/master/packages/flutter/lib/src/widgets/form.dart).
 - Blazor: [`EditContext.cs`](https://github.com/dotnet/aspnetcore/blob/main/src/Components/Forms/src/EditContext.cs),
   [`FieldIdentifier.cs`](https://github.com/dotnet/aspnetcore/blob/main/src/Components/Forms/src/FieldIdentifier.cs),
   [`ValidationMessageStore.cs`](https://github.com/dotnet/aspnetcore/blob/main/src/Components/Forms/src/ValidationMessageStore.cs);
   docs: [forms](https://learn.microsoft.com/aspnet/core/blazor/forms/).
-- Flutter: [`form.dart`](https://github.com/flutter/flutter/blob/master/packages/flutter/lib/src/widgets/form.dart).
 
 ### Server rendering, hydration and streaming
 
@@ -208,6 +213,78 @@ The element tree that persists between builds, and what lets a build skip a subt
 - Flutter: [`platform_channel.dart`](https://github.com/flutter/flutter/blob/master/packages/flutter/lib/src/services/platform_channel.dart);
   docs: [platform channels](https://docs.flutter.dev/platform-integration/platform-channels).
 - Blazor: [JS interop](https://github.com/dotnet/aspnetcore/tree/main/src/Components/Web.JS/src/JSInterop).
+
+## The developer surface
+
+The [architecture review](../.claude/skills/architecture-review/SKILL.md) asks its questions of what an app touches,
+and reads how the three projects answered each one. The sections above are by feature. This one is by the review's
+question, and names the files the 1.0 review's trial round read. Flutter has no answer for some of them: it has no
+dependency container, no middleware pipeline and no MSBuild. The review then says so in its Prior art line, and reads
+Blazor and MAUI.
+
+To read one of these files, `gh api "repos/<owner>/<repo>/contents/<path>" -H "Accept: application/vnd.github.raw"`.
+To find a file, `gh search code "<a name in it>" --repo <owner>/<repo>`, before guessing its path: a guessed path
+answers 404.
+
+### Who may derive, and how a type says so
+
+- Flutter: [`framework.dart`](https://github.com/flutter/flutter/blob/master/packages/flutter/lib/src/widgets/framework.dart)
+  marks what a subclass overrides and must call, `State.initState` being `@protected` and `@mustCallSuper`. The
+  annotations are `package:meta`'s, in [`meta.dart`](https://github.com/dart-lang/sdk/blob/main/pkg/meta/lib/meta.dart)
+  (`protected`, `mustCallSuper`, `nonVirtual`, `visibleForOverriding`), and
+  [`foundation.dart`](https://github.com/flutter/flutter/blob/master/packages/flutter/lib/foundation.dart) re-exports
+  them, so a file that imports the foundation library has them.
+- Blazor: [`RouteAttribute.cs`](https://github.com/dotnet/aspnetcore/blob/main/src/Components/Components/src/RouteAttribute.cs),
+  the attribute a page writes, is `public sealed class`.
+- MAUI: [`MauiAppBuilder.cs`](https://github.com/dotnet/maui/blob/main/src/Core/src/Hosting/MauiAppBuilder.cs) is
+  `public sealed class MauiAppBuilder : IHostApplicationBuilder`.
+
+### An interface an app replaces, and one that grows
+
+- Flutter: [`plugin_platform_interface.dart`](https://github.com/flutter/packages/blob/main/packages/plugin_platform_interface/lib/plugin_platform_interface.dart),
+  in `flutter/packages`. `PlatformInterface.verify` makes an implementation `extends` the interface rather than
+  `implements` it, so a method added to the interface breaks no implementation.
+- MAUI: Essentials gives each capability an interface and a static class whose `Default` answers it, in its
+  `*.shared.cs` files:
+  [`Geolocation.shared.cs`](https://github.com/dotnet/maui/blob/main/src/Essentials/src/Geolocation/Geolocation.shared.cs)
+  (`IGeolocation`, whose `GetLocationAsync` takes a `CancellationToken`),
+  [`Clipboard.shared.cs`](https://github.com/dotnet/maui/blob/main/src/Essentials/src/Clipboard/Clipboard.shared.cs) and
+  [`FilePicker.shared.cs`](https://github.com/dotnet/maui/blob/main/src/Essentials/src/FilePicker/FilePicker.shared.cs).
+- Blazor: [`RenderTreeFrame.cs`](https://github.com/dotnet/aspnetcore/blob/main/src/Components/Components/src/RenderTree/RenderTreeFrame.cs)
+  is public, and its documentation says the types of its namespace are not recommended outside Blazor and will change.
+  That is how Blazor keeps a seam its own packages read out of what it promises.
+
+### What the SDK registers, and in which order an app calls it
+
+- Flutter: no equivalent.
+- Blazor: [`RazorComponentsServiceCollectionExtensions.cs`](https://github.com/dotnet/aspnetcore/blob/main/src/Components/Endpoints/src/DependencyInjection/RazorComponentsServiceCollectionExtensions.cs).
+  `AddRazorComponents` registers with `TryAdd` and `TryAddEnumerable` throughout, applies its options through
+  `services.Configure` and an `IPostConfigureOptions`, and returns a builder for what comes next.
+- ASP.NET Core: [`EndpointMiddleware.cs`](https://github.com/dotnet/aspnetcore/blob/main/src/Http/Routing/src/EndpointMiddleware.cs).
+  An endpoint that carries authorization metadata, reached without the authorization middleware, throws, and the
+  message says to call `app.UseAuthorization()` and where.
+- MAUI: [`MauiAppBuilder.cs`](https://github.com/dotnet/maui/blob/main/src/Core/src/Hosting/MauiAppBuilder.cs). One
+  builder holds `Services`, `Logging` and `Configuration`, and `ConfigureContainer` says in its documentation that a
+  second call replaces the first.
+
+### Names, state and what a developer sees when they get it wrong
+
+- Flutter's [style guide](https://github.com/flutter/flutter/blob/master/docs/contributing/Style-guide-for-Flutter-repo.md):
+  [canonical terminology](https://github.com/flutter/flutter/blob/master/docs/contributing/Style-guide-for-Flutter-repo.md#canonical-terminology),
+  [avoid secret (or global) state](https://github.com/flutter/flutter/blob/master/docs/contributing/Style-guide-for-Flutter-repo.md#avoid-secret-or-global-state),
+  [avoid exposing API oceans](https://github.com/flutter/flutter/blob/master/docs/contributing/Style-guide-for-Flutter-repo.md#avoid-exposing-api-oceans),
+  [start designing APIs from the closest point to the developer](https://github.com/flutter/flutter/blob/master/docs/contributing/Style-guide-for-Flutter-repo.md#start-designing-apis-from-the-closest-point-to-the-developer),
+  [error messages should be useful](https://github.com/flutter/flutter/blob/master/docs/contributing/Style-guide-for-Flutter-repo.md#error-messages-should-be-useful),
+  [guidelines for extensions](https://github.com/flutter/flutter/blob/master/docs/contributing/Style-guide-for-Flutter-repo.md#guidelines-for-extensions)
+  and [avoid using @visibleForTesting](https://github.com/flutter/flutter/blob/master/docs/contributing/Style-guide-for-Flutter-repo.md#avoid-using-visiblefortesting).
+- ASP.NET Core: the exception of `EndpointMiddleware.cs`, above, which names the call that is missing.
+
+### What an app writes outside C#
+
+- Flutter: no equivalent for MSBuild. An app configures its build in `pubspec.yaml`.
+- MAUI: [`Microsoft.Maui.Sdk.Before.targets`](https://github.com/dotnet/maui/blob/main/src/Workload/Microsoft.Maui.Sdk/Sdk/Microsoft.Maui.Sdk.Before.targets).
+  What the SDK sets for itself starts with an underscore (`_SingleProjectRIDRequired`), and what an app sets does not
+  (`SingleProject`).
 
 ## The semantics eqc reproduces
 

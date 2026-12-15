@@ -1,0 +1,19 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Primitives.TextEntry.Autofocus.init -> void
+*REMOVED*eQuantic.UI.Primitives.TextEntry.Description.init -> void
+*REMOVED*eQuantic.UI.Primitives.TextEntry.Disabled.init -> void
+*REMOVED*eQuantic.UI.Primitives.TextEntry.Formatter.init -> void
+*REMOVED*eQuantic.UI.Primitives.TextEntry.Invalid.init -> void
+*REMOVED*eQuantic.UI.Primitives.TextEntry.Kind.init -> void
+*REMOVED*eQuantic.UI.Primitives.TextEntry.Label.init -> void
+*REMOVED*eQuantic.UI.Primitives.TextEntry.Lines.init -> void
+*REMOVED*eQuantic.UI.Primitives.TextEntry.Obscure.init -> void
+*REMOVED*eQuantic.UI.Primitives.TextEntry.OnChanged.init -> void
+*REMOVED*eQuantic.UI.Primitives.TextEntry.OnFocusChanged.init -> void
+*REMOVED*eQuantic.UI.Primitives.TextEntry.OnSubmit.init -> void
+*REMOVED*eQuantic.UI.Primitives.TextEntry.Placeholder.init -> void
+*REMOVED*eQuantic.UI.Primitives.TextEntry.Role.init -> void
+*REMOVED*eQuantic.UI.Primitives.TextEntry.SelectOnFocus.init -> void
+*REMOVED*eQuantic.UI.Primitives.TextEntry.TextEntry(string! value, System.Action<string!>? onChanged = null) -> void
+*REMOVED*eQuantic.UI.Primitives.TextEntry.Value.init -> void
+eQuantic.UI.Primitives.TextEntry.TextEntry(string! value, System.Action<string!>? onChanged = null, string? label = null, string? placeholder = null, bool disabled = false, bool obscure = false, string? description = null, bool invalid = false, System.Action? onSubmit = null, System.Action<bool>? onFocusChanged = null, eQuantic.UI.Primitives.TextEntryKind kind = eQuantic.UI.Primitives.TextEntryKind.Text, eQuantic.UI.Primitives.ITextInputFormatter? formatter = null, eQuantic.UI.Primitives.TypeRole role = eQuantic.UI.Primitives.TypeRole.BodyL, bool autofocus = false, bool selectOnFocus = false, int lines = 1) -> void
