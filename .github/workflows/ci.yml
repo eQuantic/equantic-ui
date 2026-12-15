@@ -313,6 +313,16 @@ jobs:
       - name: Type-check and test the runtime (embedded bun)
         run: dotnet build src/eQuantic.UI.Runtime -t:TestRuntime
 
+      # The architecture review's two instruments run once before each major (#2355), so nothing else
+      # compiles them between reviews. This does, with the library they share, in a job a pull request's
+      # own run takes and the ruleset requires, so a change that breaks one fails its pull request and not
+      # the day of the next review.
+      - name: The architecture review's instruments compile
+        shell: bash
+        run: |
+          dotnet build scripts/surface-inventory.cs -p:UseSharedCompilation=false
+          dotnet build scripts/registration-probe.cs -p:UseSharedCompilation=false
+
   # Build platform-specific runtime packages
   package-extension:
     needs: changes
@@ -551,15 +561,6 @@ jobs:
       - name: Every assembly a package ships says its surface class
         shell: bash
         run: dotnet run scripts/check-package-surface.cs -- nupkgs
-
-      # The architecture review's two instruments run once before each major (#2355), so nothing else
-      # compiles them between reviews. This does, with the library they share, so a change that breaks
-      # one fails here and not on the day of the next review.
-      - name: The architecture review's instruments compile
-        shell: bash
-        run: |
-          dotnet build scripts/surface-inventory.cs -p:UseSharedCompilation=false
-          dotnet build scripts/registration-probe.cs -p:UseSharedCompilation=false
 
       - name: Upload All NuGet Packages
         uses: actions/upload-artifact@v4
