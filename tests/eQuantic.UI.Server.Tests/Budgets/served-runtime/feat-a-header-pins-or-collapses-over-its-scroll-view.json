@@ -1,0 +1,4 @@
+{
+  "deltaBytes": 1762,
+  "bought": "Headers that pin or collapse over their scroll view (#1558): the twins of SliverPersistentHeader, SliverMainAxisGroup, SliverAppBar, FlexibleSpaceBar and the sliver context, and the collapse fraction a pinned header publishes for BoxStyle.Collapsed."
+}
