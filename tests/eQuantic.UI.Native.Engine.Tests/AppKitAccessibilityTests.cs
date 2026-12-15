@@ -605,4 +605,80 @@ public class AppKitAccessibilityTests
         FromNSString(Send(said.Element, Sel("accessibilityHelp"))).Should().Be("Reference isn't valid");
         FromNSString(Send(said.Element, Sel("accessibilityValue"))).Should().Be("B0");
     }
+
+    /// <summary>
+    /// A password's field reaches AppKit as a secure text field (#2256): the AXSecureTextField subrole NSSecureTextField
+    /// and WebKit's <c>type="password"</c> carry, which VoiceOver reads as "secure text field" and does not echo what is
+    /// typed into. AppKit's own description of the element is read back, so the words VoiceOver speaks are AppKit's.
+    /// </summary>
+    [MacFact]
+    public void APasswordsField_ReachesAppKitAsASecureTextField_AndNoOtherFieldDoes()
+    {
+        var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
+        page.Add(new TextEntry("Ada", _ => { }, label: "Name"));
+        page.Add(new TextEntry("1234", _ => { }, label: "PIN", obscure: true));
+
+        var said = ReadBack(page);
+
+        var pin = said.Single(element => element.Label == "PIN");
+        var name = said.Single(element => element.Label == "Name");
+        (pin.Role, pin.Subrole).Should().Be(("AXTextField", "AXSecureTextField"));
+        pin.Description.Should().Be("secure text field", "AppKit's own word for a field of that subrole");
+        (name.Role, name.Subrole).Should().Be(("AXTextField", null), "a field that is no password's has no subrole");
+    }
+
+    /// <summary>
+    /// A field whose dots are shown is no longer a password's, and the element that stands for it is told so: the same
+    /// element, its subrole taken away, as UI Automation's IsPassword changes on the same element on Windows (#2256).
+    /// </summary>
+    [MacFact]
+    public void AFieldWhoseDotsAreShown_IsNoLongerASecureTextField_AsTheSameElement()
+    {
+        var page = new Revealing();
+        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        host.RenderFrame(new DisplayListBuilder());
+
+        var previous = PhotonAccessibility.Source;
+        PhotonAccessibility.Source = host.Semantics;
+        try
+        {
+            var view = Send(Send(AppKit.Class("NSView"), Sel("alloc")), Sel("init"));
+            var before = PinOf(PhotonAccessibility.BuildChildren(view));
+            FromNSString(Send(before, Sel("accessibilitySubrole"))).Should().Be("AXSecureTextField");
+
+            page.Reveal();
+            host.RenderFrame(new DisplayListBuilder());
+            var after = PinOf(PhotonAccessibility.BuildChildren(view));
+
+            after.Should().Be(before, "showing the dots makes the field no other kind of element");
+            FromNSString(Send(after, Sel("accessibilitySubrole"))).Should().BeNull(
+                "a field whose dots are shown is an ordinary field, which has no subrole");
+        }
+        finally
+        {
+            PhotonAccessibility.Source = previous;
+        }
+
+        static IntPtr PinOf(IntPtr children)
+        {
+            var count = SendULong(children, Sel("count"));
+            for (nuint index = 0; index < count; index++)
+            {
+                var element = Send(children, Sel("objectAtIndex:"), index);
+                if (FromNSString(Send(element, Sel("accessibilityLabel"))) == "PIN") return element;
+            }
+            throw new InvalidOperationException("the PIN field has no element");
+        }
+    }
+
+    /// <summary>A password's field with a button that shows what it holds, as a sign-in page has.</summary>
+    private sealed class Revealing : StatefulComponent
+    {
+        private bool _shown;
+
+        public void Reveal() => SetState(() => _shown = true);
+
+        public override VisualNode Build(ComponentContext context) =>
+            new TextEntry("1234", _ => { }, label: "PIN", obscure: !_shown);
+    }
 }

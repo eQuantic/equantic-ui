@@ -132,6 +132,12 @@ internal sealed class PhotonAccessibility
         // VoiceOver's private accessibilityInvalidStatus, which an app's own element does not, and
         // wording the state into the value would ship a word this framework leaves to the platform. So
         // VoiceOver hears the message the component announces when the error appears, and not the state.
+        //
+        // Fence: a password's field (node.Obscured, #2256) has no trait either. UIKit's public traits have no secure
+        // text field among them (UIAccessibilityConstants.h, iPhoneOS 27.2 SDK), and its one public word for it is
+        // UITextInputTraits' secureTextEntry, which VoiceOver reads from an element that is a UITextInput: Flutter's
+        // text field element is one (TextInputSemanticsObject), and this element is not. The field's value is
+        // already its dots, so the secret is never read out; VoiceOver names the field as a text field.
         return traits;
     }
 
