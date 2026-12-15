@@ -7,10 +7,6 @@ export class TextInput extends StatefulComponent {
     _focused: boolean = false;
     _titleHidden: boolean = false;
     _formatter: any = null;
-    _disabled: boolean = false;
-    _autofocus: boolean = false;
-    _obscure: boolean = false;
-    _onFocusChanged: ((bool: boolean) => void) | null = null;
     declare value: string;
     declare onChanged: ((string: string) => void) | null;
     declare title: any;
@@ -43,40 +39,12 @@ export class TextInput extends StatefulComponent {
     }
 
     declare style: any;
+    declare disabled: boolean;
+    declare autofocus: boolean;
+    declare obscure: boolean;
+    declare onFocusChanged: ((bool: boolean) => void) | null;
 
-    get disabled() {
-        return this._disabled;
-    }
-
-    set disabled(value) {
-        this._disabled = value;
-    }
-
-    get autofocus() {
-        return this._autofocus;
-    }
-
-    set autofocus(value) {
-        this._autofocus = value;
-    }
-
-    get obscure() {
-        return this._obscure;
-    }
-
-    set obscure(value) {
-        this._obscure = value;
-    }
-
-    get onFocusChanged() {
-        return this._onFocusChanged;
-    }
-
-    set onFocusChanged(value) {
-        this._onFocusChanged = value;
-    }
-
-    constructor(value?: any, onChanged: any = null, title: any = null, placeholder: any = null, helper: any = null, error: any = null, leading: any = null, size: any = 'large', trailing: any = null, kind: any = 'text', prefix: any = null, suffix: any = null, style: any = null, semanticLabel: any = null, props?: any) {
+    constructor(value?: any, onChanged: any = null, title: any = null, placeholder: any = null, helper: any = null, error: any = null, leading: any = null, size: any = 'large', trailing: any = null, kind: any = 'text', prefix: any = null, suffix: any = null, style: any = null, semanticLabel: any = null, disabled: any = false, autofocus: any = false, obscure: any = false, onFocusChanged: any = null, props?: any) {
         super();
         if (value !== undefined) this.value = value;
         if (onChanged !== undefined) this.onChanged = onChanged;
@@ -92,8 +60,15 @@ export class TextInput extends StatefulComponent {
         if (suffix !== undefined) this.suffix = suffix;
         if (style !== undefined) this.style = style;
         if (semanticLabel !== undefined) this.semanticLabel = semanticLabel;
+        if (disabled !== undefined) this.disabled = disabled;
+        if (autofocus !== undefined) this.autofocus = autofocus;
+        if (obscure !== undefined) this.obscure = obscure;
+        if (onFocusChanged !== undefined) this.onFocusChanged = onFocusChanged;
         if (this.size === undefined) this.size = 'small';
         if (this.kind === undefined) this.kind = 'text';
+        if (this.disabled === undefined) this.disabled = false;
+        if (this.autofocus === undefined) this.autofocus = false;
+        if (this.obscure === undefined) this.obscure = false;
         if (size === 'small') throw $eq.exceptions.create(['System.ArgumentOutOfRangeException', 'System.ArgumentException', 'System.SystemException', 'System.Exception'], 'TextInput has no Small size — text + padding can\'t fit 32dp (spec B9).', { paramName: 'size' });
         this.value = value;
         this.onChanged = onChanged;
@@ -109,6 +84,10 @@ export class TextInput extends StatefulComponent {
         this.prefix = prefix;
         this.suffix = suffix;
         this.style = style;
+        this.disabled = disabled;
+        this.autofocus = autofocus;
+        this.obscure = obscure;
+        this.onFocusChanged = onFocusChanged;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -138,10 +117,10 @@ export class TextInput extends StatefulComponent {
         row.add(new Flexible(new TextEntry(this.value, this.onChanged == null ? null : (value: string) => {
             this.value = value;
             this.onChanged?.(value);
-        }, { placeholder: this.placeholder, label: named ? this.accessibleName(this.semanticLabel!) : null, kind: this.kind, formatter: this.formatter, invalid: hasError, disabled: this.disabled, obscure: this.obscure, autofocus: this.autofocus, onFocusChanged: (focused: boolean) => {
+        }, named ? this.accessibleName(this.semanticLabel!) : null, this.placeholder, this.disabled, this.obscure, null, hasError, null, (focused: boolean) => {
             this.setState(() => this._focused = focused);
             this.onFocusChanged?.(focused);
-        } }), 1));
+        }, this.kind, this.formatter, 'bodyL', this.autofocus), 1));
         let suffix: any; 
         if ((($0) => (($0 != null && $0.length > 0) && (suffix = $0, true)))(this.suffix)) row.add(TextInput.affix(suffix, theme));
         let trailing: any; 
@@ -179,10 +158,10 @@ export class TextInput extends StatefulComponent {
         this.suffix = fresh.suffix;
         this.style = fresh.style;
         this._formatter = fresh.formatter;
-        this._disabled = fresh.disabled;
-        this._autofocus = fresh.autofocus;
-        this._obscure = fresh.obscure;
-        this._onFocusChanged = fresh.onFocusChanged;
+        this.disabled = fresh.disabled;
+        this.autofocus = fresh.autofocus;
+        this.obscure = fresh.obscure;
+        this.onFocusChanged = fresh.onFocusChanged;
     }
 
     static drawn(node: any) {

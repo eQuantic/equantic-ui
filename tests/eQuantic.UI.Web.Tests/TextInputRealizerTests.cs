@@ -35,10 +35,8 @@ public class TextInputRealizerTests
     [Fact]
     public void TextEntry_LowersToARealChromelessInput_InsideTheStableFieldShell()
     {
-        var node = Render(new TextEntry("ana@equantic")
-        {
-            Placeholder = "you@company.com",
-        });
+        var node = Render(new TextEntry("ana@equantic",
+            placeholder: "you@company.com"));
 
         // The .eq-field shell is STABLE: input first, the sr-only description twin second — the
         // twin exists (empty) even without a description, so an error appearing later swaps
@@ -76,7 +74,7 @@ public class TextInputRealizerTests
     [Fact]
     public void TextEntry_Description_IsAssociated_AndHiddenFromThePage()
     {
-        var node = Render(new TextEntry("") { Description = "We never share it." });
+        var node = Render(new TextEntry("", description: "We never share it."));
 
         var input = Find(node, n => n.Tag == "input")!;
         var description = Find(node, n => n.Tag == "span")!;
@@ -91,7 +89,7 @@ public class TextInputRealizerTests
     [Fact]
     public void TextEntry_Invalid_IsAState_NeverWordedIntoTheName()
     {
-        var node = Render(new TextEntry("nope") { Label = "Email", Invalid = true });
+        var node = Render(new TextEntry("nope", label: "Email", invalid: true));
 
         var input = Find(node, n => n.Tag == "input")!;
         input.Attributes["aria-invalid"].Should().Be("true");
@@ -103,11 +101,9 @@ public class TextInputRealizerTests
     {
         // A message box is the same primitive with a line count — and a textarea's value is its
         // CONTENT (there is no value attribute), which is what SSR has to write for hydration.
-        var node = Render(new TextEntry("Tell us about the project")
-        {
-            Lines = 5,
-            Placeholder = "Describe your request…",
-        });
+        var node = Render(new TextEntry("Tell us about the project",
+            lines: 5,
+            placeholder: "Describe your request…"));
 
         var textarea = node.Children[0];
         textarea.Tag.Should().Be("textarea");
@@ -121,10 +117,10 @@ public class TextInputRealizerTests
     [Fact]
     public void TextEntry_Obscure_And_Disabled_MapToInputSemantics()
     {
-        var password = Find(Render(new TextEntry("secret") { Obscure = true }), n => n.Tag == "input")!;
+        var password = Find(Render(new TextEntry("secret", obscure: true)), n => n.Tag == "input")!;
         password.Attributes["type"].Should().Be("password");
 
-        var disabled = Find(Render(new TextEntry("") { Disabled = true }), n => n.Tag == "input")!;
+        var disabled = Find(Render(new TextEntry("", disabled: true)), n => n.Tag == "input")!;
         disabled.Attributes.Should().ContainKey("disabled");
     }
 
