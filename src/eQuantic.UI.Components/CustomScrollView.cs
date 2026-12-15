@@ -106,12 +106,31 @@ public sealed class CustomScrollView : StatefulComponent
         foreach (var sliver in laid) built.Add(sliver.Geometry);
         _built = built;
 
-        // Always a column of the slivers, even for one, as a group's is: a header is held by the node that holds it, and
-        // the scroll view's own content is held by nothing. A lone header that was the content was never given the
-        // fraction it has collapsed by on Photon (its pin reads what the content holds, never the content), while the web
-        // publishes it from where the header is drawn. Measured in a browser: a pinned header that is the whole content
-        // has no room to move, with the column or without it, so what the column settles is that both targets agree.
-        var content = _sequence.Build(laid, sliverContext);
+        // Several slivers are stacked in the sequence's column. One is the view's content as it stands, so a list keeps
+        // the one node it always had, unless what it built is a header: a header is held by the node that holds it, and
+        // the view's own content is held by nothing. A lone header that was the content was never given the fraction it
+        // has collapsed by on Photon (its pin reads what the content holds, never the content), while the web publishes
+        // it from where the header is drawn. Measured in a browser: a pinned header that is the whole content has no room
+        // to move, with the column or without it, so what the column settles is that both targets agree.
+        VisualNode content;
+        if (Slivers.Count == 1)
+        {
+            var lone = Slivers[0].Build(laid[0].Constraints, sliverContext);
+            if (lone is Pinned)
+            {
+                var holder = SliverSequence.Holder();
+                holder.Add(lone);
+                content = holder;
+            }
+            else
+            {
+                content = lone;
+            }
+        }
+        else
+        {
+            content = _sequence.Build(laid, sliverContext);
+        }
 
         return new ScrollView(content)
         {

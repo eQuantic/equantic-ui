@@ -53,9 +53,13 @@ internal sealed class SliverSequence
     /// <summary>What the slivers build, stacked along the axis in order, each as it laid out.</summary>
     public Column Build(List<(SliverConstraints Constraints, SliverGeometry Geometry)> laid, SliverContext context)
     {
-        var stacked = new Column { Width = SizeValue.Fill };
+        var stacked = Holder();
         for (var i = 0; i < Slivers.Count; i++)
             stacked.Add(Slivers[i].Build(laid[i].Constraints, context));
         return stacked;
     }
+
+    /// <summary>The column that holds what slivers build along the axis, a group's and a scroll view's alike: a header is
+    /// held by the node that holds it, so a header always has one.</summary>
+    public static Column Holder() => new Column { Width = SizeValue.Fill };
 }
