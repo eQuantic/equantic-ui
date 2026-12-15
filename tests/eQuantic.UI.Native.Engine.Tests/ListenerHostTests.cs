@@ -422,6 +422,24 @@ public class ListenerHostTests
         page.Heard[^1].Event.Position.Should().Be(new Point(100, 50), "the cancel is where the press was last");
     }
 
+    /// <summary>A press that goes down while a hold is still on, its own press having ended where the shell did not
+    /// see it, ends that hold, and its first move is measured from its own down.</summary>
+    [Fact]
+    public void APressOverAStaleHold_EndsIt_AndItsFirstMoveIsMeasuredFromItsDown()
+    {
+        var (host, page) = Open(p => p.Hears("L", Filled(200, 100), holds: true));
+        var box = Listener(host);
+        host.PressDown(box.X + 50, box.Y + 50);
+        host.PointerMove(box.X + 100, box.Y + 50);
+        host.HoldsPointer.Should().BeTrue();
+
+        host.PressDown(box.X + 20, box.Y + 20);
+        host.HoldsPointer.Should().BeFalse();
+        host.PointerMove(box.X + 30, box.Y + 20);
+
+        page.Heard[^1].Event.Delta.Should().Be(new Point(10, 0));
+    }
+
     [Fact]
     public void TheSystemTakingAHeldDragAway_EndsTheHold()
     {

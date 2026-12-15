@@ -71,9 +71,11 @@ public sealed partial class PhotonHost
     private void HearDown(Point point, PointerKind kind, PointerButtons buttons, KeyModifiers modifiers, double timeMs)
     {
         _listening = null;
+        // A hold still on (its press ended where the shell did not see it) ends first: the new press is measured from
+        // its own down.
+        EndHold();
         _travelledFrom = point;
         _travelledKind = kind;
-        EndHold();
         if (_lastFrame is not { PointerTargets: { Count: > 0 } targets }) return;
         var heard = HeardAt(targets, point);
         // A detector under the press is hit by the same rule and offers it to its recognizers instead (#1563).
