@@ -83,8 +83,8 @@ What the tree has (verified on this branch, stacked on #2154):
     4. **Paint order.** Photon paints in child order, so the rows that scroll under a pinned header are drawn AFTER it,
        over it, and take the presses aimed at it. The web's comment beside `PinnedLayer` says "Photon needs none of
        this: paint order IS child order there": that is exactly the bug, for chrome. No sample uses `Pinned` on Photon,
-       which is why it never showed. Filed as #2160, a Bug of shipped behaviour that the realizers session owns: this
-       change does not fix it, and its "done when" on Photon waits for it.
+       which is why it never showed. Filed as #2160, a Bug of shipped behaviour that the realizers session owned: this
+       change does not fix it. #2171 fixed it, and this branch carries the fix.
   - Stale words: `Pinned`'s doc ("renders in flow until engine scrolling lands"), `MeasureVisitor.Visit(Pinned)`'s
     comment (the same), and `PinSticky`'s "no end-of-container release, that fence joins the compositor polish".
     Engine scrolling landed; the fences describe what is now a defect.
@@ -201,7 +201,7 @@ group's whole extent because unbuilt children are spacers of their extent.
 Since `flow ≤ end - extent` always holds in flow, `shown` never goes BELOW `flow`: the release only ever lets go. A
 header in a box of exactly its extent has `end - extent = flow`, so `shown = flow`: the scrolling header of decision 1.
 
-**Paint order** (#2160, not this change; recorded here as the shape the design assumes): the emit walk paints a node's `Pinned` children after its other children, in their order, so they
+**Paint order** (#2160, fixed by #2171 and not by this change; recorded here as the shape the design assumes): the emit walk paints a node's `Pinned` children after its other children, in their order, so they
 draw over and take input above the siblings scrolled under them, as the web's chrome band (z-index 100) does. The
 semantics walk is untouched: a reader still hears a header before its section. The rule is per parent, as the slivers
 build their headers directly into the view's or the group's `Column`; a `Pinned` an app nests deeper inside a wrapper
@@ -380,7 +380,7 @@ floating design below in #2158's body.
 
 1. **The estimate.** #1558 is 13; floating is #2158 (5) and snap #2159 (3), User Stories under #191 in 1.0.
 2. **`Pinned.Float` on Photon** is a Bug of shipped behaviour, #2161, and so is the paint order, #2160; both are the
-   realizers session's. #2158 renames the member after #2161 realizes it.
+   realizers session's, and #2171 fixed the paint order. #2158 renames the member after #2161 realizes it.
 3. **Slivers take `new`**: a `Sliver` is a protocol object, not a component, like `NavItem` and `MenuItem`.
 4. **`FlexibleSpaceBar` stays a parameter object** until #1395; in preview it widens then.
 5. **The collapsed members stay out of the box's transition**, so the look follows the finger.
