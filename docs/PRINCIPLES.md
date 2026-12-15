@@ -63,7 +63,7 @@ and a collision with another type is resolved on the other side, never by renami
 
 At length: "The vocabulary speaks NO target's language" in [CLAUDE.md](../CLAUDE.md).
 
-### 6. When in doubt, ask how Flutter solves it, and then do better
+### 6. When in doubt, ask how Flutter solves it, read how Flutter, Blazor and MAUI built it, and then do better
 
 Before inventing a mechanism or a name, look at Flutter's answer, recorded row by row in
 [docs/FLUTTER-PARITY.md](FLUTTER-PARITY.md). The point is not to copy it: the answer is often more
@@ -71,6 +71,19 @@ precise than the question. Asked whether a child knows its parent, Flutter answe
 because it has three trees: a `Widget` does not (it is rebuilt every frame), an `Element` does (it is
 the `BuildContext`), a `RenderObject` does. Our `VisualNode` is the first tree and must not gain a
 parent; `LayoutNode` is the third. A question that does not say which tree gets the wrong answer.
+
+The question has a second half for a feature: read how they BUILT it. Before a feature's design settles
+a mechanism, it reads the documentation and the source of Flutter, then of Blazor and .NET MAUI, for the
+same problem, listed area by area in [PRIOR-ART.md](PRIOR-ART.md). Flutter's answer is read first and
+weighs most; Blazor and MAUI come after it. The design opens with a Prior art section: what each does,
+why it got there, what it costs the people who use it, and what this design does better or differently.
+Their solutions were tested exhaustively; their code is never copied, only the idea, written again in
+this SDK's terms. The case: the benchmark's grid lowers every row again when one cell changes (#2288).
+Flutter's `Element.updateChild` keeps an element whose widget is identical, and Blazor's diff skips a
+retained child whose parameters did not change (`RenderTreeDiffBuilder`, through
+`ParameterView.DefinitelyEquals` and `ChangeDetection`). Both answers are in their source, not in their
+guides. The OpenSpec design rules (`openspec/config.yaml`) and the review instructions hold this; no
+test does yet (#2335 adds the check).
 
 ### 7. The design handoff is the authority, and it lives here
 

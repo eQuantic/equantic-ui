@@ -49,7 +49,7 @@ public class NamingPartsDescribeASelfNamedControlTests
         var field = () =>
         {
             var column = new Column(gap: 4);
-            column.Add(new TextEntry("", _ => { }) { Label = "Name" });
+            column.Add(new TextEntry("", _ => { }, label: "Name"));
             column.Add(new DescriptionPart(new Text("Letters and digits.")));
             return column;
         };
@@ -67,7 +67,7 @@ public class NamingPartsDescribeASelfNamedControlTests
         var dialog = () => Dialog(
             new LabelPart(new Text("Rename file")),
             new DescriptionPart(new Text("The name is shared.")),
-            new TextEntry("", _ => { }) { Label = "Name" });
+            new TextEntry("", _ => { }, label: "Name"));
 
         Web(dialog()).Should().Equal(
             new Stop(SemanticRole.Dialog, "Rename file", null),
@@ -99,7 +99,7 @@ public class NamingPartsDescribeASelfNamedControlTests
     [Fact]
     public void ALabelPartBesideAFieldThatNamesItself_NamesTheDialog_NeverTheField()
     {
-        var dialog = () => Dialog(new LabelPart(new Text("Rename file")), new TextEntry("", _ => { }) { Label = "Name" });
+        var dialog = () => Dialog(new LabelPart(new Text("Rename file")), new TextEntry("", _ => { }, label: "Name"));
 
         Web(dialog()).Should().Equal(
             new Stop(SemanticRole.Dialog, "Rename file", null),
@@ -116,8 +116,8 @@ public class NamingPartsDescribeASelfNamedControlTests
     {
         var dialog = () => Dialog(
             new DescriptionPart(new Text("Both are required.")),
-            new TextEntry("", _ => { }) { Label = "First" },
-            new TextEntry("", _ => { }) { Label = "Last" });
+            new TextEntry("", _ => { }, label: "First"),
+            new TextEntry("", _ => { }, label: "Last"));
 
         Web(dialog()).Should().Equal(
             new Stop(SemanticRole.Dialog, null, "Both are required."),

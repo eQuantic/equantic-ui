@@ -22,7 +22,7 @@
       "target": "web",
       "sources": {
         "samples/DefaultUIDashboard/Program.cs": "2bda46a0e8b8c4e2982d97a00f0fcea61f4efa179bf053db9f534110cfe89268",
-        "samples/DefaultUIDashboard/Screens/ConsoleLayout.cs": "3034b7ace487d4f96a79c74946b44001f75feaae2679034ee7a576de07c23ff5",
+        "samples/DefaultUIDashboard/Screens/ConsoleLayout.cs": "b627a0dcd2102f2323f6ff574b9a51fa217611545480a6e5dd1ffe5875e216e0",
         "samples/DefaultUIDashboard/Screens/ChartsScreen.cs": "991dc99192c2e18b181424fbe3e260262387b8e02ed84d50cb120aeef8ad01c3"
       }
     },
@@ -30,7 +30,7 @@
       "target": "web",
       "sources": {
         "samples/DefaultUIDashboard/Program.cs": "2bda46a0e8b8c4e2982d97a00f0fcea61f4efa179bf053db9f534110cfe89268",
-        "samples/DefaultUIDashboard/Screens/ConsoleLayout.cs": "3034b7ace487d4f96a79c74946b44001f75feaae2679034ee7a576de07c23ff5",
+        "samples/DefaultUIDashboard/Screens/ConsoleLayout.cs": "b627a0dcd2102f2323f6ff574b9a51fa217611545480a6e5dd1ffe5875e216e0",
         "samples/DefaultUIDashboard/Screens/DiffScreen.cs": "8ee387b084e99ddb898598abc65794f79642dcf15b5cc255e3bdc162a4805afe"
       }
     },
@@ -38,7 +38,7 @@
       "target": "web",
       "sources": {
         "samples/DefaultUIDashboard/Program.cs": "2bda46a0e8b8c4e2982d97a00f0fcea61f4efa179bf053db9f534110cfe89268",
-        "samples/DefaultUIDashboard/Screens/ConsoleLayout.cs": "3034b7ace487d4f96a79c74946b44001f75feaae2679034ee7a576de07c23ff5",
+        "samples/DefaultUIDashboard/Screens/ConsoleLayout.cs": "b627a0dcd2102f2323f6ff574b9a51fa217611545480a6e5dd1ffe5875e216e0",
         "samples/DefaultUIDashboard/Screens/FormScreen.cs": "a8313813b8c968fe7d138d3bd038fe6a2d33ceec1b0909a5c2669c9eafcf4ee9"
       }
     },
@@ -46,16 +46,16 @@
       "target": "desktop",
       "sources": {
         "samples/PhotonDesktop/Program.cs": "972c1b415b814a300974f6d32b4857d0990f8d64be15cadbad8e9a77128f1d6d",
-        "samples/PhotonDesktop/Studio/StudioShell.cs": "60b5af9dab34e540ce8e16a99836dbf513beeb52eaa2d22c35fd478cc45ea821",
-        "samples/PhotonDesktop/Studio/Gallery.cs": "6e4edf430c1622000d8da81c5bfb1295581a725246f7131acb9fcc59469f7e16"
+        "samples/PhotonDesktop/Studio/StudioShell.cs": "610ef3d2923c646d38f9b6cc587c9a58919c2a800ef5a03af480a6d02db91b55",
+        "samples/PhotonDesktop/Studio/Gallery.cs": "4a6665abf7eb6dbfe16bf8e6988c8a7a46a809ad5867e11d17fc1c56dac99316"
       }
     },
     "desktop-gallery-light.png": {
       "target": "desktop",
       "sources": {
         "samples/PhotonDesktop/Program.cs": "972c1b415b814a300974f6d32b4857d0990f8d64be15cadbad8e9a77128f1d6d",
-        "samples/PhotonDesktop/Studio/StudioShell.cs": "60b5af9dab34e540ce8e16a99836dbf513beeb52eaa2d22c35fd478cc45ea821",
-        "samples/PhotonDesktop/Studio/Gallery.cs": "6e4edf430c1622000d8da81c5bfb1295581a725246f7131acb9fcc59469f7e16"
+        "samples/PhotonDesktop/Studio/StudioShell.cs": "610ef3d2923c646d38f9b6cc587c9a58919c2a800ef5a03af480a6d02db91b55",
+        "samples/PhotonDesktop/Studio/Gallery.cs": "4a6665abf7eb6dbfe16bf8e6988c8a7a46a809ad5867e11d17fc1c56dac99316"
       }
     },
     "ios-home.png": {
@@ -99,13 +99,13 @@
       "still": "hero.png",
       "sources": {
         "samples/DefaultUIDashboard/Program.cs": "2bda46a0e8b8c4e2982d97a00f0fcea61f4efa179bf053db9f534110cfe89268",
-        "samples/DefaultUIDashboard/Screens/ConsoleLayout.cs": "3034b7ace487d4f96a79c74946b44001f75feaae2679034ee7a576de07c23ff5",
+        "samples/DefaultUIDashboard/Screens/ConsoleLayout.cs": "b627a0dcd2102f2323f6ff574b9a51fa217611545480a6e5dd1ffe5875e216e0",
         "samples/DefaultUIDashboard/Screens/ConsoleData.cs": "abcb0a957c3823167118ea3f6ea2f100dc9e0aab969910388f3e3d4c4c91403e",
-        "samples/DefaultUIDashboard/Screens/PaymentsPage.cs": "dd9f83bf6cdc303deb07ae77658404783f65d999647074a2b6d5792b304f7dda",
+        "samples/DefaultUIDashboard/Screens/PaymentsPage.cs": "72bb306e52e6f284d41bb04fce501e798d0b7de0b45ceb82062e673e4585d274",
         "samples/DefaultUIDashboard/Screens/ChartsScreen.cs": "991dc99192c2e18b181424fbe3e260262387b8e02ed84d50cb120aeef8ad01c3",
         "samples/PhotonDesktop/Program.cs": "972c1b415b814a300974f6d32b4857d0990f8d64be15cadbad8e9a77128f1d6d",
-        "samples/PhotonDesktop/Studio/StudioShell.cs": "60b5af9dab34e540ce8e16a99836dbf513beeb52eaa2d22c35fd478cc45ea821",
-        "samples/PhotonDesktop/Studio/Gallery.cs": "6e4edf430c1622000d8da81c5bfb1295581a725246f7131acb9fcc59469f7e16",
+        "samples/PhotonDesktop/Studio/StudioShell.cs": "610ef3d2923c646d38f9b6cc587c9a58919c2a800ef5a03af480a6d02db91b55",
+        "samples/PhotonDesktop/Studio/Gallery.cs": "4a6665abf7eb6dbfe16bf8e6988c8a7a46a809ad5867e11d17fc1c56dac99316",
         "samples/WalletMobile/Program.cs": "68c3d40bcc25d30ad8d7bc685b25212bbd0d68ed31acbce6db0f7834d207d1b7",
         "samples/WalletMobile/WalletApp.cs": "735063f22e20a1adee00887d0c32bc32852599c9f897eef7d73b0c2e022d0f6d",
         "samples/WalletMobile/WalletData.cs": "2aa75cac4f7b755ed1747b1596db4b06c417cc2c6ebb0580abdc1e1d820b5ae7",

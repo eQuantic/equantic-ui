@@ -88,6 +88,57 @@ describe('anchored lowering (C# cross-pin)', () => {
  * A menu opened with the keyboard has to be closable with it, and the outside-tap scrim is no help
  * to someone who never touched the mouse.
  */
+/**
+ * An open panel is the web's element above its page and its scrim: a press on it that no control of it takes is the
+ * panel's and moves no keyboard, as Photon's panel is (#989). The browser moves the keyboard on a press's `mousedown`,
+ * to what it lands on or, on what takes none, to nothing: a field being edited behind the panel would lose its caret,
+ * and a formula bar its hint, to a press on a hint's text.
+ */
+describe('a press on an open anchored panel (#989, C# cross-pin)', () => {
+  type Declared = { events: Record<string, (event: Event) => void> };
+
+  /** The panel's own `mousedown`, mounted on a page with the controls a panel may hold. */
+  function mounted() {
+    const host = lowerVisualNode(anchored({ open: true }), ctx) as unknown as { children: Declared[] };
+    const handler = host.children[host.children.length - 1].events['mousedown'];
+    expect(handler, 'the panel declares the press it takes').toBeTypeOf('function');
+    const panel = document.createElement('div');
+    panel.addEventListener('mousedown', handler);
+    const padding = panel.appendChild(document.createElement('span'));
+    const field = panel.appendChild(document.createElement('input'));
+    const button = panel.appendChild(document.createElement('button'));
+    const inButton = button.appendChild(document.createElement('span'));
+    const stop = panel.appendChild(document.createElement('div'));
+    stop.tabIndex = -1;
+    const inStop = stop.appendChild(document.createElement('span'));
+    // A focusable ancestor ABOVE the panel is not a control of it: the page around holds one often (a tree, a dialog).
+    const page = document.createElement('div');
+    page.tabIndex = -1;
+    page.appendChild(panel);
+    document.body.appendChild(page);
+    return { padding, field, inButton, inStop, panel };
+  }
+
+  const pressed = (on: Element) => {
+    const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    on.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+
+  it('moves no keyboard where no control of the panel is pressed, whatever stands around the panel', () => {
+    const { padding, panel } = mounted();
+    expect(pressed(padding), 'a hint\'s text').toBe(true);
+    expect(pressed(panel), 'the panel\'s own padding').toBe(true);
+  });
+
+  it('leaves a field, a button and a tab stop of the panel to take the keyboard they take', () => {
+    const { field, inButton, inStop } = mounted();
+    expect(pressed(field), 'a field takes the caret').toBe(false);
+    expect(pressed(inButton), 'a button takes the focus').toBe(false);
+    expect(pressed(inStop), 'a tab stop inside the panel takes it').toBe(false);
+  });
+});
+
 describe('tooltip semantics (describesAnchor, C# cross-pin)', () => {
   it('wires role=tooltip + a deterministic id + aria-describedby on the anchor', () => {
     const node = anchored({
