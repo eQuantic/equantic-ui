@@ -17,7 +17,8 @@ Automation and Android, and left the Apple shells to a change of their own.
   one public word for one is `UITextInputTraits.secureTextEntry`, which VoiceOver reads from an element that is a
   `UITextInput`. Flutter's text field element is one (`TextInputSemanticsObject`, which hands its `secureTextEntry` the
   node's `isObscured`); Photon's iOS element is not, so there VoiceOver names the field a text field and reads its value
-  as its dots, which #2259 already made it. The bridge says so in a comment where the traits are set.
+  as its dots, which #2259 already made it. The bridge says so in a comment where the traits are set, the wiki's Photon
+  page says so in its five languages, and making the element a `UITextInput`, as Flutter's is, is #2419.
 
 For a developer: nothing to write.
 

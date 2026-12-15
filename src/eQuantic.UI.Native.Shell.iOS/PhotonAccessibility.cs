@@ -137,7 +137,8 @@ internal sealed class PhotonAccessibility
         // text field among them (UIAccessibilityConstants.h, iPhoneOS 27.2 SDK), and its one public word for it is
         // UITextInputTraits' secureTextEntry, which VoiceOver reads from an element that is a UITextInput: Flutter's
         // text field element is one (TextInputSemanticsObject), and this element is not. The field's value is
-        // already its dots, so the secret is never read out; VoiceOver names the field as a text field.
+        // already its dots, so the secret is never read out; VoiceOver names the field as a text field. Making the
+        // element a UITextInput, as Flutter's is, is #2419.
         return traits;
     }
 
