@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "CurveEvaluator$newtonMinSlope.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Primitives/Motion/CurveEvaluator.cs"
+    ],
+    "names" : [],
+    "mappings" : "AA8BwB"
+}

@@ -1,0 +1,10 @@
+{
+    "version" : 3,
+    "file" : "CurveEvaluator$newtonIterations.ts",
+    "sourceRoot" : "../../../../",
+    "sources" : [
+        "eQuantic.UI.Primitives/Motion/CurveEvaluator.cs"
+    ],
+    "names" : [],
+    "mappings" : "AA6BsB"
+}
