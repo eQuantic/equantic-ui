@@ -32,13 +32,16 @@ public class RuntimeSetIsWrittenInPlaceTests
             var served = Path.Combine(work, "runtime");
             var source = Path.Combine(root, "src", "eQuantic.UI.Runtime", "src");
             var resources = Path.Combine(root, "src", "eQuantic.UI.Sdk", "Resources");
+            // The twins' maps are the runtime's project's build output (#2164), which the Server's build wrote.
+            var twinMaps = Path.Combine(root, "src", "eQuantic.UI.Runtime", "obj", "twin-maps");
             void Build()
             {
                 var (code, output, error) = ChildProcess.Run("dotnet",
                     [eqc!, "runtime-set", "--bun", bun!, "--runtime-source", source, "--boot", Path.Combine(resources, "boot.ts"),
                         "--boot-dev", Path.Combine(resources, "boot.dev.ts"),
                         "--modules", Path.Combine(source, "shared", "components", "modules.generated.json"),
-                        "--output", served, "--scratch", scratch, "--names-from", Path.Combine(root, "src")],
+                        "--output", served, "--scratch", scratch, "--names-from", Path.Combine(root, "src"),
+                        "--twin-maps", twinMaps],
                     TimeSpan.FromMinutes(5));
                 code.Should().Be(0, $"eqc builds the runtime's set: {output}{error}");
             }
