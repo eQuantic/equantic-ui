@@ -46,17 +46,19 @@ public sealed class RuntimeSetBuild
     public RuntimeModules Run()
     {
         var plan = Plan.Read(_options.ModulesFile);
-        var output = Path.GetFullPath(_options.OutputDirectory);
+        var served = Path.GetFullPath(_options.OutputDirectory);
         var scratch = Path.GetFullPath(_options.Scratch);
-        if (Directory.Exists(output)) Directory.Delete(output, recursive: true);
         if (Directory.Exists(scratch)) Directory.Delete(scratch, recursive: true);
-        Directory.CreateDirectory(output);
         Directory.CreateDirectory(scratch);
+        // The set is built whole in the scratch folder, and written into the served one file by file (Mirror): a build
+        // that changed nothing changes no file there (#2416).
+        var output = Path.Combine(scratch, StagingFolder);
+        Directory.CreateDirectory(output);
 
         var entries = WriteEntries(plan, scratch);
         var metafile = Path.Combine(scratch, MetafileName);
         Bundle(entries, output, metafile);
-        File.Copy(metafile, Path.Combine(output, MetafileName), overwrite: true);
+        File.WriteAllText(Path.Combine(output, MetafileName), Canonical(File.ReadAllText(metafile)));
 
         // Each map leads to the TypeScript the bundler read, and a twin's to the C# it was written from (#1108).
         foreach (var map in Directory.GetFiles(output, "*.js.map", SearchOption.AllDirectories))
@@ -95,8 +97,67 @@ public sealed class RuntimeSetBuild
                     importsJson.Strings(file, graph.ImportsOf(file));
             });
         }));
-        _log.WriteLine($"eqc: the runtime's set {set}: {entries.Count} entries, {Directory.GetFiles(output, "*.js", SearchOption.AllDirectories).Length} modules, the core's closure {closure.Count} files");
-        return RuntimeModules.Read(Path.Combine(output, ManifestFile));
+        var written = Mirror(output, served);
+        _log.WriteLine($"eqc: the runtime's set {set}: {entries.Count} entries, {Directory.GetFiles(output, "*.js", SearchOption.AllDirectories).Length} modules, the core's closure {closure.Count} files, {written} written");
+        return RuntimeModules.Read(Path.Combine(served, ManifestFile));
+    }
+
+    /// <summary>The folder of the scratch one the set is built whole in, before it is written into the served folder.</summary>
+    private const string StagingFolder = "set";
+
+    /// <summary>
+    /// The set built in <paramref name="built"/> written into <paramref name="served"/>, the folder the Server embeds and
+    /// serves, file by file: a file of the same bytes is left as it was, a new or a changed one is written, and one the set
+    /// no longer holds is removed, with a folder left empty. Returns how many files it wrote or removed (#2416).
+    /// <para>
+    /// The served folder was emptied and written again on every build of the Server, which hot reload's start runs, since its
+    /// compiler asks MSBuild for eqc's arguments. Every file was deleted and created again, and dotnet watch, which watches
+    /// the Server's project in the source tree, read a build that changed nothing as files deleted and added, and reloaded the
+    /// projects: hot reload degraded after it, and before #2403 dotnet watch crashed there.
+    /// </para>
+    /// </summary>
+    private static int Mirror(string built, string served)
+    {
+        Directory.CreateDirectory(served);
+        var files = Directory.GetFiles(built, "*", SearchOption.AllDirectories)
+            .Select(file => Path.GetRelativePath(built, file))
+            .ToHashSet(StringComparer.Ordinal);
+        var changes = 0;
+        foreach (var stale in Directory.GetFiles(served, "*", SearchOption.AllDirectories)
+                     .Where(file => !files.Contains(Path.GetRelativePath(served, file))))
+        {
+            File.Delete(stale);
+            changes++;
+        }
+        foreach (var folder in Directory.GetDirectories(served, "*", SearchOption.AllDirectories).OrderByDescending(folder => folder.Length))
+            if (!Directory.EnumerateFileSystemEntries(folder).Any()) Directory.Delete(folder);
+        foreach (var file in files.Order(StringComparer.Ordinal))
+        {
+            var from = Path.Combine(built, file);
+            var to = Path.Combine(served, file);
+            if (File.Exists(to) && File.ReadAllBytes(to).AsSpan().SequenceEqual(File.ReadAllBytes(from))) continue;
+            Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+            File.Copy(from, to, overwrite: true);
+            changes++;
+        }
+        return changes;
+    }
+
+    /// <summary>
+    /// The bundler's metafile with every object's members in order of their names: bun writes its inputs in the order it
+    /// read them, which moves from one build to the next, so the same set wrote another metafile each time (#2416).
+    /// </summary>
+    private static string Canonical(string json)
+    {
+        static System.Text.Json.Nodes.JsonNode? Sorted(System.Text.Json.Nodes.JsonNode? node) => node switch
+        {
+            System.Text.Json.Nodes.JsonObject members => new System.Text.Json.Nodes.JsonObject(members
+                .OrderBy(member => member.Key, StringComparer.Ordinal)
+                .Select(member => KeyValuePair.Create(member.Key, Sorted(member.Value)))),
+            System.Text.Json.Nodes.JsonArray items => new System.Text.Json.Nodes.JsonArray(items.Select(Sorted).ToArray()),
+            _ => node?.DeepClone(),
+        };
+        return Sorted(System.Text.Json.Nodes.JsonNode.Parse(json))!.ToJsonString();
     }
 
     /// <summary>Writes each entry's module into the scratch folder, and returns their names.</summary>
