@@ -30,6 +30,7 @@ import type { GestureDispositionValue, PointerKindValue, PointerPhaseValue } fro
 import { Point, PointerEvent as HeardPointer } from '../shared/value-types';
 import { setArenaJoiner, type ArenaMembership } from './arena-membership';
 import { clickGuards, type ClickGuard } from './click-guard';
+import { readPointer } from './held-pointer';
 import { holdSelection, releaseSelection } from './pointer-gesture';
 import { heardAt } from './pointer-listener';
 
@@ -457,12 +458,18 @@ function scrolls(overflow: string): boolean {
   return overflow === 'auto' || overflow === 'scroll';
 }
 
-/** The event as the router hears it: in the document's coordinates, or in `box`'s. */
+/**
+ * The event as the router hears it: in the document's coordinates, or in `box`'s. Its position and its delta are the
+ * listener controller's for the same event (`held-pointer.ts`, #1664), so a recognizer under a held drag reads where
+ * the pointer would be had the screen no edge.
+ */
 function heard(phase: PointerPhaseValue, event: PointerEvent, box: Element | null): HeardPointer {
   const origin = box ? box.getBoundingClientRect() : null;
+  const at = readPointer(event);
   return new HeardPointer(
     phase,
-    new Point(event.clientX - (origin?.left ?? 0), event.clientY - (origin?.top ?? 0)),
+    new Point(at.x - (origin?.left ?? 0), at.y - (origin?.top ?? 0)),
+    new Point(at.dx, at.dy),
     kindOf(event),
     phase === 'cancel' ? 0 : event.buttons,
     modifiersOf(event),

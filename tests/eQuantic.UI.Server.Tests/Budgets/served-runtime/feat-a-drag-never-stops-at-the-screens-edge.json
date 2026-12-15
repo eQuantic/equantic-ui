@@ -1,0 +1,4 @@
+{
+  "deltaBytes": 6,
+  "bought": "A drag never stops at the screen\u0027s edge (#1664): every pointer event carries its delta, read once per DOM event for the listener controller and the gesture arena, and a listener that holds the pointer asks the browser\u0027s lock past the slop, gives it back at the press\u0027s end and hears the browser leaving it as a cancel"
+}
