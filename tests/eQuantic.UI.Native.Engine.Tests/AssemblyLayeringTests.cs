@@ -75,8 +75,9 @@ public class AssemblyLayeringTests
         // which it says too: an upload its policy refuses is answered with the sentence the page shows, from
         // SdkStrings under the request's culture (#2026). The host is not a realizer, so nothing inverts.
         // Its edge to eqc is a BUILD tool's, not code's (ReferenceOutputAssembly=false): eqc composes the
-        // map of the runtime the Server bundles (#1108).
-        ["eQuantic.UI.Server"] = ["eQuantic.UI.Web", "eQuantic.UI.Components", "eQuantic.Build"],
+        // map of the runtime the Server bundles (#1108). So is its edge to the runtime's project, which ships
+        // nothing and writes the twins' maps that composition reads (#2164).
+        ["eQuantic.UI.Server"] = ["eQuantic.UI.Web", "eQuantic.UI.Components", "eQuantic.Build", "eQuantic.UI.Runtime"],
 
         // Photon: engine, its backends, the layout framework, the host.
         ["eQuantic.UI.Native.Engine"] = ["eQuantic.UI.Primitives"],
