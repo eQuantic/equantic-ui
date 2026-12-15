@@ -23,8 +23,10 @@ import type {
 } from './nodes';
 import type { NodeKind } from './node-kinds.generated';
 import type {
+  AnimationRepeatValue,
   BoxAreaValue,
   ImageFitValue,
+  LoopEffectValue,
   RadialExtentKindValue,
   TextDirectionValue,
   TextEntryKindValue,
@@ -1790,39 +1792,34 @@ export class OpacityMask extends VisualNode {
   }
 }
 
-interface LoopMotionConfig extends SingleChildNodeConfig {
-  /** Also constructor parameters: an initializer that sets one reaches the config (#1823). */
-  effect?: string;
-  fromX?: number;
-  toX?: number;
-  durationMs?: number;
-  hideAtRest?: boolean;
-}
-
-/** Mirror of the C# `LoopMotion` (spec §06): continuous transform-only loop around one child. */
+/**
+ * Mirror of the C# `LoopMotion` (spec §06, #713): a child that moves for as long as it is on screen, by one effect,
+ * every argument a constructor parameter as in C#, which refuses a loop that does not repeat and a phase outside 0
+ * up to 1.
+ */
 export class LoopMotion extends VisualNode {
   readonly nodeKind = 'loopMotion';
-  child: VisualChild;
-  effect: string;
-  fromX: number;
-  toX: number;
-  durationMs: number;
-  hideAtRest = false;
 
   constructor(
-    child: VisualChild,
-    effect: string,
-    fromX: number,
-    toX: number,
-    durationMs: number,
-    config?: LoopMotionConfig,
+    readonly child: VisualChild,
+    readonly effect: LoopEffectValue,
+    readonly from: number,
+    readonly to: number,
+    readonly durationMs: number,
+    readonly curve: CurveValue | null = null,
+    readonly repeat: AnimationRepeatValue = 'restart',
+    readonly phase: number = 0,
+    readonly hideAtRest: boolean = false,
+    config?: EqConfig,
   ) {
     super();
-    this.child = child;
-    this.effect = effect;
-    this.fromX = fromX;
-    this.toX = toX;
-    this.durationMs = durationMs;
+    if (repeat === 'none') {
+      throw exception('System.ArgumentException', "A loop repeats: Restart or Reverse, never None. (Parameter 'repeat')");
+    }
+    if (!(phase >= 0 && phase < 1)) {
+      throw exception('System.ArgumentOutOfRangeException',
+        "A loop's phase is at least 0 and below 1. (Parameter 'phase')");
+    }
     if (config) Object.assign(this, config);
   }
 }

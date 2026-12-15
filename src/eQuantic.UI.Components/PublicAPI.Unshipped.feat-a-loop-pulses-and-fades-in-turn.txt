@@ -1,0 +1,3 @@
+#nullable enable
+*REMOVED*static eQuantic.UI.Components.UI.LoopMotion(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.LoopEffect effect, float fromX, float toX, int durationMs, bool hideAtRest = false) -> eQuantic.UI.Primitives.LoopMotion!
+static eQuantic.UI.Components.UI.LoopMotion(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.LoopEffect effect, float from, float to, int durationMs, eQuantic.UI.Primitives.Curve? curve = null, eQuantic.UI.Primitives.AnimationRepeat repeat = eQuantic.UI.Primitives.AnimationRepeat.Restart, float phase = 0, bool hideAtRest = false) -> eQuantic.UI.Primitives.LoopMotion!

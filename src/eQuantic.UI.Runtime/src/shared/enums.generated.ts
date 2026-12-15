@@ -142,7 +142,7 @@ export type KeyboardConventionValue = 'standard' | 'apple';
 
 export type LiveRegionUrgencyValue = 'polite' | 'assertive';
 
-export type LoopEffectValue = 'slideX';
+export type LoopEffectValue = 'slideX' | 'scale' | 'fade';
 
 export type MainAlignValue = 'start' | 'center' | 'end' | 'spaceBetween';
 

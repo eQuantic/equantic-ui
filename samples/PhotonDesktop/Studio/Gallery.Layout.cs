@@ -26,6 +26,10 @@ public static partial class Gallery
             "A ring of the app's own moves its sweep to its progress: an AnimatedBuilder hands a Canvas the value on "
             + "its way, frame by frame, from the same C# file the web dashboard draws."));
         column.Add(new eQuantic.Samples.SweepRing());
+        column.Add(Caption(theme,
+            "A live dot pulses and a typing line's dots fade in turn: LoopMotion scales and fades on a curve, back and "
+            + "forth and a phase apart, from the same C# file the web dashboard draws."));
+        column.Add(new eQuantic.Samples.LiveIndicators());
         return Section(theme, "Custom layout", column);
     }
 

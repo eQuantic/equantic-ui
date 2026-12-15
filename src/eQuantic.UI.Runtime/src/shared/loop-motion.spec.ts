@@ -11,7 +11,8 @@ import { describe, expect, it } from 'vitest';
 import { photonTheme } from './design-system.generated';
 import { lowerVisualNode, tokenValue } from './lowering';
 import { setPhotonTheme } from './photon-context';
-import { Box, BoxStyle, CornerRadii, LoopMotion } from '../index';
+import { Box, BoxStyle, CornerRadii, LoopMotion, Row } from '../index';
+import { Curve } from './design-system.generated';
 import { ProgressBar } from './components/ProgressBar';
 
 setPhotonTheme(photonTheme);
@@ -34,6 +35,43 @@ describe('loop motion lowering (C# LoopMotionRealizerTests cross-pin)', () => {
       'animation: eq-slide-x 1200ms linear infinite; --eq-loop-from: -35%; --eq-loop-to: 105%',
     );
     expect(node.children).toHaveLength(1);
+  });
+
+  it('a dot that pulses animates the scale keyframes in its own unit', () => {
+    const node = lower(new LoopMotion(new Box(new BoxStyle({ width: 20, height: 20 })), 'scale', 1, 2, 1000));
+
+    expect(effectiveStyle(node)).toBe('animation: eq-scale 1000ms linear infinite; --eq-loop-from: 1; --eq-loop-to: 2');
+  });
+
+  it('three dots fade in turn by a negative delay, back and forth', () => {
+    // The phases as C# floats: the transpiler rounds a float constant to a single.
+    const row = new Row(4);
+    for (const phase of [0, 1 / 3, 2 / 3])
+      row.add(new LoopMotion(new Box(new BoxStyle({ width: 8, height: 8 })), 'fade', Math.fround(0.3), 1, 900, null,
+        'reverse', Math.fround(phase)));
+
+    expect(lower(row).children.map((dot) => effectiveStyle(dot))).toEqual([
+      'animation: eq-fade 900ms linear infinite alternate; --eq-loop-from: 0.3; --eq-loop-to: 1',
+      'animation: eq-fade 900ms linear -300ms infinite alternate; --eq-loop-from: 0.3; --eq-loop-to: 1',
+      'animation: eq-fade 900ms linear -600ms infinite alternate; --eq-loop-from: 0.3; --eq-loop-to: 1',
+    ]);
+  });
+
+  it('a loop on a curve writes its control points', () => {
+    const node = lower(new LoopMotion(new Box(new BoxStyle({ width: 8, height: 8 })), 'fade', 0, 1, 400, Curve.standard,
+      'reverse', 0.25, true));
+
+    expect(node.attributes['class']).toMatch(/^eq-loop eq-loop-rest-hidden(?: |$)/);
+    expect(effectiveStyle(node)).toBe(
+      'animation: eq-fade 400ms cubic-bezier(0.2, 0, 0, 1) -100ms infinite alternate; --eq-loop-from: 0; --eq-loop-to: 1',
+    );
+  });
+
+  it('refuses a loop that does not repeat, and a phase outside its period', () => {
+    const dot = new Box(new BoxStyle({ width: 8, height: 8 }));
+    expect(() => new LoopMotion(dot, 'fade', 0, 1, 900, null, 'none')).toThrow(/Parameter 'repeat'/);
+    for (const phase of [-0.01, 1, Number.NaN])
+      expect(() => new LoopMotion(dot, 'fade', 0, 1, 900, null, 'restart', phase)).toThrow(/Parameter 'phase'/);
   });
 
   it('a clipping Box lowers to overflow hidden after border-radius', () => {

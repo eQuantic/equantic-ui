@@ -45,8 +45,8 @@ answers at the frame's time plus `phase` of the period.
 #### Scenario: The loop and the simulation agree
 
 - **WHEN** a `Fade` loop from 0 to 1 over 400 ms, on `Curve.Standard` with `repeat: Reverse` and `phase: 0.25`, is drawn
-  at 700 ms
-- **THEN** its opacity is `new CurveSimulation(0, 1, 400, Curve.Standard, AnimationRepeat.Reverse).X(0.8)`
+  at 650 ms, a time at which the curve, the direction and the phase each change the value
+- **THEN** its opacity is `new CurveSimulation(0, 1, 400, Curve.Standard, AnimationRepeat.Reverse).X(0.75)`
 
 ### Requirement: The web runs a loop on the same curve
 

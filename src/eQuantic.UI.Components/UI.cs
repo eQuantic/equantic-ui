@@ -513,16 +513,18 @@ public static class UI
         new CameraPreview(session, width, height) { CornerRadius = cornerRadius, Label = label };
 
     /// <summary>
-    /// Continuous transform-only loop motion around one child — the shimmer and
-    /// indeterminate-progress building block. All five of its arguments are positional because
+    /// A child that moves for as long as it is on screen: the shimmer, the indeterminate bar, a
+    /// live dot's pulse, a typing indicator's dots. The first five arguments are positional because
     /// none of them has a default worth guessing: a loop with no extent and no period is not a
-    /// loop. <paramref name="hideAtRest"/> is the Reduce Motion policy, and the one thing that
-    /// differs between a decorative shimmer (hidden at rest) and a progress bar (still, but
-    /// there).
+    /// loop. <paramref name="curve"/> is linear when null, <paramref name="repeat"/> restarts each
+    /// period unless it is <see cref="AnimationRepeat.Reverse"/>, <paramref name="phase"/> puts
+    /// siblings in turn, and <paramref name="hideAtRest"/> is the Reduce Motion policy: a
+    /// decorative shimmer or pulse ring hides, a progress bar stays, still.
     /// </summary>
-    public static LoopMotion LoopMotion(VisualNode child, LoopEffect effect, float fromX, float toX,
-        int durationMs, bool hideAtRest = false) =>
-        new LoopMotion(child, effect, fromX, toX, durationMs) { HideAtRest = hideAtRest };
+    public static LoopMotion LoopMotion(VisualNode child, LoopEffect effect, float from, float to,
+        int durationMs, Curve? curve = null, AnimationRepeat repeat = AnimationRepeat.Restart,
+        float phase = 0, bool hideAtRest = false) =>
+        new LoopMotion(child, effect, from, to, durationMs, curve, repeat, phase, hideAtRest);
 
     /// <summary>
     /// An EDITABLE code surface: whatever the child draws, plus the carets, the selection and a

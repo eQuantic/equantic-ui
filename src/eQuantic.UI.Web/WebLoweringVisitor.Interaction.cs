@@ -465,31 +465,55 @@ internal sealed partial class WebLoweringVisitor
     }
 
     /// <summary>
-    /// Spec §06 loop motion: a layout-transparent div carrying the GENERATED keyframe animation —
-    /// the effect maps to a keyframe name, endpoints ride custom properties at the style tail
-    /// (fractions of the element's own width — CSS translateX(%) has the same base as the native
-    /// realizer's offset math), duration rides the animation shorthand. `prefers-reduced-motion`
-    /// disables it in the generated stylesheet (the .eq-loop class is the hook).
+    /// Spec §06 loop motion (#713): a layout-transparent div carrying the GENERATED keyframes of its effect
+    /// (<c>eq-slide-x</c>, <c>eq-scale</c>, <c>eq-fade</c>), the endpoints in custom properties at the style tail, in
+    /// the effect's unit: a percentage of the element's own width for a slide (CSS translateX(%) has the same base as
+    /// the native realizer's offset), a number for a scale and an opacity. The shorthand carries the rest
+    /// (<see cref="LoopAnimation"/>). <c>prefers-reduced-motion</c> disables it in the generated stylesheet (the
+    /// .eq-loop class is the hook). The TypeScript twin is <c>lowerLoopMotion</c>.
     /// </summary>
     private HtmlElement LowerLoopMotion(LoopMotion motion)
     {
+        var slide = motion.Effect == LoopEffect.SlideX;
         var element = new RealizedElement("div")
         {
             // Decorative loops additionally hide under prefers-reduced-motion (generated rule).
             ClassName = motion.HideAtRest ? "eq-loop eq-loop-rest-hidden" : "eq-loop",
             Style = new HtmlStyle
             {
-                Animation = $"eq-slide-x {motion.DurationMs}ms linear infinite",
+                Animation = LoopAnimation(motion),
                 CustomProperties = new Dictionary<string, string>
                 {
-                    ["--eq-loop-from"] = TokenCss.Percent(motion.FromX),
-                    ["--eq-loop-to"] = TokenCss.Percent(motion.ToX),
+                    ["--eq-loop-from"] = slide ? TokenCss.Percent(motion.From) : TokenCss.Number(motion.From),
+                    ["--eq-loop-to"] = slide ? TokenCss.Percent(motion.To) : TokenCss.Number(motion.To),
                 },
             },
         };
         if (Lower(motion.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
             element.Children.Add(child);
         return element;
+    }
+
+    /// <summary>
+    /// A loop's <c>animation</c> shorthand: its effect's keyframes, the period, the curve's own control points as
+    /// <c>cubic-bezier()</c> (<c>linear</c> when it has none), the phase as a negative delay, which starts the loop that
+    /// far into its period, and <c>alternate</c> for <see cref="AnimationRepeat.Reverse"/>, which plays the way back on
+    /// the same curve backwards, as <see cref="CurveSimulation"/> answers it on Photon. The TypeScript twin is
+    /// <c>loopAnimation</c>.
+    /// </summary>
+    internal static string LoopAnimation(LoopMotion motion)
+    {
+        var keyframes = motion.Effect switch
+        {
+            LoopEffect.SlideX => "eq-slide-x",
+            LoopEffect.Scale => "eq-scale",
+            LoopEffect.Fade => "eq-fade",
+            _ => throw new ArgumentOutOfRangeException(nameof(motion), motion.Effect, "A loop's effect has no keyframes."),
+        };
+        var timing = motion.Curve is { } curve ? TokenCss.Bezier(curve) : "linear";
+        var delay = motion.Phase == 0 ? "" : $" {TokenCss.Number(-(motion.Phase * motion.DurationMs))}ms";
+        var direction = motion.Repeat == AnimationRepeat.Reverse ? " alternate" : "";
+        return $"{keyframes} {motion.DurationMs}ms {timing}{delay} infinite{direction}";
     }
     /// <summary>
     /// The cap a FILL child puts on itself, walked the same way <see cref="Fills"/> walks the fill

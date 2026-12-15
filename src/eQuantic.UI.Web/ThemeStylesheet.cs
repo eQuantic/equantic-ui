@@ -499,11 +499,15 @@ public static class ThemeStylesheet
         // (#1332): aria-describedby reads it all the same.
         css.AppendLine(".eq-announcement { position: absolute; width: 1px; height: 1px; margin: -1px; border: 0; padding: 0; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }");
 
-        // Loop motion (spec §06, transform-only): ONE keyframe pair per effect reads its per-element
-        // endpoints from custom properties the realizers set at the style tail; duration rides the
-        // animation shorthand. `prefers-reduced-motion` statically replaces movement — the browser
-        // twin of PhotonHost.ReducedMotion (native renders at rest and stops requesting frames).
+        // Loop motion (spec §06, transform and opacity only): ONE keyframe pair per effect reads its
+        // per-element endpoints from custom properties the realizers set at the style tail; duration,
+        // curve, phase and direction ride the animation shorthand. A scale is about the wrapper's own
+        // centre (transform-origin's default), and a fade composites the wrapper's subtree as one
+        // group. `prefers-reduced-motion` statically replaces movement — the browser twin of
+        // PhotonHost.ReducedMotion (native renders at rest and stops requesting frames).
         css.AppendLine("@keyframes eq-slide-x { 0% { transform: translateX(var(--eq-loop-from)); } 100% { transform: translateX(var(--eq-loop-to)); } }");
+        css.AppendLine("@keyframes eq-scale { 0% { transform: scale(var(--eq-loop-from)); } 100% { transform: scale(var(--eq-loop-to)); } }");
+        css.AppendLine("@keyframes eq-fade { 0% { opacity: var(--eq-loop-from); } 100% { opacity: var(--eq-loop-to); } }");
         css.AppendLine("@media (prefers-reduced-motion: reduce) { .eq-loop { animation: none; } .eq-loop-rest-hidden { visibility: hidden; } }");
 
         return css.ToString();

@@ -35,6 +35,42 @@ public class LoopMotionRealizerTests
     }
 
     [Fact]
+    public void ADotThatPulses_AnimatesTheScaleKeyframes_InItsOwnUnit()
+    {
+        var node = Render(new LoopMotion(new Box(new BoxStyle { Width = 20, Height = 20 }), LoopEffect.Scale, 1, 2, 1000));
+
+        node.Attributes["style"].Should().Be("animation: eq-scale 1000ms linear infinite; --eq-loop-from: 1; --eq-loop-to: 2",
+            "a scale's endpoints are factors, not a percentage of the width");
+    }
+
+    [Fact]
+    public void ThreeDotsFadeInTurn_ByANegativeDelay_BackAndForth()
+    {
+        var row = new Row(gap: Space.S1);
+        foreach (var phase in new[] { 0f, 1f / 3, 2f / 3 })
+            row.Add(new LoopMotion(new Box(new BoxStyle { Width = 8, Height = 8 }), LoopEffect.Fade, 0.3f, 1, 900,
+                repeat: AnimationRepeat.Reverse, phase: phase));
+
+        var dots = Render(row).Children.Select(dot => dot.Attributes["style"]).ToList();
+
+        dots.Should().Equal(
+            "animation: eq-fade 900ms linear infinite alternate; --eq-loop-from: 0.3; --eq-loop-to: 1",
+            "animation: eq-fade 900ms linear -300ms infinite alternate; --eq-loop-from: 0.3; --eq-loop-to: 1",
+            "animation: eq-fade 900ms linear -600ms infinite alternate; --eq-loop-from: 0.3; --eq-loop-to: 1");
+    }
+
+    [Fact]
+    public void ALoopOnACurve_WritesItsControlPoints()
+    {
+        var node = Render(new LoopMotion(new Box(new BoxStyle { Width = 8, Height = 8 }), LoopEffect.Fade, 0, 1, 400,
+            Curve.Standard, AnimationRepeat.Reverse, phase: 0.25f, hideAtRest: true));
+
+        node.Attributes["class"].Should().Be("eq-loop eq-loop-rest-hidden");
+        node.Attributes["style"].Should().Be(
+            "animation: eq-fade 400ms cubic-bezier(0.2, 0, 0, 1) -100ms infinite alternate; --eq-loop-from: 0; --eq-loop-to: 1");
+    }
+
+    [Fact]
     public void ClippingBox_LowersToOverflowHidden()
     {
         var node = Render(new Box(new BoxStyle
@@ -60,6 +96,10 @@ public class LoopMotionRealizerTests
 
         css.Should().Contain(
             "@keyframes eq-slide-x { 0% { transform: translateX(var(--eq-loop-from)); } 100% { transform: translateX(var(--eq-loop-to)); } }");
+        css.Should().Contain(
+            "@keyframes eq-scale { 0% { transform: scale(var(--eq-loop-from)); } 100% { transform: scale(var(--eq-loop-to)); } }");
+        css.Should().Contain(
+            "@keyframes eq-fade { 0% { opacity: var(--eq-loop-from); } 100% { opacity: var(--eq-loop-to); } }");
         css.Should().Contain(
             "@media (prefers-reduced-motion: reduce) { .eq-loop { animation: none; } .eq-loop-rest-hidden { visibility: hidden; } }",
             "Reduce Motion statically replaces movement — the browser twin of PhotonHost.ReducedMotion");

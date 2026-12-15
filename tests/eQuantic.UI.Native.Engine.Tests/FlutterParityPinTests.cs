@@ -364,6 +364,10 @@ public class FlutterParityPinTests
         ["AnimatedBuilder"] = () => typeof(AnimatedBuilder).Assembly == typeof(VisualNode).Assembly
             && typeof(AnimatedBuilder).GetProperty("Builder")?.PropertyType == typeof(Func<double, VisualNode>)
             && HasMember("ValueAnimation", "Retarget") && Nothing("AnimatedWidget", "AnimationController"),
+        // A loop that scales and fades, runs in turn by a phase and back and forth, with no controller (#713).
+        ["ScaleTransition"] = () => HasMember("LoopEffect", "Scale") && HasMember("LoopEffect", "Fade")
+            && HasMember("LoopMotion", "Curve") && HasMember("LoopMotion", "Repeat") && HasMember("LoopMotion", "Phase")
+            && Nothing("ScaleTransition", "FadeTransition", "AnimationController"),
         ["Hero"] = () => Nothing("Hero", "SharedElement"),
         ["SpringSimulation"] = () => Has("SpringSpec") && HasMember("Simulation", "Dx") && Has("CurveSimulation")
             && Nothing("SpringSimulation", "FrictionSimulation", "GravitySimulation"),

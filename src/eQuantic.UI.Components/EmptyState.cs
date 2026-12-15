@@ -186,6 +186,6 @@ public sealed class Skeleton : StatelessComponent
             Background = slot?.SkeletonFill ?? theme.SurfaceSubtle,
             CornerRadius = new CornerRadii(radius),
             Clip = true,
-        }, new LoopMotion(glint, LoopEffect.SlideX, -1f, 1f, ShimmerDurationMs) { HideAtRest = true });
+        }, new LoopMotion(glint, LoopEffect.SlideX, -1f, 1f, ShimmerDurationMs, hideAtRest: true));
     }
 }

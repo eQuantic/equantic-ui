@@ -204,25 +204,43 @@ internal sealed partial class EmitVisitor
         Descend(s);
     }
 
-    // Offsets are fractions of the node's OWN laid-out width — parity with CSS translateX(%).
+    /// <summary>
+    /// A loop (#713) reads its value from the <see cref="CurveSimulation"/> an <see cref="AnimatedBuilder"/> would hand
+    /// its builder for the same motion, at the frame's time plus its phase, and applies it by its effect: a translate
+    /// by a fraction of the node's own width (CSS <c>translateX(%)</c> has the same base), a scale about the node's
+    /// centre (CSS centres <c>transform-origin</c>), or a group-opacity layer over the subtree (CSS <c>opacity</c> on
+    /// the wrapper, so overlapping children never blend twice). Reduce Motion draws the child as it is, or nothing where
+    /// the loop hides at rest, and asks for no frame.
+    /// </summary>
     private void EmitLoopMotion(LoopMotion loop, EmitState s)
     {
-        // Decorative loops (Skeleton shimmer) disappear under Reduce Motion — the spec's
-        // static-placeholder behavior; positional loops render a still frame instead.
         if (s.Motion.Reduced && loop.HideAtRest) return;
-        var offset = ResolveLoopOffset(loop, s.Node.Bounds.Width, s.Motion);
+        var bounds = s.Node.Bounds;
+        var value = LoopValue(loop, bounds.Width, s.Motion);
+        // A scale of 0 draws nothing, and its matrix has no inverse for the input under it to hit-test through.
+        if (value == 0 && loop.Effect == LoopEffect.Scale) return;
+        Matrix2D? matrix = value is not { } v ? null : loop.Effect switch
+        {
+            LoopEffect.SlideX when v != 0 => Matrix2D.Translation(v * bounds.Width, 0),
+            LoopEffect.Scale when v != 1 => Matrix2D.Translation(-bounds.Center.X, -bounds.Center.Y)
+                * Matrix2D.Scale(v, v)
+                * Matrix2D.Translation(bounds.Center.X, bounds.Center.Y),
+            _ => null,
+        };
+        float? opacity = value is { } o && loop.Effect == LoopEffect.Fade && o < 1 ? MathF.Max(o, 0) : null;
         var input = s.Input;
         var moved = s.UnderTransform;
-        if (offset != 0)
+        if (matrix is { } m)
         {
-            var matrix = Matrix2D.Translation(offset, 0);
-            s.Builder.PushTransform(matrix);
-            input = input.Under(matrix);
+            s.Builder.PushTransform(m);
+            input = input.Under(m);
             moved = true;
         }
+        if (opacity is { } alpha) s.Builder.PushLayer(alpha);
         foreach (var child in s.Node)
             Emit(s with { Node = child, Input = input, UnderTransform = moved });
-        if (offset != 0) s.Builder.Pop();
+        if (opacity is not null) s.Builder.PopLayer();
+        if (matrix is not null) s.Builder.Pop();
     }
 
     private void EmitPresence(Presence presence, EmitState s)
@@ -278,15 +296,22 @@ internal sealed partial class EmitVisitor
         return right <= x || bottom <= y ? new Rect(x, y, 0, 0) : new Rect(x, y, right - x, bottom - y);
     }
 
-    /// <summary>The loop offset at the scope's clock: linear phase over the period, lerped between
-    /// the fractional endpoints, scaled by the node's own width. Reduce Motion → at-rest (0) and the
-    /// frame does not report active motion.</summary>
-    private static float ResolveLoopOffset(LoopMotion loop, float width, MotionScope motion)
+    /// <summary>The curve of a loop made with none: the identity, which <see cref="CurveEvaluator.Ease"/> answers
+    /// without solving.</summary>
+    private static readonly Curve LinearLoop = new(0, 0, 1, 1);
+
+    /// <summary>
+    /// The loop's value at the scope's clock, in its effect's unit: what a <see cref="CurveSimulation"/> with the loop's
+    /// endpoints, period, curve and repeat answers at the frame's time plus <see cref="LoopMotion.Phase"/> of the
+    /// period. Null when the loop stands still, under Reduce Motion, with no period, or as a slide with no width to
+    /// slide by; a value that moves keeps the frame active.
+    /// </summary>
+    private static float? LoopValue(LoopMotion loop, float width, MotionScope motion)
     {
-        if (motion.Reduced || loop.DurationMs <= 0 || width <= 0) return 0;
+        if (motion.Reduced || loop.DurationMs <= 0) return null;
+        if (loop.Effect == LoopEffect.SlideX && width <= 0) return null;
         motion.Active = true;
-        var phase = motion.TimeMs % loop.DurationMs / loop.DurationMs;
-        if (phase < 0) phase += 1;
-        return (loop.FromX + (loop.ToX - loop.FromX) * phase) * width;
+        var simulation = new CurveSimulation(loop.From, loop.To, loop.DurationMs, loop.Curve ?? LinearLoop, loop.Repeat);
+        return (float)simulation.X((motion.TimeMs + (loop.Phase * loop.DurationMs)) / 1000.0);
     }
 }
