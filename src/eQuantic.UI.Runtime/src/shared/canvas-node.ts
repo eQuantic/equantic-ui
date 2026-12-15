@@ -34,16 +34,21 @@ export class Canvas extends VisualNode {
 
   constructor(
     draw: (painter: ICanvasPainter) => void,
-    width?: SizeValue,
-    height?: SizeValue,
+    width?: SizeValue | number,
+    height?: SizeValue | number,
     config?: EqConfig,
   ) {
     super();
     this.draw = draw;
+    // A number arrives raw: C#'s float to SizeValue conversion passes through to the twin, which
+    // normalizes it as every node does (#2407). Held as the number, a canvas of 96 read as no size at
+    // all, so the browser built it as one that fills, where the server had drawn it at 96.
+    const across = SizeValue.from(width);
+    const down = SizeValue.from(height);
     // Hug becomes Fill: a canvas with no stated size wants the room it is offered, which is what a
     // visualization almost always means (the C# constructor makes the same substitution).
-    this.width = width && width.kind !== 'hug' ? width : SizeValue.fill;
-    this.height = height && height.kind !== 'hug' ? height : SizeValue.fill;
+    this.width = across && across.kind !== 'hug' ? across : SizeValue.fill;
+    this.height = down && down.kind !== 'hug' ? down : SizeValue.fill;
     if (config) Object.assign(this, config);
   }
 }
