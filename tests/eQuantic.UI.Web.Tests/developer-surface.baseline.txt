@@ -1,41 +1,37 @@
-msbuild eQuantic.UI.Sdk EQuanticAppIconSource
-msbuild eQuantic.UI.Sdk EQuanticAssetsDir
-msbuild eQuantic.UI.Sdk EQuanticFontsFile
-msbuild eQuantic.UI.Sdk EQuanticFontsNamespace
-msbuild eQuantic.UI.Sdk EQuanticGenerateFactorySurface
-msbuild eQuantic.UI.Sdk EQuanticImplicitComponentAliases
-msbuild eQuantic.UI.Sdk EQuanticImplicitFactoryUsing
-msbuild eQuantic.UI.Sdk EQuanticOutputPath
-msbuild eQuantic.UI.Sdk EQuanticSourceMaps
-msbuild eQuantic.UI.Sdk EQuanticUIVersion
-msbuild eQuantic.UI.Sdk EQuanticVectorsFile
-msbuild eQuantic.UI.Sdk EQuanticVectorsNamespace
-msbuild eQuantic.UI.Sdk EnableEQuanticUICompilation
+msbuild eQuantic.UI.Sdk EqAppIconSource
+msbuild eQuantic.UI.Sdk EqAssetsDir
+msbuild eQuantic.UI.Sdk EqEnableCompilation
+msbuild eQuantic.UI.Sdk EqFontsFile
+msbuild eQuantic.UI.Sdk EqFontsNamespace
+msbuild eQuantic.UI.Sdk EqGenerateFactorySurface
+msbuild eQuantic.UI.Sdk EqImplicitComponentAliases
+msbuild eQuantic.UI.Sdk EqImplicitFactoryUsing
+msbuild eQuantic.UI.Sdk EqOutputPath
+msbuild eQuantic.UI.Sdk EqSourceMaps
+msbuild eQuantic.UI.Sdk EqVectorsFile
+msbuild eQuantic.UI.Sdk EqVectorsNamespace
 msbuild eQuantic.UI.Sdk EqcCliPath
-msbuild eQuantic.UI.Sdk IsEQuanticDevMode
-metadata eQuantic.UI.Sdk EmbeddedResource EQuanticFont
-msbuild eQuantic.UI.Sdk.Native EQuanticAppIconSource
-msbuild eQuantic.UI.Sdk.Native EQuanticAssetsDir
-msbuild eQuantic.UI.Sdk.Native EQuanticBundleId
-msbuild eQuantic.UI.Sdk.Native EQuanticConsole
-msbuild eQuantic.UI.Sdk.Native EQuanticFontsFile
-msbuild eQuantic.UI.Sdk.Native EQuanticFontsNamespace
-msbuild eQuantic.UI.Sdk.Native EQuanticGeneratedAssetsDir
-msbuild eQuantic.UI.Sdk.Native EQuanticHardenedRuntime
-msbuild eQuantic.UI.Sdk.Native EQuanticImplicitComponentAliases
-msbuild eQuantic.UI.Sdk.Native EQuanticImplicitFactoryUsing
-msbuild eQuantic.UI.Sdk.Native EQuanticMacAppBundle
-msbuild eQuantic.UI.Sdk.Native EQuanticNotaryAppleId
-msbuild eQuantic.UI.Sdk.Native EQuanticNotaryPassword
-msbuild eQuantic.UI.Sdk.Native EQuanticNotaryProfile
-msbuild eQuantic.UI.Sdk.Native EQuanticNotaryTeamId
-msbuild eQuantic.UI.Sdk.Native EQuanticPackageFormat
-msbuild eQuantic.UI.Sdk.Native EQuanticSigningIdentity
-msbuild eQuantic.UI.Sdk.Native EQuanticUIVersion
-msbuild eQuantic.UI.Sdk.Native EQuanticVectorsFile
-msbuild eQuantic.UI.Sdk.Native EQuanticVectorsNamespace
-msbuild eQuantic.UI.Sdk.Native IsEQuanticDevMode
-metadata eQuantic.UI.Sdk.Native EmbeddedResource EQuanticFont
+metadata eQuantic.UI.Sdk EmbeddedResource EqFont
+msbuild eQuantic.UI.Sdk.Native EqAppIconSource
+msbuild eQuantic.UI.Sdk.Native EqAssetsDir
+msbuild eQuantic.UI.Sdk.Native EqBundleId
+msbuild eQuantic.UI.Sdk.Native EqConsole
+msbuild eQuantic.UI.Sdk.Native EqFontsFile
+msbuild eQuantic.UI.Sdk.Native EqFontsNamespace
+msbuild eQuantic.UI.Sdk.Native EqGeneratedAssetsDir
+msbuild eQuantic.UI.Sdk.Native EqHardenedRuntime
+msbuild eQuantic.UI.Sdk.Native EqImplicitComponentAliases
+msbuild eQuantic.UI.Sdk.Native EqImplicitFactoryUsing
+msbuild eQuantic.UI.Sdk.Native EqMacAppBundle
+msbuild eQuantic.UI.Sdk.Native EqNotaryAppleId
+msbuild eQuantic.UI.Sdk.Native EqNotaryPassword
+msbuild eQuantic.UI.Sdk.Native EqNotaryProfile
+msbuild eQuantic.UI.Sdk.Native EqNotaryTeamId
+msbuild eQuantic.UI.Sdk.Native EqPackageFormat
+msbuild eQuantic.UI.Sdk.Native EqSigningIdentity
+msbuild eQuantic.UI.Sdk.Native EqVectorsFile
+msbuild eQuantic.UI.Sdk.Native EqVectorsNamespace
+metadata eQuantic.UI.Sdk.Native EmbeddedResource EqFont
 config EQuantic:ContentSecurityPolicy
 config EQuantic:FrameHost
 config EQuantic:ServerActions

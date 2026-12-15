@@ -168,7 +168,7 @@ public class EntitlementsManifestTests
             var (output, _) = Eqicon(ThisAssembly, plist, hardened);
 
             output.Should().Contain("warning EQ4003");
-            output.Should().Contain($"EQuanticHardenedRuntime is '{hardened}'",
+            output.Should().Contain($"EqHardenedRuntime is '{hardened}'",
                 "the developer's own text is what tells a decision from a typo");
         });
     }
@@ -223,10 +223,10 @@ public class EntitlementsManifestTests
     [Fact]
     public void AnOrdinaryDevelopmentBuild_IsNotReported()
     {
-        // THE REGRESSION. EQuanticHardenedRuntime is empty in every build that did not ask for it,
+        // THE REGRESSION. EqHardenedRuntime is empty in every build that did not ask for it,
         // there is no certificate, the bundle is ad-hoc signed, and the hardened runtime is out of
         // reach by construction. The warning this replaced fired here — on every build, with advice
-        // ("set EQuanticSigningIdentity") that turns the hardened runtime ON and so could never
+        // ("set EqSigningIdentity") that turns the hardened runtime ON and so could never
         // have produced the warning it was attached to.
         WithPlist(plist =>
         {

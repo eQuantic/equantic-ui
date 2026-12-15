@@ -808,7 +808,7 @@ jobs:
   # The samples are the consumers that exist — web, desktop, and the mobile one with all three
   # target frameworks — so they are what the pipe can build to make "it works on my machine" say
   # something about anyone else's. Debug, because that is the configuration a developer runs and
-  # the one `IsEQuanticDevMode` wires to project references.
+  # the one `_EqSourceTree` wires to project references.
   samples:
     needs: [changes, test-runtime]
     # macOS is the only runner that can build every target framework the samples declare: ios and

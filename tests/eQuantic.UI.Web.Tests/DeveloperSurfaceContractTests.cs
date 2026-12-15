@@ -37,12 +37,10 @@ public class DeveloperSurfaceContractTests
     private static readonly Regex MetadataRead = new(
         @"@\(\s*([A-Za-z0-9_]+)\s*->\s*WithMetadataValue\(\s*'([^']+)'", RegexOptions.Compiled);
 
-    /// <summary>A name the developer writes: the product's prefix and no underscore (the SDK's own
-    /// names begin with one). <c>EQuantic</c> anywhere in a name is still the developer's for the span
-    /// of the rename, so the baseline can be written before and after it.</summary>
+    /// <summary>A name the developer writes: the product's prefix, and no underscore, which is the SDK's
+    /// own (<c>EqcCliPath</c> is eqc's, and follows the same rule).</summary>
     private static bool IsTheDevelopers(string name) =>
-        !name.StartsWith('_') && (name.StartsWith("Eq", StringComparison.Ordinal)
-                                  || name.Contains("EQuantic", StringComparison.Ordinal));
+        !name.StartsWith('_') && name.StartsWith("Eq", StringComparison.Ordinal);
 
     private static IEnumerable<string> AttributeAndTextValues(XDocument document) =>
         document.Descendants().SelectMany(element =>
@@ -196,15 +194,15 @@ public class DeveloperSurfaceContractTests
     /// <summary>The rule at both versions, on lines made for the case: the comparison above reads one
     /// version, the one this tree is at, and the other one has to be proved here.</summary>
     [Theory]
-    [InlineData("1.1.0", "msbuild eQuantic.UI.Sdk EQuanticSourceMaps", true)]
+    [InlineData("1.1.0", "msbuild eQuantic.UI.Sdk EqSourceMaps", true)]
     [InlineData("1.1.0", "config EQuantic:ServerActions", true)]
     [InlineData("1.1.0", "template equantic-app shell", true)]
-    [InlineData("1.1.0", "msbuild eQuantic.UI.Sdk.Native EQuanticBundleId", false)]
+    [InlineData("1.1.0", "msbuild eQuantic.UI.Sdk.Native EqBundleId", false)]
     [InlineData("1.1.0", "template equantic-native shell", false)]
     [InlineData("1.1.0", "config Photon", false)]
     [InlineData("1.1.0", "config Photon:Desktop", false)]
     [InlineData("1.1.0", "config PhotonWeb", true)]
-    [InlineData("2.0.0-preview.1", "msbuild eQuantic.UI.Sdk EQuanticSourceMaps", false)]
+    [InlineData("2.0.0-preview.1", "msbuild eQuantic.UI.Sdk EqSourceMaps", false)]
     [InlineData("0.2.0-preview.63", "config EQuantic:ServerActions", false)]
     public void ALineThatLeaves_IsRefused_OnlyWhenItIsTheContractsAtAStableVersion(string version, string line, bool refused)
     {

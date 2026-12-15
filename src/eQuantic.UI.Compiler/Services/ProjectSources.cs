@@ -54,7 +54,7 @@ internal sealed class ProjectSources
 
     /// <summary>The file a package of write-once C# carries at the root of its <c>tools/source</c>, which is
     /// the package's own statement that its sources reach the browser, and what its compiler compiled: the
-    /// marker an icon pack declares itself with (<c>EQuanticIconPack.marker</c>), taken further.</summary>
+    /// marker an icon pack declares itself with (<c>EqIconPack.marker</c>), taken further.</summary>
     internal const string MarkerName = "EqSourceLibrary.marker";
 
     /// <summary>Whether <paramref name="projectFile"/>, as the list of projects names it, is a package's marker

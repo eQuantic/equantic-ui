@@ -31,60 +31,60 @@ with `MSBUILDDISABLENODEREUSE=1`.
 
 ## 2. Every MSBuild name the repository ships loses the company's name (one commit)
 
-- [ ] 2.1 Apply the table of `design.md` ("The full list") to `src/eQuantic.UI.Sdk/Sdk/Sdk.props`,
+- [x] 2.1 Apply the table of `design.md` ("The full list") to `src/eQuantic.UI.Sdk/Sdk/Sdk.props`,
   `Sdk.targets` and `src/eQuantic.UI.Sdk.Native/Sdk/Sdk.props`, `Sdk.targets`: the 24 renamed public
   properties (33 baseline lines), `EQuanticUIVersion` to `_EqVersion`, the 24 `_EQuantic…` private
   names to `_Eq…`, the 26 public-named and 13 private targets, the metadata `EQuanticFont` to `EqFont` and the SDK-own metadata `EqAppIcon` to
   `_EqAppIcon`, comments and the texts of EQ4001, EQ4002 and EQ4010 included. Verify: `/usr/bin/grep
   -c EQuantic` over the four files answers 0 for every line that is not a package id
   (`eQuantic.UI.*`, lower-case `e`).
-- [ ] 2.2 Fold `IsEQuanticDevMode` into `_EqSourceTree` (design D7): each SDK's `Sdk.props` defines
+- [x] 2.2 Fold `IsEQuanticDevMode` into `_EqSourceTree` (design D7): each SDK's `Sdk.props` defines
   `_EqSourceTree` once, on the `eQuantic.UI.Primitives.csproj` probe, every reader of `IsEQuanticDevMode`
   reads it, and the second definition in each `Sdk.targets` goes. Verify: `dotnet msbuild
   samples/DefaultUIDashboard -getProperty:_EqSourceTree` and the same on `samples/PhotonDesktop` answer
   `true`, and a test (`TheSourceTreeIsOneSwitchTests`, Web.Tests) evaluates each SDK copied into a
   package's layout beside a nuspec of 9.9.9 and reads `_EqSourceTree` empty and `_EqVersion` 9.9.9, and
   reads both SDK files to find exactly one definition of `_EqSourceTree` each.
-- [ ] 2.3 Rename `src/eQuantic.UI.Sdk/Sdk/EQuanticProjectSources.targets` to `EqProjectSources.targets`
+- [x] 2.3 Rename `src/eQuantic.UI.Sdk/Sdk/EQuanticProjectSources.targets` to `EqProjectSources.targets`
   and its target to `EqProjectSources`, with every importer: `Sdk.targets`, the root
   `Directory.Build.targets` (import, `CustomAfterMicrosoftCommonTargets` test, `EqPackSourceLibrary`'s
   `DependsOnTargets`) and the SDK's csproj if it lists the file for packing. Rename `ClearEQuanticCache`
   to `EqClearCache` and `_EQuanticCacheDirs` to `_EqCacheDirs` in `Directory.Build.targets`. Verify:
   `dotnet pack src/eQuantic.UI.Sdk` lists `Sdk/EqProjectSources.targets` and no `EQuantic` file name.
-- [ ] 2.4 Rename the icon packs' marker `EQuanticIconPack.marker` to `EqIconPack.marker`, beside
+- [x] 2.4 Rename the icon packs' marker `EQuanticIconPack.marker` to `EqIconPack.marker`, beside
   `EqSourceLibrary.marker`: the 14 packs' file and csproj line, `scripts/generate-icons.mjs` (its writer),
   `Sdk.targets`' three probes and `eQuantic.UI.Compiler/Services/ProjectSources.cs`. Verify:
   `IconPackGeometryTests` and `ASourceLibraryIsHandedToEqcTests` green.
-- [ ] 2.5 Rename `EQuanticTestingFindBun` in `src/eQuantic.UI.Testing/buildTransitive/eQuantic.UI.Testing.targets`
+- [x] 2.5 Rename `EQuanticTestingFindBun` in `src/eQuantic.UI.Testing/buildTransitive/eQuantic.UI.Testing.targets`
   to `EqTestingFindBun`. Verify: `eQuantic.UI.Testing.Tests` green.
-- [ ] 2.6 Follow the renamed names in the C# that names them: `PhotonProgramGenerator`
+- [x] 2.6 Follow the renamed names in the C# that names them: `PhotonProgramGenerator`
   (`build_property.EqAppIconSource`) with the native `CompilerVisibleProperty`; `RunningCompiler`
   (`-t:_EqCompilerArguments`) and `HotReloadService`'s comment (`EqCompile`); `AppBuild`'s message and
   `ComponentCompiler`'s comment; eqicon's warning in `eQuantic.UI.Native.Build/Program.cs`
   (`EqHardenedRuntime`, `EqSigningIdentity`). Verify: the solution builds with zero warnings, and
   `EntitlementsManifestTests` asserts the new names in eqicon's message.
-- [ ] 2.7 Follow the names in every test and fixture that spells them (the list is in `design.md`,
+- [x] 2.7 Follow the names in every test and fixture that spells them (the list is in `design.md`,
   "The guards"), `tests/HydrationSite/HydrationSite.csproj`'s `EqFont="true"` and the comment in
   `.github/workflows/ci.yml`. A guard whose literal IS the old prefix passes vacuously after the rename
   and is rewritten, not followed: `NativeSdkEvaluationTests`' `CollectAppManifestsDependsOn
   .Should().NotContain("EQuantic")` names the SDK's own targets it keeps off that door
   (`EqCapabilityManifest`, `EqContributeCapabilityManifest`) and fails when one is added to it. Verify: `/usr/bin/grep -rn EQuantic tests --include='*.cs' --include='*.csproj'`
   finds only the refusal tests of group 3 (none yet).
-- [ ] 2.8 Add `NoMsBuildNameCarriesTheCompanysNameTests` (Web.Tests): every `.props`/`.targets` under
+- [x] 2.8 Add `NoMsBuildNameCarriesTheCompanysNameTests` (Web.Tests): every `.props`/`.targets` under
   `src/` (the SDKs, every `build`/`buildTransitive`) and the root `Directory.Build.*`, parsed as XML,
   holds no property, target, target reference, item type or metadata name, and no file name under
   `src/` of a shipped MSBuild file or marker, containing `EQuantic`; `EqRetiredNames.targets` is the one
   file exempt, by name. Verify: green; red when one `<EQuanticSourceMaps>` is put back in `Sdk.props`,
   and red when a target is renamed back to `CompileEQuanticUI` (the most plausible wrong fix, a
   scan of properties only, passes the second).
-- [ ] 2.9 Add `ARenamedSettingTakesEffectTests` (Web.Tests), the end-to-end proof through the real SDK
+- [x] 2.9 Add `ARenamedSettingTakesEffectTests` (Web.Tests), the end-to-end proof through the real SDK
   and a real sample: `dotnet msbuild samples/DefaultUIDashboard -restore -t:_EqCompilerArguments
   -p:Configuration=Release -p:EqSourceMaps=external` writes `obj/…/equantic.eqc.rsp`, and eqc's own
   argument reader (`AppBuildArguments`) reads `SourceMapMode.External` from it; without the property,
   `None`. On the native SDK, `samples/PhotonDesktop` evaluated with `-p:EqAssetsDir=Art
   -getProperty:EqGeneratedAssetsDir` answers `Art/.generated`. Verify: green; red with the SDK's
   `EqSourceMaps` reverted to the old name in `Sdk.targets` alone.
-- [ ] 2.10 Narrow the scanner of 1.1 to `Eq` alone, regenerate the baseline with
+- [x] 2.10 Narrow the scanner of 1.1 to `Eq` alone, regenerate the baseline with
   `EQ_UPDATE_DEVELOPER_SURFACE=1`, and read the diff: every `msbuild` line renamed as the table says,
   `IsEQuanticDevMode` and `EQuanticUIVersion` gone from both SDKs, `EqcCliPath` unchanged, the `metadata` lines spelling
   `EqFont`. Verify: `DeveloperSurfaceContractTests` green, and its theory rows spell the new names.
@@ -99,7 +99,7 @@ with `MSBUILDDISABLENODEREUSE=1`.
   `Version="$(EQuanticUIVersion)"` and the five `Version="(the SDK's version)"` lose the attribute in
   group 4, not here. Verify: the docs guards with `EQ_WIKI_DIR`
   pointed at that branch's worktree; `/usr/bin/grep -rlE "EQuantic[A-Z]" <wiki>` lists only `Upgrading`.
-- [ ] 2.12 The group's real check: `dotnet build samples/DefaultUIDashboard` and `samples/SharedLibrary`
+- [x] 2.12 The group's real check: `dotnet build samples/DefaultUIDashboard` and `samples/SharedLibrary`
   through the lock, from a clean `obj/`, write `wwwroot/_equantic/` as before (the defaults behind the
   renamed properties still apply), and `dotnet test tests/eQuantic.UI.Web.Tests` plus the native
   engine suite's SDK tests (`VectorCatalogSdkTests`, `FontCatalogSdkTests`, `NativeSdkEvaluationTests`,

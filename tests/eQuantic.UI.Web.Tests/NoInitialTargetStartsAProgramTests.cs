@@ -66,7 +66,7 @@ public class NoInitialTargetStartsAProgramTests
     [Fact]
     public void TheAndroidIcon_IsWrittenBeforeAndroidCollectsItsResources()
     {
-        var icon = NativeTargets().Single(target => (string?)target.Attribute("Name") == "EQuanticAndroidIcon");
+        var icon = NativeTargets().Single(target => (string?)target.Attribute("Name") == "EqAndroidIcon");
 
         Names((string?)icon.Attribute("BeforeTargets")).Should().Contain("_ComputeAndroidResourcePaths");
     }
@@ -86,7 +86,7 @@ public class NoInitialTargetStartsAProgramTests
             .ToList();
 
         android.Select(target => (string?)target.Attribute("Name"))
-            .Should().Contain(["EQuanticAndroidIcon", "EQuanticAndroidQueries"], "the scan reads the targets it is about");
+            .Should().Contain(["EqAndroidIcon", "EqAndroidQueries"], "the scan reads the targets it is about");
         android.Where(target => string.IsNullOrWhiteSpace((string?)target.Attribute("Inputs"))
                 || string.IsNullOrWhiteSpace((string?)target.Attribute("Outputs")))
             .Select(target => (string?)target.Attribute("Name"))

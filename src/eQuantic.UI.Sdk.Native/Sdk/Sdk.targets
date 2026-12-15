@@ -20,14 +20,14 @@
     -->
     <!--
         One version, stated once (#1788). global.json's msbuild-sdks pins this SDK, and the SDK pins its
-        packages to its own version (Sdk.props). A project that sets EQuanticUIVersion to another
+        packages to its own version (Sdk.props). A project that sets _EqVersion to another
         restored packages of one version under an SDK of the other, which built and then failed in odd
         ways, so it fails here, before the packages are collected for a restore and before a build.
     -->
-    <Target Name="EQuanticRequireOneVersion" BeforeTargets="CollectPackageReferences;PrepareForBuild"
-        Condition="'$(_EQuanticSdkVersion)' != '' AND '$(EQuanticUIVersion)' != '$(_EQuanticSdkVersion)'">
+    <Target Name="EqRequireOneVersion" BeforeTargets="CollectPackageReferences;PrepareForBuild"
+        Condition="'$(_EqSdkVersion)' != '' AND '$(_EqVersion)' != '$(_EqSdkVersion)'">
         <Error Code="EQ4010"
-            Text="This project builds with eQuantic.UI.Sdk.Native $(_EQuanticSdkVersion), the version global.json pins, and sets EQuanticUIVersion to $(EQuanticUIVersion). The SDK ships with its packages at its own version and reads it itself: remove EQuanticUIVersion, and change the version in global.json alone." />
+            Text="This project builds with eQuantic.UI.Sdk.Native $(_EqSdkVersion), the version global.json pins, and sets _EqVersion to $(_EqVersion). The SDK ships with its packages at its own version and reads it itself: remove _EqVersion, and change the version in global.json alone." />
     </Target>
 
     <!--
@@ -51,7 +51,7 @@
         (SharedResource.cs beside SharedResource.resx). A key added while a hot reload runs gets its
         accessor at the next build: the reload's compile runs eqc, not the resources.
     -->
-    <Target Name="EQuanticResourceAccessors" AfterTargets="CreateManifestResourceNames" BeforeTargets="CoreResGen"
+    <Target Name="EqResourceAccessors" AfterTargets="CreateManifestResourceNames" BeforeTargets="CoreResGen"
             Condition="'@(EmbeddedResource)' != ''">
         <PropertyGroup>
             <_EqAccessorsDir Condition="'$(CompilerGeneratedFilesOutputPath)' != ''">$(CompilerGeneratedFilesOutputPath)/eQuantic.UI.Resources/</_EqAccessorsDir>
@@ -83,11 +83,11 @@
         the server, and the page drew over its markup. A Designer.cs beside the .resx was a source file,
         which every loader sees. A build has run PrepareResources by then, so this asks nothing of it.
     -->
-    <Target Name="EQuanticResourceAccessorsCompiled" BeforeTargets="CoreCompile" DependsOnTargets="PrepareResources"
+    <Target Name="EqResourceAccessorsCompiled" BeforeTargets="CoreCompile" DependsOnTargets="PrepareResources"
             Condition="'@(EmbeddedResource)' != ''" />
 
-    <Target Name="EQuanticAnnounceDevSource" BeforeTargets="Build"
-            Condition="'$(IsEQuanticDevMode)' == 'true'
+    <Target Name="EqAnnounceDevSource" BeforeTargets="Build"
+            Condition="'$(_EqSourceTree)' == 'true'
                        AND !$([MSBuild]::EnsureTrailingSlash('$(MSBuildProjectDirectory)').StartsWith($([MSBuild]::EnsureTrailingSlash($([System.IO.Path]::GetFullPath('$(_DevRootDir)..'))))))">
         <PropertyGroup>
             <_EqDevHeadFile>$([System.IO.Path]::GetFullPath('$(_DevRootDir)../.git/HEAD'))</_EqDevHeadFile>
@@ -135,7 +135,7 @@
         them would have to learn to switch off. Decided here, BEFORE the .NET SDK's own targets read
         OutputType, the way MAUI decides it for its Windows head. The runner attaches to the parent's
         console when there is one, so `dotnet run` still prints. Opt out (a tool that wants a real
-        console beside its window) with <EQuanticConsole>true</EQuanticConsole>.
+        console beside its window) with <EqConsole>true</EqConsole>.
     -->
     <!--
         WHICH DEVICE THIS IS, asked where the answer exists.
@@ -202,7 +202,7 @@
         <StartupHookSupport>true</StartupHookSupport>
     </PropertyGroup>
 
-    <PropertyGroup Condition="'$(_EqPlatform)' == '' AND '$(OutputType)' == 'Exe' AND '$(EQuanticConsole)' != 'true' AND $([MSBuild]::IsOSPlatform('Windows'))">
+    <PropertyGroup Condition="'$(_EqPlatform)' == '' AND '$(OutputType)' == 'Exe' AND '$(EqConsole)' != 'true' AND $([MSBuild]::IsOSPlatform('Windows'))">
         <OutputType>WinExe</OutputType>
     </PropertyGroup>
 
@@ -275,7 +275,7 @@
         built on the track leaves the machine. A line on every build would be read by nobody after
         the first day, which is how a notice stops working.
     -->
-    <Target Name="EQuanticNativeTrackIsExperimental" AfterTargets="Publish">
+    <Target Name="EqNativeTrackIsExperimental" AfterTargets="Publish">
         <Message Importance="high"
                  Text="eQuantic.UI: the native track is experimental in 1.0, so its API may change in a minor release. https://github.com/eQuantic/equantic-ui/wiki/Photon#the-native-track-is-experimental-in-10" />
     </Target>
@@ -286,7 +286,6 @@
              ProjectReference just built (Sdk.props declares the edge); a package runs what it shipped
              under tools/. One question, asked once: a fallback that preferred whichever copy existed
              ran a stale tool on the tree, and hid a missing one from every test that cold-built it. -->
-        <_EqSourceTree Condition="Exists('$(MSBuildThisFileDirectory)../../eQuantic.UI.Native.Build/eQuantic.UI.Native.Build.csproj')">true</_EqSourceTree>
         <_EqIconToolDir Condition="'$(_EqSourceTree)' == 'true'">$(MSBuildThisFileDirectory)../../eQuantic.UI.Native.Build/bin/$(Configuration)/net10.0/</_EqIconToolDir>
         <_EqIconToolDir Condition="'$(_EqIconToolDir)' == ''">$(MSBuildThisFileDirectory)../tools/net10.0/</_EqIconToolDir>
         <_EqTasksAssembly Condition="'$(_EqSourceTree)' == 'true'">$(MSBuildThisFileDirectory)../../eQuantic.UI.Sdk.Tasks/bin/$(Configuration)/netstandard2.0/eQuantic.UI.Sdk.Tasks.dll</_EqTasksAssembly>
@@ -294,7 +293,7 @@
         <_EqTaskFactory>AssemblyTaskFactory</_EqTaskFactory>
         <_EqTaskFactory Condition="'$(_EqSourceTree)' == 'true'">TaskHostFactory</_EqTaskFactory>
         <_EqIconDir>$(MSBuildProjectDirectory)/obj/eQuantic</_EqIconDir>
-        <_EqAssetsGenerated>$(EQuanticGeneratedAssetsDir)</_EqAssetsGenerated>
+        <_EqAssetsGenerated>$(EqGeneratedAssetsDir)</_EqAssetsGenerated>
         <_EqIconSetDir>$(_EqIconDir)/Assets.xcassets</_EqIconSetDir>
 
         <!--
@@ -302,9 +301,9 @@
             Spelled once here rather than three times on the targets. Whether the TOOL they run
             exists is not part of it: the edge in Sdk.props guarantees it in a source tree and the
             package ships it, so a missing tool is a broken tree or a broken package, and
-            EQuanticRequireIconTool names that instead of letting a target skip.
+            EqRequireIconTool names that instead of letting a target skip.
         -->
-        <_EqMacHead Condition="'$(_EqPlatform)' == '' AND '$(TargetFramework)' != '' AND '$(OutputType)' == 'Exe' AND '$([MSBuild]::IsOSPlatform(`OSX`))' == 'true' AND '$(EQuanticMacAppBundle)' != 'false'">true</_EqMacHead>
+        <_EqMacHead Condition="'$(_EqPlatform)' == '' AND '$(TargetFramework)' != '' AND '$(OutputType)' == 'Exe' AND '$([MSBuild]::IsOSPlatform(`OSX`))' == 'true' AND '$(EqMacAppBundle)' != 'false'">true</_EqMacHead>
 
         <!-- And its Windows twin: the head being built INTO an executable on a Windows machine.
              What it owes the app is smaller — no bundle, the .exe IS the app — but the icon the
@@ -326,7 +325,7 @@
         compiler reads it, and the file only has to exist when the compiler runs, which is after the
         target below has written it. An app that names its own ApplicationIcon keeps it.
     -->
-    <PropertyGroup Condition="'$(_EqWindowsHead)' == 'true' AND '$(EQuanticAppIconSource)' != '' AND '$(ApplicationIcon)' == ''">
+    <PropertyGroup Condition="'$(_EqWindowsHead)' == 'true' AND '$(EqAppIconSource)' != '' AND '$(ApplicationIcon)' == ''">
         <ApplicationIcon>$(_EqWindowsIco)</ApplicationIcon>
     </PropertyGroup>
 
@@ -337,7 +336,7 @@
         of ours, so both are named at evaluation by LITERAL path and written before anything reads
         them. One rule, two platforms, and nothing committed to a repository.
     -->
-    <ItemGroup Condition="'$(_EqPlatform)' == 'ios' AND '$(EQuanticAppIconSource)' != ''">
+    <ItemGroup Condition="'$(_EqPlatform)' == 'ios' AND '$(EqAppIconSource)' != ''">
         <PartialAppManifest Include="$(_EqIconDir)/AppIcon.plist" />
     </ItemGroup>
 
@@ -355,7 +354,7 @@
         Android icon, drawn during restore. eqicon keeps the usings the vocabulary resolves and drops
         the rest. The web SDK has the same target, and hands its vector catalog too.
     -->
-    <Target Name="_EQuanticAppIconInputs">
+    <Target Name="_EqAppIconInputs">
         <ItemGroup>
             <_EqIconUsing Include="@(Using)" Spelling="%(Using.Identity)" />
             <_EqIconUsing Condition="'%(_EqIconUsing.Static)' == 'true'">
@@ -383,11 +382,11 @@
         deploy after a build finds the icon in date and skips it: the stamp holds what eqicon is asked,
         and the outputs are touched after a run, since eqicon leaves a PNG it would write unchanged.
     -->
-    <Target Name="_EQuanticAndroidIconArguments" DependsOnTargets="_EQuanticAppIconInputs"
-            Condition="'$(_EqPlatform)' == 'android' AND '$(EQuanticAppIconSource)' != '' AND '$(DesignTimeBuild)' != 'true'">
+    <Target Name="_EqAndroidIconArguments" DependsOnTargets="_EqAppIconInputs"
+            Condition="'$(_EqPlatform)' == 'android' AND '$(EqAppIconSource)' != '' AND '$(DesignTimeBuild)' != 'true'">
         <ItemGroup>
             <_EqAndroidIconArgument Include="tool" Value="$(_EqIconToolDir)eqicon.dll" />
-            <_EqAndroidIconArgument Include="source" Option="--source" Value="$(EQuanticAppIconSource)" />
+            <_EqAndroidIconArgument Include="source" Option="--source" Value="$(EqAppIconSource)" />
             <_EqAndroidIconArgument Include="resources" Option="--android" Value="$(_EqAssetsGenerated)/android/res" />
             <_EqAndroidIconArgument Include="@(_EqAppIconInput)" />
         </ItemGroup>
@@ -401,13 +400,13 @@
         </ItemGroup>
     </Target>
 
-    <Target Name="EQuanticAndroidIcon" BeforeTargets="_ComputeAndroidResourcePaths"
-            DependsOnTargets="_EQuanticAndroidIconArguments"
-            Condition="'$(_EqPlatform)' == 'android' AND '$(EQuanticAppIconSource)' != '' AND '$(DesignTimeBuild)' != 'true'"
-            Inputs="$(EQuanticAppIconSource);$(_EqIconToolDir)eqicon.dll;$(_EqAndroidIconStamp)"
+    <Target Name="EqAndroidIcon" BeforeTargets="_ComputeAndroidResourcePaths"
+            DependsOnTargets="_EqAndroidIconArguments"
+            Condition="'$(_EqPlatform)' == 'android' AND '$(EqAppIconSource)' != '' AND '$(DesignTimeBuild)' != 'true'"
+            Inputs="$(EqAppIconSource);$(_EqIconToolDir)eqicon.dll;$(_EqAndroidIconStamp)"
             Outputs="@(AndroidResource->WithMetadataValue('_EqAppIcon', 'true'))">
         <Error Condition="!Exists('$(_EqIconToolDir)eqicon.dll')" Code="EQ4001"
-               Text="This app declares an icon ($(EQuanticAppIconSource)) but the eQuantic icon tool is missing at '$(_EqIconToolDir)eqicon.dll'. In a source-tree build this is a broken build graph (eQuantic.UI.Native.Build did not build); from a package the SDK package is broken. Neither is fixed by building twice." />
+               Text="This app declares an icon ($(EqAppIconSource)) but the eQuantic icon tool is missing at '$(_EqIconToolDir)eqicon.dll'. In a source-tree build this is a broken build graph (eQuantic.UI.Native.Build did not build); from a package the SDK package is broken. Neither is fixed by building twice." />
         <RunProgram Program="dotnet" Arguments="@(_EqAndroidIconArgument)" StandardOutputImportance="normal" />
         <Touch Files="@(AndroidResource->WithMetadataValue('_EqAppIcon', 'true'))" />
     </Target>
@@ -419,9 +418,9 @@
         shipped file in a package, so in either healthy state it is there; this guard names the
         unhealthy one, once, before any of them would have skipped.
     -->
-    <Target Name="EQuanticRequireIconTool"
-            BeforeTargets="EQuanticResolveMacPackaging;EQuanticMacAppBundle;EQuanticMacAppPackage;EQuanticCapabilityManifest;EQuanticAndroidQueries;EQuanticAppIcon;EQuanticVectors;EQuanticFonts"
-            Condition="('$(_EqMacHead)' == 'true' OR '$(_EqPlatform)' == 'ios' OR '$(_EqPlatform)' == 'android' OR '$(EQuanticAppIconSource)' != '' OR Exists('$(EQuanticAssetsDir)') OR '@(EmbeddedResource->WithMetadataValue('EQuanticFont', 'true'))' != '') AND !Exists('$(_EqIconToolDir)eqicon.dll')">
+    <Target Name="EqRequireIconTool"
+            BeforeTargets="EqResolveMacPackaging;EqMacAppBundle;EqMacAppPackage;EqCapabilityManifest;EqAndroidQueries;EqAppIcon;EqVectors;EqFonts"
+            Condition="('$(_EqMacHead)' == 'true' OR '$(_EqPlatform)' == 'ios' OR '$(_EqPlatform)' == 'android' OR '$(EqAppIconSource)' != '' OR Exists('$(EqAssetsDir)') OR '@(EmbeddedResource->WithMetadataValue('EqFont', 'true'))' != '') AND !Exists('$(_EqIconToolDir)eqicon.dll')">
         <Error Code="EQ4001"
                Text="This app needs the eQuantic icon tool (app icon, bundle, capability manifest, Android queries, vector and font catalogs) and it is missing at '$(_EqIconToolDir)eqicon.dll'. In a source-tree build this is a broken build graph (eQuantic.UI.Native.Build did not build); from a package the SDK package is broken. Neither is fixed by building twice." />
     </Target>
@@ -431,7 +430,7 @@
         bundle, the Info.plist states what the system needs to know, and the icon is the same
         Assets/AppIcon that feeds the phones. Without this the head is a process with a window: no
         Dock tile, no menu bar, no app switcher, and nothing the OS will treat as an app.
-        Skipped when an app opts out (EQuanticMacAppBundle=false) or is not an executable.
+        Skipped when an app opts out (EqMacAppBundle=false) or is not an executable.
     -->
     <!--
         WHAT SIGNING THIS APP MEANS — resolved once, and read by both the development bundle and
@@ -439,23 +438,23 @@
         was no shipped one: everything an app needs in order to be distributable was tangled with
         the thing that runs after every Build.
     -->
-    <Target Name="EQuanticResolveMacPackaging"
+    <Target Name="EqResolveMacPackaging"
             Condition="'$(_EqMacHead)' == 'true'">
         <PropertyGroup>
             <!-- The name the user reads, which a project already states as ApplicationTitle —
                  the same property MAUI uses, so nobody learns a second one. -->
             <_EqAppName>$(AssemblyName)</_EqAppName>
             <_EqAppName Condition="'$(ApplicationTitle)' != ''">$(ApplicationTitle)</_EqAppName>
-            <_EqBundleId Condition="'$(EQuanticBundleId)' == ''">com.equantic.$(AssemblyName.ToLowerInvariant())</_EqBundleId>
-            <_EqBundleId Condition="'$(EQuanticBundleId)' != ''">$(EQuanticBundleId)</_EqBundleId>
+            <_EqBundleId Condition="'$(EqBundleId)' == ''">com.equantic.$(AssemblyName.ToLowerInvariant())</_EqBundleId>
+            <_EqBundleId Condition="'$(EqBundleId)' != ''">$(EqBundleId)</_EqBundleId>
             <_EqIcns>$(_EqIconDir)/$(_EqAppName).icns</_EqIcns>
 
             <!-- A real identity turns the hardened runtime on WITH it — decided here, before
                  anything reads it, because the entitlements below depend on the answer. It used to
                  be settled further down, next to the codesign call, so an app that set only
-                 EQuanticSigningIdentity got hardened signing with NO runtime entitlements: the
+                 EqSigningIdentity got hardened signing with NO runtime entitlements: the
                  exact launch failure this whole block exists to prevent, produced by the block. -->
-            <EQuanticHardenedRuntime Condition="'$(EQuanticHardenedRuntime)' == '' AND '$(EQuanticSigningIdentity)' != ''">true</EQuanticHardenedRuntime>
+            <EqHardenedRuntime Condition="'$(EqHardenedRuntime)' == '' AND '$(EqSigningIdentity)' != ''">true</EqHardenedRuntime>
 
             <!--
                 What the RUNTIME needs, which the SDK adds because it already knows every fact the
@@ -471,8 +470,8 @@
                 allow-jit alone and watching it die on libhostfxr exactly like the framework-dependent
                 one. Only PublishAot, which loads no dylib at all, gets neither.
             -->
-            <_EqRuntimeEntitlements Condition="'$(EQuanticHardenedRuntime)' == 'true' AND '$(PublishAot)' != 'true'">com.apple.security.cs.disable-library-validation;com.apple.security.cs.allow-jit</_EqRuntimeEntitlements>
-            <_EqRuntimeEntitlements Condition="'$(EQuanticHardenedRuntime)' == 'true' AND '$(PublishAot)' == 'true'"></_EqRuntimeEntitlements>
+            <_EqRuntimeEntitlements Condition="'$(EqHardenedRuntime)' == 'true' AND '$(PublishAot)' != 'true'">com.apple.security.cs.disable-library-validation;com.apple.security.cs.allow-jit</_EqRuntimeEntitlements>
+            <_EqRuntimeEntitlements Condition="'$(EqHardenedRuntime)' == 'true' AND '$(PublishAot)' == 'true'"></_EqRuntimeEntitlements>
         </PropertyGroup>
 
         <Message Condition="'$(_EqRuntimeEntitlements)' != ''" Importance="normal"
@@ -517,7 +516,7 @@
             <_EqEntitlementsArgument Include="assembly" Option="--assembly" Value="$(TargetDir)$(TargetFileName)" />
             <_EqEntitlementsArgument Include="plist" Option="--plist" Value="$(_EqIconDir)/$(AssemblyName).entitlements" />
             <_EqEntitlementsArgument Include="runtime" Option="--also" Value="$(_EqRuntimeEntitlements)" />
-            <_EqEntitlementsArgument Include="hardened" Option="--hardened" Value="$(EQuanticHardenedRuntime)" />
+            <_EqEntitlementsArgument Include="hardened" Option="--hardened" Value="$(EqHardenedRuntime)" />
         </ItemGroup>
         <RunProgram Program="dotnet" Arguments="@(_EqEntitlementsArgument)" StandardOutputImportance="normal" />
 
@@ -529,16 +528,16 @@
                  treated as an app at all. It also carries entitlements — an ad-hoc signed app IS
                  sandboxed when it declares the App Sandbox — so what development does not exercise
                  is the hardened runtime, not entitlements as a whole. A published build sets
-                 EQuanticSigningIdentity to a Developer ID and gets the hardened runtime with it,
+                 EqSigningIdentity to a Developer ID and gets the hardened runtime with it,
                  because notarization requires both. -->
             <_EqSignIdentity>-</_EqSignIdentity>
-            <_EqSignIdentity Condition="'$(EQuanticSigningIdentity)' != ''">$(EQuanticSigningIdentity)</_EqSignIdentity>
+            <_EqSignIdentity Condition="'$(EqSigningIdentity)' != ''">$(EqSigningIdentity)</_EqSignIdentity>
         </PropertyGroup>
         <!-- The entitlements only when the app declared some: signing WITH an empty entitlements file
              is not the same as signing without one, and it grants nothing while still changing the
              signature. -->
         <ItemGroup>
-            <_EqSignOption Include="hardened runtime" Option="--options" Value="runtime" Condition="'$(EQuanticHardenedRuntime)' == 'true'" />
+            <_EqSignOption Include="hardened runtime" Option="--options" Value="runtime" Condition="'$(EqHardenedRuntime)' == 'true'" />
             <_EqSignOption Include="entitlements" Option="--entitlements" Value="$(_EqEntitlements)" Condition="Exists('$(_EqEntitlements)')" />
         </ItemGroup>
 
@@ -551,7 +550,7 @@
             entitlements "are only consulted under the hardened runtime", which holds for
             `com.apple.security.cs.*` and NOT for the App Sandbox's permissions — the sample that
             fired it declares `network.client`, whose gate is the sandbox and which an ad-hoc
-            signature honours. It advised setting EQuanticSigningIdentity, a branch that cannot
+            signature honours. It advised setting EqSigningIdentity, a branch that cannot
             reach it, because the property above turns the hardened runtime on with the identity. And
             it fired on every development build, where there is no certificate, the bundle is
             ad-hoc signed, and there is nothing the developer could have done differently.
@@ -562,8 +561,8 @@
         THE DEVELOPMENT BUNDLE, beside the build output: what `dotnet run` launches and what a
         debugger attaches to. Ad-hoc signed, from the build's own files.
     -->
-    <Target Name="EQuanticMacAppBundle" AfterTargets="Build"
-            DependsOnTargets="EQuanticResolveMacPackaging;_EQuanticAppIconInputs"
+    <Target Name="EqMacAppBundle" AfterTargets="Build"
+            DependsOnTargets="EqResolveMacPackaging;_EqAppIconInputs"
             Condition="'$(_EqMacHead)' == 'true'">
         <PropertyGroup>
             <!-- ALWAYS beside the build output, never beside the sources. In an outer multi-TFM
@@ -608,13 +607,13 @@
             <_EqBundleExclude Include="@(_EqOtherBuild)" Value="%(Identity)" />
         </ItemGroup>
 
-        <ItemGroup Condition="'$(EQuanticAppIconSource)' != ''">
+        <ItemGroup Condition="'$(EqAppIconSource)' != ''">
             <_EqMacIconArgument Include="tool" Value="$(_EqIconToolDir)eqicon.dll" />
-            <_EqMacIconArgument Include="source" Option="--source" Value="$(EQuanticAppIconSource)" />
+            <_EqMacIconArgument Include="source" Option="--source" Value="$(EqAppIconSource)" />
             <_EqMacIconArgument Include="icns" Option="--macos" Value="$(_EqIcns)" />
             <_EqMacIconArgument Include="@(_EqAppIconInput)" />
         </ItemGroup>
-        <RunProgram Condition="'$(EQuanticAppIconSource)' != ''"
+        <RunProgram Condition="'$(EqAppIconSource)' != ''"
               Program="dotnet" Arguments="@(_EqMacIconArgument)" StandardOutputImportance="normal" />
 
         <!--
@@ -682,8 +681,8 @@
         The bundle lands INSIDE the publish directory, next to the loose files, which is where MAUI
         puts its own and therefore where tooling already looks.
     -->
-    <Target Name="EQuanticMacAppPackage" AfterTargets="Publish"
-            DependsOnTargets="EQuanticResolveMacPackaging;_EQuanticAppIconInputs"
+    <Target Name="EqMacAppPackage" AfterTargets="Publish"
+            DependsOnTargets="EqResolveMacPackaging;_EqAppIconInputs"
             Condition="'$(_EqMacHead)' == 'true'">
         <PropertyGroup>
             <!-- Two steps rather than one nested call. The nested form parses and works — this
@@ -694,27 +693,27 @@
             <_EqShipDir>$(_EqPublishDir)$(_EqAppName).app</_EqShipDir>
             <_EqDmg>$(_EqPublishDir)$(_EqAppName).dmg</_EqDmg>
             <_EqNotaryZip>$(_EqIconDir)/$(AssemblyName).notarize.zip</_EqNotaryZip>
-            <_EqNotaryBy Condition="'$(EQuanticNotaryProfile)' != ''">profile</_EqNotaryBy>
-            <_EqNotaryBy Condition="'$(_EqNotaryBy)' == '' AND '$(EQuanticNotaryAppleId)' != '' AND '$(EQuanticNotaryTeamId)' != '' AND '$(EQuanticNotaryPassword)' != ''">credentials</_EqNotaryBy>
+            <_EqNotaryBy Condition="'$(EqNotaryProfile)' != ''">profile</_EqNotaryBy>
+            <_EqNotaryBy Condition="'$(_EqNotaryBy)' == '' AND '$(EqNotaryAppleId)' != '' AND '$(EqNotaryTeamId)' != '' AND '$(EqNotaryPassword)' != ''">credentials</_EqNotaryBy>
 
             <!-- Credentials, never the project's business to hold: either a notarytool keychain
                  profile a developer stored once, or the three values a CI holds as secrets. Both
                  spellings, because a laptop has a keychain and a build agent does not. -->
         </PropertyGroup>
         <ItemGroup>
-            <_EqNotaryCredential Include="profile" Option="--keychain-profile" Value="$(EQuanticNotaryProfile)" Condition="'$(_EqNotaryBy)' == 'profile'" />
-            <_EqNotaryCredential Include="apple id" Option="--apple-id" Value="$(EQuanticNotaryAppleId)" Condition="'$(_EqNotaryBy)' == 'credentials'" />
-            <_EqNotaryCredential Include="team" Option="--team-id" Value="$(EQuanticNotaryTeamId)" Condition="'$(_EqNotaryBy)' == 'credentials'" />
-            <_EqNotaryCredential Include="password" Option="--password" Value="$(EQuanticNotaryPassword)" Condition="'$(_EqNotaryBy)' == 'credentials'" />
+            <_EqNotaryCredential Include="profile" Option="--keychain-profile" Value="$(EqNotaryProfile)" Condition="'$(_EqNotaryBy)' == 'profile'" />
+            <_EqNotaryCredential Include="apple id" Option="--apple-id" Value="$(EqNotaryAppleId)" Condition="'$(_EqNotaryBy)' == 'credentials'" />
+            <_EqNotaryCredential Include="team" Option="--team-id" Value="$(EqNotaryTeamId)" Condition="'$(_EqNotaryBy)' == 'credentials'" />
+            <_EqNotaryCredential Include="password" Option="--password" Value="$(EqNotaryPassword)" Condition="'$(_EqNotaryBy)' == 'credentials'" />
         </ItemGroup>
 
-        <ItemGroup Condition="'$(EQuanticAppIconSource)' != ''">
+        <ItemGroup Condition="'$(EqAppIconSource)' != ''">
             <_EqShipIconArgument Include="tool" Value="$(_EqIconToolDir)eqicon.dll" />
-            <_EqShipIconArgument Include="source" Option="--source" Value="$(EQuanticAppIconSource)" />
+            <_EqShipIconArgument Include="source" Option="--source" Value="$(EqAppIconSource)" />
             <_EqShipIconArgument Include="icns" Option="--macos" Value="$(_EqIcns)" />
             <_EqShipIconArgument Include="@(_EqAppIconInput)" />
         </ItemGroup>
-        <RunProgram Condition="'$(EQuanticAppIconSource)' != ''"
+        <RunProgram Condition="'$(EqAppIconSource)' != ''"
               Program="dotnet" Arguments="@(_EqShipIconArgument)" StandardOutputImportance="normal" />
 
         <ItemGroup>
@@ -748,8 +747,8 @@
 
         <!-- Ad hoc is fine on a laptop and is NOT distributable: Gatekeeper refuses it on any
              machine that did not build it. Said once, at publish, where it is actionable. -->
-        <Warning Condition="'$(EQuanticSigningIdentity)' == ''"
-                 Text="This bundle is signed AD HOC, which Gatekeeper refuses on every machine but this one. Set EQuanticSigningIdentity to a Developer ID Application certificate to ship it." />
+        <Warning Condition="'$(EqSigningIdentity)' == ''"
+                 Text="This bundle is signed AD HOC, which Gatekeeper refuses on every machine but this one. Set EqSigningIdentity to a Developer ID Application certificate to ship it." />
 
         <!--
             NOTARIZATION — Apple scanning the signed app and issuing a ticket, without which a
@@ -785,16 +784,16 @@
         <!-- Notarizing an AD-HOC signature cannot succeed — Apple has nothing to attach a ticket
              to. Better to say which of the two is missing than to let notarytool answer it in its
              own vocabulary five minutes later. -->
-        <Warning Condition="'$(_EqNotaryBy)' != '' AND '$(EQuanticSigningIdentity)' == ''"
-                 Text="Notarization needs a real signature: set EQuanticSigningIdentity as well, or Apple has nothing to issue a ticket for." />
+        <Warning Condition="'$(_EqNotaryBy)' != '' AND '$(EqSigningIdentity)' == ''"
+                 Text="Notarization needs a real signature: set EqSigningIdentity as well, or Apple has nothing to issue a ticket for." />
 
         <!--
             THE DISK IMAGE, when the app is distributed as one. Built from the stapled bundle, so
             the ticket travels inside it and the app verifies offline the moment it is dragged out;
             the image itself is signed with the same identity so the download is not a stranger.
         -->
-        <Delete Condition="'$(EQuanticPackageFormat)' == 'Dmg'" Files="$(_EqDmg)" />
-        <ItemGroup Condition="'$(EQuanticPackageFormat)' == 'Dmg'">
+        <Delete Condition="'$(EqPackageFormat)' == 'Dmg'" Files="$(_EqDmg)" />
+        <ItemGroup Condition="'$(EqPackageFormat)' == 'Dmg'">
             <_EqDiskImageArgument Include="command" Value="create" />
             <_EqDiskImageArgument Include="volume" Option="-volname" Value="$(_EqAppName)" />
             <_EqDiskImageArgument Include="bundle" Option="-srcfolder" Value="$(_EqShipDir)" />
@@ -805,13 +804,13 @@
             <_EqDiskImageSignArgument Include="identity" Option="--sign" Value="$(_EqSignIdentity)" />
             <_EqDiskImageSignArgument Include="image" Value="$(_EqDmg)" />
         </ItemGroup>
-        <RunProgram Condition="'$(EQuanticPackageFormat)' == 'Dmg'"
+        <RunProgram Condition="'$(EqPackageFormat)' == 'Dmg'"
               Program="hdiutil" Arguments="@(_EqDiskImageArgument)" StandardOutputImportance="normal" />
-        <RunProgram Condition="'$(EQuanticPackageFormat)' == 'Dmg' AND '$(EQuanticSigningIdentity)' != ''"
+        <RunProgram Condition="'$(EqPackageFormat)' == 'Dmg' AND '$(EqSigningIdentity)' != ''"
               Program="codesign" Arguments="@(_EqDiskImageSignArgument)" StandardOutputImportance="normal" />
 
         <Message Importance="high" Text="eQuantic.UI: $(_EqShipDir)" />
-        <Message Condition="'$(EQuanticPackageFormat)' == 'Dmg'" Importance="high" Text="eQuantic.UI: $(_EqDmg)" />
+        <Message Condition="'$(EqPackageFormat)' == 'Dmg'" Importance="high" Text="eQuantic.UI: $(_EqDmg)" />
     </Target>
 
     <!--
@@ -832,7 +831,7 @@
          syntactic order, silently. Same file, same rules as the web SDK's: the item comes from
          FindReferenceAssembliesForReferences (declared as a dependency, since standalone invocations
          see it empty otherwise), and an empty set is never worth writing over a good one. -->
-    <Target Name="EQuanticDesignRefs" AfterTargets="Compile"
+    <Target Name="EqDesignRefs" AfterTargets="Compile"
         DependsOnTargets="ResolveReferences;FindReferenceAssembliesForReferences">
         <MakeDir Directories="$(MSBuildProjectDirectory)/$(IntermediateOutputPath)" />
         <WriteLinesToFile File="$(MSBuildProjectDirectory)/$(IntermediateOutputPath)equantic.refs.txt"
@@ -857,42 +856,42 @@
         runtime reads an SVG, so the files leave that set, as the fonts do.
     -->
     <PropertyGroup>
-        <EQuanticVectorsFile Condition="'$(EQuanticVectorsFile)' == ''">$(IntermediateOutputPath)generated/eQuantic.UI.Vectors/Vectors.g.cs</EQuanticVectorsFile>
-        <EQuanticVectorsNamespace Condition="'$(EQuanticVectorsNamespace)' == ''">$(RootNamespace)</EQuanticVectorsNamespace>
-        <EQuanticVectorsNamespace Condition="'$(EQuanticVectorsNamespace)' == ''">$(AssemblyName)</EQuanticVectorsNamespace>
+        <EqVectorsFile Condition="'$(EqVectorsFile)' == ''">$(IntermediateOutputPath)generated/eQuantic.UI.Vectors/Vectors.g.cs</EqVectorsFile>
+        <EqVectorsNamespace Condition="'$(EqVectorsNamespace)' == ''">$(RootNamespace)</EqVectorsNamespace>
+        <EqVectorsNamespace Condition="'$(EqVectorsNamespace)' == ''">$(AssemblyName)</EqVectorsNamespace>
     </PropertyGroup>
-    <ItemGroup Condition="Exists('$(EQuanticAssetsDir)')">
-        <AndroidAsset Remove="$(EQuanticAssetsDir)/**/*.svg" />
+    <ItemGroup Condition="Exists('$(EqAssetsDir)')">
+        <AndroidAsset Remove="$(EqAssetsDir)/**/*.svg" />
     </ItemGroup>
 
-    <Target Name="_EQuanticVectorInputs" Condition="Exists('$(EQuanticAssetsDir)')">
+    <Target Name="_EqVectorInputs" Condition="Exists('$(EqAssetsDir)')">
         <ItemGroup>
-            <_EqVectorSource Include="$(EQuanticAssetsDir)/**/*.svg" />
+            <_EqVectorSource Include="$(EqAssetsDir)/**/*.svg" />
         </ItemGroup>
         <PropertyGroup>
             <_EqVectorInputsFile>$(IntermediateOutputPath)equantic.vectors.inputs</_EqVectorInputsFile>
         </PropertyGroup>
         <WriteLinesToFile File="$(_EqVectorInputsFile)"
-            Lines="@(_EqVectorSource->'%(FullPath)');namespace=$(EQuanticVectorsNamespace)"
+            Lines="@(_EqVectorSource->'%(FullPath)');namespace=$(EqVectorsNamespace)"
             Overwrite="true" WriteOnlyWhenDifferent="true" />
     </Target>
 
-    <Target Name="EQuanticVectors" BeforeTargets="BeforeCompile"
-        DependsOnTargets="_EQuanticVectorInputs"
-        Condition="Exists('$(EQuanticAssetsDir)')"
+    <Target Name="EqVectors" BeforeTargets="BeforeCompile"
+        DependsOnTargets="_EqVectorInputs"
+        Condition="Exists('$(EqAssetsDir)')"
         Inputs="@(_EqVectorSource);$(_EqVectorInputsFile);$(_EqIconToolDir)eqicon.dll"
-        Outputs="$(EQuanticVectorsFile)">
+        Outputs="$(EqVectorsFile)">
         <ItemGroup>
             <_EqVectorsArgument Include="tool" Value="$(_EqIconToolDir)eqicon.dll" />
             <_EqVectorsArgument Include="command" Value="vectors" />
-            <_EqVectorsArgument Include="assets" Option="--assets" Value="$(EQuanticAssetsDir)" />
-            <_EqVectorsArgument Include="catalog" Option="--out" Value="$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(EQuanticVectorsFile)'))" />
-            <_EqVectorsArgument Include="namespace" Option="--namespace" Value="$(EQuanticVectorsNamespace)" />
+            <_EqVectorsArgument Include="assets" Option="--assets" Value="$(EqAssetsDir)" />
+            <_EqVectorsArgument Include="catalog" Option="--out" Value="$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(EqVectorsFile)'))" />
+            <_EqVectorsArgument Include="namespace" Option="--namespace" Value="$(EqVectorsNamespace)" />
         </ItemGroup>
         <RunProgram Program="dotnet" Arguments="@(_EqVectorsArgument)" StandardOutputImportance="normal" />
-        <Touch Files="$(EQuanticVectorsFile)" Condition="Exists('$(EQuanticVectorsFile)')" />
+        <Touch Files="$(EqVectorsFile)" Condition="Exists('$(EqVectorsFile)')" />
         <ItemGroup>
-            <Compile Include="$(EQuanticVectorsFile)" Condition="Exists('$(EQuanticVectorsFile)')" />
+            <Compile Include="$(EqVectorsFile)" Condition="Exists('$(EqVectorsFile)')" />
         </ItemGroup>
     </Target>
 
@@ -907,14 +906,14 @@
         and one of them unread.
     -->
     <PropertyGroup>
-        <EQuanticFontsFile Condition="'$(EQuanticFontsFile)' == ''">$(IntermediateOutputPath)generated/eQuantic.UI.Fonts/Fonts.g.cs</EQuanticFontsFile>
-        <EQuanticFontsNamespace Condition="'$(EQuanticFontsNamespace)' == ''">$(RootNamespace)</EQuanticFontsNamespace>
-        <EQuanticFontsNamespace Condition="'$(EQuanticFontsNamespace)' == ''">$(AssemblyName)</EQuanticFontsNamespace>
+        <EqFontsFile Condition="'$(EqFontsFile)' == ''">$(IntermediateOutputPath)generated/eQuantic.UI.Fonts/Fonts.g.cs</EqFontsFile>
+        <EqFontsNamespace Condition="'$(EqFontsNamespace)' == ''">$(RootNamespace)</EqFontsNamespace>
+        <EqFontsNamespace Condition="'$(EqFontsNamespace)' == ''">$(AssemblyName)</EqFontsNamespace>
     </PropertyGroup>
-    <ItemGroup Condition="Exists('$(EQuanticAssetsDir)')">
-        <EmbeddedResource Include="$(EQuanticAssetsDir)/**/*.ttf;$(EQuanticAssetsDir)/**/*.otf" EQuanticFont="true"
+    <ItemGroup Condition="Exists('$(EqAssetsDir)')">
+        <EmbeddedResource Include="$(EqAssetsDir)/**/*.ttf;$(EqAssetsDir)/**/*.otf" EqFont="true"
             LogicalName="eQuantic.UI.Fonts/%(Filename)%(Extension)" />
-        <AndroidAsset Remove="$(EQuanticAssetsDir)/**/*.ttf;$(EQuanticAssetsDir)/**/*.otf" />
+        <AndroidAsset Remove="$(EqAssetsDir)/**/*.ttf;$(EqAssetsDir)/**/*.otf" />
     </ItemGroup>
 
     <!--
@@ -941,7 +940,7 @@
     <!-- After the .NET SDK's implicit symbols (NET10_0_OR_GREATER, ANDROID…), which the declarations are
          read with: measured, they are there by AssignTargetPaths on the web and on the desktop, and the
          dependency holds it for every head. -->
-    <Target Name="EQuanticGoogleFonts" BeforeTargets="AssignTargetPaths" DependsOnTargets="AddImplicitDefineConstants">
+    <Target Name="EqGoogleFonts" BeforeTargets="AssignTargetPaths" DependsOnTargets="AddImplicitDefineConstants">
         <ItemGroup>
             <_EqGoogleFontCandidate Include="@(Compile)" Condition="Exists('%(Compile.FullPath)')" />
             <_EqGoogleFontSource Include="@(_EqGoogleFontCandidate)"
@@ -970,7 +969,7 @@
             Condition="'$(_EqFetchGoogleFonts)' == 'true'" />
         <ItemGroup Condition="Exists('$(_EqGoogleFontsLock)')">
             <_EqGoogleFontFile Include="$(_EqGoogleFontsDir)*.ttf" />
-            <EmbeddedResource Include="@(_EqGoogleFontFile)" EQuanticFont="true"
+            <EmbeddedResource Include="@(_EqGoogleFontFile)" EqFont="true"
                 LogicalName="eQuantic.UI.Fonts/google/%(Filename)%(Extension)" />
         </ItemGroup>
     </Target>
@@ -980,9 +979,9 @@
          Linux, and the record was passed over: a catalog with no face, and a theme that named one did
          not compile. Beside it, the record of the SET, as the vectors keep one: a removed font changes
          no remaining file, and the assembly and the namespace change the catalog too. -->
-    <Target Name="_EQuanticFontInputs">
+    <Target Name="_EqFontInputs">
         <ItemGroup>
-            <_EqFontSource Include="@(EmbeddedResource->WithMetadataValue('EQuanticFont', 'true'))" />
+            <_EqFontSource Include="@(EmbeddedResource->WithMetadataValue('EqFont', 'true'))" />
         </ItemGroup>
         <PropertyGroup>
             <_EqFontListFile>$(IntermediateOutputPath)equantic.fonts.txt</_EqFontListFile>
@@ -992,15 +991,15 @@
             Lines="@(_EqFontSource->'%(FullPath)%0A%(LogicalName)')"
             Overwrite="true" WriteOnlyWhenDifferent="true" />
         <WriteLinesToFile File="$(_EqFontInputsFile)" Condition="'@(_EqFontSource)' != ''"
-            Lines="assembly=$(AssemblyName);namespace=$(EQuanticFontsNamespace)"
+            Lines="assembly=$(AssemblyName);namespace=$(EqFontsNamespace)"
             Overwrite="true" WriteOnlyWhenDifferent="true" />
     </Target>
 
-    <Target Name="EQuanticFonts" BeforeTargets="BeforeCompile"
-        DependsOnTargets="_EQuanticFontInputs"
-        Condition="'@(EmbeddedResource->WithMetadataValue('EQuanticFont', 'true'))' != ''"
+    <Target Name="EqFonts" BeforeTargets="BeforeCompile"
+        DependsOnTargets="_EqFontInputs"
+        Condition="'@(EmbeddedResource->WithMetadataValue('EqFont', 'true'))' != ''"
         Inputs="@(_EqFontSource);$(_EqFontListFile);$(_EqFontInputsFile);$(_EqIconToolDir)eqicon.dll"
-        Outputs="$(EQuanticFontsFile)">
+        Outputs="$(EqFontsFile)">
         <ItemGroup>
             <_EqFontsArgument Include="tool" Value="$(_EqIconToolDir)eqicon.dll" />
             <_EqFontsArgument Include="command" Value="fonts" />
@@ -1008,16 +1007,16 @@
                  the intermediate path absolute, and a prefix would name a file nobody wrote. -->
             <_EqFontsArgument Include="list" Option="--list" Value="$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(_EqFontListFile)'))" />
             <_EqFontsArgument Include="assembly" Option="--assembly" Value="$(AssemblyName)" />
-            <_EqFontsArgument Include="catalog" Option="--out" Value="$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(EQuanticFontsFile)'))" />
-            <_EqFontsArgument Include="namespace" Option="--namespace" Value="$(EQuanticFontsNamespace)" />
+            <_EqFontsArgument Include="catalog" Option="--out" Value="$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(EqFontsFile)'))" />
+            <_EqFontsArgument Include="namespace" Option="--namespace" Value="$(EqFontsNamespace)" />
         </ItemGroup>
         <RunProgram Program="dotnet" Arguments="@(_EqFontsArgument)" StandardOutputImportance="normal" />
-        <Touch Files="$(EQuanticFontsFile)" Condition="Exists('$(EQuanticFontsFile)')" />
+        <Touch Files="$(EqFontsFile)" Condition="Exists('$(EqFontsFile)')" />
         <!-- Added here, and when the target is skipped too: MSBuild still runs a skipped target's
              ItemGroups, which keeps the catalog a compile input on every build its fonts did not
              change. An `Exists` outside a target is answered before the file is written. -->
         <ItemGroup>
-            <Compile Include="$(EQuanticFontsFile)" Condition="Exists('$(EQuanticFontsFile)')" />
+            <Compile Include="$(EqFontsFile)" Condition="Exists('$(EqFontsFile)')" />
         </ItemGroup>
     </Target>
 
@@ -1041,7 +1040,7 @@
         built Info.plist with this file, so a release of that SDK that renames them fails there
         instead of shipping an app without its keys.
     -->
-    <Target Name="EQuanticCapabilityManifest" AfterTargets="Compile"
+    <Target Name="EqCapabilityManifest" AfterTargets="Compile"
             Condition="'$(_EqPlatform)' == 'ios'">
         <ItemGroup>
             <_EqCapabilitiesArgument Include="tool" Value="$(_EqIconToolDir)eqicon.dll" />
@@ -1057,7 +1056,7 @@
     <!-- Its own target, because a build of several runtime identifiers writes the final manifest
          in an outer build that compiles nothing: the inner builds wrote the file, and the outer one
          still has to hand it over. -->
-    <Target Name="EQuanticContributeCapabilityManifest" BeforeTargets="_WriteAppManifest"
+    <Target Name="EqContributeCapabilityManifest" BeforeTargets="_WriteAppManifest"
             Condition="'$(_EqPlatform)' == 'ios'">
         <ItemGroup Condition="Exists('$(_EqCapabilityPlist)')">
             <_PostCompilePartialAppManifest Include="$(_EqCapabilityPlist)" />
@@ -1087,7 +1086,7 @@
         workload's deploy reaches the merge too, and started eqicon on every deploy, which on a source
         tree `dotnet run` could not do for want of DOTNET_HOST_PATH (#1135).
     -->
-    <Target Name="EQuanticAndroidQueries" BeforeTargets="_ManifestMerger"
+    <Target Name="EqAndroidQueries" BeforeTargets="_ManifestMerger"
             Condition="'$(_EqPlatform)' == 'android'"
             Inputs="@(IntermediateAssembly);$(_EqIconToolDir)eqicon.dll" Outputs="$(_EqAndroidQueriesStamp)">
         <ItemGroup>
@@ -1104,7 +1103,7 @@
     </Target>
 
     <!-- The fragment handed to the merge whether or not eqicon ran this time. -->
-    <Target Name="_EQuanticAndroidQueriesOverlay" BeforeTargets="_ManifestMerger" AfterTargets="EQuanticAndroidQueries"
+    <Target Name="_EqAndroidQueriesOverlay" BeforeTargets="_ManifestMerger" AfterTargets="EqAndroidQueries"
             Condition="'$(_EqPlatform)' == 'android'">
         <ItemGroup Condition="Exists('$(_EqAndroidQueries)')">
             <AndroidManifestOverlay Include="$(_EqAndroidQueries)" />
@@ -1117,15 +1116,15 @@
         is rewritten only when what it says changed, and a merged manifest older than it is stale:
         removing it is what makes the merge run.
     -->
-    <Target Name="EQuanticAndroidQueriesChanged" BeforeTargets="_ManifestMerger"
-            AfterTargets="EQuanticAndroidQueries"
+    <Target Name="EqAndroidQueriesChanged" BeforeTargets="_ManifestMerger"
+            AfterTargets="EqAndroidQueries"
             Condition="'$(_EqPlatform)' == 'android'"
             Inputs="$(_EqAndroidQueries)" Outputs="$(_EqAndroidMergedManifest)">
         <Delete Files="$(_EqAndroidMergedManifest)" />
     </Target>
 
-    <Target Name="EQuanticAppIcon" DependsOnTargets="_EQuanticAppIconInputs"
-            Condition="'$(EQuanticAppIconSource)' != ''"
+    <Target Name="EqAppIcon" DependsOnTargets="_EqAppIconInputs"
+            Condition="'$(EqAppIconSource)' != ''"
             BeforeTargets="_CompileAppManifest;_CoreCompileImageAssets;_CompileImageAssets;_UpdateAndroidResgen;CoreCompile">
         <PropertyGroup>
             <!-- No TargetFramework during restore: write EVERYTHING the app's platforms could ask
@@ -1148,7 +1147,7 @@
         </ItemGroup>
         <ItemGroup Condition="'$(_EqIconOption)' != ''">
             <_EqAppIconArgument Include="tool" Value="$(_EqIconToolDir)eqicon.dll" />
-            <_EqAppIconArgument Include="source" Option="--source" Value="$(EQuanticAppIconSource)" />
+            <_EqAppIconArgument Include="source" Option="--source" Value="$(EqAppIconSource)" />
             <_EqAppIconArgument Include="output" Option="$(_EqIconOption)" Value="$(_EqIconOutput)" />
             <_EqAppIconArgument Include="@(_EqAppIconInput)" />
         </ItemGroup>

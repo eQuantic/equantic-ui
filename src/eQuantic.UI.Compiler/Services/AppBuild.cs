@@ -161,7 +161,7 @@ public sealed class AppBuild
                             $"{refsFile}(1,1): error EQ0002: the MSBuild reference list is empty, so the " +
                             "semantic model would be built from an incomplete compilation and named arguments " +
                             "could be emitted in the wrong order. Rebuild the project (dotnet build) to " +
-                            "regenerate it; if this persists, the CompileEQuanticUI target ran without " +
+                            "regenerate it; if this persists, the EqCompile target ran without " +
                             "FindReferenceAssembliesForReferences.");
                         return false;
                     }

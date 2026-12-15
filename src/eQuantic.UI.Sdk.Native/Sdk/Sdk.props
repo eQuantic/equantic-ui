@@ -25,11 +25,11 @@
          web: Column(gap: Space.S3, children: [ Text("…"), Button("Up") ]) instead of `new`. A
          screen is the same C# on both targets, and until now it was only the same until you wrote
          the first one on native and had to import the surface by hand.
-         Opt out with <EQuanticImplicitFactoryUsing>false</EQuanticImplicitFactoryUsing>.
+         Opt out with <EqImplicitFactoryUsing>false</EqImplicitFactoryUsing>.
          NOTE the shadowing this brings, which is the same on web and worth knowing once: a factory
          hides its own TYPE inside a file that has the surface, so `Spacer.Fixed(34)` becomes
          `Gap(34)` and `new Spacer(1)` becomes `Spacer(1)`. -->
-    <ItemGroup Condition="'$(EQuanticImplicitFactoryUsing)' != 'false'">
+    <ItemGroup Condition="'$(EqImplicitFactoryUsing)' != 'false'">
         <Using Include="eQuantic.UI.Components.UI" Static="true" />
         <Using Include="eQuantic.UI.Charts.ChartsUI" Static="true" />
         <Using Include="eQuantic.UI.Spreadsheets.SpreadsheetsUI" Static="true" />
@@ -46,15 +46,15 @@
         `StatelessComponent` and means the Primitives one. There is no Core here to be ambiguous
         with, so this is about the two targets reading identically rather than about resolution.
     -->
-    <ItemGroup Condition="'$(EQuanticImplicitComponentAliases)' != 'false'">
+    <ItemGroup Condition="'$(EqImplicitComponentAliases)' != 'false'">
         <Using Include="eQuantic.UI.Primitives.StatefulComponent" Alias="StatefulComponent" />
         <Using Include="eQuantic.UI.Primitives.StatelessComponent" Alias="StatelessComponent" />
     </ItemGroup>
 
     <PropertyGroup>
         <_DevRootDir>$(MSBuildThisFileDirectory)../../</_DevRootDir>
-        <IsEQuanticDevMode
-            Condition="Exists('$(_DevRootDir)eQuantic.UI.Primitives/eQuantic.UI.Primitives.csproj')">true</IsEQuanticDevMode>
+        <_EqSourceTree
+            Condition="Exists('$(_DevRootDir)eQuantic.UI.Primitives/eQuantic.UI.Primitives.csproj')">true</_EqSourceTree>
         <_EqPlatform>$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)'))</_EqPlatform>
     </PropertyGroup>
 
@@ -64,19 +64,19 @@
         would exclude prereleases — a preview SDK could never restore its own preview packages.
     -->
     <PropertyGroup>
-        <_EQuanticNativeSdkNuspecPath>$(MSBuildThisFileDirectory)../equantic.ui.sdk.native.nuspec</_EQuanticNativeSdkNuspecPath>
+        <_EqNativeSdkNuspecPath>$(MSBuildThisFileDirectory)../equantic.ui.sdk.native.nuspec</_EqNativeSdkNuspecPath>
     </PropertyGroup>
-    <!-- Read whether or not the project set EQuanticUIVersion: a different one fails with EQ4010
+    <!-- Read whether or not the project set _EqVersion: a different one fails with EQ4010
          (Sdk.targets), naming both, since an app states the version once, in global.json (#1788). -->
-    <PropertyGroup Condition="Exists('$(_EQuanticNativeSdkNuspecPath)')">
-        <_EQuanticSdkVersion>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(_EQuanticNativeSdkNuspecPath)')),
-            '&lt;version&gt;(.+?)&lt;/version&gt;').Groups[1].Value)</_EQuanticSdkVersion>
+    <PropertyGroup Condition="Exists('$(_EqNativeSdkNuspecPath)')">
+        <_EqSdkVersion>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(_EqNativeSdkNuspecPath)')),
+            '&lt;version&gt;(.+?)&lt;/version&gt;').Groups[1].Value)</_EqSdkVersion>
     </PropertyGroup>
-    <PropertyGroup Condition="'$(EQuanticUIVersion)' == '' AND '$(_EQuanticSdkVersion)' != ''">
-        <EQuanticUIVersion>$(_EQuanticSdkVersion)</EQuanticUIVersion>
+    <PropertyGroup Condition="'$(_EqVersion)' == '' AND '$(_EqSdkVersion)' != ''">
+        <_EqVersion>$(_EqSdkVersion)</_EqVersion>
     </PropertyGroup>
-    <PropertyGroup Condition="'$(EQuanticUIVersion)' == ''">
-        <EQuanticUIVersion>*-*</EQuanticUIVersion>
+    <PropertyGroup Condition="'$(_EqVersion)' == ''">
+        <_EqVersion>*-*</_EqVersion>
     </PropertyGroup>
 
     <!-- The platform MINIMUMS live in Sdk.targets, beside the question they depend on: which device
@@ -89,7 +89,7 @@
         anything up. A generator rather than a build step because it SEES the compilation — it can
         emit a direct call, and say at compile time when there is no program or more than one.
     -->
-    <ItemGroup Condition="'$(IsEQuanticDevMode)' == 'true'">
+    <ItemGroup Condition="'$(_EqSourceTree)' == 'true'">
         <!-- A global property the app was published with (`-p:PublishAot=true`, `-r win-x64`) reaches every project
              of the graph unless an edge strips it, and the analyzer is netstandard2.0: NETSDK1207, ahead-of-time
              compilation is not supported for the target framework (#2204). The same list the tool edges below strip. -->
@@ -97,8 +97,8 @@
                           OutputItemType="Analyzer" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true"
                           GlobalPropertiesToRemove="$(_EqToolGlobalsToRemove)" />
     </ItemGroup>
-    <ItemGroup Condition="'$(IsEQuanticDevMode)' != 'true'">
-        <PackageReference Include="eQuantic.UI.Native.Generators" Version="$(EQuanticUIVersion)"
+    <ItemGroup Condition="'$(_EqSourceTree)' != 'true'">
+        <PackageReference Include="eQuantic.UI.Native.Generators" Version="$(_EqVersion)"
                           PrivateAssets="all" />
     </ItemGroup>
 
@@ -111,7 +111,7 @@
 
     <!-- The vocabulary, the component library, and the host an app is built and run through:
          the same three on every device. -->
-    <ItemGroup Condition="'$(IsEQuanticDevMode)' == 'true'">
+    <ItemGroup Condition="'$(_EqSourceTree)' == 'true'">
         <!-- eqicon (app icons, vectors) as a BUILD-GRAPH EDGE, not something a later target hopes
              the solution built first. ReferenceOutputAssembly=false: nothing links against it.
              Private=false: its apphost and json do not ride into the app — or, on iOS, into the
@@ -134,23 +134,23 @@
         <ProjectReference Include="$(_DevRootDir)eQuantic.UI.Spreadsheets\eQuantic.UI.Spreadsheets.csproj" />
         <ProjectReference Include="$(_DevRootDir)eQuantic.UI.Native.Hosting\eQuantic.UI.Native.Hosting.csproj" />
     </ItemGroup>
-    <ItemGroup Condition="'$(IsEQuanticDevMode)' != 'true'">
-        <PackageReference Include="eQuantic.UI.Primitives" Version="$(EQuanticUIVersion)" />
-        <PackageReference Include="eQuantic.UI.Code" Version="$(EQuanticUIVersion)" />
-        <PackageReference Include="eQuantic.UI.Sheet" Version="$(EQuanticUIVersion)" />
-        <PackageReference Include="eQuantic.UI.Masking" Version="$(EQuanticUIVersion)" />
-        <PackageReference Include="eQuantic.UI.Components" Version="$(EQuanticUIVersion)" />
-        <PackageReference Include="eQuantic.UI.Charts" Version="$(EQuanticUIVersion)" />
-        <PackageReference Include="eQuantic.UI.Spreadsheets" Version="$(EQuanticUIVersion)" />
-        <PackageReference Include="eQuantic.UI.Native.Hosting" Version="$(EQuanticUIVersion)" />
+    <ItemGroup Condition="'$(_EqSourceTree)' != 'true'">
+        <PackageReference Include="eQuantic.UI.Primitives" Version="$(_EqVersion)" />
+        <PackageReference Include="eQuantic.UI.Code" Version="$(_EqVersion)" />
+        <PackageReference Include="eQuantic.UI.Sheet" Version="$(_EqVersion)" />
+        <PackageReference Include="eQuantic.UI.Masking" Version="$(_EqVersion)" />
+        <PackageReference Include="eQuantic.UI.Components" Version="$(_EqVersion)" />
+        <PackageReference Include="eQuantic.UI.Charts" Version="$(_EqVersion)" />
+        <PackageReference Include="eQuantic.UI.Spreadsheets" Version="$(_EqVersion)" />
+        <PackageReference Include="eQuantic.UI.Native.Hosting" Version="$(_EqVersion)" />
     </ItemGroup>
 
     <!-- The shell for the device this TFM names. -->
-    <ItemGroup Condition="'$(_EqPlatform)' == 'ios' AND '$(IsEQuanticDevMode)' == 'true'">
+    <ItemGroup Condition="'$(_EqPlatform)' == 'ios' AND '$(_EqSourceTree)' == 'true'">
         <ProjectReference Include="$(_DevRootDir)eQuantic.UI.Native.Shell.iOS\eQuantic.UI.Native.Shell.iOS.csproj" />
     </ItemGroup>
-    <ItemGroup Condition="'$(_EqPlatform)' == 'ios' AND '$(IsEQuanticDevMode)' != 'true'">
-        <PackageReference Include="eQuantic.UI.Native.Shell.iOS" Version="$(EQuanticUIVersion)" />
+    <ItemGroup Condition="'$(_EqPlatform)' == 'ios' AND '$(_EqSourceTree)' != 'true'">
+        <PackageReference Include="eQuantic.UI.Native.Shell.iOS" Version="$(_EqVersion)" />
     </ItemGroup>
 
     <!--
@@ -170,29 +170,29 @@
         CONVENTION, the way .NET does it: things the build consumes live in a known folder, the way
         a web app's static files live in wwwroot. `Assets/` is where a Photon app keeps what the
         platform installs, and the root is accepted too for an app small enough not to want a folder.
-        `EQuanticAppIconSource` in the project file overrides both — an MSBuild property, because
+        `EqAppIconSource` in the project file overrides both — an MSBuild property, because
         this is a BUILD input; appsettings.json is where an app configures what it does at RUN time,
         and splitting one concern across the two is how a project stops being obvious.
     -->
     <!-- The generator asks whether this app declared an icon: on Android that decides whether it
          writes the [Application(Icon)] the launcher reads. -->
     <ItemGroup>
-        <CompilerVisibleProperty Include="EQuanticAppIconSource" />
+        <CompilerVisibleProperty Include="EqAppIconSource" />
     </ItemGroup>
 
     <PropertyGroup>
-        <EQuanticAssetsDir Condition="'$(EQuanticAssetsDir)' == ''">$(MSBuildProjectDirectory)/Assets</EQuanticAssetsDir>
+        <EqAssetsDir Condition="'$(EqAssetsDir)' == ''">$(MSBuildProjectDirectory)/Assets</EqAssetsDir>
 
         <!-- Artwork a designer made, or a tree the engine draws. Both end in the same generated
              catalog, so nobody hand-writes a Contents.json either way. -->
-        <EQuanticAppIconSource
-            Condition="'$(EQuanticAppIconSource)' == '' AND Exists('$(EQuanticAssetsDir)/AppIcon.png')">$(EQuanticAssetsDir)/AppIcon.png</EQuanticAppIconSource>
-        <EQuanticAppIconSource
-            Condition="'$(EQuanticAppIconSource)' == '' AND Exists('$(EQuanticAssetsDir)/AppIcon.cs')">$(EQuanticAssetsDir)/AppIcon.cs</EQuanticAppIconSource>
-        <EQuanticAppIconSource
-            Condition="'$(EQuanticAppIconSource)' == '' AND Exists('$(MSBuildProjectDirectory)/AppIcon.png')">$(MSBuildProjectDirectory)/AppIcon.png</EQuanticAppIconSource>
-        <EQuanticAppIconSource
-            Condition="'$(EQuanticAppIconSource)' == '' AND Exists('$(MSBuildProjectDirectory)/AppIcon.cs')">$(MSBuildProjectDirectory)/AppIcon.cs</EQuanticAppIconSource>
+        <EqAppIconSource
+            Condition="'$(EqAppIconSource)' == '' AND Exists('$(EqAssetsDir)/AppIcon.png')">$(EqAssetsDir)/AppIcon.png</EqAppIconSource>
+        <EqAppIconSource
+            Condition="'$(EqAppIconSource)' == '' AND Exists('$(EqAssetsDir)/AppIcon.cs')">$(EqAssetsDir)/AppIcon.cs</EqAppIconSource>
+        <EqAppIconSource
+            Condition="'$(EqAppIconSource)' == '' AND Exists('$(MSBuildProjectDirectory)/AppIcon.png')">$(MSBuildProjectDirectory)/AppIcon.png</EqAppIconSource>
+        <EqAppIconSource
+            Condition="'$(EqAppIconSource)' == '' AND Exists('$(MSBuildProjectDirectory)/AppIcon.cs')">$(MSBuildProjectDirectory)/AppIcon.cs</EqAppIconSource>
     </PropertyGroup>
 
     <!--
@@ -207,41 +207,41 @@
         to carry the bucket — which an item transform cannot do, so the five are written out.
     -->
     <PropertyGroup>
-        <EQuanticGeneratedAssetsDir Condition="'$(EQuanticGeneratedAssetsDir)' == ''">$(EQuanticAssetsDir)/.generated</EQuanticGeneratedAssetsDir>
+        <EqGeneratedAssetsDir Condition="'$(EqGeneratedAssetsDir)' == ''">$(EqAssetsDir)/.generated</EqGeneratedAssetsDir>
     </PropertyGroup>
 
     <!-- Only when there is an icon to write them from. Android checks that every declared resource
          exists; a literal path nothing will ever write is five XA2001s about PNGs, for a cause about a
          missing AppIcon. The SDK's mark is a child element: MSBuild refuses a metadata ATTRIBUTE whose name
          starts with an underscore (MSB4066), and a name the SDK keeps for itself starts with one. -->
-    <ItemGroup Condition="'$(_EqPlatform)' == 'android' AND '$(EQuanticAppIconSource)' != ''">
-        <AndroidResource Include="$(EQuanticGeneratedAssetsDir)/android/res/mipmap-mdpi/ic_launcher.png"
+    <ItemGroup Condition="'$(_EqPlatform)' == 'android' AND '$(EqAppIconSource)' != ''">
+        <AndroidResource Include="$(EqGeneratedAssetsDir)/android/res/mipmap-mdpi/ic_launcher.png"
                          Link="Resources/mipmap-mdpi/ic_launcher.png">
             <_EqAppIcon>true</_EqAppIcon>
         </AndroidResource>
-        <AndroidResource Include="$(EQuanticGeneratedAssetsDir)/android/res/mipmap-hdpi/ic_launcher.png"
+        <AndroidResource Include="$(EqGeneratedAssetsDir)/android/res/mipmap-hdpi/ic_launcher.png"
                          Link="Resources/mipmap-hdpi/ic_launcher.png">
             <_EqAppIcon>true</_EqAppIcon>
         </AndroidResource>
-        <AndroidResource Include="$(EQuanticGeneratedAssetsDir)/android/res/mipmap-xhdpi/ic_launcher.png"
+        <AndroidResource Include="$(EqGeneratedAssetsDir)/android/res/mipmap-xhdpi/ic_launcher.png"
                          Link="Resources/mipmap-xhdpi/ic_launcher.png">
             <_EqAppIcon>true</_EqAppIcon>
         </AndroidResource>
-        <AndroidResource Include="$(EQuanticGeneratedAssetsDir)/android/res/mipmap-xxhdpi/ic_launcher.png"
+        <AndroidResource Include="$(EqGeneratedAssetsDir)/android/res/mipmap-xxhdpi/ic_launcher.png"
                          Link="Resources/mipmap-xxhdpi/ic_launcher.png">
             <_EqAppIcon>true</_EqAppIcon>
         </AndroidResource>
-        <AndroidResource Include="$(EQuanticGeneratedAssetsDir)/android/res/mipmap-xxxhdpi/ic_launcher.png"
+        <AndroidResource Include="$(EqGeneratedAssetsDir)/android/res/mipmap-xxxhdpi/ic_launcher.png"
                          Link="Resources/mipmap-xxxhdpi/ic_launcher.png">
             <_EqAppIcon>true</_EqAppIcon>
         </AndroidResource>
     </ItemGroup>
 
-    <ItemGroup Condition="'$(_EqPlatform)' == 'android' AND '$(IsEQuanticDevMode)' == 'true'">
+    <ItemGroup Condition="'$(_EqPlatform)' == 'android' AND '$(_EqSourceTree)' == 'true'">
         <ProjectReference Include="$(_DevRootDir)eQuantic.UI.Native.Shell.Android\eQuantic.UI.Native.Shell.Android.csproj" />
     </ItemGroup>
-    <ItemGroup Condition="'$(_EqPlatform)' == 'android' AND '$(IsEQuanticDevMode)' != 'true'">
-        <PackageReference Include="eQuantic.UI.Native.Shell.Android" Version="$(EQuanticUIVersion)" />
+    <ItemGroup Condition="'$(_EqPlatform)' == 'android' AND '$(_EqSourceTree)' != 'true'">
+        <PackageReference Include="eQuantic.UI.Native.Shell.Android" Version="$(_EqVersion)" />
     </ItemGroup>
 
     <!-- No target platform: the desktop head, which is where a phone app is iterated on. WHICH
@@ -259,13 +259,13 @@
     <!-- WHICH desktop is chosen in Sdk.targets, beside the platform question: asked here it would
          also answer for an iPhone, because up here a single-target mobile app still looks like a
          desktop one. The items below read it safely — every property is evaluated before any item. -->
-    <ItemGroup Condition="'$(_EqPlatform)' == '' AND '$(IsEQuanticDevMode)' == 'true'">
+    <ItemGroup Condition="'$(_EqPlatform)' == '' AND '$(_EqSourceTree)' == 'true'">
         <ProjectReference Include="$(_DevRootDir)eQuantic.UI.Native.Shell.$(_EqDesktopShell)\eQuantic.UI.Native.Shell.$(_EqDesktopShell).csproj" />
         <ProjectReference Include="$(_DevRootDir)eQuantic.UI.Native.Engine.Reference\eQuantic.UI.Native.Engine.Reference.csproj" />
     </ItemGroup>
-    <ItemGroup Condition="'$(_EqPlatform)' == '' AND '$(IsEQuanticDevMode)' != 'true'">
-        <PackageReference Include="eQuantic.UI.Native.Shell.$(_EqDesktopShell)" Version="$(EQuanticUIVersion)" />
-        <PackageReference Include="eQuantic.UI.Native.Engine.Reference" Version="$(EQuanticUIVersion)" />
+    <ItemGroup Condition="'$(_EqPlatform)' == '' AND '$(_EqSourceTree)' != 'true'">
+        <PackageReference Include="eQuantic.UI.Native.Shell.$(_EqDesktopShell)" Version="$(_EqVersion)" />
+        <PackageReference Include="eQuantic.UI.Native.Engine.Reference" Version="$(_EqVersion)" />
     </ItemGroup>
 
     <!--

@@ -43,7 +43,7 @@ public sealed class VectorCatalogSdkTests : IDisposable
         var tools = AppContext.BaseDirectory;
         var (exit, output, error) = ChildProcess.Dotnet(
         [
-            "msbuild", project, "-nologo", "-t:EQuanticVectors", "-getItem:Compile",
+            "msbuild", project, "-nologo", "-t:EqVectors", "-getItem:Compile",
             $"-p:_EqIconToolDir={tools}", $"-p:_EqTasksAssembly={Path.Combine(tools, "eQuantic.UI.Sdk.Tasks.dll")}",
         ], Deadline, RepoRoot());
 
@@ -120,7 +120,7 @@ public sealed class VectorCatalogSdkTests : IDisposable
         var tools = AppContext.BaseDirectory;
         var (exit, output, error) = ChildProcess.Dotnet(
         [
-            "msbuild", project, "-nologo", "-t:EQuanticVectors", "-getItem:Compile",
+            "msbuild", project, "-nologo", "-t:EqVectors", "-getItem:Compile",
             $"-p:_EqIconToolDir={tools}", $"-p:_EqTasksAssembly={Path.Combine(tools, "eQuantic.UI.Sdk.Tasks.dll")}",
         ], Deadline, RepoRoot());
         exit.Should().Be(0, output + error);

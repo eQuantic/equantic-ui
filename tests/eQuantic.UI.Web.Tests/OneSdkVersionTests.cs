@@ -6,7 +6,7 @@ namespace eQuantic.UI.Web.Tests;
 
 /// <summary>
 /// An app states the SDK's version once, in global.json (#1788). The SDK reads its own version from its
-/// package and pins its packages to it; a project that also sets <c>EQuanticUIVersion</c> to another
+/// package and pins its packages to it; a project that also sets <c>_EqVersion</c> to another
 /// version fails with EQ4010, naming both, where it used to restore packages of one version under an SDK
 /// of another and fail later in odd ways. A real site kept "change both together" as a rule in its own
 /// CLAUDE.md.
@@ -61,7 +61,7 @@ public class OneSdkVersionTests
         {
             // From the repository, so the child takes the SDK its global.json pins.
             var (exitCode, output, error) = ChildProcess.Dotnet(
-                ["msbuild", project, "-nologo", "-t:CollectPackageReferences", "-getProperty:EQuanticUIVersion", .. extra],
+                ["msbuild", project, "-nologo", "-t:CollectPackageReferences", "-getProperty:_EqVersion", .. extra],
                 Deadline, RepoRoot());
             return (exitCode, output + error);
         }
@@ -93,7 +93,7 @@ public class OneSdkVersionTests
     public void AProjectThatSetsTheSameVersion_Builds(string sdk, string nuspec, string targetFramework)
     {
         var (exitCode, output) = Collect(Consumer(sdk, nuspec, targetFramework,
-            $"<EQuanticUIVersion>{SdkVersion}</EQuanticUIVersion>"));
+            $"<_EqVersion>{SdkVersion}</_EqVersion>"));
 
         exitCode.Should().Be(0, output);
         output.Should().NotContain("EQ4010");
@@ -104,7 +104,7 @@ public class OneSdkVersionTests
     public void AProjectThatSetsAnotherVersion_FailsNamingBoth(string sdk, string nuspec, string targetFramework)
     {
         var (exitCode, output) = Collect(Consumer(sdk, nuspec, targetFramework,
-            "<EQuanticUIVersion>9.9.8-preview.4</EQuanticUIVersion>"));
+            "<_EqVersion>9.9.8-preview.4</_EqVersion>"));
 
         exitCode.Should().NotBe(0, output);
         output.Should().Contain("EQ4010").And.Contain($"{sdk} {SdkVersion}").And.Contain("9.9.8-preview.4");
@@ -116,7 +116,7 @@ public class OneSdkVersionTests
     {
         // Directory.Build.props, where a real site set it, is read before the SDK's props: a global
         // property stands in for it, as it overrides every assignment the same way.
-        var (exitCode, output) = Collect(Consumer(sdk, nuspec, targetFramework, ""), "-p:EQuanticUIVersion=9.9.8-preview.4");
+        var (exitCode, output) = Collect(Consumer(sdk, nuspec, targetFramework, ""), "-p:_EqVersion=9.9.8-preview.4");
 
         exitCode.Should().NotBe(0, output);
         output.Should().Contain("EQ4010");

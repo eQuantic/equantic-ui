@@ -4,8 +4,8 @@
 
     <PropertyGroup>
         <!-- eQuantic.UI compilation settings -->
-        <EnableEQuanticUICompilation>true</EnableEQuanticUICompilation>
-        <EQuanticOutputPath>wwwroot/_equantic/</EQuanticOutputPath>
+        <EqEnableCompilation>true</EqEnableCompilation>
+        <EqOutputPath>wwwroot/_equantic/</EqOutputPath>
 
         <!-- Disable default items - we manage UIComponent items -->
         <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
@@ -15,26 +15,26 @@
     <!--
         The version of the eQuantic.UI packages is the SDK's OWN, read from the installed package's
         nuspec: global.json's msbuild-sdks pins the SDK, and the SDK pins its siblings (#1788). An app
-        states the version once, in global.json. EQuanticUIVersion still reads the answer, and a
+        states the version once, in global.json. _EqVersion still reads the answer, and a
         project that sets it to anything else fails with EQ4010 (Sdk.targets), naming both, rather than
         restoring packages of one version under an SDK of another, which built and then failed in odd
         ways. Beside the source tree there is no nuspec, and the packages are projects.
     -->
     <PropertyGroup>
-        <_EQuanticSdkPath>$(MSBuildThisFileDirectory)..\</_EQuanticSdkPath>
-        <_EQuanticSdkNuspecPath>$(_EQuanticSdkPath)equantic.ui.sdk.nuspec</_EQuanticSdkNuspecPath>
+        <_EqSdkPath>$(MSBuildThisFileDirectory)..\</_EqSdkPath>
+        <_EqSdkNuspecPath>$(_EqSdkPath)equantic.ui.sdk.nuspec</_EqSdkNuspecPath>
     </PropertyGroup>
-    <PropertyGroup Condition="Exists('$(_EQuanticSdkNuspecPath)')">
-        <_EQuanticSdkVersion>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(_EQuanticSdkNuspecPath)')),
-            '&lt;version&gt;(.+?)&lt;/version&gt;').Groups[1].Value)</_EQuanticSdkVersion>
+    <PropertyGroup Condition="Exists('$(_EqSdkNuspecPath)')">
+        <_EqSdkVersion>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(_EqSdkNuspecPath)')),
+            '&lt;version&gt;(.+?)&lt;/version&gt;').Groups[1].Value)</_EqSdkVersion>
     </PropertyGroup>
-    <PropertyGroup Condition="'$(EQuanticUIVersion)' == '' AND '$(_EQuanticSdkVersion)' != ''">
-        <EQuanticUIVersion>$(_EQuanticSdkVersion)</EQuanticUIVersion>
+    <PropertyGroup Condition="'$(_EqVersion)' == '' AND '$(_EqSdkVersion)' != ''">
+        <_EqVersion>$(_EqSdkVersion)</_EqVersion>
     </PropertyGroup>
 
     <!-- Fallback to wildcard if version still not determined -->
-    <PropertyGroup Condition="'$(EQuanticUIVersion)' == ''">
-        <EQuanticUIVersion>*</EQuanticUIVersion>
+    <PropertyGroup Condition="'$(_EqVersion)' == ''">
+        <_EqVersion>*</_EqVersion>
     </PropertyGroup>
 
     <!--
@@ -42,8 +42,8 @@
     -->
     <PropertyGroup>
         <_DevRootDir>$(MSBuildThisFileDirectory)../../</_DevRootDir>
-        <IsEQuanticDevMode
-            Condition="Exists('$(_DevRootDir)eQuantic.UI.Primitives/eQuantic.UI.Primitives.csproj')">true</IsEQuanticDevMode>
+        <_EqSourceTree
+            Condition="Exists('$(_DevRootDir)eQuantic.UI.Primitives/eQuantic.UI.Primitives.csproj')">true</_EqSourceTree>
         <!-- Machine architecture: on macOS we pick the native arm64 bun on Apple Silicon, else the
              x64-baseline build. (OSArchitecture reflects the real machine, even under Rosetta.) -->
         <_EqOsArch>$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)</_EqOsArch>
@@ -54,34 +54,34 @@
          tools/runtime, tools/bun) the SDK targets resolve via $(Pkg<Id>) — NuGet does NOT create
          those properties otherwise. Without it the consumer (NuGet) build can't locate the standard
          components, runtime.js or the embedded bun, and the targets fail. -->
-    <ItemGroup Condition="'$(IsEQuanticDevMode)' != 'true'">
-        <PackageReference Include="eQuantic.UI.Primitives" Version="$(EQuanticUIVersion)" />
-        <PackageReference Include="eQuantic.UI.Code" Version="$(EQuanticUIVersion)" />
-        <PackageReference Include="eQuantic.UI.Sheet" Version="$(EQuanticUIVersion)" />
-        <PackageReference Include="eQuantic.UI.Masking" Version="$(EQuanticUIVersion)" />
-        <PackageReference Include="eQuantic.UI.Components" Version="$(EQuanticUIVersion)" GeneratePathProperty="true" />
-        <PackageReference Include="eQuantic.UI.Charts" Version="$(EQuanticUIVersion)" GeneratePathProperty="true" />
-        <PackageReference Include="eQuantic.UI.Spreadsheets" Version="$(EQuanticUIVersion)" GeneratePathProperty="true" />
-        <PackageReference Include="eQuantic.UI.Web" Version="$(EQuanticUIVersion)" />
+    <ItemGroup Condition="'$(_EqSourceTree)' != 'true'">
+        <PackageReference Include="eQuantic.UI.Primitives" Version="$(_EqVersion)" />
+        <PackageReference Include="eQuantic.UI.Code" Version="$(_EqVersion)" />
+        <PackageReference Include="eQuantic.UI.Sheet" Version="$(_EqVersion)" />
+        <PackageReference Include="eQuantic.UI.Masking" Version="$(_EqVersion)" />
+        <PackageReference Include="eQuantic.UI.Components" Version="$(_EqVersion)" GeneratePathProperty="true" />
+        <PackageReference Include="eQuantic.UI.Charts" Version="$(_EqVersion)" GeneratePathProperty="true" />
+        <PackageReference Include="eQuantic.UI.Spreadsheets" Version="$(_EqVersion)" GeneratePathProperty="true" />
+        <PackageReference Include="eQuantic.UI.Web" Version="$(_EqVersion)" />
         <!-- The Server carries the runtime it serves as a file too (tools/runtime/runtime.js). -->
-        <PackageReference Include="eQuantic.UI.Server" Version="$(EQuanticUIVersion)" GeneratePathProperty="true" />
+        <PackageReference Include="eQuantic.UI.Server" Version="$(_EqVersion)" GeneratePathProperty="true" />
 
         <!-- Platform-specific Bun Runtime Packages (asset-only; resolved purely via $(Pkg*)).
              One per OS+architecture: native arm64 where available, else x64-baseline. A BUILD-time
              need, so never a dependency of a package an app packs: without PrivateAssets a library
              built on this SDK depended on the bun of whichever machine packed it (105 MB of macOS
              bun, measured on eQuantic.Auth.WebPages), and its dependency list changed with it. -->
-        <PackageReference Include="eQuantic.UI.Runtime.WinArm64" Version="$(EQuanticUIVersion)" GeneratePathProperty="true" PrivateAssets="all"
+        <PackageReference Include="eQuantic.UI.Runtime.WinArm64" Version="$(_EqVersion)" GeneratePathProperty="true" PrivateAssets="all"
             Condition="$([MSBuild]::IsOSPlatform('Windows')) And '$(_EqOsArch)' == 'Arm64'" />
-        <PackageReference Include="eQuantic.UI.Runtime.Win64" Version="$(EQuanticUIVersion)" GeneratePathProperty="true" PrivateAssets="all"
+        <PackageReference Include="eQuantic.UI.Runtime.Win64" Version="$(_EqVersion)" GeneratePathProperty="true" PrivateAssets="all"
             Condition="$([MSBuild]::IsOSPlatform('Windows')) And '$(_EqOsArch)' != 'Arm64'" />
-        <PackageReference Include="eQuantic.UI.Runtime.LinuxArm64" Version="$(EQuanticUIVersion)" GeneratePathProperty="true" PrivateAssets="all"
+        <PackageReference Include="eQuantic.UI.Runtime.LinuxArm64" Version="$(_EqVersion)" GeneratePathProperty="true" PrivateAssets="all"
             Condition="$([MSBuild]::IsOSPlatform('Linux')) And '$(_EqOsArch)' == 'Arm64'" />
-        <PackageReference Include="eQuantic.UI.Runtime.Linux64" Version="$(EQuanticUIVersion)" GeneratePathProperty="true" PrivateAssets="all"
+        <PackageReference Include="eQuantic.UI.Runtime.Linux64" Version="$(_EqVersion)" GeneratePathProperty="true" PrivateAssets="all"
             Condition="$([MSBuild]::IsOSPlatform('Linux')) And '$(_EqOsArch)' != 'Arm64'" />
-        <PackageReference Include="eQuantic.UI.Runtime.OsxArm64" Version="$(EQuanticUIVersion)" GeneratePathProperty="true" PrivateAssets="all"
+        <PackageReference Include="eQuantic.UI.Runtime.OsxArm64" Version="$(_EqVersion)" GeneratePathProperty="true" PrivateAssets="all"
             Condition="$([MSBuild]::IsOSPlatform('OSX')) And '$(_EqOsArch)' == 'Arm64'" />
-        <PackageReference Include="eQuantic.UI.Runtime.Osx64" Version="$(EQuanticUIVersion)" GeneratePathProperty="true" PrivateAssets="all"
+        <PackageReference Include="eQuantic.UI.Runtime.Osx64" Version="$(_EqVersion)" GeneratePathProperty="true" PrivateAssets="all"
             Condition="$([MSBuild]::IsOSPlatform('OSX')) And '$(_EqOsArch)' != 'Arm64'" />
     </ItemGroup>
 
@@ -93,7 +93,7 @@
     </PropertyGroup>
 
     <!-- Project references for Dev Mode -->
-    <ItemGroup Condition="'$(IsEQuanticDevMode)' == 'true'">
+    <ItemGroup Condition="'$(_EqSourceTree)' == 'true'">
         <!--
             The BUILD TOOLS this project runs — eqc (the transpiler) and eqicon (vectors, app icons)
             — declared as edges in the build graph, not built ad hoc. ReferenceOutputAssembly=false:
@@ -164,15 +164,15 @@
         FILES, not the csc compilation, so the generated surface reaches the transpiler only by
         being written to disk. Without it the page compiles in C# and eqc emits `this.panel(…)`.
     -->
-    <PropertyGroup Condition="'$(EQuanticGenerateFactorySurface)' != 'false'">
+    <PropertyGroup Condition="'$(EqGenerateFactorySurface)' != 'false'">
         <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
     </PropertyGroup>
-    <ItemGroup Condition="'$(EQuanticGenerateFactorySurface)' != 'false' And '$(IsEQuanticDevMode)' == 'true'">
+    <ItemGroup Condition="'$(EqGenerateFactorySurface)' != 'false' And '$(_EqSourceTree)' == 'true'">
         <ProjectReference Include="$(_DevRootDir)eQuantic.UI.Generators\eQuantic.UI.Generators.csproj"
                           OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     </ItemGroup>
-    <ItemGroup Condition="'$(EQuanticGenerateFactorySurface)' != 'false' And '$(IsEQuanticDevMode)' != 'true'">
-        <PackageReference Include="eQuantic.UI.Generators" Version="$(EQuanticUIVersion)"
+    <ItemGroup Condition="'$(EqGenerateFactorySurface)' != 'false' And '$(_EqSourceTree)' != 'true'">
+        <PackageReference Include="eQuantic.UI.Generators" Version="$(_EqVersion)"
                           PrivateAssets="all" />
     </ItemGroup>
 
@@ -180,8 +180,8 @@
          Column(gap: Space.S3, children: [ Text("…"), Button("Up") ]) instead of `new` — the
          methods of eQuantic.UI.Components.UI arrive through a generated global `using static`
          (csc and eqc both read the generated GlobalUsings.g.cs, so the two compilations agree).
-         Opt out with <EQuanticImplicitFactoryUsing>false</EQuanticImplicitFactoryUsing>. -->
-    <ItemGroup Condition="'$(EQuanticImplicitFactoryUsing)' != 'false'">
+         Opt out with <EqImplicitFactoryUsing>false</EqImplicitFactoryUsing>. -->
+    <ItemGroup Condition="'$(EqImplicitFactoryUsing)' != 'false'">
         <Using Include="eQuantic.UI.Components.UI" Static="true" />
         <Using Include="eQuantic.UI.Charts.ChartsUI" Static="true" />
         <Using Include="eQuantic.UI.Spreadsheets.SpreadsheetsUI" Static="true" />
@@ -201,7 +201,7 @@
         lines do now is let an app write `StatefulComponent` with no `using eQuantic.UI.Primitives;`,
         the same way the native SDK does, so a page reads identically on both targets.
     -->
-    <ItemGroup Condition="'$(EQuanticImplicitComponentAliases)' != 'false'">
+    <ItemGroup Condition="'$(EqImplicitComponentAliases)' != 'false'">
         <Using Include="eQuantic.UI.Primitives.StatefulComponent" Alias="StatefulComponent" />
         <Using Include="eQuantic.UI.Primitives.StatelessComponent" Alias="StatelessComponent" />
     </ItemGroup>

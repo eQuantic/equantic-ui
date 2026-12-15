@@ -301,7 +301,7 @@
       A package whose C# reaches the browser (eQuantic.UI.Sheet.Formulas is the first) carries its sources
       under tools/source, and the app's build compiles what its pages reach of them, as it compiles a project
       the app references. What it needs to compile them as the package's own compiler did is the same question
-      the SDK asks a referenced project (EQuanticProjectSources.targets: the Compile items and the
+      the SDK asks a referenced project (EqProjectSources.targets: the Compile items and the
       DefineConstants), asked here of the project itself and written at tools/source's root as
       EqSourceLibrary.marker, which each line of is a path from that root:
 
@@ -321,15 +321,15 @@
       what to pack is how the two come apart.
 
       A program writes the marker, and the paths never cross MSBuild's text (see AddressReadmePictures).
-      EQuanticProjectSources.targets is imported only into a project that holds the declaration and only when
+      EqProjectSources.targets is imported only into a project that holds the declaration and only when
       the SDK is not already importing it for the question, so no project meets it twice. The SDK asks that
       question with CustomAfterMicrosoftCommonTargets set to that very file, as a global property, so the
       guard reads whether the property NAMES it. It cannot read whether the property is empty: MSBuild gives
       it a default (Custom.After.Microsoft.Common.targets) before it imports this file, so a project of this
       tree never found it empty and the import never happened, and packing one failed with MSB4057 (#2207).
     -->
-    <Import Project="$(MSBuildThisFileDirectory)src/eQuantic.UI.Sdk/Sdk/EQuanticProjectSources.targets"
-            Condition="Exists('$(MSBuildProjectDirectory)/EqSourceLibrary.marker') And !$(CustomAfterMicrosoftCommonTargets.EndsWith('EQuanticProjectSources.targets'))" />
+    <Import Project="$(MSBuildThisFileDirectory)src/eQuantic.UI.Sdk/Sdk/EqProjectSources.targets"
+            Condition="Exists('$(MSBuildProjectDirectory)/EqSourceLibrary.marker') And !$(CustomAfterMicrosoftCommonTargets.EndsWith('EqProjectSources.targets'))" />
 
     <UsingTask TaskName="WriteSourceLibraryMarker" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
         <ParameterGroup>
@@ -397,7 +397,7 @@
         <EqSourceLibraryMarker Condition="'$(EqSourceLibraryMarker)' == ''">$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)', 'source-library', 'EqSourceLibrary.marker'))</EqSourceLibraryMarker>
     </PropertyGroup>
 
-    <Target Name="EqPackSourceLibrary" BeforeTargets="_GetPackageFiles" DependsOnTargets="EQuanticProjectSources"
+    <Target Name="EqPackSourceLibrary" BeforeTargets="_GetPackageFiles" DependsOnTargets="EqProjectSources"
             Condition="Exists('$(MSBuildProjectDirectory)/EqSourceLibrary.marker')">
         <WriteSourceLibraryMarker ProjectDirectory="$(MSBuildProjectDirectory)" Symbols="$(DefineConstants)"
             Own="@(_EqProjectOwn)" CompiledOnly="@(_EqProjectCompiledOnly)" Marker="$(EqSourceLibraryMarker)">
@@ -411,9 +411,9 @@
 
     <!--
       Development helper target: clears NuGet cache for eQuantic packages
-      Usage: dotnet msbuild -t:ClearEQuanticCache
+      Usage: dotnet msbuild -t:EqClearCache
     -->
-    <Target Name="ClearEQuanticCache">
+    <Target Name="EqClearCache">
         <PropertyGroup>
             <_NuGetCache>$(NuGetPackageRoot)</_NuGetCache>
             <_NuGetCache Condition="'$(_NuGetCache)' == ''">$(HOME)/.nuget/packages</_NuGetCache>
@@ -425,12 +425,12 @@
                  arm64 runtime was ever cleared, so a local-feed consumer rebuilt the SDK and kept
                  restoring the stale 1.0.0-dev from the cache. Whatever equantic.ui.* the cache
                  holds is what gets cleared. -->
-            <_EQuanticCacheDirs
+            <_EqCacheDirs
                 Include="$([System.IO.Directory]::GetDirectories('$(_NuGetCache)', 'equantic.*'))"
                 Condition="Exists('$(_NuGetCache)')" />
         </ItemGroup>
 
-        <RemoveDir Directories="@(_EQuanticCacheDirs)" />
+        <RemoveDir Directories="@(_EqCacheDirs)" />
         <Message Text="Cleared eQuantic packages from NuGet cache: $(_NuGetCache)" Importance="high" />
     </Target>
 

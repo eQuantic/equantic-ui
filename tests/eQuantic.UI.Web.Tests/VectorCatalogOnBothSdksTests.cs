@@ -14,7 +14,7 @@ namespace eQuantic.UI.Web.Tests;
 /// </summary>
 public class VectorCatalogOnBothSdksTests
 {
-    private static readonly string[] Targets = ["_EQuanticVectorInputs", "EQuanticVectors"];
+    private static readonly string[] Targets = ["_EqVectorInputs", "EqVectors"];
 
     [Fact]
     public void TheVectorCatalog_IsWrittenByTheSameTargetsOnBothSdks()
@@ -51,7 +51,7 @@ public class VectorCatalogOnBothSdksTests
     /// <summary>The definitions of the catalog's two properties, in the order the file writes them.</summary>
     private static List<XElement> Properties(XDocument shipped) =>
         shipped.Root!.Elements("PropertyGroup").Elements()
-            .Where(property => property.Name.LocalName is "EQuanticVectorsFile" or "EQuanticVectorsNamespace")
+            .Where(property => property.Name.LocalName is "EqVectorsFile" or "EqVectorsNamespace")
             .Select(Comparable)
             .ToList();
 
