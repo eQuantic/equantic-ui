@@ -16,11 +16,12 @@ namespace eQuantic.UI.Web.Tests;
 /// The ledger became a file per entry, because a merge GitHub performs reads no attribute. Nothing
 /// merges the wiki on GitHub: the sessions and the queue's checkout merge it with git, which reads the
 /// wiki's <c>.gitattributes</c>, and that file marks the Upgrading pages <c>merge=union</c>. Replayed
-/// over the 96 merges of the wiki's history that conflicted on these pages within one release, a union
-/// in the <c>diff3</c> conflict style wrote what the person wrote, or the same lines with the entries in
-/// another order, 76 times; the rest were a line both sides had edited, kept twice, or text the person
-/// added while resolving. In git's default style the union shares the blank line two entries end with,
-/// and 61 of those merges put one entry's heading against the other's last line. So the queue's checkout
+/// over the 96 times a merge of the wiki's history conflicted on one of these pages within one release,
+/// a union in the <c>diff3</c> conflict style wrote what the person wrote, or the same lines with the
+/// entries in another order, 76 times; the rest were a line both sides had edited, kept twice, text the
+/// person added while resolving, or blank lines alone. In git's default style the union shares the blank
+/// line two entries end with, and 61 of those put one entry's heading against the other's last line. So
+/// the queue's checkout
 /// merges in the <c>diff3</c> style, the working agreement says to merge the wiki that way, and
 /// <see cref="UpgradingPage"/> fails on each shape a union leaves that nobody wrote.
 /// </para>
@@ -86,6 +87,36 @@ public class WikiUpgradingPagesTests
     }
 
     [Fact]
+    public void TwoBranches_ThatEachAddTheFirstEntryOfAReleaseJustOpened_MergeWithoutAConflict_AndTheGuardNamesTheBulletThatMoved()
+    {
+        if (WikiClone.Absent()) return;
+        // The page the day after a release: the next release's heading and its "What got simpler" line with
+        // nothing under it yet. Each entry's bullet and section are then written at one place, and the union
+        // keeps the first entry's both before the second's: the second bullet lands under the first entry's
+        // text. Once a release holds one entry the two places are apart, so this is the first two entries of
+        // a release, and the guard names the bullet.
+        var root = Seeded(out var pages, page => WithRelease(page, "9.0.0-preview.1", bullet: null));
+        try
+        {
+            Branch(root, "first", pages, "First");
+            Branch(root, "second", pages, "Second");
+
+            Git(root, "checkout", "--quiet", "first");
+            var (exitCode, _, error) = Merge(root, "diff3", "second");
+
+            exitCode.Should().Be(0, $"the union driver conflicts on nothing: {error}");
+            foreach (var (path, _) in pages)
+                UpgradingPage.Offences(Read(root, path)).Should().ContainSingle(
+                        $"{path}: the second entry's bullet moved under the first entry's text, and the guard says so")
+                    .Which.Should().Contain("`- **Second's change:** what got simpler with it.` stands right under `First's code");
+        }
+        finally
+        {
+            Remove(root);
+        }
+    }
+
+    [Fact]
     public void InGitsDefaultConflictStyle_TheUnionSharesTheBlankLine_AndTheGuardSaysWhere()
     {
         if (WikiClone.Absent()) return;
@@ -100,9 +131,11 @@ public class WikiUpgradingPagesTests
 
             exitCode.Should().Be(0, $"the union driver never conflicts: {error}");
             foreach (var (path, _) in pages)
-                UpgradingPage.Offences(Read(root, path)).Should().ContainSingle(
+                UpgradingPage.Offences(Read(root, path)).Should()
+                    .Contain(offence => offence.Contains("`### Second's break` has text right above it"),
                         $"{path}: the second entry's heading meets the first one's last line, the trace of the default style")
-                    .Which.Should().Contain("`### Second's break` has text right above it");
+                    .And.OnlyContain(offence => offence.Contains("has text right above it"),
+                        "the default style loses a blank line and nothing else");
         }
         finally
         {
@@ -121,7 +154,7 @@ public class WikiUpgradingPagesTests
             {
                 Git(root, "checkout", "--quiet", "-b", name, "base");
                 foreach (var (path, text) in pages)
-                    Write(root, path, WithRelease(text, "9.0.0-preview.1", $"- **{name}'s change.**"));
+                    Write(root, path, WithRelease(text, "9.0.0-preview.1", bullet: $"- **{name}'s change.**"));
                 Commit(root, $"{name} adds the release's heading");
             }
 
@@ -162,7 +195,10 @@ public class WikiUpgradingPagesTests
             ### nor this
             ```
 
-            **Migration:** what to write.
+            **Migration:** what to write. Code that met it:
+            - wrote one thing;
+              and went on writing;
+            - wrote another.
 
             ### Another break
 
@@ -194,12 +230,14 @@ public class WikiUpgradingPagesTests
     [InlineData("## To 0.3.0-preview.2\n\n### A break\n\ntext.\n\n### A break\n", 7, "is in this release's section already, at line 3")]
     [InlineData("## To 0.3.0-preview.2\n\n**What got simpler.** One.\n\n**What got simpler.** One, and two.\n", 5, "`**What got simpler.**` is in this release's section already")]
     [InlineData("## To 0.3.0-preview.2\n\n### A break\n\ntext.\n### Another\n", 6, "has text right above it")]
+    [InlineData("## To 0.3.0-preview.2\n\n**What got simpler.**\n- **One.**\n\n### A break\n\nIts text.\n- **Two.**\n", 9, "stands right under `Its text.`")]
     public void WhatAMergeLeaves_IsFound_AtItsLine(string page, int line, string said) =>
         UpgradingPage.Offences(page).Should().ContainSingle().Which.Should().StartWith($"line {line}: ").And.Contain(said);
 
     /// <summary>A repository holding the wiki's <c>.gitattributes</c> and every copy of Upgrading as the
-    /// wiki has them, committed on a branch named <c>base</c>.</summary>
-    private static string Seeded(out List<(string Path, string Text)> pages)
+    /// wiki has them, each through <paramref name="shape"/> when one is given, committed on a branch named
+    /// <c>base</c>. Nothing is left behind when it fails.</summary>
+    private static string Seeded(out List<(string Path, string Text)> pages, Func<string, string>? shape = null)
     {
         var wiki = WikiClone.Location!;
         var attributes = Path.Combine(wiki, ".gitattributes");
@@ -207,15 +245,23 @@ public class WikiUpgradingPagesTests
             "the wiki's .gitattributes marks the Upgrading pages merge=union, read from {0}", WikiClone.Describe());
 
         var root = Directory.CreateTempSubdirectory("eq-upgrading-").FullName;
-        Git(root, "init", "--quiet");
-        Git(root, "checkout", "--quiet", "-b", "base");
-        Write(root, ".gitattributes", Normal(File.ReadAllText(attributes)));
-        pages = WikiClone.Copies("Upgrading")
-            .Select(copy => (Path: Relative(wiki, copy.Path), Text: Normal(File.ReadAllText(copy.Path))))
-            .ToList();
-        foreach (var (path, text) in pages) Write(root, path, text);
-        Commit(root, "the wiki's Upgrading pages");
-        return root;
+        try
+        {
+            Git(root, "init", "--quiet");
+            Git(root, "checkout", "--quiet", "-b", "base");
+            Write(root, ".gitattributes", Normal(File.ReadAllText(attributes)));
+            pages = WikiClone.Copies("Upgrading")
+                .Select(copy => (Path: Relative(wiki, copy.Path), Text: (shape ?? (text => text))(Normal(File.ReadAllText(copy.Path)))))
+                .ToList();
+            foreach (var (path, text) in pages) Write(root, path, text);
+            Commit(root, "the wiki's Upgrading pages");
+            return root;
+        }
+        catch
+        {
+            Remove(root);
+            throw;
+        }
     }
 
     /// <summary>A branch from <c>base</c> that adds <paramref name="name"/>'s entry to every page.</summary>
@@ -228,8 +274,9 @@ public class WikiUpgradingPagesTests
 
     /// <summary>
     /// <paramref name="page"/> with an entry added the way a pull request adds one, in the newest release's
-    /// section: a bullet at the end of the list its "What got simpler" line opens, and a subsection at the
-    /// end of the section, after its last line of text and before the rule that closes it.
+    /// section: a bullet at the end of the list its "What got simpler" line opens, right under that line
+    /// when the list is empty, and a subsection at the end of the section, after its last line of text and
+    /// before the rule that closes it, or the next release's heading when there is no rule.
     /// </summary>
     private static string WithEntry(string page, string name)
     {
@@ -240,30 +287,40 @@ public class WikiUpgradingPagesTests
             ? found
             : lines.Count;
         var rule = lines.FindLastIndex(next - 1, next - heading, line => line == "---");
-        rule.Should().BeGreaterThan(heading, "the newest release's section closes with a rule");
-        var last = lines.FindLastIndex(rule - 1, rule - heading, line => line.Trim().Length > 0);
+        var close = rule > heading ? rule : next;
+        var last = lines.FindLastIndex(close - 1, close - heading, line => line.Trim().Length > 0);
         lines.InsertRange(last + 1, ["", $"### {name}'s break", "", $"{name}'s code meets an error, and this is what to write."]);
 
-        var bullet = lines.FindIndex(heading, line => line.StartsWith("- ", StringComparison.Ordinal));
-        bullet.Should().BeGreaterThan(heading, "the newest release's section opens with a list of what got simpler");
-        var end = lines.FindIndex(bullet, line => line.Trim().Length == 0);
-        lines.Insert(end, $"- **{name}'s change:** what got simpler with it.");
+        var simpler = lines.FindIndex(heading, last + 1 - heading, Simpler);
+        simpler.Should().BeGreaterThan(heading, "the newest release's section opens with its \"What got simpler\" line");
+        var end = lines.FindIndex(simpler + 1, last + 1 - simpler, line => line.Trim().Length == 0);
+        lines.Insert(end > simpler ? end : last + 1, $"- **{name}'s change:** what got simpler with it.");
         return string.Join('\n', lines);
     }
 
-    /// <summary><paramref name="page"/> with a release's heading above its newest, holding one bullet.</summary>
-    private static string WithRelease(string page, string version, string bullet)
+    /// <summary>
+    /// <paramref name="page"/> with a release's heading above its newest: its "What got simpler" line
+    /// alone, as a release just opened has it, or one <paramref name="bullet"/> where it is given.
+    /// </summary>
+    private static string WithRelease(string page, string version, string? bullet)
     {
         var lines = page.Split('\n').ToList();
         var heading = lines.FindIndex(line => line.StartsWith("## ", StringComparison.Ordinal));
         var word = lines[heading]["## ".Length..].Split(' ')[0];
-        lines.InsertRange(heading, [$"## {word} {version}", "", bullet, "", "---", ""]);
+        var simpler = lines.FindIndex(heading, Simpler);
+        simpler.Should().BeGreaterThan(heading, "the newest release's section has its \"What got simpler\" line");
+        lines.InsertRange(heading, [$"## {word} {version}", "", bullet ?? lines[simpler], "", "---", ""]);
         return string.Join('\n', lines);
     }
 
+    /// <summary>The line that opens a release's list of what got simpler, in any language: bold words
+    /// ending in a full stop, alone on their line.</summary>
+    private static bool Simpler(string line) =>
+        line.StartsWith("**", StringComparison.Ordinal) && line.EndsWith(".**", StringComparison.Ordinal);
+
     private static (int ExitCode, string Output, string Error) Merge(string root, string style, string branch) =>
         ChildProcess.Git(
-            ["-c", $"merge.conflictStyle={style}", "-c", "core.autocrlf=false", .. Identity,
+            ["-c", $"merge.conflictStyle={style}", .. Isolated, .. Identity,
                 "merge", "--no-edit", "--no-verify", branch],
             Deadline, root);
 
@@ -273,12 +330,17 @@ public class WikiUpgradingPagesTests
         Git(root, [.. Identity, "commit", "--quiet", "--no-verify", "--message", message]);
     }
 
+    /// <summary>What every git call in the scratch repository runs with, whatever the host's configuration says:
+    /// no line-ending conversion, and no hooks, which a global <c>core.hooksPath</c> would otherwise run on a
+    /// checkout.</summary>
+    private static readonly string[] Isolated = ["-c", "core.autocrlf=false", "-c", "core.hooksPath=no-hooks"];
+
     private static readonly string[] Identity =
         ["-c", "user.name=Upgrading", "-c", "user.email=upgrading@example.invalid", "-c", "commit.gpgsign=false"];
 
     private static void Git(string root, params string[] arguments)
     {
-        var (exitCode, _, error) = ChildProcess.Git(["-c", "core.autocrlf=false", .. arguments], Deadline, root);
+        var (exitCode, _, error) = ChildProcess.Git([.. Isolated, .. arguments], Deadline, root);
         exitCode.Should().Be(0, $"git {string.Join(' ', arguments)}: {error}");
     }
 

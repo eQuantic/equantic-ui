@@ -10,8 +10,8 @@ and in Portuguese, under the one heading of the next release. Any two open at on
 master. On 2026-12-14 and 12-15 that happened to #2348, #2389, #2392 and #2347, some of them twice.
 The first time it threw #2348 out of the merge queue, since `scripts/checkout-wiki.sh` refuses a wiki
 branch that does not merge and the wiki guards then fail. Every other time, a session merged wiki
-master by hand and ran the guards again before the pull request could be queued. The wiki's history
-holds 164 merges that conflicted on these two pages.
+master by hand and ran the guards again before the pull request could be queued. In the wiki's
+history a merge conflicted on these two pages 164 times, counting each page.
 
 ## What Changes
 
@@ -24,8 +24,8 @@ holds 164 merges that conflicted on these two pages.
   entry's heading meets the first one's last line.
 - `WikiUpgradingPagesTests` reads every copy of Upgrading and fails on what a union keeps that
   nobody wrote: a release's heading twice, a subsection heading twice in one release's section, its
-  opening bold line ("What got simpler.") twice, a heading with text right above it, and releases out
-  of newest-first order.
+  opening bold line ("What got simpler.") twice, a heading with text right above it, a list item
+  under text that opens no list, and releases out of newest-first order.
   It checks the attribute on every copy, and merges two branches built from the real pages, in both
   conflict styles, to prove the merge and the guard.
 - The checkout's self-test merges two such branches through a merge group and reads the page.

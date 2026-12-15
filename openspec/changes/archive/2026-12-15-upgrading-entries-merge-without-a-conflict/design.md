@@ -35,7 +35,7 @@ both at the end of the same release's list and section, in English and in Portug
 - An entry written under a release that ships without its pull request. The entry then stands in the
   released version's section, and a person had to move it to the next one. This happens with or
   without a union: when the merge does not conflict, nobody looks, and the version marks guard
-  catches only the entries that carry a mark. It is its own issue.
+  catches only the entries that carry a mark. It is #2417.
 - The other wiki pages. They change by section, where two pull requests rarely write at one place.
 
 ## Decisions
@@ -84,7 +84,7 @@ not, which is the non-goal above.
 In git's default conflict style, a merge refines a conflict: lines both sides share at its edges
 are written once. Two entries appended at one place both start or end with a blank line, so the union
 writes that line once and the second entry's heading meets the first one's last line, which is what
-61 of the 96 merges did. In the `diff3` style git does not refine (it caps the merge at its eager
+61 of the 96 did. In the `diff3` style git does not refine (it caps the merge at its eager
 level), and each side is kept whole. The queue's checkout configures its clone so. The working
 agreement says to merge and rebase the wiki with `-c merge.conflictStyle=diff3`, and a merge that
 forgets it leaves a heading with text right above it, which the guard names.
@@ -99,6 +99,9 @@ forgets it leaves a heading with text right above it, which the guard names.
   what it brought: a line both branches edited, kept twice. Below it, a bold opening such as
   `**Nothing breaks.**` belongs to its entry, and two entries of one release may each have one;
 - a heading with text right above it, the default style's trace;
+- a list item under a line of text that neither introduces a list (a line ending in a colon, or
+  "What got simpler." alone) nor belongs to one, which is the first two entries of a release just
+  opened (see Risks);
 - a release older than or equal to the one above it, since the releases go newest first.
 
 The pages on master today hold none of them, so the guard starts green and only a merge can redden
@@ -111,5 +114,9 @@ it.
   queue's checkout does, reads master's.
 - Two branches that each add the next release's heading still need a person, after a release: the
   union keeps the heading twice, and the guard says so. Before, the merge conflicted.
+- The first two entries of a release just opened also need one. While the release's list of what got
+  simpler is empty, an entry's bullet and its section are written at one place, so the union keeps the
+  first entry's two blocks before the second's, and the second bullet stands under the first entry's
+  text. The guard names it. Once the release holds one entry, the two places are apart.
 - An edit both branches make to the same prose line, other than a heading or the release's opening
   bold line, is kept twice without a word. The replay found none within a release.

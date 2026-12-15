@@ -9,7 +9,7 @@ namespace eQuantic.UI.Web.Tests;
 /// where two branches wrote at the same place it keeps both sides, one after the other. Two entries
 /// appended under one release's heading come out whole that way, which is why the driver is there.
 /// What it gets wrong it gets wrong in silence, and each shape of it is a rule here, measured on the
-/// wiki's own history, where 164 merges conflicted on these pages:
+/// wiki's own history, where a merge conflicted on these pages 164 times, counting each page:
 /// </para>
 /// <list type="bullet">
 /// <item>a release's heading twice, when two branches each added it;</item>
@@ -18,7 +18,11 @@ namespace eQuantic.UI.Web.Tests;
 /// brought, when two branches each edited that line and both versions were kept. Inside an entry a
 /// bold opening ("Nothing breaks.") is the entry's own, and two entries may each have one;</item>
 /// <item>a heading with text right above it, when a merge in git's default conflict style shared the
-/// blank line both entries ended with, and the second entry's heading met the first one's last line.</item>
+/// blank line both entries ended with, and the second entry's heading met the first one's last line;</item>
+/// <item>a list item with a line of text right above it, when the first two entries of a release just
+/// opened, whose list of what got simpler is still empty, were merged as one block, and the second one's
+/// bullet came out under the first one's last line. A list opens under a blank line, under its
+/// introduction (a line ending in a colon, or "What got simpler." alone), or under another item.</item>
 /// </list>
 /// <para>
 /// And the releases stand newest first, the order every reader reads them in. A fenced block is code
@@ -41,6 +45,22 @@ internal static partial class UpgradingPage
     /// whatever follows them on the line.</summary>
     [GeneratedRegex(@"^\*\*[^*]+\.\*\*")]
     private static partial Regex BoldLead();
+
+    /// <summary>A bold line alone, the opening of a list: <c>**What got simpler.**</c>.</summary>
+    [GeneratedRegex(@"^\*\*[^*]+\.\*\*\s*$")]
+    private static partial Regex BoldAlone();
+
+    /// <summary>Whether <paramref name="above"/>, the line over a list item, is one no list opens under:
+    /// text that neither introduces a list nor belongs to one.</summary>
+    private static bool Strays(string above) =>
+        above.Trim().Length > 0
+        && !above.StartsWith("- ", StringComparison.Ordinal)
+        && !above.StartsWith(' ')
+        && !above.TrimEnd().EndsWith(':')
+        && !BoldAlone().IsMatch(above);
+
+    /// <summary>A line as an offence quotes it: its first sixty characters.</summary>
+    private static string Clip(string line) => line.Length <= 60 ? line : line[..60] + "…";
 
     /// <summary>
     /// Each line of <paramref name="text"/> that breaks a rule, as <c>line N: what is wrong</c>, in the
@@ -70,6 +90,9 @@ internal static partial class UpgradingPage
 
             if (Heading().IsMatch(line) && index > 0 && lines[index - 1].Trim().Length > 0)
                 offences.Add($"line {number}: `{line}` has text right above it, where a heading stands under a blank line");
+
+            if (line.StartsWith("- ", StringComparison.Ordinal) && index > 0 && Strays(lines[index - 1]))
+                offences.Add($"line {number}: `{Clip(line)}` stands right under `{Clip(lines[index - 1])}`, where a list opens under a blank line, its introduction or another item");
 
             if (line.StartsWith("## ", StringComparison.Ordinal))
             {

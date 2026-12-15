@@ -10,8 +10,9 @@ conflict style. Two wiki branches that each append an entry under the same relea
 then merge without a conflict, through `git merge` and through `scripts/checkout-wiki.sh`, with each
 entry whole. The docs guards SHALL fail when a copy of Upgrading holds a release's heading twice,
 the same subsection heading twice in one release's section, the same opening bold line twice above
-the section's first subsection, a heading with text right above it, or its releases out of
-newest-first order, naming the line, and when a copy is not marked `merge=union`.
+the section's first subsection, a heading with text right above it, a list item under a line of
+text that neither opens a list nor belongs to one, or its releases out of newest-first order,
+naming the line, and when a copy is not marked `merge=union`.
 
 #### Scenario: Two branches each add an entry
 
@@ -33,6 +34,13 @@ newest-first order, naming the line, and when a copy is not marked `merge=union`
 - **WHEN** the same two branches merge in git's default conflict style
 - **THEN** the merge conflicts on nothing, and the guards name the second entry's heading, which
   meets the first entry's last line
+
+#### Scenario: Two branches each add the first entry of a release just opened
+
+- **WHEN** the newest release's section holds its "What got simpler" line and nothing else, and two
+  branches each add an entry to it, and merge in the `diff3` style
+- **THEN** the merge conflicts on nothing, and the guards name the second entry's bullet, which
+  stands under the first entry's last line
 
 #### Scenario: Two branches each add the release's heading
 

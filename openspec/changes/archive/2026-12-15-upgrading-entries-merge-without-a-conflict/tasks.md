@@ -15,8 +15,8 @@
 
 ## 3. The guard
 
-- [x] 3.1 `UpgradingPage.Offences` names a release's heading twice, a subsection heading twice in one section, an opening bold line twice above its first subsection, a heading with text right above it, and releases out of order, skipping fenced code
-- [x] 3.2 `WikiUpgradingPagesTests` reads every copy of Upgrading, checks the attribute on each, and merges two branches built from the real pages in both styles, and two that each add the release's heading
+- [x] 3.1 `UpgradingPage.Offences` names a release's heading twice, a subsection heading twice in one section, an opening bold line twice above its first subsection, a heading with text right above it, a list item under text that neither opens a list nor belongs to one, and releases out of order, skipping fenced code
+- [x] 3.2 `WikiUpgradingPagesTests` reads every copy of Upgrading, checks the attribute on each, and merges two branches built from the real pages in both styles, two that each add the first entry of a release just opened, and two that each add the release's heading
 - [x] 3.3 Each rule fails its case when it is removed, and the bold line keyed by its whole line misses an edit (six mutants), and fenced code is skipped, indented or in tildes, and the merge cases fail without the attribute or with it on the English page alone
 
 ## 4. The agreement

@@ -350,8 +350,8 @@ wiki branches that each add an entry under the next release's heading merge with
 a `###` section appended to its section, never an edit of a line another entry wrote. Merge and
 rebase the wiki with `-c merge.conflictStyle=diff3`, as the merge queue's checkout does, since in
 git's default style a union shares the blank line two entries end with. What a union keeps that
-nobody wrote, a release's heading twice or a line both branches edited kept twice, fails
-`WikiUpgradingPagesTests`.
+nobody wrote, a release's heading twice, a line both branches edited kept twice, or the bullet of a
+release's second entry under its first entry's text, fails `WikiUpgradingPagesTests`.
 A page pushed to master before its change merges fails the wiki guards of every other pull request
 (#406). Locally the guards read `equantic-ui.wiki` beside the repository, which every local run
 shares, so keep that clone on master: to run them against a pull request's wiki branch, point
