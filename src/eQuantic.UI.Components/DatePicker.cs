@@ -162,9 +162,9 @@ public sealed class DatePicker : StatefulComponent
         return new TextInput(shown, Type, Title,
             placeholder: SdkStrings.DateFormatHint,
             error: invalid ? SdkStrings.DateFormatHint : null,
-            trailing: Disabled ? null : opener, style: Style, semanticLabel: SemanticLabel)
+            trailing: Disabled ? null : opener, style: Style, semanticLabel: SemanticLabel,
+            disabled: Disabled)
         {
-            Disabled = Disabled,
             TitleHidden = TitleHidden,
         };
     }

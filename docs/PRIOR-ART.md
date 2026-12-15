@@ -6,6 +6,11 @@ source**. Flutter is where the vocabulary came from, Blazor is the .NET web fram
 see for years. Reading their internals is how we find the questions they already answered, the cases they found the
 hard way, and the shape that survived.
 
+**Flutter comes first.** The vocabulary came from it and the SDK follows its design, so its answer is read first and
+weighs most. Blazor and MAUI are read after it: Blazor mostly for what is the web's or .NET's own (render batches,
+prerendering, circuits, forms), MAUI for the platform bridge. Where they differ from Flutter, the design says why the
+difference is worth following; agreeing with them over Flutter is never the default.
+
 Start from [FLUTTER-PARITY.md](FLUTTER-PARITY.md): our own verdict on each Flutter concept (SAME, DIFFERENT, PARTIAL,
 GAP), measured against this tree and pinned by `FlutterParityPinTests`. It answers "how does Flutter solve this?" for
 what we already compared. This page is the next step, where that answer stops: how the three projects built it, in
@@ -182,11 +187,11 @@ The element tree that persists between builds, and what lets a build skip a subt
 
 ### Forms and validation
 
+- Flutter: [`form.dart`](https://github.com/flutter/flutter/blob/master/packages/flutter/lib/src/widgets/form.dart).
 - Blazor: [`EditContext.cs`](https://github.com/dotnet/aspnetcore/blob/main/src/Components/Forms/src/EditContext.cs),
   [`FieldIdentifier.cs`](https://github.com/dotnet/aspnetcore/blob/main/src/Components/Forms/src/FieldIdentifier.cs),
   [`ValidationMessageStore.cs`](https://github.com/dotnet/aspnetcore/blob/main/src/Components/Forms/src/ValidationMessageStore.cs);
   docs: [forms](https://learn.microsoft.com/aspnet/core/blazor/forms/).
-- Flutter: [`form.dart`](https://github.com/flutter/flutter/blob/master/packages/flutter/lib/src/widgets/form.dart).
 
 ### Server rendering, hydration and streaming
 
