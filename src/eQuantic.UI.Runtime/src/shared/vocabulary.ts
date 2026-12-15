@@ -245,7 +245,7 @@ interface BoxStyleConfig {
   minWidth?: number;
   minHeight?: number;
   /** A SizeValue in C# (a cap can be the window less an inset), or the number its implicit float
-   * conversion leaves; the lowering reads both. */
+   * conversion leaves, which the constructor makes the fixed size C# made. */
   maxWidth?: SizeValue | number;
   maxHeight?: SizeValue | number;
   padding?: EdgeInsetsValue;
@@ -288,9 +288,10 @@ export class BoxStyle {
   height?: SizeValue;
   minWidth = 0;
   minHeight = 0;
-  /** The C# `SizeValue` caps: a size, or the number a float converts from (0 = no cap). */
-  maxWidth: SizeValue | number = 0;
-  maxHeight: SizeValue | number = 0;
+  /** The C# `SizeValue` caps, Hug (unbounded) unless set. A number is the size its float converts to, a zero
+   * included: C# makes `MaxWidth = 0` a box zero wide, and so does the twin (#2418). */
+  maxWidth: SizeValue = SizeValue.hug;
+  maxHeight: SizeValue = SizeValue.hug;
   padding: EdgeInsetsValue = new EdgeInsets();
   background?: ColorTokenValue | null;
   /** What the text and icons inside that name no colour inherit (C# `BoxStyle.Foreground`, #614). */
@@ -335,10 +336,14 @@ export class BoxStyle {
 
   constructor(config?: BoxStyleConfig) {
     if (!config) return;
-    const { width, height, ...rest } = config;
+    const { width, height, maxWidth, maxHeight, ...rest } = config;
     Object.assign(this, rest);
+    // A number arrives raw: C#'s float to SizeValue conversion passes through, and the twin makes it the size C#
+    // made (SizeSeamsTests holds every member a number reaches this way, #2418).
     this.width = SizeValue.from(width);
     this.height = SizeValue.from(height);
+    this.maxWidth = SizeValue.from(maxWidth) ?? SizeValue.hug;
+    this.maxHeight = SizeValue.from(maxHeight) ?? SizeValue.hug;
     // The C# `Patterns` init accessor's refusals: a tile's fit is set after its constructor, so a tile
     // sized by neither is refused where it enters a box, the first place both are known.
     for (const pattern of this.patterns ?? []) {

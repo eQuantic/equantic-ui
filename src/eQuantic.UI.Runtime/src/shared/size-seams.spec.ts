@@ -1,0 +1,162 @@
+/**
+ * WHERE A NUMBER CROSSES AS ITSELF, THE TWIN MAKES IT THE VALUE C# MADE (#2418).
+ *
+ * `SizeValue`'s conversion from a number and `TileLength`'s are `[ConversionPassesThrough]`: eqc never calls them in
+ * the browser, it hands the twin the number, `Width = 96` as `{ width: 96 }` and `Canvas(draw, 96)` as
+ * `new Canvas(draw, 96)`. C# made a `SizeValue.Fixed(96)` of it, so the twin must too, or the browser reads a number
+ * where every reader expects a size: the canvas twin held its 96 and was built as one that fills (#2407).
+ *
+ * `SizeSeamsTests` (eQuantic.UI.Web.Tests) derives every member a number reaches this way, by reflection over the
+ * vocabulary: each constructor parameter and each settable property whose type is the target of such a conversion.
+ * Each must name a test in this file, `Type(parameter)` or `Type.Property`, and each test builds the twin the way eqc
+ * emits it, the number as the argument or in the initializer's config, and holds what the twin keeps to what C# made.
+ */
+import { describe, expect, it } from 'vitest';
+import { Canvas } from './canvas-node';
+import { effectiveStyle } from './style-atomizer';
+import { TableViewport } from './table-nodes';
+import { SizeValue, WebContent } from './value-types';
+import {
+  Box,
+  BoxStyle,
+  Column,
+  Drawing,
+  DrawingPattern,
+  Grid,
+  GridTrack,
+  ImagePattern,
+  Row,
+  ScrollView,
+  Stack,
+  TileLength,
+  VectorDrawing,
+} from './vocabulary';
+import { WebFrame } from './web-frame-node';
+
+/** The twin holds the size C# made of the number: a `SizeValue`, never the number itself. */
+function holdsFixed(held: unknown, dp: number): void {
+  expect(held, 'the twin holds a SizeValue, not the number eqc handed it').toBeInstanceOf(SizeValue);
+  expect(held).toEqual(SizeValue.fixed(dp));
+}
+
+/** The twin holds the length C# made of the number: a length in dp, neither auto nor a fraction. */
+function holdsLength(held: unknown, dp: number): void {
+  expect(held, 'the twin holds a TileLength, not the number eqc handed it').toBeInstanceOf(TileLength);
+  expect(held).toMatchObject({ value: dp, isFraction: false, isAuto: false });
+}
+
+const art = new VectorDrawing(0, 0, 24, 16, []);
+const draw = (): void => {};
+
+describe('a size handed as a number is the size C# made of it (#2418)', () => {
+  it('BoxStyle.Width', () => {
+    holdsFixed(new BoxStyle({ width: 96 }).width, 96);
+  });
+
+  it('BoxStyle.Height', () => {
+    holdsFixed(new BoxStyle({ height: 48 }).height, 48);
+  });
+
+  it('BoxStyle.MaxWidth', () => {
+    holdsFixed(new BoxStyle({ maxWidth: 980 }).maxWidth, 980);
+    // C# makes a zero a box zero wide, and unbounded is Hug: the twin read a zero as no cap at all.
+    holdsFixed(new BoxStyle({ maxWidth: 0 }).maxWidth, 0);
+    // The server's realizer writes it `max-width: 0` (TokenCss.Px), and so does the browser now.
+    expect(effectiveStyle(new Box(new BoxStyle({ maxWidth: 0 })).render())).toMatch(/(^|; )max-width: 0(;|$)/);
+    expect(new BoxStyle({}).maxWidth).toEqual(SizeValue.hug);
+  });
+
+  it('BoxStyle.MaxHeight', () => {
+    holdsFixed(new BoxStyle({ maxHeight: 620 }).maxHeight, 620);
+    holdsFixed(new BoxStyle({ maxHeight: 0 }).maxHeight, 0);
+    expect(effectiveStyle(new Box(new BoxStyle({ maxHeight: 0 })).render())).toMatch(/(^|; )max-height: 0(;|$)/);
+    expect(new BoxStyle({}).maxHeight).toEqual(SizeValue.hug);
+  });
+
+  it('Canvas(width)', () => {
+    holdsFixed(new Canvas(draw, 96, 48).width, 96);
+  });
+
+  it('Canvas(height)', () => {
+    holdsFixed(new Canvas(draw, 96, 48).height, 48);
+  });
+
+  it('Canvas.Width', () => {
+    holdsFixed(new Canvas(draw, undefined, undefined, { width: 96 }).width, 96);
+  });
+
+  it('Canvas.Height', () => {
+    holdsFixed(new Canvas(draw, undefined, undefined, { height: 48 }).height, 48);
+  });
+
+  it('Drawing(width)', () => {
+    holdsFixed(new Drawing(art, 96).width, 96);
+  });
+
+  it('DrawingPattern(width)', () => {
+    holdsLength(new DrawingPattern(art, 48, 32).width, 48);
+  });
+
+  it('DrawingPattern(height)', () => {
+    holdsLength(new DrawingPattern(art, 48, 32).height, 32);
+  });
+
+  it('ImagePattern(width)', () => {
+    holdsLength(new ImagePattern('img/linen.png', 120, 80).width, 120);
+  });
+
+  it('ImagePattern(height)', () => {
+    holdsLength(new ImagePattern('img/linen.png', 120, 80).height, 80);
+  });
+
+  // Row and Column are the flex nodes eqc builds; both declare their sizes on FlexNode.
+  it('FlexNode.Width', () => {
+    holdsFixed(new Row(4, 'start', 'center', false, null, null, { width: 96 }).width, 96);
+    holdsFixed(new Column(4, 'start', 'stretch', false, null, null, { width: 96 }).width, 96);
+  });
+
+  it('FlexNode.Height', () => {
+    holdsFixed(new Row(4, 'start', 'center', false, null, null, { height: 48 }).height, 48);
+    holdsFixed(new Column(4, 'start', 'stretch', false, null, null, { height: 48 }).height, 48);
+  });
+
+  it('Grid.Width', () => {
+    holdsFixed(new Grid([GridTrack.fixed(40)], 0, null, { width: 96 }).width, 96);
+  });
+
+  it('Grid.Height', () => {
+    holdsFixed(new Grid([GridTrack.fixed(40)], 0, null, { height: 48 }).height, 48);
+  });
+
+  it('ScrollView.Width', () => {
+    holdsFixed(new ScrollView(new Stack(), 'horizontal', { width: 96 }).width, 96);
+  });
+
+  it('ScrollView.Height', () => {
+    holdsFixed(new ScrollView(new Stack(), 'vertical', { height: 48 }).height, 48);
+  });
+
+  it('Stack.Width', () => {
+    holdsFixed(new Stack('topStart', { width: 96 }).width, 96);
+  });
+
+  it('Stack.Height', () => {
+    holdsFixed(new Stack('topStart', { height: 48 }).height, 48);
+  });
+
+  it('TableViewport.Width', () => {
+    holdsFixed(new TableViewport({}, {}, null, { width: 96 }).width, 96);
+  });
+
+  it('TableViewport.Height', () => {
+    holdsFixed(new TableViewport({}, {}, null, { height: 48 }).height, 48);
+  });
+
+  it('WebFrame.Width', () => {
+    holdsFixed(new WebFrame(WebContent.url('https://example.com/map'), 'Map', { width: 96 }).width, 96);
+  });
+
+  it('WebFrame.Height', () => {
+    holdsFixed(new WebFrame(WebContent.url('https://example.com/map'), 'Map', { height: 48 }).height, 48);
+  });
+});
