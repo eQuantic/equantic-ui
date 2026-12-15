@@ -1,5 +1,5 @@
 {
-  "about": "What the field guide (samples/DefaultUIDashboard/Screens/FieldGuide.cs, #1558) measures at a scroll offset, written ONCE. The browser reads it in tests/e2e/tests/field-guide-collapse.spec.ts, in chromium and in firefox; Photon reads it in tests/eQuantic.UI.Native.Engine.Tests/TheFieldGuideCollapseTableTests.cs, over the same file the dashboard compiles. Every top is in points from the top of the scroll view, which is the viewport's start. The numbers are the arithmetic of the design (openspec/changes/a-header-pins-or-collapses-over-its-scroll-view), measured on each target: a number changed here fails one side or both.",
+  "about": "What the field guide (samples/DefaultUIDashboard/Screens/FieldGuide.cs, #1558) measures at a scroll offset, written ONCE. The browser reads it in tests/e2e/tests/field-guide-collapse.spec.ts, in chromium and in firefox; Photon reads it in tests/eQuantic.UI.Native.Engine.Tests/TheFieldGuideCollapseTableTests.cs, over the same file the dashboard compiles. Every top is in points from the top of the scroll view, which is the viewport's start. The numbers are the arithmetic of the design (openspec/changes/archive/2026-12-15-a-header-pins-or-collapses-over-its-scroll-view), measured on each target: a number changed here fails one side or both.",
   "barHeight": 200,
   "toolbarHeight": 56,
   "collapseExtent": 144,

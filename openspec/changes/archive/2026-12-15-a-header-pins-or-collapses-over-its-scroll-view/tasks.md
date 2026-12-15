@@ -43,12 +43,12 @@
 ## 6. The sample, on both targets
 
 - [x] 6.1 `samples/DefaultUIDashboard/Screens/FieldGuide.cs`, written once: a `SliverAppBar` that collapses into a pinned toolbar over a cover, and families as `SliverMainAxisGroup`s, each a pinned `SliverPersistentHeader` and a `SliverList`; the dashboard's page `/field-guide`, and `samples/PhotonDesktop` compiling the same file (`<Compile Include … Link>`, as `Azulejo.cs` is) with a gallery entry in the Studio
-- [ ] 6.2 Check: the dashboard in a browser and the Studio in its window, scrolled by hand to the end and back, the toolbar's buttons pressed at every stage; screenshots of both at rest and collapsed attached to the pull request
+- [ ] 6.2 Check: the dashboard in a browser and the Studio in its window, scrolled by hand to the end and back, the toolbar's buttons pressed at every stage; screenshots of both at rest and collapsed attached to the pull request. Done on the web by hand (at rest, collapsed and back, the toolbar's buttons pressed at each stage), where it showed #2337. The Studio was measured by `TheFieldGuideCollapseTableTests` and a headless still, and was not scrolled by hand in its window, so the box stays open and the pull request says so
 
 ## 7. Semantics and accessibility
 
 - [x] 7.1 Tests on both targets: the bar's title is ONE level-1 heading at every fraction (the plausible wrong tree draws a toolbar title and a flexible title and has two); the reading order is the bar, then each section's header before its rows; a header pushed off stays in the tree on the web and on Photon reports the bounds it is drawn at
-- [ ] 7.2 Check: VoiceOver on the Studio and on the dashboard in Safari, through the collapsed bar and two sections, noted in the pull request
+- [ ] 7.2 Check: VoiceOver on the Studio and on the dashboard in Safari, through the collapsed bar and two sections, noted in the pull request. Not done: it needs a person at the machine, and the pull request says so. The trees it would read are pinned by 7.1
 
 ## 8. The catalog's guards
 
@@ -61,4 +61,4 @@
 - [x] 9.1 `docs/FLUTTER-PARITY.md`: rows for `SliverPersistentHeader` and `SliverPersistentHeaderDelegate` (DIFFERENT: no builder of the shrink offset; the look is declared), `SliverAppBar` and `FlexibleSpaceBar` (PARTIAL until the floating slice: `floating` and `snap` named as missing), `SliverMainAxisGroup` (SAME); `FlutterParityPinTests` gets a probe for each and its row count follows
 - [x] 9.2 The wiki, on the branch named like this one, in English, Portuguese, Spanish, French and German: Components (the three slivers and the app bar), Styling (`BoxStyle.Collapsed` beside `Scrolled`), Upgrading (`AppBar.Scrolled` goes, with its migration line)
 - [x] 9.3 A ledger entry citing #1558 as a file of its own under `docs/ledger/`
-- [ ] 9.4 The full local suites (Compiler, Web, Server, Native, Conformance, `TestRuntime`) under the build lock, `./scripts/check-openspec.sh`, then `openspec archive a-header-pins-or-collapses-over-its-scroll-view --yes` before the merge
+- [x] 9.4 The full local suites (Compiler, Web, Server, Native, Conformance, `TestRuntime`) under the build lock, `./scripts/check-openspec.sh`, then `openspec archive a-header-pins-or-collapses-over-its-scroll-view --yes` before the merge
