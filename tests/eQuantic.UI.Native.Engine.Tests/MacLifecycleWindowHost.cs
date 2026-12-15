@@ -38,8 +38,9 @@ public static class MacLifecycleWindowHost
 
     private static IntPtr Application() => Send(objc_getClass("NSApplication"), Sel("sharedApplication"));
 
-    /// <summary>AppKit's <c>NSFloatingWindowLevel</c>: above every application's normal windows.</summary>
-    private const ulong FloatingWindowLevel = 3;
+    /// <summary>AppKit's <c>NSFloatingWindowLevel</c>: above every application's normal windows. The window's level is
+    /// written, read back from AppKit, before the first step, and the cases assert it.</summary>
+    public const ulong FloatingWindowLevel = 3;
 
     /// <summary>The blocks handed to AppKit, kept for the run: a block it holds must outlive the call that gave it.</summary>
     private static readonly List<ObjCBlock> Blocks = [];
@@ -158,7 +159,9 @@ public static class MacLifecycleWindowHost
                 var now = Volatile.Read(ref said);
                 if (now != before || now == seen) continue;
                 seen = now;
-                System.Console.WriteLine($"silent: {Facts(shown)}");
+                // Read on the main thread, whose window and application these are: the loop is idle in a silence, not
+                // stuck, so the main queue still runs.
+                Next(() => System.Console.WriteLine($"silent: {Facts(shown)}"));
             }
         });
 
@@ -171,7 +174,8 @@ public static class MacLifecycleWindowHost
                 // and kept: the step that ends the run may be taken from another thread.
                 case 0 when inView:
                     step = 1;
-                    if (shown == IntPtr.Zero) shown = WindowTitled(title);
+                    Float();
+                    System.Console.WriteLine($"level: {SendLong(shown, Sel("level"))}");
                     Do("miniaturize", () => SendVoid(shown, Sel("miniaturize:"), IntPtr.Zero));
                     break;
                 // Out of view: restore it.
@@ -184,11 +188,12 @@ public static class MacLifecycleWindowHost
                     step = 3;
                     Do("hide", () => SendVoid(Application(), Sel("hide:"), IntPtr.Zero));
                     break;
-                // Out of view again: show it, and ask for the front, once the APPLICATION is hidden. The Hidden heard
-                // may be the window's occlusion, told while AppKit is still hiding the app: an unhide then finds nothing
-                // hidden and is lost, and nothing is heard again. A GitHub runner went silent right after "step: unhide"
-                // twice so (#2410). So the step waits for the application's own NSApplicationDidHideNotification, and
-                // runs on the main thread's next turn, outside the notification that told the state.
+                // Out of view again: show it, and ask for the front, once the APPLICATION is hidden. The Hidden heard may
+                // be the window's occlusion, told while AppKit is still hiding the app: an unhide asked then finds
+                // nothing hidden and is lost, and nothing is heard again, measured with Hidden told early on purpose
+                // (#2410). So the step waits for the application's own NSApplicationDidHideNotification, and runs on the
+                // main thread's next turn, outside the notification that told the state. The runner's silence after
+                // this step was the other cause, the window occluded under another application's (the floating level).
                 case 3 when state == Hidden:
                     step = 31;
                     if (SendBool(Application(), Sel("isHidden"))) Next(Unhide);
@@ -263,13 +268,14 @@ public static class MacLifecycleWindowHost
         // view hears nothing: measured here, the run went silent after "step: unhide" with the app unhidden, not active,
         // and its window under another application's, as a GitHub runner's went silent at the same step twice (#2410).
         // Floating, it stays in view behind the application put in front, which is what the run asserts of it.
-        Next(() =>
+        void Float()
         {
-            shown = WindowTitled(title);
-            if (shown == IntPtr.Zero) return;
+            if (shown == IntPtr.Zero) shown = WindowTitled(title);
+            if (shown == IntPtr.Zero || (ulong)SendLong(shown, Sel("level")) == FloatingWindowLevel) return;
             SendVoid(shown, Sel("setLevel:"), FloatingWindowLevel);
             SendVoid(shown, Sel("orderFrontRegardless"));
-        });
+        }
+        Next(Float);
 
         var window = new PhotonWindow(title, 420, 320) { Lifecycle = relay };
         window.Run(new Text("Lifecycle", TypeRole.Heading, PhotonTheme.Instance.TextPrimary),

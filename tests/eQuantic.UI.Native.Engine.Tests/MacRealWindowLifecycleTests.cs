@@ -33,6 +33,10 @@ public class MacRealWindowLifecycleTests
             environment: earlyHidden ? [new(MacLifecycleWindowHost.EarlyHidden, "1")] : null);
 
         var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        // In view behind another application's window, the window would be occluded, which the shell reads as out of
+        // view, and the run would wait for a state it is never told (#2410): every run drives a floating window.
+        lines.Should().Contain($"level: {MacLifecycleWindowHost.FloatingWindowLevel}",
+            "the window floats above other applications' windows, so another application in front leaves it in view");
         var heard = lines.Where(line => line.StartsWith("heard: "))
             .Select(line => Enum.Parse<AppLifecycleState>(line["heard: ".Length..])).ToArray();
         return (
@@ -64,9 +68,8 @@ public class MacRealWindowLifecycleTests
 
     /// <summary>
     /// Hidden heard while the application is still hiding, as a window's occlusion can tell it before AppKit is done: the
-    /// unhide waits for the application's own hide, and the app comes back in view. A GitHub runner went silent right
-    /// after "step: unhide" twice, an unhide asked of an app not hidden yet and lost, and the run waited for its
-    /// deadline with nothing left to hear (#2410).
+    /// unhide waits for the application's own hide, and the app comes back in view. Asked of an app not hidden yet, an
+    /// unhide is lost: the old program, told Hidden early, left the app hidden and never ended (#2410).
     /// </summary>
     [MacFact]
     public void HiddenHeardBeforeTheHideIsDone_StillComesBackInView()
