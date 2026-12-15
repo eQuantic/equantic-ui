@@ -47,7 +47,7 @@ public sealed class PaymentsPage : StatefulComponent
         content.Add(Actions(theme));
         // Every affordance in this screen ANSWERS; the ones whose answer is a sentence say it here.
         if (_notice is { } notice)
-            content.Add(new Banner(Variant.Info, notice) { OnDismiss = () => SetState(() => _notice = null) });
+            content.Add(new Banner(Variant.Info, notice, onDismiss: () => SetState(() => _notice = null)));
         content.Add(Header(theme));
         content.Add(Kpis(theme));
         content.Add(ChartAndActivity(theme));

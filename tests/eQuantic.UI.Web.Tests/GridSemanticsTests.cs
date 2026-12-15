@@ -147,11 +147,9 @@ public class GridSemanticsTests
     [Fact]
     public void AGridPanelIsADialog_BecauseFocusMovesIntoIt()
     {
-        var anchored = new Anchored(new Pressable(new Text("17 Jul"), () => { }), Month())
-        {
-            Open = true,
-            PanelRole = AnchorPanelRole.Dialog,
-        };
+        var anchored = new Anchored(new Pressable(new Text("17 Jul"), () => { }), Month(),
+            open: true,
+            panelRole: AnchorPanelRole.Dialog);
 
         var nodes = Walk(Render(anchored)).ToList();
 

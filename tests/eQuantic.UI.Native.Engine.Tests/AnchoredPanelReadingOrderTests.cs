@@ -35,11 +35,9 @@ public class AnchoredPanelReadingOrderTests
         var items = new Column(gap: 0);
         items.Add(new Pressable(new Text("Rename", TypeRole.BodyM), () => { }) { Role = PressableRole.MenuItem });
         items.Add(new Pressable(new Text("Delete", TypeRole.BodyM), () => { }) { Role = PressableRole.MenuItem });
-        var menu = new Anchored(new Pressable(new Text("More", TypeRole.BodyM), () => { }), items)
-        {
-            Open = true,
-            PanelRole = AnchorPanelRole.Menu,
-        };
+        var menu = new Anchored(new Pressable(new Text("More", TypeRole.BodyM), () => { }), items,
+            open: true,
+            panelRole: AnchorPanelRole.Menu);
 
         Read(Page(menu)).Should().Equal(
             [
@@ -57,12 +55,10 @@ public class AnchoredPanelReadingOrderTests
     {
         var calendar = new Column(gap: 0);
         calendar.Add(new Text("July 2026", TypeRole.BodyM));
-        var picker = new Anchored(new Pressable(new Text("Pick", TypeRole.BodyM), () => { }), calendar)
-        {
-            Open = true,
-            PanelRole = AnchorPanelRole.Dialog,
-            OnDismiss = () => { },
-        };
+        var picker = new Anchored(new Pressable(new Text("Pick", TypeRole.BodyM), () => { }), calendar,
+            open: true,
+            panelRole: AnchorPanelRole.Dialog,
+            onDismiss: () => { });
 
         Read(Page(picker)).Should().Equal(
             [
