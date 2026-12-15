@@ -797,6 +797,10 @@ export class Text extends VisualNode {
    * Two shapes, like the flex containers: transpiled C# passes the knobs positionally, hand-written
    * runtime code passes a config object, and the object initializer arrives LAST because that is
    * where C# runs it — so it wins over any parameter it repeats.
+   *
+   * The shapes are exclusive: a config in the `align` slot ends the positional list, so no knob after
+   * it is read (#2147). Italic, the semantics exclusion, the runs, the gradient and the transition
+   * are positional only, since C# has no initializer for them.
    */
   constructor(
     content: string,
