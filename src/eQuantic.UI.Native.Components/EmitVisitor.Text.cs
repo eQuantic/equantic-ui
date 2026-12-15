@@ -74,12 +74,32 @@ internal sealed partial class EmitVisitor
     /// assembly.
     /// </para>
     /// </summary>
+    /// <summary>
+    /// Device pixels per dp a text is drawn at: the device scale times every scale the transforms around it add (#2342).
+    /// A text's raster is sampled <c>Nearest</c>, which is right while a texel maps to one device pixel, so it is made at
+    /// this scale and drawn at its size in dp, as Skia rasterizes a glyph at the scale it is drawn at and as the browser
+    /// does. With no scale around it, the common case, this is the device scale and the raster is the one it always was.
+    /// A scale is snapped to a 32nd, so a text whose scale animates is rasterized once per step rather than once per
+    /// frame, and it stops growing at four times the device scale: past that a zoom magnifies the raster it has, rather
+    /// than asking the platform for a texture that grows with it.
+    /// </summary>
+    private static float DrawnScale(DisplayListBuilder builder, MotionScope motion)
+    {
+        var drawn = builder.CurrentTransform.AverageScale();
+        if (!float.IsFinite(drawn) || drawn <= 0) return motion.RenderScale;
+        var snapped = MathF.Round(drawn * 32f) / 32f;
+        if (MathF.Abs(snapped - motion.RenderScale) < 1f / 64f || snapped <= 0) return motion.RenderScale;
+        return MathF.Min(snapped, 4f * motion.RenderScale);
+    }
+
     private static void EmitText(LayoutNode node, Text text, ContentStyle? around, ColorToken ink, IAppTheme theme, IAppTheme faces, ThemeMode mode, ContrastLevel contrast, DisplayListBuilder builder, MotionScope motion)
     {
         var look = text.Under(around);
         // A RICH paragraph is drawn PIECE BY PIECE — one raster per run per line, each in its own
         // style. Drawn as one raster of the joined text, a sentence lost its bold, its inline code
         // and its links at once, and the native side of every markdown page was flat prose.
+        // Rasterized at the scale it is drawn at, so a texel stays one device pixel under a scale around it (#2342).
+        var drawn = DrawnScale(builder, motion);
         if (motion.TextRasterizer is { } runRasterizer && node.TextRuns is { Count: > 0 } fragments)
         {
             var cache = motion.TextCache ?? TextRasterCache.Shared;
@@ -93,13 +113,13 @@ internal sealed partial class EmitVisitor
                 // Start: a piece is one word rasterized ALONE, and the LINE it sits on is what
                 // gets aligned — below, on the piece's x.
                 var raster = cache.Get(runRasterizer, fragment.Content, fragment.Style, motion.TypeScale,
-                    float.PositiveInfinity, 1, motion.RenderScale, TextAlignment.Start);
+                    float.PositiveInfinity, 1, drawn, TextAlignment.Start);
                 if (raster is null) continue;
                 var rect = new Rect(
                     node.Bounds.X + fragment.X + RichTextRuns.Shift(node, look.Align, fragment),
-                    node.Bounds.Y + fragment.Y - raster.PadTop / motion.RenderScale,
-                    raster.Texture.Width / motion.RenderScale,
-                    raster.Texture.Height / motion.RenderScale);
+                    node.Bounds.Y + fragment.Y - raster.PadTop / drawn,
+                    raster.Texture.Width / drawn,
+                    raster.Texture.Height / drawn);
                 var runInk = fragment.Color is { } runColor ? runColor.Resolve(mode, contrast) : baseColor;
                 builder.Glyphs(rect, runInk, raster.Texture);
             }
@@ -113,14 +133,14 @@ internal sealed partial class EmitVisitor
         if (text.Italic) style = style with { Italic = true };
             var raster = (motion.TextCache ?? TextRasterCache.Shared).Get(
                 rasterizer, text.PlainContent, style, motion.TypeScale, node.Bounds.Width, look.MaxLines,
-                motion.RenderScale, look.Align);
+                drawn, look.Align);
             if (raster is not null)
             {
                 // The bitmap may carry ink ABOVE the line box (a tall ascender, an accent); it
                 // was grown upward, so the draw rises by the same amount and the line box itself
                 // still sits exactly where layout put it.
-                var rect = new Rect(node.Bounds.X, node.Bounds.Y - raster.PadTop / motion.RenderScale,
-                    raster.Texture.Width / motion.RenderScale, raster.Texture.Height / motion.RenderScale);
+                var rect = new Rect(node.Bounds.X, node.Bounds.Y - raster.PadTop / drawn,
+                    raster.Texture.Width / drawn, raster.Texture.Height / drawn);
                 if (text.Gradient is { } g)
                 {
                     // Gradient text: the glyph coverage is tinted by a PAINT. The axis spans the
