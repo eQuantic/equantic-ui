@@ -1,4 +1,7 @@
 <Project>
+    <!-- The names this SDK retired, refused by name (EQ4011). Imported first: nothing below may read an old name. -->
+    <Import Project="EqRetiredNames.targets" />
+
     <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk.Web" />
 
     <!--

@@ -1,0 +1,54 @@
+<Project>
+    <!--
+        THE NAMES THIS SDK RETIRED, AND THEIR REFUSAL (#2375, EQ4011).
+
+        What an app sets is named Eq…, and the names it set before were EQuantic…. A property the SDK stops
+        reading is ignored in silence by MSBuild, so an app that kept the old spelling would sign nothing,
+        notarize nothing and compile with the wrong source maps, and see no error. The old name is never read:
+        it is read here only to fail, naming the name to write instead. Each row is one name, the value the
+        project, Directory.Build.props, the environment or -p: gave it (MSBuild evaluates every property before
+        any item, so the table sees them all, wherever they were set), and what replaces it.
+
+        This file is the one place the old spelling may appear: NoMsBuildNameCarriesTheCompanysNameTests exempts
+        it by name. It stays through 0.x and 1.x and goes in the first preview of 2.0, which RetiredNamesAreRefusedTests
+        enforces from the version in Directory.Build.props.
+    -->
+    <ItemGroup>
+        <_EqRetiredName Include="EQuanticAppIconSource" Value="$(EQuanticAppIconSource)" Now="EqAppIconSource" />
+        <_EqRetiredName Include="EQuanticAssetsDir" Value="$(EQuanticAssetsDir)" Now="EqAssetsDir" />
+        <_EqRetiredName Include="EQuanticBundleId" Value="$(EQuanticBundleId)" Now="EqBundleId" />
+        <_EqRetiredName Include="EQuanticConsole" Value="$(EQuanticConsole)" Now="EqConsole" />
+        <_EqRetiredName Include="EQuanticFontsFile" Value="$(EQuanticFontsFile)" Now="EqFontsFile" />
+        <_EqRetiredName Include="EQuanticFontsNamespace" Value="$(EQuanticFontsNamespace)" Now="EqFontsNamespace" />
+        <_EqRetiredName Include="EQuanticGeneratedAssetsDir" Value="$(EQuanticGeneratedAssetsDir)" Now="EqGeneratedAssetsDir" />
+        <_EqRetiredName Include="EQuanticHardenedRuntime" Value="$(EQuanticHardenedRuntime)" Now="EqHardenedRuntime" />
+        <_EqRetiredName Include="EQuanticImplicitComponentAliases" Value="$(EQuanticImplicitComponentAliases)" Now="EqImplicitComponentAliases" />
+        <_EqRetiredName Include="EQuanticImplicitFactoryUsing" Value="$(EQuanticImplicitFactoryUsing)" Now="EqImplicitFactoryUsing" />
+        <_EqRetiredName Include="EQuanticMacAppBundle" Value="$(EQuanticMacAppBundle)" Now="EqMacAppBundle" />
+        <_EqRetiredName Include="EQuanticNotaryAppleId" Value="$(EQuanticNotaryAppleId)" Now="EqNotaryAppleId" />
+        <_EqRetiredName Include="EQuanticNotaryPassword" Value="$(EQuanticNotaryPassword)" Now="EqNotaryPassword" />
+        <_EqRetiredName Include="EQuanticNotaryProfile" Value="$(EQuanticNotaryProfile)" Now="EqNotaryProfile" />
+        <_EqRetiredName Include="EQuanticNotaryTeamId" Value="$(EQuanticNotaryTeamId)" Now="EqNotaryTeamId" />
+        <_EqRetiredName Include="EQuanticPackageFormat" Value="$(EQuanticPackageFormat)" Now="EqPackageFormat" />
+        <_EqRetiredName Include="EQuanticSigningIdentity" Value="$(EQuanticSigningIdentity)" Now="EqSigningIdentity" />
+        <_EqRetiredName Include="EQuanticUIVersion" Value="$(EQuanticUIVersion)" Now="(the SDK's own: it gives every eQuantic.UI package its version; remove it)" />
+        <_EqRetiredName Include="EQuanticVectorsFile" Value="$(EQuanticVectorsFile)" Now="EqVectorsFile" />
+        <_EqRetiredName Include="EQuanticVectorsNamespace" Value="$(EQuanticVectorsNamespace)" Now="EqVectorsNamespace" />
+        <_EqRetiredName Include="IsEQuanticDevMode" Value="$(IsEQuanticDevMode)" Now="(the SDK's own; remove it)" />
+    </ItemGroup>
+
+    <!-- Where EQ4010 is, so a restore fails too. The values are never printed: one of these is a password. -->
+    <Target Name="_EqRefuseRetiredNames" BeforeTargets="CollectPackageReferences;PrepareForBuild">
+        <ItemGroup>
+            <_EqRetiredSet Include="@(_EqRetiredName)" Condition="'%(Value)' != ''" />
+            <_EqRetiredFont Include="@(EmbeddedResource)" Condition="'%(EmbeddedResource.EQuanticFont)' != ''" />
+        </ItemGroup>
+        <PropertyGroup>
+            <_EqRetiredList>@(_EqRetiredSet->'%(Identity) is now %(Now)', '; ')</_EqRetiredList>
+            <_EqRetiredList Condition="'@(_EqRetiredFont)' != '' And '$(_EqRetiredList)' != ''">$(_EqRetiredList); EQuanticFont is now EqFont</_EqRetiredList>
+            <_EqRetiredList Condition="'@(_EqRetiredFont)' != '' And '$(_EqRetiredList)' == ''">EQuanticFont is now EqFont</_EqRetiredList>
+        </PropertyGroup>
+        <Error Code="EQ4011" Condition="'$(_EqRetiredList)' != ''"
+            Text="This project uses names the SDK retired, and an old name is never read: $(_EqRetiredList). Rename each in the project, Directory.Build.props, the environment or -p:, and delete the ones that are the SDK's own." />
+    </Target>
+</Project>

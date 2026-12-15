@@ -1,4 +1,7 @@
 <Project>
+    <!-- The names this SDK retired, refused by name (EQ4011). Imported first: nothing below may read an old name. -->
+    <Import Project="EqRetiredNames.targets" />
+
     <!--
         WHOSE SOURCE, AND ON WHICH BRANCH. Dev mode swaps the packages for the tree beside the SDK,
         which for a repository OUTSIDE that tree means "whatever branch that repo happens to have

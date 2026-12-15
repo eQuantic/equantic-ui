@@ -107,14 +107,14 @@ with `MSBUILDDISABLENODEREUSE=1`.
 
 ## 3. A retired property fails the build and names its replacement
 
-- [ ] 3.1 Add `src/eQuantic.UI.Sdk/Sdk/EqRetiredNames.targets` and its native twin, imported first by each
+- [x] 3.1 Add `src/eQuantic.UI.Sdk/Sdk/EqRetiredNames.targets` and its native twin, imported first by each
   `Sdk.targets`: one `_EqRetiredName` item per retired property of that SDK (`Include` the old name,
   `Value="$(<old name>)"`, `Now` the new one or the sentence for the SDK's own), and a target
   `_EqRefuseRetiredNames` (`BeforeTargets="CollectPackageReferences;PrepareForBuild"`, as EQ4010's) that
   gathers the items whose `Value` is not empty and fails ONCE with EQ4011, listing every pair. The
   font's metadata is refused in the same target: an `EmbeddedResource` with `EQuanticFont` set names
   `EqFont`. Verify: the measurement of `design.md` reproduced on the real SDK (3.2).
-- [ ] 3.2 Add `RetiredNamesAreRefusedTests` (Web.Tests), over a consumer of the source-tree SDK as
+- [x] 3.2 Add `RetiredNamesAreRefusedTests` (Web.Tests), over a consumer of the source-tree SDK as
   `OneSdkVersionTests` builds one: (a) `<EQuanticSourceMaps>` in the project body fails the restore and
   the build with EQ4011 naming `EqSourceMaps`; (b) the same through the environment
   (`EQuanticNotaryPassword`, the CI case where silence is worst) and through `-p:`; (c) every retired name
@@ -124,7 +124,7 @@ with `MSBUILDDISABLENODEREUSE=1`.
   host (evaluation only). Verify: green; and red on the most plausible wrong fix, a property
   condition in `Sdk.props` (`<_EqRetired Condition="'$(EQuanticSourceMaps)' != ''">`), which is
   evaluated before the project body and misses (a) while it still sees (b) — measured in `design.md`.
-- [ ] 3.3 Add the trip wire for the table's end: a fact in `RetiredNamesAreRefusedTests` reads the version
+- [x] 3.3 Add the trip wire for the table's end: a fact in `RetiredNamesAreRefusedTests` reads the version
   in `Directory.Build.props` through `ReleaseVersion` and, at a major of 2 or more, fails while an
   `EqRetiredNames.targets` or the start check of group 5 is still in the tree, naming both and asking for
   the line in the release notes; a theory proves it at `1.3.0` (passes) and `2.0.0-preview.1` (fails) on
