@@ -32,8 +32,8 @@
 // project cold, instead of keeping the compilation the save before it loaded, fails whatever its
 // numbers: that is the regression a save that recompiles everything is.
 //
-// A save the screen does not show is waited for while its path moves, and given up a minute after the
-// path ended without it (#2403). It is then made once more, on the page loaded afresh, with a warning
+// A save the screen does not show is waited for up to five minutes, and given up a minute after the
+// server told the page of its rebuild without the screen showing it (#2403). It is then made once more, on the page loaded afresh, with a warning
 // that says how far it got: a runner can lose one event of a save's path, and a run that stopped there
 // measured one edit of four and failed on the numbers it never counted. A second save of a run that has
 // to be made again fails the run, and so does one that is not shown the second time. A dotnet watch that
@@ -328,13 +328,14 @@ async Task<string> WhatTheSaveReached(double saved, JsonNode? state)
     try
     {
         // What the browser shows now: which edit's text, or the text before any, read the way the observer reads it.
+        // The literal is the C# one, a JSON string as long as it holds no escape JSON lacks.
         var before = JsonSerializer.Serialize(JsonSerializer.Deserialize<string>(literal));
         shows = (await page!.Evaluate(
             "(() => { const t = document.body ? document.body.textContent : ''; const m = t.match(/Edit to view \\d+(, again)?/);"
             + $" return (m ? '\"' + m[0] + '\"' : t.includes({before}) ? 'the text before any edit' : 'none of the edits')"
             + " + ' in a document ' + document.readyState; })()"))?.GetValue<string>() ?? "nothing it could say";
     }
-    catch (Exception ex) when (ex is InvalidOperationException or TimeoutException or WebSocketException)
+    catch (Exception ex) when (ex is InvalidOperationException or TimeoutException or WebSocketException or JsonException)
     {
         shows = $"nothing it could say ({ex.Message})";
     }
@@ -364,10 +365,11 @@ async Task<Dictionary<string, double>> MeasureWeb(string marker, double saved)
     // until #1275), and it is reported apart, as "early".
     JsonNode? state = null;
     JsonNode? settled = null;
-    // The save is waited for as long as its path moves, up to five minutes, which a cold rebuild on a loaded
-    // runner has needed half of; and no longer than a minute once the server has told the page of the rebuild
-    // or said it failed, or a minute and a half after a save no rebuild took (#2403). A slow runner is waited
-    // out; a page that will not show the save is said to be one, with how far the save got.
+    // The save is waited for up to five minutes, which a cold rebuild on a loaded runner has needed half of; no
+    // longer than a minute once the server has told the page of the rebuild or said it failed; and not at all once
+    // dotnet watch has failed (#2403). A save no rebuild has taken yet is waited for like any other: one that
+    // arrives during a rebuild is taken by the next, whose start the server says only when that one ends, so on a
+    // slow runner no line names it for as long as the rebuild before it runs.
     var waited = Stopwatch.StartNew();
     while (true)
     {
@@ -385,7 +387,6 @@ async Task<Dictionary<string, double>> MeasureWeb(string marker, double saved)
         var reached = Reached(saved);
         if (waited.Elapsed > TimeSpan.FromMinutes(5)
             || WatchFailed() is not null
-            || (reached.Seen is null && waited.Elapsed > TimeSpan.FromSeconds(90))
             || (reached.Ended is { } ended && Now() - ended > 60_000))
             throw new TimeoutException($"the browser did not draw \"{marker}\" in a document the rebuild reloaded"
                 + (waited.Elapsed.TotalSeconds >= 1 ? $" in {waited.Elapsed.TotalSeconds:F0}s" : "")
