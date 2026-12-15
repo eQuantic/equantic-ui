@@ -36,6 +36,9 @@ public sealed class WindowsCapabilities : IPhotonCapabilities
         // The vault, for what IAppStorage must never hold — DPAPI, this user on this machine.
         services.TryAddSingleton<ISecretStore, WindowsSecretStore>();
         services.TryAddSingleton<INetworkStatus, WindowsNetworkStatus>();
+        // A passkey through the prompt the system draws, which reaches Windows Hello, a security key and a phone
+        // (#1020).
+        services.TryAddSingleton<IPasskeys, WindowsPasskeys>();
         // Whether the window is in front, in view or minimized, which the window reports into this relay (#1566).
         services.TryAddSingleton<IAppLifecycle>(_ => WindowsAppLifecycle.Relay);
         // The URLs this app is opened WITH. Install() is idempotent, so whichever of the two runs

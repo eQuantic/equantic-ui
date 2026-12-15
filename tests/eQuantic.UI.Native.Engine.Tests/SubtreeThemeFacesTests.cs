@@ -88,7 +88,7 @@ public class SubtreeThemeFacesTests
     public void AFieldUnderASection_IsMeasuredPaintedAndHitInItsTextFace()
     {
         var (host, recorder) = Draw(new Theme(SubtreeFacesTheme.Section(PhotonTheme.Instance),
-            new TextEntry("Handgloves", _ => { }) { Label = "Field" }));
+            new TextEntry("Handgloves", _ => { }, label: "Field")));
 
         var field = host.LastFrame!.TextRegions.Single().Bounds;
         host.PressDown(field.X + 20, field.Center.Y);

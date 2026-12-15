@@ -32,17 +32,13 @@ public class KeyboardTests
         public override VisualNode Build(ComponentContext context)
         {
             var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
-            column.Add(new TextEntry(Name, value => SetState(() => Name = value))
-            {
-                Placeholder = "Full name",
-                OnFocusChanged = focused => FocusEvents.Add($"name:{focused}"),
-                OnSubmit = () => Submitted++,
-            });
-            column.Add(new TextEntry(Email, value => SetState(() => Email = value))
-            {
-                Placeholder = "Email",
-                OnFocusChanged = focused => FocusEvents.Add($"email:{focused}"),
-            });
+            column.Add(new TextEntry(Name, value => SetState(() => Name = value),
+                placeholder: "Full name",
+                onFocusChanged: focused => FocusEvents.Add($"name:{focused}"),
+                onSubmit: () => Submitted++));
+            column.Add(new TextEntry(Email, value => SetState(() => Email = value),
+                placeholder: "Email",
+                onFocusChanged: focused => FocusEvents.Add($"email:{focused}")));
             column.Add(new Button("Save", onPressed: () => SetState(() => Saved++)));
             return column;
         }
@@ -203,7 +199,7 @@ public class KeyboardTests
     public void AnAppsOwnChordWins_OverTheFocusedControl()
     {
         var opened = 0;
-        var field = new TextEntry("", _ => { }) { Placeholder = "Search" };
+        var field = new TextEntry("", _ => { }, placeholder: "Search");
         var root = new Shortcut(field, new KeyChord("k", KeyModifiers.Command), () => opened++);
 
         var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 400, 300);
@@ -240,7 +236,7 @@ public class CursorTests
     {
         var column = new Column(gap: Space.S4) { Padding = EdgeInsets.All(Space.S4), Width = SizeValue.Fill };
         column.Add(new Button("Save", onPressed: () => { }));
-        column.Add(new TextEntry("", _ => { }) { Placeholder = "Email" });
+        column.Add(new TextEntry("", _ => { }, placeholder: "Email"));
         column.Add(new Button("Nope") { Disabled = true });
         var host = new PhotonHost(column, PhotonTheme.Instance, ThemeMode.Light, 300, 300);
         host.RenderFrame(new DisplayListBuilder());
@@ -287,7 +283,7 @@ public class ScrolledFocusTests
         for (var i = 0; i < Fields; i++)
         {
             var index = i;
-            column.Add(new TextEntry("", value => values.Add($"{index}:{value}")) { Placeholder = $"field {index}" });
+            column.Add(new TextEntry("", value => values.Add($"{index}:{value}"), placeholder: $"field {index}"));
         }
         var host = new PhotonHost(new ScrollView(column), PhotonTheme.Instance, ThemeMode.Light, 300, 200);
         host.RenderFrame(new DisplayListBuilder());
@@ -336,8 +332,8 @@ public class AutofocusTests
     private static PhotonHost Open(bool autofocus)
     {
         var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
-        column.Add(new TextEntry("", _ => { }) { Placeholder = "Search", Autofocus = autofocus });
-        column.Add(new TextEntry("", _ => { }) { Placeholder = "Other" });
+        column.Add(new TextEntry("", _ => { }, placeholder: "Search", autofocus: autofocus));
+        column.Add(new TextEntry("", _ => { }, placeholder: "Other"));
         var host = new PhotonHost(column, PhotonTheme.Instance, ThemeMode.Light, 300, 200);
         host.RenderFrame(new DisplayListBuilder());
         return host;
@@ -361,8 +357,8 @@ public class AutofocusTests
         public override VisualNode Build(ComponentContext context)
         {
             var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
-            column.Add(new TextEntry("", _ => { }) { Placeholder = "Notes" });
-            if (PaletteOpen) column.Add(new TextEntry("", _ => { }) { Placeholder = "Search", Autofocus = true });
+            column.Add(new TextEntry("", _ => { }, placeholder: "Notes"));
+            if (PaletteOpen) column.Add(new TextEntry("", _ => { }, placeholder: "Search", autofocus: true));
             return column;
         }
     }
@@ -413,7 +409,7 @@ public class AutofocusTests
             var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
             column.Add(Code
                 ? new CodeSurface(new Text("code", TypeRole.BodyM), new CodeEditorController("x")) { Autofocus = true }
-                : new TextEntry("", _ => { }) { Placeholder = "Name", Autofocus = true });
+                : new TextEntry("", _ => { }, placeholder: "Name", autofocus: true));
             return column;
         }
     }
@@ -537,7 +533,7 @@ public class SelectionTests
         public override VisualNode Build(ComponentContext context)
         {
             var column = new Column(gap: 0) { Width = SizeValue.Fill };
-            column.Add(new TextEntry(Value, v => SetState(() => Value = v)) { Placeholder = "Name" });
+            column.Add(new TextEntry(Value, v => SetState(() => Value = v), placeholder: "Name"));
             return column;
         }
     }
@@ -744,7 +740,7 @@ public class ClipboardTests
         public override VisualNode Build(ComponentContext context)
         {
             var column = new Column(gap: 0) { Width = SizeValue.Fill };
-            column.Add(new TextEntry(Value, v => SetState(() => Value = v)) { Obscure = obscure });
+            column.Add(new TextEntry(Value, v => SetState(() => Value = v), obscure: obscure));
             return column;
         }
     }

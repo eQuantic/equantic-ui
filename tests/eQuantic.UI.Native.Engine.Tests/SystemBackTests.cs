@@ -110,7 +110,7 @@ public class SystemBackTests
     [Fact]
     public void AFieldBeingEditedDoesNotHoldBack()
     {
-        var host = Open(new Column(gap: 0) { new TextEntry("", _ => { }) { Placeholder = "Name" } });
+        var host = Open(new Column(gap: 0) { new TextEntry("", _ => { }, placeholder: "Name") });
         host.KeyDown("Tab");
         host.RenderFrame(new DisplayListBuilder());
         host.TextTarget.Should().NotBeNull();
@@ -128,7 +128,7 @@ public class SystemBackTests
     public void AFieldInsideALayerLeavesWithIt()
     {
         var closed = 0;
-        var host = Open(new BottomSheet(new TextEntry("", _ => { }) { Placeholder = "Reply" },
+        var host = Open(new BottomSheet(new TextEntry("", _ => { }, placeholder: "Reply"),
             onDismiss: () => closed++));
         // Tab walks to the field, past any stop the sheet keeps before it.
         for (var i = 0; i < 4 && host.TextTarget is null; i++)
