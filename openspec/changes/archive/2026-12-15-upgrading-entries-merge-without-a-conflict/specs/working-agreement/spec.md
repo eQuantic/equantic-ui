@@ -8,7 +8,8 @@ The wiki's `.gitattributes` SHALL mark every copy of the Upgrading page, in ever
 written in, `merge=union`, and the merge queue's checkout of the wiki SHALL merge in git's `diff3`
 conflict style. Two wiki branches that each append an entry under the same release's heading SHALL
 then merge without a conflict, through `git merge` and through `scripts/checkout-wiki.sh`, with each
-entry whole. The docs guards SHALL fail when a copy of Upgrading holds a release's heading twice,
+entry whole, but for the first two entries of a release just opened, which the guards name. The docs
+guards SHALL fail when a copy of Upgrading holds a release's heading twice,
 the same subsection heading twice in one release's section, the same opening bold line twice above
 the section's first subsection, a heading with text right above it, a list item under a line of
 text that neither opens a list nor belongs to one, or its releases out of newest-first order,

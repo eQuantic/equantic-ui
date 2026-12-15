@@ -21,9 +21,8 @@ namespace eQuantic.UI.Web.Tests;
 /// entries in another order, 76 times; the rest were a line both sides had edited, kept twice, text the
 /// person added while resolving, or blank lines alone. In git's default style the union shares the blank
 /// line two entries end with, and 61 of those put one entry's heading against the other's last line. So
-/// the queue's checkout
-/// merges in the <c>diff3</c> style, the working agreement says to merge the wiki that way, and
-/// <see cref="UpgradingPage"/> fails on each shape a union leaves that nobody wrote.
+/// the queue's checkout merges in the <c>diff3</c> style, the working agreement says to merge the wiki
+/// that way, and <see cref="UpgradingPage"/> fails on each shape a union leaves that nobody wrote.
 /// </para>
 /// </summary>
 public class WikiUpgradingPagesTests
@@ -91,10 +90,11 @@ public class WikiUpgradingPagesTests
     {
         if (WikiClone.Absent()) return;
         // The page the day after a release: the next release's heading and its "What got simpler" line with
-        // nothing under it yet. Each entry's bullet and section are then written at one place, and the union
-        // keeps the first entry's both before the second's: the second bullet lands under the first entry's
-        // text. Once a release holds one entry the two places are apart, so this is the first two entries of
-        // a release, and the guard names the bullet.
+        // nothing under it yet. Each entry's bullet and section are then written at one place, and git's merge
+        // today keeps the first entry's both before the second's: the second bullet lands under the first
+        // entry's text. Once a release holds one entry the two places are apart. Whichever way a git aligns
+        // the two, the page is never wrong in silence: it holds both entries in order, or the guard names the
+        // bullet.
         var root = Seeded(out var pages, page => WithRelease(page, "9.0.0-preview.1", bullet: null));
         try
         {
@@ -105,10 +105,14 @@ public class WikiUpgradingPagesTests
             var (exitCode, _, error) = Merge(root, "diff3", "second");
 
             exitCode.Should().Be(0, $"the union driver conflicts on nothing: {error}");
-            foreach (var (path, _) in pages)
-                UpgradingPage.Offences(Read(root, path)).Should().ContainSingle(
+            foreach (var (path, text) in pages)
+            {
+                var merged = Read(root, path);
+                if (merged == WithEntry(WithEntry(text, "First"), "Second")) continue;
+                UpgradingPage.Offences(merged).Should().ContainSingle(
                         $"{path}: the second entry's bullet moved under the first entry's text, and the guard says so")
                     .Which.Should().Contain("`- **Second's change:** what got simpler with it.` stands right under `First's code");
+            }
         }
         finally
         {
@@ -199,6 +203,9 @@ public class WikiUpgradingPagesTests
             - wrote one thing;
               and went on writing;
             - wrote another.
+
+            **Migration:**
+            - a step under a bold introduction.
 
             ### Another break
 

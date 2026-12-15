@@ -27,7 +27,8 @@ both at the end of the same release's list and section, in English and in Portug
 **Goals:**
 
 - Two wiki branches that each add an entry under the same release merge without a conflict, through
-  a session's `git merge` and through the queue's checkout, each entry whole.
+  a session's `git merge` and through the queue's checkout, each entry whole, but for the first two
+  entries of a release just opened (see Risks).
 - What a union gets wrong fails a guard, instead of standing on the wiki and the site.
 
 **Non-Goals:**

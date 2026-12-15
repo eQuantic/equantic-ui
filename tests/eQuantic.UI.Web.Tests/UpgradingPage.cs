@@ -22,7 +22,8 @@ namespace eQuantic.UI.Web.Tests;
 /// <item>a list item with a line of text right above it, when the first two entries of a release just
 /// opened, whose list of what got simpler is still empty, were merged as one block, and the second one's
 /// bullet came out under the first one's last line. A list opens under a blank line, under its
-/// introduction (a line ending in a colon, or "What got simpler." alone), or under another item.</item>
+/// introduction (a line ending in a colon, or a bold line alone such as "What got simpler." or
+/// "Migration:"), or under another item, whose wrapped lines are indented.</item>
 /// </list>
 /// <para>
 /// And the releases stand newest first, the order every reader reads them in. A fenced block is code
@@ -46,8 +47,8 @@ internal static partial class UpgradingPage
     [GeneratedRegex(@"^\*\*[^*]+\.\*\*")]
     private static partial Regex BoldLead();
 
-    /// <summary>A bold line alone, the opening of a list: <c>**What got simpler.**</c>.</summary>
-    [GeneratedRegex(@"^\*\*[^*]+\.\*\*\s*$")]
+    /// <summary>A bold line alone, the opening of a list: <c>**What got simpler.**</c>, <c>**Migration:**</c>.</summary>
+    [GeneratedRegex(@"^\*\*[^*]+[.:]\*\*\s*$")]
     private static partial Regex BoldAlone();
 
     /// <summary>Whether <paramref name="above"/>, the line over a list item, is one no list opens under:
