@@ -46,9 +46,10 @@ const dependents = new Map<string, { pages: Set<WeakRef<() => void>>; known: Wea
  *
  * WHOLE before it is used, as the server declares a family only when it can read every file of it: each
  * file is asked for first, a HEAD that carries no bytes and whose answer is read to its end, and the family
- * is declared only when every one is there. A browser asks for a cut only when text is set in it, so a missing italic on a page of upright
- * text would never fail, and the page the browser builds would draw a family the page the server rendered
- * refused. Once declared, the pages that measured text in it before it was there measure again.
+ * is declared only when every one is there. A browser asks for a cut only when text is set in it, so a
+ * missing italic on a page of upright text would never fail, and the page the browser builds would draw a
+ * family the page the server rendered refused. Once declared, the pages that measured text in it before it
+ * was there measure again.
  */
 export function declareFamily(family: FontFamily | undefined): void {
   if (!family || family.files.length === 0 || seen.has(family)) return;
