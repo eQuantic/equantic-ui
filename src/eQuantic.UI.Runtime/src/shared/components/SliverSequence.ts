@@ -28,9 +28,13 @@ export class SliverSequence {
     }
 
     build(laid: [SliverConstraints, SliverGeometry][], context: SliverContext) {
-        let stacked = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
+        let stacked = SliverSequence.holder();
         for (let i = 0; i < $eq.collections.count(this.slivers); i = i + 1 | 0) stacked.add($eq.collections.item(this.slivers, i).build(laid[i][0], context));
         return stacked;
+    }
+
+    static holder() {
+        return new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
     }
 
     toString(): string {

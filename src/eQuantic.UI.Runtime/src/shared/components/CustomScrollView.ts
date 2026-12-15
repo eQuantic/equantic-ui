@@ -1,4 +1,4 @@
-import { $eq, BuildContext, ScrollView, SizeValue, StatefulComponent, UiComponent } from "../runtime-exports";
+import { $eq, BuildContext, Pinned, ScrollView, SizeValue, StatefulComponent, UiComponent } from "../runtime-exports";
 import { Sliver } from "./Sliver";
 import { SliverConstraints } from "./SliverConstraints";
 import { SliverContext } from "./SliverContext";
@@ -65,7 +65,19 @@ export class CustomScrollView extends StatefulComponent {
         let built: SliverGeometry[] = [];
         for (const sliver of $eq.collections.listWalk(laid)) $eq.collections.listAdd(built, sliver[1]);
         this._built = built;
-        let content = this._sequence.build(laid, sliverContext);
+        let content = null;
+        if ($eq.collections.count(this.slivers) === 1) {
+            let lone = $eq.collections.item(this.slivers, 0).build(laid[0][0], sliverContext);
+            if (lone instanceof Pinned) {
+                let holder = SliverSequence.holder();
+                holder.add(lone);
+                content = holder;
+            } else {
+                content = lone;
+            }
+        } else {
+            content = this._sequence.build(laid, sliverContext);
+        }
         return new ScrollView(content, 'vertical', { width: this.width, height: this.height, onScrolled: $eq.delegates.bound(this, this.onScrolled).bind(this), onViewportChanged: $eq.delegates.bound(this, this.onViewportChanged).bind(this) });
     }
 
