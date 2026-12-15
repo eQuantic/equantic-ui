@@ -492,6 +492,61 @@ describe('a Listener that holds the pointer, in the browser', () => {
     expect(exits).toBe(0);
   });
 
+  it('begins the hold where the pointer is when the browser grants it, the moves before the grant counted once', () => {
+    const l = holding(filled());
+    // A browser grants the lock in a later task: the ask returns at once, and moves arrive before the grant.
+    l.requestPointerLock = (() => {
+      asked.push(l);
+      return new Promise<void>(() => undefined);
+    }) as typeof l.requestPointerLock;
+
+    pointer('pointerdown', 100, 150, { buttons: 1 });
+    pointer('pointermove', 80, 150, { buttons: 1 });
+    pointer('pointermove', 60, 150, { buttons: 1 });
+    locked = l;
+    lockChanged();
+    pointer('pointermove', 60, 150, { buttons: 1, movementX: -5 });
+
+    expect(heard.map((h) => [h.event.phase, h.event.position.x, h.event.delta.x])).toEqual([
+      ['down', 50, 0],
+      ['move', 30, -20],
+      ['move', 10, -20],
+      ['move', 5, -5],
+    ]);
+  });
+
+  it("keeps a new drag's hold when an older ask is refused late", async () => {
+    const l = holding(filled());
+    const refusals: Array<() => void> = [];
+    l.requestPointerLock = (() => {
+      asked.push(l);
+      return new Promise<void>((_, reject) => refusals.push(() => reject(new Error('refused'))));
+    }) as typeof l.requestPointerLock;
+
+    // The first drag asks, and is released before the browser answers.
+    pointer('pointerdown', 100, 150, { buttons: 1 });
+    pointer('pointermove', 70, 150, { buttons: 1 });
+    pointer('pointerup', 70, 150);
+    // The second drag asks, then the first ask's refusal arrives, then the second's grant.
+    pointer('pointerdown', 100, 150, { buttons: 1 });
+    pointer('pointermove', 70, 150, { buttons: 1 });
+    refusals[0]();
+    await Promise.resolve();
+    await Promise.resolve();
+    locked = l;
+    lockChanged();
+    heard.length = 0;
+    pointer('pointermove', 70, 150, { buttons: 1, movementX: -400 });
+    pointer('pointerup', 70, 150);
+
+    expect(asked).toHaveLength(2);
+    expect(heard.map((h) => [h.event.phase, h.event.position.x])).toEqual([
+      ['move', -380],
+      ['up', -380],
+    ]);
+    expect(locked).toBeNull();
+  });
+
   it('leaves a drag the browser refuses to hold unheld, its deltas still coming', () => {
     const l = holding(filled());
     l.requestPointerLock = (() => {

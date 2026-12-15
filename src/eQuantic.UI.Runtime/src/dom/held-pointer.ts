@@ -81,13 +81,15 @@ export function holdPointer(pointerId: number, element: Element, lost: () => voi
   // A late grant for a hold released on this element is this hold's grant now, not one to give back.
   if (pending?.element === element) pending = null;
   const at = last.get(pointerId) ?? { x: 0, y: 0 };
-  hold = { pointerId, element, lost, x: at.x, y: at.y, granted: false, released: false };
+  const ask: Hold = { pointerId, element, lost, x: at.x, y: at.y, granted: false, released: false };
+  hold = ask;
   try {
-    // A promise where the browser answers with one, nothing where it answers through `pointerlockerror`.
+    // A promise where the browser answers with one, nothing where it answers through `pointerlockerror`. A refusal
+    // that arrives late is this ask's alone, never a later hold's.
     const asked = element.requestPointerLock() as unknown;
-    if (asked instanceof Promise) asked.catch(refused);
+    if (asked instanceof Promise) asked.catch(() => refused(ask));
   } catch {
-    refused();
+    refused(ask);
   }
 }
 
@@ -115,7 +117,7 @@ export function resetHeldPointer(): void {
   pending = null;
   if (listening && typeof document !== 'undefined') {
     document.removeEventListener('pointerlockchange', changed);
-    document.removeEventListener('pointerlockerror', refused);
+    document.removeEventListener('pointerlockerror', errored);
   }
   listening = false;
 }
@@ -124,7 +126,7 @@ function listen(): void {
   if (listening) return;
   listening = true;
   document.addEventListener('pointerlockchange', changed);
-  document.addEventListener('pointerlockerror', refused);
+  document.addEventListener('pointerlockerror', errored);
 }
 
 function isLocked(element: Element): boolean {
@@ -139,7 +141,16 @@ function changed(): void {
   }
   if (!hold) return;
   if (isLocked(hold.element)) {
-    hold.granted = true;
+    if (!hold.granted) {
+      // The moves read between the ask and the grant went where they went: the hold begins where the pointer is now,
+      // not where it was asked.
+      const at = last.get(hold.pointerId);
+      if (at) {
+        hold.x = at.x;
+        hold.y = at.y;
+      }
+      hold.granted = true;
+    }
     return;
   }
   // The browser left the lock by itself: Escape, or the page lost the pointer.
@@ -157,8 +168,15 @@ function forget(pointerId: number): void {
   last.delete(pointerId);
 }
 
-function refused(): void {
-  // The drag goes on unheld: its positions stop at the edge, and its deltas still come.
-  if (hold && !hold.granted) hold = null;
-  pending = null;
+/** The browser refused `ask`: its drag goes on unheld, its positions stopping at the edge and its deltas still
+ * coming. A later hold is left alone. */
+function refused(ask: Hold | null): void {
+  if (!ask) return;
+  if (hold === ask && !ask.granted) hold = null;
+  if (pending === ask) pending = null;
+}
+
+/** The browser's `pointerlockerror`, which names no request: the oldest one still waiting, a released one first. */
+function errored(): void {
+  refused(pending ?? hold);
 }

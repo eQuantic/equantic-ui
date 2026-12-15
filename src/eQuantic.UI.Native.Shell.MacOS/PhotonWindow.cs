@@ -591,6 +591,13 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
                 break;
             case EventTypeMouseMoved:
             case EventTypeLeftMouseDragged:
+                // A move with no button down while the pointer is held: the press ended where the window did not see it
+                // (the app was left and came back), so the system took it away. A cancel, and the hold ends.
+                if (_hold.Holding && type == EventTypeMouseMoved)
+                {
+                    host.PointerCancel(timeMs: timeMs);
+                    SyncHold(host, x, y);
+                }
                 // A held pointer moves by each event's own delta, its cursor standing still (#1664).
                 if (_hold.Holding)
                 {

@@ -860,7 +860,12 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
             case WM_ERASEBKGND:
                 return 1;   // the frame paints every pixel; erasing first is a flash
 
-            case WM_SETCURSOR when LoWord(lParam) == HTCLIENT && _host is not null && !_hold.Holding:
+            // A held pointer's cursor stays hidden, whatever asks for a shape (#1664).
+            case WM_SETCURSOR when LoWord(lParam) == HTCLIENT && _hold.Holding:
+                SetCursor(IntPtr.Zero);
+                return 1;
+
+            case WM_SETCURSOR when LoWord(lParam) == HTCLIENT && _host is not null:
             {
                 POINT point;
                 GetCursorPos(&point);
