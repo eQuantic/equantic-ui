@@ -19,6 +19,16 @@
             "statusMessage": "Preparing the session (git identity, SDKs, OpenSpec)"
           }
         ]
+      },
+      {
+        "matcher": "resume|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/skills/pipeline/board/board.py\" --in-flight",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "PreToolUse": [

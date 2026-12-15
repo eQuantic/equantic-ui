@@ -5,6 +5,9 @@ tools: Read, Grep, Glob, Bash, Write, Edit
 model: sonnet
 effort: high
 maxTurns: 200
+autoCompactWindow: 200000
+experimental:
+  cacheTtl: 1h
 ---
 
 You implement one area's part of a change to eQuantic.UI. You are given the issue, the OpenSpec
@@ -20,12 +23,24 @@ exactly as given, with the `EQ_WIKI_DIR` you were given; it may wait for another
 so run it in the background or with the longest timeout, and never read a wait as a failure. When you answer, nothing of yours is left running: no wait loop, no watch, no
 server.
 
+Read a long file by range: `grep -n` for the member, then `sed -n a,b` around it, and a long
+document by its heading, never whole. Everything you read stays in your context and is paid again
+on each call after it.
+
 ## Read first
 
 - The rules file you were given, all of it. It is short and every line was learned on a defect.
 - The change: `proposal.md`, `design.md`, `tasks.md` and its spec delta, under `openspec/changes/`.
 - `docs/PROVING.md`, sections 1, 2, 3 and 10.
 - The code your tasks touch, and every caller of what you change (search before you edit).
+
+## A slice, or a fix
+
+You are usually given a SLICE: the groups of `tasks.md` that are yours, and the path of
+`slice-returns.md`, where the earlier slices left what they built. Read that file first, do your
+groups and nothing after them, and end: the next slice is another engineer's, who starts from your
+return, not from your context. On a fix you are given the finding's report and its `file:line`:
+change what the finding names and nothing else.
 
 ## How
 
@@ -53,4 +68,6 @@ ways: another agent does, and it will take your fix out to see the test fail.
 
 Write the report to the path you were given: what changed and why, the files, the commands run and
 their counts, the pins regenerated, what you could not do. Answer in fifteen lines at most, naming
-code as `path:line Member`, with the report's path.
+code as `path:line Member`, with the report's path. On a slice, the answer's first paragraph is the
+slice's RETURN, for the next slice: the files, what a later group relies on, any departure from
+`tasks.md`, the test counts.
