@@ -23,6 +23,8 @@ the dashboard's only canvas sized in numbers, so `/layout` was the first page to
 
 - The runtime's `Canvas` twin normalizes a number through `SizeValue.from`, as every other node twin does, before it
   turns a hug into a fill.
+- And a size its initializer names (`new Canvas(draw) { Width = 96 }`, which eqc writes into the config the twin
+  assigns) is normalized the same way after the config is assigned, a hug staying a hug as C# keeps it.
 
 For a developer: nothing to write. A canvas given its size in dp draws in the browser as the server drew it, and its page
 hydrates with no difference.

@@ -12,6 +12,11 @@ realizer reading it lowers the same element on both sides.
 - **THEN** the browser's node holds a fixed size of 96 by 96, and lowers to an `<svg>` with the `viewBox` and the shapes
   the server wrote, drawn at once
 
+#### Scenario: A canvas whose initializer names its size
+
+- **WHEN** a component builds `new Canvas(draw) { Width = 96, Height = 48 }`
+- **THEN** the browser's node holds a fixed size of 96 by 48
+
 #### Scenario: Its page hydrates
 
 - **WHEN** a page with such a canvas is the first document, rendered by the server

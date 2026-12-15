@@ -49,6 +49,12 @@ export class Canvas extends VisualNode {
     // visualization almost always means (the C# constructor makes the same substitution).
     this.width = across && across.kind !== 'hug' ? across : SizeValue.fill;
     this.height = down && down.kind !== 'hug' ? down : SizeValue.fill;
-    if (config) Object.assign(this, config);
+    if (config) {
+      Object.assign(this, config);
+      // An initializer's size arrives as the number too (`{ Width = 96 }`), and is normalized the same way. C# sets it
+      // after its constructor, so a hug an initializer names stays a hug.
+      this.width = SizeValue.from(this.width as SizeValue | number) ?? SizeValue.fill;
+      this.height = SizeValue.from(this.height as SizeValue | number) ?? SizeValue.fill;
+    }
   }
 }
