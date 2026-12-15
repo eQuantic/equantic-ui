@@ -1618,6 +1618,93 @@
       ]
     }
   ],
+  "animated-builder": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-1y88iiz"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "span",
+          "attrs": {
+            "class": "eq-16x7aca eq-7gvrt4 eq-type-bodym"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "#text",
+              "text": "at start",
+              "attrs": {},
+              "events": [],
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "pressable-through-animated-builder": [
+    {
+      "tag": "button",
+      "attrs": {
+        "class": "eq-press eq-pressable"
+      },
+      "events": [
+        "click"
+      ],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1y88iiz"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-1xrfuoj eq-5hocaj eq-bo3n4y eq-box eq-cl6mtg eq-lift"
+              },
+              "events": [],
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "pressable-around-capped-animated-builder": [
+    {
+      "tag": "button",
+      "attrs": {
+        "class": "eq-akjizx eq-aplw5o eq-press eq-pressable"
+      },
+      "events": [
+        "click"
+      ],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1y88iiz"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-5ew4ww eq-akjizx eq-aplw5o eq-bo3n4y eq-box eq-cl6mtg eq-kngwsg eq-lift"
+              },
+              "events": [],
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "box-hover-drops-shadow": [
     {
       "tag": "div",

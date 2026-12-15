@@ -19,6 +19,7 @@ import { isDeferred, strategyOf } from './lowering/registry';
 
 /** Every owner module the table names, as the suite loads it: alone, in a module graph of its own. */
 const OWNERS: Record<string, () => Promise<unknown>> = {
+  'shared/animated-builder-node': () => import('./animated-builder-node'),
   'shared/camera-preview-node': () => import('./camera-preview-node'),
   'shared/canvas-node': () => import('./canvas-node'),
   'shared/code-surface-node': () => import('./code-surface-node'),

@@ -340,7 +340,7 @@ internal sealed partial class MeasureVisitor
         // builds a text is a text to the web's flex line, which lays out the element it built.
         static bool TakesItsChildSize(LayoutNode node) =>
             node.Children.Count == 1
-            && (node.Source is Anchored or UiComponent
+            && (node.Source is Anchored or UiComponent or AnimatedBuilder
                 || node.Source is SingleChildNode wrapper && wrapper.IsLayoutTransparent());
     }
 
