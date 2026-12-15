@@ -54,7 +54,9 @@ One folder per delivery, `.claude/pipelines/<issue>-<slug>/` inside the delivery
   status `pending|in_progress|completed|failed|not_applicable`, the agent's id for a resume, the
   report's path), the gate's round, Copilot's round, the last CI run and the commit it saw, and
   `session`: this session's id, `${CLAUDE_SESSION_ID}`, written again by a session that resumes the
-  delivery, which links the delivery to its agents before the first agent's id is written.
+  delivery, which links the delivery to its agents before the first agent's id is written; and
+  `sessions`, every session that has orchestrated it, each added once by the session itself
+  (`state.py … add sessions ${CLAUDE_SESSION_ID}`), which `usage.py` reads.
 - in the same file, what the pilot MEASURES, written as it happens and never reconstructed: when
   each stage started and ended, the tokens each agent's answer reports, how many times the session
   was compacted, every defect found after the pull request opened (the round, or the queue's exit,
@@ -69,7 +71,8 @@ One folder per delivery, `.claude/pipelines/<issue>-<slug>/` inside the delivery
 
 Write the state before the first stage, as one file, and after that only through
 `python3 .claude/skills/pipeline/state.py <folder> …`: `stage` at every transition (it stamps the
-times), `step` with the tokens, tool uses and duration an agent's answer reports, `set` and `add` for
+times), `step` under the agent's own name with the tokens, tool uses and duration its answer
+reports, `set` and `add` for
 the rest, `show` to read it back. Never a script of your own, and never the whole file into your
 context. Another delivery's state is never touched. It exists so a compacted or a new
 session resumes without rereading anything: read it first when one is there. It is a convenience of
@@ -78,7 +81,8 @@ the OpenSpec change's `tasks.md`, the pull request.
 
 A session that resumes or was compacted is told by the `SessionStart` hook which deliveries are in
 flight and where their states are (`board.py --in-flight`): read the state with `state.py … show`
-and go on from it.
+and go on from it, unless the hook names it as another running session's, which is that session's to
+continue: two orchestrators of one worktree would write it at once.
 
 `python3 .claude/skills/pipeline/board/board.py` serves a read-only board of every delivery of every
 worktree on `127.0.0.1:8765` (`--port` for another): its stages, the agents working now and what
@@ -171,7 +175,8 @@ subagent's cache lived five minutes. So:
   (the first paragraph of its answer) to that file and hand it to the next. A change of one group
   is one slice.
 - **Resume or start fresh, by measure.** Before a fix or a question goes to an agent that already
-  answered, `python3 .claude/skills/pipeline/usage.py ${CLAUDE_SESSION_ID} --agent <name>` says
+  answered, `python3 .claude/skills/pipeline/usage.py <sessions> --agent <name>`, with the state's `sessions`
+joined by commas, says
   which: it resumes an agent whose context is under 150k and whose cache is still warm (an hour for
   the builders, five minutes for the readers), and otherwise a fresh agent of the same type, given
   the report's path and the finding's `file:line`, costs a fraction of the old context read again.
@@ -324,7 +329,7 @@ The steps are the Workflow's "Pull requests"; this is their order here.
    its author.
 6. Only once the pull request is MERGED: record the moment in `merged` under the state's measures
    (`state.py … set measures.merged now`), write the delivery's tokens with
-   `python3 .claude/skills/pipeline/usage.py ${CLAUDE_SESSION_ID} > <folder>/usage.txt` and post its
+   `python3 .claude/skills/pipeline/usage.py <sessions> > <folder>/usage.txt` and post its
    `TOTAL` line with the measures,
    merge the wiki branch into the wiki's master, move the issue to Done, run the `roadmap` skill,
    and remove the delivery's worktrees (section 3). Being queued is not being merged: a queue

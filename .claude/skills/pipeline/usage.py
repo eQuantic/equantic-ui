@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """What a delivery's agents cost, read from Claude Code's transcripts, and whether to resume one (#2423).
 
-    python3 .claude/skills/pipeline/usage.py <session>                 # a row per agent, and the total
-    python3 .claude/skills/pipeline/usage.py <session> --agent <name>  # one agent: resume it, or start fresh
+    python3 .claude/skills/pipeline/usage.py <sessions>                 # a row per agent, and the total
+    python3 .claude/skills/pipeline/usage.py <sessions> --agent <name>  # one agent: resume it, or start fresh
     python3 .claude/skills/pipeline/usage.py --self-test
 
-<session> is the orchestrating session's id (`${CLAUDE_SESSION_ID}`, the `session` of a delivery's state).
+<sessions> is every session that orchestrated the delivery, joined by commas: the `sessions` of its
+state, each added by the session that started or resumed it (`${CLAUDE_SESSION_ID}`). An agent named
+twice (a fresh reviewer of a later round takes its predecessor's name) is the one that answered last.
 The transcripts are under `$CLAUDE_CONFIG_DIR/projects` (`~/.claude/projects` by default); the format is
 Claude Code's own and may change, so every field is read defensively and nothing is written.
 
@@ -95,7 +97,18 @@ def summarise(calls):
     return r
 
 
-def transcripts(session, config):
+def transcripts(sessions, config):
+    """The rows of every session named, joined by commas; None when one of them has no transcript."""
+    rows = []
+    for session in [s for s in sessions.split(",") if s]:
+        found = session_rows(session, config)
+        if found is None:
+            return None
+        rows += found
+    return rows or None
+
+
+def session_rows(session, config):
     main = glob.glob(os.path.join(glob.escape(config), "projects", "*", glob.escape(session) + ".jsonl"))
     if not main:
         return None
@@ -146,11 +159,11 @@ def verdict(r, now):
 
 
 def one(rows, agent, now):
-    hits = [row for row in rows if agent in (row[0], row[2])]
+    hits = [(scan(row[3]), row[0]) for row in rows if agent in (row[0], row[2])]
     if not hits:
         return None
-    name, _, _, path = hits[-1]
-    return f"{name}: " + verdict(scan(path), now)[1]
+    r, name = max(hits, key=lambda hit: hit[0]["last"] or 0.0)  # the agent of that name that answered last
+    return f"{name}: " + verdict(r, now)[1]
 
 
 def self_test():
@@ -200,6 +213,24 @@ def self_test():
                                                      answer("e2", usage(30_000, 90_000, 90_000), "2026-12-15T10:12:00Z")])
         with open(os.path.join(sub, "agent-abc.meta.json"), "w", encoding="utf-8") as f:
             json.dump({"agentType": "engineer", "name": "2423-engineer"}, f)
+        # an older agent of the same name, whose id sorts after the newer one's
+        jsonl(os.path.join(sub, "agent-zzz.jsonl"), [answer("z1", usage(0, 30_000), "2026-12-15T09:00:00Z")])
+        with open(os.path.join(sub, "agent-zzz.meta.json"), "w", encoding="utf-8") as f:
+            json.dump({"agentType": "engineer", "name": "2423-engineer"}, f)
+        sub2 = os.path.join(project, "s2", "subagents")
+        os.makedirs(sub2)
+        jsonl(os.path.join(project, "s2.jsonl"), [answer("o2", usage(0, 10_000), "2026-12-15T11:00:00Z")])
+        jsonl(os.path.join(sub2, "agent-def.jsonl"), [answer("d1", usage(0, 30_000), "2026-12-15T11:00:00Z")])
+        with open(os.path.join(sub2, "agent-def.meta.json"), "w", encoding="utf-8") as f:
+            json.dump({"agentType": "prover", "name": "2423-prover"}, f)
+        both = transcripts("s1,s2", scratch) or []
+        check("every session the state names is read",
+              [x[0] for x in both] == ["orchestrator", "2423-engineer", "2423-engineer", "orchestrator", "2423-prover"])
+        check("a session with no transcript among them is None", transcripts("s1,nope", scratch) is None)
+        newer = one(both, "2423-engineer", moment("2026-12-15T10:20:00Z")) or ""
+        check("of two agents of one name, the one that answered last is measured",
+              newer.endswith("resume (1h cache warm for 52 more minutes)"))
+        os.remove(os.path.join(sub, "agent-zzz.jsonl"))
         rows = transcripts("s1", scratch)
         check("the orchestrator and its agents are found by the session", rows and [x[0] for x in rows] == ["orchestrator", "2423-engineer"])
         text = table(rows) if rows else ""

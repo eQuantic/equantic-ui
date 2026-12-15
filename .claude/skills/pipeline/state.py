@@ -4,7 +4,7 @@ turns writing or reading JSON by hand (#2423).
 
     state.py <folder> show                                   # the delivery in a few lines
     state.py <folder> stage <name> <status> [--agent-id ID] [--report PATH]
-    state.py <folder> step <stage> <step> <tokens> <tool_uses> <duration_ms>
+    state.py <folder> step <stage> <agent name> <tokens> <tool_uses> <duration_ms>
     state.py <folder> set <key.path> <json value | now>
     state.py <folder> add <key.path> <json value | now>       # appends to a list
     state.py --self-test
@@ -48,25 +48,33 @@ def save(folder, state):
 
 
 def node(state, path, create=True):
-    """The object that holds the last key of `a.b.c`, made on the way when asked."""
+    """The object that holds the last key of `a.b.c`, a missing one made on the way; a key that holds
+    anything but an object is refused, never replaced (`stages` is a list, `pull_request` a number)."""
     keys = path.split(".")
     here = state
     for key in keys[:-1]:
-        if not isinstance(here.get(key), dict):
+        if key not in here:
             if not create:
                 return None, keys[-1]
             here[key] = {}
+        elif not isinstance(here[key], dict):
+            raise ValueError(f"{key!r} in {path!r} is not an object: write it whole, or `stage` for a stage")
         here = here[key]
     return here, keys[-1]
 
 
 def value(text):
+    """`now`; JSON when it reads as an object, a list, a quoted string, true, false or null; else the text
+    as it is. A bare number stays text, so a commit like `1234e56` is never a float: the board counts a
+    string of digits as it counts an integer."""
     if text == "now":
         return now()
-    try:
-        return json.loads(text)
-    except ValueError:
-        return text  # a bare word is a string: `set pipeline bugfix`
+    if text[:1] in ("{", "[", '"') or text in ("true", "false", "null"):
+        try:
+            return json.loads(text)
+        except ValueError:
+            pass
+    return text
 
 
 def stage(state, name, status, agent_id=None, report=None):
@@ -84,12 +92,17 @@ def stage(state, name, status, agent_id=None, report=None):
     measures = state.setdefault("measures", {}).setdefault("stages", {}).setdefault(name, {})
     if status == "in_progress":
         measures.setdefault("started", now())
+        measures.pop("ended", None)  # a stage run again is open until it ends again
     elif status in ("completed", "failed"):
         measures["ended"] = now()
 
 
 def step(state, stage_name, name, tokens, tool_uses, duration_ms):
+    """One agent's answer, under the agent's own name (`2423-engineer-2`): a name already there is
+    refused, since a second answer written over it would lose the first one's tokens."""
     measures = state.setdefault("measures", {}).setdefault("stages", {}).setdefault(stage_name, {})
+    if name in measures:
+        raise ValueError(f"stage {stage_name!r} already has a step {name!r}: name it by the agent's own name")
     measures[name] = {"tokens": int(tokens), "tool_uses": int(tool_uses), "duration_ms": int(duration_ms)}
 
 
@@ -156,6 +169,9 @@ def self_test():
         check("in_progress stamps the start once, and keeps the agent's id",
               state["measures"]["stages"]["Diagnose"]["started"] == first and state["stages"][0]["agent_id"] == "a1")
         run([folder, "stage", "Diagnose", "completed", "--report", "diagnose.md"])
+        run([folder, "stage", "Diagnose", "in_progress"])
+        check("a stage run again is open: its old end is gone", "ended" not in load(folder)["measures"]["stages"]["Diagnose"])
+        run([folder, "stage", "Diagnose", "completed", "--report", "diagnose.md"])
         run([folder, "step", "Diagnose", "debugger", "84430", "30", "60000"])
         state = load(folder)
         diagnose = state["measures"]["stages"]["Diagnose"]
@@ -166,16 +182,21 @@ def self_test():
               diagnose["debugger"] == {"tokens": 84430, "tool_uses": 30, "duration_ms": 60000})
         run([folder, "set", "measures.pr_opened", "now"])
         run([folder, "set", "pull_request", "12"])
+        run([folder, "set", "last_ci.commit", "1234e56"])
+        run([folder, "set", "last_ci.ok", "true"])
         run([folder, "add", "measures.queue_exits", '{"job": "samples", "cause": "flake"}'])
         run([folder, "add", "measures.queue_exits", '{"job": "macos"}'])
         state = load(folder)
         check("set takes JSON and now, and add appends",
-              state["pull_request"] == 12 and state["measures"]["pr_opened"].endswith("Z")
+              state["pull_request"] == "12" and state["measures"]["pr_opened"].endswith("Z")
+              and state["last_ci"] == {"commit": "1234e56", "ok": True}
               and [x["job"] for x in state["measures"]["queue_exits"]] == ["samples", "macos"])
         text = show(state)
         check("show names the stages, the agent and the pull request",
               "completed      Diagnose agent a1" in text and "pending        Fix" in text and "pull request #12" in text)
-        for bad in (["stage", "Nope", "completed"], ["stage", "Fix", "done"], ["stage", "Fix", "failed", "--who", "x"]):
+        for bad in (["stage", "Nope", "completed"], ["stage", "Fix", "done"], ["stage", "Fix", "failed", "--who", "x"],
+                    ["set", "stages.Fix.status", "completed"], ["set", "pull_request.n", "5"],
+                    ["step", "Diagnose", "debugger", "1", "1", "1"]):
             try:
                 run([folder] + bad)
                 check(f"{bad} is refused", False)

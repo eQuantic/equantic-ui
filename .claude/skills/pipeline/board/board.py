@@ -927,6 +927,12 @@ def _fixture_and_cases(scratch, check):
           all(f"- {k}:" in told for k in ("1-flat", "3-running", "4-failed"))
           and not any(f"- {k}:" in told for k in ("2-nested", "5-broken", "6-odd")))
     check("a running delivery is told at its stage in progress", "- 3-running: running at Implement;" in told)
+    live_now = registry(config)
+    check("a delivery a running session orchestrates is told as that session's to another",
+          "- 3-running: running at Implement; orchestrated by the running session live, not this one"
+          in (in_flight(repo, now, "another", live_now) or ""))
+    check("and as this session's own to itself, with a state naming no session as anyone's",
+          "not this one" not in (in_flight(repo, now, "live", live_now) or ""))
     check("the broken state is listed with its error",
           by["5-broken"]["status"] == "broken" and by["5-broken"].get("error"))
 
@@ -1064,9 +1070,11 @@ def _fixture_and_cases(scratch, check):
         server.server_close()
 
 
-def in_flight(root, now=None):
+def in_flight(root, now=None, me=None, live=None):
     """The lines a session that resumes or was compacted is told: every delivery not done, from its state
-    alone, so the orchestrator picks it up without rereading anything. None when there is none."""
+    alone, so the orchestrator picks it up without rereading anything. None when there is none. A delivery
+    whose state names another session (`me` is this one's id) that is still running (`live`, the registry)
+    is that session's, and says so: two orchestrators of one worktree would write it at once."""
     now = time.time() if now is None else now
     lines = []
     for key, (tree, folder) in sorted(deliveries(root).items()):
@@ -1082,7 +1090,10 @@ def in_flight(root, now=None):
         current = next((s["name"] for s in item["stages"] if s["status"] in ("in_progress", "failed")), None) \
             or next((s["name"] for s in item["stages"] if s["status"] == "pending"), None) or "Ship"
         pr = f", pull request #{item['pull_request']}" if item["pull_request"] else ""
-        lines.append(f"- {key}: {item['status']} at {current}{pr}; state in {os.path.join(folder, 'state.json')}")
+        owner = state.get("session") if isinstance(state.get("session"), str) else None
+        theirs = owner and owner != me and (live or {}).get(owner)
+        whose = f"; orchestrated by the running session {owner}, not this one: leave it" if theirs else ""
+        lines.append(f"- {key}: {item['status']} at {current}{pr}{whose}; state in {os.path.join(folder, 'state.json')}")
     if not lines:
         return None
     return "\n".join(["Deliveries of the pipeline skill in flight (read one with `python3 .claude/skills/pipeline/state.py <folder> show` before acting):"]
@@ -1100,7 +1111,10 @@ def main():
         return self_test()
     if args.in_flight:
         try:
-            text = in_flight(REPO)
+            # the hook's input names this session; a terminal gives none, and then no delivery is ours
+            hook = json.loads(sys.stdin.read() or "{}") if not sys.stdin.isatty() else {}
+            me = hook.get("session_id") if isinstance(hook, dict) else None
+            text = in_flight(REPO, me=me, live=registry(config_dir()))
         except Exception:  # a hook never stops a session from starting
             text = None
         if text:
