@@ -32,7 +32,7 @@ public class SemanticsTests
                 () => { }));
             column.Add(new Pressable(new Text("Delete", TypeRole.Label, context.Theme.TextPrimary),
                 () => { }) { Disabled = true });
-            column.Add(new TextEntry("42", _ => { }) { Placeholder = "Search payments" });
+            column.Add(new TextEntry("42", _ => { }, placeholder: "Search payments"));
             column.Add(new Link("/", new Text("Home", TypeRole.Label, context.Theme.TextPrimary)));
 
             if (DialogOpen)
@@ -169,7 +169,7 @@ public class SemanticsTests
         public override VisualNode Build(ComponentContext context)
         {
             var column = new Column(gap: Space.S2);
-            column.Add(new TextEntry("", null) { Label = "Recipient", Placeholder = "name@host" });
+            column.Add(new TextEntry("", null, label: "Recipient", placeholder: "name@host"));
             column.Add(new Adjustable(new Box(new BoxStyle { Width = 120, Height = 24 }),
                 d => SetState(() => Volume += d)) { Label = "Volume" });
             return column;
@@ -196,7 +196,7 @@ public class SemanticsTests
     [InlineData(false)]
     public void ATextEntry_SaysWhetherItsValueFailsItsValidation(bool invalid)
     {
-        var host = new PhotonHost(new TextEntry("ana@", _ => { }) { Label = "Email", Invalid = invalid },
+        var host = new PhotonHost(new TextEntry("ana@", _ => { }, label: "Email", invalid: invalid),
             PhotonTheme.Instance, ThemeMode.Light, 400, 400);
         host.RenderFrame(new DisplayListBuilder());
 

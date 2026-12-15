@@ -20,8 +20,8 @@ public class UiaPasswordTests
     public void APasswordsField_SaysItIsOne_AndNoOtherFieldDoes()
     {
         var page = new Column(gap: 8);
-        page.Add(new TextEntry("Ada", _ => { }) { Label = "Name" });
-        page.Add(new TextEntry("1234", _ => { }) { Label = "PIN", Obscure = true });
+        page.Add(new TextEntry("Ada", _ => { }, label: "Name"));
+        page.Add(new TextEntry("1234", _ => { }, label: "PIN", obscure: true));
         var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 300);
         host.RenderFrame(new DisplayListBuilder());
         var nodes = host.Semantics();
@@ -66,6 +66,6 @@ public class UiaPasswordTests
         public void Reveal() => SetState(() => _shown = true);
 
         public override VisualNode Build(ComponentContext context) =>
-            new TextEntry("1234", _ => { }) { Label = "PIN", Obscure = !_shown };
+            new TextEntry("1234", _ => { }, label: "PIN", obscure: !_shown);
     }
 }
