@@ -681,10 +681,12 @@ public sealed partial class PhotonHost
     private bool Land(FocusStop stop, bool reveal = true)
     {
         // Bring it into view BEFORE it takes focus: a caret blinking somewhere off screen is the
-        // same as no caret at all. A field does so whatever brought the keyboard, as Flutter's text
-        // field shows its caret whenever it takes the focus; any other stop only when the focus was
-        // walked to it, since a request scrolls nothing (FocusMove.Reveals, #1897).
-        if (reveal || stop.Entry is not null) ScrollIntoView(stop);
+        // same as no caret at all. A stop that shows a caret (a field, a code surface, a sheet) does
+        // so whatever brought the keyboard, as Flutter's text field shows its caret whenever it takes
+        // the focus and as the browser scrolls to the element each of them takes the keyboard through;
+        // any other stop only when the focus was walked to it, since a request scrolls nothing
+        // (FocusMove.Reveals, #1897).
+        if (reveal || stop.Entry is not null || stop.Code is not null || stop.Sheet is not null) ScrollIntoView(stop);
 
         if (stop.Entry is not null)
         {

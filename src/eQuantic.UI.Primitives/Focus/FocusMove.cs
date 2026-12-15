@@ -11,7 +11,7 @@ namespace eQuantic.UI.Primitives;
 /// <param name="Reveals">Whether the realizer brings the stop into view as it lands: a walk does (Tab, Shift+Tab,
 /// <see cref="FocusNode.NextFocus"/>, <see cref="FocusNode.PreviousFocus"/>), as Flutter's traversal policy calls
 /// <c>Scrollable.ensureVisible</c>, and a request does not, as Flutter's <c>requestFocus</c> scrolls nothing: a
-/// composite given the keyboard back after a field inside it closed stays where the person was. A text field brings
-/// its caret into view whichever it is, as it does whenever it takes the keyboard.</param>
+/// composite given the keyboard back after a field inside it closed stays where the person was. A stop that shows a
+/// caret (a field, a code surface, a sheet) brings it into view either way, as it does on taking the keyboard.</param>
 [TwinIsTranspiled]
 public readonly record struct FocusMove(object? To, bool LeavesView, bool Reveals);

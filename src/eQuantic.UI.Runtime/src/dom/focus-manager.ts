@@ -345,8 +345,8 @@ function besideTheFocus(snapshot: Snapshot, frame: Element, forward: boolean): b
 /**
  * Focuses `element` as the driver's own move, reported once it is made; false when the browser refused it. A walk's
  * move brings the element into view, as the browser's own Tab does; a request's leaves the scroll where it is
- * (`FocusMove.reveals`, as Flutter's `requestFocus` scrolls nothing), unless the element is a text field, which shows
- * its caret whenever it takes the keyboard (C# twin: PhotonHost's `Land`).
+ * (`FocusMove.reveals`, as Flutter's `requestFocus` scrolls nothing), unless the element shows a caret: a field, or the
+ * textarea a code surface or a sheet takes the keyboard through (C# twin: PhotonHost's `Land`).
  */
 function focusOn(element: HTMLElement, reveal = true): boolean {
   moving = true;

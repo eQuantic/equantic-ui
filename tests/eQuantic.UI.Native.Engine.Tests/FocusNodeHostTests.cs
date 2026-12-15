@@ -1,8 +1,10 @@
+using eQuantic.UI.Code;
 using eQuantic.UI.Components;
 using eQuantic.UI.Native.Components;
 using eQuantic.UI.Native.Engine;
 using eQuantic.UI.Native.Framework;
 using eQuantic.UI.Primitives;
+using eQuantic.UI.Sheet;
 using FluentAssertions;
 using Xunit;
 
@@ -182,7 +184,7 @@ public class FocusNodeHostTests
         var group = new FocusNode();
         var elsewhere = new FocusNode();
         var host = Settle(Host(Controls(
-            new Focus(Controls(new TextEntry("", _ => { }) { Placeholder = "Name" }, Button("Save")), group),
+            new Focus(Controls(new TextEntry("", _ => { }, placeholder: "Name"), Button("Save")), group),
             new Focus(Button("Other"), elsewhere))));
 
         Tab(host, 2).Should().Equal(new string?[] { null, "Save" }, "the first stop of the group is its field, which Tab starts editing");
@@ -213,7 +215,7 @@ public class FocusNodeHostTests
             var column = new Column(gap: 8);
             column.Add(new Focus(Button("Tree"), tree, onFocusChange: has => told.Add($"tree {has}")));
             if (renaming)
-                column.Add(new Focus(new TextEntry("", _ => { }) { Placeholder = "Rename" },
+                column.Add(new Focus(new TextEntry("", _ => { }, placeholder: "Rename"),
                     onFocusChange: has => told.Add($"field {has}")));
             return column;
         });
@@ -356,7 +358,7 @@ public class FocusNodeHostTests
     {
         // A Tab the edge keeps moves nothing (#1897): the field that has the keyboard is not landed on again, which would
         // begin editing it anew and put the caret at its end, as the browser's driver moves nothing past a Stop edge.
-        var field = new TextEntry("hello", _ => { }) { Placeholder = "Name" };
+        var field = new TextEntry("hello", _ => { }, placeholder: "Name");
         var scope = new FocusScope(Controls(Button("B"), field), traversalEdgeBehavior: TraversalEdgeBehavior.Stop);
         var host = Settle(Host(Controls(Button("A"), scope)));
 
@@ -396,6 +398,37 @@ public class FocusNodeHostTests
         Tab(host, 1, KeyModifiers.Shift).Should().Equal(["A"]);
         Tab(host, 1).Should().Equal(["Far"]);
         Offset().Should().BeGreaterThan(0, "Tab brings the stop it reaches into view");
+    }
+
+    [Theory]
+    [InlineData("field")]
+    [InlineData("code")]
+    [InlineData("sheet")]
+    public void ARequestForAStopThatShowsACaret_BringsItIntoView(string kind)
+    {
+        // A request scrolls nothing, but a stop that shows a caret brings it into view whatever gave it the keyboard (#1897):
+        // Flutter's text field does so whenever it takes the focus, and on the web a field, a code surface and a sheet each
+        // take the keyboard through an element the browser scrolls to. Photon brought only the field into view.
+        var far = new FocusNode();
+        VisualNode surface = kind switch
+        {
+            "field" => new TextEntry("hello", _ => { }, placeholder: "Far"),
+            "code" => new CodeSurface(new Box(new BoxStyle { Width = 200, Height = 80 }), new CodeEditorController("far")),
+            _ => new SheetSurface(new Box(new BoxStyle { Width = 200, Height = 80 }), new SheetController(rows: 4, cols: 3)),
+        };
+        var column = Controls(Button("A"));
+        for (var i = 0; i < 20; i++) column.Add(new Box(new BoxStyle { Width = SizeValue.Fixed(80), Height = SizeValue.Fixed(40) }));
+        column.Add(new Focus(surface, focusNode: far));
+        var host = Settle(Host(new ScrollView(column)));
+        float Offset() => host.ScrollOffsetOf(host.LastFrame!.ScrollRegions.Single(r => r.MaxOffset > 0).Element);
+        Offset().Should().Be(0);
+
+        far.RequestFocus();
+        Frame(host);
+        Frame(host);
+
+        far.HasPrimaryFocus.Should().BeTrue($"the {kind} has the keyboard");
+        Offset().Should().BeGreaterThan(0, $"the {kind} shows a caret, which a request brings into view as the web's does");
     }
 
     [Fact]

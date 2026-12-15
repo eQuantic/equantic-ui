@@ -14,7 +14,7 @@ import { FocusScopeNode } from '../shared/components/FocusScopeNode';
 import { photonTheme } from '../shared/design-system.generated';
 import { setPhotonTheme } from '../shared/photon-context';
 import type { TraversalEdgeBehaviorValue } from '../shared/enums.generated';
-import { Box, BoxStyle, Column, Overlay, Pressable, Stack, Text } from '../shared/vocabulary';
+import { Box, BoxStyle, Column, Overlay, Pressable, Stack, Text, TextEntry } from '../shared/vocabulary';
 import { Focus, FocusScope } from '../shared/focus-nodes';
 import { installFocusManager, resetFocusManager } from './focus-manager';
 import { declarationFor, gateExpandedFrom, hashDeclaration } from '../shared/style-atomizer';
@@ -487,6 +487,39 @@ describe('the focus manager on the web', () => {
       expect(page.nodes.B.nextFocus()).toBe(true);
       await until(() => focusedName() === 'C');
       expect(asked, 'NextFocus walks, as Tab does').toEqual([undefined]);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('brings a requested stop into view when it shows a caret, as the textarea a code surface or a sheet types through', async () => {
+    // A request scrolls nothing, but a stop that shows a caret brings it into view whatever gave it the keyboard (#1897):
+    // a code surface and a sheet take the keyboard through a textarea, as a field of several lines does, and Photon brings
+    // each of them into view the same way (FocusNodeHostTests).
+    const node = new FocusNode();
+    class Notes extends StatefulComponent {
+      build(): never {
+        const page = new Column(4);
+        page.add(control('A') as never);
+        const notes = new TextEntry('notes', null, 'Notes', null, false, false, null, false, null, null, 'text', null, 'bodyL',
+          false, false, 3);
+        page.add(new Focus(notes, node) as never);
+        return page as never;
+      }
+    }
+    mount(new Notes());
+    await nextFrame();
+    named('A').focus();
+    const asked: (FocusOptions | undefined)[] = [];
+    const focus = HTMLElement.prototype.focus;
+    const spy = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (this: HTMLElement, options?: FocusOptions) {
+      asked.push(options);
+      focus.call(this, options);
+    });
+    try {
+      node.requestFocus();
+      await until(() => document.activeElement instanceof HTMLTextAreaElement);
+      expect(asked, 'the textarea is brought into view, as the browser brings a caret it focuses').toEqual([undefined]);
     } finally {
       spy.mockRestore();
     }

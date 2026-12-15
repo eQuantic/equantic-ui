@@ -47,14 +47,14 @@ public class FocusNode
     /// after the next write of the tree, so a control the same state change removes is gone before the keyboard
     /// moves, and of two asks before one write the later wins. An ask made before any <c>Focus</c> has shown the node
     /// is kept and honoured when one first does. It scrolls nothing, as Flutter's does: the stop takes the keyboard
-    /// where it is, and only a text field brings its caret into view; <see cref="NextFocus"/> and
+    /// where it is, and only a stop with a caret (field, code, sheet) brings it into view; <see cref="NextFocus"/> and
     /// <see cref="PreviousFocus"/>, which walk, bring the stop into view as Tab does.
     /// </summary>
     public void RequestFocus() => Ask(FocusRequestKind.Focus);
 
     /// <summary>Gives the keyboard up when the node has it, after the next write: Flutter's <c>unfocus</c>, whose
-    /// default leaves nothing focused. Called after <see cref="RequestFocus"/> and before the write, it cancels that
-    /// request, and the keyboard stays where it is, as Flutter's <c>unfocus</c> clears a node marked for focus.</summary>
+    /// default leaves nothing focused. Called after <see cref="RequestFocus"/> and before the write, it cancels it on a
+    /// shown node, as Flutter's <c>unfocus</c> clears a node marked for focus; one no frame showed keeps its ask.</summary>
     public void Unfocus()
     {
         if (HasFocus || (Manager is { } manager && manager.Requests(this))) Ask(FocusRequestKind.Unfocus);

@@ -43,8 +43,9 @@ while any stop under the `Focus` does. A stop is owned by the innermost `Focus` 
 A `RequestFocus()` SHALL take effect after the next write of the tree, so a control the same state change
 removes is gone before the keyboard moves. A request made on a node that no `Focus` has shown yet SHALL be
 honoured when one first shows it. Of two requests made before one write, the later SHALL win. A request SHALL NOT
-scroll, as Flutter's `requestFocus` scrolls nothing: its stop takes the keyboard where it is, and only a text field
-brings its caret into view, as it does whenever it takes the keyboard. A walk (Tab, Shift+Tab, `NextFocus`,
+scroll, as Flutter's `requestFocus` scrolls nothing: its stop takes the keyboard where it is, and only a stop that
+shows a caret (a text field, a code surface, a sheet) brings it into view, as it does whenever it takes the
+keyboard. A walk (Tab, Shift+Tab, `NextFocus`,
 `PreviousFocus`) SHALL bring the stop it reaches into view.
 
 #### Scenario: A rename field closes and the tree takes the keyboard
@@ -71,6 +72,11 @@ brings its caret into view, as it does whenever it takes the keyboard. A walk (T
   calls `RequestFocus()` on that node
 - **THEN** the button has the keyboard and the page has not scrolled, on the web as on Photon, and a Tab that
   reaches the same button brings it into view
+
+#### Scenario: A code editor asked for below the fold
+
+- **WHEN** a node around a code editor far down a scroll view is asked for the keyboard
+- **THEN** the editor has the keyboard and is brought into view, on the web as on Photon, as a text field is
 
 ### Requirement: One traversal decides Tab, Shift+Tab, NextFocus and PreviousFocus
 
