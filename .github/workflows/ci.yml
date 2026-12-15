@@ -191,6 +191,14 @@ jobs:
       - name: The pipelines board still reads, attributes and refuses
         run: python3 .claude/skills/pipeline/board/board.py --self-test
 
+      # A delivery's agents keep their caches warm and their contexts short by measure (#2423):
+      # usage.py weighs each agent's calls, counts the caches rebuilt and says whether one is resumed
+      # or started fresh; state.py writes a delivery's state whole, stamping its times once.
+      - name: The pipelines' measure and state still count and write
+        run: |
+          python3 .claude/skills/pipeline/usage.py --self-test
+          python3 .claude/skills/pipeline/state.py --self-test
+
   # The SessionStart hook acts only in a cloud container, a path no laptop takes, so nothing else
   # would notice the day it stopped working. This runs it the way a fresh container would (a hostile
   # global git config, no dotnet on PATH) and asserts every promise, with two controls: a commit
