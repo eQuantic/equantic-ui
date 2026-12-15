@@ -56,6 +56,14 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     /// </summary>
     internal void Emit(in EmitState s)
     {
+        var press = s.Press;
+        press.EmitDepth++;
+        EmitNode(s);
+        if (--press.EmitDepth == 0 && press.Fixed is { Count: > 0 }) EmitFixed(s);
+    }
+
+    private void EmitNode(in EmitState s)
+    {
         var node = s.Node;
         // The listeners' hit test reads the frame's nodes in paint order from its first listener on (#1562), and a
         // gesture detector is hit by the same rule (#1563): what was drawn before the first of them can be neither its
@@ -234,9 +242,8 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
 
     /// <summary>
     /// The children of the node <paramref name="inner"/> stands on, emitted in PAINT order. A pinned header is chrome,
-    /// on a plane above the content it pins over, as the web's sticky header is at <c>z-index: 100</c>, and a floating
-    /// one is on the plane above that (110): the node's other children come first, then its pinned ones, then its
-    /// floating ones, each band in child order. Painted later, a header is drawn over the rows that scroll under it,
+    /// on a plane above the content it pins over, as the web's sticky header is at <c>z-index: 100</c>: the node's other
+    /// children come first, then its pinned ones, in child order. Painted later, a header is drawn over the rows that scroll under it,
     /// and its regions, registered later, take the press there. Painted in child order, a header, the first child of
     /// its column, lay under every row and lost its presses to them. A header pins within its parent, sticky's
     /// containing block, so what it can cover is its parent's content.
@@ -245,6 +252,11 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     /// which Tab walks in order, its shortcuts, of which the last declared answers a chord, and its live regions, said
     /// in their order (<see cref="InputSink.ReturnToDocument"/>).
     /// </para>
+    /// <para>
+    /// A FLOATING header is not raised among its siblings: it is fixed chrome, the web's <c>position: fixed</c> at
+    /// <c>z-index: 110</c>, above the whole page and not only above its parent's content, so it is deferred to the
+    /// end of its layer (<see cref="DeferFixed"/>), whether it is written here or a component here built it (#2161).
+    /// </para>
     /// </summary>
     private void EmitChildren(EmitState inner)
     {
@@ -252,29 +264,104 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         var index = 0;
         foreach (var child in inner.Node)
         {
-            if (child.Source is Pinned pinned)
-                (raised ??= []).Add(new RaisedChild(child, pinned.Float, index, inner.Input.PlaceInDocument));
+            if (IsFixedChrome(child))
+                DeferFixed(inner with { Node = child });
+            else if (child.Source is Pinned)
+                (raised ??= []).Add(new RaisedChild(child, index, inner.Input.PlaceInDocument, inner.Press.Fixed?.Count ?? 0));
             else
                 Emit(inner with { Node = child });
             index++;
         }
 
-        if (raised is null) return;
-        EmitRaised(inner, raised, floating: false);
-        EmitRaised(inner, raised, floating: true);
+        if (raised is not null) EmitRaised(inner, raised, inner.Press.Fixed?.Count ?? 0);
     }
 
-    /// <summary>Emits the raised children of one band, each returning its stops and shortcuts to its place; a place
-    /// after it (or at it, for a later sibling) moves by what it returned.</summary>
-    private void EmitRaised(EmitState inner, List<RaisedChild> raised, bool floating)
+    /// <summary>Whether <paramref name="node"/> is a floating <see cref="Pinned"/>, written there or built by the
+    /// components there.</summary>
+    private static bool IsFixedChrome(LayoutNode node)
     {
+        while (node.Source is UiComponent && node.Children.Count == 1) node = node.Children[0];
+        return node.Source is Pinned { Float: true };
+    }
+
+    /// <summary>
+    /// Keeps fixed chrome for the end of its layer, where it is painted above everything the layer drew and takes the
+    /// presses there, as the web's <c>position: fixed</c> at <c>z-index: 110</c> is above the page (#2161). It keeps
+    /// the look and the theme around it, as CSS inherits through the document, and its place in the document for its
+    /// focus stops, its shortcuts and its live regions. Its containing block is the window, so no clip and no
+    /// transform it is written under reaches it, and what counts as on screen in it is the window's.
+    /// </summary>
+    private static void DeferFixed(EmitState s) =>
+        (s.Press.Fixed ??= []).Add(new FixedChrome(
+            s with { Input = s.Input.AtTheWindow(), UnderTransform = false },
+            s.Press.SurfaceScrolled, s.Press.InScrolledHeader, s.Input.PlaceInDocument));
+
+    /// <summary>Paints the layer's fixed chrome, in the order it was written, each returning its stops, shortcuts and
+    /// live regions to its place in the document.</summary>
+    private void EmitFixed(in EmitState layer)
+    {
+        var press = layer.Press;
+        var fixedChrome = press.Fixed!;
+        press.Fixed = null;
+        var (surface, scrolled, inHeader) = (press.Surface, press.SurfaceScrolled, press.InScrolledHeader);
+        press.Surface = press.Window;
+        for (var i = 0; i < fixedChrome.Count; i++)
+        {
+            var chrome = fixedChrome[i];
+            press.SurfaceScrolled = chrome.SurfaceScrolled;
+            press.InScrolledHeader = chrome.InScrolledHeader;
+            var since = chrome.State.Input.PlaceInDocument;
+            Emit(chrome.State);
+            var moved = chrome.State.Input.ReturnToDocument(chrome.Place, since);
+            // Every later one stands after this one in the document, so each moves by what this one returned.
+            for (var o = i + 1; o < fixedChrome.Count; o++)
+                fixedChrome[o] = fixedChrome[o] with { Place = Plus(fixedChrome[o].Place, moved) };
+        }
+        (press.Surface, press.SurfaceScrolled, press.InScrolledHeader) = (surface, scrolled, inHeader);
+    }
+
+    /// <summary>Fixed chrome kept for the end of its layer: how it is painted, whether the surface it is written in had
+    /// scrolled and whether it stands in a scrolled header, and its place in the document.</summary>
+    internal readonly record struct FixedChrome(EmitState State, bool SurfaceScrolled, bool InScrolledHeader,
+        InputSink.DocumentPlace Place);
+
+    /// <summary>
+    /// Emits the raised children, each returning its stops and shortcuts to its place; a place after it (or at it, for
+    /// a later sibling) moves by what it returned. The fixed chrome kept for the layer's end moves with them, and stays
+    /// in the document's order, which is the order it is painted and returned in (#2161): what a later sibling kept
+    /// (from <see cref="RaisedChild.FixedBefore"/> to <paramref name="siblingsFixed"/>) stands after the raised child
+    /// and moves by what it returned, and what the raised child kept inside it goes back with it, before those.
+    /// </summary>
+    private void EmitRaised(EmitState inner, List<RaisedChild> raised, int siblingsFixed)
+    {
+        // How many entries kept inside an earlier raised child were put back before the later siblings' ones.
+        var putBack = 0;
         for (var r = 0; r < raised.Count; r++)
         {
             var child = raised[r];
-            if (child.Floating != floating) continue;
             var since = inner.Input.PlaceInDocument;
+            var keptBefore = inner.Press.Fixed?.Count ?? 0;
             Emit(inner with { Node = child.Node });
             var moved = inner.Input.ReturnToDocument(child.Place, since);
+            if (inner.Press.Fixed is { } kept)
+            {
+                var at = child.FixedBefore + putBack;
+                for (var f = at; f < siblingsFixed + putBack; f++)
+                    kept[f] = kept[f] with { Place = Plus(kept[f].Place, moved) };
+                // Kept inside the raised child, at a place among what it registered, which went back to its place.
+                var back = new InputSink.DocumentPlace(child.Place.Stops - since.Stops,
+                    child.Place.Shortcuts - since.Shortcuts, child.Place.Lives - since.Lives);
+                for (var f = keptBefore; f < kept.Count; f++)
+                    kept[f] = kept[f] with { Place = Plus(kept[f].Place, back) };
+                var inside = kept.Count - keptBefore;
+                if (inside > 0 && keptBefore != at)
+                {
+                    var range = kept.GetRange(keptBefore, inside);
+                    kept.RemoveRange(keptBefore, inside);
+                    kept.InsertRange(at, range);
+                }
+                putBack += inside;
+            }
             for (var o = 0; o < raised.Count; o++)
             {
                 if (o == r) continue;
@@ -294,9 +381,12 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         }
     }
 
-    /// <summary>A child painted after its siblings: the node, its band, its place among them, and where its stops and
-    /// shortcuts belong.</summary>
-    private readonly record struct RaisedChild(LayoutNode Node, bool Floating, int Index, InputSink.DocumentPlace Place);
+    private static InputSink.DocumentPlace Plus(InputSink.DocumentPlace place, InputSink.DocumentPlace by) =>
+        new(place.Stops + by.Stops, place.Shortcuts + by.Shortcuts, place.Lives + by.Lives);
+
+    /// <summary>A child painted after its siblings: the node, its place among them, where its stops and shortcuts
+    /// belong, and how much fixed chrome the layer had kept when it was met.</summary>
+    private readonly record struct RaisedChild(LayoutNode Node, int Index, InputSink.DocumentPlace Place, int FixedBefore);
 
     // ---- the box, and the one node that was in both halves ----------------------------------
 
