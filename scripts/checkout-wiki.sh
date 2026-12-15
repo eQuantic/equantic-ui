@@ -173,10 +173,17 @@ queue_checkout() {
   fi
   # Nothing is left behind on any failure from here on: a clone that fails partway, or a
   # configuration that fails after it, removes the destination before it returns.
+  #
+  # The wiki's .gitattributes merges its Upgrading pages with the union driver (#2401), so two
+  # branches that each append an entry under the next release's heading merge, each entry whole. In
+  # git's default conflict style a union shares the blank line two entries end with, and the second
+  # entry's heading meets the first one's last line; in the diff3 style each side is kept as it was
+  # written. The style changes nothing else here: any other conflict still fails the run.
   if ! git clone --quiet -- "$url" "$destination" \
     || ! git -C "$destination" config user.name "eQuantic CI" \
     || ! git -C "$destination" config user.email "ci@equantic.invalid" \
-    || ! git -C "$destination" config commit.gpgsign false; then
+    || ! git -C "$destination" config commit.gpgsign false \
+    || ! git -C "$destination" config merge.conflictStyle diff3; then
     echo "::error::The wiki could not be cloned and prepared at $destination." >&2
     rm -rf "$destination"
     return 1
@@ -271,7 +278,10 @@ self_test() {
   git -C "$fixture" config user.email "self-test@example.invalid"
   git -C "$fixture" config commit.gpgsign false
   printf 'master\n' > "$fixture/Page.md"
-  git -C "$fixture" add Page.md
+  # An Upgrading page that merges as the wiki's does (#2401): the default branch's attributes mark it union.
+  printf 'Upgrading.md merge=union\n' > "$fixture/.gitattributes"
+  printf '## To 2\n\n- one\n\n### Old\n\nold text.\n\n---\n\n## To 1\n' > "$fixture/Upgrading.md"
+  git -C "$fixture" add Page.md .gitattributes Upgrading.md
   git -C "$fixture" commit --quiet -m "the default branch"
   git -C "$fixture" checkout --quiet -b fix/some-change
   printf 'branch\n' > "$fixture/Page.md"
@@ -294,6 +304,15 @@ self_test() {
   git -C "$fixture" add Landed.md
   git -C "$fixture" commit --quiet -m "a merged pull request's page, waiting"
   git -C "$fixture" checkout --quiet master
+  # Two pull requests that each add an entry under the next release's heading of Upgrading, at the same place.
+  local entry
+  for entry in one two; do
+    git -C "$fixture" checkout --quiet -b "feat/entry-$entry"
+    printf '## To 2\n\n- one\n- entry %s\n\n### Old\n\nold text.\n\n### Entry %s\n\n%s text.\n\n---\n\n## To 1\n' \
+      "$entry" "$entry" "$entry" > "$fixture/Upgrading.md"
+    git -C "$fixture" commit --quiet -am "an entry of Upgrading, $entry"
+    git -C "$fixture" checkout --quiet master
+  done
 
   # `gh api` stands in with the answers each case writes, already as its --jq prints them, and refuses
   # a call for another repository or another range, so the arguments are checked too.
@@ -451,6 +470,27 @@ STUB
   pull 5 eQuantic/equantic-ui feat/conflict
   queue "two wiki branches that conflict fail, and leave nothing behind" \
     "refs/heads/gh-readonly-queue/main/pr-5-abc123" "(fails)"
+
+  # Two pull requests that each added an entry under Upgrading's next release (#2401): the union driver the
+  # default branch's attributes name merges them, and each entry is kept whole, its blank lines included, in the
+  # order the group merges them. Without the attribute they conflict and the run fails; in git's default
+  # conflict style the second entry's heading meets the first one's last line, and the page reads otherwise.
+  answers "✨ feat: an entry (#10)" "✨ feat: another entry (#11)"
+  pull 10 eQuantic/equantic-ui feat/entry-one
+  pull 11 eQuantic/equantic-ui feat/entry-two
+  queue "two wiki branches that each add an entry under Upgrading's next release merge" \
+    "refs/heads/gh-readonly-queue/main/pr-11-abc123" "master" "(no page)"
+  runs=$((runs + 1))
+  local want_upgrading got_upgrading
+  want_upgrading=$(printf '## To 2\n\n- one\n- entry one\n- entry two\n\n### Old\n\nold text.\n\n### Entry one\n\none text.\n\n### Entry two\n\ntwo text.\n\n---\n\n## To 1')
+  got_upgrading=$(cat "$work/out/Upgrading.md" 2> /dev/null) || got_upgrading="(no page)"
+  if [ "$got_upgrading" = "$want_upgrading" ]; then
+    echo "ok: the two entries are on Upgrading whole, each under its blank line, in the group's order"
+  else
+    echo "FAIL: the two entries' merge read:" >&2
+    printf '%s\n' "$got_upgrading" >&2
+    failures=$((failures + 1))
+  fi
 
   # A waiting branch the step after its pull request landed merged into master and deleted between the listing
   # and its fetch (#1862): a `git` that does exactly that on the first fetch of it stands in for the race. Its
