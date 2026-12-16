@@ -389,7 +389,7 @@ the pill's 40 down.
   Chip.cs    {
   Chip.cs                // No Label: the chip is named by the words of its child, as both targets name a control that
   Chip.cs  Pressed = pressedFill is null ? null : new StyleDiff { Background = pressedFill },   // the pressed fill is the box's own Pressed diff since #616
-  WebLoweringVisitor.Interaction.cs  AriaPressed = pressable.Selected is { } selected ? (selected ? "true" : "false") : null,
+  WebLoweringVisitor.Interaction.cs  AriaPressed = lent is null && pressable.Selected is { } selected ? (selected ? "true" : "false") : null,
   ```
 
 ### B8 Chip · behaviour · **CONFIRMED**
@@ -1435,7 +1435,7 @@ the pill's 40 down.
 
   ```
   ListItem.cs  // No Label: the row is named by the words of its title and its subtitle, as both targets name a
-  WebLoweringVisitor.Interaction.cs  AriaLabel = pressable.Label,
+  WebLoweringVisitor.Interaction.cs  AriaLabel = lent is null ? pressable.Label : null,
   ```
 
 ### B2 List · ListItem · semantics · **CONFIRMED**
@@ -1715,7 +1715,7 @@ the pill's 40 down.
   ```
   BottomNavigation.cs  var iconNode = item.BadgeCount > 0 ? Badge.Over(icon, item.BadgeCount) : (VisualNode)icon;
   BottomNavigation.cs  Label = item.Label,
-  WebLoweringVisitor.Interaction.cs  AriaLabel = pressable.Label,
+  WebLoweringVisitor.Interaction.cs  AriaLabel = lent is null ? pressable.Label : null,
   ```
 
 ### B8 Chip · semantics · **CONFIRMED**
