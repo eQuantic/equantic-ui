@@ -1091,7 +1091,9 @@ public static class UI
     /// end (followed wherever it goes), its cancel, a mouse or a pen passing over, and a wheel or a trackpad.
     /// <paramref name="behavior"/> says where it hears: only where the child is hit (the default), anywhere in its
     /// box hiding the listeners behind it, or anywhere in its box letting them hear too. It only listens: what is
-    /// inside still presses and scrolls.
+    /// inside still presses and scrolls. With <paramref name="holdsPointer"/>, a mouse drag that went down on it holds
+    /// the pointer until its end, so it never stops at the screen's edge: the cursor hides, the moves keep coming and
+    /// each one's <see cref="PointerEvent.Delta"/> says how far it went.
     /// </summary>
     public static Listener Listener(VisualNode child,
         Action<PointerEvent>? onPointerDown = null,
@@ -1100,7 +1102,8 @@ public static class UI
         Action<PointerEvent>? onPointerCancel = null,
         Action<PointerEvent>? onPointerHover = null,
         Action<PointerEvent>? onPointerScroll = null,
-        HitTestBehavior behavior = HitTestBehavior.DeferToChild) =>
+        HitTestBehavior behavior = HitTestBehavior.DeferToChild,
+        bool holdsPointer = false) =>
         new Listener(child)
         {
             OnPointerDown = onPointerDown,
@@ -1110,6 +1113,7 @@ public static class UI
             OnPointerHover = onPointerHover,
             OnPointerScroll = onPointerScroll,
             Behavior = behavior,
+            HoldsPointer = holdsPointer,
         };
 
     /// <summary>

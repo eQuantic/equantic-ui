@@ -1085,6 +1085,29 @@
       ]
     }
   ],
+  "listener-holds": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-g7fowl",
+        "data-eq-holds-pointer": "true",
+        "data-eq-listener": "defer"
+      },
+      "events": [
+        "eq-pointer"
+      ],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-bo3n4y eq-box eq-cl6mtg eq-kngwsg"
+          },
+          "events": [],
+          "children": []
+        }
+      ]
+    }
+  ],
   "raw-gesture-detector": [
     {
       "tag": "div",
