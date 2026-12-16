@@ -166,7 +166,7 @@ public class RegexTwinTests
         Regex.IsMatch(pattern, @"\\W[+*{].*\\B") || Regex.IsMatch(pattern, @"\[\^[^\]]*\][+*{].*\\b");
 
     private static string Program(string runtime, IReadOnlyList<Case> cases) => $$"""
-        import { $eq } from '{{runtime}}';
+        import { Regex } from '{{runtime}}';
         const cases = {{JsonSerializer.Serialize(cases.Select(one => new object[] { one.Pattern, one.Options, one.Text }))}};
         const ascii = (text) => [...Array(text.length).keys()].map((i) => {
           const unit = text.charCodeAt(i);
@@ -175,7 +175,7 @@ public class RegexTwinTests
         const out = [];
         for (const [pattern, options, text] of cases) {
           try {
-            const regex = $eq.regex.create(pattern, options);
+            const regex = new Regex(pattern, options);
             const matches = [...regex.matches(text)].map((match) =>
               `${match.index}:${match.length}(${match.groups.values.slice(1).map((g) => (g.success ? `${g.index}:${g.length}` : '-')).join(',')})`);
             out.push(ascii(matches.join(' ') + ' | ' + regex.replace(text, '<$&>') + ' | ' + regex.split(text).join('/')));

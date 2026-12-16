@@ -169,7 +169,6 @@ import { split, splitAny } from './utils/string-split';
 import { str } from './utils/culture';
 import { dateTime, timeSpan, dateOnly, timeOnly, dateTimeOffset } from './utils/datetime';
 import { stringBuilder } from './utils/string-builder';
-import { regex } from './utils/regex';
 import {
   queue,
   stack,
@@ -736,12 +735,6 @@ export const $eq = {
   },
   /** A Guid's canonical text, the lowercase `D` format, from any format .NET reads. */
   guid: { parse: guidParse, tryParse: guidTryParse, of: guidOf },
-  /**
-   * `System.Text.RegularExpressions` (#1131): `new Regex(…)` as `create`, the statics of `Regex` by their names
-   * (`replaceEach` for a `MatchEvaluator`), and `Match.Empty`. A pattern is read as .NET reads it and run by the
-   * browser's engine (utils/regex); `Regex`, `Match`, `Group` and their collections carry their members in camelCase.
-   */
-  regex,
   /**
    * The cancellation pair, built where C# builds it: `new CancellationTokenSource(delay?)`,
    * `CancellationToken.None` (and `default`), `new CancellationToken(canceled)`,

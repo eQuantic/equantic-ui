@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Regex, regex } from './regex';
+import { Regex } from './regex';
 
 /** The matches of a pattern as `index:length`, the way #1131 measured .NET's. */
 const spans = (pattern: string, input: string, options = 0): string =>
@@ -53,8 +53,8 @@ describe('a pattern read as .NET reads it (#1131)', () => {
   });
 
   it('scopes an inline option to its group', () => {
-    expect(regex.isMatch('aB', 'a(?i)b')).toBe(true);
-    expect(regex.isMatch('AB', '(?i:a)b')).toBe(false);
+    expect(Regex.isMatch('aB', 'a(?i)b')).toBe(true);
+    expect(Regex.isMatch('AB', '(?i:a)b')).toBe(false);
   });
 
   it('reads ECMAScript’s classes when asked to', () => {
@@ -65,7 +65,7 @@ describe('a pattern read as .NET reads it (#1131)', () => {
 
 describe('the groups, numbered as .NET numbers them', () => {
   it('puts the unnamed groups before the named ones', () => {
-    const match = regex.match('abcd', '(?<x>a)(b)(?<y>c)(d)');
+    const match = Regex.match('abcd', '(?<x>a)(b)(?<y>c)(d)');
     expect(match.groups.item(1).value).toBe('b');
     expect(match.groups.item(3).value).toBe('a');
     expect(match.groups.item('y').value).toBe('c');
@@ -74,23 +74,23 @@ describe('the groups, numbered as .NET numbers them', () => {
   });
 
   it('answers a missing group unmatched, and a failed match with one group', () => {
-    const missing = regex.match('ab', '(a)').groups.item('nope');
+    const missing = Regex.match('ab', '(a)').groups.item('nope');
     expect([missing.success, missing.value, missing.index, missing.name]).toEqual([false, '', 0, '']);
-    const failed = regex.match('x', 'a');
+    const failed = Regex.match('x', 'a');
     expect([failed.success, failed.index, failed.length, failed.value, failed.groups.count]).toEqual([false, 0, 0, '', 1]);
   });
 
   it('reads an atomic group as a whole', () => {
-    expect(regex.isMatch('aaa', '^(?>a+)a$')).toBe(false);
-    expect(regex.isMatch('aaa', '^(?:a+)a$')).toBe(true);
-    expect(regex.isMatch('a1', '^(?>a)1$')).toBe(true);
+    expect(Regex.isMatch('aaa', '^(?>a+)a$')).toBe(false);
+    expect(Regex.isMatch('aaa', '^(?:a+)a$')).toBe(true);
+    expect(Regex.isMatch('a1', '^(?>a)1$')).toBe(true);
   });
 });
 
 describe('matching walks the text as .NET walks it', () => {
   it('steps past an empty match', () => {
     expect(new Regex('a*').matches('aaa').count).toBe(2);
-    expect(regex.count('aaa', 'a*')).toBe(2);
+    expect(Regex.count('aaa', 'a*')).toBe(2);
   });
 
   it('starts where it is told, its anchors and lookbehinds at the edges of what it reads', () => {
@@ -110,11 +110,11 @@ describe('a replacement read by .NET’s rules', () => {
     ['ab', '(a)', '[${nope}]', '[${nope}]b'],
     ['xay', 'a', '[$_|$`|$\']', 'x[xay|x|y]y'],
   ])('%j by %j with %j', (input, pattern, replacement, expected) => {
-    expect(regex.replace(input, pattern, replacement)).toBe(expected);
+    expect(Regex.replace(input, pattern, replacement)).toBe(expected);
   });
 
   it('reads the longest group number under ECMAScript', () => {
-    expect(regex.replace('ab', '(a)', '[$10]', ECMASCRIPT)).toBe('[a0]b');
+    expect(Regex.replace('ab', '(a)', '[$10]', ECMASCRIPT)).toBe('[a0]b');
   });
 
   it('counts and starts where it is told', () => {
@@ -128,15 +128,15 @@ describe('a replacement read by .NET’s rules', () => {
 
 describe('Split, Escape and Unescape', () => {
   it('puts the captured groups in, and splits on an empty pattern at every place', () => {
-    expect(regex.split('a1b22c', '(\\d)(\\d)?')).toEqual(['a', '1', 'b', '2', '2', 'c']);
-    expect(regex.split('abc', '')).toEqual(['', 'a', 'b', 'c', '']);
+    expect(Regex.split('a1b22c', '(\\d)(\\d)?')).toEqual(['a', '1', 'b', '2', '2', 'c']);
+    expect(Regex.split('abc', '')).toEqual(['', 'a', 'b', 'c', '']);
   });
 
   it('escapes what .NET escapes', () => {
-    expect(regex.escape('a.b*c+d?e|f{g}h[i]j(k)l^m$n#o p\tq\nr\\s"t\'u-v/w')).toBe(
+    expect(Regex.escape('a.b*c+d?e|f{g}h[i]j(k)l^m$n#o p\tq\nr\\s"t\'u-v/w')).toBe(
       'a\\.b\\*c\\+d\\?e\\|f\\{g}h\\[i]j\\(k\\)l\\^m\\$n\\#o\\ p\\tq\\nr\\\\s"t\'u-v/w',
     );
-    expect(regex.unescape('a\\.b\\tc\\x41\\u0042\\101\\n')).toBe('a.b\tcABA\n');
+    expect(Regex.unescape('a\\.b\\tc\\x41\\u0042\\101\\n')).toBe('a.b\tcABA\n');
   });
 });
 

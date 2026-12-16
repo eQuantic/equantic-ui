@@ -22,7 +22,7 @@ ends, the group numbers and the case (measured in #1131).
 - **Flutter's answer, and why it is not ours.** Dart's `RegExp` is ECMAScript's on every platform, so Flutter
   solves it by having one flavour. Here the language is C# and the bar is that a translation executes identically
   on both sides, so the flavour is .NET's and the browser's engine is made to run it.
-- **A translator, written once in the runtime.** `$eq.regex` parses the pattern with .NET's grammar, its errors
+- **A translator, written once in the runtime.** The runtime's `Regex` parses the pattern with .NET's grammar, its errors
   .NET's at .NET's offsets, and writes a `RegExp` source WITHOUT the `u` flag, so the browser walks UTF-16 code
   units as .NET does (`.` takes half of an emoji on both):
   - every class is a set of code-unit ranges written out whole: `\w` is .NET's `[\p{L}\p{Mn}\p{Nd}\p{Pc}]`, `\s`
@@ -45,8 +45,18 @@ ends, the group numbers and the case (measured in #1131).
   start, and step one code unit past an empty match, as .NET does.
 - **A replacement is read by .NET's rules.** `$1`, `${name}`, `$&`, `` $` ``, `$'`, `$+`, `$_` and `$$`, a group
   that does not exist written as it is.
-- **eqc maps by member.** `RegexStrategy` sends `new Regex(…)` and the statics to `$eq.regex`, and the members of
-  the five types to the twin's own, the indexers through the twin's `item`. What stays out keeps its diagnostic.
+- **eqc maps by member.** `RegexStrategy` writes `new Regex(…)`, the statics as the twin's (`Regex.isMatch(…)`,
+  `replaceEach` for a `MatchEvaluator`) and `Match.Empty` as `Regex.emptyMatch()`, the members of the five types as
+  the twin's own, and the indexers through the twin's `item`. What stays out keeps its diagnostic.
+- **The twin is an entry of the runtime's set of its own, never the core's.** The translator is about 10 KB gzip,
+  measured minified, on a core of about 180 KB that every page downloads, and only a page that matches a pattern needs
+  it (#2196: the core is what the boot reaches). `standalone-modules.ts` names the hand-written modules kept out of the
+  core, the test that writes the twins copies the list into `modules.generated.json`, and `eqc runtime-set` builds an
+  entry of each, the module whole, as it builds one for a module that owns a deferred lowering. The strategy adds
+  `Regex` to the module's runtime names, and the manifest imports it from `@equantic/runtime/regex.js`. The set's
+  names are one namespace and `Group` is the vocabulary's, so the classes a page never names as .NET does carry a
+  `Regex` prefix (`RegexMatch`, `RegexGroup`), and the statics are `Regex`'s own, so a page imports one name.
+  `ServedRuntimeCoreTests` fails when the core reaches a module of the list.
 
 ## Risks / Trade-offs
 

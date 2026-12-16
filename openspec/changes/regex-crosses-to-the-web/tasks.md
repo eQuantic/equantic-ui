@@ -3,6 +3,7 @@
 - [ ] 1.1 The translator: .NET's grammar to a `RegExp` source, the group map, the refusals
 - [ ] 1.2 `Regex`, `Match`, `Group`, `MatchCollection`, `GroupCollection`, the statics and the replacement
 - [ ] 1.3 Specs over the translator's rules, and the runtime type-checks and passes
+- [ ] 1.4 The twin is an entry of the runtime's set of its own (`standalone-modules.ts`), and the core never reaches it
 
 ## 2. eqc
 

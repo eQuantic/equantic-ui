@@ -51,6 +51,21 @@ public class ServedRuntimeCoreTests
             + "the manifest names; the aggregator re-exports only the classes that extend the one that reads them");
     }
 
+    /// <summary>A hand-written module of its own (<c>standalone-modules.ts</c>, #1131) is an entry a page imports where it
+    /// reaches it: the core reaching it would make every page download it.</summary>
+    [Fact]
+    public void TheCoreReachesNoModuleThatIsAnEntryOfItsOwn()
+    {
+        using var library = JsonDocument.Parse(File.ReadAllText(Library));
+        var standalone = library.RootElement.GetProperty("standalone").EnumerateArray()
+            .Select(module => module.GetProperty("module").GetString()!).ToList();
+        standalone.Should().Contain("utils/regex", "the regex translator is kept out of the core");
+
+        var inputs = Served().CoreInputs();
+        standalone.Where(module => inputs.Any(input => input.EndsWith("/" + module + ".ts", StringComparison.Ordinal)))
+            .Should().BeEmpty("a page that never matches a pattern downloads no regex translator");
+    }
+
     [Fact]
     public void NoModuleIsInTwoOutputs()
     {

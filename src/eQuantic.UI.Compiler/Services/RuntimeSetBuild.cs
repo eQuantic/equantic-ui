@@ -14,8 +14,9 @@ namespace eQuantic.UI.Compiler.Services;
 /// serves it under and the core's closure.
 /// <para>
 /// The entries are <c>runtime</c> and <c>runtime.dev</c> (the boot, and the boot with the dev loop installed), one for
-/// each entry the library's modules file names (an engine's assembly, a component type), and one for each module that
-/// owns a deferred lowering. The library has no barrel: what the core carries of it is what a hand-written module of the
+/// each entry the library's modules file names (an engine's assembly, a component type), one for each module that
+/// owns a deferred lowering, and one for each hand-written module the runtime keeps out of the core
+/// (<c>standalone-modules.ts</c>, the regex translator among them). The library has no barrel: what the core carries of it is what a hand-written module of the
 /// core imports from its file, and the bundler places the rest by what the entries share. The modules file is written by
 /// the test that writes the twins, so it says what the library holds and cannot drift from it.
 /// </para>
@@ -124,6 +125,8 @@ public sealed class RuntimeSetBuild
         foreach (var name in plan.EntryOf.Keys.Where(name => !plan.TypeOnly.Contains(name) && !plan.Owners.Any(owner => owner.Exports.Contains(name))).Order(StringComparer.Ordinal))
             WriterOf(plan.EntryOf[name]).ReExport(name, Path.Combine(twins, name));
         foreach (var owner in plan.Owners) WriterOf(owner.Entry).ReExportAll(Path.Combine(source, owner.Module));
+        // A hand-written module of its own (standalone-modules.ts, #1131): its entry is the module, whole.
+        foreach (var module in plan.Standalone) WriterOf(module.Entry).ReExportAll(Path.Combine(source, module.Module));
         foreach (var (entry, writer) in writers) Write(entry, writer);
         return names;
     }
@@ -197,6 +200,7 @@ public sealed class RuntimeSetBuild
         public required IReadOnlyDictionary<string, string> EntryOf { get; init; }
         public required IReadOnlySet<string> TypeOnly { get; init; }
         public required IReadOnlyList<Owner> Owners { get; init; }
+        public required IReadOnlyList<Owner> Standalone { get; init; }
 
         public static Plan Read(string path)
         {
@@ -208,12 +212,15 @@ public sealed class RuntimeSetBuild
                     .ToDictionary(entry => entry.Name, entry => entry.Value.GetString()!, StringComparer.Ordinal),
                 TypeOnly = root.GetProperty("typeOnly").EnumerateArray().Select(name => name.GetString()!)
                     .ToHashSet(StringComparer.Ordinal),
-                Owners = root.GetProperty("owners").EnumerateArray()
-                    .Select(owner => new Owner(owner.GetProperty("module").GetString()!, owner.GetProperty("entry").GetString()!,
-                        owner.GetProperty("exports").EnumerateArray().Select(name => name.GetString()!).ToList()))
-                    .ToList(),
+                Owners = Modules(root.GetProperty("owners")),
+                Standalone = Modules(root.GetProperty("standalone")),
             };
         }
+
+        private static List<Owner> Modules(JsonElement list) => list.EnumerateArray()
+            .Select(owner => new Owner(owner.GetProperty("module").GetString()!, owner.GetProperty("entry").GetString()!,
+                owner.GetProperty("exports").EnumerateArray().Select(name => name.GetString()!).ToList()))
+            .ToList();
 
         public sealed record Owner(string Module, string Entry, IReadOnlyList<string> Exports);
     }

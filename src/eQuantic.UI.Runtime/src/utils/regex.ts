@@ -21,6 +21,10 @@
  * - .NET's group numbers, the unnamed before the named, are mapped to the `RegExp`'s, through which a match's
  *   groups, a backreference and a replacement read. An atomic group is a lookahead captured and read back.
  *
+ * The module is an entry of the runtime's set of its own (`standalone-modules.ts`, #2196): a page that uses a regex
+ * imports `Regex` from it, and no other page downloads it. The statics are the class's own, and the classes a page never
+ * names as .NET does carry a `Regex` prefix, since the set's names are one namespace and `Group` is the vocabulary's.
+ *
  * What the browser cannot match as .NET does is refused when the pattern is built, with a `NotSupportedException`
  * naming the construct, never matched differently: `RightToLeft`, `\G`, a conditional, a balancing group, a group
  * name or number used twice, a backreference under `IgnoreCase` or to a group that may not have matched where it
@@ -1263,7 +1267,7 @@ function compile(pattern: string, options: number): Compiled {
 // ---- matches -------------------------------------------------------------------------------------------------
 
 /** `Capture`: where a group matched, in the whole text. */
-export class Capture {
+export class RegexCapture {
   constructor(
     protected readonly text: string,
     readonly index: number,
@@ -1280,7 +1284,7 @@ export class Capture {
 }
 
 /** `Group`: a capture that may not have matched, and its name. */
-export class Group extends Capture {
+export class RegexGroup extends RegexCapture {
   constructor(
     text: string,
     index: number,
@@ -1293,12 +1297,12 @@ export class Group extends Capture {
 }
 
 /** A group missing from a match, by a number or a name its regex does not have. */
-const MISSING = new Group('', 0, 0, false, '');
+const MISSING = new RegexGroup('', 0, 0, false, '');
 
 /** `GroupCollection`: a match's groups by .NET's number or by name, in the order of the numbers. */
-export class GroupCollection {
+export class RegexGroupCollection {
   constructor(
-    private readonly all: readonly Group[],
+    private readonly all: readonly RegexGroup[],
     private readonly numbers: readonly number[],
   ) {}
 
@@ -1306,7 +1310,7 @@ export class GroupCollection {
     return this.all.length;
   }
 
-  item(key: number | string): Group {
+  item(key: number | string): RegexGroup {
     if (typeof key === 'number') {
       const at = this.numbers.indexOf(key);
       return at < 0 ? MISSING : this.all[at];
@@ -1324,26 +1328,26 @@ export class GroupCollection {
     return this.all.map((group) => group.name);
   }
 
-  get values(): Group[] {
+  get values(): RegexGroup[] {
     return [...this.all];
   }
 
   /** The group of the highest number, which `$+` writes. */
-  last(): Group {
+  last(): RegexGroup {
     return this.all[this.all.length - 1];
   }
 
-  [Symbol.iterator](): Iterator<Group> {
+  [Symbol.iterator](): Iterator<RegexGroup> {
     return this.all[Symbol.iterator]();
   }
 }
 
 /** `Match`: the group of the whole match, with its groups and the way to the next one. */
-export class Match extends Group {
+export class RegexMatch extends RegexGroup {
   /** `Match.Empty`: the failed match, whose one group is itself. */
-  static readonly empty: Match = new Match(null, '', 0, 0, false, [], 0, 0);
+  static readonly empty: RegexMatch = new RegexMatch(null, '', 0, 0, false, [], 0, 0);
 
-  readonly groups: GroupCollection;
+  readonly groups: RegexGroupCollection;
 
   constructor(
     private readonly regex: Regex | null,
@@ -1352,13 +1356,13 @@ export class Match extends Group {
     length: number,
     success: boolean,
     /** The groups after the 0th, by .NET's numbers. */
-    groups: readonly [number, Group][],
+    groups: readonly [number, RegexGroup][],
     /** Where the text the regex reads begins and ends: the whole text unless `Match(input, beginning, length)`. */
     private readonly beginning: number,
     private readonly end: number,
   ) {
     super(text, index, length, success, '0');
-    this.groups = new GroupCollection([this, ...groups.map(([, group]) => group)], [0, ...groups.map(([number]) => number)]);
+    this.groups = new RegexGroupCollection([this, ...groups.map(([, group]) => group)], [0, ...groups.map(([number]) => number)]);
   }
 
   /** The text the match was found in, which a replacement's `$_`, `` $` `` and `$'` read. */
@@ -1366,34 +1370,34 @@ export class Match extends Group {
     return this.text;
   }
 
-  nextMatch(): Match {
-    if (this.regex === null || !this.success) return Match.empty;
+  nextMatch(): RegexMatch {
+    if (this.regex === null || !this.success) return RegexMatch.empty;
     return this.regex.run(this.text, this.index + this.length, this.beginning, this.end, this.length === 0);
   }
 
   result(replacement: string): string {
     if (replacement == null) throw argumentNull('replacement');
     if (this.regex === null || !this.success) {
-      throw exception('System.NotSupportedException', 'Result cannot be called on a failed Match.');
+      throw exception('System.NotSupportedException', 'Result cannot be called on a failed RegexMatch.');
     }
     return this.regex.substitution(replacement).apply(this);
   }
 }
 
 /** `MatchCollection`: every match, found as .NET walks the text. */
-export class MatchCollection {
-  constructor(private readonly all: readonly Match[]) {}
+export class RegexMatchCollection {
+  constructor(private readonly all: readonly RegexMatch[]) {}
 
   get count(): number {
     return this.all.length;
   }
 
-  item(i: number): Match {
+  item(i: number): RegexMatch {
     if (i < 0 || i >= this.all.length) throw outOfRange('i');
     return this.all[i];
   }
 
-  [Symbol.iterator](): Iterator<Match> {
+  [Symbol.iterator](): Iterator<RegexMatch> {
     return this.all[Symbol.iterator]();
   }
 }
@@ -1480,7 +1484,7 @@ class Substitution {
     if (text.length > 0) this.parts.push({ text });
   }
 
-  apply(match: Match): string {
+  apply(match: RegexMatch): string {
     const input = match.input;
     let out = '';
     for (const part of this.parts) {
@@ -1501,6 +1505,95 @@ class Substitution {
 export class Regex {
   private readonly compiled: Compiled;
   private readonly substitutions = new Map<string, Substitution>();
+
+  // ---- the statics: each builds its regex through the cache, as .NET's do ----
+
+  static isMatch(input: string, pattern: string, options = 0): boolean {
+    if (input == null) throw argumentNull('input');
+    return cached(pattern, options).isMatch(input);
+  }
+
+  static match(input: string, pattern: string, options = 0): RegexMatch {
+    if (input == null) throw argumentNull('input');
+    return cached(pattern, options).match(input);
+  }
+
+  static matches(input: string, pattern: string, options = 0): RegexMatchCollection {
+    if (input == null) throw argumentNull('input');
+    return cached(pattern, options).matches(input);
+  }
+
+  static count(input: string, pattern: string, options = 0): number {
+    if (input == null) throw argumentNull('input');
+    return cached(pattern, options).count(input);
+  }
+
+  static replace(input: string, pattern: string, replacement: string, options = 0): string {
+    if (input == null) throw argumentNull('input');
+    return cached(pattern, options).replace(input, replacement);
+  }
+
+  /** `Regex.Replace` with a `MatchEvaluator`. */
+  static replaceEach(input: string, pattern: string, evaluator: (match: RegexMatch) => string | null, options = 0): string {
+    if (input == null) throw argumentNull('input');
+    return cached(pattern, options).replaceEach(input, evaluator);
+  }
+
+  static split(input: string, pattern: string, options = 0): string[] {
+    if (input == null) throw argumentNull('input');
+    return cached(pattern, options).split(input);
+  }
+
+  /** `Match.Empty`, the failed match. */
+  static emptyMatch(): RegexMatch {
+    return RegexMatch.empty;
+  }
+
+  /** `Regex.Escape`: `\`, `*`, `+`, `?`, `|`, `{`, `[`, `(`, `)`, `^`, `$`, `.`, `#` and white space escaped. */
+  static escape(str: string): string {
+    if (str == null) throw argumentNull('str');
+    let out = '';
+    for (const ch of str) {
+      switch (ch) {
+        case '\t':
+          out += '\\t';
+          break;
+        case '\n':
+          out += '\\n';
+          break;
+        case '\f':
+          out += '\\f';
+          break;
+        case '\r':
+          out += '\\r';
+          break;
+        case ' ':
+          out += '\\ ';
+          break;
+        default:
+          out += '\\*+?|{[()^$.#'.includes(ch) ? '\\' + ch : ch;
+      }
+    }
+    return out;
+  }
+
+  /** `Regex.Unescape`: each escape read as a pattern's, refused as .NET refuses it. */
+  static unescape(str: string): string {
+    if (str == null) throw argumentNull('str');
+    const parser = new Parser(str, 0, 'invariant', null);
+    let out = '';
+    let pos = 0;
+    while (pos < str.length) {
+      if (str[pos] !== '\\') {
+        out += str[pos++];
+        continue;
+      }
+      const [unit, next] = parser.escapeAt(pos);
+      out += String.fromCharCode(unit);
+      pos = next;
+    }
+    return out;
+  }
 
   constructor(
     private readonly pattern: string,
@@ -1555,25 +1648,25 @@ export class Regex {
    * match, as .NET's `NextMatch` does. The browser reads only that text, so its anchors and lookbehinds stop at
    * its edges, as .NET's do for `Match(input, beginning, length)`.
    */
-  run(text: string, start: number, beginning: number, end: number, bump: boolean): Match {
+  run(text: string, start: number, beginning: number, end: number, bump: boolean): RegexMatch {
     if (bump) {
-      if (start >= end) return Match.empty;
+      if (start >= end) return RegexMatch.empty;
       start++;
     }
     const view = beginning === 0 && end === text.length ? text : text.slice(beginning, end);
     const regexp = this.compiled.regexp;
     regexp.lastIndex = start - beginning;
     const found = regexp.exec(view);
-    if (found === null) return Match.empty;
-    const groups: [number, Group][] = [];
+    if (found === null) return RegexMatch.empty;
+    const groups: [number, RegexGroup][] = [];
     for (const number of this.compiled.numbers) {
       if (number === 0) continue;
       const browser = this.compiled.browserIndex.get(number) ?? 0;
       const where = (found as RegExpExecArray & { indices?: ([number, number] | undefined)[] }).indices?.[browser];
       const name = this.compiled.names.get(number)!;
-      groups.push([number, where === undefined ? new Group(text, 0, 0, false, name) : new Group(text, where[0] + beginning, where[1] - where[0], true, name)]);
+      groups.push([number, where === undefined ? new RegexGroup(text, 0, 0, false, name) : new RegexGroup(text, where[0] + beginning, where[1] - where[0], true, name)]);
     }
-    return new Match(this, text, found.index + beginning, found[0].length, true, groups, beginning, end);
+    return new RegexMatch(this, text, found.index + beginning, found[0].length, true, groups, beginning, end);
   }
 
   private start(input: string, start: number | undefined): number {
@@ -1587,7 +1680,7 @@ export class Regex {
     return this.run(input, this.start(input, start), 0, input.length, false).success;
   }
 
-  match(input: string, start?: number, length?: number): Match {
+  match(input: string, start?: number, length?: number): RegexMatch {
     if (length === undefined) return this.run(input, this.start(input, start), 0, input.length, false);
     if (input == null) throw argumentNull('input');
     const beginning = start ?? 0;
@@ -1596,14 +1689,14 @@ export class Regex {
     return this.run(input, beginning, beginning, beginning + length, false);
   }
 
-  matches(input: string, start?: number): MatchCollection {
-    const all: Match[] = [];
+  matches(input: string, start?: number): RegexMatchCollection {
+    const all: RegexMatch[] = [];
     let match = this.run(input, this.start(input, start), 0, input.length, false);
     while (match.success) {
       all.push(match);
       match = match.nextMatch();
     }
-    return new MatchCollection(all);
+    return new RegexMatchCollection(all);
   }
 
   count(input: string): number {
@@ -1631,7 +1724,7 @@ export class Regex {
   /** `Replace` with a `MatchEvaluator`, whose null answer writes nothing. */
   replaceEach(
     input: string,
-    evaluator: (match: Match) => string | null,
+    evaluator: (match: RegexMatch) => string | null,
     count = -1,
     start?: number,
     parameter = 'evaluator',
@@ -1678,7 +1771,7 @@ export class Regex {
   }
 }
 
-// ---- the statics ---------------------------------------------------------------------------------------------
+// ---- the cache the statics build their regexes through ----------------------------------------------------
 
 /** The patterns built lately, as .NET caches the statics' (`Regex.CacheSize`, 15). */
 const cache: { key: string; regex: Regex }[] = [];
@@ -1697,103 +1790,3 @@ function cached(pattern: string, options = 0): Regex {
   if (cache.length > 15) cache.pop();
   return regex;
 }
-
-function create(pattern: string, options = 0, timeout: unknown = null): Regex {
-  return new Regex(pattern, options, timeout);
-}
-
-function isMatch(input: string, pattern: string, options = 0): boolean {
-  if (input == null) throw argumentNull('input');
-  return cached(pattern, options).isMatch(input);
-}
-
-function match(input: string, pattern: string, options = 0): Match {
-  if (input == null) throw argumentNull('input');
-  return cached(pattern, options).match(input);
-}
-
-function matches(input: string, pattern: string, options = 0): MatchCollection {
-  if (input == null) throw argumentNull('input');
-  return cached(pattern, options).matches(input);
-}
-
-function count(input: string, pattern: string, options = 0): number {
-  if (input == null) throw argumentNull('input');
-  return cached(pattern, options).count(input);
-}
-
-function replace(input: string, pattern: string, replacement: string, options = 0): string {
-  if (input == null) throw argumentNull('input');
-  return cached(pattern, options).replace(input, replacement);
-}
-
-function replaceEach(input: string, pattern: string, evaluator: (match: Match) => string | null, options = 0): string {
-  if (input == null) throw argumentNull('input');
-  return cached(pattern, options).replaceEach(input, evaluator);
-}
-
-function split(input: string, pattern: string, options = 0): string[] {
-  if (input == null) throw argumentNull('input');
-  return cached(pattern, options).split(input);
-}
-
-/** `Regex.Escape`: `\`, `*`, `+`, `?`, `|`, `{`, `[`, `(`, `)`, `^`, `$`, `.`, `#` and white space escaped. */
-function escape(str: string): string {
-  if (str == null) throw argumentNull('str');
-  let out = '';
-  for (const ch of str) {
-    switch (ch) {
-      case '\t':
-        out += '\\t';
-        break;
-      case '\n':
-        out += '\\n';
-        break;
-      case '\f':
-        out += '\\f';
-        break;
-      case '\r':
-        out += '\\r';
-        break;
-      case ' ':
-        out += '\\ ';
-        break;
-      default:
-        out += '\\*+?|{[()^$.#'.includes(ch) ? '\\' + ch : ch;
-    }
-  }
-  return out;
-}
-
-/** `Regex.Unescape`: each escape read as a pattern's, refused as .NET refuses it. */
-function unescape(str: string): string {
-  if (str == null) throw argumentNull('str');
-  const parser = new Parser(str, 0, 'invariant', null);
-  let out = '';
-  let pos = 0;
-  while (pos < str.length) {
-    if (str[pos] !== '\\') {
-      out += str[pos++];
-      continue;
-    }
-    const [unit, next] = parser.escapeAt(pos);
-    out += String.fromCharCode(unit);
-    pos = next;
-  }
-  return out;
-}
-
-/** What `$eq.regex` carries: the constructor and the statics of `Regex`, and `Match.Empty`. */
-export const regex = {
-  create,
-  isMatch,
-  match,
-  matches,
-  count,
-  replace,
-  replaceEach,
-  split,
-  escape,
-  unescape,
-  emptyMatch: (): Match => Match.empty,
-};

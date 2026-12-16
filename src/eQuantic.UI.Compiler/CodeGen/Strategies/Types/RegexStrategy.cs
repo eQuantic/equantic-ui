@@ -7,11 +7,12 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Types;
 
 /// <summary>
 /// Maps <c>System.Text.RegularExpressions</c> to the runtime's twin (#1131), which reads a pattern as .NET reads
-/// it and runs it on the browser's engine. <c>new Regex(…)</c> is <c>$eq.regex.create(…)</c>, the statics of
-/// <c>Regex</c> are <c>$eq.regex</c>'s (<c>replaceEach</c> for a <c>MatchEvaluator</c>), <c>Match.Empty</c> its
-/// <c>emptyMatch()</c>, and the members of <c>Regex</c>, <c>Match</c>, <c>Group</c>, <c>MatchCollection</c> and
-/// <c>GroupCollection</c> the twin's own in camelCase, each argument in its parameter's place. The collections'
-/// indexers are the twin's <c>item</c> (<see cref="CarriesIndexer"/>).
+/// it and runs it on the browser's engine. The twin is the runtime's <c>Regex</c>, a module of the runtime's set of its
+/// own that a page imports only where it uses one (<c>standalone-modules.ts</c>): <c>new Regex(…)</c> is the twin's
+/// constructor, the statics of <c>Regex</c> are its statics (<c>replaceEach</c> for a <c>MatchEvaluator</c>),
+/// <c>Match.Empty</c> its <c>emptyMatch()</c>, and the members of <c>Regex</c>, <c>Match</c>, <c>Group</c>,
+/// <c>MatchCollection</c> and <c>GroupCollection</c> the twin's own in camelCase, each argument in its parameter's
+/// place. The collections' indexers are the twin's <c>item</c> (<see cref="CarriesIndexer"/>).
 /// <para>
 /// What the twin does not carry is refused by the build, never sent to the browser to fail there: the captures of
 /// a repeated group, which the browser's engine does not keep; a span, which JavaScript does not have; the match
@@ -24,6 +25,9 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Types;
 public class RegexStrategy : ConversionStrategyBase
 {
     private const string Namespace = "System.Text.RegularExpressions";
+
+    /// <summary>The runtime's twin, which every emission names and the module imports.</summary>
+    private const string Twin = "Regex";
 
     private static readonly string[] Types = ["Regex", "Match", "Group", "Capture", "MatchCollection", "GroupCollection"];
 
@@ -39,14 +43,15 @@ public class RegexStrategy : ConversionStrategyBase
 
     public override string Convert(SyntaxNode node, ConversionContext context)
     {
-        context.UsedHelpers.Add(Eq.Import);
+        // The twin is imported from the module the runtime's manifest names, as every name the runtime provides is.
+        context.UsedRuntimeTypes.Add(Twin);
         switch (node)
         {
             case BaseObjectCreationExpressionSyntax creation:
             {
                 var constructor = context.SemanticHelper.GetSymbol(creation) as IMethodSymbol;
                 if (constructor is not null && Uncrossable(constructor) is { } why) return Refuse(creation, why, context);
-                return ByParameter($"{Eq.Regex}.create", creation.ArgumentList, constructor, context);
+                return ByParameter($"new {Twin}", creation.ArgumentList, constructor, context);
             }
 
             case InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax member } invocation:
@@ -56,7 +61,7 @@ public class RegexStrategy : ConversionStrategyBase
                 if (Uncrossable(method) is { } why) return Refuse(invocation, why, context);
                 var name = RuntimeName(method);
                 return method.IsStatic
-                    ? ByParameter($"{Eq.Regex}.{name}", invocation.ArgumentList, method, context)
+                    ? ByParameter($"{Twin}.{name}", invocation.ArgumentList, method, context)
                     : ByParameter($".{name}", invocation.ArgumentList, method, context, member.Expression);
             }
 
@@ -64,7 +69,7 @@ public class RegexStrategy : ConversionStrategyBase
             {
                 var symbol = context.SemanticHelper.GetSymbol(member);
                 if (symbol is IPropertySymbol { IsStatic: true, Name: "Empty", ContainingType.Name: "Match" })
-                    return $"{Eq.Regex}.emptyMatch()";
+                    return $"{Twin}.emptyMatch()";
                 if (Uncrossable(symbol) is { } why) return Refuse(member, why, context);
                 if (symbol!.IsStatic) return Refuse(member, $"{symbol.ContainingType.Name}.{symbol.Name}", context);
                 var receiver = context.Converter.ConvertExpression(member.Expression);

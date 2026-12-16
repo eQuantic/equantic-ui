@@ -19,6 +19,8 @@ the `u` flag, the culture's case).
   group, a Unicode block by name, a group name or number two groups share, a backreference under `IgnoreCase` or
   to a group that may not have matched, a capture a loop may leave unset, and a loop whose body may match
   nothing. A pattern .NET cannot parse throws the `RegexParseException` .NET throws, at its offset.
+- A page that never uses a regex downloads none of it: the twin is a module of the runtime's set of its own, which a
+  page imports where it reaches it, and the core is unchanged.
 - `Group.Captures` and `Match.Captures`, the span members (`EnumerateMatches`, `IsMatch(ReadOnlySpan<char>)`) and
   `[GeneratedRegex]` stay refused by the build, each with its diagnostic.
 
@@ -34,7 +36,9 @@ the `u` flag, the culture's case).
 
 ## Impact
 
-- **eqc**: a strategy maps the constructors, the statics and the members to the runtime's twin, and the BCL audit
-  probes the five types.
-- **The runtime**: a translator from .NET's pattern syntax to `RegExp` and the twins of the five types.
+- **eqc**: a strategy maps the constructors, the statics and the members to the runtime's twin, which the module
+  imports through the runtime's manifest, and the BCL audit probes the five types.
+- **The runtime**: a translator from .NET's pattern syntax to `RegExp` and the twins of the five types, in
+  `utils/regex.ts`, and a list of the hand-written modules that are an entry of the runtime's set of their own
+  (`standalone-modules.ts`), which `eqc runtime-set` builds an entry from and the core never reaches.
 - **The public surface and the developer surface** do not move: what changes is which C# crosses.
