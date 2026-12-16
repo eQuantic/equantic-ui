@@ -26,9 +26,9 @@ public sealed class Pinned : SingleChildNode
     /// pins at <see cref="Offset"/> less this, so a header 200 tall that pins its last 56 points collapses 144.
     /// The realizer twin of that difference, which keeps <see cref="Pinned"/> the one node every header lowers to.
     /// <para>
-    /// The header is drawn at <c>min(max(flow, Offset - CollapseExtent), end - extent)</c> from the viewport's start,
+    /// The header is drawn at <c>max(flow, min(Offset - CollapseExtent, end - extent))</c> from the viewport's start,
     /// <c>flow</c> being where it stands in flow and <c>end</c> the end of its parent's content box: it is released
-    /// there, and pushed off with its section.
+    /// there, and pushed off with its section, and it never moves above its place in flow.
     /// </para>
     /// <para>
     /// A header that collapses also publishes how far it has: <c>clamp((Offset - top) / CollapseExtent, 0, 1)</c>,

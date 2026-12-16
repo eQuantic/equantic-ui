@@ -346,7 +346,7 @@ internal sealed partial class MeasureVisitor
 
     /// <summary>
     /// Draws every <see cref="Pinned"/> of the scrolled content where the web's <c>position: sticky</c> draws it
-    /// (vertical): at <c>min(max(flow, Offset - CollapseExtent), end - extent)</c> from the viewport's start, where
+    /// (vertical): at <c>max(flow, min(Offset - CollapseExtent, end - extent))</c> from the viewport's start, where
     /// <c>flow</c> is where the header stands in flow, <c>extent</c> its own height and <c>end</c> the end of the
     /// content box of its containing block: the nearest node above it that draws a box (<see cref="DrawsNoBox"/>).
     /// That node's padding and border are left out of <c>end</c> because a sticky box stays inside its containing
@@ -371,9 +371,9 @@ internal sealed partial class MeasureVisitor
             if (child.Source is Pinned pinned)
             {
                 var collapse = pinned.CollapseExtent;
-                var shown = MathF.Min(
-                    MathF.Max(top, pinned.Offset - collapse),
-                    contentEnd - child.Bounds.Height);
+                // Moved toward its line as far as its containing block lets it, and never against it: a header whose
+                // parent ends before it does stays where it stands in flow, as the web's sticky box does.
+                var shown = MathF.Max(top, MathF.Min(pinned.Offset - collapse, contentEnd - child.Bounds.Height));
                 child.Bounds = child.Bounds with { Y = child.Bounds.Y + (shown - top) };
                 top = shown;
                 // The look of what it holds follows how far it has gone up toward that line, read from where it is DRAWN.

@@ -2,7 +2,7 @@
 
 ### Requirement: A header pins, or collapses and then pins, over its scroll view
 
-A `Pinned` SHALL be drawn, on the web and on Photon, at `min(max(flow, Offset - CollapseExtent), end - extent)` from
+A `Pinned` SHALL be drawn, on the web and on Photon, at `max(flow, min(Offset - CollapseExtent, end - extent))` from
 the start of the viewport it pins to, where `flow` is where it stands in flow, `extent` its own extent along the axis,
 and `end` the end of its parent's content box (the parent's extent less its padding and border on that side). It
 SHALL be drawn there at every scroll offset, zero included. A `Pinned` nested in another SHALL pin inside it by the
@@ -37,6 +37,13 @@ written.
 
 - **WHEN** a `Pinned` with `Offset = 56` is the first child of a scroll view's content, at scroll offset 0
 - **THEN** its top is drawn at 56 on both targets, before any scroll
+
+#### Scenario: A header taller than the box that holds it
+
+- **WHEN** a `Pinned` around a box 40 tall stands 100 points into the content, in a box 30 tall, scrolled to 0 and 50
+  points
+- **THEN** its top is drawn at 100 and 50, where it stands in flow on both targets: its box ends before it does, so it
+  is never pinned and never drawn above its place
 
 ### Requirement: A header sliver occupies its extent and collapses to its minimum
 

@@ -8,7 +8,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 
 /// <summary>
 /// Where a <see cref="Pinned"/> is drawn on Photon (#1558), as the web's <c>position: sticky</c> draws it:
-/// at <c>min(max(flow, Offset - CollapseExtent), end - extent)</c> from the viewport's start, <c>end</c> being the
+/// at <c>max(flow, min(Offset - CollapseExtent, end - extent))</c> from the viewport's start, <c>end</c> being the
 /// end of the parent's content box, at every scroll offset and inside a header that is itself pinned. Each test
 /// reads the frame's ABSOLUTE bounds with the scroll view at the origin of a 300 x 600 window, so a header's
 /// <c>Bounds.Y</c> is its top from the viewport's start.
@@ -133,6 +133,22 @@ public class PinnedHeaderLayoutTests
         var content = Content(null, null, new Pinned(Block(40), offset: 56), Block(2000));
 
         TopsAt(content, 0).Should().Equal(56);
+    }
+
+    [Theory]
+    [InlineData(0f, 100f)]
+    [InlineData(50f, 50f)]
+    public void AHeaderTallerThanTheBoxThatHoldsIt_StaysWhereItStandsInFlow(float offset, float top)
+    {
+        // The box is 30 tall and the header 40, so the box ends 10 points before the header does. The web's sticky box
+        // is shifted toward its line only as far as its containing block lets it, and never against it: the header
+        // stays in flow, where releasing it at the box's end would draw it 10 points above its place.
+        var content = Content(null, null,
+            Block(100),
+            new Box(new BoxStyle { Width = SizeValue.Fill, Height = 30 }, new Pinned(Block(40))),
+            Block(1200));
+
+        TopsAt(content, offset).Should().Equal(top);
     }
 
     [Theory]

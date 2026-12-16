@@ -198,8 +198,10 @@ parent's CONTENT box because the web's sticky stays inside its containing block'
 `LayoutNode` that holds the header: for a header of a `SliverMainAxisGroup`, the group's `Column`, which spans the
 group's whole extent because unbuilt children are spacers of their extent.
 
-Since `flow ≤ end - extent` always holds in flow, `shown` never goes BELOW `flow`: the release only ever lets go. A
-header in a box of exactly its extent has `end - extent = flow`, so `shown = flow`: the scrolling header of decision 1.
+The release only ever lets go: `shown` never goes BELOW `flow`. `flow ≤ end - extent` holds in flow for a header its
+parent contains, and for one its parent does not (a box shorter than the header, which overflows it) the outer `max`
+keeps the header in flow, where the web keeps it. A header in a box of exactly its extent has `end - extent = flow`, so
+`shown = flow`: the scrolling header of decision 1.
 
 **Paint order** (#2160, fixed by #2171 and not by this change; recorded here as the shape the design assumes): the emit walk paints a node's `Pinned` children after its other children, in their order, so they
 draw over and take input above the siblings scrolled under them, as the web's chrome band (z-index 100) does. The
@@ -370,8 +372,9 @@ floating design below in #2158's body.
   one: the sticky box is its own containing block, so it has no room to move and goes with the content (a 1000 tall one
   in a view of 400 reads -300 at a scroll of 300; a 200 tall bar in a view of 100 reads -100). The web never pinned it.
   Photon agrees on the position, and the one thing that differed was the fraction: the pin walks what the content
-  holds, never the content, so a lone bar published none. A `CustomScrollView` therefore always builds its slivers into
-  the sequence's column, as a group does, and a lone header is held by a node on both targets.
+  holds, never the content, so a lone bar published none. A `CustomScrollView` whose one sliver builds a header
+  therefore builds it into the sequence's column, as a group holds its own, and a lone header is held by a node on both
+  targets. A lone sliver that builds anything else is the view's content as it stands, so a list keeps its one node.
 - Nothing else here is a claim about .NET. Every claim about a browser this change relies on was marked UNMEASURED
   where it was made and is now MEASURED by tasks 4.3 and 5.6 in chromium and firefox; the two still marked UNMEASURED
   (scroll-driven animations, `scrollend`) belong to designs this change does not build.
