@@ -165,12 +165,10 @@ public class SheetSurfaceOffersTests
             {
                 Label = "Formula bar",
             };
-            return new Anchored(new Box(new BoxStyle { Width = SizeValue.Fixed(240) }, field), list)
-            {
-                Open = true,
-                PanelRole = AnchorPanelRole.Listbox,
-                ActiveIndex = _active,
-            };
+            return new Anchored(new Box(new BoxStyle { Width = SizeValue.Fixed(240) }, field), list,
+                open: true,
+                panelRole: AnchorPanelRole.Listbox,
+                activeIndex: _active);
         }
     }
 

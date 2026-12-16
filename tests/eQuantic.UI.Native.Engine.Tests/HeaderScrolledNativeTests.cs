@@ -153,10 +153,8 @@ public class HeaderScrolledNativeTests
     {
         static VisualNode Menu() => new Pinned(new Anchored(
             new Box(new BoxStyle { Width = 80, Height = 32 }),
-            Link())
-        {
-            Open = true,
-        });
+            Link(),
+            open: true));
 
         Fills(Frame(Page(Menu(), 20)), Dark).Should().BeTrue("the header it was opened from is scrolled");
         Fills(Frame(Page(Menu(), 0)), Dark).Should().BeFalse("and at rest it rests");

@@ -134,7 +134,7 @@ public class WebRealizerTests
     [Fact]
     public void ItalicText_StatesTheSlant()
     {
-        var style = Render(new Primitives.Text("ementa", TypeRole.BodyM) { Italic = true })
+        var style = Render(new Primitives.Text("ementa", TypeRole.BodyM, italic: true))
             .Attributes["style"]!;
 
         style.Should().Contain("font-style: italic");
@@ -149,16 +149,13 @@ public class WebRealizerTests
     public void ARun_CarriesItsOwnSlantAndItsOwnSize()
     {
         var code = new TypeStyle(13.5f, 20, FontWeight.Regular, 0, 1.3f, Mono: true);
-        var text = new Primitives.Text("", TypeRole.BodyM)
-        {
-            Spans =
-            [
+        var text = new Primitives.Text("", TypeRole.BodyM,
+            spans: [
                 new TextRun("plain "),
                 new TextRun("emphasis") { Italic = true },
                 new TextRun(" and "),
                 new TextRun("code", Mono: true) { StyleOverride = code },
-            ],
-        };
+            ]);
 
         var runs = Render(text).Children;
         runs[1].Attributes["style"].Should().Contain("font-style: italic");

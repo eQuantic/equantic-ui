@@ -153,7 +153,7 @@ public class HitSlopTests
     [Fact]
     public void TheLift_ReachesBothImagesOfALightAndDarkPair()
     {
-        Lifted(new Pressable(new Image("/light.png", 40, 40, label: "logo") { DarkSource = "/dark.png" }, () => { }))
+        Lifted(new Pressable(new Image("/light.png", 40, 40, label: "logo", darkSource: "/dark.png"), () => { }))
             .Should().HaveCount(2).And.OnlyContain(node => node.Tag == "img");
     }
 

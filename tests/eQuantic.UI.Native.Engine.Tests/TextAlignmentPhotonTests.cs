@@ -132,10 +132,8 @@ public class TextAlignmentPhotonTests
     [Fact]
     public void ACentredRichParagraph_ShiftsEveryPieceOfTheShortLine()
     {
-        Text Rich(TextAlignment align) => new("", TypeRole.BodyM, align: align)
-        {
-            Spans = [new TextRun("a much wider first line "), new TextRun("short") { Weight = FontWeight.Bold }],
-        };
+        Text Rich(TextAlignment align) => new("", TypeRole.BodyM, align: align,
+            spans: [new TextRun("a much wider first line "), new TextRun("short") { Weight = FontWeight.Bold }]);
 
         // Rich pieces are only DRAWN when a text service is present — with none, the realizer
         // falls to the bars the plain path uses. So this one renders through a fake service.
@@ -176,14 +174,11 @@ public class TextAlignmentPhotonTests
     [Fact]
     public void ACentredLink_IsPressableWhereItIsDrawn()
     {
-        var text = new Text("", TypeRole.BodyM, align: TextAlignment.Center)
-        {
-            Spans =
-            [
+        var text = new Text("", TypeRole.BodyM, align: TextAlignment.Center,
+            spans: [
                 new TextRun("a much wider first line "),
                 new TextRun("here") { Destination = "/docs/start" },
-            ],
-        };
+            ]);
         var service = new FixedAdvance();
         var host = new PhotonHost(text, Theme, ThemeMode.Light, 150, 200, measurer: service)
         {
