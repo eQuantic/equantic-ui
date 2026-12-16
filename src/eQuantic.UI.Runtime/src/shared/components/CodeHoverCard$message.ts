@@ -6,6 +6,6 @@ export function CodeHoverCard$message(context: BuildContext, metrics: CodeBlock$
     let note = new CodeNoteBuilder(context, metrics, viewWidth);
     note.want(note.widest(said, note.prose));
     let lines = note.linesOf(said, note.prose, note.fit());
-    return note.frame(new Text(said, 'labelSmall', context.theme.textSecondary, lines, null, false, false, null, 0, { styleOverride: note.prose }), Math.fround(Math.fround(lines) * note.proseLine), true);
+    return note.frame(new Text(said, 'labelSmall', context.theme.textSecondary, lines, null, false, false, null, 0, false, false, null, null, null, { styleOverride: note.prose }), Math.fround(Math.fround(lines) * note.proseLine), true);
 }
 

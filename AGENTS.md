@@ -158,7 +158,11 @@ is not the owner's.
    Documentation below): the next pull request's guards read both, and a queue's run reads the wiki
    branches of its whole group already merged onto master.
 5. **A release is Edgar's call.** Merging a pull request never implies one; `CLAUDE.md`'s Version
-   Management section says what a bump touches.
+   Management section says what a bump touches. A release that opens a stable major line (1.0.0, then
+   each major after it) is preceded by the architecture review, run from
+   `.claude/skills/architecture-review` once the release's coordinator says every delivery that shapes a
+   contract is on `main`, and its tag waits while an issue the review filed for a contract finding is
+   open (#2355).
 
 Do not open thin pull requests: group a coherent body of work (a slice, a family of bugs, a refactor
 and the net that proves it). Commits inside it stay small; the pull request is the unit that must be
@@ -184,6 +188,14 @@ docs guards when it exists (`scripts/checkout-wiki.sh`), so the pull request is 
 pages it brings, while every other one still reads master, and so does a pull request from a fork,
 whose branch name can repeat one of this repository's. When the pull request merges, its wiki
 branch is merged into the wiki's master (rebased on master first if master has moved) and deleted.
+The Upgrading pages merge with git's union driver, which the wiki's `.gitattributes` names, so two
+wiki branches that each add an entry under the next release's heading merge without a conflict
+(#2401): an entry is a block of its own, a bullet appended to the release's "What got simpler" and
+a `###` section appended to its section, never an edit of a line another entry wrote. Merge and
+rebase the wiki with `-c merge.conflictStyle=diff3`, as the merge queue's checkout does, since in
+git's default style a union shares the blank line two entries end with. What a union keeps that
+nobody wrote, a release's heading twice, a line both branches edited kept twice, or the bullet of a
+release's second entry under its first entry's text, fails `WikiUpgradingPagesTests`.
 A page pushed to master before its change merges fails the wiki guards of every other pull request
 (#406). Locally the guards read `equantic-ui.wiki` beside the repository, which every local run
 shares, so keep that clone on master: to run them against a pull request's wiki branch, point

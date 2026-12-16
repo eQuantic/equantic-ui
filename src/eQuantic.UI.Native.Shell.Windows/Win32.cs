@@ -74,6 +74,8 @@ internal static unsafe partial class Win32
     public const uint WM_SYSCOMMAND = 0x0112;
     public const uint WM_TIMER = 0x0113;
     public const uint WM_MOUSEMOVE = 0x0200;
+    /// <summary>The window lost the mouse's capture: to its own release, or to another window taking it.</summary>
+    public const uint WM_CAPTURECHANGED = 0x0215;
     public const uint WM_LBUTTONDOWN = 0x0201;
     public const uint WM_LBUTTONUP = 0x0202;
     public const uint WM_RBUTTONDOWN = 0x0204;
@@ -380,6 +382,28 @@ internal static unsafe partial class Win32
     public static partial IntPtr FindWindowW(string? className, string? windowName);
 
     [LibraryImport(User32)]
+    public static partial IntPtr GetForegroundWindow();
+
+    [LibraryImport(User32)]
+    public static partial IntPtr GetShellWindow();
+
+    [LibraryImport(User32)]
+    public static partial IntPtr GetDesktopWindow();
+
+    [LibraryImport(User32)]
+    public static partial uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
+
+    [LibraryImport(User32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool IsWindowVisible(IntPtr hwnd);
+
+    /// <summary>Calls <paramref name="callback"/> with each top-level window and <paramref name="state"/>, until it
+    /// answers 0.</summary>
+    [LibraryImport(User32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool EnumWindows(delegate* unmanaged<IntPtr, nint, int> callback, nint state);
+
+    [LibraryImport(User32)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool GetClientRect(IntPtr hwnd, RECT* rect);
 
@@ -478,6 +502,12 @@ internal static unsafe partial class Win32
     [LibraryImport(User32)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool GetCursorPos(POINT* point);
+
+    /// <summary>Puts the cursor at a point of the screen: where a held pointer's hidden cursor waits, and where it
+    /// shows again when the hold ends (#1664).</summary>
+    [LibraryImport(User32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool SetCursorPos(int x, int y);
 
     [LibraryImport(User32)]
     [return: MarshalAs(UnmanagedType.Bool)]

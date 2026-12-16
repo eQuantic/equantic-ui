@@ -38,7 +38,7 @@ public static class DesignSystemTsGenerator
         var shipped = written.Any(face => face!.Files.Count > 0);
         ts.AppendLine($"import {{ ColorToken, {(named ? "FontFamily, " : "")}{(shipped ? "FontFile, " : "")}TypeStyle, VariantColors, codeTokenColor }} from './value-types';");
         ts.AppendLine("import type { AppTheme, ShadowSpec } from './value-types';");
-        ts.AppendLine("import type { ColorValue } from './nodes';");
+        ts.AppendLine("import type { ColorValue, CurveValue } from './nodes';");
         ts.AppendLine("import { DataPalette, DivergingScale, StatusScale } from './data-palette';");
         ts.AppendLine("import { MotionSpec } from './primitive-values';");
         // Each slot the theme fills is built by its family's builder, named for its record
@@ -92,6 +92,9 @@ public static class DesignSystemTsGenerator
                 + $"x2: {Single(curve.X2)}, y2: {Single(curve.Y2)} }},");
         }
         ts.AppendLine("} as const;");
+        // The record's own name is also its TYPE in a twin the transpiler writes (`CurveEvaluator.Ease(Curve curve, …)`),
+        // so the name carries both meanings, as a class does: the presets above and the shape a curve is.
+        ts.AppendLine("export type Curve = CurveValue;");
     }
 
     /// <summary>A static token class of numeric consts (Space, Radius, …) → a const object of camelCase members.</summary>

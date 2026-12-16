@@ -6,7 +6,7 @@
 
 import { ColorToken, TypeStyle, VariantColors, codeTokenColor } from './value-types';
 import type { AppTheme, ShadowSpec } from './value-types';
-import type { ColorValue } from './nodes';
+import type { ColorValue, CurveValue } from './nodes';
 import { DataPalette, DivergingScale, StatusScale } from './data-palette';
 import { MotionSpec } from './primitive-values';
 import { badgeTheme, buttonTheme, calendarTheme, cardTheme, chipTheme, controlsTheme, iconButtonTheme, inputTheme, listTheme, markdownTheme, menuTheme, modalTheme, navigationTheme, noticeTheme, progressTheme, segmentedTheme, selectionControlsTheme, tableTheme } from './theme-slots';
@@ -56,6 +56,7 @@ export const Curve = {
   decelerate: { x1: 0, y1: 0, x2: 0, y2: 1 },
   accelerate: { x1: 0.30000001192092896, y1: 0, x2: 1, y2: 1 },
 } as const;
+export type Curve = CurveValue;
 
 export const Motion = {
   fastMs: 100,

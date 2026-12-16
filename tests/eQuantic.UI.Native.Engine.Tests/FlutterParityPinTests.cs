@@ -293,7 +293,7 @@ public class FlutterParityPinTests
         // Box's is optional). WrapperNode and ProxyNode stay in the negative set they were in while this row
         // was a GAP — a SECOND wrapper base would change the shape surface just as much as a first.
         ["SingleChildRenderObjectWidget"] = () => EveryOneChildNodeIsA("SingleChildNode")
-            && Descendants("SingleChildNode") == 40 && Has("FlexNode")
+            && Descendants("SingleChildNode") == 42 && Has("FlexNode")
             && Nothing("MultiChildNode", "LeafNode", "WrapperNode", "ProxyNode"),
 
         // 2 — layout
@@ -359,9 +359,14 @@ public class FlutterParityPinTests
         ["Tween"] = () => Nothing("Tween", "ColorTween"),
         ["Curves"] = () => Has("Curve") && HasMember("Motion", "FastMs"),
         ["AnimatedContainer"] = () => Has("TransitionSpec"),
-        ["AnimatedBuilder"] = () => Nothing("AnimatedBuilder", "AnimatedWidget"),
+        // The declarative answer (#1559): a node holding the target, run by a value written once, and no widget to
+        // subclass and no controller to drive.
+        ["AnimatedBuilder"] = () => typeof(AnimatedBuilder).Assembly == typeof(VisualNode).Assembly
+            && typeof(AnimatedBuilder).GetProperty("Builder")?.PropertyType == typeof(Func<double, VisualNode>)
+            && HasMember("ValueAnimation", "Retarget") && Nothing("AnimatedWidget", "AnimationController"),
         ["Hero"] = () => Nothing("Hero", "SharedElement"),
-        ["SpringSimulation"] = () => Has("SpringSpec") && Nothing("FrictionSimulation"),
+        ["SpringSimulation"] = () => Has("SpringSpec") && HasMember("Simulation", "Dx") && Has("CurveSimulation")
+            && Nothing("SpringSimulation", "FrictionSimulation", "GravitySimulation"),
 
         // 5 — gestures and focus
         // A wrapper over any node, with Flutter's six callbacks and the behaviour that says where it hears (#1562).
@@ -376,7 +381,9 @@ public class FlutterParityPinTests
             && HasMember("RawGestureDetector", "Gestures"),
         ["MenuAnchor"] = () => HasMember("ContextTarget", "OnRequested") && HasMember("ContextRequest", "At")
             && HasMember("Anchored", "At") && Has("ContextMenu"),
-        ["FocusNode"] = () => HasMember("Pressable", "InitialFocus") && Nothing("FocusNode", "FocusScope"),
+        ["FocusNode"] = () => HasMember("Pressable", "InitialFocus") && Has("FocusNode") && Has("FocusScopeNode")
+            && Has("FocusManager") && Has("Focus") && Has("FocusScope") && HasMember("FocusNode", "RequestFocus")
+            && HasMember("FocusNode", "NextFocus") && HasMember("FocusScopeNode", "TraversalEdgeBehavior"),
         // The vocabulary's own word, and a realizer that honours it.
         ["InkWell.canRequestFocus"] = () => HasMember("Pressable", "CanRequestFocus")
             && WebRealizerCode().Contains("CanRequestFocus"),
@@ -486,7 +493,7 @@ public class FlutterParityPinTests
                 "NSApplicationWillTerminateNotification",
             }.All(name => MacShellCode.Value.Contains("\"" + name + "\"", StringComparison.Ordinal)),
         // One host, no contract between it and the shells, none of Flutter's per-concern bindings.
-        ["WidgetsFlutterBinding"] = () => Has("PhotonHost") && Nothing("IPhotonHost", "FocusManager",
+        ["WidgetsFlutterBinding"] = () => Has("PhotonHost") && Nothing("IPhotonHost",
             "GestureBinding", "SchedulerBinding", "ServicesBinding", "PaintingBinding", "SemanticsBinding",
             "RendererBinding", "WidgetsBinding"),
         ["View"] = () => Has("WindowChrome"),

@@ -19,10 +19,12 @@ import { isDeferred, strategyOf } from './lowering/registry';
 
 /** Every owner module the table names, as the suite loads it: alone, in a module graph of its own. */
 const OWNERS: Record<string, () => Promise<unknown>> = {
+  'shared/animated-builder-node': () => import('./animated-builder-node'),
   'shared/camera-preview-node': () => import('./camera-preview-node'),
   'shared/canvas-node': () => import('./canvas-node'),
   'shared/code-surface-node': () => import('./code-surface-node'),
   'shared/custom-layout-nodes': () => import('./custom-layout-nodes'),
+  'shared/focus-nodes': () => import('./focus-nodes'),
   'shared/layout-builder-node': () => import('./layout-builder-node'),
   'shared/listener-node': () => import('./listener-node'),
   'shared/raw-gesture-detector-node': () => import('./raw-gesture-detector-node'),
@@ -164,7 +166,7 @@ describe('the core lowering reaches no deferred lowering', () => {
   }
 
   it('finds the deferred lowerings, by the kinds they register', () => {
-    expect(registrars.length).toBe(12);
+    expect(registrars.length).toBe(14);
     expect(registrars.flatMap(registeredBy).sort()).toEqual(deferred.map(({ kind }) => kind).sort());
   });
 

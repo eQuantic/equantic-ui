@@ -340,7 +340,7 @@ internal sealed partial class MeasureVisitor
         // builds a text is a text to the web's flex line, which lays out the element it built.
         static bool TakesItsChildSize(LayoutNode node) =>
             node.Children.Count == 1
-            && (node.Source is Anchored or UiComponent
+            && (node.Source is Anchored or UiComponent or AnimatedBuilder
                 || node.Source is SingleChildNode wrapper && wrapper.IsLayoutTransparent());
     }
 
@@ -351,7 +351,8 @@ internal sealed partial class MeasureVisitor
     {
         foreach (var child in node)
         {
-            if (child.Source is ScrollView) continue;
+            // A floating header is fixed to the window and scrolls with nothing (LayoutEngine places it).
+            if (child.Source is ScrollView or Pinned { Float: true }) continue;
             var viewportY = accumulatedY + child.Bounds.Y;
             if (child.Source is Pinned pinned && viewportY < pinned.Offset)
             {

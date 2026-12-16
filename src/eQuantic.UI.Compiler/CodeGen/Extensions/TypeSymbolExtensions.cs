@@ -76,7 +76,7 @@ public static class TypeSymbolExtensions
     /// <c>Math</c> over the browser's own (found by Copilot's second review of #705).
     /// <para>
     /// A vocabulary type marked <c>[ServerOnly]</c> has none either, though its namespace routes to the
-    /// runtime: the runtime exports no twin of it, which is what the mark says (<c>CurveEvaluator</c>,
+    /// runtime: the runtime exports no twin of it, which is what the mark says (<c>LayoutTransparency</c>,
     /// <c>Matrix2D</c>). Every caller is answered the same way, the construction path included.
     /// </para>
     /// </summary>
@@ -443,11 +443,12 @@ public static class TypeSymbolExtensions
     /// <para>
     /// This answers WHERE AN IMPORT COMES FROM, and it is deliberately not the question the
     /// extension-home lowering asks. That one is "does the runtime export a home under this name",
-    /// which only the attribute can answer: the namespace is too broad, because
-    /// <c>eQuantic.UI.Primitives</c> also holds types the runtime exports no twin for
-    /// (<c>CurveEvaluator</c>). Collapsing the two into this predicate sent that type's extension
-    /// home again — measured, and caught by the case written for it, before the type was marked
-    /// host-only and its extension refused ahead of either question (#518).
+    /// which only the attributes can answer (<c>[RuntimeProvided]</c>, <c>[TwinIsTranspiled]</c>): the
+    /// namespace is too broad, because <c>eQuantic.UI.Primitives</c> also holds types the runtime exports
+    /// no twin for (<c>LayoutTransparency</c>). Collapsing the two into this predicate sent such a type's
+    /// extension home: measured on <c>CurveEvaluator</c>, and caught by the case written for it, before
+    /// that type was marked host-only and its extension refused ahead of either question (#518). It
+    /// crosses since #1559, as functions, and goes home by the second attribute.
     /// </para>
     /// <para>
     /// What the attribute half fixes HERE is the other direction: a home the attribute marks,

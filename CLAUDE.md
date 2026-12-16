@@ -120,12 +120,14 @@ solution's own output); and prefer an instrument that FAILS to one that warns �
 and fails, regenerated behind an env var, never one that silently rewrites itself.
 
 **Ask how Flutter solves it, then read how Flutter, Blazor and .NET MAUI built it.** A doubt starts
-with the first question (`docs/PRINCIPLES.md` §6), answered concept by concept in `docs/FLUTTER-PARITY.md`,
-our verdict on each Flutter concept measured against this tree. A feature's design goes further: before it settles a
-mechanism it reads the three projects' documentation AND their source, listed area by area in
-`docs/PRIOR-ART.md`, and opens with a Prior art section saying what each does, why, and what we do
-better or differently. Their solutions were tested exhaustively by more apps than this SDK will see
-for years; their code is never copied, only the idea, written again in this SDK's terms.
+with the first question (`docs/PRINCIPLES.md` §6), answered concept by concept in
+`docs/FLUTTER-PARITY.md`, our verdict on each Flutter concept measured against this tree. A
+feature's design goes further: before it settles a mechanism it reads the three projects'
+documentation AND their source, listed area by area in `docs/PRIOR-ART.md`, Flutter FIRST (its
+answer weighs most; Blazor and MAUI come after it), and opens with a Prior art section saying what
+each does, why, and what we do better or differently. Their solutions were tested exhaustively by
+more apps than this SDK will see for years; their code is never copied, only the idea, written again
+in this SDK's terms.
 
 ### NO MEMBER SURVIVES TO KEEP AN OLD SHAPE ALIVE
 
@@ -316,7 +318,11 @@ is not the owner's.
    Documentation below): the next pull request's guards read both, and a queue's run reads the wiki
    branches of its whole group already merged onto master.
 5. **A release is Edgar's call.** Merging a pull request never implies one; `CLAUDE.md`'s Version
-   Management section says what a bump touches.
+   Management section says what a bump touches. A release that opens a stable major line (1.0.0, then
+   each major after it) is preceded by the architecture review, run from
+   `.claude/skills/architecture-review` once the release's coordinator says every delivery that shapes a
+   contract is on `main`, and its tag waits while an issue the review filed for a contract finding is
+   open (#2355).
 
 Do not open thin pull requests: group a coherent body of work (a slice, a family of bugs, a refactor
 and the net that proves it). Commits inside it stay small; the pull request is the unit that must be
@@ -342,6 +348,14 @@ docs guards when it exists (`scripts/checkout-wiki.sh`), so the pull request is 
 pages it brings, while every other one still reads master, and so does a pull request from a fork,
 whose branch name can repeat one of this repository's. When the pull request merges, its wiki
 branch is merged into the wiki's master (rebased on master first if master has moved) and deleted.
+The Upgrading pages merge with git's union driver, which the wiki's `.gitattributes` names, so two
+wiki branches that each add an entry under the next release's heading merge without a conflict
+(#2401): an entry is a block of its own, a bullet appended to the release's "What got simpler" and
+a `###` section appended to its section, never an edit of a line another entry wrote. Merge and
+rebase the wiki with `-c merge.conflictStyle=diff3`, as the merge queue's checkout does, since in
+git's default style a union shares the blank line two entries end with. What a union keeps that
+nobody wrote, a release's heading twice, a line both branches edited kept twice, or the bullet of a
+release's second entry under its first entry's text, fails `WikiUpgradingPagesTests`.
 A page pushed to master before its change merges fails the wiki guards of every other pull request
 (#406). Locally the guards read `equantic-ui.wiki` beside the repository, which every local run
 shares, so keep that clone on master: to run them against a pull request's wiki branch, point
@@ -1017,6 +1031,13 @@ the tag is what triggers publication to nuget.org. Never bump on your own initia
 release is Edgar's call, and a version number in the tree that nobody released is worse than none.
 (Do not quote the current version here; it changes every release and a stale number in the docs is
 how a reader is misled — read `Directory.Build.props`.)
+
+**A stable major waits for the architecture review (#2355).** Before the tag of a release that opens a
+stable major line (1.0.0, then 2.0.0 and each major after it), the architecture review runs from
+`.claude/skills/architecture-review`, once the release's coordinator says every delivery that shapes a
+contract is on `main`. It files every contract finding as an issue under the review's feature, in the
+release's milestone, and the tag waits while one of them is open. A minor of a stable line does not wait
+for it.
 
 **What a release promises, and to which assembly (#899).** Every project that ships an assembly has
 a surface class, derived in `Directory.Build.targets` from its name and written into the assembly as

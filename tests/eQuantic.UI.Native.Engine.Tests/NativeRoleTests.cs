@@ -253,7 +253,7 @@ public class NativeRoleTests
     {
         var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
         page.Add(new Pressable(new Text("press", TypeRole.Label), () => { }) { Label = "Press" });
-        page.Add(new TextEntry("42", _ => { }) { Placeholder = "Search" });
+        page.Add(new TextEntry("42", _ => { }, placeholder: "Search"));
         page.Add(new Adjustable(new Text("x", TypeRole.Label), _ => { }) { Label = "Volume" });
         page.Add(new Pressable(new Text("14", TypeRole.Label), () => { })
             { Label = "14 July", Role = PressableRole.GridCell });
@@ -515,10 +515,8 @@ public class NativeRoleTests
     [Fact]
     public void ALinkOverALinkedRunIsOneStopAndOneAnnouncement()
     {
-        var paragraph = new Text("", TypeRole.BodyM)
-        {
-            Spans = [new TextRun("read the "), new TextRun("guide") { Destination = "/inner" }],
-        };
+        var paragraph = new Text("", TypeRole.BodyM,
+            spans: [new TextRun("read the "), new TextRun("guide") { Destination = "/inner" }]);
         var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
         page.Add(new Link("/outer", paragraph));
 
@@ -551,10 +549,7 @@ public class NativeRoleTests
     [Fact]
     public void ALinkedRunInsideAGridIsFollowableThoughItIsNotATabStop()
     {
-        var cell = new Text("", TypeRole.BodyM)
-        {
-            Spans = [new TextRun("open") { Destination = "/inner" }],
-        };
+        var cell = new Text("", TypeRole.BodyM, spans: [new TextRun("open") { Destination = "/inner" }]);
         var row = new Row(gap: 0);
         row.Add(cell);
         var page = new Column(gap: 0) { Width = SizeValue.Fill };

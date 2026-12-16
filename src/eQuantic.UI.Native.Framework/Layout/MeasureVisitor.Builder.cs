@@ -1,9 +1,10 @@
+using System.Runtime.CompilerServices;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Native.Framework;
 
 /// <summary>
-/// The one door that BUILDS: a <see cref="LayoutBuilder"/>'s child is what its builder answers for the
+/// The doors that BUILD: a <see cref="LayoutBuilder"/>'s child is what its builder answers for the
 /// room the node has, and the room is only known here, in the layout pass, which is where Flutter's
 /// <c>LayoutBuilder</c> builds too (docs/ELEMENT-TREE-PLAN.md, 3.2). Every other door measures what the
 /// build phase built.
@@ -59,6 +60,55 @@ internal sealed partial class MeasureVisitor
         holder.ShowDeferred(now.Child);
         return MeasureBox(builder, FillingBox, now.Child, constraints, ctx, at);
     }
+
+    public LayoutNode Visit(AnimatedBuilder node, MeasureState s) => MeasureAnimated(node, s.Constraints, _ctx, s.At);
+
+    /// <summary>The child each run last built, by the run its position keeps, and the node and the value it was built
+    /// for. Keyed by the run, so a position that leaves the tree takes its entry with it.</summary>
+    private static readonly ConditionalWeakTable<ValueAnimation, AnimatedChild> AnimatedChildren = new();
+
+    /// <summary>
+    /// A value that moves (#1559): the position keeps the node's run (<see cref="ValueAnimation"/>), started the
+    /// frame the node first appears and handed every later build of it, and the builder is asked for the child at
+    /// the frame's value. It is asked again only when the value moved or a build handed another node, so a frame
+    /// in which nothing moved builds nothing. The child is shown in the position's slot in every frame, as a
+    /// <see cref="LayoutBuilder"/>'s is, and laid out as a wrapper's: the node takes what it built.
+    /// </summary>
+    private LayoutNode MeasureAnimated(AnimatedBuilder node, LayoutConstraints constraints, LayoutContext ctx,
+        Element? at)
+    {
+        if (at is not NodeElement holder)
+            throw new InvalidOperationException(
+                "An AnimatedBuilder was measured with no position to keep its run at: its child is built in "
+                + "layout, at the node's own position.");
+
+        double now = ctx.TimeMs;
+        ValueAnimation animation;
+        if (holder.State is ValueAnimation kept)
+        {
+            node.Update(kept, ctx.ReducedMotion, now);
+            animation = kept;
+        }
+        else
+        {
+            animation = node.Start(ctx.ReducedMotion, now);
+            holder.State = animation;
+        }
+
+        var value = animation.ValueAt(now);
+        if (!AnimatedChildren.TryGetValue(animation, out var built)
+            || !ReferenceEquals(built.Node, node) || built.Value != value)
+        {
+            built = new AnimatedChild(node, value, node.Builder(value));
+            AnimatedChildren.AddOrUpdate(animation, built);
+        }
+
+        holder.ShowDeferred(built.Child);
+        return MeasureWrapper(node, built.Child, constraints, ctx, at);
+    }
+
+    /// <summary>What a run's builder answered, for which node and which value.</summary>
+    private sealed record AnimatedChild(AnimatedBuilder Node, double Value, VisualNode Child);
 
     /// <summary>
     /// What a builder answered, for which node and which room, kept on the position so the same node in

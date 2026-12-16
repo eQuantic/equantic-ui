@@ -113,7 +113,7 @@ public class InputBuildsWhatItReachedTests
         public override VisualNode Build(ComponentContext context)
         {
             builds.Add("form");
-            return wrapped ? new TextInput(_name, Keep, "Name") : new TextEntry(_name, Keep) { Label = "Name" };
+            return wrapped ? new TextInput(_name, Keep, "Name") : new TextEntry(_name, Keep, label: "Name");
         }
     }
 

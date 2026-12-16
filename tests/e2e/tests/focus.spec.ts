@@ -1,0 +1,438 @@
+import { test, expect, type Page } from '@playwright/test';
+
+/**
+ * The keyboard focus moved from code, and one walk for Tab (#1897).
+ *
+ * The dashboard's `/focus` screen holds a search field in a `Focus` with a node of its own, a `FocusScope` of results
+ * whose edge goes on in the page, each result in a `Focus` with its own node, and a "Start over" button after them.
+ * Enter in the field asks the first result shown for the keyboard, the arrows call the focused result's `NextFocus()`
+ * and `PreviousFocus()`, and Escape gives the field the keyboard back; the line under the heading follows each
+ * `Focus`'s `onFocusChange`. Photon drives the same screen, compiled from the same file, with the same keys
+ * (`FocusNodeHostTests`).
+ *
+ * The second half measures the claim the driver rests on: the order the one `FocusManager` walks is the browser's
+ * own. The driver's Tab is switched off by stopping the key at the document, before it reaches the window where the
+ * driver listens, without preventing it, so the browser's own Tab runs; then the same walk with the driver on is the
+ * order `Traverse` answers. Any difference fails, and is cured by widening the driver's selector
+ * (`dom/focusables.ts`), never the comparison.
+ */
+
+async function open(page: Page, route: string): Promise<void> {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(route);
+  await page.waitForLoadState('networkidle');
+}
+
+const keyboardLine = (page: Page) => page.getByRole('group', { name: 'Keyboard', exact: true });
+const result = (page: Page, city: string) =>
+  page.getByRole('group', { name: 'Results', exact: true }).getByRole('button', { name: city, exact: true });
+const field = (page: Page) => page.getByRole('textbox', { name: 'Search a city' });
+const startOver = (page: Page) => page.getByRole('button', { name: 'Start over', exact: true });
+
+test.describe('The dashboard\'s Focus screen', () => {
+  test('Enter opens the results, the arrows walk them and on past the last, Escape goes back', async ({ page }) => {
+    await open(page, '/focus');
+    await expect(keyboardLine(page)).toHaveText('Nothing here has the keyboard.');
+
+    await field(page).click();
+    await expect(keyboardLine(page)).toHaveText('The keyboard is on the search field.');
+    await page.keyboard.type('r');
+    await expect(result(page, 'Lisbon')).toHaveCount(0);
+
+    await page.keyboard.press('Enter');
+    // The first city the search shows, not the first city.
+    await expect(result(page, 'Madrid')).toBeFocused();
+    await expect(keyboardLine(page)).toHaveText('The keyboard is on Madrid.');
+
+    await page.keyboard.press('ArrowDown');
+    await expect(result(page, 'Paris')).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(result(page, 'Rome')).toBeFocused();
+    await expect(keyboardLine(page)).toHaveText('The keyboard is on Rome.');
+    // Past the last result the scope hands the walk back to the page, as Tab does.
+    await page.keyboard.press('ArrowDown');
+    await expect(startOver(page)).toBeFocused();
+    await expect(keyboardLine(page)).toHaveText('The keyboard is on Start over.');
+
+    await page.keyboard.press('Shift+Tab');
+    await expect(result(page, 'Rome')).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(result(page, 'Paris')).toBeFocused();
+
+    await page.keyboard.press('Escape');
+    await expect(field(page)).toBeFocused();
+    await expect(keyboardLine(page)).toHaveText('The keyboard is on the search field.');
+  });
+
+  test('arrows pressed without waiting land where as many Tabs land, and past the last result too', async ({ page }) => {
+    const landed: Record<string, string> = {};
+    for (const key of ['ArrowDown', 'Tab']) {
+      await open(page, '/focus');
+      await field(page).click();
+      await page.keyboard.press('Enter');
+      await expect(result(page, 'Lisbon'), 'with nothing typed the first city takes the keyboard').toBeFocused();
+      // Four keys before one write: an arrow asks the node that has the keyboard, and a request lands after the next
+      // write, so the second arrow is asked before the first one landed. Sent in one task, so no write falls between
+      // them whatever the machine's load: pressed one by one from here, a write slipped between them under load and
+      // the old rule passed one run in three.
+      await page.evaluate((name) => {
+        for (let press = 0; press < 4; press++) {
+          (document.activeElement ?? document.body).dispatchEvent(
+            new KeyboardEvent('keydown', { key: name, code: name, bubbles: true, cancelable: true }),
+          );
+        }
+      }, key);
+      await expect(result(page, 'Vienna'), `four ${key}s from Lisbon`).toBeFocused();
+      await page.keyboard.press(key);
+      await expect(result(page, 'Vienna')).not.toBeFocused();
+      landed[key] = await page.evaluate(() => document.activeElement?.textContent?.trim() ?? '');
+    }
+    expect(landed).toEqual({ ArrowDown: 'Start over', Tab: 'Start over' });
+  });
+});
+
+test.describe('The first Tab goes from where the person is', () => {
+  /**
+   * Raw markup after the app, as an escape hatch writes it: a paragraph, then a control inside a `Focus` host that skips
+   * traversal, then a control the walk lands on. The host answers the driver as the lowering's own does (`eq-focus`,
+   * `lowering/focus.ts` `answerFocus`), with a node of the runtime's that skips traversal. The node and its attachment
+   * are the library's, which is not the core: each comes from the module of the set that exports it.
+   */
+  async function tail(page: Page): Promise<void> {
+    await page.evaluate(async () => {
+      const { FocusNode } = (await import('@equantic/runtime/FocusNode.js' as string)) as {
+        FocusNode: new () => { skipTraversal: boolean };
+      };
+      const { FocusAttachment } = (await import('@equantic/runtime/FocusAttachment.js' as string)) as {
+        FocusAttachment: new (node: unknown, onFocusChange: null, autofocus: boolean) => unknown;
+      };
+      const block = document.createElement('div');
+      block.innerHTML =
+        '<p id="eq-tail" aria-label="Tail text">A paragraph after the app</p>' +
+        '<div data-eq-focus="node"><button aria-label="Skipped">Skipped</button></div>' +
+        '<button aria-label="After">After</button>';
+      document.body.appendChild(block);
+      const node = new FocusNode();
+      node.skipTraversal = true;
+      const attachment = new FocusAttachment(node, null, false);
+      block.querySelector('[data-eq-focus]')!.addEventListener('eq-focus', (event) => {
+        (event as CustomEvent<{ attachment: unknown }>).detail.attachment = attachment;
+      });
+    });
+  }
+
+  test('a click in the page\'s text, then Tab, lands on the next control after it', async ({ page }) => {
+    await open(page, '/focus');
+    // The screen's description, between its heading and the search field: no control of its own.
+    // Forced: a layout box above the text takes the pointer, as it takes a person's click there.
+    await page.getByText('Search a city and press Enter', { exact: false }).click({ force: true });
+    await page.keyboard.press('Tab');
+    await expect(field(page), 'the control after the text, not the page\'s first').toBeFocused();
+  });
+
+  test('past a control that skips traversal, to the one the walk would land on', async ({ page }) => {
+    await open(page, '/focus');
+    await tail(page);
+    await page.getByText('A paragraph after the app').click();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'After', exact: true })).toBeFocused();
+  });
+
+  test('from a fragment the page was moved to', async ({ page }) => {
+    await open(page, '/focus');
+    await tail(page);
+    await page.evaluate(() => {
+      location.hash = 'eq-tail';
+    });
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'After', exact: true })).toBeFocused();
+  });
+});
+
+test.describe('A drop zone\'s keyboard carry, with the focus walk installed', () => {
+  test('the zone keeps its keys while it carries, and Tab puts the item back', async ({ page }) => {
+    // The Focus screen installs the driver, and a client navigation keeps it for the week (#2121).
+    await open(page, '/focus');
+    await navigate(page, '/week');
+    const dentist = page.getByRole('button', { name: /Dentist/ });
+    await expect(dentist).toHaveText(/10:00 Dentist/);
+    await dentist.focus();
+
+    // Space picks it up, two arrows carry it an hour down, Enter drops it: none of them is the walk's.
+    await page.keyboard.press('Space');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(dentist).toHaveText(/11:00 Dentist/);
+    await expect(dentist, 'the dropped item keeps the keyboard').toBeFocused();
+
+    // Picked up again, Tab puts it back where it was: the zone hears it before the walk does. Where the keyboard goes
+    // next is not asserted: the week rebuilds the carried item at its hover report and the focus falls to the page
+    // (#2121's own behaviour, the same with no driver installed: #2123).
+    await page.keyboard.press('Space');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(dentist, 'Tab ended the carry, and the Enter after it dropped nothing').toHaveText(/11:00 Dentist/);
+  });
+});
+
+/** What the keyboard is on: the element, named, and the control inside a frame when the focus is in one. */
+async function focusedStop(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const nameOf = (el: Element): string =>
+      el.getAttribute('aria-label') ?? el.getAttribute('title') ?? (el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    const describe = (el: Element | null, doc: Document): string => {
+      if (el === null || el === doc.body || el === doc.documentElement) return '(the page)';
+      const tag = el.tagName.toLowerCase();
+      const name = nameOf(el);
+      // Two controls of one name are told apart by their place among the controls of that tag and name.
+      const twins = Array.from(doc.querySelectorAll(tag)).filter((other) => nameOf(other) === name);
+      return `${tag} "${name}"${twins.length > 1 ? ` #${twins.indexOf(el)}` : ''}`;
+    };
+    const active = document.activeElement;
+    let text = describe(active, document);
+    if (active instanceof HTMLIFrameElement && active.contentDocument) {
+      text += ` > ${describe(active.contentDocument.activeElement, active.contentDocument)}`;
+    }
+    return text;
+  });
+}
+
+/**
+ * The browser's own Tab, or the driver's: `browser` stops a Tab at the document, so the window, where the driver
+ * listens, never hears it, and nothing prevents it, so the browser moves the focus. Installed once per document.
+ */
+async function tabBy(page: Page, browser: boolean): Promise<void> {
+  await page.evaluate((own) => {
+    const w = window as unknown as { __browserTab?: boolean; __tabStopper?: boolean; __driverTabs?: number };
+    if (!w.__tabStopper) {
+      w.__tabStopper = true;
+      w.__driverTabs = 0;
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Tab' && w.__browserTab) event.stopPropagation();
+      });
+      // After the driver's own listener (installed when the first screen lowered a focus node): whether it took the key.
+      window.addEventListener('keydown', (event) => {
+        if (event.key === 'Tab' && event.defaultPrevented) w.__driverTabs = (w.__driverTabs ?? 0) + 1;
+      });
+    }
+    w.__browserTab = own;
+  }, browser);
+}
+
+/** How many Tabs the driver has taken in this document. */
+const driverTabs = (page: Page): Promise<number> =>
+  page.evaluate(() => (window as unknown as { __driverTabs?: number }).__driverTabs ?? 0);
+
+/**
+ * The stops a walk lands on from `start`, pressing Tab (or Shift+Tab) until the focus comes back to where it started,
+ * or a control keeps the key three presses in a row (a code editor indents with it), or `limit` presses.
+ */
+async function walk(page: Page, start: () => Promise<void>, key: 'Tab' | 'Shift+Tab', limit: number): Promise<string[]> {
+  await start();
+  const origin = await focusedStop(page);
+  const landed = [origin];
+  let held = 0;
+  for (let press = 0; press < limit; press++) {
+    await page.keyboard.press(key);
+    const at = await focusedStop(page);
+    landed.push(at);
+    if (at === origin) break;
+    held = at === landed[landed.length - 2] ? held + 1 : 0;
+    if (held >= 2) break;
+  }
+  return landed;
+}
+
+/**
+ * The browser's own answer at the page's edge, which the driver hands over in both walks, may depend on what it did
+ * the last time: Google Chrome's alternates (from the first control, Shift+Tab takes the focus out of the page, and the
+ * next crossing, in either direction, wraps to the other end instead: out, wrap, out, across loads and clicks), while
+ * Playwright's Chromium goes out every time. So each walk starts with the browser in the state where the next crossing
+ * goes out: a crossing that wrapped leaves it there, and of two crossings in a row one did. `first` is the page's
+ * first stop.
+ */
+async function nextCrossingLeaves(page: Page, first: () => Promise<void>): Promise<void> {
+  await tabBy(page, true);
+  for (let crossing = 0; crossing < 2; crossing++) {
+    await first();
+    await page.keyboard.press('Shift+Tab');
+    // It wrapped: the next crossing goes out.
+    if (await page.evaluate(() => document.hasFocus())) return;
+  }
+}
+
+/** The dashboard's own routes, read from the navigation the home page draws, as `content-security.spec.ts` reads them. */
+async function routesOf(page: Page): Promise<string[]> {
+  await open(page, '/');
+  const hrefs = await page.locator('a[href^="/"]').evaluateAll((anchors) =>
+    anchors.map((anchor) => (anchor as HTMLAnchorElement).getAttribute('href') ?? ''));
+  return [...new Set(['/', ...hrefs.map((href) => href.split('#')[0].split('?')[0])])].filter(Boolean);
+}
+
+/** A client navigation to `route` through its link in the sidebar, so the driver the first screen installed stays. */
+async function navigate(page: Page, route: string): Promise<void> {
+  // The screen a walk passes through on its way, by something only it draws: the walk must not start while it is still
+  // on the page, as it was once in three on a loaded machine, when a fixed wait let the walk read the screen before.
+  const from = new URL(page.url()).pathname;
+  const leaving = from === route ? undefined : PASSED_THROUGH[from];
+  await page.locator(`nav a[href="${route}"], a[href="${route}"]`).first().click();
+  await page.waitForFunction((path) => location.pathname === path, route);
+  await page.waitForLoadState('load');
+  if (route in PASSED_THROUGH) await expect(page.locator(PASSED_THROUGH[route])).toHaveCount(1);
+  if (leaving !== undefined) {
+    await expect(page.locator(leaving), 'the screen the walk came through has left').toHaveCount(0);
+  }
+  // The screen's module is loaded and built after the address changes: let its first frames land.
+  await page.waitForTimeout(400);
+}
+
+/** What only the screens a walk passes through draw: the focus screen's field, the gestures screen's cards. */
+const PASSED_THROUGH: Record<string, string> = {
+  '/focus': 'input[aria-label="Search a city"]',
+  '/gestures': '[role="group"][aria-label="Cards"]',
+};
+
+/** The controls Tab lands on, `presses` times, each with whether it stands inside `dialog`. */
+async function tabsIn(page: Page, dialog: string, key: 'Tab' | 'Shift+Tab', presses: number): Promise<string[]> {
+  const landed: string[] = [];
+  for (let press = 0; press < presses; press++) {
+    await page.keyboard.press(key);
+    const inside = await page.getByRole('dialog', { name: dialog }).evaluate((layer) => layer.contains(document.activeElement));
+    landed.push(`${inside ? '' : 'OUTSIDE '}${await focusedStop(page)}`);
+  }
+  return landed;
+}
+
+/** Whether the page fetched the focus walk's driver, the module the core asks for when the first modal layer opens. */
+function fetchedTheWalk(page: Page): Promise<boolean> {
+  return page.evaluate(() => performance.getEntriesByType('resource')
+    .some((entry) => /\/focus-manager-[0-9a-z]+\.js$/.test(new URL(entry.name).pathname)));
+}
+
+test.describe('The dashboard\'s dialogs walked by Tab', () => {
+  test('a dialog keeps Tab and Shift+Tab inside, in a loop, and gives the focus back when it closes', async ({ page }) => {
+    await open(page, '/');
+    // The home page builds no Focus: it has not downloaded the walk, and its dialog asks for it when it opens (#1897).
+    expect(await fetchedTheWalk(page), 'a page that builds no Focus downloads no focus walk').toBe(false);
+    const invoker = page.getByRole('button', { name: 'New payment' }).filter({ visible: true });
+    await invoker.click();
+    const dialog = page.getByRole('dialog', { name: 'New payment' });
+    await expect(dialog).toBeVisible();
+    await expect.poll(() => fetchedTheWalk(page), 'the dialog asked for the walk when it opened').toBe(true);
+    await expect.poll(() => dialog.evaluate((layer) => layer.contains(document.activeElement)), 'the focus went into the dialog').toBe(true);
+
+    const forward = await tabsIn(page, 'New payment', 'Tab', 6);
+    expect(forward.filter((stop) => stop.startsWith('OUTSIDE')), 'Tab never leaves the dialog').toEqual([]);
+    const period = forward.indexOf(forward[0], 1);
+    // More than one control in the loop: a Tab stuck on one control would repeat it at once.
+    expect(period, `Tab walks the dialog's controls in a loop: ${forward.join(' | ')}`).toBeGreaterThan(1);
+    expect(forward.slice(period), 'the loop repeats').toEqual(forward.slice(0, forward.length - period));
+
+    const back = await tabsIn(page, 'New payment', 'Shift+Tab', period);
+    expect(back.filter((stop) => stop.startsWith('OUTSIDE')), 'Shift+Tab never leaves the dialog').toEqual([]);
+    // Shift+Tab walks the same loop the other way, from where Tab left the focus.
+    const loop = forward.slice(0, period);
+    const at = loop.indexOf(forward[forward.length - 1]);
+    const expected = Array.from({ length: period }, (_, step) => loop[(at - 1 - step + 2 * period) % period]);
+    expect(back).toEqual(expected);
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(invoker, 'the dialog gives the focus back to the control that opened it').toBeFocused();
+  });
+
+  test('the compact drawer keeps Tab inside while it is open', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/charts');
+    await page.waitForLoadState('networkidle');
+    await page.getByRole('button', { name: /menu|navigation/i }).filter({ visible: true }).first().click();
+    const drawer = page.getByRole('dialog').filter({ visible: true }).first();
+    await expect(drawer).toBeVisible();
+    await expect.poll(() => drawer.evaluate((layer) => layer.contains(document.activeElement)), 'the focus went into the drawer').toBe(true);
+    const controls = await drawer.evaluate((layer) => layer.querySelectorAll('a[href], button').length);
+    expect(controls, 'the drawer holds more than one control to walk').toBeGreaterThan(1);
+    for (const key of ['Tab', 'Shift+Tab'] as const) {
+      const visited = new Set<string>();
+      for (let press = 0; press < 40; press++) {
+        await page.keyboard.press(key);
+        expect(await drawer.evaluate((layer) => layer.contains(document.activeElement)), `${key} ${press + 1} stays in the drawer`).toBe(true);
+        visited.add(await focusedStop(page));
+      }
+      // A Tab that moved nothing would stay inside too: the walk has to go from control to control.
+      expect(visited.size, `${key} walks the drawer's controls: ${[...visited].join(' | ')}`).toBeGreaterThan(1);
+    }
+  });
+});
+
+test.describe('The manager\'s Tab order is the browser\'s', () => {
+  test('on every screen of the dashboard, forward and back', async ({ page }) => {
+    test.setTimeout(600_000);
+    const routes = await routesOf(page);
+    expect(routes.length, 'the home page links the dashboard\'s screens').toBeGreaterThan(5);
+    expect(routes).toContain('/focus');
+
+    // The Focus screen lowers focus nodes, which installs the driver; client navigations keep it for every screen.
+    await open(page, '/focus');
+    const differences: string[] = [];
+    for (const route of routes) {
+      const orders: Record<string, string[]> = {};
+      for (const by of ['browser', 'driver'] as const) {
+        for (const key of ['Tab', 'Shift+Tab'] as const) {
+          await nextCrossingLeaves(page, () => page.locator('a[href="/"]').first().focus());
+          // From the screen's own link, which the click that navigated left focused: a start both walks share.
+          await navigate(page, route === '/focus' ? '/gestures' : '/focus');
+          await navigate(page, route);
+          await tabBy(page, by === 'browser');
+          orders[`${by} ${key}`] = await walk(page, async () => {}, key, 300);
+        }
+      }
+      for (const key of ['Tab', 'Shift+Tab']) {
+        const browser = orders[`browser ${key}`];
+        const driver = orders[`driver ${key}`];
+        if (JSON.stringify(browser) !== JSON.stringify(driver)) {
+          differences.push(`${route} ${key}\n  browser: ${browser.join(' | ')}\n  driver:  ${driver.join(' | ')}`);
+        }
+      }
+    }
+    expect(await driverTabs(page), 'the driver took the Tabs of its walks: the instrument measured the manager').toBeGreaterThan(0);
+    expect(differences, 'the manager walks the browser\'s order').toEqual([]);
+  });
+
+  test('over content the manager does not own: raw markup, a frame and a native select', async ({ page }) => {
+    await open(page, '/focus');
+    // What an escape hatch writes and the SDK never lowers, around the app: raw markup with an input and a link
+    // before it, a frame with two controls of its own and a native select after it.
+    await page.evaluate(() => {
+      const before = document.createElement('div');
+      before.innerHTML = '<input aria-label="Raw field"><a href="#raw" aria-label="Raw link">raw</a>';
+      document.body.insertBefore(before, document.body.firstChild);
+      const after = document.createElement('div');
+      after.innerHTML =
+        '<iframe title="Frame" srcdoc="<button>Inside one</button><button>Inside two</button>"></iframe>' +
+        '<select aria-label="Raw choice"><option>one</option><option>two</option></select>' +
+        '<div contenteditable="true" aria-label="Raw notes">notes</div>' +
+        '<details><summary>Raw details</summary>more</details>';
+      document.body.appendChild(after);
+    });
+    // The frame's own document, not the about:blank it starts as: its last control is drawn.
+    await expect(page.frameLocator('iframe[title="Frame"]').getByRole('button', { name: 'Inside two' })).toBeVisible();
+
+    const orders: Record<string, string[]> = {};
+    for (const by of ['browser', 'driver'] as const) {
+      for (const key of ['Tab', 'Shift+Tab'] as const) {
+        await nextCrossingLeaves(page, () => page.getByLabel('Raw field').focus());
+        await tabBy(page, by === 'browser');
+        orders[`${by} ${key}`] = await walk(page, () => page.getByLabel('Raw field').focus(), key, 300);
+      }
+    }
+    expect(await driverTabs(page), 'the driver took the Tabs of its walk').toBeGreaterThan(0);
+    expect(orders['driver Tab'], 'forward').toEqual(orders['browser Tab']);
+    expect(orders['driver Shift+Tab'], 'back').toEqual(orders['browser Shift+Tab']);
+    // The foreign controls are on the walk, the frame's own controls included.
+    for (const stop of ['input "Raw field"', 'a "Raw link"', 'iframe "Frame" > button "Inside one"', 'iframe "Frame" > button "Inside two"', 'select "Raw choice"']) {
+      expect(orders['driver Tab'], `${stop} is reached`).toContain(stop);
+    }
+  });
+});

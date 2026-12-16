@@ -195,8 +195,8 @@ public class RawGestureDetectorHostTests
         var screen = new Screen();
         var host = Open(screen);
         var at = CardBeside(host);
-        var down = new PointerEvent(PointerPhase.Down, Point.Zero, kind, PointerButtons.Primary, KeyModifiers.None, 1,
-            Point.Zero, 0);
+        var down = new PointerEvent(PointerPhase.Down, Point.Zero, Point.Zero, kind, PointerButtons.Primary,
+            KeyModifiers.None, 1, Point.Zero, 0);
 
         host.PressDown(at.X, at.Y, kind: kind);
         host.RenderFrame(new DisplayListBuilder(), 50);
@@ -232,6 +232,28 @@ public class RawGestureDetectorHostTests
         screen.Pressed.Should().Equal("card 0");
         screen.Held.Should().BeEmpty();
         screen.Released.Should().BeEmpty();
+    }
+
+    /// <summary>A recognizer hears each move's travel since the previous event (#1664), the same delta a listener
+    /// hears, and none on the down and the up.</summary>
+    [Fact]
+    public void ARecognizer_HearsEachMovesDelta()
+    {
+        var probe = new Probe();
+        var page = new Page(_ => Filled(200, 100), _ => [new GestureRecognizerFactoryWithHandlers<Probe>(() => probe, _ => { })]);
+        var host = Open(page);
+        var box = Detector(host);
+
+        host.PressDown(box.X + 20, box.Y + 20);
+        host.PointerMove(box.X + 26, box.Y + 20);
+        host.PointerMove(box.X + 26, box.Y + 12);
+        host.PressUp(box.X + 26, box.Y + 12);
+
+        probe.Events.Select(e => (e.Phase, e.Delta)).Should().Equal(
+            (PointerPhase.Down, Point.Zero),
+            (PointerPhase.Move, new Point(6, 0)),
+            (PointerPhase.Move, new Point(0, -8)),
+            (PointerPhase.Up, Point.Zero));
     }
 
     [Theory]

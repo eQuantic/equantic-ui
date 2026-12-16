@@ -17,8 +17,10 @@ public sealed class PageIndicator : StatelessComponent
     /// <summary>Beyond this many pages the dots become an "n of m" readout.</summary>
     public const int MaxDots = 8;
 
-    public PageIndicator(int count, int currentIndex, Action<int>? onSelected = null, NavigationTheme? style = null)
+    public PageIndicator(int count, int currentIndex, Action<int>? onSelected = null, NavigationTheme? style = null,
+        Variant variant = Variant.Primary)
     {
+        Variant = variant;
         Count = count;
         CurrentIndex = currentIndex;
         OnSelected = onSelected;
@@ -34,7 +36,7 @@ public sealed class PageIndicator : StatelessComponent
     public NavigationTheme? Style { get; init; }
 
     /// <summary>Tints the active dot with a variant instead of the default primary.</summary>
-    public Variant Variant { get; init; } = Variant.Primary;
+    public Variant Variant { get; }
 
     public override VisualNode Build(ComponentContext context)
     {

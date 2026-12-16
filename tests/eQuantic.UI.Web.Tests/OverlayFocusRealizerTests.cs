@@ -60,10 +60,8 @@ public class OverlayFocusRealizerTests
     public void NonModalOverlay_IsNotADialog_AndNeverTraps()
     {
         // A toast interrupts nothing: trapping focus in it would be a bug, not an oversight.
-        var layer = Layer(Render(new Overlay(new Primitives.Box(new BoxStyle { Width = 10, Height = 10 }))
-        {
-            Modal = false,
-        }));
+        var layer = Layer(Render(new Overlay(new Primitives.Box(new BoxStyle { Width = 10, Height = 10 }),
+            modal: false)));
 
         layer.Attributes.Should().NotContainKey("role");
         layer.Attributes.Should().NotContainKey("aria-modal");
@@ -76,11 +74,9 @@ public class OverlayFocusRealizerTests
         // The keep-mounted close (Overlay.Motion): the layer stays in the tree and fades out. It is
         // hidden, out of hit-testing and out of the focus order — so it is not a dialog, and
         // dropping the marker is exactly what ends the trap and restores focus.
-        var layer = Layer(Render(new Overlay(new Primitives.Box(new BoxStyle { Width = 10, Height = 10 }))
-        {
-            Open = false,
-            Motion = TransitionSpec.Colors(),
-        }));
+        var layer = Layer(Render(new Overlay(new Primitives.Box(new BoxStyle { Width = 10, Height = 10 }),
+            open: false,
+            motion: TransitionSpec.Colors())));
 
         layer.Attributes.Should().NotContainKey("data-eq-trap");
         layer.Attributes.Should().NotContainKey("aria-modal");

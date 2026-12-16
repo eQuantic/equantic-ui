@@ -30,7 +30,7 @@ public class FontWeightWebTests
     {
         Render(new Text("Handgloves", TypeRole.BodyM) { StyleOverride = Theme.Type(TypeRole.BodyM) with { Weight = weight } })
             .Should().Contain($"font-weight: {number}");
-        Render(new Text("", TypeRole.BodyM) { Spans = [new TextRun("Handgloves") { Weight = weight }] })
+        Render(new Text("", TypeRole.BodyM, spans: [new TextRun("Handgloves") { Weight = weight }]))
             .Should().Contain($"font-weight: {number}");
     }
 }

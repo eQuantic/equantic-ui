@@ -39,7 +39,7 @@ public class TextEntryTests
     public void TextEntry_RendersValueBar_OrMutedPlaceholderBar()
     {
         var (_, withValue) = Render(new TextEntry("ana@equantic"));
-        var (_, empty) = Render(new TextEntry("") { Placeholder = "you@company.com" });
+        var (_, empty) = Render(new TextEntry("", placeholder: "you@company.com"));
 
         var valueBar = withValue.Single(c => c.Kind == DrawCommandKind.FillRRect);
         var placeholderBar = empty.Single(c => c.Kind == DrawCommandKind.FillRRect);

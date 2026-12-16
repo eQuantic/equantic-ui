@@ -17,7 +17,7 @@ namespace eQuantic.UI.Web.Tests;
 public class RichTextPlainContentTests
 {
     private static Text Styled(string content) =>
-        new("", TypeRole.Heading, null) { Spans = new[] { new TextRun(content) } };
+        new("", TypeRole.Heading, null, spans: new[] { new TextRun(content) });
 
     /// <summary>An authored \n is a hard break. In a run it was dropped, so the designed
     /// headline ran on in one line with nothing to say why.</summary>
@@ -53,11 +53,9 @@ public class RichTextPlainContentTests
         {
             var tooltip = new Anchored(
                 new Pressable(new Text("Save", TypeRole.Label), () => { }) { Label = "Save" },
-                Styled(hint))
-            {
-                OpenOnHover = true,
-                DescribesAnchor = true,
-            };
+                Styled(hint),
+                openOnHover: true,
+                describesAnchor: true);
             var element = WebRealizer.Lower(tooltip, PhotonTheme.Instance);
             return ((HtmlElement)element.Children[^1]).Id!;
         }
@@ -73,11 +71,9 @@ public class RichTextPlainContentTests
         static string TooltipId(VisualNode panel)
         {
             var tooltip = new Anchored(
-                new Pressable(new Text("Save", TypeRole.Label), () => { }) { Label = "Save" }, panel)
-            {
-                OpenOnHover = true,
-                DescribesAnchor = true,
-            };
+                new Pressable(new Text("Save", TypeRole.Label), () => { }) { Label = "Save" }, panel,
+                openOnHover: true,
+                describesAnchor: true);
             return ((HtmlElement)WebRealizer.Lower(tooltip, PhotonTheme.Instance).Children[^1]).Id!;
         }
 

@@ -429,7 +429,7 @@ public class PerfHarnessTests
         private string _name = "";
 
         public override VisualNode Build(ComponentContext context) =>
-            new TextEntry(_name, value => _name = value) { Label = "Name" };
+            new TextEntry(_name, value => _name = value, label: "Name");
     }
 
     private sealed class TypedDashboard : Primitives.StatefulComponent

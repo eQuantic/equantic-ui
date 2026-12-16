@@ -57,7 +57,7 @@ describe('heading outline', () => {
     expect(viaAlignSlot).toThrow(RangeError);
 
     const viaTrailingConfig = () =>
-      new Text('Nope', 'bodyL', null, 0, 'start', false, false, null, 0, { headingLevel: 7 });
+      new Text('Nope', 'bodyL', null, 0, 'start', false, false, null, 0, false, false, null, null, null, { headingLevel: 7 });
     expect(viaTrailingConfig).toThrow(RangeError);
   });
 

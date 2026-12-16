@@ -13,11 +13,7 @@ import { Point } from './value-types';
 const context = {} as Parameters<typeof lowerVisualNode>[1];
 
 const framed = (zoom: number) =>
-  new Image('/portraits/francine.jpg', 220, 220, 'cover', 'Francine', {
-    cornerRadius: { topLeft: 110, topRight: 110, bottomRight: 110, bottomLeft: 110 } as never,
-    focalPoint: new Point(Math.fround(0.3), Math.fround(0.7)),
-    zoom,
-  });
+  new Image('/portraits/francine.jpg', 220, 220, 'cover', 'Francine', null, { topLeft: 110, topRight: 110, bottomRight: 110, bottomLeft: 110 } as never, new Point(Math.fround(0.3), Math.fround(0.7)), zoom);
 
 describe('image framing parity (C# ImageRealizerTests cross-pin)', () => {
   it('a zoomed picture is a frame that clips, around a picture scaled about its focal point', () => {
@@ -39,7 +35,7 @@ describe('image framing parity (C# ImageRealizerTests cross-pin)', () => {
   });
 
   it('refuses a focal point off the picture and a zoom below its fit, as C# does', () => {
-    expect(() => new Image('/a.jpg', 10, 10, 'cover', '', { focalPoint: new Point(1.2, 0.5) })).toThrow('FocalPoint');
-    expect(() => new Image('/a.jpg', 10, 10, 'cover', '', { zoom: 0.5 })).toThrow('Zoom');
+    expect(() => new Image('/a.jpg', 10, 10, 'cover', '', null, null, new Point(1.2, 0.5))).toThrow("'focalPoint'");
+    expect(() => new Image('/a.jpg', 10, 10, 'cover', '', null, null, null, 0.5)).toThrow("'zoom'");
   });
 });

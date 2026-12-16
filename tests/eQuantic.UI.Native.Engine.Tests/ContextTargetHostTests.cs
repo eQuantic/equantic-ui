@@ -155,7 +155,7 @@ public class ContextTargetHostTests
         public override VisualNode Build(ComponentContext context) =>
             new ContextTarget(
                 new Box(new BoxStyle { Width = 300, Height = 80 },
-                    new Box(new BoxStyle { Width = 200, Height = 40 }, new TextEntry("note", _ => { }) { Label = "Note" })),
+                    new Box(new BoxStyle { Width = 200, Height = 40 }, new TextEntry("note", _ => { }, label: "Note"))),
                 r => Heard.Add(r));
     }
 

@@ -59,7 +59,7 @@ public class AFlexibleInAHuggingLineTests
     [Fact]
     public void AnEntryBetweenTwoRigidItems_TakesWhatTheLineLeaves_AndTheLastItemStaysInTheCell()
     {
-        var tree = Measure(() => Cell(Fixed(20), new Flexible(new TextEntry("rent", null) { Placeholder = "Search" }, 1), Fixed(48)));
+        var tree = Measure(() => Cell(Fixed(20), new Flexible(new TextEntry("rent", null, placeholder: "Search"), 1), Fixed(48)));
 
         var cell = All(tree).First(node => node.Source is Column).Bounds;
         var row = All(tree).First(node => node.Source is Row).Bounds;
@@ -75,8 +75,8 @@ public class AFlexibleInAHuggingLineTests
     public void TwoEntriesThatEachFitTheLine_GiveBackWhatTheyOverrunTogether()
     {
         var tree = Measure(() => Cell(
-            new Flexible(new TextEntry("a", null) { Placeholder = "From" }, 1),
-            new Flexible(new TextEntry("b", null) { Placeholder = "To" }, 1),
+            new Flexible(new TextEntry("a", null, placeholder: "From"), 1),
+            new Flexible(new TextEntry("b", null, placeholder: "To"), 1),
             Fixed(48)));
 
         var row = All(tree).First(node => node.Source is Row).Bounds;
@@ -99,7 +99,7 @@ public class AFlexibleInAHuggingLineTests
     public void EntriesOfUnequalShrink_GiveBackNoMoreThanTheyHave(int[] shrinks, float together)
     {
         var tree = Measure(() => Cell(
-            [.. shrinks.Select(shrink => new Flexible(new TextEntry("x", null) { Placeholder = "Entry" }, 1, shrink: shrink)), Fixed(48)]));
+            [.. shrinks.Select(shrink => new Flexible(new TextEntry("x", null, placeholder: "Entry"), 1, shrink: shrink)), Fixed(48)]));
 
         var entries = All(tree).Where(node => node.Source is Flexible).Select(node => node.Bounds.Width).ToList();
         entries.Should().OnlyContain(width => width >= 0, "an entry shrinks to nothing at most");

@@ -93,7 +93,8 @@ internal sealed partial class EmitVisitor
     // built there, in the overlay's own deferred slot, and only when the layer is shown.
     private void EmitOverlay(Overlay overlay, EmitState s)
     {
-        s.Overlays.Add(new QueuedLayer(overlay, s.Node.Element as NodeElement, s.Press.InScrolledHeader, s.Content));
+        s.Overlays.Add(new QueuedLayer(overlay, s.Node.Element as NodeElement, s.Press.InScrolledHeader, s.Content,
+            FocusChain: s.Input.FocusChain));
     }
 
     // Wave 3 anchored overlay: the anchor renders in flow; while Open, a SYNTHETIC overlay
@@ -179,14 +180,31 @@ internal sealed partial class EmitVisitor
         // The layer is the anchored node's DEFERRED slot: built when it is shown, as the panel inside it
         // always was, so a component in an open menu keeps its state from frame to frame and one in a
         // closed menu leaves the tree.
-        s.Overlays.Add(new QueuedLayer(new Overlay(layer) { Modal = anchored.PanelRole == AnchorPanelRole.Dialog },
+        s.Overlays.Add(new QueuedLayer(new Overlay(layer, modal: anchored.PanelRole == AnchorPanelRole.Dialog),
             s.Node.Element as NodeElement, s.Press.InScrolledHeader, s.Content,
             comboField is null ? null : new ComboAnnouncement(PositionOf(s.Node), comboField, s.Node, anchored.ActiveIndex),
-            KeptInside: panel));
+            KeptInside: panel, FocusChain: s.Input.FocusChain));
     }
 
 
     // Loop motion: translate the subtree by the frame-clock offset (spec §06 transform-only).
+    /// <summary>
+    /// A value that moves (#1559) draws the child its run built, and keeps the frames coming while the run moves, as a
+    /// transition does. The end of a run is told here, in the frame that drew the resting value, and only in a tree
+    /// that is drawn again, as an <see cref="InView"/> reports: a tree laid out once would tell it to nobody.
+    /// </summary>
+    private void EmitAnimated(AnimatedBuilder node, EmitState s)
+    {
+        if (NodeStates.Find<ValueAnimation>(s.Node.Element) is { } animation)
+        {
+            double now = s.Motion.TimeMs;
+            if (animation.IsMoving(now)) s.Motion.Active = true;
+            if (s.Press.ReportsInView && animation.TakeEnd(now)) node.OnEnd?.Invoke();
+        }
+
+        Descend(s);
+    }
+
     // Offsets are fractions of the node's OWN laid-out width — parity with CSS translateX(%).
     private void EmitLoopMotion(LoopMotion loop, EmitState s)
     {

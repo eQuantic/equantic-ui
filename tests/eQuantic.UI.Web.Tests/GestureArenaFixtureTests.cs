@@ -165,7 +165,7 @@ public class GestureArenaFixtureTests
             };
 
         private static PointerEvent Event(PointerPhase phase, Point at, PointerButtons buttons) =>
-            new(phase, at, PointerKind.Touch, buttons, KeyModifiers.None, 1, Point.Zero, 0);
+            new(phase, at, Point.Zero, PointerKind.Touch, buttons, KeyModifiers.None, 1, Point.Zero, 0);
 
         private static PointerEvent Event(PointerPhase phase, Point at, int buttons) => Event(phase, at, (PointerButtons)buttons);
 

@@ -36,7 +36,7 @@ public class EditableComboBoxTests
 
         public override VisualNode Build(ComponentContext context)
         {
-            var field = new TextEntry("al", _ => { }) { Label = "Go to", Placeholder = "Type a name" };
+            var field = new TextEntry("al", _ => { }, label: "Go to", placeholder: "Type a name");
             var list = new Column(gap: 0);
             for (var i = 0; i < Places.Length; i++)
             {
@@ -47,12 +47,10 @@ public class EditableComboBoxTests
                 });
             }
 
-            return new Anchored(new Box(new BoxStyle { Width = 240 }, field), list)
-            {
-                Open = _open,
-                PanelRole = role,
-                ActiveIndex = _active,
-            };
+            return new Anchored(new Box(new BoxStyle { Width = 240 }, field), list,
+                open: _open,
+                panelRole: role,
+                activeIndex: _active);
         }
     }
 
@@ -82,7 +80,7 @@ public class EditableComboBoxTests
         menu.RenderFrame(new DisplayListBuilder());
         menu.Semantics()[0].Role.Should().Be(SemanticRole.TextField, "a menu is no list of the field's values");
 
-        var plain = Host(new TextEntry("al", _ => { }) { Label = "Name" });
+        var plain = Host(new TextEntry("al", _ => { }, label: "Name"));
         plain.RenderFrame(new DisplayListBuilder());
         plain.Semantics().Should().ContainSingle().Which.Role.Should().Be(SemanticRole.TextField);
     }
@@ -176,9 +174,9 @@ public class EditableComboBoxTests
                 list.Add(new Pressable(new Text(place, TypeRole.BodyM), () => { }) { Role = PressableRole.Option });
             var anchor = new Row(gap: 8);
             anchor.Add(new Text("Find", TypeRole.BodyM));
-            anchor.Add(new TextEntry("al", _ => { }) { Label = "Place" });
-            anchor.Add(new TextEntry("", _ => { }) { Label = "Note" });
-            return new Anchored(anchor, list) { Open = true, PanelRole = AnchorPanelRole.Listbox, ActiveIndex = _active };
+            anchor.Add(new TextEntry("al", _ => { }, label: "Place"));
+            anchor.Add(new TextEntry("", _ => { }, label: "Note"));
+            return new Anchored(anchor, list, open: true, panelRole: AnchorPanelRole.Listbox, activeIndex: _active);
         }
     }
 

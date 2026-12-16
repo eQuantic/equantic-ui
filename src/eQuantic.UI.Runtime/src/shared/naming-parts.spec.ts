@@ -112,7 +112,7 @@ describe('the part that names a dialog, on the web', () => {
   });
 
   it('keeps the label beside the parts, for the browser to fall back on', () => {
-    const tree = lower(new Overlay(new LabelPart(text('Rename file')), { label: 'Settings' }));
+    const tree = lower(new Overlay(new LabelPart(text('Rename file')), true, 'Settings'));
     const dialog = withRole(tree, 'dialog');
     expect(dialog.attributes['aria-label']).toBe('Settings');
     expect(titleOf(dialog, tree)).toBe('Rename file');
@@ -120,7 +120,7 @@ describe('the part that names a dialog, on the web', () => {
 
   it('names only the nearest layer, so a part inside a toast names neither', () => {
     const tree = lower(
-      new Overlay(new Overlay(new LabelPart(text('Saved')), { modal: false }), { label: 'Editor' }),
+      new Overlay(new Overlay(new LabelPart(text('Saved')), false), true, 'Editor'),
     );
     const dialog = withRole(tree, 'dialog');
     expect(dialog.attributes['aria-labelledby']).toBeUndefined();
@@ -128,7 +128,7 @@ describe('the part that names a dialog, on the web', () => {
   });
 
   it('names a closed layer nothing, as it is no dialog right now', () => {
-    const tree = lower(new Overlay(new LabelPart(text('Rename file')), { open: false }));
+    const tree = lower(new Overlay(new LabelPart(text('Rename file')), true, null, false, false));
     expect(tree.attributes['role']).toBeUndefined();
     expect(tree.attributes['aria-labelledby']).toBeUndefined();
   });
@@ -136,11 +136,11 @@ describe('the part that names a dialog, on the web', () => {
   it('names a dialog panel by its part, and a menu panel by none', () => {
     const panel = () => column(new LabelPart(text('Pick a day')), text('July'));
     const trigger = () => new Pressable(text('Pick'), () => {});
-    const dialogTree = lower(new Anchored(trigger(), panel(), { open: true, panelRole: 'dialog' }));
+    const dialogTree = lower(new Anchored(trigger(), panel(), 'bottomStart', null, 4, true, null, false, false, 'dialog'));
     const dialog = withRole(dialogTree, 'dialog');
     expect(titleOf(dialog, dialogTree)).toBe('Pick a day');
 
-    const menuTree = lower(new Anchored(trigger(), panel(), { open: true, panelRole: 'menu' }));
+    const menuTree = lower(new Anchored(trigger(), panel(), 'bottomStart', null, 4, true, null, false, false, 'menu'));
     expect(withRole(menuTree, 'menu').attributes['aria-labelledby']).toBeUndefined();
   });
 
@@ -163,7 +163,7 @@ describe('the parts that name and describe a field, a group and a check, on the 
     const tree = lower(
       column(
         new LabelPart(text('Email')),
-        new TextEntry('', null, { description: 'Required' }),
+        new TextEntry('', null, null, null, false, false, 'Required'),
         new DescriptionPart(text('We never share it.')),
       ),
     );
@@ -174,7 +174,7 @@ describe('the parts that name and describe a field, a group and a check, on the 
 
   it('leaves a field that names itself to its label, so a dialog title names the dialog', () => {
     const tree = lower(
-      new Overlay(column(new LabelPart(text('Rename file')), new TextEntry('notes.txt', null, { label: 'Name' }))),
+      new Overlay(column(new LabelPart(text('Rename file')), new TextEntry('notes.txt', null, 'Name'))),
     );
     expect(input(tree).attributes['aria-labelledby']).toBeUndefined();
     expect(referenced(withRole(tree, 'dialog'), tree, 'aria-labelledby')).toBe('Rename file');
@@ -195,7 +195,7 @@ describe('the parts that name and describe a field, a group and a check, on the 
   it('names no control in another branch once the fields beside it named themselves', () => {
     const tree = lower(
       column(
-        column(new LabelPart(text('Contact')), new TextEntry('', null, { label: 'Name' })),
+        column(new LabelPart(text('Contact')), new TextEntry('', null, 'Name')),
         new Pressable(text('Remember me'), () => {}, { role: 'checkbox', selected: false }),
       ),
     );
@@ -206,7 +206,7 @@ describe('the parts that name and describe a field, a group and a check, on the 
     const tree = lower(
       new Overlay(
         column(
-          column(new LabelPart(text('Contact')), new TextEntry('', null, { label: 'Name' })),
+          column(new LabelPart(text('Contact')), new TextEntry('', null, 'Name')),
           new Pressable(text('Remember me'), () => {}, { role: 'checkbox', selected: false }),
         ),
       ),
@@ -217,7 +217,7 @@ describe('the parts that name and describe a field, a group and a check, on the 
 
   // A combobox is a nameable control (#2061; C# twin: NamingPartsNameAComboboxTests).
   const combobox = (label?: string) =>
-    new Anchored(new Pressable(text('Lisbon'), () => {}, label ? { label } : undefined), column(), { panelRole: 'listbox' });
+    new Anchored(new Pressable(text('Lisbon'), () => {}, label ? { label } : undefined), column(), 'bottomStart', null, 4, false, null, false, false, 'listbox');
 
   it('names a combobox by the part beside it', () => {
     const tree = lower(column(new LabelPart(line(text('City'))), combobox()));
@@ -244,7 +244,7 @@ describe('the parts that name and describe a field, a group and a check, on the 
   // A name and a description are two channels (#1609; C# twin: NamingPartsDescribeASelfNamedControlTests).
   it('describes a field that names itself by the description beside it in its own node', () => {
     const tree = lower(
-      column(new TextEntry('', null, { label: 'Name' }), new DescriptionPart(text('Letters and digits.'))),
+      column(new TextEntry('', null, 'Name'), new DescriptionPart(text('Letters and digits.'))),
     );
     const entry = input(tree);
     expect(entry.attributes['aria-label']).toBe('Name');
@@ -258,7 +258,7 @@ describe('the parts that name and describe a field, a group and a check, on the 
         column(
           new LabelPart(text('Rename file')),
           new DescriptionPart(text('The name is shared.')),
-          new TextEntry('', null, { label: 'Name' }),
+          new TextEntry('', null, 'Name'),
         ),
       ),
     );
@@ -286,8 +286,8 @@ describe('the parts that name and describe a field, a group and a check, on the 
       new Overlay(
         column(
           new DescriptionPart(text('Both are required.')),
-          new TextEntry('', null, { label: 'First' }),
-          new TextEntry('', null, { label: 'Last' }),
+          new TextEntry('', null, 'First'),
+          new TextEntry('', null, 'Last'),
         ),
       ),
     );

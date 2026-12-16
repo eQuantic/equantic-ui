@@ -75,6 +75,8 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
         new(Icons.Table, "Layout", "/layout"),
         // Cards a hold lifts and a drag carries, a gesture of the dashboard's own beside the list's scroll.
         new(Icons.Heart, "Gestures", "/gestures"),
+        // A search whose results the keyboard walks from code, through the focus nodes the screen holds.
+        new(Icons.ChevronDown, "Focus", "/focus"),
         // A page that frames this app under another origin, and talks to it both ways.
         new(Icons.Copy, "Frames", "/frames"),
     ];
@@ -168,10 +170,7 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
     /// </summary>
     private VisualNode Navigation(IAppTheme theme, string lit) =>
         AdaptiveNode(
-            new Drawer(SidebarContent(theme, lit), _navOpen, () => SetState(() => _navOpen = !_navOpen))
-            {
-                Width = 264,
-            },
+            new Drawer(SidebarContent(theme, lit), _navOpen, () => SetState(() => _navOpen = !_navOpen), width: 264),
             expanded: Sidebar(theme, lit));
 
     // ---- Toolbar ---------------------------------------------------------------------------

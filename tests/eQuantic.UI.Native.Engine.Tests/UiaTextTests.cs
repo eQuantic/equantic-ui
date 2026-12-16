@@ -113,8 +113,8 @@ public class UiaTextTests
     public void TheFieldBeingEdited_SaysWhereItsCaretAndItsSelectionStand_AndNoOtherFieldHasOne()
     {
         var page = new Column(gap: 8);
-        page.Add(new TextEntry("Ada", _ => { }) { Label = "Name" });
-        page.Add(new TextEntry("Lovelace", _ => { }) { Label = "Surname" });
+        page.Add(new TextEntry("Ada", _ => { }, label: "Name"));
+        page.Add(new TextEntry("Lovelace", _ => { }, label: "Surname"));
         var host = Open(page);
 
         Field(host, "Name").Selection.Should().BeNull("nobody is editing the field, so it has no caret");
@@ -137,7 +137,7 @@ public class UiaTextTests
     public void APasswordField_HandsAReaderTheDotsItDraws_AndItsCaretCountsInThem()
     {
         var page = new Column(gap: 8);
-        page.Add(new TextEntry("s3cr\u00e9t", _ => { }) { Label = "Password", Obscure = true });
+        page.Add(new TextEntry("s3cr\u00e9t", _ => { }, label: "Password", obscure: true));
         var host = Open(page);
 
         Field(host, "Password").Value.Should().Be(new string('\u2022', 6), "the secret is not the field's to hand out");
@@ -167,7 +167,7 @@ public class UiaTextTests
     [Fact]
     public void AReaderIsToldTheCaretMoved_AndTheTextChanged_AsTextEvents()
     {
-        var host = Open(new TextEntry("Ada", _ => { }) { Label = "Name" });
+        var host = Open(new TextEntry("Ada", _ => { }, label: "Name"));
         var tree = new UiaTree(host, () => new UiaScreen(0, 0, 1));
         var id = Field(host, "Name").Id;
         tree.Read();
@@ -206,8 +206,8 @@ public class UiaTextTests
     public void SelectingARange_PutsTheKeyboardOnItsField_AndMovesTheFieldsSelection()
     {
         var page = new Column(gap: 8);
-        page.Add(new TextEntry("Ada", _ => { }) { Label = "Name" });
-        page.Add(new TextEntry("Lovelace", _ => { }) { Label = "Surname" });
+        page.Add(new TextEntry("Ada", _ => { }, label: "Name"));
+        page.Add(new TextEntry("Lovelace", _ => { }, label: "Surname"));
         var host = Open(page);
         var tree = new UiaTree(host, () => new UiaScreen(0, 0, 1));
         tree.Read();
@@ -228,7 +228,7 @@ public class UiaTextTests
     [Fact]
     public unsafe void AnInterfaceThatIsNoRangeOfOurs_IsRefusedWhereARangeIsAsked_AndNeverReadAsOne()
     {
-        var host = Open(new TextEntry("Ada", _ => { }) { Label = "Name" });
+        var host = Open(new TextEntry("Ada", _ => { }, label: "Name"));
         var tree = new UiaTree(host, () => new UiaScreen(0, 0, 1));
         tree.Read();
         var element = tree.Find(Field(host, "Name").Id)!;
@@ -262,7 +262,7 @@ public class UiaTextTests
             SingleLine = true,
         };
         var page = new Column(gap: 8);
-        page.Add(new TextEntry("Ada", _ => { }) { Label = "Name" });
+        page.Add(new TextEntry("Ada", _ => { }, label: "Name"));
         page.Add(new CodeSurface(new Text("let x = 1", TypeRole.BodyM), controller) { Label = "Code" });
         var host = Open(page);
         var tree = new UiaTree(host, () => new UiaScreen(0, 0, 1));

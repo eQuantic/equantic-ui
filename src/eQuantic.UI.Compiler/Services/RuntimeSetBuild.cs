@@ -58,11 +58,14 @@ public sealed class RuntimeSetBuild
         Bundle(entries, output, metafile);
         File.Copy(metafile, Path.Combine(output, MetafileName), overwrite: true);
 
-        // Each map leads to the TypeScript the bundler read, and a twin's to the C# it was written from (#1108).
+        // Each map leads to the TypeScript the bundler read, and a twin's to the C# it was written from (#1108), through the
+        // twin's map the runtime's project wrote (#2164).
         foreach (var map in Directory.GetFiles(output, "*.js.map", SearchOption.AllDirectories))
         {
             NamedFromItsOwnFolder(map, output);
-            SourceMapComposer.ComposeFile(map, _options.NamesFrom);
+            SourceMapComposer.ComposeFile(map, _options.NamesFrom, _options.TwinMaps is { } twinMaps
+                ? (Path.Combine(_options.RuntimeSource, "shared", "components"), twinMaps)
+                : null);
         }
 
         var graph = Graph.Read(metafile);

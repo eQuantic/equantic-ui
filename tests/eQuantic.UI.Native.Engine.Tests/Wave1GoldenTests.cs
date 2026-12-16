@@ -24,7 +24,7 @@ public class Wave1GoldenTests
         badges.Add(new Avatar("TK", SizeVariant.Medium, name: "Tomás K"));
         badges.Add(new Badge(3));
         badges.Add(new Badge(120));
-        badges.Add(new Badge(7) { Neutral = true });
+        badges.Add(new Badge(7, neutral: true));
         badges.Add(Badge.AsDot());
 
         var column = new Column(gap: Space.S3)

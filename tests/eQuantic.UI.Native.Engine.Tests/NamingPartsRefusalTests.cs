@@ -50,7 +50,7 @@ public class NamingPartsRefusalTests
         var column = new Column(gap: 8);
         column.Add(new LabelPart(new Text("Email", TypeRole.Label)));
         column.Add(new TextEntry("", _ => { }));
-        column.Add(new TextEntry("", _ => { }) { Label = "Phone" });
+        column.Add(new TextEntry("", _ => { }, label: "Phone"));
 
         var host = new PhotonHost(column, PhotonTheme.Instance, ThemeMode.Light, 800, 600);
         host.RenderFrame(new DisplayListBuilder());

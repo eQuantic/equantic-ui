@@ -31,12 +31,10 @@ public class PhoneKeyboardTests
             {
                 Changes.Add(v);
                 Value = Rewrite(v);
-            }))
-            {
-                Placeholder = "Name",
-                OnSubmit = () => Submitted++,
-            });
-            column.Add(new TextEntry("", _ => { }) { Placeholder = "Other" });
+            }),
+                placeholder: "Name",
+                onSubmit: () => Submitted++));
+            column.Add(new TextEntry("", _ => { }, placeholder: "Other"));
             return column;
         }
     }
@@ -419,7 +417,7 @@ public class PhoneKeyboardTests
         public override VisualNode Build(ComponentContext context)
         {
             var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
-            if (_shown) column.Add(new TextEntry("1234", _ => { }) { Placeholder = "PIN", Disabled = _disabled });
+            if (_shown) column.Add(new TextEntry("1234", _ => { }, placeholder: "PIN", disabled: _disabled));
             column.Add(new Text("Sending", TypeRole.BodyM));
             return column;
         }
@@ -462,7 +460,7 @@ public class PhoneKeyboardTests
         public override VisualNode Build(ComponentContext context)
         {
             var list = new Column(gap: Space.S4) { Width = SizeValue.Fill };
-            for (var i = 0; i < 11; i++) list.Add(new TextEntry("", _ => { }) { Placeholder = $"F{i}" });
+            for (var i = 0; i < 11; i++) list.Add(new TextEntry("", _ => { }, placeholder: $"F{i}"));
             list.Add(new CodeSurface(new Text("code", TypeRole.BodyM), Controller) { Autofocus = true });
             return new ScrollView(list) { Width = SizeValue.Fill, Height = SizeValue.Fill };
         }
@@ -499,7 +497,7 @@ public class PhoneKeyboardTests
         public override VisualNode Build(ComponentContext context)
         {
             var list = new Column(gap: Space.S4) { Width = SizeValue.Fill };
-            for (var i = 0; i < 12; i++) list.Add(new TextEntry("", _ => { }) { Placeholder = $"F{i}" });
+            for (var i = 0; i < 12; i++) list.Add(new TextEntry("", _ => { }, placeholder: $"F{i}"));
             return new ScrollView(list) { Width = SizeValue.Fill, Height = SizeValue.Fill };
         }
     }
@@ -588,7 +586,7 @@ public class PhoneKeyboardTests
         {
             var column = new Column(gap: 8) { Width = SizeValue.Fill };
             column.Add(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 360 }));
-            column.Add(new TextEntry(Value, v => SetState(() => Value = v)) { Placeholder = "Key" });
+            column.Add(new TextEntry(Value, v => SetState(() => Value = v), placeholder: "Key"));
             return column;
         }
     }
@@ -769,10 +767,10 @@ public class PhoneKeyboardTests
         public override VisualNode Build(ComponentContext context)
         {
             var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
-            column.Add(new TextEntry("", _ => { }) { Placeholder = "Name" });
-            column.Add(new TextEntry("", _ => { }) { Placeholder = "Phone", Kind = Second });
-            column.Add(new TextEntry("", _ => { }) { Placeholder = "Price", Kind = TextEntryKind.Decimal });
-            column.Add(new TextEntry("", _ => { }) { Placeholder = "Note", Kind = TextEntryKind.Email, Lines = 3 });
+            column.Add(new TextEntry("", _ => { }, placeholder: "Name"));
+            column.Add(new TextEntry("", _ => { }, placeholder: "Phone", kind: Second));
+            column.Add(new TextEntry("", _ => { }, placeholder: "Price", kind: TextEntryKind.Decimal));
+            column.Add(new TextEntry("", _ => { }, placeholder: "Note", kind: TextEntryKind.Email, lines: 3));
             return column;
         }
     }
@@ -847,19 +845,17 @@ public class PhoneKeyboardTests
         public override VisualNode Build(ComponentContext context)
         {
             var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
-            column.Add(new TextEntry("", _ => { }) { Placeholder = "Name" });
-            column.Add(new TextEntry("", _ => { }) { Placeholder = "Email", Kind = TextEntryKind.Email });
-            column.Add(new TextEntry("", _ => { }) { Placeholder = "Phone", Kind = TextEntryKind.Phone });
-            column.Add(new TextEntry("", _ => { }) { Placeholder = "Site", Kind = TextEntryKind.Url });
-            column.Add(new TextEntry("", _ => { }) { Placeholder = "PIN", Kind = TextEntryKind.Number });
-            column.Add(new TextEntry("", _ => { }) { Placeholder = "Price", Kind = TextEntryKind.Decimal });
-            column.Add(new TextEntry("", _ => { })
-            {
-                Placeholder = "Secret email",
-                Kind = TextEntryKind.Email,
-                Obscure = true,
-            });
-            column.Add(new TextEntry("", _ => { }) { Placeholder = "Password", Obscure = true });
+            column.Add(new TextEntry("", _ => { }, placeholder: "Name"));
+            column.Add(new TextEntry("", _ => { }, placeholder: "Email", kind: TextEntryKind.Email));
+            column.Add(new TextEntry("", _ => { }, placeholder: "Phone", kind: TextEntryKind.Phone));
+            column.Add(new TextEntry("", _ => { }, placeholder: "Site", kind: TextEntryKind.Url));
+            column.Add(new TextEntry("", _ => { }, placeholder: "PIN", kind: TextEntryKind.Number));
+            column.Add(new TextEntry("", _ => { }, placeholder: "Price", kind: TextEntryKind.Decimal));
+            column.Add(new TextEntry("", _ => { },
+                placeholder: "Secret email",
+                kind: TextEntryKind.Email,
+                obscure: true));
+            column.Add(new TextEntry("", _ => { }, placeholder: "Password", obscure: true));
             return column;
         }
     }

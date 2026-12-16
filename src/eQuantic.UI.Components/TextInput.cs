@@ -21,7 +21,8 @@ public sealed class TextInput : StatefulComponent
         string? placeholder = null, VisualNode? helper = null, VisualNode? error = null,
         VisualNode? leading = null, SizeVariant size = SizeVariant.Large, VisualNode? trailing = null,
         TextEntryKind kind = TextEntryKind.Text, string? prefix = null, string? suffix = null,
-        InputTheme? style = null, string? semanticLabel = null)
+        InputTheme? style = null, string? semanticLabel = null, bool disabled = false, bool autofocus = false,
+        bool obscure = false, Action<bool>? onFocusChanged = null)
     {
         if (size == SizeVariant.Small)
             throw new ArgumentOutOfRangeException(nameof(size),
@@ -40,6 +41,10 @@ public sealed class TextInput : StatefulComponent
         Prefix = prefix;
         Suffix = suffix;
         Style = style;
+        Disabled = disabled;
+        Autofocus = autofocus;
+        Obscure = obscure;
+        OnFocusChanged = onFocusChanged;
     }
 
     public string Value { get; private set; }
@@ -132,27 +137,21 @@ public sealed class TextInput : StatefulComponent
     /// <see cref="InputTheme.Merge"/>: a member it sets wins, one it leaves null is the theme's.</summary>
     public InputTheme? Style { get; private set; }
 
-    /// <summary>Backed by a field, so <see cref="AdoptConfig"/> can carry it, as are the three settings
-    /// after it: this instance is kept across the parent's rebuilds, and an <c>init</c> accessor
-    /// cannot be written from there.</summary>
-    public bool Disabled { get => _disabled; init => _disabled = value; }
+    /// <summary>A constructor argument, as the three settings after it are (#2142): this instance is kept across the
+    /// parent's rebuilds, and <see cref="AdoptConfig"/> carries each from the fresh one.</summary>
+    public bool Disabled { get; private set; }
 
     /// <summary>Claims the caret when it first appears — a search overlay's field wants typing
     /// to start immediately. Honoured once, exactly as the underlying <see cref="TextEntry"/> does.</summary>
-    public bool Autofocus { get => _autofocus; init => _autofocus = value; }
-    public bool Obscure { get => _obscure; init => _obscure = value; }
+    public bool Autofocus { get; private set; }
+    public bool Obscure { get; private set; }
 
     /// <summary>
     /// Focus arrived or left. The input already tracks focus for its own border, and swallowed the
     /// fact — but LEAVING a field is the moment a form is allowed to say what is wrong with it, so
     /// the news has to reach whoever is holding the rules.
     /// </summary>
-    public Action<bool>? OnFocusChanged { get => _onFocusChanged; init => _onFocusChanged = value; }
-
-    private bool _disabled;
-    private bool _autofocus;
-    private bool _obscure;
-    private Action<bool>? _onFocusChanged;
+    public Action<bool>? OnFocusChanged { get; private set; }
 
     public override void AdoptConfig(UiComponent next)
     {
@@ -173,10 +172,10 @@ public sealed class TextInput : StatefulComponent
         Suffix = fresh.Suffix;
         Style = fresh.Style;
         _formatter = fresh.Formatter;
-        _disabled = fresh.Disabled;
-        _autofocus = fresh.Autofocus;
-        _obscure = fresh.Obscure;
-        _onFocusChanged = fresh.OnFocusChanged;
+        Disabled = fresh.Disabled;
+        Autofocus = fresh.Autofocus;
+        Obscure = fresh.Obscure;
+        OnFocusChanged = fresh.OnFocusChanged;
     }
 
     public override VisualNode Build(ComponentContext context)
@@ -240,22 +239,20 @@ public sealed class TextInput : StatefulComponent
         {
             Value = value;
             OnChanged?.Invoke(value);
-        })
-        {
-            Placeholder = Placeholder,
-            Label = named ? AccessibleName(SemanticLabel!) : null,
-            Kind = Kind,
-            Formatter = Formatter,
-            Invalid = hasError,
-            Disabled = Disabled,
-            Obscure = Obscure,
-            Autofocus = Autofocus,
-            OnFocusChanged = focused =>
+        },
+            label: named ? AccessibleName(SemanticLabel!) : null,
+            placeholder: Placeholder,
+            disabled: Disabled,
+            obscure: Obscure,
+            invalid: hasError,
+            onFocusChanged: focused =>
             {
                 SetState(() => _focused = focused);
                 OnFocusChanged?.Invoke(focused);
             },
-        }, 1));
+            kind: Kind,
+            formatter: Formatter,
+            autofocus: Autofocus), 1));
         if (Suffix is { Length: > 0 } suffix) row.Add(Affix(suffix, theme));
         if (Trailing is { } trailing)
         {

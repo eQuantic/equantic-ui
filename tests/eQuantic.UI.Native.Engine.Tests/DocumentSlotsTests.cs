@@ -34,7 +34,7 @@ public class DocumentSlotsTests
     public void AFieldsPlaceholder_IsTheThemesPlaceholder()
     {
         var builder = new DisplayListBuilder();
-        PhotonRealizer.Realize(new TextEntry("") { Placeholder = "you@company.com" }, 260, 200, Brand, ThemeMode.Light, ContrastLevel.Standard, builder);
+        PhotonRealizer.Realize(new TextEntry("", placeholder: "you@company.com"), 260, 200, Brand, ThemeMode.Light, ContrastLevel.Standard, builder);
 
         builder.Build().Commands.ToArray().Single(c => c.Kind == DrawCommandKind.FillRRect).Paint.Color
             .Should().Be(Gold.Resolve(ThemeMode.Light, ContrastLevel.Standard).WithOpacity(0.30f),
