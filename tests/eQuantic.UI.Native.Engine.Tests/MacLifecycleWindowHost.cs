@@ -43,6 +43,10 @@ public static class MacLifecycleWindowHost
     /// written, read back from AppKit, before the first step, and the cases assert it.</summary>
     public const ulong FloatingWindowLevel = 3;
 
+    /// <summary>Core Graphics' <c>kCGMainMenuWindowLevel</c>: the menu bar's layer. Its windows and its items' (the layers
+    /// above) are above every application's, so the windows that can cover this one are on the layers under it.</summary>
+    private const long MainMenuWindowLevel = 24;
+
     /// <summary>The blocks handed to AppKit, kept for the run: a block it holds must outlive the call that gave it. Added
     /// to from the main thread and from the silence watcher's thread-pool thread, so the collection is one any thread
     /// may add to (#2440): a <see cref="List{T}"/> grown from two threads at once can throw, and inside an
@@ -78,6 +82,31 @@ public static class MacLifecycleWindowHost
     [DllImport("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")]
     private static extern IntPtr CGWindowListCopyWindowInfo(uint option, uint relativeToWindow);
 
+    [DllImport("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")]
+    private static extern IntPtr CGSessionCopyCurrentDictionary();
+
+    [DllImport("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")]
+    private static extern uint CGMainDisplayID();
+
+    /// <summary>Core Graphics' <c>boolean_t</c>, an <c>int</c>: nonzero while the display sleeps.</summary>
+    [DllImport("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")]
+    private static extern int CGDisplayIsAsleep(uint display);
+
+    /// <summary>
+    /// Whether the session's screen is locked. The lock screen covers every window and is not one the window list
+    /// names, so a run on a locked Mac read "occlusion=8192 above: none" (#2440). The session's dictionary carries
+    /// <c>CGSSessionScreenIsLocked</c> only while the screen is locked.
+    /// </summary>
+    private static bool ScreenLocked()
+    {
+        var session = CGSessionCopyCurrentDictionary();
+        if (session == IntPtr.Zero) return false;
+        var locked = Send(session, Sel("objectForKey:"), NSString("CGSSessionScreenIsLocked"));
+        var answer = locked != IntPtr.Zero && SendBool(locked, Sel("boolValue"));
+        SendVoid(session, Sel("release"));
+        return answer;
+    }
+
     /// <summary>
     /// The four facts the shell reads, as AppKit has them, and the windows on screen above this one: what a run that
     /// heard nothing more was left in, written once it has waited, so the test's failure names it (#2410).
@@ -85,26 +114,43 @@ public static class MacLifecycleWindowHost
     private static string Facts(IntPtr window)
     {
         var app = Application();
-        var facts = $"active={SendBool(app, Sel("isActive"))} hidden={SendBool(app, Sel("isHidden"))}";
+        // A locked screen and a display gone to sleep each occlude every window, and neither is a window the list
+        // names, so each is said apart from a window that covers this one.
+        var facts = $"locked={ScreenLocked()} asleep={CGDisplayIsAsleep(CGMainDisplayID()) != 0}"
+            + $" active={SendBool(app, Sel("isActive"))} hidden={SendBool(app, Sel("isHidden"))}";
         if (window == IntPtr.Zero) return facts;
         facts += $" miniaturized={SendBool(window, Sel("isMiniaturized"))} visible={SendBool(window, Sel("isVisible"))}"
             + $" occlusion={SendULong(window, Sel("occlusionState"))}";
         var above = CGWindowListCopyWindowInfo(2 /* on screen, above */, (uint)SendLong(window, Sel("windowNumber")));
         if (above == IntPtr.Zero) return facts + " above: none";
+        var covering = Covering(above);
+        SendVoid(above, Sel("release"));
+        return facts + " above: " + covering;
+    }
+
+    /// <summary>
+    /// The windows of <paramref name="windows"/>, Core Graphics' descriptions of the windows above this one, that can
+    /// cover it, each with its owner, its layer and its bounds; "none" when no window can.
+    /// </summary>
+    public static string Covering(IntPtr windows)
+    {
         var names = new List<string>();
-        var count = SendULong(above, Sel("count"));
+        var count = SendULong(windows, Sel("count"));
         for (nuint i = 0; i < count; i++)
         {
-            var info = Send(above, Sel("objectAtIndex:"), i);
-            // An application's own windows only, on the normal layer: the menu bar's items are always above.
+            var info = Send(windows, Sel("objectAtIndex:"), i);
+            // Every layer under the menu bar's, whose windows are always above. This window floats on layer 3, so what
+            // covers it is on a layer of its own, another application's floating panel or a system alert, and a run
+            // that kept the normal layer alone was told "above: none" while it was covered (#2440).
             var layer = Send(info, Sel("objectForKey:"), NSString("kCGWindowLayer"));
-            if (layer == IntPtr.Zero || SendLong(layer, Sel("longValue")) != 0) continue;
+            if (layer == IntPtr.Zero) continue;
+            var level = SendLong(layer, Sel("longValue"));
+            if (level >= MainMenuWindowLevel) continue;
             var owner = FromNSString(Send(info, Sel("objectForKey:"), NSString("kCGWindowOwnerName")));
             var bounds = FromNSString(Send(Send(info, Sel("objectForKey:"), NSString("kCGWindowBounds")), Sel("description")));
-            names.Add($"{owner} {string.Join(' ', (bounds ?? "").Split((char[])['\n', ' '], StringSplitOptions.RemoveEmptyEntries))}");
+            names.Add($"{owner} layer {level} {string.Join(' ', (bounds ?? "").Split((char[])['\n', ' '], StringSplitOptions.RemoveEmptyEntries))}".TrimEnd());
         }
-        SendVoid(above, Sel("release"));
-        return facts + " above: " + (names.Count == 0 ? "none" : string.Join("; ", names));
+        return names.Count == 0 ? "none" : string.Join("; ", names);
     }
 
     /// <summary>The window of this run, by the title it was given: the application's windows are all it has.</summary>
