@@ -646,9 +646,9 @@ jobs:
           # another pull request's pages. Through the environment: a branch name is text someone
           # else wrote, and `${{ }}` substitution happens before the shell ever sees it.
           EQ_WIKI_BRANCH: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.head_ref || '' }}
-          # A merge queue's run reads master with the wiki branch of every pull request in its group
-          # merged onto it (#1308); the script asks the API for them, with the run's token.
-          EQ_QUEUE_BASE: ${{ github.event.merge_group.base_sha }}
+          # A merge queue's run reads master with the wiki branch of every pull request between main
+          # and its head merged onto it (#1308, #2442); the script asks the API for them, with the
+          # run's token.
           EQ_QUEUE_HEAD: ${{ github.event.merge_group.head_sha }}
           EQ_QUEUE_REF: ${{ github.event.merge_group.head_ref }}
           GH_TOKEN: ${{ github.token }}
@@ -783,7 +783,6 @@ jobs:
         env:
           EQ_WIKI_BRANCH: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.head_ref || '' }}
           # In a merge queue's run, the wiki as the group will leave it, as on the other legs (#1308).
-          EQ_QUEUE_BASE: ${{ github.event.merge_group.base_sha }}
           EQ_QUEUE_HEAD: ${{ github.event.merge_group.head_sha }}
           EQ_QUEUE_REF: ${{ github.event.merge_group.head_ref }}
           GH_TOKEN: ${{ github.token }}
