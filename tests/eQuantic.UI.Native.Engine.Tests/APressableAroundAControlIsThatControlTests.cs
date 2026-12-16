@@ -1,0 +1,60 @@
+using eQuantic.UI.Components;
+using eQuantic.UI.Native.Components;
+using eQuantic.UI.Primitives;
+using eQuantic.UI.Testing;
+using FluentAssertions;
+using Xunit;
+
+namespace eQuantic.UI.Native.Engine.Tests;
+
+/// <summary>
+/// A pressable whose content is one control, a Menu around the icon button that opens it, is that one control to a
+/// reader, on every target (#2319): one button, named as the control is, that says whether its panel shows. The web
+/// wrapped the button in a span that was a button too, two controls nested (axe's <c>nested-interactive</c> on every page
+/// of the dashboard), and Photon announced the wrapper, named by the text inside it, which an icon button has none of.
+/// </summary>
+public class APressableAroundAControlIsThatControlTests
+{
+    private static readonly IAppTheme Theme = PhotonTheme.Instance;
+
+    private static VisualNode Help() => new Menu(
+        new IconButton(new Icon(Icons.Info), "Help", IconButtonKind.Standard, SizeVariant.Small),
+        [new MenuItem("Documentation"), new MenuItem("Contact support")]);
+
+    private static IReadOnlyList<(string Name, bool? Expanded)> Web(VisualNode tree)
+    {
+        using var tester = new ComponentTester(Theme);
+        tester.Pump(tree);
+        return [.. tester.Semantics.Where(stop => stop.Role == SemanticRole.Button).Select(stop => (stop.Name, stop.Expanded))];
+    }
+
+    private static IReadOnlyList<(string Name, bool? Expanded)> Photon(VisualNode tree)
+    {
+        var host = new PhotonHost(tree, Theme, ThemeMode.Light, 800, 600);
+        host.RenderFrame(new DisplayListBuilder());
+        return [.. host.Semantics().Where(stop => stop.Role == SemanticRole.Button).Select(stop => (stop.Label, stop.Expanded))];
+    }
+
+    [Fact]
+    public void AMenusIconButton_IsOneButton_NamedAsTheIconButtonIs_AndSaysItsPanelIsShut()
+    {
+        Web(Help()).Should().Equal([("Help", false)], "the web reads one control");
+        Photon(Help()).Should().Equal([("Help", false)], "Photon reads one control");
+    }
+
+    [Fact]
+    public void TheWebsTrigger_IsOneElementOfTheTabOrder_ThatCarriesThePopup()
+    {
+        using var tester = new ComponentTester(Theme);
+        tester.Pump(Help());
+        var html = tester.Html;
+
+        html.Should().Contain("aria-haspopup=\"menu\"");
+        // The button the icon button is carries the popup and the state; the wrapper keeps the press and is no control.
+        System.Text.RegularExpressions.Regex.Matches(html, "role=\"button\"").Should().BeEmpty(
+            "the wrapper is no button of its own, and the icon button is a <button>");
+        System.Text.RegularExpressions.Regex.Matches(html, "<button[^>]*aria-haspopup=\"menu\"").Should().ContainSingle();
+        System.Text.RegularExpressions.Regex.Matches(html, "tabindex=\"0\"").Should().BeEmpty(
+            "the button is the one stop, as a <button> is without one");
+    }
+}

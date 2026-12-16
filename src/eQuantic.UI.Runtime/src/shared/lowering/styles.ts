@@ -692,6 +692,31 @@ export function textControlOf(node: HtmlNode): HtmlNode | null {
   return null;
 }
 
+/**
+ * The one control a pressable's content IS (C# twin: `ControlAtRoot`, #2319): the element at the content's root, through
+ * boxes that only hold it, when it is a control, a button, a link or an element that says it is a button. Null when the
+ * content says anything besides that control, text of its own or a name, or holds more than one thing.
+ */
+export function controlAtRoot(node: HtmlNode): HtmlNode | null {
+  let at: HtmlNode | undefined = node;
+  while (at) {
+    if (at.tag === 'button' || at.tag === 'a' || at.attributes['role'] === 'button') return at;
+    if (at.textContent || at.attributes['role'] || at.attributes['aria-label'] || at.attributes['aria-labelledby'])
+      return null;
+    if (at.children.length !== 1) return null;
+    at = at.children[0];
+  }
+  return null;
+}
+
+/** The control a pressable around it lent its name and its state to (#2319): the anchor's own control when the anchor
+ * is a pressable that wraps one and took no role, the element the keyboard is in and a reader hears. */
+export function lentControlOf(anchor: HtmlNode): HtmlNode | null {
+  if (anchor.tag !== 'span' || anchor.attributes['role'] || anchor.children.length !== 1) return null;
+  if (!(anchor.attributes['class'] ?? '').split(' ').includes('eq-pressable')) return null;
+  return controlAtRoot(anchor.children[0]);
+}
+
 /** The element an anchored node's lowering made the combobox, its trigger's (C# twin: `ComboboxIn`, #2061). */
 export function comboboxOf(node: HtmlNode): HtmlNode | null {
   if (node.attributes['role'] === 'combobox') return node;

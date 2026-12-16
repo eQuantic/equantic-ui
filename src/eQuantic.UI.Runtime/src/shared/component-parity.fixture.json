@@ -768,9 +768,7 @@
     {
       "tag": "span",
       "attrs": {
-        "class": "eq-focused eq-press eq-pressable",
-        "role": "button",
-        "tabindex": "0"
+        "class": "eq-focused eq-press eq-pressable"
       },
       "events": [
         "click"
@@ -5804,11 +5802,7 @@
         {
           "tag": "span",
           "attrs": {
-            "aria-expanded": "false",
-            "aria-haspopup": "menu",
-            "class": "eq-press eq-pressable",
-            "role": "button",
-            "tabindex": "0"
+            "class": "eq-press eq-pressable"
           },
           "events": [
             "click"
@@ -5817,6 +5811,8 @@
             {
               "tag": "button",
               "attrs": {
+                "aria-expanded": "false",
+                "aria-haspopup": "menu",
                 "class": "eq-press eq-pressable"
               },
               "events": [],

@@ -333,7 +333,8 @@ internal sealed partial class WebLoweringVisitor
             // reader follows an aria-activedescendant only on the focused element.
             if (panelId is not null)
             {
-                var keyed = TextControlIn(anchor) ?? anchor;
+                // A trigger a pressable made of a control (a Menu's icon button) is that control, which carries it (#2319).
+                var keyed = TextControlIn(anchor) ?? LentControlOf(anchor) ?? anchor;
                 keyed.AriaHasPopup = anchored.PanelRole switch
                 {
                     AnchorPanelRole.Listbox => "listbox",
@@ -1644,6 +1645,15 @@ internal sealed partial class WebLoweringVisitor
     /// </summary>
     private string? Rigid(SizeValue width, SizeValue height) =>
         width.Kind == SizeKind.Fixed || height.Kind == SizeKind.Fixed ? "0" : null;
+
+    /// <summary>The control a pressable around it lent its name and its state to (TS twin: <c>lentControlOf</c>, #2319): the
+    /// anchor's own control when the anchor is a pressable that wraps one and took no role, the element the keyboard is in
+    /// and a reader hears.</summary>
+    private static HtmlElement? LentControlOf(HtmlElement anchor) =>
+        anchor is RealizedElement { Tag: "span", Role: null } span && span.Children.Count == 1
+        && (span.ClassName ?? "").Split(' ').Contains("eq-pressable")
+            ? ControlAtRoot(span.Children[0])
+            : null;
 
     /// <summary>The text control <paramref name="element"/> holds, an <c>input</c> or a <c>textarea</c>, or
     /// null (TS twin: <c>textControlOf</c>).</summary>

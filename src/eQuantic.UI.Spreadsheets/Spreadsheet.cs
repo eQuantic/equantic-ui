@@ -235,11 +235,12 @@ public sealed class Spreadsheet : StatefulComponent
             });
     }
 
-    /// <summary>What a cell of the table is to a reader: the headers' row heads the columns, the corner
-    /// with them as the empty header of the row numbers, which keeps its place in the row (TableCellRole
-    /// says why), and the headers' column heads the rows.</summary>
+    /// <summary>What a cell of the table is to a reader: the headers' row heads the columns, and the headers' column
+    /// heads the rows. The corner between them keeps its place in the row (TableCellRole says why) as a cell, which it
+    /// is: a header with no words heads nothing, and a reader heard an empty header there (#2319).</summary>
     private static TableCellRole CellRoleAt(int row, int column) =>
-        row == 0 ? TableCellRole.ColumnHeader
+        row == 0 && column == 0 ? TableCellRole.Cell
+        : row == 0 ? TableCellRole.ColumnHeader
         : column == 0 ? TableCellRole.RowHeader
         : TableCellRole.Cell;
 

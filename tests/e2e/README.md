@@ -166,6 +166,12 @@ frame hears only the origin it framed:
 
 `E2E_PORT` runs the server on another port, beside another checkout's.
 
+### `accessibility.spec.ts`
+
+Every route of the dashboard sample, read by axe (`@axe-core/playwright`) as the first document of a fresh context
+(#2319). Each route is held to exactly the rules `known` names for it, each with its reason and the issue whose fix
+removes it: a new violation fails, and so does one that is gone, whose line the fix removes.
+
 ## Estrutura
 
 ```
