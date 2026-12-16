@@ -92,6 +92,16 @@ public static class MacLifecycleWindowHost
     [DllImport("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")]
     private static extern int CGDisplayIsAsleep(uint display);
 
+    /// <summary>The display <paramref name="window"/> is on, by its screen's number; the main display before the window
+    /// is found or while it is on no screen.</summary>
+    private static uint DisplayOf(IntPtr window)
+    {
+        var screen = window == IntPtr.Zero ? IntPtr.Zero : Send(window, Sel("screen"));
+        if (screen == IntPtr.Zero) return CGMainDisplayID();
+        var number = Send(Send(screen, Sel("deviceDescription")), Sel("objectForKey:"), NSString("NSScreenNumber"));
+        return number == IntPtr.Zero ? CGMainDisplayID() : (uint)SendULong(number, Sel("unsignedIntValue"));
+    }
+
     /// <summary>
     /// Whether the session's screen is locked. The lock screen covers every window and is not one the window list
     /// names, so a run on a locked Mac read "occlusion=8192 above: none" (#2440). The session's dictionary carries
@@ -108,15 +118,16 @@ public static class MacLifecycleWindowHost
     }
 
     /// <summary>
-    /// The four facts the shell reads, as AppKit has them, and the windows on screen above this one: what a run that
-    /// heard nothing more was left in, written once it has waited, so the test's failure names it (#2410).
+    /// Whether the screen is locked and the window's display asleep, the four facts the shell reads, as AppKit has
+    /// them, and the windows on screen above this one: what a run that heard nothing more was left in, written once it
+    /// has waited, so the test's failure names it (#2410, #2440).
     /// </summary>
     private static string Facts(IntPtr window)
     {
         var app = Application();
         // A locked screen and a display gone to sleep each occlude every window, and neither is a window the list
         // names, so each is said apart from a window that covers this one.
-        var facts = $"locked={ScreenLocked()} asleep={CGDisplayIsAsleep(CGMainDisplayID()) != 0}"
+        var facts = $"locked={ScreenLocked()} asleep={CGDisplayIsAsleep(DisplayOf(window)) != 0}"
             + $" active={SendBool(app, Sel("isActive"))} hidden={SendBool(app, Sel("isHidden"))}";
         if (window == IntPtr.Zero) return facts;
         facts += $" miniaturized={SendBool(window, Sel("isMiniaturized"))} visible={SendBool(window, Sel("isVisible"))}"
