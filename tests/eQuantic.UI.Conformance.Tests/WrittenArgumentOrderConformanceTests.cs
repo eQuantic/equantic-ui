@@ -65,6 +65,28 @@ public class WrittenArgumentOrderConformanceTests
             public Packed(string tag, params int[] items) { Value = tag + ":" + string.Join(",", items) + ":" + items.Length; }
         }
 
+        // A read of a static readonly field of a type with no static constructor runs nothing, so a call written out
+        // of its signature's order passes it where it is written (#2470).
+        public static class Steps
+        {
+            public static readonly int Small = 4;
+            public static readonly string Name = "n";
+        }
+
+        // A static constructor runs at the first access, so where the field is read among the arguments is seen.
+        // One type each, so a case meets its constructor first.
+        public static class GuardedFirst
+        {
+            static GuardedFirst() { Seq.Seen += "G"; }
+            public static readonly int Value = 9;
+        }
+
+        public static class GuardedSecond
+        {
+            static GuardedSecond() { Seq.Seen += "H"; }
+            public static readonly int Value = 8;
+        }
+
         public static class Shared
         {
             // A static constructor, so .NET runs the initializer at the first access and not before it.
@@ -107,6 +129,16 @@ public class WrittenArgumentOrderConformanceTests
             "Seq.Seen = \"\"; var c = new Chained(); return c.Value + \"|\" + Seq.Seen;"),
         ("a static's initializer, named arguments out of order",
             "Seq.Seen = \"\"; var v = Shared.Value; return v + \"|\" + Seq.Seen;"),
+        ("a static readonly field of a type with no static constructor, named before the argument it follows",
+            "Seq.Seen = \"\"; var r = Calls.Pair(b: Steps.Small, a: Seq.Int(1)); return r + \"|\" + Seq.Seen;"),
+        ("a static readonly field of a type with no static constructor, after an argument that runs",
+            "Seq.Seen = \"\"; var r = Calls.Pair(b: Seq.Int(2), a: Steps.Small); return r + \"|\" + Seq.Seen;"),
+        ("a static readonly text field, between two arguments that run, out of order",
+            "Seq.Seen = \"\"; var p = new Packed(items: Seq.Int(2), tag: Steps.Name); return p.Value + \"|\" + Seq.Seen;"),
+        ("a static readonly field of a type with a static constructor, named before the argument it follows",
+            "Seq.Seen = \"\"; var r = Calls.Pair(b: GuardedFirst.Value, a: Seq.Int(1)); return r + \"|\" + Seq.Seen;"),
+        ("a static readonly field of a type with a static constructor, after an argument that runs",
+            "Seq.Seen = \"\"; var r = Calls.Pair(b: Seq.Int(2), a: GuardedSecond.Value); return r + \"|\" + Seq.Seen;"),
         ("a params element named before the parameter it follows",
             "Seq.Seen = \"\"; var r = Calls.Listed(rest: Seq.Int(2), head: Seq.Int(1)); return r + \"|\" + Seq.Seen;"),
         ("a constructor's params element named before the parameter it follows",

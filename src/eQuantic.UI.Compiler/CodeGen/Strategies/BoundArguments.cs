@@ -276,10 +276,13 @@ internal sealed class BoundArguments
         static JsExpr Value(JsExpr part) => part is JsSpread spread ? spread.Operand : part;
         // Read from the C#, never from what it became: a constant may arrive as a member read or a negation
         // (`top: Space.S2`, `end: -1`), and a lambda runs nothing until it is called. Neither runs nor
-        // changes, so where it is evaluated is no matter. A local or a parameter runs nothing either, but an
-        // argument written after it may change it: `Pair(b: i, a: ++i)` passed the incremented i twice.
+        // changes, so where it is evaluated is no matter. Nor does a read of a `static readonly` field of a type
+        // with no static constructor (#2470, `FieldSymbolExtensions.RunsNothingWhenRead`), asked of the bound
+        // tree. A local or a parameter runs nothing either, but an argument written after it may change it:
+        // `Pair(b: i, a: ++i)` passed the incremented i twice.
         bool Fixed(int index) => arguments[index].Expression is AnonymousFunctionExpressionSyntax
-            || context.SemanticHelper.TryGetConstantValue(arguments[index].Expression, out _);
+            || context.SemanticHelper.TryGetConstantValue(arguments[index].Expression, out _)
+            || ReadsAFieldThatRunsNothing(arguments[index].Expression, context);
         // A reference (`ref`, `in`) is read by the callee, after every argument ran, so one whose place runs
         // nothing (a variable, a field of this) is read where it is passed, never held: held where it is
         // written, `Pair(b: ref i, a: ++i)` passed the i from before the increment. One whose place the call
@@ -315,6 +318,16 @@ internal sealed class BoundArguments
         var sequence = JsExpr.Group(assignments.Append(Value(passed[0])).Aggregate((before, next) => JsExpr.Binary(before, ",", next)));
         passed[0] = passed[0] is JsSpread ? JsExpr.Spread(sequence) : sequence;
         return passed;
+    }
+
+    /// <summary>Whether <paramref name="argument"/> is a read of a field whose read runs nothing
+    /// (<see cref="FieldSymbolExtensions.RunsNothingWhenRead"/>), through the conversions the bound tree wraps it in
+    /// that run no code: a user-defined one is a method call, and ends the walk.</summary>
+    private static bool ReadsAFieldThatRunsNothing(ExpressionSyntax argument, ConversionContext context)
+    {
+        var operation = context.SemanticHelper.GetOperation(argument);
+        while (operation is IConversionOperation { Conversion.IsUserDefined: false } conversion) operation = conversion.Operand;
+        return operation is IFieldReferenceOperation { Field: var field } && field.RunsNothingWhenRead();
     }
 
     /// <summary>
