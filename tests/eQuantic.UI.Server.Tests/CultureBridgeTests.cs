@@ -37,6 +37,12 @@ public class CultureBridgeTests
         // The APP wires negotiation (D5) — the SDK only reads the statics the middleware set.
         app.UseRequestLocalization(options =>
         {
+            // The cultures are .NET's own, whatever machine runs the suite (#2386). With the account's overrides, which
+            // ASP.NET applies by default, a culture named like the account's own takes the account's regional settings, so
+            // on a Windows account in pt-BR the request's pt-BR is no longer the culture .NET ships and the page writes its
+            // data into the document, as it does for any culture changed from .NET's: these tests are about .NET's own.
+            // Set before the cultures are added, which are built with it.
+            options.CultureInfoUseUserOverride = false;
             options.AddSupportedUICultures("pt-BR", "fr", "ar");
             options.AddSupportedCultures("pt-BR", "fr", "ar");
         });

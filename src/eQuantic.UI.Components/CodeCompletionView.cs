@@ -234,11 +234,11 @@ internal static class CodeCompletionView
         var label = Fit(item.Label, columns);
         var row = new Row(gap: Space.S1) { Width = SizeValue.Fill, Height = SizeValue.Fill };
         row.Add(Glyph(theme, metrics, item.Kind));
-        row.Add(new Text(label, TypeRole.LabelSmall, ink, maxLines: 1)
+        row.Add(new Text(label, TypeRole.LabelSmall, ink, maxLines: 1,
+            spans: Marked(label, match.Highlights, ink, theme.Colors(Variant.Primary).Base))
         {
             Mono = true,
             StyleOverride = metrics.Style,
-            Spans = Marked(label, match.Highlights, ink, theme.Colors(Variant.Primary).Base),
         });
         // The detail has what the label left, less the two columns between them.
         var room = columns - CellsOf(label) - 2;

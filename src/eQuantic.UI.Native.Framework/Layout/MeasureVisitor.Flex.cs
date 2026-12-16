@@ -111,7 +111,12 @@ internal sealed partial class MeasureVisitor
         var laid = new LayoutNode?[children.Count];
         var mains = new float[children.Count];
         var flexWeights = new float[children.Count];
-        var gapTotal = flex.Gap * MathF.Max(0, children.Count - 1);
+        // A floating Pinned is out of the flow (#2161): measured, so it is laid out against the window, but given no
+        // room and no gap, as the web's `position: fixed` is no flex item.
+        var inFlow = 0;
+        for (var i = 0; i < children.Count; i++)
+            if (!children.IsOutOfFlow(i)) inFlow++;
+        var gapTotal = flex.Gap * MathF.Max(0, inFlow - 1);
 
         // The SLOT a Flexible occupies: its child laid out in a main extent this row granted — a
         // weight's share of the leftover, a zero weight's basis, or what an overflowing line left
@@ -525,12 +530,18 @@ internal sealed partial class MeasureVisitor
             MainAlign.End => free,
             _ => 0,
         };
-        var betweenExtra = flex.Main == MainAlign.SpaceBetween && children.Count > 1 ? free / (children.Count - 1) : 0;
+        var betweenExtra = flex.Main == MainAlign.SpaceBetween && inFlow > 1 ? free / (inFlow - 1) : 0;
 
         var crossExtent = cross - padCross;
         for (var i = 0; i < children.Count; i++)
         {
             var child = laid[i];
+            if (children.IsOutOfFlow(i))
+            {
+                // Empty in the flow; the layout engine places it against the window once every ancestor is placed.
+                if (child is not null) result.Adopt(child);
+                continue;
+            }
             if (child is null)
             {
                 // Pure space (Spacer): no layout node, but its extent still advances the cursor.
@@ -627,9 +638,17 @@ internal sealed partial class MeasureVisitor
         // nor the node can say it again: the count skips a Spacer, and the node an AdaptiveNode
         // measures to is its ARM's, whose element sits one level under the node's own.
         var positions = new List<Element?>(children.Count);
+        // A floating Pinned is out of the flow (#2161): laid out against the window, in no line, and adopted in its
+        // place among the items, before the item it precedes, so the document keeps its order.
+        List<(int Before, LayoutNode Node)>? aside = null;
         for (var i = 0; i < children.Count; i++)
         {
             var source = children[i];
+            if (children.IsOutOfFlow(i))
+            {
+                (aside ??= []).Add((measured.Count, Measure(source, constraints, ctx, children.At(i))));
+                continue;
+            }
             var flexible = source as Flexible;
             var child = flexible?.Child ?? source;
             if (child is Spacer) continue;
@@ -800,6 +819,7 @@ internal sealed partial class MeasureVisitor
         };
 
         // Arrange line by line.
+        var nextAside = 0;
         var crossCursor = horizontal ? flex.Padding.Top : flex.Padding.Start;
         foreach (var line in lines)
         {
@@ -814,6 +834,7 @@ internal sealed partial class MeasureVisitor
 
             for (var i = line.Start; i < line.Start + line.Count; i++)
             {
+                AdoptAside(i);
                 var child = measured[i];
                 var childMain = horizontal ? child.Bounds.Width : child.Bounds.Height;
                 var childCross = horizontal ? child.Bounds.Height : child.Bounds.Width;
@@ -850,8 +871,15 @@ internal sealed partial class MeasureVisitor
 
             crossCursor += line.Cross + runGap;
         }
+        AdoptAside(measured.Count);
 
         result.Bounds = horizontal ? new Rect(0, 0, main, cross) : new Rect(0, 0, cross, main);
         return result;
+
+        void AdoptAside(int before)
+        {
+            while (aside is not null && nextAside < aside.Count && aside[nextAside].Before <= before)
+                result.Adopt(aside[nextAside++].Node);
+        }
     }
 }

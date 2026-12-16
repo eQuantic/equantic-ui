@@ -1,0 +1,24 @@
+#nullable enable
+*REMOVED*[EQX0001]eQuantic.UI.Native.Hosting.UrlLauncher.UrlLauncher(eQuantic.UI.Primitives.OpenUrlPolicy! policy, Microsoft.Extensions.Logging.ILogger! logger) -> void
+*REMOVED*[EQX0001]abstract eQuantic.UI.Native.Hosting.UrlLauncher.Claimed(System.Uri! url) -> bool
+*REMOVED*[EQX0001]abstract eQuantic.UI.Native.Hosting.UrlLauncher.Hand(System.Uri! url) -> System.Threading.Tasks.ValueTask<bool>
+[EQX0001]eQuantic.UI.Native.Hosting.AndroidMaps
+[EQX0001]eQuantic.UI.Native.Hosting.AndroidMaps.AndroidMaps(eQuantic.UI.Native.Hosting.SystemLinks! system) -> void
+[EQX0001]eQuantic.UI.Native.Hosting.AppleMaps
+[EQX0001]eQuantic.UI.Native.Hosting.AppleMaps.AppleMaps(eQuantic.UI.Native.Hosting.SystemLinks! system) -> void
+[EQX0001]eQuantic.UI.Native.Hosting.MapLauncher
+[EQX0001]eQuantic.UI.Native.Hosting.MapLauncher.MapLauncher(eQuantic.UI.Native.Hosting.SystemLinks! system) -> void
+[EQX0001]eQuantic.UI.Native.Hosting.MapLauncher.IsAvailable.get -> bool
+[EQX0001]eQuantic.UI.Native.Hosting.MapLauncher.SearchAsync(string! query) -> System.Threading.Tasks.ValueTask<bool>
+[EQX0001]eQuantic.UI.Native.Hosting.MapLauncher.ShowAsync(double latitude, double longitude, string? label = null) -> System.Threading.Tasks.ValueTask<bool>
+[EQX0001]abstract eQuantic.UI.Native.Hosting.MapLauncher.Search(string! query) -> System.Collections.Generic.IEnumerable<System.Uri!>!
+[EQX0001]abstract eQuantic.UI.Native.Hosting.MapLauncher.Point(double latitude, double longitude, string? label) -> System.Collections.Generic.IEnumerable<System.Uri!>!
+[EQX0001]static eQuantic.UI.Native.Hosting.MapLauncher.Escaped(string! text) -> string!
+[EQX0001]static eQuantic.UI.Native.Hosting.MapLauncher.Degrees(double value) -> string!
+[EQX0001]abstract eQuantic.UI.Native.Hosting.SystemLinks.Hand(System.Uri! url) -> System.Threading.Tasks.ValueTask<bool>
+[EQX0001]abstract eQuantic.UI.Native.Hosting.SystemLinks.Claimed(System.Uri! url) -> bool
+[EQX0001]eQuantic.UI.Native.Hosting.SystemLinks
+[EQX0001]eQuantic.UI.Native.Hosting.SystemLinks.SystemLinks() -> void
+[EQX0001]eQuantic.UI.Native.Hosting.UrlLauncher.UrlLauncher(eQuantic.UI.Primitives.OpenUrlPolicy! policy, eQuantic.UI.Native.Hosting.SystemLinks! system, Microsoft.Extensions.Logging.ILogger<eQuantic.UI.Native.Hosting.UrlLauncher!>! logger) -> void
+[EQX0001]eQuantic.UI.Native.Hosting.WindowsMaps
+[EQX0001]eQuantic.UI.Native.Hosting.WindowsMaps.WindowsMaps(eQuantic.UI.Native.Hosting.SystemLinks! system) -> void

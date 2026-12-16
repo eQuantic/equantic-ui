@@ -288,6 +288,8 @@ export class ContextRequest {
 export class PointerEvent {
   readonly phase: PointerPhaseValue;
   readonly position: Point;
+  /** How far the pointer moved since its previous event (#1664): zero on a down, an up, a cancel and a scroll. */
+  readonly delta: Point;
   readonly kind: PointerKindValue;
   /** The C# `[Flags] PointerButtons`, numeric: Flutter's constants, which are also the DOM's `buttons` bits. */
   readonly buttons: number;
@@ -301,6 +303,7 @@ export class PointerEvent {
   constructor(
     phase: PointerPhaseValue,
     position: Point,
+    delta: Point,
     kind: PointerKindValue,
     buttons: number,
     modifiers: number,
@@ -310,6 +313,7 @@ export class PointerEvent {
   ) {
     this.phase = phase;
     this.position = position;
+    this.delta = delta;
     this.kind = kind;
     this.buttons = buttons;
     this.modifiers = modifiers;

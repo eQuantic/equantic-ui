@@ -4,7 +4,7 @@ namespace eQuantic.UI.Native.Shell.MacOS;
 
 /// <summary>
 /// <c>[NSWorkspace sharedWorkspace]</c>, reached ONE way by the two capabilities that hand something
-/// to the system, <see cref="MacWorkspace"/> and <see cref="MacUrlLauncher"/>.
+/// to the system, <see cref="MacWorkspace"/> and <see cref="MacLinks"/>.
 /// </summary>
 internal static class SharedWorkspace
 {

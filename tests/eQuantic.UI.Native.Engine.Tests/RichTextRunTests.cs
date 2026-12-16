@@ -44,15 +44,12 @@ public class RichTextRunTests
         }
     }
 
-    private static Text Sentence() => new("", TypeRole.BodyM)
-    {
-        Spans =
+    private static Text Sentence() => new("", TypeRole.BodyM, spans:
         [
             new TextRun("Read the "),
             new TextRun("guide") { Weight = FontWeight.Bold, Destination = "/docs/start" },
             new TextRun(" now"),
-        ],
-    };
+        ]);
 
     private static LayoutNode LayoutOf(Text text, float width = 400)
     {
@@ -257,10 +254,7 @@ public class RichTextRunTests
     public void AWrappedLinkIsOneStopOverSeveralRectangles()
     {
         var service = new WidthByStyle();
-        var wrapped = new Text("", TypeRole.BodyM)
-        {
-            Spans = [new TextRun("alpha beta") { Destination = "/wrapped" }],
-        };
+        var wrapped = new Text("", TypeRole.BodyM, spans: [new TextRun("alpha beta") { Destination = "/wrapped" }]);
 
         var host = new PhotonHost(new Rich(wrapped), PhotonTheme.Instance, ThemeMode.Light, 60, 200,
             measurer: service)
@@ -287,15 +281,12 @@ public class RichTextRunTests
     public void TwoLinksInOneSentenceAreToldApart()
     {
         var service = new WidthByStyle();
-        var sentence = new Text("", TypeRole.BodyM)
-        {
-            Spans =
-            [
+        var sentence = new Text("", TypeRole.BodyM,
+            spans: [
                 new TextRun("terms") { Destination = "/terms" },
                 new TextRun(" and "),
                 new TextRun("privacy") { Destination = "/privacy" },
-            ],
-        };
+            ]);
 
         var host = new PhotonHost(new Rich(sentence), PhotonTheme.Instance, ThemeMode.Light, 400, 200,
             measurer: service)
@@ -321,14 +312,11 @@ public class RichTextRunTests
     public void AdjacentRunsWithOneDestinationAreOneLink()
     {
         var service = new WidthByStyle();
-        var styled = new Text("", TypeRole.BodyM)
-        {
-            Spans =
-            [
+        var styled = new Text("", TypeRole.BodyM,
+            spans: [
                 new TextRun("read the ") { Destination = "/docs" },
                 new TextRun("guide") { Weight = FontWeight.Bold, Destination = "/docs" },
-            ],
-        };
+            ]);
 
         var host = new PhotonHost(new Rich(styled), PhotonTheme.Instance, ThemeMode.Light, 400, 200,
             measurer: service)

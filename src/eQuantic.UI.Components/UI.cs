@@ -134,8 +134,11 @@ public static class UI
     /// alignment it names none of is the box's around it, else BodyL, no limit and the start (#1577).</summary>
     public static Text Text(string content, TypeRole? role = null, ColorToken? color = null,
         int? maxLines = null, TextAlignment? align = null, bool mono = false,
-        bool tabular = false, TypeStyle? styleOverride = null, int headingLevel = 0) =>
-        new Text(content, role, color, maxLines, align, mono, tabular, styleOverride, headingLevel);
+        bool tabular = false, TypeStyle? styleOverride = null, int headingLevel = 0, bool italic = false,
+        bool excludeFromSemantics = false, IReadOnlyList<TextRun>? spans = null, LinearGradient? gradient = null,
+        TransitionSpec? transition = null) =>
+        new Text(content, role, color, maxLines, align, mono, tabular, styleOverride, headingLevel, italic,
+            excludeFromSemantics, spans, gradient, transition);
 
     /// <summary>A text entry (spec B9): its value, its change callback, and every knob of the field as an argument,
     /// as its constructor takes them (#2142). The accessible name comes first (a placeholder is only a hint), then the
@@ -220,8 +223,9 @@ public static class UI
 
     /// <summary>A bitmap with explicit dimensions (layout never waits for the network).</summary>
     public static Image Image(string source, float width, float height, ImageFit fit = ImageFit.Cover,
-        string label = "") =>
-        new Image(source, width, height, fit, label);
+        string label = "", string? darkSource = null, CornerRadii cornerRadius = default, Point? focalPoint = null,
+        float zoom = 1) =>
+        new Image(source, width, height, fit, label, darkSource, cornerRadius, focalPoint, zoom);
 
     /// <summary>The indeterminate progress ring.</summary>
     public static Spinner Spinner(float size = IconSize.Dense, ColorToken? color = null) =>
@@ -325,12 +329,19 @@ public static class UI
         new Pinned(child, offset);
 
     /// <summary>The viewport layer: the child escapes the page flow and paints above it.</summary>
-    public static Overlay Overlay(VisualNode child) =>
-        new Overlay(child);
+    public static Overlay Overlay(VisualNode child, bool modal = true, string? label = null, bool alert = false,
+        bool open = true, TransitionSpec? motion = null) =>
+        new Overlay(child, modal, label, alert, open, motion);
 
     /// <summary>Floating panel positioned relative to its in-flow anchor (menus, popovers).</summary>
-    public static Anchored Anchored(VisualNode anchor, VisualNode panel) =>
-        new Anchored(anchor, panel);
+    public static Anchored Anchored(VisualNode anchor, VisualNode panel,
+        AnchorPlacement placement = AnchorPlacement.BottomStart, Point? at = null,
+        float gap = Primitives.Anchored.DefaultGap, bool open = false, Action? onDismiss = null,
+        bool matchAnchorWidth = false, bool openOnHover = false,
+        AnchorPanelRole panelRole = AnchorPanelRole.None, int activeIndex = -1, bool describesAnchor = false,
+        BoxStyle? scrimStyle = null, TransitionSpec? motion = null) =>
+        new Anchored(anchor, panel, placement, at, gap, open, onDismiss, matchAnchorWidth, openOnHover, panelRole,
+            activeIndex, describesAnchor, scrimStyle, motion);
 
     /// <summary>Pointer-presence callback (spec S5): true on enter, false on leave.</summary>
     public static Hoverable Hoverable(VisualNode child, Action<bool> onChanged) =>
@@ -629,8 +640,8 @@ public static class UI
 
     /// <summary>Count badge (spec A11).</summary>
     public static Badge Badge(int count = 0, int max = 99, Variant variant = Variant.Destructive,
-        BadgeTheme? style = null) =>
-        new Badge(count, max, variant, style);
+        BadgeTheme? style = null, bool neutral = false, bool dot = false, bool ring = false) =>
+        new Badge(count, max, variant, style, neutral, dot, ring);
 
     /// <summary>
     /// The COUNTLESS badge (spec A11) — a bare dot that says "something changed here" without
@@ -645,13 +656,15 @@ public static class UI
 
     /// <summary>Initials avatar: its <paramref name="child"/> is drawn whole, and none draws the person glyph.</summary>
     public static Avatar Avatar(VisualNode? child = null, SizeVariant size = SizeVariant.Medium,
-        string? name = null, BadgeTheme? style = null) =>
-        new Avatar(child, size, name, style);
+        string? name = null, BadgeTheme? style = null, string? imageSource = null,
+        PresenceStatus status = PresenceStatus.None) =>
+        new Avatar(child, size, name, style, imageSource, status);
 
     /// <summary>Inline status banner.</summary>
     public static Banner Banner(Variant status, VisualNode title, VisualNode? content = null,
-        NoticeTheme? style = null) =>
-        new Banner(status, title, content, style);
+        NoticeTheme? style = null, Button? primaryAction = null, Button? secondaryAction = null,
+        Action? onDismiss = null) =>
+        new Banner(status, title, content, style, primaryAction, secondaryAction, onDismiss);
 
     /// <summary>A check, with the tail a form row needs: the title beside the box, which names it, and the
     /// disabled bit a batch operation turns on across a whole list.</summary>
@@ -800,7 +813,7 @@ public static class UI
 
     /// <summary>A markdown document, rendered as the design system — themed by the app's own
     /// <c>IAppTheme</c> like every other component on the page.</summary>
-    public static Markdown Markdown(string source) => new Markdown(source);
+    public static Markdown Markdown(string source, MarkdownTheme? style = null) => new Markdown(source, style);
 
     /// <summary>A mermaid diagram drawn by the design system — flowcharts and sequence diagrams
     /// as Boxes, Text and Vectors, on web and Photon alike. Unknown grammars show as code.</summary>
@@ -831,8 +844,8 @@ public static class UI
 
     /// <summary>The nothing-here state (spec B12).</summary>
     public static EmptyState EmptyState(VisualNode icon, VisualNode title, VisualNode? content = null,
-        BadgeTheme? style = null) =>
-        new EmptyState(icon, title, content, style);
+        BadgeTheme? style = null, Button? action = null, Button? secondaryAction = null) =>
+        new EmptyState(icon, title, content, style, action, secondaryAction);
 
     /// <summary>The segmented picker (spec B7) — one row of mutually exclusive choices.
     /// <paramref name="stretch"/> is the tail: true fills the width evenly (the default a settings
@@ -861,8 +874,9 @@ public static class UI
         new NavigationRail(items, selected, onSelect, style, destinationBuilder, leading);
 
     /// <summary>The sliding panel for everything past a rail's worth of destinations.</summary>
-    public static Drawer Drawer(VisualNode content, bool open, Action? onDismiss = null, ModalTheme? style = null) =>
-        new Drawer(content, open, onDismiss, style);
+    public static Drawer Drawer(VisualNode content, bool open, Action? onDismiss = null, ModalTheme? style = null,
+        DrawerEdge edge = DrawerEdge.Start, float width = 320) =>
+        new Drawer(content, open, onDismiss, style, edge, width);
 
     /// <summary>The bar across the top of a screen (spec B3): its title, leading slot and actions are nodes, and the
     /// title is the screen's one level-1 heading.</summary>
@@ -885,8 +899,8 @@ public static class UI
 
     /// <summary>The dot row under a pager (spec B16): WHERE you are in a short, ordered set.</summary>
     public static PageIndicator PageIndicator(int count, int currentIndex, Action<int>? onSelected = null,
-        NavigationTheme? style = null) =>
-        new PageIndicator(count, currentIndex, onSelected, style);
+        NavigationTheme? style = null, Variant variant = Variant.Primary) =>
+        new PageIndicator(count, currentIndex, onSelected, style, variant);
 
     /// <summary>One row of a list (spec B7) — the slots (Leading, Trailing) are init properties.</summary>
     public static ListItem ListItem(VisualNode title, VisualNode? subtitle = null, Action? onPressed = null,
@@ -958,8 +972,9 @@ public static class UI
         new Toast(content, status, action, onAction, style);
 
     /// <summary>Hover hint anchored to its child.</summary>
-    public static Tooltip Tooltip(VisualNode child, VisualNode message, MenuTheme? style = null) =>
-        new Tooltip(child, message, style);
+    public static Tooltip Tooltip(VisualNode child, VisualNode message, MenuTheme? style = null,
+        AnchorPlacement placement = AnchorPlacement.TopCenter) =>
+        new Tooltip(child, message, style, placement);
 
     /// <summary>Loading placeholder (spec B16).</summary>
     public static Skeleton Skeleton(SkeletonShape shape, float width, float height = 0,
@@ -1077,7 +1092,9 @@ public static class UI
     /// end (followed wherever it goes), its cancel, a mouse or a pen passing over, and a wheel or a trackpad.
     /// <paramref name="behavior"/> says where it hears: only where the child is hit (the default), anywhere in its
     /// box hiding the listeners behind it, or anywhere in its box letting them hear too. It only listens: what is
-    /// inside still presses and scrolls.
+    /// inside still presses and scrolls. With <paramref name="holdsPointer"/>, a mouse drag that went down on it holds
+    /// the pointer until its end, so it never stops at the screen's edge: the cursor hides, the moves keep coming and
+    /// each one's <see cref="PointerEvent.Delta"/> says how far it went.
     /// </summary>
     public static Listener Listener(VisualNode child,
         Action<PointerEvent>? onPointerDown = null,
@@ -1086,7 +1103,8 @@ public static class UI
         Action<PointerEvent>? onPointerCancel = null,
         Action<PointerEvent>? onPointerHover = null,
         Action<PointerEvent>? onPointerScroll = null,
-        HitTestBehavior behavior = HitTestBehavior.DeferToChild) =>
+        HitTestBehavior behavior = HitTestBehavior.DeferToChild,
+        bool holdsPointer = false) =>
         new Listener(child)
         {
             OnPointerDown = onPointerDown,
@@ -1096,6 +1114,7 @@ public static class UI
             OnPointerHover = onPointerHover,
             OnPointerScroll = onPointerScroll,
             Behavior = behavior,
+            HoldsPointer = holdsPointer,
         };
 
     /// <summary>
@@ -1132,8 +1151,8 @@ public static class UI
     /// <paramref name="open"/>, a tap outside it handed to <paramref name="onDismiss"/>.
     /// </summary>
     public static Popover Popover(VisualNode trigger, VisualNode content, bool open, Action? onDismiss = null,
-        MenuTheme? style = null) =>
-        new Popover(trigger, content, open, onDismiss, style);
+        MenuTheme? style = null, AnchorPlacement placement = AnchorPlacement.BottomStart) =>
+        new Popover(trigger, content, open, onDismiss, style, placement);
 
     /// <summary>
     /// A modal sheet of <paramref name="content"/> risen from the bottom edge, a tap on its scrim handed to

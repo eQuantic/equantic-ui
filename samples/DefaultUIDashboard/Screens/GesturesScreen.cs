@@ -9,6 +9,10 @@ namespace eQuantic.Console;
 /// recognizer competes for the pointer with the button's press and the list's scroll in one arena, on the web and
 /// on Photon alike.
 /// <para>
+/// The dial above them is a listener that holds the pointer (#1664): dragged sideways, its turn keeps growing however
+/// far the mouse goes, the screen's edge included, and Escape puts it back where the drag began.
+/// </para>
+/// <para>
 /// The browser suite drives this screen with a finger and with a mouse (<c>tests/e2e/tests/gestures.spec.ts</c>),
 /// reading what the screen reports under the heading.
 /// </para>
@@ -28,6 +32,10 @@ public sealed class GesturesScreen : StatefulComponent
 
     /// <summary>How far the lifted card is carried sideways.</summary>
     private float _carried;
+
+    /// <summary>How far the dial is turned, in degrees, and where a drag of it began.</summary>
+    private float _turn;
+    private float _turnAtDown;
 
     private string _moved = "No card moved yet.";
     private string _opened = "No card opened yet.";
@@ -50,9 +58,34 @@ public sealed class GesturesScreen : StatefulComponent
                 TypeRole.BodyM, theme.TextSecondary),
             Group(Text(_moved, TypeRole.BodyL, theme.TextPrimary), "Moved"),
             Group(Text(_opened, TypeRole.BodyL, theme.TextPrimary), "Opened"),
+            Group(Dial(context), "Dial"),
             Group(ScrollView(Box(new BoxStyle { Width = SizeValue.Fill, Padding = EdgeInsets.All(Space.S2) }, cards),
                 height: 360), "Cards"),
         ]));
+    }
+
+    /// <summary>A dial dragged sideways that never stops at the screen's edge: a degree for each dp the mouse goes,
+    /// and Escape, a cancel, puts it back.</summary>
+    private VisualNode Dial(ComponentContext context)
+    {
+        var theme = context.Theme;
+        return Listener(
+            Box(new BoxStyle
+            {
+                Width = 260,
+                Padding = EdgeInsets.All(Space.S3),
+                Background = theme.Surface,
+                BorderWidth = 1,
+                BorderColor = theme.Border,
+                CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Small)),
+                Cursor = PointerCursor.ColResize,
+            },
+            Text($"Turned {MathF.Round(_turn)}°", TypeRole.BodyL, theme.TextPrimary)),
+            onPointerDown: _ => _turnAtDown = _turn,
+            onPointerMove: e => SetState(() => _turn += e.Delta.X),
+            onPointerCancel: _ => SetState(() => _turn = _turnAtDown),
+            behavior: HitTestBehavior.Opaque,
+            holdsPointer: true);
     }
 
     private VisualNode Card(ComponentContext context, string title)

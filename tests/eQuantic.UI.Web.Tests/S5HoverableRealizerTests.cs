@@ -41,12 +41,10 @@ public class S5HoverableRealizerTests
     public void AnchoredScrimStyle_PaintsTheDismissScrim()
     {
         var element = WebRealizer.Lower(new Anchored(
-            new Text("t", TypeRole.Label), new Text("p", TypeRole.Label))
-        {
-            Open = true,
-            OnDismiss = () => { },
-            ScrimStyle = new BoxStyle { Background = new ColorToken(new Color(5, 6, 13, 140)) },
-        }, Theme);
+            new Text("t", TypeRole.Label), new Text("p", TypeRole.Label),
+            open: true,
+            onDismiss: () => { },
+            scrimStyle: new BoxStyle { Background = new ColorToken(new Color(5, 6, 13, 140)) }), Theme);
 
         var scrim = (HtmlElement)element.Children[1];
         scrim.ClassName.Should().Contain("eq-anchor-scrim");

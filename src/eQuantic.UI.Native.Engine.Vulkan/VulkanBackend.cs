@@ -19,11 +19,19 @@ public sealed unsafe class VulkanBackend : IRenderBackend
     private readonly VulkanDevice _device;
     private readonly RhiRenderer _renderer;
 
-    public VulkanBackend()
+    public VulkanBackend() : this(new VulkanDevice())
     {
-        _device = new VulkanDevice();
+    }
+
+    /// <summary>A backend over <paramref name="device"/>, which it owns: a test hands it one built to be validated.</summary>
+    internal VulkanBackend(VulkanDevice device)
+    {
+        _device = device;
         _renderer = new RhiRenderer(_device);
     }
+
+    /// <summary>The device this backend draws with.</summary>
+    internal VulkanDevice Device => _device;
 
     public RenderBackendKind Kind => RenderBackendKind.Vulkan;
 
@@ -68,6 +76,11 @@ public sealed unsafe class VulkanBackend : IRenderBackend
             _device.Instance, &createInfo, IntPtr.Zero, &surface), "win32 surface creation");
         return Swapchain(surface, width, height);
     }
+
+    /// <summary>A swapchain on a surface with no window (<see cref="HeadlessSurface"/>): a window's frame loop, the
+    /// acquire, the semaphores and the present, driven by a test on a host with no window (#1963, #1964).</summary>
+    internal VulkanSwapchain CreateHeadlessSwapchain(int width, int height) =>
+        Swapchain(HeadlessSurface.Create(_device.Instance), width, height);
 
     private VulkanSwapchain Swapchain(ulong surface, int width, int height)
     {

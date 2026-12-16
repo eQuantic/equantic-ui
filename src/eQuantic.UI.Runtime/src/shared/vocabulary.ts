@@ -10,7 +10,6 @@
 
 import type {
   AnchorPlacementValue,
-  AnchoredNode,
   DraggableNode,
   ITextInputFormatter,
   NavigableMoveValue,
@@ -448,23 +447,47 @@ export class Anchored extends VisualNode {
   /** Which item row the keyboard is on (tree order, -1 = none) — aria-activedescendant. */
   activeIndex = -1;
   /** Paints the outside-tap scrim (mega-menu page veil) — a BoxStyle, like the C# ScrimStyle. */
-  scrimStyle: BoxStyleValue | null = null;
+  scrimStyle: BoxStyle | BoxStyleValue | null = null;
   /** Open/close motion (C# twin): panel + scrim stay MOUNTED and glide between states. */
   motion: TransitionSpec | null = null;
 
+  // Every knob is a constructor parameter, in the C# order, as the factory mirrors it (#2140).
   constructor(
     anchor: VisualChild,
     panel: VisualChild,
-    config?: VisualNodeConfig &
-      ConfigOf<AnchoredNode, 'anchor' | 'panel'> & {
-        // Also constructor parameters: an initializer that sets one reaches the config (#1823).
-        anchor?: VisualChild;
-        panel?: VisualChild;
-      },
+    placement: AnchorPlacementValue | string = 'bottomStart',
+    at: Point | null = null,
+    gap = 4,
+    open = false,
+    onDismiss: (() => void) | null = null,
+    matchAnchorWidth = false,
+    openOnHover = false,
+    panelRole = 'none',
+    activeIndex = -1,
+    describesAnchor = false,
+    scrimStyle: BoxStyle | BoxStyleValue | null = null,
+    motion: TransitionSpec | null = null,
+    config?: VisualNodeConfig & {
+      // Also constructor parameters: an initializer that sets one reaches the config (#1823).
+      anchor?: VisualChild;
+      panel?: VisualChild;
+    },
   ) {
     super();
     this.anchor = anchor;
     this.panel = panel;
+    this.placement = placement;
+    this.at = at;
+    this.gap = gap;
+    this.open = open;
+    this.onDismiss = onDismiss;
+    this.matchAnchorWidth = matchAnchorWidth;
+    this.openOnHover = openOnHover;
+    this.panelRole = panelRole;
+    this.activeIndex = activeIndex;
+    this.describesAnchor = describesAnchor;
+    this.scrimStyle = scrimStyle;
+    this.motion = motion;
     if (config) Object.assign(this, config);
   }
 }
@@ -766,19 +789,12 @@ interface TextConfig extends VisualNodeConfig {
   /** 1..6, or 0 for text that is not part of the outline. */
   headingLevel?: number;
   mono?: boolean;
-  /** The SLANTED cut for the whole paragraph (C# `Text.Italic`). */
-  italic?: boolean;
   /** Tabular figures (tnum) — a changing number must not shift its row. */
   tabular?: boolean;
-  /** Drawn and never read (C# `Text.ExcludeFromSemantics`). */
-  excludeFromSemantics?: boolean;
-  spans?: import('./nodes').TextRunValue[] | null;
-  /** Fills the glyphs with a gradient instead of `color` (background-clip: text). */
-  gradient?: LinearGradient | null;
   /** Line alignment within the paragraph ('start' | 'center' | 'end'). */
   align?: string;
-  /** Spec S6: animates color changes (the design's transition-colors). */
-  transition?: TransitionSpec | null;
+  // Italic, the semantics exclusion, the runs, the gradient and the transition are constructor parameters only, as
+  // C# has no initializer for them (#2147).
 }
 
 export class Text extends VisualNode {
@@ -809,6 +825,10 @@ export class Text extends VisualNode {
    * Two shapes, like the flex containers: transpiled C# passes the knobs positionally, hand-written
    * runtime code passes a config object, and the object initializer arrives LAST because that is
    * where C# runs it — so it wins over any parameter it repeats.
+   *
+   * The shapes are exclusive: a config in the `align` slot ends the positional list, so no knob after
+   * it is read (#2147). Italic, the semantics exclusion, the runs, the gradient and the transition
+   * are positional only, since C# has no initializer for them.
    */
   constructor(
     content: string,
@@ -820,6 +840,12 @@ export class Text extends VisualNode {
     tabular?: boolean,
     styleOverride?: TypeStyleValue | null,
     headingLevel?: number,
+    // The knobs after the heading level are constructor parameters too, in the C# order (#2147).
+    italic?: boolean,
+    excludeFromSemantics?: boolean,
+    spans?: import('./nodes').TextRunValue[] | null,
+    gradient?: LinearGradient | null,
+    transition?: TransitionSpec | null,
     config?: TextConfig,
   ) {
     super();
@@ -835,6 +861,11 @@ export class Text extends VisualNode {
       if (tabular !== undefined) this.tabular = tabular;
       if (styleOverride !== undefined && styleOverride !== null) this.styleOverride = styleOverride;
       if (headingLevel !== undefined) this.headingLevel = headingLevel;
+      if (italic !== undefined) this.italic = italic;
+      if (excludeFromSemantics !== undefined) this.excludeFromSemantics = excludeFromSemantics;
+      if (spans !== undefined) this.spans = spans;
+      if (gradient !== undefined) this.gradient = gradient;
+      if (transition !== undefined) this.transition = transition;
       if (config) Object.assign(this, config);
     }
     // LAST, after every path that can write the field — the positional argument, the config in
@@ -1077,18 +1108,23 @@ export class Overlay extends VisualNode {
   /** Open/close motion: the layer stays mounted in both states and fades between them. */
   motion: TransitionSpec | null = null;
 
+  // Every knob is a constructor parameter, in the C# order, as the factory mirrors it (#2141).
   constructor(
     child: VisualChild,
-    config?: SingleChildNodeConfig & {
-      modal?: boolean;
-      label?: string | null;
-      alert?: boolean;
-      open?: boolean;
-      motion?: TransitionSpec | null;
-    },
+    modal = true,
+    label: string | null = null,
+    alert = false,
+    open = true,
+    motion: TransitionSpec | null = null,
+    config?: SingleChildNodeConfig,
   ) {
     super();
     this.child = child;
+    this.modal = modal;
+    this.label = label;
+    this.alert = alert;
+    this.open = open;
+    this.motion = motion;
     if (config) Object.assign(this, config);
   }
 }
@@ -1893,14 +1929,15 @@ export class Image extends VisualNode {
     height: number,
     fit = 'cover',
     label = '',
+    // Every knob is a constructor parameter, in the C# order, as the factory mirrors it (#2147).
+    darkSource: string | null = null,
+    cornerRadius?: CornerRadii | null,
+    focalPoint: { x: number; y: number } | null = null,
+    zoom = 1,
     config?: VisualNodeConfig & {
       // Also constructor parameters: an initializer that sets one reaches the config (#1823).
       fit?: string;
       label?: string;
-      cornerRadius?: CornerRadii;
-      darkSource?: string | null;
-      focalPoint?: { x: number; y: number };
-      zoom?: number;
     },
   ) {
     super();
@@ -1909,14 +1946,18 @@ export class Image extends VisualNode {
     this.height = height;
     this.fit = fit;
     this.label = label;
+    this.darkSource = darkSource;
+    if (cornerRadius) this.cornerRadius = cornerRadius;
+    if (focalPoint) this.focalPoint = focalPoint;
+    this.zoom = zoom;
     if (config) Object.assign(this, config);
-    // The C# init accessors' rules, so a page refuses in the browser what it refuses on the server.
+    // The C# constructor's rules, so a page refuses in the browser what it refuses on the server.
     const { x, y } = this.focalPoint;
     if (!(x >= 0 && x <= 1) || !(y >= 0 && y <= 1)) {
-      throw exception('System.ArgumentOutOfRangeException', 'A focal point is a fraction of the picture on each axis, from 0 to 1. (Parameter \'FocalPoint\')');
+      throw exception('System.ArgumentOutOfRangeException', 'A focal point is a fraction of the picture on each axis, from 0 to 1. (Parameter \'focalPoint\')');
     }
     if (!(this.zoom >= 1) || !Number.isFinite(this.zoom)) {
-      throw exception('System.ArgumentOutOfRangeException', 'A zoom draws the picture at its fit (1) or closer, never farther. (Parameter \'Zoom\')');
+      throw exception('System.ArgumentOutOfRangeException', 'A zoom draws the picture at its fit (1) or closer, never farther. (Parameter \'zoom\')');
     }
   }
 }
