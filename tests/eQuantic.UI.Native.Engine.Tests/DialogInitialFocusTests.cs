@@ -55,16 +55,16 @@ public class DialogInitialFocusTests
         }
     }
 
-    /// <summary>The page, its button focused from the keyboard and pressed with Enter.</summary>
+    /// <summary>The page, its button reached with Tab and pressed with Enter, both through the host's key path.</summary>
     private static (PhotonHost Host, Page Page) Opened(bool safeFirst)
     {
         var page = new Page(safeFirst);
         var host = Host(page);
         Settle(host);
-        host.FocusNext();
+        host.KeyDown("Tab").Should().BeTrue();
         Settle(host);
         (host.Focused?.Label).Should().Be("Delete card", "the keyboard is on the button that opens the dialog");
-        host.ActivateFocused().Should().BeTrue();
+        host.KeyDown("Enter").Should().BeTrue();
         Settle(host);
         return (host, page);
     }
@@ -87,7 +87,8 @@ public class DialogInitialFocusTests
     {
         var (host, page) = Opened(safeFirst);
 
-        host.ActivateFocused().Should().BeTrue();
+        // Through the host's key path, so a key a layer binds would be met before the focused action is.
+        host.KeyDown("Enter").Should().BeTrue();
         Settle(host);
 
         page.Answer.Should().Be("kept", "Enter on the action the dialog focused cancels instead of committing");
