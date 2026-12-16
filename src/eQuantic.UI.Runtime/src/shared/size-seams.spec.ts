@@ -35,14 +35,26 @@ import { WebFrame } from './web-frame-node';
 
 /** The twin holds the size C# made of the number: a `SizeValue`, never the number itself. */
 function holdsFixed(held: unknown, dp: number): void {
-  expect(held, 'the twin holds a SizeValue, not the number eqc handed it').toBeInstanceOf(SizeValue);
+  expect(held, 'the twin holds a SizeValue, not the number eqc handed it').toBeInstanceOf(
+    SizeValue,
+  );
   expect(held).toEqual(SizeValue.fixed(dp));
 }
 
 /** The twin holds the length C# made of the number: a length in dp, neither auto nor a fraction. */
 function holdsLength(held: unknown, dp: number): void {
-  expect(held, 'the twin holds a TileLength, not the number eqc handed it').toBeInstanceOf(TileLength);
+  expect(held, 'the twin holds a TileLength, not the number eqc handed it').toBeInstanceOf(
+    TileLength,
+  );
   expect(held).toMatchObject({ value: dp, isFraction: false, isAuto: false });
+}
+
+/** C#'s conversion to a TileLength refuses a negative or not finite number, and so must the twin it reaches. */
+function refusesLikeCSharp(build: (dp: number) => unknown): void {
+  const refusal = "A tile's length in dp is a finite number, zero or more.";
+  for (const dp of [-1, Number.POSITIVE_INFINITY, Number.NaN]) {
+    expect(() => build(dp), `${dp} dp`).toThrow(refusal);
+  }
 }
 
 const art = new VectorDrawing(0, 0, 24, 16, []);
@@ -62,14 +74,18 @@ describe('a size handed as a number is the size C# made of it (#2418)', () => {
     // C# makes a zero a box zero wide, and unbounded is Hug: the twin read a zero as no cap at all.
     holdsFixed(new BoxStyle({ maxWidth: 0 }).maxWidth, 0);
     // The server's realizer writes it `max-width: 0` (TokenCss.Px), and so does the browser now.
-    expect(effectiveStyle(new Box(new BoxStyle({ maxWidth: 0 })).render())).toMatch(/(^|; )max-width: 0(;|$)/);
+    expect(effectiveStyle(new Box(new BoxStyle({ maxWidth: 0 })).render())).toMatch(
+      /(^|; )max-width: 0(;|$)/,
+    );
     expect(new BoxStyle({}).maxWidth).toEqual(SizeValue.hug);
   });
 
   it('BoxStyle.MaxHeight', () => {
     holdsFixed(new BoxStyle({ maxHeight: 620 }).maxHeight, 620);
     holdsFixed(new BoxStyle({ maxHeight: 0 }).maxHeight, 0);
-    expect(effectiveStyle(new Box(new BoxStyle({ maxHeight: 0 })).render())).toMatch(/(^|; )max-height: 0(;|$)/);
+    expect(effectiveStyle(new Box(new BoxStyle({ maxHeight: 0 })).render())).toMatch(
+      /(^|; )max-height: 0(;|$)/,
+    );
     expect(new BoxStyle({}).maxHeight).toEqual(SizeValue.hug);
   });
 
@@ -95,18 +111,22 @@ describe('a size handed as a number is the size C# made of it (#2418)', () => {
 
   it('DrawingPattern(width)', () => {
     holdsLength(new DrawingPattern(art, 48, 32).width, 48);
+    refusesLikeCSharp((dp) => new DrawingPattern(art, dp, 32));
   });
 
   it('DrawingPattern(height)', () => {
     holdsLength(new DrawingPattern(art, 48, 32).height, 32);
+    refusesLikeCSharp((dp) => new DrawingPattern(art, 48, dp));
   });
 
   it('ImagePattern(width)', () => {
     holdsLength(new ImagePattern('img/linen.png', 120, 80).width, 120);
+    refusesLikeCSharp((dp) => new ImagePattern('img/linen.png', dp, 80));
   });
 
   it('ImagePattern(height)', () => {
     holdsLength(new ImagePattern('img/linen.png', 120, 80).height, 80);
+    refusesLikeCSharp((dp) => new ImagePattern('img/linen.png', 120, dp));
   });
 
   // Row and Column are the flex nodes eqc builds; both declare their sizes on FlexNode.
@@ -153,10 +173,16 @@ describe('a size handed as a number is the size C# made of it (#2418)', () => {
   });
 
   it('WebFrame.Width', () => {
-    holdsFixed(new WebFrame(WebContent.url('https://example.com/map'), 'Map', { width: 96 }).width, 96);
+    holdsFixed(
+      new WebFrame(WebContent.url('https://example.com/map'), 'Map', { width: 96 }).width,
+      96,
+    );
   });
 
   it('WebFrame.Height', () => {
-    holdsFixed(new WebFrame(WebContent.url('https://example.com/map'), 'Map', { height: 48 }).height, 48);
+    holdsFixed(
+      new WebFrame(WebContent.url('https://example.com/map'), 'Map', { height: 48 }).height,
+      48,
+    );
   });
 });
