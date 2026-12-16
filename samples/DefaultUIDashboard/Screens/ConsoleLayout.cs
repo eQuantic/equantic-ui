@@ -75,6 +75,8 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
         new(Icons.Table, "Layout", "/layout"),
         // Cards a hold lifts and a drag carries, a gesture of the dashboard's own beside the list's scroll.
         new(Icons.Heart, "Gestures", "/gestures"),
+        // A search whose results the keyboard walks from code, through the focus nodes the screen holds.
+        new(Icons.ChevronDown, "Focus", "/focus"),
         // A page that frames this app under another origin, and talks to it both ways.
         new(Icons.Copy, "Frames", "/frames"),
     ];

@@ -48,8 +48,8 @@ public class SharedComponentTranspilationTests
     /// how its build tells a transpiled twin from a hand-written one. A second copy of this list stopped at Forms, so
     /// Elements, Sorting and Gestures transpiled unmarked, and an object initializer on one of their classes crossed as a
     /// configuration their constructors drop (#1993). The forms' model, the element tree (docs/ELEMENT-TREE-PLAN.md 3.9),
-    /// the arithmetic of a sort (#1537), the gesture arena an app's recognizer joins (#1563) and the simulations an
-    /// animated value runs on (#1559).
+    /// the arithmetic of a sort (#1537), the gesture arena an app's recognizer joins (#1563), the simulations an
+    /// animated value runs on (#1559) and the focus object with the manager that walks it (#1897).
     /// </summary>
     internal static readonly IReadOnlyList<string> TranspiledPrimitivesFolders = RuntimeTwins.TranspiledPrimitivesFolders;
 
@@ -307,14 +307,14 @@ public class SharedComponentTranspilationTests
         var shapes = ShapeSources(root);
         // The arena's members as an app writes them (#1563): real files, compiled into this suite for the C# side of
         // the arena's fixture, and transpiled here for the browser's.
-        var gestureFixtures = GestureFixtureSources(root);
+        var appWritten = AppWrittenFixtureSources(root);
         // The library's trees as the build that writes the twins' maps parses them (RuntimeTwins, #2164).
         var trees = RuntimeTwins.Trees(SrcRoot()).ToList();
         trees.Add(CSharpSyntaxTree.ParseText(SharedCounterSource, path: counterPath));
         trees.Add(CSharpSyntaxTree.ParseText(NestedReconcilerSource, path: nestedPath));
         trees.Add(CSharpSyntaxTree.ParseText(BoundReceiversSource, path: boundPath));
         trees.AddRange(shapes.Select(path => CSharpSyntaxTree.ParseText(File.ReadAllText(path), path: path)));
-        trees.AddRange(gestureFixtures.Select(path => CSharpSyntaxTree.ParseText(File.ReadAllText(path), path: path)));
+        trees.AddRange(appWritten.Select(path => CSharpSyntaxTree.ParseText(File.ReadAllText(path), path: path)));
         // The shared sources build with <ImplicitUsings> — mirror the generated global usings, or
         // `Action?` fails to bind (CS0246) and the semantic paths silently degrade.
         trees.Add(RuntimeTwins.ImplicitUsingsTree());
@@ -339,7 +339,7 @@ public class SharedComponentTranspilationTests
             .Append((nestedPath, compiler.CompileSource(NestedReconcilerSource, nestedPath)))
             .Append((boundPath, compiler.CompileSource(BoundReceiversSource, boundPath)))
             .Concat(shapes.Select(path => (path, compiler.CompileFile(path))))
-            .Concat(gestureFixtures.Select(path => (path, compiler.CompileFile(path))));
+            .Concat(appWritten.Select(path => (path, compiler.CompileFile(path))));
         foreach (var (path, results) in compilations)
         {
             foreach (var result in results)
@@ -367,14 +367,17 @@ public class SharedComponentTranspilationTests
             .Order(StringComparer.Ordinal)
             .ToArray();
 
-    /// <summary>The arena's members as an app writes them (#1563): files of this suite's own, and the dashboard's own
-    /// recognizer, read from the sample that ships it.</summary>
-    private static string[] GestureFixtureSources(string root) =>
+    /// <summary>What an app writes, as files: the arena's members (#1563) and the code around a focus node (#1897), of
+    /// this suite's own, and the dashboard's own recognizer, read from the sample that ships it.</summary>
+    private static string[] AppWrittenFixtureSources(string root) =>
     [
         Path.Combine(root, "tests", "eQuantic.UI.Web.Tests", "Fixtures", "ArenaProbe.cs"),
         Path.Combine(root, "tests", "eQuantic.UI.Web.Tests", "Fixtures", "ArenaMember.cs"),
         Path.Combine(root, "tests", "eQuantic.UI.Web.Tests", "Fixtures", "FactoryTypeChange.cs"),
         Path.Combine(root, "samples", "DefaultUIDashboard", "Gestures", "HoldThenDrag.cs"),
+        // What an app writes around a focus node (#1897), run by the focus fixture on both sides.
+        Path.Combine(root, "tests", "eQuantic.UI.Web.Tests", "Fixtures", "FocusProbe.cs"),
+        Path.Combine(root, "tests", "eQuantic.UI.Web.Tests", "Fixtures", "FocusSearch.cs"),
     ];
 
     /// <summary>The source this asks about, kept HERE rather than pointed at a production class.
