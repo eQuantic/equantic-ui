@@ -23,11 +23,14 @@ public class RuntimeSetIsWrittenInPlaceTests
             File.AppendAllText(changed, "\n// changed after the build\n");
             var stale = Path.Combine(served, "chunks", "gone-00000000.js");
             File.WriteAllText(stale, "export {};\n");
+            var emptied = Directory.CreateDirectory(Path.Combine(served, "gone")).FullName;
+            File.WriteAllText(Path.Combine(emptied, "gone.js"), "export {};\n");
 
             build();
             var second = Snapshot(served);
 
             second.Keys.Should().BeEquivalentTo(first.Keys, "the set holds the files it held, and not one it no longer writes");
+            Directory.Exists(emptied).Should().BeFalse("a folder the set holds no file in goes with its last file");
             second["runtime.js"].Bytes.Should().Be(first["runtime.js"].Bytes, "a file changed since the build is written again");
             foreach (var (path, file) in first.Where(pair => pair.Key != "runtime.js"))
                 second[path].Should().Be(file,
@@ -54,10 +57,29 @@ public class RuntimeSetIsWrittenInPlaceTests
         });
 
     /// <summary>
-    /// Runs <paramref name="test"/> with a served folder, the scratch folder, and a build of the set into the one through the
-    /// other, by this tree's eqc and bun, handed the arguments the Server's <c>BundleRuntime</c> hands it.
+    /// A scratch folder inside the served one is no file of the set, so it goes with what the set does not hold, and only
+    /// after the set's files are written from it: the served folder still holds the whole set, as it did when it was
+    /// emptied before every build.
     /// </summary>
-    private static void WithTheSet(Action<string, string, Action> test)
+    [Fact]
+    public void AScratchFolderInsideTheServedOne_LeavesTheWholeSetServed() =>
+        WithTheSet((served, scratch, build) =>
+        {
+            for (var round = 1; round <= 2; round++)
+            {
+                build();
+                File.Exists(Path.Combine(served, "runtime.js")).Should().BeTrue($"build {round} serves the core");
+                File.Exists(Path.Combine(served, "runtime.modules.json")).Should().BeTrue($"build {round} serves the manifest");
+                Directory.Exists(scratch).Should().BeFalse($"build {round} serves nothing of its scratch folder");
+            }
+        }, scratchInsideServed: true);
+
+    /// <summary>
+    /// Runs <paramref name="test"/> with a served folder, the scratch folder, and a build of the set into the one through the
+    /// other, by this tree's eqc and bun, handed the arguments the Server's <c>BundleRuntime</c> hands it. With
+    /// <paramref name="scratchInsideServed"/>, the scratch folder is a folder of the served one.
+    /// </summary>
+    private static void WithTheSet(Action<string, string, Action> test, bool scratchInsideServed = false)
     {
         var root = Repository.Root();
         var bun = EmbeddedBun.Program(root);
@@ -70,10 +92,11 @@ public class RuntimeSetIsWrittenInPlaceTests
         // The entries are written beside the runtime's source, as the Server's build writes them: they import the boot and
         // the twins by paths relative to their folder, which a temporary folder on another volume, or behind a link, does
         // not resolve.
-        var scratch = Path.Combine(root, "src", "eQuantic.UI.Runtime", "obj", "runtime-set-tests", Guid.NewGuid().ToString("N"));
+        var beside = Path.Combine(root, "src", "eQuantic.UI.Runtime", "obj", "runtime-set-tests", Guid.NewGuid().ToString("N"));
+        var served = scratchInsideServed ? beside : Path.Combine(work, "runtime");
+        var scratch = scratchInsideServed ? Path.Combine(beside, "obj", "runtime-set") : beside;
         try
         {
-            var served = Path.Combine(work, "runtime");
             var source = Path.Combine(root, "src", "eQuantic.UI.Runtime", "src");
             var resources = Path.Combine(root, "src", "eQuantic.UI.Sdk", "Resources");
             // The twins' maps are the runtime's project's build output (#2164), which the Server's build wrote.
@@ -93,7 +116,7 @@ public class RuntimeSetIsWrittenInPlaceTests
         finally
         {
             Directory.Delete(work, recursive: true);
-            if (Directory.Exists(scratch)) Directory.Delete(scratch, recursive: true);
+            if (Directory.Exists(beside)) Directory.Delete(beside, recursive: true);
         }
     }
 

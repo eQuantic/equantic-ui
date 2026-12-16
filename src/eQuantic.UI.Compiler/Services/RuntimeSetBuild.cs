@@ -100,8 +100,9 @@ public sealed class RuntimeSetBuild
                     importsJson.Strings(file, graph.ImportsOf(file));
             });
         }));
-        var written = Mirror(output, served);
-        _log.WriteLine($"eqc: the runtime's set {set}: {entries.Count} entries, {Directory.GetFiles(output, "*.js", SearchOption.AllDirectories).Length} modules, the core's closure {closure.Count} files, {written} written");
+        var modules = Directory.GetFiles(output, "*.js", SearchOption.AllDirectories).Length;
+        var (written, removed) = Mirror(output, served);
+        _log.WriteLine($"eqc: the runtime's set {set}: {entries.Count} entries, {modules} modules, the core's closure {closure.Count} files, {written} files written, {removed} removed");
         return RuntimeModules.Read(Path.Combine(served, ManifestFile));
     }
 
@@ -110,30 +111,27 @@ public sealed class RuntimeSetBuild
 
     /// <summary>
     /// The set built in <paramref name="built"/> written into <paramref name="served"/>, the folder the Server embeds and
-    /// serves, file by file: a file of the same bytes is left as it was, a new or a changed one is written, and one the set
-    /// no longer holds is removed, with a folder left empty. Returns how many files it wrote or removed (#2416).
+    /// serves, file by file: a file of the same bytes is left as it was, a new or a changed one is written, and only then is
+    /// a file the set no longer holds removed, with a folder left empty, so the served manifest never names a chunk that is
+    /// already gone. Returns how many files it wrote and how many it removed (#2416).
     /// <para>
     /// The served folder was emptied and written again on every build of the Server, which hot reload's start runs, since its
     /// compiler asks MSBuild for eqc's arguments. Every file was deleted and created again, and dotnet watch, which watches
     /// the Server's project in the source tree, read a build that changed nothing as files deleted and added, and reloaded the
     /// projects: hot reload degraded after it, and before #2403 dotnet watch crashed there.
     /// </para>
+    /// <para>
+    /// A scratch folder inside the served one is removed with the rest of what the set does not hold, after its files have
+    /// been written, as it was when the served folder was emptied first.
+    /// </para>
     /// </summary>
-    private static int Mirror(string built, string served)
+    private static (int Written, int Removed) Mirror(string built, string served)
     {
         Directory.CreateDirectory(served);
         var files = Directory.GetFiles(built, "*", SearchOption.AllDirectories)
             .Select(file => Path.GetRelativePath(built, file))
             .ToHashSet(StringComparer.Ordinal);
-        var changes = 0;
-        foreach (var stale in Directory.GetFiles(served, "*", SearchOption.AllDirectories)
-                     .Where(file => !files.Contains(Path.GetRelativePath(served, file))))
-        {
-            File.Delete(stale);
-            changes++;
-        }
-        foreach (var folder in Directory.GetDirectories(served, "*", SearchOption.AllDirectories).OrderByDescending(folder => folder.Length))
-            if (!Directory.EnumerateFileSystemEntries(folder).Any()) Directory.Delete(folder);
+        var written = 0;
         foreach (var file in files.Order(StringComparer.Ordinal))
         {
             var from = Path.Combine(built, file);
@@ -141,9 +139,18 @@ public sealed class RuntimeSetBuild
             if (File.Exists(to) && File.ReadAllBytes(to).AsSpan().SequenceEqual(File.ReadAllBytes(from))) continue;
             Directory.CreateDirectory(Path.GetDirectoryName(to)!);
             File.Copy(from, to, overwrite: true);
-            changes++;
+            written++;
         }
-        return changes;
+        var removed = 0;
+        foreach (var stale in Directory.GetFiles(served, "*", SearchOption.AllDirectories)
+                     .Where(file => !files.Contains(Path.GetRelativePath(served, file))))
+        {
+            File.Delete(stale);
+            removed++;
+        }
+        foreach (var folder in Directory.GetDirectories(served, "*", SearchOption.AllDirectories).OrderByDescending(folder => folder.Length))
+            if (!Directory.EnumerateFileSystemEntries(folder).Any()) Directory.Delete(folder);
+        return (written, removed);
     }
 
     /// <summary>
