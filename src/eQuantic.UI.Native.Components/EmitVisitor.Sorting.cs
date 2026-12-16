@@ -67,7 +67,7 @@ internal sealed partial class EmitVisitor
         var still = s with
         {
             Input = new InputSink(new FrameRegions()),
-            Press = new PressScope(null, null, density: s.Press.Density) { Surface = s.Press.Surface },
+            Press = new PressScope(null, null, density: s.Press.Density) { Surface = s.Press.Surface, Window = s.Press.Window },
             Motion = s.Motion.Still(),
             Builder = copy,
             Overlays = [],

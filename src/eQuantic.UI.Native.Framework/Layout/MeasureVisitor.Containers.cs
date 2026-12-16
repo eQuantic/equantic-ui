@@ -351,7 +351,8 @@ internal sealed partial class MeasureVisitor
     {
         foreach (var child in node)
         {
-            if (child.Source is ScrollView) continue;
+            // A floating header is fixed to the window and scrolls with nothing (LayoutEngine places it).
+            if (child.Source is ScrollView or Pinned { Float: true }) continue;
             var viewportY = accumulatedY + child.Bounds.Y;
             if (child.Source is Pinned pinned && viewportY < pinned.Offset)
             {

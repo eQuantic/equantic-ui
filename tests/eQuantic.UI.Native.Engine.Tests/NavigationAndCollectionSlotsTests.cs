@@ -35,7 +35,7 @@ public class NavigationAndCollectionSlotsTests
         new Case("Table", () => new DataTable([new DataColumn("Name", GridTrack.Flex())],
                 [new DataRow("a", [new Text("Ana")])]),
             Photon.With(table: new TableTheme { DataRowHeight = 61 }), null, 61),
-        new Case("Badge", () => new Badge(3) { Dot = true },
+        new Case("Badge", () => new Badge(3, dot: true),
             Photon.With(badge: new BadgeTheme { DotSize = 14 }), 14, 14),
         new Case("Calendar", () => new Calendar(new DateOnly(2026, 11, 11)),
             Photon.With(calendar: new CalendarTheme { CellSize = 50 }), 50, 50),
@@ -61,7 +61,7 @@ public class NavigationAndCollectionSlotsTests
 
         var plain = TopOf("Two", new Markdown(source), Photon);
         TopOf("Two", new Markdown(source), theme).Should().BeApproximately(plain + 16, 0.5f, "30 is 16 more than 14");
-        TopOf("Two", new Markdown(source) { Style = new MarkdownTheme { BlockGap = 14 } }, theme)
+        TopOf("Two", new Markdown(source, style: new MarkdownTheme { BlockGap = 14 }), theme)
             .Should().BeApproximately(plain, 0.5f, "the document's own gap comes ahead of the slot's");
     }
 
@@ -83,7 +83,7 @@ public class NavigationAndCollectionSlotsTests
         Expect("the navigation bar's indicator", new BottomNavigation([new NavItem(new Icon(Icons.Search), "Search"), new NavItem(new Icon(Icons.Mail), "Inbox"), new NavItem(new Icon(Icons.Person), "Profile")], 0), 64, 32);
         Expect("the top app bar", new AppBar("Wallet"), null, 64);
         Expect("the one-line list item", new ListItem("Ana", onPressed: () => { }), null, 56);
-        Expect("the small badge", new Badge(3) { Dot = true }, 6, 6);
+        Expect("the small badge", new Badge(3, dot: true), 6, 6);
         Expect("the date picker's day", new Calendar(new DateOnly(2026, 11, 11)), 40, 40);
 
         missing.Should().BeEmpty("MaterialTheme fills the navigation and collection slots from Material 3's specifications");

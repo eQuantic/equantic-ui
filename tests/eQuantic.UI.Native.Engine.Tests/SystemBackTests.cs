@@ -91,11 +91,7 @@ public class SystemBackTests
     public void BackClosesAnOpenMenu()
     {
         var closed = 0;
-        var host = Open(new Anchored(new Button("Menu"), new Text("Item"))
-        {
-            Open = true,
-            OnDismiss = () => closed++,
-        });
+        var host = Open(new Anchored(new Button("Menu"), new Text("Item"), open: true, onDismiss: () => closed++));
 
         host.Back().Should().BeTrue();
         closed.Should().Be(1);

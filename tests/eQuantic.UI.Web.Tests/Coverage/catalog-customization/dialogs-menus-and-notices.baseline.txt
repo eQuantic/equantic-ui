@@ -1,6 +1,6 @@
 # Dialogs, sheets, menus, notices and the badge family. Their slice is #1550. The format is README.md's.
 # owns: Avatar Badge Banner BottomSheet ContextMenu CookieConsent Dialog Drawer EmptyState Menu Popover Toast Tooltip MenuItem
-Avatar.ImageSource  text  kept: an address, never drawn as text
+Avatar(imageSource)  text  kept: an address, never drawn as text
 Avatar.Name  text  kept: the seed of the avatar's tint, never drawn
 BottomSheet.Label  text  kept: the sheet's accessible name, never drawn (#2020)
 CookieConsent.PolicyHref  text  kept: an address, never drawn as text

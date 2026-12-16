@@ -30,7 +30,8 @@ API uses. Nothing has run on a physical device. Since then the Android shell rea
 ([#775](https://github.com/eQuantic/equantic-ui/issues/775)), both phones realize `IDeepLinks`
 ([#777](https://github.com/eQuantic/equantic-ui/issues/777)), and every shell opens a link through
 `IUrlLauncher`, which took the link methods out of the desktop-only `IWorkspace`
-([#778](https://github.com/eQuantic/equantic-ui/issues/778)). A passkey is a contract of its own,
+([#778](https://github.com/eQuantic/equantic-ui/issues/778)), and a place in the person's map through
+`IMaps`, each shell composing its system's link ([#916](https://github.com/eQuantic/equantic-ui/issues/916)). A passkey is a contract of its own,
 `IPasskeys`, realized in the browser first ([#1017](https://github.com/eQuantic/equantic-ui/issues/1017),
 D35); Apple, Android and Windows realize it in
 [#1018](https://github.com/eQuantic/equantic-ui/issues/1018),
