@@ -15,6 +15,7 @@ internal sealed class MetalCommandList : IRhiCommandList
     private readonly IntPtr _encoder;
     private readonly ulong _pixelFormat;
     private readonly IntPtr _drawable;
+    private bool _ended;
 
     internal MetalCommandList(MetalDevice device, IntPtr commandBuffer, IntPtr encoder, ulong pixelFormat, IntPtr drawable)
     {
@@ -51,6 +52,7 @@ internal sealed class MetalCommandList : IRhiCommandList
 
     public void Submit(bool waitUntilCompleted)
     {
+        _ended = true;
         ObjC.SendVoid(_encoder, Sel("endEncoding"));
 
         // A DRAWABLE is presented inside the caller's CATransaction, not queued on the command
@@ -71,6 +73,18 @@ internal sealed class MetalCommandList : IRhiCommandList
         ObjC.SendVoid(_commandBuffer, Sel("commit"));
         if (waitUntilCompleted)
             ObjC.SendVoid(_commandBuffer, Sel("waitUntilCompleted"));
+    }
+
+    /// <summary>
+    /// A pass never submitted is abandoned: its encoder is ended and its command buffer is never committed, so
+    /// nothing it recorded runs and its drawable is not presented. An encoder released unended aborts the process
+    /// ("Command encoder released without endEncoding"), which is what a frame that threw mid-pass did (#2139).
+    /// </summary>
+    public void Dispose()
+    {
+        if (_ended) return;
+        _ended = true;
+        ObjC.SendVoid(_encoder, Sel("endEncoding"));
     }
 
     private static IntPtr Sel(string name) => ObjC.sel_registerName(name);

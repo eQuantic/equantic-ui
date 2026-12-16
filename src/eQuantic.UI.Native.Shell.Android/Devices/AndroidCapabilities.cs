@@ -2,6 +2,7 @@ using eQuantic.UI.Native.Hosting;
 using eQuantic.UI.Primitives;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 [assembly: PhotonCapabilities(typeof(eQuantic.UI.Native.Shell.Android.AndroidCapabilities))]
 
@@ -33,6 +34,9 @@ public sealed class AndroidCapabilities : IPhotonCapabilities
         // this container existed, so the container hands out that same one.
         services.TryAddSingleton<IDeepLinks>(_ => AndroidDeepLinks.Relay);
         // And the URLs this app OPENS: a VIEW intent for the schemes the policy hands over.
-        services.TryAddSingleton<IUrlLauncher, AndroidUrlLauncher>();
+        services.TryAddSingleton<IUrlLauncher>(provider => new UrlLauncher(provider.GetRequiredService<OpenUrlPolicy>(),
+            new AndroidLinks(), provider.GetRequiredService<ILogger<UrlLauncher>>()));
+        // A place in the person's map (#916), through the same door to the system as a link.
+        services.TryAddSingleton<IMaps>(_ => new AndroidMaps(new AndroidLinks()));
     }
 }

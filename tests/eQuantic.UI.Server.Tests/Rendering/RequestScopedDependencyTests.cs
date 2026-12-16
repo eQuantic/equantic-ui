@@ -127,6 +127,39 @@ public class RequestScopedDependencyTests
         (await passkeys.CreateAsync("{}")).Should().Be(new PasskeyResult(PasskeyOutcome.Unavailable, null));
     }
 
+    /// <summary>A shop's page that offers its address in the person's map.</summary>
+    [Page("/maps-test")]
+    private sealed class ShopPage(IMaps maps) : StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context) =>
+            new Text(maps.IsAvailable ? "Open in your map" : "Rua Augusta 1, Lisboa", TypeRole.Heading);
+    }
+
+    /// <summary>
+    /// A page taking <see cref="IMaps"/> renders on the server, with an absent one (#916): the map is
+    /// the visitor's device's, and a shell opens it. Both calls answer false and open nothing.
+    /// </summary>
+    [Fact]
+    public async Task APageTakingMaps_RendersOnTheServer_WithNoneToOpen()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddUI(o => o.ScanAssembly(typeof(RequestScopedDependencyTests).Assembly));
+        var root = services.BuildServiceProvider(validateScopes: true);
+
+        using var scope = root.CreateScope();
+        var context = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
+        var service = scope.ServiceProvider.GetRequiredService<IServerRenderingService>();
+
+        var result = await service.RenderPageAsync(typeof(ShopPage), context);
+
+        result.Success.Should().BeTrue(result.Error);
+        result.Html.Should().Contain("Rua Augusta 1, Lisboa", "the server has no map to open");
+        var maps = scope.ServiceProvider.GetRequiredService<IMaps>();
+        (await maps.SearchAsync("Lisbon")).Should().BeFalse();
+        (await maps.ShowAsync(38.7, -9.1)).Should().BeFalse();
+    }
+
     /// <summary>A page that offers a file it made, as eQuantic.Auth offers its recovery codes.</summary>
     [Page("/file-saver-test")]
     private sealed class RecoveryCodesPage(IFileSaver saver) : StatelessComponent

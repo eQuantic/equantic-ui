@@ -75,6 +75,7 @@ public class RendererTargetPoolTests
 
         public void Draw(in DrawUniforms uniforms) { }
         public void Submit(bool waitUntilCompleted) => device.Log.Add($"submit {name} wait={waitUntilCompleted}");
+        public void Dispose() { }
     }
 
     /// <summary>A window's frame: its own pass, logged where the device logs its passes.</summary>

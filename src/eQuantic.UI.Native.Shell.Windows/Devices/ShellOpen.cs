@@ -6,7 +6,7 @@ namespace eQuantic.UI.Native.Shell.Windows;
 /// <c>ShellExecuteEx</c> with the verb <c>open</c>: the one way the Windows shell is handed
 /// something to route to whatever owns it, a file by its kind or a URL by its scheme. Shared by the
 /// two capabilities that hand something over, <see cref="WindowsWorkspace"/> and
-/// <see cref="WindowsUrlLauncher"/>.
+/// <see cref="WindowsLinks"/>.
 /// </summary>
 internal static unsafe class ShellOpen
 {

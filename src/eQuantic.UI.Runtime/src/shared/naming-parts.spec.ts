@@ -112,7 +112,7 @@ describe('the part that names a dialog, on the web', () => {
   });
 
   it('keeps the label beside the parts, for the browser to fall back on', () => {
-    const tree = lower(new Overlay(new LabelPart(text('Rename file')), { label: 'Settings' }));
+    const tree = lower(new Overlay(new LabelPart(text('Rename file')), true, 'Settings'));
     const dialog = withRole(tree, 'dialog');
     expect(dialog.attributes['aria-label']).toBe('Settings');
     expect(titleOf(dialog, tree)).toBe('Rename file');
@@ -120,7 +120,7 @@ describe('the part that names a dialog, on the web', () => {
 
   it('names only the nearest layer, so a part inside a toast names neither', () => {
     const tree = lower(
-      new Overlay(new Overlay(new LabelPart(text('Saved')), { modal: false }), { label: 'Editor' }),
+      new Overlay(new Overlay(new LabelPart(text('Saved')), false), true, 'Editor'),
     );
     const dialog = withRole(tree, 'dialog');
     expect(dialog.attributes['aria-labelledby']).toBeUndefined();
@@ -128,7 +128,7 @@ describe('the part that names a dialog, on the web', () => {
   });
 
   it('names a closed layer nothing, as it is no dialog right now', () => {
-    const tree = lower(new Overlay(new LabelPart(text('Rename file')), { open: false }));
+    const tree = lower(new Overlay(new LabelPart(text('Rename file')), true, null, false, false));
     expect(tree.attributes['role']).toBeUndefined();
     expect(tree.attributes['aria-labelledby']).toBeUndefined();
   });
@@ -136,11 +136,11 @@ describe('the part that names a dialog, on the web', () => {
   it('names a dialog panel by its part, and a menu panel by none', () => {
     const panel = () => column(new LabelPart(text('Pick a day')), text('July'));
     const trigger = () => new Pressable(text('Pick'), () => {});
-    const dialogTree = lower(new Anchored(trigger(), panel(), { open: true, panelRole: 'dialog' }));
+    const dialogTree = lower(new Anchored(trigger(), panel(), 'bottomStart', null, 4, true, null, false, false, 'dialog'));
     const dialog = withRole(dialogTree, 'dialog');
     expect(titleOf(dialog, dialogTree)).toBe('Pick a day');
 
-    const menuTree = lower(new Anchored(trigger(), panel(), { open: true, panelRole: 'menu' }));
+    const menuTree = lower(new Anchored(trigger(), panel(), 'bottomStart', null, 4, true, null, false, false, 'menu'));
     expect(withRole(menuTree, 'menu').attributes['aria-labelledby']).toBeUndefined();
   });
 
@@ -217,7 +217,7 @@ describe('the parts that name and describe a field, a group and a check, on the 
 
   // A combobox is a nameable control (#2061; C# twin: NamingPartsNameAComboboxTests).
   const combobox = (label?: string) =>
-    new Anchored(new Pressable(text('Lisbon'), () => {}, label ? { label } : undefined), column(), { panelRole: 'listbox' });
+    new Anchored(new Pressable(text('Lisbon'), () => {}, label ? { label } : undefined), column(), 'bottomStart', null, 4, false, null, false, false, 'listbox');
 
   it('names a combobox by the part beside it', () => {
     const tree = lower(column(new LabelPart(line(text('City'))), combobox()));
