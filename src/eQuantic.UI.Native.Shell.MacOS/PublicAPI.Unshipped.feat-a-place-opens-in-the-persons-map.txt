@@ -1,0 +1,3 @@
+#nullable enable
+*REMOVED*[EQX0001]eQuantic.UI.Native.Shell.MacOS.MacUrlLauncher
+*REMOVED*[EQX0001]eQuantic.UI.Native.Shell.MacOS.MacUrlLauncher.MacUrlLauncher(eQuantic.UI.Primitives.OpenUrlPolicy! policy, Microsoft.Extensions.Logging.ILogger<eQuantic.UI.Native.Shell.MacOS.MacUrlLauncher!>! logger) -> void

@@ -53,11 +53,9 @@ public class RichTextPlainContentTests
         {
             var tooltip = new Anchored(
                 new Pressable(new Text("Save", TypeRole.Label), () => { }) { Label = "Save" },
-                Styled(hint))
-            {
-                OpenOnHover = true,
-                DescribesAnchor = true,
-            };
+                Styled(hint),
+                openOnHover: true,
+                describesAnchor: true);
             var element = WebRealizer.Lower(tooltip, PhotonTheme.Instance);
             return ((HtmlElement)element.Children[^1]).Id!;
         }
@@ -73,11 +71,9 @@ public class RichTextPlainContentTests
         static string TooltipId(VisualNode panel)
         {
             var tooltip = new Anchored(
-                new Pressable(new Text("Save", TypeRole.Label), () => { }) { Label = "Save" }, panel)
-            {
-                OpenOnHover = true,
-                DescribesAnchor = true,
-            };
+                new Pressable(new Text("Save", TypeRole.Label), () => { }) { Label = "Save" }, panel,
+                openOnHover: true,
+                describesAnchor: true);
             return ((HtmlElement)WebRealizer.Lower(tooltip, PhotonTheme.Instance).Children[^1]).Id!;
         }
 

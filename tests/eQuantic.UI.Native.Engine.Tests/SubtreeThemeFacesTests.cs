@@ -138,7 +138,7 @@ public class SubtreeThemeFacesTests
     public void ALayerShownFromASection_IsMeasuredAndPaintedInItsFaces()
     {
         var (_, recorder) = Draw(new Theme(SubtreeFacesTheme.Section(PhotonTheme.Instance),
-            Column(new Text("Page", TypeRole.BodyM), new Overlay(new Text("Layer", TypeRole.BodyM)) { Modal = false })));
+            Column(new Text("Page", TypeRole.BodyM), new Overlay(new Text("Layer", TypeRole.BodyM), modal: false))));
 
         recorder.FamiliesOf("Layer").Should().NotBeEmpty().And.OnlyContain(family => family == "Fraunces");
         recorder.FamiliesOf("Page").Should().NotBeEmpty().And.OnlyContain(family => family == "Fraunces");

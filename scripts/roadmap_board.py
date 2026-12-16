@@ -24,19 +24,24 @@ from roadmap_model import STARTED, Issue, PullRequest, Sprint, lines_by_day, lin
 OWNER, REPO, PROJECT = "eQuantic", "equantic-ui", 11
 
 
-def gql(query: str, **variables) -> dict:
+def gql(query: str, tries: int = 3, **variables) -> dict:
     """One GraphQL request. GitHub sometimes hangs or answers "Something went wrong", so a request is
-    tried three times; every write here sets a value, so a repeat changes nothing twice."""
+    tried three times: a write that sets a value changes nothing twice. A write that creates something
+    passes tries=1, since a request that timed out may have created it already (#2325)."""
     payload, problem = json.dumps({"query": query, "variables": variables}), "no answer"
-    for _ in range(3):
+    for _ in range(tries):
         try:
             result = subprocess.run(["gh", "api", "graphql", "--input", "-"], capture_output=True, text=True,
                                     encoding="utf-8", input=payload, timeout=90)
         except subprocess.TimeoutExpired:
             problem = "no answer within 90 seconds"
             continue
-        data = json.loads(result.stdout or "{}")
-        if not result.returncode and not data.get("errors"):
+        try:
+            data = json.loads(result.stdout or "{}")
+        except json.JSONDecodeError:
+            # A gateway error answers in HTML: no answer about the request, so it is retried.
+            data = {"errors": f"HTTP 5xx, not JSON: {result.stdout.strip()[:80]}"}
+        if not result.returncode and not data.get("errors") and "data" in data:
             return data["data"]
         problem = data.get("errors") or result.stderr.strip()
         if "Something went wrong" not in str(problem) and "HTTP 5" not in str(problem):
