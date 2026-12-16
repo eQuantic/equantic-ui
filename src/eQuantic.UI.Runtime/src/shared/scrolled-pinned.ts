@@ -84,9 +84,12 @@ export function syncScrolledPinned(): void {
   for (const { header, scrolled, collapse } of states) {
     if (header.hasAttribute(SCROLLED_MARKER) !== scrolled) header.toggleAttribute(SCROLLED_MARKER, scrolled);
     // The property is the runtime's alone: the lowering never writes it, so the reconciler, which diffs the tree it
-    // lowered, never takes it away and a render of the page keeps it.
-    if (collapse !== null && header.style.getPropertyValue(COLLAPSE_VARIABLE) !== collapse)
-      header.style.setProperty(COLLAPSE_VARIABLE, collapse);
+    // lowered, never takes it away and a render of the page keeps it. The runtime takes it away itself once the header
+    // collapses nothing, or its boxes would keep a fraction nothing publishes instead of the one around them.
+    const current = header.style.getPropertyValue(COLLAPSE_VARIABLE);
+    if (collapse === null) {
+      if (current !== '') header.style.removeProperty(COLLAPSE_VARIABLE);
+    } else if (current !== collapse) header.style.setProperty(COLLAPSE_VARIABLE, collapse);
   }
 }
 

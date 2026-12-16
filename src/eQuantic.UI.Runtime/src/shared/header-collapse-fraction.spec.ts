@@ -162,4 +162,28 @@ describe('a collapsing header publishes how far it has collapsed', () => {
     await scrollTo(-144);
     expect(fraction(bar), 'and after it').toBe('1');
   });
+
+  // The property is the runtime's, so the runtime takes it away too: left on a header the page rendered again without a
+  // collapse, it would hand its boxes a fraction nothing publishes any more, where Photon hands them the one around it.
+  it('drops the value once a render takes the collapse away, so its boxes take the one around it', async () => {
+    const tree = (collapseExtent: number) =>
+      new Pinned(new Box(new BoxStyle({ height: 200 }), new Text('bar')), 0, { collapseExtent }).render();
+    const page = document.createElement('div');
+    document.body.append(page);
+    const reconciler = new Reconciler();
+    const collapsing = tree(144);
+    reconciler.reconcile(page, null, collapsing);
+    const bar = page.firstElementChild as HTMLElement;
+    bar.getBoundingClientRect = () => rect(drawn.top, 200);
+
+    await scrollTo(-72);
+    expect(fraction(bar)).toBe('0.5');
+
+    reconciler.reconcile(page, collapsing, tree(0));
+    expect(page.firstElementChild, 'the same element, patched in place').toBe(bar);
+    expect(bar.hasAttribute(COLLAPSE_MARKER), 'the lowering wrote no collapse').toBe(false);
+
+    await scrollTo(-100);
+    expect(fraction(bar)).toBe('');
+  });
 });
