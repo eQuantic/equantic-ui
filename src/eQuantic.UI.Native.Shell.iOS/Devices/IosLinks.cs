@@ -1,7 +1,5 @@
 using eQuantic.UI.Native.Hosting;
-using eQuantic.UI.Primitives;
 using Foundation;
-using Microsoft.Extensions.Logging;
 using UIKit;
 
 namespace eQuantic.UI.Native.Shell.iOS;
@@ -26,7 +24,7 @@ namespace eQuantic.UI.Native.Shell.iOS;
 /// is not is taken there, as the file dialogs are.
 /// </para>
 /// </summary>
-internal sealed class IosUrlLauncher(OpenUrlPolicy policy, ILogger<IosUrlLauncher> logger) : UrlLauncher(policy, logger)
+internal sealed class IosLinks : SystemLinks
 {
     /// <inheritdoc />
     protected override ValueTask<bool> Hand(Uri url)

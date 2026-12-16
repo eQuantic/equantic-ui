@@ -11,7 +11,7 @@ namespace eQuantic.UI.Native.Shell.Windows;
 /// path vanished, nothing claims that kind of file), and inventing an exception for it would turn
 /// an ordinary outcome into one every call site has to guard. An argument the system could never
 /// have been handed (a relative path) is the caller's mistake and throws, as the contract says. A
-/// link is <see cref="WindowsUrlLauncher"/>'s.
+/// link is <see cref="WindowsLinks"/>'s.
 /// </para>
 /// </summary>
 public sealed unsafe class WindowsWorkspace : IWorkspace

@@ -100,8 +100,8 @@ export class FormulaBar extends StatefulComponent {
                 hintAt = new Point(Math.max(0, note.start ?? 0), note.top ?? fieldHeight);
             }
         } else this._offers.forget();
-        let hinted = new Anchored(field, hint ?? new Box(), { open: !(hint == null), at: hintAt, gap: 0 });
-        return new Anchored(hinted, list ?? new Box(), { open: !(list == null), panelRole: 'listbox', activeIndex: highlighted, at: listAt, gap: 0 });
+        let hinted = new Anchored(field, hint ?? new Box(), 'bottomStart', hintAt, 0, !(hint == null));
+        return new Anchored(hinted, list ?? new Box(), 'bottomStart', listAt, 0, !(list == null), null, false, false, 'listbox', highlighted);
     }
 
     static words(problem: $SheetEntryProblemValue) {

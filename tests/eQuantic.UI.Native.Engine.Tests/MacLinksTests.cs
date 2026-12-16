@@ -1,4 +1,5 @@
 using System.Runtime.Versioning;
+using eQuantic.UI.Native.Hosting;
 using eQuantic.UI.Native.Shell.MacOS;
 using eQuantic.UI.Primitives;
 using FluentAssertions;
@@ -13,14 +14,14 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// proved by hand on each system.
 /// </summary>
 [SupportedOSPlatform("macos")]
-public class MacUrlLauncherTests
+public class MacLinksTests
 {
     [MacFact]
     public void TheMacSaysWhatClaimsAScheme_WithoutShowingAnything()
     {
         var unclaimed = "nobody-claims-this-" + Guid.NewGuid().ToString("N")[..8];
         // The unclaimed scheme has to pass the POLICY to reach NSWorkspace at all.
-        var launcher = new MacUrlLauncher(OpenUrlPolicy.Web.Allowing(unclaimed), NullLogger<MacUrlLauncher>.Instance);
+        var launcher = new UrlLauncher(OpenUrlPolicy.Web.Allowing(unclaimed), new MacLinks(), NullLogger<UrlLauncher>.Instance);
 
         launcher.CanOpen(new Uri("https://equantic.tech")).Should().BeTrue("a browser always claims https");
         launcher.CanOpen(new Uri(unclaimed + "://x")).Should().BeFalse("NSWorkspace knows no app for it");

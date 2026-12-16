@@ -56,7 +56,7 @@ public class LabelledNodesReachSemanticsTests
         ["Drawing"] = label => new Drawing(new VectorDrawing(0, 0, 24, 24, []), 24, 24) { Label = label },
         ["CameraPreview"] = label => new CameraPreview(null, 120, 80) { Label = label },
         ["Navigable"] = label => new Navigable(_ => { }, [new Text("row", TypeRole.BodyM)]) { Label = label },
-        ["Overlay"] = label => new Overlay(new Text("over", TypeRole.BodyM)) { Label = label },
+        ["Overlay"] = label => new Overlay(new Text("over", TypeRole.BodyM), label: label),
         ["LiveRegion"] = label => new LiveRegion(new Text("region", TypeRole.BodyM)) { Label = label },
         ["Group"] = label => new Group(new Text("group", TypeRole.BodyM)) { Label = label },
         ["Sortable"] = label => new Sortable(new Text("list", TypeRole.BodyM), "list", _ => { }) { Label = label },
@@ -250,7 +250,7 @@ public class LabelledNodesReachSemanticsTests
         dialog.Add(new Text("dialog title", TypeRole.BodyM));
         var page = new Column(gap: 0);
         page.Add(new Text("before", TypeRole.BodyM));
-        page.Add(new Overlay(dialog) { Label = "Confirm" });
+        page.Add(new Overlay(dialog, label: "Confirm"));
         page.Add(new Text("after", TypeRole.BodyM));
 
         var semantics = Describe(page);
