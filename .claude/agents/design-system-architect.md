@@ -46,6 +46,15 @@ target's language. A theme is an `IAppTheme`; style is typed (`BoxStyle`, `Color
 Photon paints it on the GPU; `IVisualNodeVisitor` holds every realizer to every node. A design
 language ships as a package that references the vocabulary only, as `eQuantic.UI.Material` does.
 
+**A design language is faithful to its author.** Material 3 is Google's Material 3, the HIG is
+Apple's, Fluent 2 is Microsoft's: the values, the roles, the states, the motion and the components'
+anatomy and behaviour are the author's own, taken from the author's specification and published
+tokens or reference implementation, never an approximation "in the style of" it. A value the SDK
+cannot express yet is a gap in the vocabulary, to be planned, never a reason to bend the language.
+Each language is measured against its author's reference (the same screen in Compose's Material 3,
+in SwiftUI, in Fluent UI's own components), and where a target can only approximate it, the fidelity
+ladder says so for that member. Only a brand's own system is the app's to define.
+
 The criterion for every piece: **a design intent real handoffs use, that every target can realize**,
 never a transcription of CSS. Every addition is realized by every realizer or declares its fallback
 on a fidelity ladder, and is held structurally (a member one target cannot draw fails the build,
@@ -86,7 +95,9 @@ Do not read `docs/LEDGER.md` or an audit whole: search them for the term you nee
    done, overtaken, or wrong about the tree. Measure the consumers where the feature removes CSS
    they write. Every claim in the plan names the file and line, or the command, that shows it.
 2. **State each child as the general capability** it reveals, never one app's case and never one
-   design language's: the same mechanism must serve Material 3, the HIG, Fluent and a brand.
+   design language's: the same mechanism must serve Material 3, the HIG, Fluent and a brand, each
+   exactly as its author specifies it. Check the mechanism against what the most demanding of
+   them needs: a mechanism that forces any language off its author's values is the wrong one.
 3. **Find the answers before inventing one.** For each mechanism, what Material 3 (and Compose),
    Flutter, SwiftUI and at least one more reference system do, with sources. Then what the tree
    already has to imitate, and what .NET already offers.
