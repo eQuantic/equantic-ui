@@ -290,9 +290,6 @@ public static class UIExtensions
     }
 
     /// <summary>
-    /// Maps page routes based on [Page] attributes found in scanned assemblies.
-    /// </summary>
-    /// <summary>
     /// Declares a page's route HERE, beside every other endpoint, instead of on the page itself:
     /// <c>app.MapPage&lt;HomePage&gt;("/")</c>.
     /// <para>
@@ -390,7 +387,12 @@ public static class UIExtensions
             yield return route == "/" ? $"/{prefix}" : $"/{prefix}{route}";
     }
 
-    public static IEndpointRouteBuilder MapPages(this IEndpointRouteBuilder endpoints)
+    /// <summary>
+    /// Maps the route of every page the scanned assemblies declare with <c>[Page]</c>. <see cref="MapUI"/> calls it, and
+    /// it is no call of the app's own: an app that called both mapped every page twice, which made every request to a
+    /// route ambiguous.
+    /// </summary>
+    internal static IEndpointRouteBuilder MapPages(this IEndpointRouteBuilder endpoints)
     {
         var options = endpoints.ServiceProvider.GetRequiredService<UIOptions>();
         var registry = endpoints.ServiceProvider.GetRequiredService<IServerActionRegistry>();

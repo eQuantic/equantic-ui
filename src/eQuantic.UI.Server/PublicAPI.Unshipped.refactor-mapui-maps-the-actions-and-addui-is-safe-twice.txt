@@ -1,0 +1,5 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Server.ScriptEndpointExtensions
+*REMOVED*static eQuantic.UI.Server.ScriptEndpointExtensions.MapScriptJs(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! path, System.Func<Microsoft.AspNetCore.Http.HttpContext!, string!>! scriptGenerator) -> Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!
+*REMOVED*static eQuantic.UI.Server.ScriptEndpointExtensions.MapScriptJs(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! path, System.Func<string!>! scriptGenerator) -> Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!
+*REMOVED*static eQuantic.UI.Server.UIExtensions.MapPages(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!

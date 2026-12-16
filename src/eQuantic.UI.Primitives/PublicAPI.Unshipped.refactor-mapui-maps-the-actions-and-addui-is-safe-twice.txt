@@ -1,0 +1,3 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Primitives.PageAttribute.SsrCacheDuration.get -> int
+*REMOVED*eQuantic.UI.Primitives.PageAttribute.SsrCacheDuration.set -> void
