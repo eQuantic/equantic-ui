@@ -65,7 +65,7 @@ internal sealed class EntryLines : StatelessComponent
             {
                 Width = SizeValue.Fixed(MathF.Ceiling(width) + 2),
                 Height = SizeValue.Fixed(lineHeight),
-            }, new Text(text, _role, _palette.CellText, maxLines: 1) { Spans = Toned(line, text) }),
+            }, new Text(text, _role, _palette.CellText, maxLines: 1, spans: Toned(line, text))),
                 top: _grid.Origin.Y - _corner.Y + line * lineHeight,
                 start: _grid.Origin.X - _corner.X));
         }

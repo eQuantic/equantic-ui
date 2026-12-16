@@ -1,6 +1,6 @@
-import { Anchored, VisualNode } from "../runtime-exports";
+import { $AnchorPanelRoleValue, $AnchorPlacementValue, Anchored, BoxStyle, Point, TransitionSpec, VisualNode } from "../runtime-exports";
 
-export function UI$anchored(anchor: VisualNode, panel: VisualNode) {
-    return new Anchored(anchor, panel);
+export function UI$anchored(anchor: VisualNode, panel: VisualNode, placement: $AnchorPlacementValue = 'bottomStart', at: Point | null = null, gap: number = 4, open: boolean = false, onDismiss: (() => void) | null = null, matchAnchorWidth: boolean = false, openOnHover: boolean = false, panelRole: $AnchorPanelRoleValue = 'none', activeIndex: number = -1, describesAnchor: boolean = false, scrimStyle: BoxStyle | null = null, motion: TransitionSpec | null = null) {
+    return new Anchored(anchor, panel, placement, at, gap, open, onDismiss, matchAnchorWidth, openOnHover, panelRole, activeIndex, describesAnchor, scrimStyle, motion);
 }
 

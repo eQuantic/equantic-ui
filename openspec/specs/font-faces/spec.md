@@ -123,8 +123,9 @@ eQuantic build embedded in an assembly the app's deployment carries, or a file t
 serves, wherever the family comes from: built by hand, from the app's catalog or from a library's, which
 the app may name only as text. A page the server renders SHALL declare, in its head, the faces of every
 such family its text names that the theme's stylesheet does not. A page the browser builds SHALL declare
-such a family the first time the runtime sets or measures text in it, after asking for every file of it
-and only when every one is there, as `@font-face` rules with the family's name as a CSS string, unless the
+such a family the first time the runtime sets or measures text in it, after asking for every file of it,
+reading every answer to its end so that the browser completes each request rather than cancelling it, and
+only when every one is there, as `@font-face` rules with the family's name as a CSS string, unless the
 document already has a face of it, asking for each file at `/_equantic/fonts/<assembly>/<resource>`, which
 the server SHALL answer with a redirect to the URL a page it renders names the file by, and with 404 for
 anything else. A page the server renders SHALL name a file the theme's stylesheet serves by its
@@ -212,6 +213,13 @@ name, SHALL NOT be served on the web, and the server SHALL say so.
 - **THEN** every rule of the family is taken back, its text falls back whole, the console names the file,
   and a page that measured text in it measures again: one that named it with files or without, and one
   whose text the theme's face set, all of it or what a named family the machine lacks left to it
+
+#### Scenario: Asking for a family's files leaves no request cancelled
+
+- **WHEN** a page the browser builds, reached by a link from another page, sets text in a family the
+  document has no face of, and stays
+- **THEN** every request it made for the family's files completes, none is reported aborted or failed, and
+  the family is declared
 
 ### Requirement: A face from a provider is fetched by the build and served by the app
 

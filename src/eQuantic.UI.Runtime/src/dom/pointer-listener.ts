@@ -8,7 +8,12 @@
  * - A mouse or a pen moving with nothing followed hovers the listeners under it; a finger never hovers.
  * - A wheel or a trackpad scrolls the listeners under it, its delta in dp toward the content's end.
  * - Every event carries its `timeStamp`, the milliseconds the browser saw it at on the document's monotonic clock
- *   (#1563), so a recognizer measures a velocity by the difference of two.
+ *   (#1563), so a recognizer measures a velocity by the difference of two, and its `delta`, how far the pointer went
+ *   since its previous event (#1664), read once for every reader (`held-pointer.ts`).
+ * - A mouse press that went down on a listener marked `data-eq-holds-pointer` holds the pointer once it travels past
+ *   `Touch.PressCancelSlop` (#1664): the browser's lock is asked on the innermost such listener and released at the
+ *   press's up or cancel. The browser leaving the lock by itself (Escape, the page losing the pointer) is a cancel
+ *   for every listener that followed the press, which hears nothing more of it.
  *
  * It only listens: the document's handlers are passive and capture-phase, prevent nothing and stop nothing, so a
  * button inside a listener still presses and a scroll view still scrolls.
@@ -19,10 +24,14 @@
  */
 import { modifiersOf } from '../shared/css-values';
 import type { HitTestBehaviorValue, PointerKindValue, PointerPhaseValue } from '../shared/enums.generated';
+import { Touch } from '../shared/design-system.generated';
 import { Point, PointerEvent as HeardPointer } from '../shared/value-types';
+import { holdPointer, readPointer, releasePointer, resetHeldPointer, type PointerRead } from './held-pointer';
 import { listenerHits, type UnderEntry } from './listener-hits';
 
 const LISTENER = '[data-eq-listener]';
+/** What a listener that holds the pointer for a drag carries beside its mark (#1664). */
+const HOLDS = 'data-eq-holds-pointer';
 /** What a detector carries beside the listener's mark. */
 const DETECTOR = 'data-eq-gestures';
 /**
@@ -39,8 +48,24 @@ const DRAWS = 'img, picture, svg, svg *, canvas, video, iframe';
 const WHEEL_LINE = 16;
 
 let installed = false;
+/** A pressed pointer: the listeners it went down on, what its down held, and the hold it may ask for (#1664). */
+interface Followed {
+  listeners: Element[];
+  buttons: number;
+  kind: PointerKindValue;
+  /** Where it went down, in the document's coordinates: the travel past the slop is measured from here. */
+  downAt: PointerRead;
+  /** The innermost listener that holds the pointer for a drag, when the press is a mouse's; null otherwise. */
+  holds: Element | null;
+  /** Whether the hold was asked: once, past the slop. */
+  asked: boolean;
+  /** Where it was last, which a cancel reports, and its modifiers. */
+  at: PointerRead;
+  modifiers: number;
+}
+
 /** The listeners each pressed pointer went down on, and what its down held. */
-const followed = new Map<number, { listeners: Element[]; buttons: number; kind: PointerKindValue }>();
+const followed = new Map<number, Followed>();
 /** The mouse's pointer, which a wheel (that carries none) is reported as. */
 let mousePointer = 1;
 
@@ -61,6 +86,7 @@ export function resetPointerListener(): void {
   installed = false;
   followed.clear();
   mousePointer = 1;
+  resetHeldPointer();
   const capture = { capture: true } as const;
   document.removeEventListener('pointerdown', onDown, capture);
   document.removeEventListener('pointermove', onMove, capture);
@@ -71,39 +97,69 @@ export function resetPointerListener(): void {
 
 function onDown(event: PointerEvent): void {
   if (event.pointerType === 'mouse') mousePointer = event.pointerId;
+  const at = readPointer(event);
   const listeners = listenersAt(event.clientX, event.clientY);
   followed.delete(event.pointerId);
   if (listeners.length === 0) return;
   const kind = kindOf(event);
-  followed.set(event.pointerId, { listeners, buttons: event.buttons, kind });
-  tell(listeners, 'down', event, kind, event.buttons, ORIGIN);
+  // The latest painted first: the innermost holding listener is the first one found.
+  const holds = kind === 'mouse' ? (listeners.find((element) => element.hasAttribute(HOLDS)) ?? null) : null;
+  const modifiers = modifiersOf(event);
+  followed.set(event.pointerId, { listeners, buttons: event.buttons, kind, downAt: at, holds, asked: false, at, modifiers });
+  tell(listeners, 'down', event, at, ORIGIN, kind, event.buttons, ORIGIN);
 }
 
 function onMove(event: PointerEvent): void {
+  const at = readPointer(event);
   const pressed = followed.get(event.pointerId);
   if (pressed) {
-    tell(pressed.listeners, 'move', event, pressed.kind, event.buttons, ORIGIN);
+    pressed.at = at;
+    pressed.modifiers = modifiersOf(event);
+    tell(pressed.listeners, 'move', event, at, new Point(at.dx, at.dy), pressed.kind, event.buttons, ORIGIN);
+    if (pressed.holds && !pressed.asked && travelled(pressed.downAt, at)) {
+      pressed.asked = true;
+      holdPointer(event.pointerId, pressed.holds, () => lost(event.pointerId));
+    }
     return;
   }
   // A hover is a pointer passing over with nothing pressed: a finger never hovers, and a press that went down
   // outside every listener is followed by none of them.
   if (event.pointerType === 'touch' || event.buttons !== 0) return;
   const listeners = listenersAt(event.clientX, event.clientY);
-  if (listeners.length > 0) tell(listeners, 'hover', event, kindOf(event), 0, ORIGIN);
+  if (listeners.length > 0) tell(listeners, 'hover', event, at, new Point(at.dx, at.dy), kindOf(event), 0, ORIGIN);
 }
 
 function onUp(event: PointerEvent): void {
+  const at = readPointer(event);
   const pressed = followed.get(event.pointerId);
   if (!pressed) return;
   followed.delete(event.pointerId);
-  tell(pressed.listeners, 'up', event, pressed.kind, event.buttons, ORIGIN);
+  tell(pressed.listeners, 'up', event, at, ORIGIN, pressed.kind, event.buttons, ORIGIN);
+  releasePointer(event.pointerId);
 }
 
 function onCancel(event: PointerEvent): void {
+  const at = readPointer(event);
   const pressed = followed.get(event.pointerId);
   if (!pressed) return;
   followed.delete(event.pointerId);
-  tell(pressed.listeners, 'cancel', event, pressed.kind, 0, ORIGIN);
+  tell(pressed.listeners, 'cancel', event, at, ORIGIN, pressed.kind, 0, ORIGIN);
+  releasePointer(event.pointerId);
+}
+
+/** Whether a press went past the slop from where it went down: a drag, which a holding listener holds. */
+function travelled(from: PointerRead, to: PointerRead): boolean {
+  return Math.hypot(to.x - from.x, to.y - from.y) > Touch.pressCancelSlop;
+}
+
+/** The browser left the lock of a held press by itself (Escape, the page losing the pointer): a cancel, where it
+ * was last, after which the listeners hear nothing more of the press. */
+function lost(pointerId: number): void {
+  const pressed = followed.get(pointerId);
+  if (!pressed) return;
+  followed.delete(pointerId);
+  const now = { pointerId, clientX: pressed.at.x, clientY: pressed.at.y, timeStamp: performance.now() };
+  tell(pressed.listeners, 'cancel', now, pressed.at, ORIGIN, pressed.kind, 0, ORIGIN, pressed.modifiers);
 }
 
 function onWheel(event: WheelEvent): void {
@@ -112,7 +168,8 @@ function onWheel(event: WheelEvent): void {
   const unit = event.deltaMode === 1 ? WHEEL_LINE : event.deltaMode === 2 ? window.innerHeight : 1;
   const delta = new Point(event.deltaX * unit, event.deltaY * unit);
   const pointer = { pointerId: mousePointer, clientX: event.clientX, clientY: event.clientY } as const;
-  tell(listeners, 'scroll', { ...pointer, ...modifierKeys(event), timeStamp: event.timeStamp }, 'mouse', 0, delta);
+  const at = { x: event.clientX, y: event.clientY, dx: 0, dy: 0 };
+  tell(listeners, 'scroll', { ...pointer, ...modifierKeys(event), timeStamp: event.timeStamp }, at, ORIGIN, 'mouse', 0, delta);
 }
 
 const ORIGIN = new Point(0, 0);
@@ -133,22 +190,25 @@ function modifierKeys(event: WheelEvent): Pick<Pointed, 'shiftKey' | 'altKey' | 
   return { shiftKey: event.shiftKey, altKey: event.altKey, metaKey: event.metaKey, ctrlKey: event.ctrlKey };
 }
 
-/** Tells each listener still in the document, at the point in its own box. */
+/** Tells each listener still in the document, at the point `at` (in the document's coordinates) in its own box. */
 function tell(
   listeners: readonly Element[],
   phase: PointerPhaseValue,
   event: Pointed,
+  at: { readonly x: number; readonly y: number },
+  delta: Point,
   kind: PointerKindValue,
   buttons: number,
   scrollDelta: Point,
+  modifiers = modifiersOf(event),
 ): void {
-  const modifiers = modifiersOf(event);
   for (const listener of listeners) {
     if (!listener.isConnected) continue;
     const box = listener.getBoundingClientRect();
     const heard = new HeardPointer(
       phase,
-      new Point(event.clientX - box.left, event.clientY - box.top),
+      new Point(at.x - box.left, at.y - box.top),
+      delta,
       kind,
       buttons,
       modifiers,

@@ -82,10 +82,10 @@ public sealed class SegmentedControl : StatelessComponent
                 label.Add(builder(index));
             else
                 label.Add(new Text(Segments[index], TypeRole.Label,
-                    selected ? theme.TextPrimary : theme.TextSecondary, maxLines: 1)
+                    selected ? theme.TextPrimary : theme.TextSecondary, maxLines: 1,
+                    transition: TransitionSpec.Of(StyleChannels.Colors, Motion.Press))
                 {
                     StyleOverride = theme.Type(TypeRole.Label).WithSize(ControlMetrics.LabelSize(context, Size, ladder)),
-                    Transition = TransitionSpec.Of(StyleChannels.Colors, Motion.Press),
                 });
 
             var segment = new Box(new BoxStyle

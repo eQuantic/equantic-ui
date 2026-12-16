@@ -1,0 +1,5 @@
+#nullable enable
+eQuantic.UI.Primitives.IMaps
+eQuantic.UI.Primitives.IMaps.IsAvailable.get -> bool
+eQuantic.UI.Primitives.IMaps.SearchAsync(string! query) -> System.Threading.Tasks.ValueTask<bool>
+eQuantic.UI.Primitives.IMaps.ShowAsync(double latitude, double longitude, string? label = null) -> System.Threading.Tasks.ValueTask<bool>

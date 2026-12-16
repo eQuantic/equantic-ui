@@ -14,10 +14,11 @@
 #   scripts/checkout-wiki.sh <destination>   clone into <destination>, which must not exist
 #   scripts/checkout-wiki.sh --self-test     prove every path against a local fixture wiki
 #
-# A merge queue's run (#1308) holds the code of every pull request in its group, and their wiki
-# branches reach master only after they merge, so it reads master with each one's wiki branch merged
-# onto it, in the group's order: the wiki as it will be once the group merges. The group's pull
-# requests are read from its commits through the API: a squash commit's subject ends with ` (#N)`, a
+# A merge queue's run (#1308) holds the code of every pull request between the target branch and its
+# head, the ones queued ahead of it and its own group's, and their wiki branches reach master only
+# after they merge, so it reads master with each one's wiki branch merged onto it, in the queue's
+# order: the wiki as it will be once they merge. Those pull requests are read from the commits between
+# the target branch's tip and the head through the API: a squash commit's subject ends with ` (#N)`, a
 # merge commit's starts with `Merge pull request #N`, and the last one must be the pull request the
 # queue's ref names, or the run fails instead of guessing. A fork's pull request is left out, as on a
 # pull request's run, and two wiki branches that conflict fail the run.
@@ -26,9 +27,9 @@
 #                 from a fork, whose branch name can repeat one of this repository's (ci.yml). It is
 #                 text someone else wrote, so it is only ever compared and passed as one argument,
 #                 never interpolated into a command.
-# EQ_QUEUE_BASE   a merge group's base and head commits and its head ref
-# EQ_QUEUE_HEAD   (`refs/heads/gh-readonly-queue/main/pr-<N>-<sha>`), empty outside a merge group.
-# EQ_QUEUE_REF    The pull requests behind them are asked of the API with `gh`, for GITHUB_REPOSITORY.
+# EQ_QUEUE_HEAD   a merge group's head commit and its head ref
+# EQ_QUEUE_REF    (`refs/heads/gh-readonly-queue/main/pr-<N>-<sha>`), empty outside a merge group.
+#                 The pull requests behind them are asked of the API with `gh`, for GITHUB_REPOSITORY.
 # EQ_WIKI_URL     the wiki's repository; the self-test points it at its fixture.
 set -euo pipefail
 
@@ -67,14 +68,19 @@ own_branches() {
 # read from the base branch's last hundred closed pull requests, one call, oldest merge first; a wiki
 # branch merged into master already merges as nothing.
 #
-# Then those of the pull requests the group puts on main, from its commits: a squash commit's subject
-# ends with ` (#N)`; with the merge method, only `Merge pull request #N` subjects count, since the
-# range then also holds each pull request's own commits, whose subjects may cite an issue. The last
-# one must be the pull request the queue's ref names, or the run fails instead of guessing.
+# Then those of the pull requests between the target branch's tip and the run's head, in the queue's
+# order: the ones queued ahead of it that have not merged yet, then its own group's (#2442). The
+# event's base is not the target's tip when the run's entry sits behind one that has not merged: it is
+# that one's queue commit, so a range from it left out a pull request that is still open, and so in
+# neither list. They are read from the commits: a squash commit's subject ends with ` (#N)`; with the
+# merge method, only `Merge pull request #N` subjects count, since the range then also holds each pull
+# request's own commits, whose subjects may cite an issue. The last one must be the pull request the
+# queue's ref names, or the run fails instead of guessing. A pull request ahead that merges between the
+# reading of the range and that of the merged list is named twice, and the checkout merges it once.
 queue_branches() {
-  local repo=${GITHUB_REPOSITORY:-} base=${EQ_QUEUE_BASE:-} head=${EQ_QUEUE_HEAD:-} ref=${EQ_QUEUE_REF:-}
-  if [ -z "$repo" ] || [ -z "$base" ] || [ -z "$head" ]; then
-    echo "::error::A merge group's run needs GITHUB_REPOSITORY, EQ_QUEUE_BASE and EQ_QUEUE_HEAD." >&2
+  local repo=${GITHUB_REPOSITORY:-} head=${EQ_QUEUE_HEAD:-} ref=${EQ_QUEUE_REF:-}
+  if [ -z "$repo" ] || [ -z "$head" ]; then
+    echo "::error::A merge group's run needs GITHUB_REPOSITORY and EQ_QUEUE_HEAD." >&2
     return 1
   fi
 
@@ -88,8 +94,8 @@ queue_branches() {
   fi
 
   local subjects
-  if ! subjects=$(gh api "repos/$repo/compare/$base...$head" --jq '.commits[].commit.message | split("\n")[0]'); then
-    echo "::error::The merge group's commits could not be read ($base...$head)." >&2
+  if ! subjects=$(gh api "repos/$repo/compare/$target...$head" --jq '.commits[].commit.message | split("\n")[0]'); then
+    echo "::error::The commits between '$target' and the merge group's head could not be read ($head)." >&2
     return 1
   fi
 
@@ -123,7 +129,7 @@ queue_branches() {
     last=$last_merged
   fi
   if [ -z "$last" ] || [ "$last" != "$named" ]; then
-    echo "::error::The merge group's commits end with pull request '${last:-none}', and its ref names '$named'." >&2
+    echo "::error::The commits between '$target' and the merge group's head end with pull request '${last:-none}', and its ref names '$named'." >&2
     return 1
   fi
 
@@ -173,10 +179,17 @@ queue_checkout() {
   fi
   # Nothing is left behind on any failure from here on: a clone that fails partway, or a
   # configuration that fails after it, removes the destination before it returns.
+  #
+  # The wiki's .gitattributes merges its Upgrading pages with the union driver (#2401), so two
+  # branches that each append an entry under the next release's heading merge, each entry whole. In
+  # git's default conflict style a union shares the blank line two entries end with, and the second
+  # entry's heading meets the first one's last line; in the diff3 style each side is kept as it was
+  # written. The style changes nothing else here: any other conflict still fails the run.
   if ! git clone --quiet -- "$url" "$destination" \
     || ! git -C "$destination" config user.name "eQuantic CI" \
     || ! git -C "$destination" config user.email "ci@equantic.invalid" \
-    || ! git -C "$destination" config commit.gpgsign false; then
+    || ! git -C "$destination" config commit.gpgsign false \
+    || ! git -C "$destination" config merge.conflictStyle diff3; then
     echo "::error::The wiki could not be cloned and prepared at $destination." >&2
     rm -rf "$destination"
     return 1
@@ -271,8 +284,23 @@ self_test() {
   git -C "$fixture" config user.email "self-test@example.invalid"
   git -C "$fixture" config commit.gpgsign false
   printf 'master\n' > "$fixture/Page.md"
-  git -C "$fixture" add Page.md
+  printf '## To 2\n\n- one\n\n### Old\n\nold text.\n\n---\n\n## To 1\n' > "$fixture/Upgrading.md"
+  git -C "$fixture" add Page.md Upgrading.md
   git -C "$fixture" commit --quiet -m "the default branch"
+  # Two pull requests that each add an entry under the next release's heading of Upgrading, at the same place,
+  # on branches cut before the default branch's attributes marked the page union (#2401), as every wiki branch
+  # open when that landed was: the attributes a merge reads are those of the branch it merges into.
+  local entry
+  for entry in one two; do
+    git -C "$fixture" checkout --quiet -b "feat/entry-$entry"
+    printf '## To 2\n\n- one\n- entry %s\n\n### Old\n\nold text.\n\n### Entry %s\n\n%s text.\n\n---\n\n## To 1\n' \
+      "$entry" "$entry" "$entry" > "$fixture/Upgrading.md"
+    git -C "$fixture" commit --quiet -am "an entry of Upgrading, $entry"
+    git -C "$fixture" checkout --quiet master
+  done
+  printf 'Upgrading.md merge=union\n' > "$fixture/.gitattributes"
+  git -C "$fixture" add .gitattributes
+  git -C "$fixture" commit --quiet -m "the Upgrading page merges with the union driver"
   git -C "$fixture" checkout --quiet -b fix/some-change
   printf 'branch\n' > "$fixture/Page.md"
   git -C "$fixture" commit --quiet -am "a pull request's pages"
@@ -302,7 +330,7 @@ self_test() {
 #!/usr/bin/env bash
 [ "$1" = api ] || exit 2
 case "$2" in
-  "repos/eQuantic/equantic-ui/compare/base1...head1") cat "$EQ_STUB/subjects" ;;
+  "repos/eQuantic/equantic-ui/compare/main...head1") cat "$EQ_STUB/subjects" ;;
   "repos/eQuantic/equantic-ui/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=100") cat "$EQ_STUB/landed" ;;
   "repos/eQuantic/equantic-ui/pulls?state=open&base=main&per_page=100") cat "$EQ_STUB/open" ;;
   repos/eQuantic/equantic-ui/pulls/*) number=${2##*/}; [ -f "$EQ_STUB/pull-$number" ] || exit 1; cat "$EQ_STUB/pull-$number" ;;
@@ -344,7 +372,7 @@ STUB
     runs=$((runs + 1))
     rm -rf "$work/out"
     if ! PATH="${EQ_FAKE_GIT:+$EQ_FAKE_GIT:}$work/stub:$PATH" EQ_STUB="$work/answers" GITHUB_REPOSITORY="eQuantic/equantic-ui" \
-      EQ_WIKI_URL="file://$fixture" EQ_QUEUE_BASE=base1 EQ_QUEUE_HEAD=head1 EQ_QUEUE_REF="$ref" \
+      EQ_WIKI_URL="file://$fixture" EQ_QUEUE_HEAD=head1 EQ_QUEUE_REF="$ref" \
       bash "$self" "$work/out" > /dev/null 2>&1; then
       if [ "$want_page" = "(fails)" ] && [ ! -e "$work/out" ]; then
         echo "ok: $name"
@@ -439,6 +467,26 @@ STUB
   queue "a merged pull request's branch name that an open one reuses is not read as landed" \
     "refs/heads/gh-readonly-queue/main/pr-2-abc123" "master" "second"
 
+  # An entry queued behind a pull request that has not merged yet (#2442). The event's base is that pull
+  # request's queue commit, and a range from it holds only the entry's own commit: the one ahead is open,
+  # so no other answer names it either. The range from main's tip holds both. A pull request that is open
+  # and not in the queue is not read.
+  answers "🔧 chore: the first, ahead in the queue (#1)" "✨ feat: the second (#2)"
+  pull 1 eQuantic/equantic-ui fix/some-change
+  pull 2 eQuantic/equantic-ui feat/second
+  printf '%s\t%s\n' "eQuantic/equantic-ui" "fix/some-change" "eQuantic/equantic-ui" "feat/second" \
+    "eQuantic/equantic-ui" "feat/landed" > "$work/answers/open"
+  queue "an entry queued behind a pull request that has not merged reads that one's pages too, and no other open one's" \
+    "refs/heads/gh-readonly-queue/main/pr-2-abc123" "branch" "second"
+
+  # The one ahead merges between the reading of the range and that of the merged pull requests: both name
+  # its branch, and the run reads its pages and goes on.
+  answers "🔧 chore: the first, ahead in the queue (#1)" "✨ feat: the second (#2)"
+  printf '%s\t%s\n' "eQuantic/equantic-ui" "fix/some-change" > "$work/answers/landed"
+  printf '%s\t%s\n' "eQuantic/equantic-ui" "feat/second" > "$work/answers/open"
+  queue "a pull request ahead that merges between the two readings is named twice and read once" \
+    "refs/heads/gh-readonly-queue/main/pr-2-abc123" "branch" "second"
+
   # A clone that succeeds and a configuration that fails after it leave nothing behind either.
   mkdir -p "$work/fakegit"
   printf '#!/usr/bin/env bash\n[ "$1" = -C ] && [ "$3" = config ] && exit 1\nexec "%s" "$@"\n' "$(command -v git)" > "$work/fakegit/git"
@@ -451,6 +499,28 @@ STUB
   pull 5 eQuantic/equantic-ui feat/conflict
   queue "two wiki branches that conflict fail, and leave nothing behind" \
     "refs/heads/gh-readonly-queue/main/pr-5-abc123" "(fails)"
+
+  # Two pull requests that each added an entry under Upgrading's next release (#2401), on branches older than the
+  # attribute: the union driver the default branch's attributes name merges them, and each entry is kept whole,
+  # its blank lines included, in the order the group merges them. Without the attribute they conflict and the run
+  # fails; in git's default conflict style the second entry's heading meets the first one's last line, and the
+  # page reads otherwise.
+  answers "✨ feat: an entry (#10)" "✨ feat: another entry (#11)"
+  pull 10 eQuantic/equantic-ui feat/entry-one
+  pull 11 eQuantic/equantic-ui feat/entry-two
+  queue "two wiki branches that each add an entry under Upgrading's next release merge" \
+    "refs/heads/gh-readonly-queue/main/pr-11-abc123" "master" "(no page)"
+  runs=$((runs + 1))
+  local want_upgrading got_upgrading
+  want_upgrading=$(printf '## To 2\n\n- one\n- entry one\n- entry two\n\n### Old\n\nold text.\n\n### Entry one\n\none text.\n\n### Entry two\n\ntwo text.\n\n---\n\n## To 1')
+  got_upgrading=$(cat "$work/out/Upgrading.md" 2> /dev/null) || got_upgrading="(no page)"
+  if [ "$got_upgrading" = "$want_upgrading" ]; then
+    echo "ok: the two entries are on Upgrading whole, each under its blank line, in the group's order"
+  else
+    echo "FAIL: the two entries' merge read:" >&2
+    printf '%s\n' "$got_upgrading" >&2
+    failures=$((failures + 1))
+  fi
 
   # A waiting branch the step after its pull request landed merged into master and deleted between the listing
   # and its fetch (#1862): a `git` that does exactly that on the first fetch of it stands in for the race. Its

@@ -81,7 +81,7 @@ public class AFieldIsNamedByItsContentTests
             var column = new Column(gap: 8);
             column.Add(new LabelPart(new Text("Rename file")));
             column.Add(new TextInput("", _ => { }, title: "Name", helper: "Letters and digits."));
-            return new Overlay(column) { Modal = true, Open = true };
+            return new Overlay(column, modal: true, open: true);
         }
 
         Web(Dialog()).Should().Equal([("Name", "Letters and digits.")]);
@@ -144,7 +144,7 @@ public class AFieldIsNamedByItsContentTests
             var column = new Column(gap: 8);
             column.Add(new LabelPart(new Text("Contact")));
             column.Add(field);
-            return new Overlay(column) { Modal = true, Open = true };
+            return new Overlay(column, modal: true, open: true);
         }
         var helped = () => InADialog(new TextInput("", _ => { }, semanticLabel: "Email", helper: "We never share it."));
         var failed = () => InADialog(new TextInput("ana@", _ => { }, semanticLabel: "Email", helper: "We never share it.",
@@ -170,10 +170,8 @@ public class AFieldIsNamedByItsContentTests
     [Fact]
     public void ATitleBuiltFromStyledRuns_IsDrawn_AndNamesTheEntry()
     {
-        var styled = () => new TextInput("", _ => { }, title: new Text("")
-        {
-            Spans = [new TextRun("Billing ") { Weight = FontWeight.Bold }, new TextRun("email")],
-        });
+        var styled = () => new TextInput("", _ => { }, title: new Text("",
+            spans: [new TextRun("Billing ") { Weight = FontWeight.Bold }, new TextRun("email")]));
 
         Web(styled()).Should().Equal([("Billing email", null)]);
         Photon(styled()).Should().Equal([("Billing email", null)]);
