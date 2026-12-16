@@ -118,7 +118,7 @@ public class FrameLoweringTests
     {
         var host = Host();
         var open = true;
-        var page = new Page(() => new Anchored(new Text("anchor", TypeRole.BodyM), new Counter()) { Open = open });
+        var page = new Page(() => new Anchored(new Text("anchor", TypeRole.BodyM), new Counter(), open: open));
 
         Frame(host, page);
         var counter = KeptCounter(host.Owner.Root!)!;

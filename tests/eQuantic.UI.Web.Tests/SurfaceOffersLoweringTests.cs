@@ -74,12 +74,10 @@ public class SurfaceOffersLoweringTests
     public void ACodeSurfaceAListboxHangsFrom_StaysATextboxThatCompletesFromIt()
     {
         var field = new CodeSurface(new Box(), new CodeEditorController("=co")) { Label = "Formula bar" };
-        var open = Walk(Render(new Anchored(field, Options())
-        {
-            Open = true,
-            PanelRole = AnchorPanelRole.Listbox,
-            ActiveIndex = 0,
-        })).Single(node => node.Tag == "textarea");
+        var open = Walk(Render(new Anchored(field, Options(),
+            open: true,
+            panelRole: AnchorPanelRole.Listbox,
+            activeIndex: 0))).Single(node => node.Tag == "textarea");
 
         open.Attributes.Should().NotContainKey("role");
         open.Attributes.GetValueOrDefault("aria-haspopup").Should().Be("listbox");
@@ -88,12 +86,17 @@ public class SurfaceOffersLoweringTests
         open.Attributes.GetValueOrDefault("aria-autocomplete").Should().Be("list");
         open.Attributes.GetValueOrDefault("aria-multiline").Should().Be("true");
         // A textbox does not name the list it controls, as a combobox would, so the list carries the field's name.
-        var list = Walk(Render(new Anchored(field, Options()) { Open = true, PanelRole = AnchorPanelRole.Listbox, ActiveIndex = 0 }))
+        var list = Walk(Render(new Anchored(field, Options(),
+            open: true,
+            panelRole: AnchorPanelRole.Listbox,
+            activeIndex: 0)))
             .Single(node => node.Attributes.GetValueOrDefault("role") == "listbox");
         list.Attributes.GetValueOrDefault("aria-label").Should().Be("Formula bar");
 
         var closed = Walk(Render(new Anchored(new CodeSurface(new Box(), new CodeEditorController("=")) { Label = "Formula bar" },
-            Options()) { Open = false, PanelRole = AnchorPanelRole.Listbox })).Single(node => node.Tag == "textarea");
+            Options(),
+            open: false,
+            panelRole: AnchorPanelRole.Listbox))).Single(node => node.Tag == "textarea");
         closed.Attributes.Should().NotContainKey("role");
         closed.Attributes.Should().NotContainKey("aria-expanded");
         closed.Attributes.Should().NotContainKey("aria-controls");

@@ -21,7 +21,7 @@ public class NamingPartsNameAContainerOnlyTests
         var column = new Column(gap: 8);
         column.Add(new LabelPart(new Text("Rename file", TypeRole.Label), namesContainer));
         for (var i = 0; i < entries; i++) column.Add(new TextEntry("", _ => { }));
-        return new Overlay(column) { Modal = true, Open = true };
+        return new Overlay(column, modal: true, open: true);
     }
 
     private static (string? Dialog, string?[] Entries) Web(VisualNode tree)

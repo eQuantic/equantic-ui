@@ -416,7 +416,7 @@ describe('the focus manager on the web', () => {
         const actions = new Column(4);
         actions.add(new Focus(control('Cancel'), first) as never);
         actions.add(new Focus(control('Delete'), last) as never);
-        page.add(new Overlay(actions, { label: 'Delete the row?' }) as never);
+        page.add(new Overlay(actions, true, 'Delete the row?') as never);
         return page as never;
       }
     }

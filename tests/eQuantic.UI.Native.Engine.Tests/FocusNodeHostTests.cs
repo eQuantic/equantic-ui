@@ -642,7 +642,7 @@ public class FocusNodeHostTests
 
     // ---- a modal layer --------------------------------------------------------------------------------
 
-    private static Overlay Dialog(params VisualNode[] controls) => new(Controls(controls)) { Label = "Dialog" };
+    private static Overlay Dialog(params VisualNode[] controls) => new(Controls(controls), label: "Dialog");
 
     private static PhotonHost Page(params VisualNode[] layers)
     {
@@ -710,7 +710,7 @@ public class FocusNodeHostTests
     [Fact]
     public void AMenuOpenInADialog_IsPartOfTheDialogsWalk_ThroughItsChain()
     {
-        var menu = new Anchored(Button("Pick"), Controls(Button("Option"))) { Open = true };
+        var menu = new Anchored(Button("Pick"), Controls(Button("Option")), open: true);
         var host = Page(Button("Behind"), Dialog(Button("First"), menu));
 
         Tab(host, 4).Should().Equal(["Pick", "Option", "First", "Pick"]);
