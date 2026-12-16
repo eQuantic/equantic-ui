@@ -208,7 +208,7 @@ public class SemanticsParityTests(ITestOutputHelper output)
         yield return new("case layer titled beside a label", () => ComponentCatalog.Page(Layer("Settings",
             new LabelPart(new Text("Rename file", TypeRole.Title)))));
         yield return new("case layer titled by a part that says nothing", () => ComponentCatalog.Page(Layer("Settings",
-            new LabelPart(new Text("Rename file", TypeRole.Title) { ExcludeFromSemantics = true }))));
+            new LabelPart(new Text("Rename file", TypeRole.Title, excludeFromSemantics: true)))));
         yield return new("case layer titled by two parts", () => ComponentCatalog.Page(Layer(null, Lines(
             new LabelPart(new Text("Step 2", TypeRole.Label)), new LabelPart(new Text("Payment", TypeRole.Title))))));
         yield return new("case part inside a layer that is no dialog", () => ComponentCatalog.Page(Layer("Editor",

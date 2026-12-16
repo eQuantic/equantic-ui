@@ -127,10 +127,8 @@ public sealed class MarkdownScreen : StatefulComponent
         {
             Width = SizeValue.Fill,
             Padding = EdgeInsets.All(Space.S5),
-        }, new Markdown(_document == 0 ? Doc : _document == 1 ? Chat : Diagrams)
-        {
-            Style = new MarkdownTheme { CodeLineNumbers = _document == 0 },
-        }))
+        }, new Markdown(_document == 0 ? Doc : _document == 1 ? Chat : Diagrams,
+            style: new MarkdownTheme { CodeLineNumbers = _document == 0 })))
         { Width = SizeValue.Fill });
 
         var page = new Box(new BoxStyle

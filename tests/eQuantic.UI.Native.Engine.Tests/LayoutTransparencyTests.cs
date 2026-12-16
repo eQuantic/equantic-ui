@@ -325,11 +325,9 @@ public class LayoutTransparencyTests
         // The cut used to be built by hand from `ctx.Measurer`, on a node rebuilt from PlainContent:
         // a paragraph of runs went in and a flat string came out, losing every run's colour, face
         // and link destination. Now it re-measures through the same pass, so the runs survive it.
-        var rich = new Text("placeholder")
-        {
-            Spans = [new TextRun("a very long "), new TextRun("emphasised"),
-                     new TextRun(" description that cannot possibly fit")],
-        };
+        var rich = new Text("placeholder",
+            spans: [new TextRun("a very long "), new TextRun("emphasised"),
+                     new TextRun(" description that cannot possibly fit")]);
 
         var alone = LayoutEngine.Layout(rich, 400, 300, Ctx);
         alone.TextRuns.Should().NotBeNullOrEmpty("a rich paragraph is laid out as runs");
@@ -383,9 +381,8 @@ public class LayoutTransparencyTests
                 400, 300, Ctx).Children[0].Bounds.Width;
 
         // One word fills the line and the next overflows, so the drop loop has nothing to take.
-        var rich = new Text("placeholder")
+        var rich = new Text("placeholder", spans: [new TextRun("alphabet"), new TextRun(" zzzzzzzzzzzzzzzz")])
         {
-            Spans = [new TextRun("alphabet"), new TextRun(" zzzzzzzzzzzzzzzz")],
             MaxLines = 1,
         };
         var plain = new Text(content, TypeRole.BodyL) { MaxLines = 1 };
@@ -461,10 +458,7 @@ public class LayoutTransparencyTests
             LayoutEngine.Layout(new Box(new BoxStyle { Width = SizeValue.Fixed(room) }, text),
                 400, 300, Ctx).Children[0].Bounds.Width;
 
-        var rich = new Text("placeholder")
-        {
-            Spans = [new TextRun("alpha beta"), new TextRun(" gamma delta")],
-        };
+        var rich = new Text("placeholder", spans: [new TextRun("alpha beta"), new TextRun(" gamma delta")]);
         rich.PlainContent.Should().Be(content,
             "the two have to be the same paragraph for the comparison to mean anything");
 
@@ -487,7 +481,7 @@ public class LayoutTransparencyTests
 
         foreach (var content in new[] { "alpha", "alpha beta", "alpha beta gamma delta", " alpha", "  alpha beta" })
         {
-            var rich = Unbounded(new Text("x") { Spans = [new TextRun(content)] });
+            var rich = Unbounded(new Text("x", spans: [new TextRun(content)]));
             var plain = Unbounded(new Text(content, TypeRole.BodyL));
             rich.Should().BeApproximately(plain, 0.01f, $"\"{content}\" is one sentence on either path");
         }
@@ -521,7 +515,7 @@ public class LayoutTransparencyTests
         WidthIn(Plain(content), room).Should().BeApproximately(Unbounded(Plain(firstLine)), 0.01f,
             "the plain paragraph breaks after its first line, and drops the space the break falls on");
 
-        var rich = new Text("x") { Spans = [.. runs.Split('|').Select(run => new TextRun(run))] };
+        var rich = new Text("x", spans: [.. runs.Split('|').Select(run => new TextRun(run))]);
         WidthIn(rich, room).Should().BeApproximately(WidthIn(Plain(content), room), 0.01f,
             $"\"{content}\" breaks in the same place on either path, and charges the same spaces");
     }
@@ -546,14 +540,11 @@ public class LayoutTransparencyTests
     {
         // Run 1 fits whole and is a mono link. Run 2's first word is what overflows, so the style
         // in hand at the wrap decision is run 2's — and the space between them is run 2's too.
-        var rich = new Text("placeholder")
-        {
-            Spans =
-            [
+        var rich = new Text("placeholder",
+            spans: [
                 new TextRun("alpha", Mono: true) { Destination = "https://example.test" },
                 new TextRun(" deltaepsilonzetaeta"),
-            ],
-        };
+            ]);
 
         var row = new Row(gap: 8) { Width = SizeValue.Fixed(190) };
         row.Add(FixedBox(120, 20));

@@ -179,16 +179,12 @@ public class ComboBoxAndDialogSemanticsTests
     [Fact]
     public void AnExcludedParagraphIsReadOnlyWhenARunLinks()
     {
-        var linked = new Text("", TypeRole.BodyM)
-        {
-            ExcludeFromSemantics = true,
-            Spans = [new TextRun("See "), new TextRun("terms") { Destination = "/terms" }],
-        };
-        var unlinked = new Text("", TypeRole.BodyM)
-        {
-            ExcludeFromSemantics = true,
-            Spans = [new TextRun("See "), new TextRun("terms")],
-        };
+        var linked = new Text("", TypeRole.BodyM,
+            excludeFromSemantics: true,
+            spans: [new TextRun("See "), new TextRun("terms") { Destination = "/terms" }]);
+        var unlinked = new Text("", TypeRole.BodyM,
+            excludeFromSemantics: true,
+            spans: [new TextRun("See "), new TextRun("terms")]);
 
         Render(linked).Semantics().Should().Contain(node => node.Role == SemanticRole.StaticText)
             .And.Contain(node => node.Role == SemanticRole.Link);
@@ -226,7 +222,7 @@ public class ComboBoxAndDialogSemanticsTests
         static VisualNode Control()
         {
             var row = new Row(gap: 4);
-            row.Add(new Text("Shipping", TypeRole.Caption) { ExcludeFromSemantics = true });
+            row.Add(new Text("Shipping", TypeRole.Caption, excludeFromSemantics: true));
             row.Add(new Text("Free", TypeRole.BodyM));
             return new Pressable(row, () => { });
         }

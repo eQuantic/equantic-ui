@@ -26,11 +26,11 @@ export function CodeHoverCard$build(context: BuildContext, hover: CodeHoverSessi
         let signature: any; 
         if ((($0) => (($0 != null && $0.length > 0) && (signature = $0, true)))(answer.signature)) {
             let lines = note.linesOf(signature, note.code, room);
-            note.add(new Text(signature, 'labelSmall', theme.textPrimary, lines, null, false, false, null, 0, { mono: true, styleOverride: note.code }), Math.fround(Math.fround(lines) * note.codeLine));
+            note.add(new Text(signature, 'labelSmall', theme.textPrimary, lines, null, false, false, null, 0, false, false, null, null, null, { mono: true, styleOverride: note.code }), Math.fround(Math.fround(lines) * note.codeLine));
         }
         if (answer.text.length > 0) {
             let lines = note.linesOf(answer.text, note.prose, room);
-            note.add(new Text(answer.text, 'labelSmall', theme.textSecondary, lines, null, false, false, null, 0, { styleOverride: note.prose }), Math.fround(Math.fround(lines) * note.proseLine));
+            note.add(new Text(answer.text, 'labelSmall', theme.textSecondary, lines, null, false, false, null, 0, false, false, null, null, null, { styleOverride: note.prose }), Math.fround(Math.fround(lines) * note.proseLine));
         }
     }
     return note.build(hover.byKeyboard);
