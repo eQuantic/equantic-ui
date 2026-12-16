@@ -1,0 +1,62 @@
+## Context
+
+The runtime carries .NET's behaviour as twins: `StringBuilder`, `Dictionary`, `decimal`, the dates. A regular
+expression has none, and its nearest JavaScript peer disagrees with .NET in the classes, the anchors, the line
+ends, the group numbers and the case (measured in #1131).
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- The answers .NET gives, on both targets, for every pattern the twin accepts.
+- One refusal, in the build or when the pattern is built, for what it cannot match as .NET does.
+
+**Non-Goals:**
+
+- A regular expression engine of our own: the browser's runs the pattern.
+- The match timeout: it is accepted and not enforced, since JavaScript cannot interrupt a match.
+- `RightToLeft`, the captures of a repeated group, the span members and the source generator.
+
+## Decisions
+
+- **Flutter's answer, and why it is not ours.** Dart's `RegExp` is ECMAScript's on every platform, so Flutter
+  solves it by having one flavour. Here the language is C# and the bar is that a translation executes identically
+  on both sides, so the flavour is .NET's and the browser's engine is made to run it.
+- **A translator, written once in the runtime.** `$eq.regex` parses the pattern with .NET's grammar, its errors
+  .NET's at .NET's offsets, and writes a `RegExp` source WITHOUT the `u` flag, so the browser walks UTF-16 code
+  units as .NET does (`.` takes half of an emoji on both):
+  - every class is a set of code-unit ranges written out whole: `\w` is .NET's `[\p{L}\p{Mn}\p{Nd}\p{Pc}]`, `\s`
+    its `[\f\n\r\t\v\x85\p{Z}]`, `\b` the lookarounds over the word characters and the two joiners, a negation
+    the complement, a subtraction the difference. The categories are the platform's property escapes, read once
+    over the BMP, as `char.GetUnicodeCategory` already reads them: measured equal to .NET 10's but for the
+    characters a later Unicode added;
+  - `IgnoreCase` takes in, for each letter and class, the units whose simple lower case is the same, with the
+    dotted and dotless `i` as the culture's `RegexCaseBehavior` has them, and the three cased categories read as
+    all of them; measured equal to .NET's over the BMP in the invariant culture, en-US and tr-TR. So an inline
+    option scopes as .NET's does;
+  - `.` as `[^\n]`, and `$`, `^`, `\A`, `\z`, `\Z` as lookarounds over `\n` alone;
+  - `ECMAScript` as .NET reads it: ASCII's classes with the dotted capital I in `\w`, and its backreferences;
+  - the groups numbered as .NET numbers them, unnamed before named, with a map from .NET's numbers to the
+    `RegExp`'s, through which a backreference, a match's groups and a replacement read; an atomic group as a
+    lookahead captured and read back.
+- **What cannot be written is refused.** A `NotSupportedException` naming the construct, when the pattern is built:
+  never a pattern that matches differently.
+- **Matching walks as .NET walks.** `Match`, `Matches`, `Replace`, `Split` and `NextMatch` drive the `RegExp` from a
+  start, and step one code unit past an empty match, as .NET does.
+- **A replacement is read by .NET's rules.** `$1`, `${name}`, `$&`, `` $` ``, `$'`, `$+`, `$_` and `$$`, a group
+  that does not exist written as it is.
+- **eqc maps by member.** `RegexStrategy` sends `new Regex(…)` and the statics to `$eq.regex`, and the members of
+  the five types to the twin's own, the indexers through the twin's `item`. What stays out keeps its diagnostic.
+
+## Risks / Trade-offs
+
+- A pattern the browser runs slowly runs slowly: there is no timeout. → The timeout is documented as not enforced.
+- A loop whose body may match nothing, and a capture in a loop that may leave it unset, part the two engines (ES's
+  `RepeatMatcher` refuses an empty turn and forgets a capture between turns). → Refused, found by the seeded
+  comparison; a pattern a person writes rarely has either.
+- .NET's backtracking engine makes some loops atomic ahead of a word boundary and then misses a match its own
+  `NonBacktracking` engine and the documented semantics find (`\W+\B` over two spaces and a letter, `a[^aA]{1,2}\b`
+  over `a.Iz`). → The twin gives the documented answer: where .NET's two engines disagree, .NET has no one answer,
+  and the seeded comparison counts such a case apart when the twin's answer is the `NonBacktracking` one.
+- The categories follow the browser's Unicode. → The same choice `char.GetUnicodeCategory` made; the characters a
+  later Unicode added are the only difference measured.

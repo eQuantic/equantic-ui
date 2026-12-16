@@ -209,6 +209,9 @@ public static class Eq
     public const string LinqToArray = "$eq.linq.toArray";
     /// <summary>Where each text element (an extended grapheme cluster, UAX #29) of a string begins:
     /// <c>StringInfo.ParseCombiningCharacters</c>, answered by the platform's segmenter.</summary>
+    /// <summary><c>System.Text.RegularExpressions</c>'s twin (#1131): <c>create</c> for the constructor and the statics
+    /// of <c>Regex</c> by their names.</summary>
+    public const string Regex = "$eq.regex";
     public const string TextElementStarts = "$eq.text.textElementStarts";
     /// <summary>How many UTF-16 units the text element at an index spans:
     /// <c>StringInfo.GetNextTextElementLength</c>.</summary>
