@@ -5,6 +5,6 @@
   harness alike, so the parity suites passed over it; Photon alone misread a dialog named by such a part, and let a
   text a reader passes over into a button's name, which the issue took as already right on both targets. Photon's
   `TextWithin` and the harness's `TextOf` now take a labelled `Icon`, `Image`, `Vector` or `Drawing` and a named
-  `Semantics` by their name and nothing they hold, as a browser takes a child's `aria-label` or an image's `alt`, and
+  `Semantics` or `Group` by their name and nothing they hold, as a browser takes a child's `aria-label` or an image's `alt`, and
   Photon leaves out what an `ExcludeSemantics` hides. Proposed and archived through OpenSpec
   (`openspec/specs/screen-reader-parity`).

@@ -503,8 +503,8 @@ scheduled its own.
 
 Where a control with no label of its own is named by what it holds, and where a `LabelPart` or a `DescriptionPart`
 names or describes by the words it holds, a part its author named SHALL give that name and nothing it holds, on every
-target, as a browser takes a child's `aria-label` or an image's `alt`: a `Semantics` with a label, and an `Icon`, an
-`Image`, a `Vector` or a `Drawing` with one. What a reader passes over SHALL give nothing.
+target, as a browser takes a child's `aria-label` or an image's `alt`: a `Semantics` or a `Group` with a label, and an
+`Icon`, an `Image`, a `Vector` or a `Drawing` with one. What a reader passes over SHALL give nothing.
 
 #### Scenario: A button that holds a labelled icon
 
