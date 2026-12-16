@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using eQuantic.UI.Native.Shell.Apple;
@@ -42,8 +43,11 @@ public static class MacLifecycleWindowHost
     /// written, read back from AppKit, before the first step, and the cases assert it.</summary>
     public const ulong FloatingWindowLevel = 3;
 
-    /// <summary>The blocks handed to AppKit, kept for the run: a block it holds must outlive the call that gave it.</summary>
-    private static readonly List<ObjCBlock> Blocks = [];
+    /// <summary>The blocks handed to AppKit, kept for the run: a block it holds must outlive the call that gave it. Added
+    /// to from the main thread and from the silence watcher's thread-pool thread, so the collection is one any thread
+    /// may add to (#2440): a <see cref="List{T}"/> grown from two threads at once can throw, and inside an
+    /// <c>[UnmanagedCallersOnly]</c> callback an exception ends the process.</summary>
+    private static readonly ConcurrentQueue<ObjCBlock> Blocks = [];
 
     /// <summary>
     /// Runs <paramref name="act"/> on the main thread's NEXT turn, from the main queue: outside the notification that
@@ -52,7 +56,7 @@ public static class MacLifecycleWindowHost
     private static unsafe void Next(Action act)
     {
         var block = new ObjCBlock((IntPtr)(delegate* unmanaged<IntPtr, void>)&RunBlock, act);
-        Blocks.Add(block);
+        Blocks.Enqueue(block);
         SendVoid(Send(objc_getClass("NSOperationQueue"), Sel("mainQueue")), Sel("addOperationWithBlock:"), block.Handle);
     }
 
@@ -63,7 +67,7 @@ public static class MacLifecycleWindowHost
     private static unsafe void Observe(string name, Action act)
     {
         var block = new ObjCBlock((IntPtr)(delegate* unmanaged<IntPtr, IntPtr, void>)&Notified, act);
-        Blocks.Add(block);
+        Blocks.Enqueue(block);
         var center = Send(objc_getClass("NSNotificationCenter"), Sel("defaultCenter"));
         Send(center, Sel("addObserverForName:object:queue:usingBlock:"), NSString(name), Application(), IntPtr.Zero, block.Handle);
     }
