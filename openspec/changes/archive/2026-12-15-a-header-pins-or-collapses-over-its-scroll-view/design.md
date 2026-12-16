@@ -190,10 +190,14 @@ different child is a `Stack` of both with opposite opacities, as #1770's example
 flow    = the header's viewport Y in flow (parent's viewport Y + its Y in the parent)
 line    = Offset - CollapseExtent
 end     = parent's viewport Y + parent's height - parent's bottom inset (padding + border)
-shown   = min(max(flow, line), end - header extent)
+shown   = max(flow, min(line, end - header extent))
 ```
 
-and then descends into the header with `shown` as its origin, so a header nested in it pins inside it. `end` is the
+The outer `max` is the web's: a sticky box is shifted toward its line only as far as its containing block lets it,
+and never against it, so a header whose parent ends before the header does (the parent overflows) stays where it
+stands in flow. A floating `Pinned` is not in this pass at all: it is fixed to the window (#2161).
+
+It then descends into the header with `shown` as its origin, so a header nested in it pins inside it. `end` is the
 parent's CONTENT box because the web's sticky stays inside its containing block's content box. The parent is the
 `LayoutNode` that holds the header: for a header of a `SliverMainAxisGroup`, the group's `Column`, which spans the
 group's whole extent because unbuilt children are spacers of their extent.
