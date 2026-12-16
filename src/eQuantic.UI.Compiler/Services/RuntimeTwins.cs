@@ -17,7 +17,7 @@ public static class RuntimeTwins
     /// <c>[TwinIsTranspiled]</c> mark is how its build tells a transpiled twin from a hand-written one, which
     /// <c>TwinIsTranspiledTests</c> holds every type of them to (#1993).
     /// </summary>
-    public static readonly IReadOnlyList<string> TranspiledPrimitivesFolders = ["Forms", "Elements", "Sorting", "Gestures", "Motion"];
+    public static readonly IReadOnlyList<string> TranspiledPrimitivesFolders = ["Forms", "Elements", "Sorting", "Gestures", "Motion", "Focus"];
 
     /// <summary>The engines, each its own assembly, transpiled whole: the code editor's, the spreadsheet's and the mask's.</summary>
     private static readonly string[] Engines = ["eQuantic.UI.Code", "eQuantic.UI.Sheet", "eQuantic.UI.Masking"];

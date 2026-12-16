@@ -67,13 +67,17 @@ public sealed partial class PhotonHost
     private double PointerTime(double? shellMs) =>
         shellMs ?? Stopwatch.GetElapsedTime(_pointerClockStart).TotalMilliseconds;
 
-    /// <summary>A press went down at <paramref name="point"/>: the listeners under it hear it, and follow it.</summary>
+    /// <summary>A press went down at <paramref name="point"/>: the listeners under it hear it, and follow it. A press
+    /// still followed (one whose up never arrived, or a caller driving <see cref="PressDown"/> itself; today's shells
+    /// hand the host no second finger) is cancelled first where it was last, with the keys held as this one went down,
+    /// as the gesture router ends a pointer that goes down again: the host follows one press, and the one it lets go
+    /// of hears that it ended rather than being left in the state its down put it in (#2427).
+    /// </summary>
     private void HearDown(Point point, PointerKind kind, PointerButtons buttons, KeyModifiers modifiers, double timeMs)
     {
-        _listening = null;
-        // A hold still on (its press ended where the shell did not see it) ends first: the new press is measured from
-        // its own down.
-        EndHold();
+        // The cancel ends a hold still on too (its press ended where the shell did not see it): the new press is
+        // measured from its own down.
+        HearCancel(modifiers, timeMs);
         _travelledFrom = point;
         _travelledKind = kind;
         if (_lastFrame is not { PointerTargets: { Count: > 0 } targets }) return;
@@ -121,7 +125,7 @@ public sealed partial class PhotonHost
     private bool EscapeHold(string key)
     {
         if (key != "Escape" || !_holdsPointer) return false;
-        HearCancel(PointerTime(null));
+        HearCancel(_pointerModifiers, PointerTime(null));
         NeedsRender = true;
         return true;
     }
@@ -159,14 +163,15 @@ public sealed partial class PhotonHost
         TellFollowed(followed, PointerPhase.Up, point, default, _listenedKind, PointerButtons.None, modifiers, timeMs);
     }
 
-    /// <summary>The system took the followed press away: a cancel, where it was last.</summary>
-    private void HearCancel(double timeMs)
+    /// <summary>The followed press was taken away, by the system or by a press that went down after it: a cancel,
+    /// where it was last, with <paramref name="modifiers"/> held.</summary>
+    private void HearCancel(KeyModifiers modifiers, double timeMs)
     {
         EndHold();
         if (_listening is not { } followed) return;
         _listening = null;
-        TellFollowed(followed, PointerPhase.Cancel, _listenedAt, default, _listenedKind, PointerButtons.None,
-            _pointerModifiers, timeMs);
+        TellFollowed(followed, PointerPhase.Cancel, _listenedAt, default, _listenedKind, PointerButtons.None, modifiers,
+            timeMs);
     }
 
     /// <summary>A wheel or a trackpad scrolled over <paramref name="point"/> by (<paramref name="across"/>,

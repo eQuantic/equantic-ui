@@ -7,6 +7,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { activeFocusTraps, commitFocusTraps, resetFocusTraps } from './focus-trap';
+import { installFocusManager, resetFocusManager } from './focus-manager';
 import { StatefulComponent } from '../core/component';
 import { Column, Overlay, Presence, Pressable, Stack, Text } from '../shared/vocabulary';
 import { gateCompactUntil, gateExpandedFrom } from '../shared/style-atomizer';
@@ -42,10 +43,15 @@ const tab = (shift = false) => {
 };
 
 describe('modal focus trap (§10)', () => {
+  // The layer's Tab walk is the focus manager's closed-loop scope (#1897): its driver takes the Tab the trap took.
   beforeEach(() => {
     document.body.innerHTML = '';
     resetFocusTraps();
+    resetFocusManager();
+    installFocusManager();
   });
+
+  afterEach(() => resetFocusManager());
 
   it('takes focus on open and gives it back to the invoker on close', () => {
     const invoker = button('Delete account');
@@ -400,6 +406,8 @@ describe('§10 a layer in a hidden adaptive arm', () => {
   beforeEach(() => {
     document.body.innerHTML = '';
     resetFocusTraps();
+    resetFocusManager();
+    installFocusManager();
     width = 700;
     vi.stubGlobal('matchMedia', (media: string) => ({
       matches: matches(media),
@@ -412,6 +420,7 @@ describe('§10 a layer in a hidden adaptive arm', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     resetFocusTraps();
+    resetFocusManager();
   });
 
   /** An arm behind `gate`, holding `children`, as the lowerings wrap one. */
@@ -439,7 +448,8 @@ describe('§10 a layer in a hidden adaptive arm', () => {
     expect(document.activeElement).toBe(home);
 
     width = 1024;
-    expect(tab().defaultPrevented, 'at 1024 the drawer is hidden, and Tab walks the page').toBe(false);
+    tab();
+    expect(document.activeElement, 'at 1024 the drawer is hidden, and Tab walks the page').toBe(sidebar);
     sidebar.focus();
     expect(document.activeElement, 'a focus outside the hidden drawer stays where it went').toBe(sidebar);
 
@@ -669,6 +679,68 @@ describe('§10 through a page’s own render and write', () => {
       expect(document.activeElement).toBe(labelled('Delete one'));
     } finally {
       document.querySelectorAll('[data-eq-exiting] [data-eq-exit]').forEach((el) => el.dispatchEvent(new Event('animationend')));
+    }
+  });
+});
+
+describe('§10 a layer whose marker no lowering of the page wrote', () => {
+  // The modal layer's Tab walk is the focus manager's closed-loop scope (#1897). The browser's lowering is not the only
+  // writer of the marker: the server writes it too, and so can markup the SDK does not own. The layer installs the driver
+  // when it opens, through the installer the driver's module hands the traps when it loads.
+  beforeEach(() => {
+    document.body.innerHTML = '';
+    resetFocusTraps();
+    resetFocusManager();
+  });
+
+  afterEach(() => resetFocusManager());
+
+  it('installs the driver when it opens, so Tab cycles inside it', () => {
+    document.body.appendChild(button('Behind'));
+    const first = button('Cancel');
+    const last = button('Confirm');
+    document.body.appendChild(layer(first, last));
+    commitFocusTraps();
+
+    last.focus();
+    const forward = tab();
+    expect(forward.defaultPrevented, 'the page behind must not be reachable').toBe(true);
+    expect(document.activeElement, 'Tab wraps to the first focusable').toBe(first);
+  });
+});
+
+describe('§10 the first modal layer of a page that has not loaded the focus driver', () => {
+  // The driver is not the core's (#1897): a page that builds no `Focus` or `FocusScope` never downloads the walk, the
+  // twins it runs or their records, so the first modal layer that opens asks for the driver's module, and the walk takes
+  // the layer's Tab once it has arrived. A fresh module graph is read here, as a page's first load reads it: the runtime's
+  // aggregator, then the traps.
+  it('asks for the driver when it opens, and Tab cycles inside once the driver has arrived', async () => {
+    vi.resetModules();
+    await import('../shared/runtime-exports');
+    const traps = await import('./focus-trap');
+    const commit = await import('./focus-commit');
+    document.body.innerHTML = '';
+    traps.resetFocusTraps();
+    expect(commit.focusDriverLoading(), 'nothing asks for the driver before a layer opens').toBeNull();
+
+    document.body.appendChild(button('Behind'));
+    const first = button('Cancel');
+    const last = button('Confirm');
+    document.body.appendChild(layer(first, last));
+    traps.commitFocusTraps();
+    const loading = commit.focusDriverLoading();
+    expect(loading, 'the aggregator loaded no driver, so the layer asks for its module').not.toBeNull();
+    await loading;
+
+    const driver = await import('./focus-manager');
+    try {
+      last.focus();
+      const forward = tab();
+      expect(forward.defaultPrevented, 'the page behind must not be reachable').toBe(true);
+      expect(document.activeElement, 'Tab wraps to the first focusable').toBe(first);
+    } finally {
+      driver.resetFocusManager();
+      traps.resetFocusTraps();
     }
   });
 });

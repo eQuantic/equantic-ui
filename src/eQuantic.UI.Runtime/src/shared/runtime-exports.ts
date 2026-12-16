@@ -270,6 +270,9 @@ import { NodeElement } from './components/NodeElement';
 import { registerElementEngine } from './element-engine';
 export { ComponentElement, NodeElement };
 export { InheritedElement } from './components/InheritedElement';
+// The focus nodes are the same case (#1897): `FocusNode` asks whether a node is a scope, so it reads `FocusScopeNode`, which
+// extends it, from here.
+export { FocusScopeNode } from './components/FocusScopeNode';
 registerElementEngine({ BuildOwner, ComponentElement, ElementIds, NodeElement });
 // The refusal a Server Action's validation answers with (#1984), built as the vocabulary's twin: the
 // bridge sits in core, under the twins, so they are handed to it here, once loaded.
