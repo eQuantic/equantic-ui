@@ -109,15 +109,19 @@ CI SHALL check out the wiki for the documentation guards at the branch named exa
 request's head branch when the wiki has one and the pull request comes from this repository, and at
 the wiki's default branch otherwise. In a merge queue's run, CI SHALL read the wiki's default branch
 with the wiki branch of every pull request already merged whose branch still waits and whose name no
-open pull request uses, and then of every pull request the group puts on main, merged onto it in that
-order, leaving out a pull request from a fork. The branch name SHALL be read as data and never
-interpolated into a command. A waiting branch the default branch already holds SHALL merge as nothing. A
-waiting branch that leaves the wiki between the listing of its branches and its fetch, as the step
-after a pull request lands merges it into the default branch and deletes it, SHALL be read from the
-default branch fetched again, which holds its pages, and the checkout SHALL go on. When the wiki's
-branches cannot be listed, when a group's commits do not end with the pull request its ref names, when
-a branch the wiki still has cannot be fetched, or when two of its wiki branches conflict, the checkout
-SHALL fail and leave nothing behind, rather than read the default branch.
+open pull request uses, and then of every pull request between the target branch's tip and the run's
+head, the ones queued ahead of it that have not merged yet and then its own group's, merged onto it
+in that order, leaving out a pull request from a fork. The range SHALL start at the target branch's
+tip, never at the event's base, which is the queue commit of the entry ahead when that one has not
+merged. The branch name SHALL be read as data and never interpolated into a command. A waiting
+branch the default branch already holds SHALL merge as nothing. A waiting branch that leaves the
+wiki between the listing of its branches and its fetch, as the step after a pull request lands
+merges it into the default branch and deletes it, SHALL be read from the default branch fetched
+again, which holds its pages, and the checkout SHALL go on. When the wiki's branches cannot be
+listed, when the commits between the target branch and the run's head do not end with the pull
+request its ref names, when a branch the wiki still has cannot be fetched, or when two of its wiki
+branches conflict, the checkout SHALL fail and leave nothing behind, rather than read the default
+branch.
 
 #### Scenario: A pull request that carries its wiki pages
 
@@ -160,6 +164,13 @@ SHALL fail and leave nothing behind, rather than read the default branch.
 - **WHEN** the queue merged a pull request whose wiki branch nobody has merged into master yet
 - **THEN** the next group's guards read that branch's pages too
 
+#### Scenario: An entry queued behind a pull request that has not merged
+
+- **WHEN** a merge group's entry sits behind a pull request the queue has not merged yet, so the
+  event's base is that pull request's queue commit
+- **THEN** the guards read that pull request's pages too, and not those of an open pull request
+  outside the queue
+
 #### Scenario: A merge group with a fork's pull request
 
 - **WHEN** a pull request in the group comes from a fork whose head branch is named like a wiki branch
@@ -167,7 +178,8 @@ SHALL fail and leave nothing behind, rather than read the default branch.
 
 #### Scenario: A merge group whose commits do not name its pull request
 
-- **WHEN** the group's commits do not end with the pull request its ref names
+- **WHEN** the commits between the target branch and the run's head do not end with the pull
+  request its ref names
 - **THEN** the checkout fails and leaves no directory behind
 
 #### Scenario: Two wiki branches that conflict
@@ -1402,13 +1414,21 @@ language, to the page its section moved to.
 
 ### Requirement: A stable major release is preceded by the architecture review
 
-A release that starts a stable major line (1.0.0, then each major after it) SHALL be preceded by the
-architecture review, run from `.claude/skills/architecture-review` over the whole developer surface,
-once the release's coordinator says every delivery that shapes a contract is on `main`. Every finding
-of that review that changes a contract SHALL be filed as an issue under the review's feature, in the
-release's milestone, before the tag, and the tag SHALL wait while one of those issues is open. The
-review SHALL commit the readings of `scripts/surface-inventory.cs` and `scripts/registration-probe.cs`
-beside its report, under `docs/architecture-review/<version>/`.
+The Workflow section of `CLAUDE.md` and `AGENTS.md` SHALL say, in both copies alike, that a release that
+opens a stable major line (1.0.0, then each major after it) is preceded by the architecture review, run
+from `.claude/skills/architecture-review` once the release's coordinator says every delivery that shapes
+a contract is on `main`, and that its tag waits while an issue the review filed for a contract finding is
+open. `CLAUDE.md`'s Version Management section SHALL say the same where it says what a release is, and
+that a minor of a stable line does not wait for the review. The skill SHALL have the review file every
+contract finding as an issue under the review's feature, in the release's milestone, and commit the
+readings of `scripts/surface-inventory.cs` and `scripts/registration-probe.cs` beside its report, under
+`docs/architecture-review/<version>/`.
+
+#### Scenario: A session prepares the tag of 1.0.0
+
+- **WHEN** a session reads the Workflow section or the Version Management section to tag 1.0.0
+- **THEN** it reads that the architecture review runs from its skill first, once the coordinator says
+  the surface has settled, and that the tag waits while a contract finding of the review is open
 
 #### Scenario: The surface has settled before 1.0
 

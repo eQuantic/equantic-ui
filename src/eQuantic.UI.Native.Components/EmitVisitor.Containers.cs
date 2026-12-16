@@ -94,7 +94,7 @@ internal sealed partial class EmitVisitor
     private void EmitOverlay(Overlay overlay, EmitState s)
     {
         s.Overlays.Add(new QueuedLayer(overlay, s.Node.Element as NodeElement, s.Press.InScrolledHeader,
-            s.Press.CollapseFraction, s.Content));
+            s.Press.CollapseFraction, s.Content, FocusChain: s.Input.FocusChain));
     }
 
     // Wave 3 anchored overlay: the anchor renders in flow; while Open, a SYNTHETIC overlay
@@ -183,7 +183,7 @@ internal sealed partial class EmitVisitor
         s.Overlays.Add(new QueuedLayer(new Overlay(layer, modal: anchored.PanelRole == AnchorPanelRole.Dialog),
             s.Node.Element as NodeElement, s.Press.InScrolledHeader, s.Press.CollapseFraction, s.Content,
             comboField is null ? null : new ComboAnnouncement(PositionOf(s.Node), comboField, s.Node, anchored.ActiveIndex),
-            KeptInside: panel));
+            KeptInside: panel, FocusChain: s.Input.FocusChain));
     }
 
 

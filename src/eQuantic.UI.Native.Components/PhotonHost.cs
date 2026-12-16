@@ -40,6 +40,7 @@ public sealed partial class PhotonHost
         // instance store reported a root it already held as entering every frame, and the host
         // added a handler each time).
         _owner.BuildRequested += RequestFrame;
+        _focus.RequestAsked += AskedForFocus;
 
         // Hot reload reaches a running app through a static seam — every live host signs up, so an
         // applied edit wakes this one too. Weakly: a host is not kept alive by having existed.
@@ -428,6 +429,8 @@ public sealed partial class PhotonHost
             ForgetFocus();
         }
         if (_textAt is { IsActive: false }) EndEditing();
+        // The frame's stops go to the focus manager, which tells the nodes whose stop left (#1897).
+        AttachFocus();
         // WHAT CHANGED, once per frame. Here rather than in the semantics walk because that walk is
         // asked by a bridge whenever assistive tech is curious — never, once, or three times in a
         // frame — and an announcement posted from it would fire a number of times nobody chose.
@@ -436,7 +439,7 @@ public sealed partial class PhotonHost
         AdoptAutofocus();
         KeepModalFocus();
         AdoptFocusRequests();
-        AdoptCompositeFocus();
+        var focusMoved = AdoptFocusNodes();
         // A subscribed frame ticker IS motion: frames keep flowing while anyone wants them, and the
         // loop goes idle the moment the last subscription is disposed. Motion builds nothing, as no
         // request does unless something marked a position. A position still waiting to build keeps
@@ -444,7 +447,7 @@ public sealed partial class PhotonHost
         // from a build is waiting in the owner, and a write of `false` here would leave it there
         // until something else asked for a frame.
         NeedsRender = _lastFrame.HasActiveMotion || gliding || PhotonFrameTicker.Shared.HasSubscribers
-            || _owner.HasDirty || SortWantsFrames(sortScrolled) || ZoneWantsFrames(sortScrolled);
+            || _owner.HasDirty || SortWantsFrames(sortScrolled) || ZoneWantsFrames(sortScrolled) || focusMoved;
 
         // A code surface whose caret was MOVED since the last frame is brought into view — by a key,
         // a command, a find stepping to a match. After the frame, because that is when the caret's
@@ -620,10 +623,12 @@ public sealed partial class PhotonHost
     public Pressable? Focused => _focused;
 
     /// <summary>
-    /// Moves focus to the next ENABLED pressable in paint order (wrapping; spec: traversal = child
-    /// order, depth-first — hit regions register in exactly that order). Returns false when the
-    /// frame has no focusable region. While a modal layer is shown, the walk stays inside the topmost
-    /// one and wraps there (#1066).
+    /// Moves focus to the next stop by the one traversal the vocabulary's <see cref="FocusManager"/> decides (#1897):
+    /// the stops in paint order, which is child order, depth-first; the innermost <see cref="FocusScope"/> around the
+    /// focus bounds the walk and its edge behaviour says what lies past the last stop, and at the outermost edge it
+    /// wraps. Returns false when the frame has no stop the walk may take and no modal layer holds the keyboard. While a
+    /// modal layer is shown, the walk stays inside the topmost one and wraps there (#1066): the layer is a closed-loop
+    /// scope of its own.
     /// </summary>
     public bool FocusNext() => MoveFocus(1);
 
@@ -636,36 +641,28 @@ public sealed partial class PhotonHost
         var stops = _lastFrame?.FocusStops;
         if (stops is null || stops.Count == 0) return false;
 
-        // Where the focus is NOW, found by its id: the tree has been rebuilt on every keystroke since
-        // it was set, so the node it once pointed at is long gone. Reference identity here meant Tab
-        // silently restarting from the first control every time the app called SetState.
-        var current = -1;
-        if (FocusedId is { } here)
+        // The walk is the manager's, the same one a node's NextFocus runs and the browser's Tab: its scope, its edges and
+        // the modal layer that holds it (#1066) are decided there. It starts from where the focus is NOW, which a press or
+        // a key since the last frame may have moved, so that is told first.
+        ReportFocus();
+        var move = _focus.Traverse(step > 0);
+        // A Stop edge, or a closed loop of one stop, answers the place the focus already holds: nothing moves, and the field
+        // that has the keyboard keeps its caret and its selection, where landing on it again would begin editing it anew.
+        // The browser's driver keeps the key the same way, and moves nothing. The key is the keyboard's all the same, and
+        // the ring follows the keyboard: a control the pointer focused shows it now, as landing on it showed it.
+        if (move.To is FocusPlace place && place.Id == FocusedId)
         {
-            for (var i = 0; i < stops.Count; i++)
+            if (_textAt is null && !_focusVisible)
             {
-                if (stops[i].Id != here) continue;
-                current = i;
-                break;
+                _focusVisible = true;
+                NeedsRender = true;
             }
+            return true;
         }
-
-        // A modal layer holds the walk (#1066): the stops of the topmost one are the only ones Tab visits,
-        // and it wraps among them, as the web's focus trap cycles (focus-trap.ts). From a stop behind the
-        // layer, the walk goes on in paint order to the layer's first stop, or back to its last.
-        var trap = _lastFrame!.ModalLayerRoot();
-        var start = current < 0 ? (step > 0 ? 0 : stops.Count - 1) : current + step;
-        for (var walked = 0; walked < stops.Count; walked++)
-        {
-            var index = (((start + walked * step) % stops.Count) + stops.Count) % stops.Count;
-            if (trap is null || Holds(trap, stops[index].Element)) return Land(stops[index]);
-        }
-
-        // A modal layer with nothing to stop on holds the keyboard all the same: nothing behind it takes
-        // the focus, as the web's trap focuses the layer itself.
-        EndEditing();
-        ClearFocus();
-        return true;
+        // No stop the walk may take, and no modal layer that holds the keyboard by holding it nowhere: the key is not this
+        // frame's, as the browser's driver leaves it to the page.
+        if (move.To is null && _lastFrame!.ModalFocusScope() is null) return false;
+        return LandOn(move);
     }
 
     /// <summary>Whether <paramref name="element"/> is <paramref name="root"/> or under it.</summary>
@@ -681,11 +678,15 @@ public sealed partial class PhotonHost
     /// reader's activate, because landing somewhere is one behaviour and not two: a field that
     /// starts editing when Tab reaches it has to start editing when TalkBack's double tap does.
     /// </summary>
-    private bool Land(FocusStop stop)
+    private bool Land(FocusStop stop, bool reveal = true)
     {
         // Bring it into view BEFORE it takes focus: a caret blinking somewhere off screen is the
-        // same as no caret at all.
-        ScrollIntoView(stop);
+        // same as no caret at all. A stop that shows a caret (a field, a code surface, a sheet) does
+        // so whatever brought the keyboard, as Flutter's text field shows its caret whenever it takes
+        // the focus and as the browser scrolls to the element each of them takes the keyboard through;
+        // any other stop only when the focus was walked to it, since a request scrolls nothing
+        // (FocusMove.Reveals, #1897).
+        if (reveal || stop.Entry is not null || stop.Code is not null || stop.Sheet is not null) ScrollIntoView(stop);
 
         if (stop.Entry is not null)
         {
@@ -1428,43 +1429,6 @@ public sealed partial class PhotonHost
 
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<ICodeSurfaceModel,
         System.Runtime.CompilerServices.StrongBox<int>> _focusRequests = new();
-
-    /// <summary>The focus version each composite's position was last built with (<see cref="Navigable.FocusVersion"/>).</summary>
-    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Element,
-        System.Runtime.CompilerServices.StrongBox<int>> _compositeFocus = new();
-
-    /// <summary>
-    /// Gives a composite's one stop the keyboard when its <see cref="Navigable.FocusVersion"/> is higher than the
-    /// one its position was last built with: a field inside it closed, and the keyboard goes back where it came
-    /// from, as the web's host takes it. The first frame of a position only records the version. Nothing is
-    /// scrolled: the composite is where the person was.
-    /// </summary>
-    private void AdoptCompositeFocus()
-    {
-        if (_lastFrame is null) return;
-        var stops = _lastFrame.FocusStops;
-        for (var i = 0; i < stops.Count; i++)
-        {
-            var stop = stops[i];
-            if (stop.Grid is not { } grid) continue;
-            if (!_compositeFocus.TryGetValue(stop.Element, out var built))
-            {
-                _compositeFocus.Add(stop.Element, new System.Runtime.CompilerServices.StrongBox<int>(grid.FocusVersion));
-                continue;
-            }
-            if (grid.FocusVersion <= built.Value)
-            {
-                built.Value = grid.FocusVersion;
-                continue;
-            }
-            built.Value = grid.FocusVersion;
-            EndEditing();
-            _focused = null;
-            FocusOn(stop);
-            _focusVisible = true;
-            NeedsRender = true;
-        }
-    }
 
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<ISheetSurfaceModel,
         System.Runtime.CompilerServices.StrongBox<int>> _sheetFocusRequests = new();

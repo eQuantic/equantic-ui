@@ -375,6 +375,10 @@ internal sealed partial class WebLoweringVisitor(
 
     public HtmlElement? Visit(RawGestureDetector detector, bool? horizontalAxis) => LowerRawGestureDetector(detector);
 
+    public HtmlElement? Visit(Focus focus, bool? horizontalAxis) => LowerFocus(focus);
+
+    public HtmlElement? Visit(FocusScope scope, bool? horizontalAxis) => LowerFocusScope(scope);
+
     public HtmlElement? Visit(Sortable sortable, bool? horizontalAxis) => LowerSortable(sortable, horizontalAxis);
 
     public HtmlElement? Visit(SortableItem item, bool? horizontalAxis) => LowerSortableItem(item, horizontalAxis);

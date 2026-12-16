@@ -313,7 +313,7 @@ public class FlutterParityPinTests
         // Box's is optional). WrapperNode and ProxyNode stay in the negative set they were in while this row
         // was a GAP — a SECOND wrapper base would change the shape surface just as much as a first.
         ["SingleChildRenderObjectWidget"] = () => EveryOneChildNodeIsA("SingleChildNode")
-            && Descendants("SingleChildNode") == 40 && Has("FlexNode")
+            && Descendants("SingleChildNode") == 42 && Has("FlexNode")
             && Nothing("MultiChildNode", "LeafNode", "WrapperNode", "ProxyNode"),
 
         // 2 — layout
@@ -401,7 +401,9 @@ public class FlutterParityPinTests
             && HasMember("RawGestureDetector", "Gestures"),
         ["MenuAnchor"] = () => HasMember("ContextTarget", "OnRequested") && HasMember("ContextRequest", "At")
             && HasMember("Anchored", "At") && Has("ContextMenu"),
-        ["FocusNode"] = () => HasMember("Pressable", "InitialFocus") && Nothing("FocusNode", "FocusScope"),
+        ["FocusNode"] = () => HasMember("Pressable", "InitialFocus") && Has("FocusNode") && Has("FocusScopeNode")
+            && Has("FocusManager") && Has("Focus") && Has("FocusScope") && HasMember("FocusNode", "RequestFocus")
+            && HasMember("FocusNode", "NextFocus") && HasMember("FocusScopeNode", "TraversalEdgeBehavior"),
         // The vocabulary's own word, and a realizer that honours it.
         ["InkWell.canRequestFocus"] = () => HasMember("Pressable", "CanRequestFocus")
             && WebRealizerCode().Contains("CanRequestFocus"),
@@ -511,7 +513,7 @@ public class FlutterParityPinTests
                 "NSApplicationWillTerminateNotification",
             }.All(name => MacShellCode.Value.Contains("\"" + name + "\"", StringComparison.Ordinal)),
         // One host, no contract between it and the shells, none of Flutter's per-concern bindings.
-        ["WidgetsFlutterBinding"] = () => Has("PhotonHost") && Nothing("IPhotonHost", "FocusManager",
+        ["WidgetsFlutterBinding"] = () => Has("PhotonHost") && Nothing("IPhotonHost",
             "GestureBinding", "SchedulerBinding", "ServicesBinding", "PaintingBinding", "SemanticsBinding",
             "RendererBinding", "WidgetsBinding"),
         ["View"] = () => Has("WindowChrome"),

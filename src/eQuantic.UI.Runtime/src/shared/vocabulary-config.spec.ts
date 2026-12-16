@@ -19,6 +19,7 @@ import * as cameraPreviewNode from './camera-preview-node';
 import * as canvasNode from './canvas-node';
 import * as codeSurfaceNode from './code-surface-node';
 import * as customLayoutNodes from './custom-layout-nodes';
+import * as focusNodes from './focus-nodes';
 import * as layoutBuilderNode from './layout-builder-node';
 import * as listenerNode from './listener-node';
 import * as rawGestureDetectorNode from './raw-gesture-detector-node';
@@ -88,7 +89,7 @@ const requiredArguments: Record<string, unknown[]> = {
  * The vocabulary is `vocabulary.ts` and, beside it, the modules of the classes whose lowering rides them (a node only
  * some pages show), so the walk reads them all and a class moved there stays proved.
  */
-const deferredOwners = { ...cameraPreviewNode, ...canvasNode, ...codeSurfaceNode, ...customLayoutNodes, ...layoutBuilderNode, ...listenerNode, ...rawGestureDetectorNode, ...sheetSurfaceNode, ...sortableNodes, ...tableNodes, ...webFrameNode, ...zoneNodes };
+const deferredOwners = { ...cameraPreviewNode, ...canvasNode, ...codeSurfaceNode, ...customLayoutNodes, ...focusNodes, ...layoutBuilderNode, ...listenerNode, ...rawGestureDetectorNode, ...sheetSurfaceNode, ...sortableNodes, ...tableNodes, ...webFrameNode, ...zoneNodes };
 
 const classes = (Object.entries({ ...vocabulary, ...deferredOwners }) as [string, unknown][])
   .filter(

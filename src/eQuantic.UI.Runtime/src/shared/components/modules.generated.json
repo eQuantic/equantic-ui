@@ -249,6 +249,15 @@
     "FieldRule": "FieldRule",
     "FileUpload": "FileUpload",
     "FlexibleSpaceBar": "FlexibleSpaceBar",
+    "Focus": "focus-nodes",
+    "FocusAttachment": "FocusAttachment",
+    "FocusEvent": "FocusEvent",
+    "FocusManager": "FocusManager",
+    "FocusMove": "FocusMove",
+    "FocusNode": "FocusNode",
+    "FocusRequest": "FocusRequest",
+    "FocusScope": "focus-nodes",
+    "FocusScopeNode": "FocusScopeNode",
     "FormController": "FormController",
     "FormField": "FormField",
     "FormInput": "FormInput",
@@ -496,6 +505,7 @@
     "TimePicker": "TimePicker",
     "Toast": "Toast",
     "Tooltip": "Tooltip",
+    "TraversalStop": "TraversalStop",
     "TreeEditRequest": "TreeEditRequest",
     "TreeMove": "TreeMove",
     "TreeNode": "TreeNode",
@@ -554,6 +564,8 @@
     "UI$excludeSemantics": "UI",
     "UI$fileUpload": "FileUpload",
     "UI$flexible": "UI",
+    "UI$focus": "focus-nodes",
+    "UI$focusScope": "focus-nodes",
     "UI$gap": "UI",
     "UI$grid": "UI",
     "UI$group": "UI",
@@ -654,6 +666,7 @@
   ],
   "aggregated": [
     "ComponentElement",
+    "FocusScopeNode",
     "InheritedElement",
     "NodeElement"
   ],
@@ -692,6 +705,14 @@
       "exports": [
         "CustomMultiChildLayout",
         "CustomSingleChildLayout"
+      ]
+    },
+    {
+      "module": "shared/focus-nodes",
+      "entry": "focus-nodes",
+      "exports": [
+        "Focus",
+        "FocusScope"
       ]
     },
     {

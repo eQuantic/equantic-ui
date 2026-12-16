@@ -9,8 +9,11 @@
 // - the classes and records an app can derive from although they declare nothing to override and nothing here derives
 //   from them, the candidates to seal;
 // - the types open for derivation on purpose, with the members a subclass overrides or uses, and what derives from them;
-// - the types left unsealed that no app can derive from, because no constructor of theirs is reachable outside;
-// - the interfaces, and how many types here implement each;
+// - the types left unsealed that no app can derive from, and why: no constructor of theirs is reachable outside (a
+//   record's copy constructor counts), or they carry an abstract member that is internal or private protected, which a
+//   subclass would have to implement and no app can;
+// - the interfaces, with how many classes and structs here implement each, through a base included, and the interfaces
+//   that extend each;
 // - the properties an app may set after construction, with the named arguments of attributes and the DOM escape hatch
 //   apart, the setters interfaces declare, and the static state an app can write;
 // - the async members that take no CancellationToken, the signatures that hold a tuple, and the extension methods,
@@ -20,17 +23,17 @@
 // An assembly is read when the build stamped it [assembly: AssemblyMetadata("eQuantic.Surface", "contract")]
 // (Directory.Build.targets), or "experimental" too with --experimental. Every assembly built from this repository's src/
 // is read for derivations and implementations, so a class one of our own assemblies derives from is not a candidate.
-// Every project under src/ is found by its *.csproj and its assembly by the name the project gives it, never by the
-// folder's: three icon packs live in folders named otherwise (#2355).
+// The projects are found by scripts/instruments, the small library this shares with scripts/registration-probe.cs: every
+// project file under src/, never a folder's name (three icon packs live in folders named otherwise, #2355), and its
+// assembly where MSBuild says the build wrote it.
 //
 // What registering the SDK's services does is not read here: scripts/registration-probe.cs calls them and says.
 //
-// A project's output is read in the target framework the project names, and refused when a source file of the project
-// is newer than it: a stale build would describe a surface that is no longer there.
+// An assembly older than a file its project compiles, its project file or a Directory.Build file above it is refused: a
+// stale build would describe a surface that is no longer there.
 //
-// This file declares the types it needs after the program: a file-based program is the unit `dotnet run` compiles, so
-// nothing beside it can hold them. CLAUDE.md's one type per file governs src/, whose files a project compiles together.
-// scripts/registration-probe.cs finds the projects with a copy of the same code, kept the same.
+// The types only this program needs are declared after it, in this file, as a file-based program declares them; what it
+// shares with the probe is in scripts/instruments, one type per file.
 //
 // usage, inside the repository, after a build in that configuration, with MSBUILDDISABLENODEREUSE=1 set:
 //   python3 scripts/one-build-at-a-time.py -- dotnet run scripts/surface-inventory.cs -p:UseSharedCompilation=false --
@@ -46,13 +49,14 @@
 // read as complete. It exits 2 on a wrong argument.
 #:property PublishAot=false
 #:property UseSharedCompilation=false
+#:project instruments/Instruments.csproj
 using System.Collections.Immutable;
 using System.Reflection;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using System.Text;
-using System.Text.Json;
 using System.Text.RegularExpressions;
+using Instruments;
 
 var configuration = "Debug";
 var classes = new HashSet<string>(StringComparer.Ordinal) { "contract" };
@@ -76,56 +80,14 @@ for (var i = 0; i < args.Length; i++)
     }
 }
 
-var root = Directory.GetCurrentDirectory();
-while (!File.Exists(Path.Combine(root, "Directory.Build.props")))
-{
-    root = Path.GetDirectoryName(root) ?? throw new InvalidOperationException("run it inside the repository");
-}
-
+var root = Repository.Root(Directory.GetCurrentDirectory());
 var failures = new List<string>();
 
-// Every project under src/, by its file, and its assembly by the name the project gives it: the file's name unless it
-// sets <AssemblyName>. A project whose output is not where that says is asked MSBuild, which knows the name and the path
-// whatever sets them.
-var assemblies = new List<Assembly>();
-foreach (var project in Directory.GetFiles(Path.Combine(root, "src"), "*.csproj", SearchOption.AllDirectories)
-    .Where(path => !Segments(root, path).Any(segment => segment is "bin" or "obj"))
-    .Order(StringComparer.Ordinal))
-{
-    var directory = Path.GetDirectoryName(project)!;
-    var declaresApi = File.Exists(Path.Combine(directory, "PublicAPI.Shipped.txt"));
-    var named = DeclaredAssemblyName(project);
-    var built = named is null ? null : Built(project, configuration, named);
-    if (built is null)
-    {
-        // A project that declares no API ships no assembly of its own an app compiles against: a tool, a template, a
-        // package of content. Directory.Build.targets fails the build of one that ships an assembly without the files.
-        if (!declaresApi) continue;
-        var asked = Ask(project, configuration);
-        if (asked?.TargetPath is { Length: > 0 } target && File.Exists(target))
-        {
-            built = target;
-        }
-        else
-        {
-            if (asked?.Surface is null || classes.Contains(asked.Surface))
-                failures.Add(asked is null
-                    ? $"{Relative(root, project)} was not built, and MSBuild could not say its surface class"
-                    : $"{asked.AssemblyName} ({asked.Surface ?? "no surface class"}) was not built in {configuration}");
-            continue;
-        }
-    }
-
-    var assembly = Assembly.Read(built);
-    if (declaresApi && assembly.Surface is null)
-        failures.Add($"{assembly.Name} carries no surface class: it was built before Directory.Build.targets wrote one, so build it again");
-    else if (declaresApi && classes.Contains(assembly.Surface!) && Stale(project, built) is { } newer)
-    {
-        failures.Add($"{assembly.Name} is older than {Relative(root, newer)}: build it again");
-        continue;
-    }
-    assemblies.Add(assembly);
-}
+// Every project under src/ and the assembly its build wrote, a stale or a missing one named among the failures.
+var finding = System.Diagnostics.Stopwatch.StartNew();
+var assemblies = BuiltProjects.Find(root, configuration, classes, failures)
+    .Select(project => Assembly.Read(project.AssemblyPath, project.Surface)).ToList();
+Console.Error.WriteLine($"surface-inventory: found the projects in {finding.Elapsed.TotalSeconds:0.0} s");
 
 var surface = assemblies.Where(assembly => assembly.Surface is { } kind && classes.Contains(kind))
     .OrderBy(assembly => assembly.Name, StringComparer.Ordinal).ToList();
@@ -134,9 +96,26 @@ var byKey = everyType.GroupBy(type => type.Key, StringComparer.Ordinal).ToDictio
 var derived = everyType.Where(type => type.BaseType is not null)
     .GroupBy(type => type.BaseType!, StringComparer.Ordinal)
     .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
-var implemented = everyType.SelectMany(type => type.Interfaces.Select(contract => (contract, type.Key)))
-    .GroupBy(pair => pair.contract, StringComparer.Ordinal)
+
+// Every interface a type implements: those it names, those its base implements, and those each of them extends, through
+// the types read here. A class inherits its base's interfaces without naming them again.
+var implementsMemo = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+HashSet<string> Implements(string key)
+{
+    if (implementsMemo.TryGetValue(key, out var known)) return known;
+    var all = implementsMemo[key] = new HashSet<string>(StringComparer.Ordinal);
+    if (!byKey.TryGetValue(key, out var type)) return all;
+    foreach (var contract in type.Interfaces) { all.Add(contract); all.UnionWith(Implements(contract)); }
+    if (type.BaseType is { } baseType) all.UnionWith(Implements(baseType));
+    return all;
+}
+var implemented = everyType.Where(type => type.Kind != "interface").SelectMany(type => Implements(type.Key))
+    .GroupBy(contract => contract, StringComparer.Ordinal)
     .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
+var extendedBy = everyType.Where(type => type.Kind == "interface")
+    .SelectMany(type => Implements(type.Key).Select(contract => (contract, type.Display)))
+    .GroupBy(pair => pair.contract, StringComparer.Ordinal)
+    .ToDictionary(group => group.Key, group => group.Select(pair => pair.Display).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList(), StringComparer.Ordinal);
 
 // Whether a type is, or derives from, one of these, through the types read here; past them the base's own name says it.
 bool DerivesFrom(TypeShape type, Func<string, bool> isRoot)
@@ -155,24 +134,47 @@ bool IsAttribute(TypeShape type) => DerivesFrom(type, key => key == "System.Attr
 string[] escapeHatch = ["eQuantic.UI.Web.HtmlNode", "eQuantic.UI.Web.HtmlElement", "eQuantic.UI.Web.HtmlStyle"];
 bool InEscapeHatch(TypeShape type) => DerivesFrom(type, key => escapeHatch.Contains(key, StringComparer.Ordinal));
 
+// An abstract member no app can override (internal or private protected), which a subclass would have to implement:
+// declared by the type or a base read here, and not implemented on the way down. A type that carries one is closed to an
+// app whatever its constructors say.
+List<HiddenMember> Unimplementable(TypeShape type)
+{
+    var chain = new List<TypeShape>();
+    for (var link = type; link is not null; link = link.BaseType is { } next && byKey.TryGetValue(next, out var found) ? found : null)
+        chain.Add(link);
+    var pending = new List<HiddenMember>();
+    foreach (var link in Enumerable.Reverse(chain))
+    {
+        pending.RemoveAll(member => link.Overridden.Contains(member.Name));
+        pending.AddRange(link.HiddenAbstracts);
+    }
+    return pending;
+}
+bool Closed(TypeShape type) => !type.Derivable || Unimplementable(type).Count > 0;
+string ClosedBy(TypeShape type) => !type.Derivable
+    ? type.ConstructorAccess
+    : string.Join(", ", Unimplementable(type).Select(member => $"`{member.Access} abstract {member.Name}`")) + ", which no app can override";
+
 var visible = surface.SelectMany(assembly => assembly.Types.Where(type => type.Visible)).ToList();
 var classLike = visible.Where(type => type.Kind is "class" or "record").ToList();
 var unsealed = classLike.Where(type => !type.Sealed && !type.Static).ToList();
 
-var nothingToOverride = unsealed.Where(type => type.Derivable && !type.Abstract && type.ExtensionPoints.Count == 0 && !derived.ContainsKey(type.Key))
+var nothingToOverride = unsealed.Where(type => !Closed(type) && !type.Abstract && type.ExtensionPoints.Count == 0 && !derived.ContainsKey(type.Key))
     .Select(type => $"`{type.Display}` ({type.Kind})").ToList();
-var onPurpose = unsealed.Where(type => type.Derivable && (type.Abstract || type.ExtensionPoints.Count > 0 || derived.ContainsKey(type.Key)))
+var onPurpose = unsealed.Where(type => !Closed(type) && (type.Abstract || type.ExtensionPoints.Count > 0 || derived.ContainsKey(type.Key)))
     .Select(type =>
     {
         var members = type.ExtensionPoints.Count == 0 ? "no member of its own" : string.Join(", ", type.ExtensionPoints.Select(member => $"`{member}`"));
         var by = derived.TryGetValue(type.Key, out var count) ? $"; derived here by {count}" : "";
         return $"`{type.Display}`{(type.Abstract ? " (abstract)" : "")}: {members}{by}";
     }).ToList();
-var closed = unsealed.Where(type => !type.Derivable)
-    .Select(type => $"`{type.Display}`{(type.Abstract ? " (abstract)" : "")}: {type.ConstructorAccess}{(derived.TryGetValue(type.Key, out var count) ? $"; derived here by {count}" : "")}")
+var closed = unsealed.Where(Closed)
+    .Select(type => $"`{type.Display}`{(type.Abstract ? " (abstract)" : "")}: {ClosedBy(type)}{(derived.TryGetValue(type.Key, out var count) ? $"; derived here by {count}" : "")}")
     .ToList();
 var interfaces = visible.Where(type => type.Kind == "interface")
-    .Select(type => $"`{type.Display}`: implemented by {implemented.GetValueOrDefault(type.Key)}").ToList();
+    .Select(type => $"`{type.Display}`: implemented by {implemented.GetValueOrDefault(type.Key)}"
+        + (extendedBy.TryGetValue(type.Key, out var extenders) ? $"; extended by {string.Join(", ", extenders.Select(name => $"`{name}`"))}" : ""))
+    .ToList();
 
 static string Properties(IEnumerable<string> names) => string.Join(", ", names.Select(name => $"`{name}`"));
 var withSetters = visible.Where(type => type.Kind != "interface" && type.SettableProperties.Count > 0).ToList();
@@ -209,9 +211,9 @@ void Words(string text)
 var codeRead = 0;
 foreach (var folder in new[] { Path.Combine(root, "samples"), Path.Combine(root, "src", "eQuantic.UI.Templates") })
 {
-    if (!Directory.Exists(folder)) { failures.Add($"{Relative(root, folder)} is not there"); continue; }
+    if (!Directory.Exists(folder)) { failures.Add($"{Repository.Relative(root, folder)} is not there"); continue; }
     foreach (var file in Directory.GetFiles(folder, "*.cs", SearchOption.AllDirectories)
-        .Where(path => !Segments(root, path).Any(segment => segment is "bin" or "obj")))
+        .Where(path => !Repository.InBuildOutput(root, path)))
     {
         Words(File.ReadAllText(file));
         codeRead++;
@@ -253,11 +255,11 @@ void Line(string text = "") => output.Append(text).Append('\n');
 
 Line($"# The developer surface, read from the {configuration} build");
 Line();
-if (Commit(root) is { } commit) Line($"Commit: `{commit}`.");
+if (Repository.Commit(root) is { } commit) Line($"Commit: `{commit}`.");
 Line();
 Line($"Assemblies read ({surface.Count}): {string.Join(", ", surface.Select(assembly => $"{assembly.Name} ({assembly.Surface})"))}.");
 Line();
-Line($"Public types read: {visible.Count}. {Totals(visible)}");
+Line($"Public types read: {visible.Count}. {Totals(visible, Closed)}");
 if (failures.Count > 0)
 {
     Line();
@@ -269,16 +271,16 @@ if (failures.Count > 0)
 var sections = new List<(string Title, string What, List<string> Lines)>
 {
     ("Open to derivation, with nothing to override",
-        "Public classes and records that are neither sealed, abstract nor static, that an app can derive from (a constructor of theirs is public or protected), that declare no virtual, abstract or protected member of their own (a method, a property, an event, a field or a nested type), and that no assembly here derives from. Each is a candidate to seal: an app can derive from it today, and sealing it after 1.0 is a break. A record's copy constructor, which the compiler writes, is not counted as a way in.",
+        "Public classes and records that are neither sealed, abstract nor static, that an app can derive from (a constructor of theirs is public or protected, a record's copy constructor included, and no abstract member they carry is hidden from an app), that declare no virtual, abstract or protected member of their own (a method, a property, an event, a field or a nested type), and that no assembly here derives from. Each is a candidate to seal: an app can derive from it today, and sealing it after 1.0 is a break.",
         nothingToOverride),
     ("Open to derivation on purpose",
         "Public types an app can derive from that are abstract, declare members a subclass overrides or uses, or that something here derives from, with those members. Each is an extension point the review confirms or closes. Constructors are not listed, since an abstract type's protected constructor says nothing by itself, and neither are finalizers and overrides, whose base declared the slot.",
         onPurpose),
-    ("Closed to an app by its constructors",
-        "Public classes and records left unsealed that no app can derive from, because none of their constructors is public, protected or protected internal: each is private, internal or private protected. Derivation stays inside the assembly.",
+    ("Closed to an app",
+        "Public classes and records left unsealed that no app can derive from, and why: none of their constructors is public, protected or protected internal (a record's copy constructor counts, since an app's record can derive through it), or they declare or inherit an abstract member that is internal or private protected, which a subclass would have to implement and no app can. Derivation stays inside the assembly.",
         closed),
     ("Interfaces",
-        "Every public interface, with how many types across this repository's assemblies implement it. One with no implementation here is a contract only an app fills; one implemented once may be a seam nobody else needs.",
+        "Every public interface, with how many classes and structs across this repository's assemblies implement it, those that inherit it from a base included, and the interfaces that extend it. One with no implementation here is a contract only an app fills; one implemented once may be a seam nobody else needs.",
         interfaces),
     ("Settable after construction",
         "Public instance properties with a public setter that is not init-only, and public instance fields that are not read-only, on public classes, structs, records and record structs, but for the attributes and the DOM escape hatch, which follow. Each is state an app can change after it built the value; the review decides whether it should be an init or a constructor argument.",
@@ -354,14 +356,14 @@ else
 {
     Directory.CreateDirectory(Path.GetDirectoryName(outPath)!);
     File.WriteAllText(outPath, output.ToString());
-    Console.Error.WriteLine($"surface-inventory: wrote {Relative(root, outPath)}");
+    Console.Error.WriteLine($"surface-inventory: wrote {Repository.Relative(root, outPath)}");
 }
 
 foreach (var failure in failures) Console.Error.WriteLine($"surface-inventory: {failure}");
 return failures.Count == 0 ? 0 : 1;
 
 // The classes and records split by how they may be derived from, then the other kinds.
-static string Totals(IReadOnlyList<TypeShape> types)
+static string Totals(IReadOnlyList<TypeShape> types, Func<TypeShape, bool> closed)
 {
     string Split(string kind, string plural)
     {
@@ -369,79 +371,14 @@ static string Totals(IReadOnlyList<TypeShape> types)
         var parts = new List<string> { $"sealed {of.Count(type => type.Sealed)}", $"abstract {of.Count(type => type.Abstract)}" };
         if (kind == "class") parts.Add($"static {of.Count(type => type.Static)}");
         parts.Add($"open {of.Count(type => !type.Sealed && !type.Abstract && !type.Static)}");
-        var closedToApps = of.Count(type => !type.Sealed && !type.Static && !type.Derivable);
-        return $"{of.Count} {plural} ({string.Join(", ", parts)}; {closedToApps} of the abstract and open ones closed to an app by their constructors)";
+        var closedToApps = of.Count(type => !type.Sealed && !type.Static && closed(type));
+        return $"{of.Count} {plural} ({string.Join(", ", parts)}; {closedToApps} of the abstract and open ones closed to an app)";
     }
 
     var others = types.Where(type => type.Kind is not ("class" or "record"))
         .GroupBy(type => type.Kind).OrderBy(group => group.Key, StringComparer.Ordinal)
         .Select(group => $"{group.Count()} {group.Key}s");
     return $"{Split("class", "classes")}; {Split("record", "records")}; {string.Join(", ", others)}.";
-}
-
-static IEnumerable<string> Segments(string root, string path) => Path.GetRelativePath(root, path).Split(Path.DirectorySeparatorChar);
-
-static string Relative(string root, string path) => Path.GetRelativePath(root, path).Replace(Path.DirectorySeparatorChar, '/');
-
-// The <AssemblyName> a project file writes, or its file's name when it writes none; null when it computes one.
-static string? DeclaredAssemblyName(string project)
-{
-    var match = Regex.Match(File.ReadAllText(project), "<AssemblyName>([^<]*)</AssemblyName>");
-    if (!match.Success) return Path.GetFileNameWithoutExtension(project);
-    return match.Groups[1].Value.Contains("$(", StringComparison.Ordinal) ? null : match.Groups[1].Value.Trim();
-}
-
-// A project's own output, bin/<configuration>/<tfm>/<name>.dll: in the target frameworks the project names, the newest
-// of them, and anywhere under bin/<configuration> only when it names none. The same as scripts/registration-probe.cs.
-static string? Built(string project, string configuration, string name)
-{
-    var bin = Path.Combine(Path.GetDirectoryName(project)!, "bin", configuration);
-    if (!Directory.Exists(bin)) return null;
-    var frameworks = Regex.Match(File.ReadAllText(project), "<TargetFrameworks?>([^<$]*)</TargetFrameworks?>") is { Success: true } declared
-        ? declared.Groups[1].Value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-        : [];
-    var candidates = frameworks.Length > 0
-        ? frameworks.Select(framework => Path.Combine(bin, framework, name + ".dll")).Where(File.Exists)
-        : Directory.GetFiles(bin, name + ".dll", SearchOption.AllDirectories);
-    return candidates.OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
-}
-
-// The project's newest source file when it is newer than the assembly built from it, or null when the build is current.
-// The same as scripts/registration-probe.cs.
-static string? Stale(string project, string built)
-{
-    var directory = Path.GetDirectoryName(project)!;
-    var newest = Directory.EnumerateFiles(directory, "*.*", SearchOption.AllDirectories)
-        .Where(file => file.EndsWith(".cs", StringComparison.Ordinal) || file.EndsWith(".csproj", StringComparison.Ordinal))
-        .Where(file => !Path.GetRelativePath(directory, file).Split(Path.DirectorySeparatorChar).Any(segment => segment is "bin" or "obj"))
-        .OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
-    return newest is not null && File.GetLastWriteTimeUtc(newest) > File.GetLastWriteTimeUtc(built) ? newest : null;
-}
-
-// What MSBuild says of a project in this configuration: its assembly's name, its surface class (_EqSurface,
-// Directory.Build.targets) and where its build writes the assembly. Null when it cannot evaluate the project.
-static Asked? Ask(string project, string configuration)
-{
-    var start = new System.Diagnostics.ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true };
-    foreach (var argument in new[] { "msbuild", project, "-nologo", $"-p:Configuration={configuration}",
-                 "-getProperty:AssemblyName", "-getProperty:_EqSurface", "-getProperty:TargetPath" })
-        start.ArgumentList.Add(argument);
-    using var process = System.Diagnostics.Process.Start(start)!;
-    var errors = process.StandardError.ReadToEndAsync();
-    var output = process.StandardOutput.ReadToEnd();
-    process.WaitForExit();
-    _ = errors.Result;
-    if (process.ExitCode != 0) return null;
-    try
-    {
-        var properties = JsonDocument.Parse(output).RootElement.GetProperty("Properties");
-        string? Get(string name) => properties.TryGetProperty(name, out var value) && value.GetString() is { Length: > 0 } text ? text : null;
-        return new Asked(Get("AssemblyName") ?? Path.GetFileNameWithoutExtension(project), Get("_EqSurface"), Get("TargetPath"));
-    }
-    catch (JsonException)
-    {
-        return null;
-    }
 }
 
 // The wiki's clone, where the docs guards find it (tests/eQuantic.UI.Web.Tests/WikiClone.cs): the directory EQ_WIKI_DIR
@@ -481,31 +418,10 @@ static List<string> AppAuthorPages(string sidebar)
     return pages;
 }
 
-static string? Commit(string root)
-{
-    try
-    {
-        var start = new System.Diagnostics.ProcessStartInfo("git") { RedirectStandardOutput = true, RedirectStandardError = true };
-        foreach (var argument in new[] { "-C", root, "rev-parse", "--short=9", "HEAD" }) start.ArgumentList.Add(argument);
-        using var process = System.Diagnostics.Process.Start(start)!;
-        var output = process.StandardOutput.ReadToEnd().Trim();
-        process.StandardError.ReadToEnd();
-        process.WaitForExit();
-        return process.ExitCode == 0 && output.Length > 0 ? output : null;
-    }
-    catch (System.ComponentModel.Win32Exception)
-    {
-        return null;
-    }
-}
-
-/// <summary>What MSBuild answered for a project.</summary>
-sealed record Asked(string AssemblyName, string? Surface, string? TargetPath);
-
 /// <summary>One built assembly: its name, its surface class and the types it defines.</summary>
 sealed record Assembly(string Name, string? Surface, IReadOnlyList<TypeShape> Types)
 {
-    public static Assembly Read(string path)
+    public static Assembly Read(string path, string? surface)
     {
         using var stream = File.OpenRead(path);
         using var pe = new PEReader(stream);
@@ -513,29 +429,15 @@ sealed record Assembly(string Name, string? Surface, IReadOnlyList<TypeShape> Ty
         var name = reader.GetString(reader.GetAssemblyDefinition().Name);
         var types = reader.TypeDefinitions.Select(handle => TypeShape.Read(reader, handle))
             .Where(type => type is not null).Select(type => type!).ToList();
-        return new Assembly(name, Metadata(reader).GetValueOrDefault("eQuantic.Surface"), types);
-    }
-
-    /// <summary>The assembly's AssemblyMetadata pairs: the attribute's blob is the prolog and two serialized strings.</summary>
-    private static Dictionary<string, string> Metadata(MetadataReader reader)
-    {
-        var pairs = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var handle in reader.GetAssemblyDefinition().GetCustomAttributes())
-        {
-            var attribute = reader.GetCustomAttribute(handle);
-            if (Names.AttributeName(reader, attribute) != "System.Reflection.AssemblyMetadataAttribute") continue;
-            var blob = reader.GetBlobReader(attribute.Value);
-            if (blob.ReadUInt16() != 1) continue;
-            var key = blob.ReadSerializedString();
-            var value = blob.ReadSerializedString();
-            if (key is not null && value is not null) pairs[key] = value;
-        }
-        return pairs;
+        return new Assembly(name, surface, types);
     }
 }
 
 /// <summary>A member's signature as the review reads it, and the three things it asks of it.</summary>
 sealed record Member(string Signature, bool ReturnsTask, bool TakesCancellationToken, bool HoldsTuple);
+
+/// <summary>An abstract member no app can override, by its name and its access.</summary>
+sealed record HiddenMember(string Name, string Access);
 
 /// <summary>An extension method: the type its first parameter extends, and its name.</summary>
 sealed record Extension(string Extended, string Name);
@@ -560,7 +462,9 @@ sealed record TypeShape(
     IReadOnlyList<string> WritableStatics,
     IReadOnlyList<Member> Members,
     IReadOnlyList<Extension> ExtensionMethods,
-    IReadOnlyList<string> StaticMethodNames)
+    IReadOnlyList<string> StaticMethodNames,
+    IReadOnlyList<HiddenMember> HiddenAbstracts,
+    IReadOnlyList<string> Overridden)
 {
     private static readonly string[] Tasks =
     [
@@ -613,20 +517,29 @@ sealed record TypeShape(
         }
 
         // Whether an app can derive: some instance constructor it reaches, public or protected. A record's copy
-        // constructor, which the compiler writes for every unsealed record, is not a way in that anyone chose.
+        // constructor counts: an app's record derives through it, `record Mine : R { public Mine(R r) : base(r) { } }`.
         var constructors = methods.Where(method => reader.GetString(method.Definition.Name) == ".ctor").ToList();
-        bool IsCopyConstructor(MethodDefinition constructor)
-        {
-            if (!isRecord) return false;
-            var signature = constructor.DecodeSignature(provider, context);
-            return signature.ParameterTypes.Length == 1 && signature.ParameterTypes[0].Raw == key;
-        }
-        var reachableConstructors = constructors.Where(method => Reachable(method.Definition.Attributes) && !IsCopyConstructor(method.Definition)).ToList();
-        var derivable = !isInterface && kind is "class" or "record" && !isSealed && !isStatic && reachableConstructors.Count > 0;
+        var derivable = !isInterface && kind is "class" or "record" && !isSealed && !isStatic
+            && constructors.Any(method => Reachable(method.Definition.Attributes));
         var constructorAccess = constructors.Count == 0
             ? "no constructor"
-            : "constructors " + string.Join(", ", constructors.Where(method => !IsCopyConstructor(method.Definition))
-                .Select(method => Access(method.Definition.Attributes)).Distinct().Order(StringComparer.Ordinal));
+            : "constructors " + string.Join(", ", constructors.Select(method => Access(method.Definition.Attributes)).Distinct().Order(StringComparer.Ordinal));
+
+        // The abstract members no app can override (internal or private protected), and the members this type overrides,
+        // so a subclass's obligations can be followed down a chain.
+        var hiddenAbstracts = new List<HiddenMember>();
+        var overridden = new List<string>();
+        foreach (var (_, method) in methods)
+        {
+            var name = reader.GetString(method.Name);
+            var flags = method.Attributes;
+            var member = MemberName(name);
+            if ((flags & MethodAttributes.Abstract) != 0 && !Reachable(flags) && !isInterface)
+                hiddenAbstracts.Add(new HiddenMember(member, Access(flags)));
+            if ((flags & MethodAttributes.Virtual) != 0 && (flags & MethodAttributes.NewSlot) == 0 && (flags & MethodAttributes.Abstract) == 0)
+                overridden.Add(member);
+        }
+        static string MemberName(string name) => name.StartsWith("get_", StringComparison.Ordinal) || name.StartsWith("set_", StringComparison.Ordinal) ? name[4..] : name;
 
         // Members an app reaches only by deriving: a virtual it may override that this type declares (a new slot, not
         // final), an abstract one, a protected method, field or nested type. A record's own compiler-written members are
@@ -794,7 +707,9 @@ sealed record TypeShape(
             statics,
             members,
             extensions,
-            staticMethodNames.Order(StringComparer.Ordinal).ToList());
+            staticMethodNames.Order(StringComparer.Ordinal).ToList(),
+            hiddenAbstracts,
+            overridden);
     }
 
     /// <summary>Whether an app outside the assembly reaches a member: public, protected, or protected internal.</summary>

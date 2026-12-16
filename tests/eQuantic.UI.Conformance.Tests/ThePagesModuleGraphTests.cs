@@ -139,7 +139,11 @@ public class ThePagesModuleGraphTests
         return seen;
     }
 
-    /// <summary>What <paramref name="entry"/> reaches in the set, read from the metafile of the build that wrote it: the oracle.</summary>
+    /// <summary>
+    /// What <paramref name="entry"/> reaches in the set by static import, read from the metafile of the build that wrote it: the
+    /// oracle. A dynamic import is not followed: what the set loads on demand (the focus walk a modal layer asks for, #1897) is
+    /// fetched when it is asked for, and a page that preloaded it would pay for it whether or not it ever opens a layer.
+    /// </summary>
     private static List<string> SetClosure(string set, string entry)
     {
         using var metafile = JsonDocument.Parse(File.ReadAllText(Path.Combine(set, "runtime.meta.json")));
@@ -151,7 +155,8 @@ public class ThePagesModuleGraphTests
             var file = pending.Pop();
             if (seen.Contains(file)) continue;
             seen.Add(file);
-            foreach (var import in outputs.GetProperty("./" + file).GetProperty("imports").EnumerateArray().Reverse())
+            foreach (var import in outputs.GetProperty("./" + file).GetProperty("imports").EnumerateArray().Reverse()
+                .Where(import => import.GetProperty("kind").GetString() == "import-statement"))
                 pending.Push(import.GetProperty("path").GetString()![2..]);
         }
         return seen;
