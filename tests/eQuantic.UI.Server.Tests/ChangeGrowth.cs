@@ -41,7 +41,7 @@ internal static partial class ChangeGrowth
     /// </summary>
     public static IReadOnlyList<byte[]> BundleAt(string root, string commit)
     {
-        var work = Directory.CreateTempSubdirectory("eq-runtime-base-").FullName;
+        var work = TemporaryFolder("eq-runtime-base-");
         try
         {
             // The commit's own bun too, so a change that moves the bun is measured by what the new one writes: with this
@@ -159,6 +159,38 @@ internal static partial class ChangeGrowth
     /// <summary>An item a project names by a path that leaves its own folder.</summary>
     [GeneratedRegex(@"Include=""(?<path>\.\.[/\\][^""]+)""", RegexOptions.CultureInvariant)]
     private static partial Regex OutsideInclude();
+
+    /// <summary>
+    /// A new temporary folder, named by the path the file system resolves it to, with no link on the way (#2438). On macOS
+    /// the temporary folder is <c>/var/folders</c>, a link to <c>/private/var/folders</c>: a build started on a project
+    /// through the link has its references resolved to <c>/private</c>, NuGet's restore no longer joins them to the
+    /// project, and the restore of eqc's project held none, so the packages its reference to the Compiler brings
+    /// (Roslyn) never reached it and the base commit's eqc did not compile.
+    /// </summary>
+    internal static string TemporaryFolder(string prefix) =>
+        Resolved(Directory.CreateTempSubdirectory(prefix).FullName, links: 0);
+
+    /// <summary>
+    /// <paramref name="path"/> with every link on it resolved, from its root down, a link's own target resolved the same
+    /// way, since it may run through a link itself. Past 40 links, the limit the operating systems put on a chain, what
+    /// is left is taken as it is written. The rule <c>GoogleFontFetch.Canonical</c> resolves a font's lock by, without
+    /// the case folding a lock's name needs and a path to build does not.
+    /// </summary>
+    internal static string Resolved(string path, int links = 0)
+    {
+        var full = Path.GetFullPath(path);
+        var root = Path.GetPathRoot(full)!;
+        var resolved = root;
+        foreach (var part in full[root.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var next = Path.Combine(resolved, part);
+            FileSystemInfo entry = Directory.Exists(next) ? new DirectoryInfo(next) : new FileInfo(next);
+            resolved = entry.LinkTarget is { } target && links < 40
+                ? Resolved(Path.GetFullPath(target, resolved), links + 1)
+                : next;
+        }
+        return resolved;
+    }
 
     /// <summary>A repository path with its <c>..</c> steps taken.</summary>
     private static string WithoutParentSteps(string path)
