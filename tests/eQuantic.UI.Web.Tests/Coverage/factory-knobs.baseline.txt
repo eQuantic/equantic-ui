@@ -10,7 +10,6 @@
 AdaptiveNode.ExpandedFrom  not reached yet (#2122)
 AdaptiveNode.MediumFrom  not reached yet (#2122)
 Adjustable.Label  not reached yet (#2122)
-AppBar.Scrolled  not reached yet (#2122)
 Avatar.ImageSource  not reached yet (#2122)
 Avatar.Status  not reached yet (#2122)
 Badge.Dot  not reached yet (#2122)
