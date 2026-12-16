@@ -18,7 +18,6 @@ CodeEditor.Caption  text  kept: a file's name over the code
 CodeEditor.InitialCode  text  kept: the code is the content, and it is text
 CodeEditor.LanguageName  text  kept: a language's id
 CodeEditor.Search  text  kept: what the app searches the code for, never drawn
-Markdown  style  #1545: Style is an init member the factory cannot reach until the constructor takes style
 Markdown.Source  text  kept: the document's source, parsed into nodes
 Mermaid  style  kept: a diagram is drawn in the theme's data palette and type, and no slot record exists for it
 Mermaid.Source  text  kept: the diagram's source, parsed into nodes

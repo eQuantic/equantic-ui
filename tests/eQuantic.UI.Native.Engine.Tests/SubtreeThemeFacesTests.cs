@@ -75,7 +75,7 @@ public class SubtreeThemeFacesTests
     [Fact]
     public void ARunOfCode_InAParagraphUnderASection_IsMeasuredInItsCodeFace()
     {
-        var paragraph = new Text("", TypeRole.BodyM) { Spans = [new TextRun("run "), new TextRun("it", Mono: true)] };
+        var paragraph = new Text("", TypeRole.BodyM, spans: [new TextRun("run "), new TextRun("it", Mono: true)]);
 
         var (_, recorder) = Draw(new Theme(SubtreeFacesTheme.Section(PhotonTheme.Instance), paragraph));
 
