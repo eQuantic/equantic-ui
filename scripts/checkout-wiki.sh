@@ -129,7 +129,7 @@ queue_branches() {
     last=$last_merged
   fi
   if [ -z "$last" ] || [ "$last" != "$named" ]; then
-    echo "::error::The merge group's commits end with pull request '${last:-none}', and its ref names '$named'." >&2
+    echo "::error::The commits between '$target' and the merge group's head end with pull request '${last:-none}', and its ref names '$named'." >&2
     return 1
   fi
 
@@ -477,6 +477,14 @@ STUB
   printf '%s\t%s\n' "eQuantic/equantic-ui" "fix/some-change" "eQuantic/equantic-ui" "feat/second" \
     "eQuantic/equantic-ui" "feat/landed" > "$work/answers/open"
   queue "an entry queued behind a pull request that has not merged reads that one's pages too, and no other open one's" \
+    "refs/heads/gh-readonly-queue/main/pr-2-abc123" "branch" "second"
+
+  # The one ahead merges between the reading of the range and that of the merged pull requests: both name
+  # its branch, and the run reads its pages and goes on.
+  answers "🔧 chore: the first, ahead in the queue (#1)" "✨ feat: the second (#2)"
+  printf '%s\t%s\n' "eQuantic/equantic-ui" "fix/some-change" > "$work/answers/landed"
+  printf '%s\t%s\n' "eQuantic/equantic-ui" "feat/second" > "$work/answers/open"
+  queue "a pull request ahead that merges between the two readings is named twice and read once" \
     "refs/heads/gh-readonly-queue/main/pr-2-abc123" "branch" "second"
 
   # A clone that succeeds and a configuration that fails after it leave nothing behind either.

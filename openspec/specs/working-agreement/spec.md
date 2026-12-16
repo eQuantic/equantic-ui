@@ -178,7 +178,8 @@ branch.
 
 #### Scenario: A merge group whose commits do not name its pull request
 
-- **WHEN** the group's commits do not end with the pull request its ref names
+- **WHEN** the commits between the target branch and the run's head do not end with the pull
+  request its ref names
 - **THEN** the checkout fails and leaves no directory behind
 
 #### Scenario: Two wiki branches that conflict

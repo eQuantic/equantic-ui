@@ -8,7 +8,8 @@
 
 ## 2. The self-test
 
-- [x] 2.1 Add a case where the entry sits behind an open pull request, with an open pull request outside the queue, expecting the first one's pages and not the second's. Verify it fails against the script as it was, reading master without the pages ahead, with every other check passing; fails against a fix that reads every open pull request's branch; and passes with the fix. Verify `scripts/checkout-wiki.sh --self-test` passes all 28 checks.
+- [x] 2.1 Add a case where the entry sits behind an open pull request, with an open pull request outside the queue, expecting the first one's pages and not the second's. Verify it fails against the script as it was, reading master without the pages ahead, with every other check passing; fails against a fix that reads every open pull request's branch; and passes with the fix. Verify `scripts/checkout-wiki.sh --self-test` passes all 29 checks.
+- [x] 2.2 Add a case where the pull request ahead merges between the reading of the range and that of the merged pull requests, so both name its branch, expecting its pages read once and the run to go on.
 
 ## 3. The record
 
