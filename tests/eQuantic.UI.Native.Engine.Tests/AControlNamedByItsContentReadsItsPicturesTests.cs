@@ -97,7 +97,7 @@ public class AControlNamedByItsContentReadsItsPicturesTests
         column.Add(new LabelPart(words));
         column.Add(new DescriptionPart(description));
         column.Add(new Pressable(new Text("Done"), () => { }));
-        return new Overlay(column) { Modal = true, Open = true };
+        return new Overlay(column, modal: true, open: true);
     }
 
     [Theory]
