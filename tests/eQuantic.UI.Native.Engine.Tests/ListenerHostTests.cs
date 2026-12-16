@@ -331,9 +331,9 @@ public class ListenerHostTests
     [Fact]
     public void ASecondPressOnAnotherListener_CancelsTheFollowedOneWhereItWasLast_BeforeItIsHeard()
     {
-        // A second finger lands while the first is still down (#2427): the host follows one press, so the one it was
-        // following ends with a cancel, as the gesture router ends a pointer that goes down again, rather than being
-        // forgotten in the state its down left it in.
+        // A press goes down while another is still followed, its up never having arrived (#2427): the host follows one
+        // press, so the one it was following ends with a cancel, as the gesture router ends a pointer that goes down
+        // again, rather than being forgotten in the state its down left it in.
         var (host, page) = TwoSideBySide();
         var (a, b) = (Listener(host, 0), Listener(host, 1));
 
@@ -365,6 +365,25 @@ public class ListenerHostTests
             ("A", PointerPhase.Cancel, new Point(10, 6)),
             ("A", PointerPhase.Down, new Point(40, 6)),
             ("A", PointerPhase.Up, new Point(40, 6)));
+    }
+
+    [Fact]
+    public void TheCancelASecondPressSends_HoldsTheKeysHeldAsItWentDown()
+    {
+        // The keys the pointer last moved with were none: the cancel is told the ones held at the second press, the
+        // moment it happens, as that press's own down is.
+        var (host, page) = TwoSideBySide();
+        var (a, b) = (Listener(host, 0), Listener(host, 1));
+
+        host.PointerMove(a.X + 5, a.Y + 5);
+        host.PressDown(a.X + 10, a.Y + 6);
+        host.PressDown(b.X + 30, b.Y + 20, modifiers: KeyModifiers.Shift);
+
+        page.Heard.Where(h => h.Event.Phase != PointerPhase.Hover)
+            .Select(h => (h.Who, h.Event.Phase, h.Event.Modifiers)).Should().Equal(
+                ("A", PointerPhase.Down, KeyModifiers.None),
+                ("A", PointerPhase.Cancel, KeyModifiers.Shift),
+                ("B", PointerPhase.Down, KeyModifiers.Shift));
     }
 
     [Fact]
