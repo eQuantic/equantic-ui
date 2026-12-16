@@ -18205,9 +18205,10 @@
                               "key": "0:0",
                               "attrs": {
                                 "aria-colindex": "1",
+                                "aria-selected": "false",
                                 "class": "eq-11kg7e8 eq-1avhl7d eq-1efxekf eq-1ogof62 eq-1xlbso6 eq-mfc69x",
                                 "id": "eq-tcell-sudlea-0-0",
-                                "role": "columnheader"
+                                "role": "gridcell"
                               },
                               "events": [],
                               "children": [
@@ -26230,9 +26231,10 @@
                               "key": "0:0",
                               "attrs": {
                                 "aria-colindex": "1",
+                                "aria-selected": "false",
                                 "class": "eq-11kg7e8 eq-1avhl7d eq-1efxekf eq-1ogof62 eq-1xlbso6 eq-mfc69x",
                                 "id": "eq-tcell-sudlea-0-0",
-                                "role": "columnheader"
+                                "role": "gridcell"
                               },
                               "events": [],
                               "children": [
@@ -34236,9 +34238,10 @@
                                   "key": "0:0",
                                   "attrs": {
                                     "aria-colindex": "1",
+                                    "aria-selected": "false",
                                     "class": "eq-11kg7e8 eq-1avhl7d eq-1efxekf eq-1ogof62 eq-1xlbso6 eq-mfc69x",
                                     "id": "eq-tcell-pg72tx-0-0",
-                                    "role": "columnheader"
+                                    "role": "gridcell"
                                   },
                                   "events": [],
                                   "children": [
@@ -42285,9 +42288,10 @@
                                   "key": "0:0",
                                   "attrs": {
                                     "aria-colindex": "1",
+                                    "aria-selected": "false",
                                     "class": "eq-11kg7e8 eq-1avhl7d eq-1efxekf eq-1ogof62 eq-1xlbso6 eq-mfc69x",
                                     "id": "eq-tcell-13b94gq-0-0",
-                                    "role": "columnheader"
+                                    "role": "gridcell"
                                   },
                                   "events": [],
                                   "children": [

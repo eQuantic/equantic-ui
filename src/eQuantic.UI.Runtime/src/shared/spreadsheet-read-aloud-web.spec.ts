@@ -83,10 +83,10 @@ describe('a spreadsheet read aloud on the web (#1081)', () => {
     const row = host.querySelector(`[aria-owns~="${b3.id}"]`) as HTMLElement;
     expect(row.getAttribute('role')).toBe('row');
     expect(row.getAttribute('aria-rowindex')).toBe('4');
-    // The corner heads the row numbers, empty, and keeps its place: every row owns its cells in the order
-    // the headers' row owns its headers, which is how a browser places them.
+    // The corner is a cell, empty, since a header with no words heads nothing (#2319), and keeps its place: every
+    // row owns its cells in the order the headers' row owns its headers, which is how a browser places them.
     const corner = host.querySelector('[data-eq-cell="0:0"]') as HTMLElement;
-    expect(corner.getAttribute('role')).toBe('columnheader');
+    expect(corner.getAttribute('role')).toBe('gridcell');
     expect(corner.getAttribute('aria-hidden')).toBeNull();
     const columnsOf = (owner: Element) =>
       owner.getAttribute('aria-owns')!.split(' ').map((id) => host.querySelector(`[id="${id}"]`)!.getAttribute('aria-colindex'));

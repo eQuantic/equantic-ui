@@ -142,11 +142,31 @@ public class DrawingRealizerTests
     public void APressableAroundInputShapesYields()
     {
         var drawing = new Drawing(new VectorDrawing(0, 0, 100, 100,
-            [new VectorShape("M0 0 L100 0 L0 100 Z", VectorPaint.None) { OnPressed = () => { } }]), 200);
+            [
+                new VectorShape("M0 0 L100 0 L0 100 Z", VectorPaint.None) { OnPressed = () => { } },
+                new VectorShape("M100 100 L100 0 L0 100 Z", VectorPaint.None) { OnPressed = () => { } },
+            ]), 200);
 
         var html = Render(new Pressable(drawing, () => { }));
 
         html.Tag.Should().Be("span");
         html.Attributes["role"].Should().Be("button");
+    }
+
+    /// <summary>A pressable around a drawing whose ONE shape is an input is that shape (#2319), as it is the
+    /// one button it holds: the span states no role, and the shape is the button, named by the pressable.</summary>
+    [Fact]
+    public void APressableAroundOneInputShape_IsThatShape()
+    {
+        var drawing = new Drawing(new VectorDrawing(0, 0, 100, 100,
+            [new VectorShape("M0 0 L100 0 L0 100 Z", VectorPaint.None) { OnPressed = () => { } }]), 200);
+
+        var html = Render(new Pressable(drawing, () => { }) { Label = "Open" });
+
+        html.Tag.Should().Be("span");
+        html.Attributes.Should().NotContainKey("role");
+        var shape = Walk(html).Single(node => node.Tag == "path");
+        shape.Attributes["role"].Should().Be("button");
+        shape.Attributes["aria-label"].Should().Be("Open");
     }
 }
