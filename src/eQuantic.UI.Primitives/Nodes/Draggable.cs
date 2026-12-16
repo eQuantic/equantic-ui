@@ -49,7 +49,7 @@ public sealed class Draggable : SingleChildNode
     public float RestOffset { get; }
 
     /// <summary>The offset at the moment of release. The caller decides what it meant.</summary>
-    public Action<float>? OnReleased { get; init; }
+    public Action<float>? OnReleased { get; }
 
     /// <summary>
     /// Reported on EVERY move while the gesture is live — a slider's value has to follow the thumb,

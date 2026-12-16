@@ -183,7 +183,7 @@ export class Spreadsheet extends StatefulComponent {
         let [inBand, whole] = this.columnEmphasis(c);
         let stack = new Stack();
         stack.add(Spreadsheet.headerCell(CellRef.columnName(c), palette, inBand, whole));
-        stack.add(new Positioned(new Draggable(new Box(new BoxStyle({ width: SizeValue.fixed(Spreadsheet.grip), height: SizeValue.fixed(Spreadsheet.headerHeight), cursor: 'colResize' })), null, 'horizontal', -4000, 4000, 0, (delta: number) => this.previewResize('cols', col, delta), false, false, { onReleased: (delta: number) => this.commitResize('cols', col, delta) }), 0, 0, null, null, { layer: 1 }));
+        stack.add(new Positioned(new Draggable(new Box(new BoxStyle({ width: SizeValue.fixed(Spreadsheet.grip), height: SizeValue.fixed(Spreadsheet.headerHeight), cursor: 'colResize' })), (delta: number) => this.commitResize('cols', col, delta), 'horizontal', -4000, 4000, 0, (delta: number) => this.previewResize('cols', col, delta), false, false), 0, 0, null, null, { layer: 1 }));
         return stack;
     }
 
@@ -192,7 +192,7 @@ export class Spreadsheet extends StatefulComponent {
         let [inBand, whole] = this.rowEmphasis(r);
         let stack = new Stack();
         stack.add(Spreadsheet.headerCell(`${$eq.text.format(r + 1 | 0, null, undefined, undefined, 'int32')}`, palette, inBand, whole));
-        stack.add(new Positioned(new Draggable(new Box(new BoxStyle({ width: SizeValue.fixed(width), height: SizeValue.fixed(Spreadsheet.grip), cursor: 'rowResize' })), null, 'vertical', -4000, 4000, 0, (delta: number) => this.previewResize('rows', row, delta), false, false, { onReleased: (delta: number) => this.commitResize('rows', row, delta) }), null, null, 0, 0, { layer: 1 }));
+        stack.add(new Positioned(new Draggable(new Box(new BoxStyle({ width: SizeValue.fixed(width), height: SizeValue.fixed(Spreadsheet.grip), cursor: 'rowResize' })), (delta: number) => this.commitResize('rows', row, delta), 'vertical', -4000, 4000, 0, (delta: number) => this.previewResize('rows', row, delta), false, false), null, null, 0, 0, { layer: 1 }));
         return stack;
     }
 

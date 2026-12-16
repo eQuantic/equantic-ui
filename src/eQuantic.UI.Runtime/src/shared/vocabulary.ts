@@ -512,8 +512,7 @@ export class Draggable extends VisualNode {
     onMoved: ((offset: number) => void) | null = null,
     normalized = false,
     follows = true,
-    // `onReleased` keeps its initializer in C#, so a transpiled call that sets it there carries it here.
-    config?: SingleChildNodeConfig & { onReleased?: ((offset: number) => void) | null },
+    config?: SingleChildNodeConfig,
   ) {
     super();
     this.onReleased = onReleased;
@@ -2200,8 +2199,7 @@ export class Adjustable extends VisualNode {
     valueText: string | null = null,
     axis: 'vertical' | 'horizontal' = 'horizontal',
     label = '',
-    // `onAdjust` keeps its initializer in C#, so a transpiled call that sets it there carries it here (#1823).
-    config?: SingleChildNodeConfig & { onAdjust?: (direction: number) => void },
+    config?: SingleChildNodeConfig,
   ) {
     super();
     this.child = child;

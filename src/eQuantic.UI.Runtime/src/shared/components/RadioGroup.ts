@@ -55,7 +55,7 @@ export class RadioGroup extends StatelessComponent {
         if (!this.disabled && (changed = this.onChanged) != null && $eq.collections.count(this.options) > 0) {
             isGroup = true;
             let count = $eq.collections.count(this.options);
-            group = new Adjustable(options, (direction: number) => changed($eq.num.intRem((this.selected + direction | 0) + count | 0, count)), null, 'radiogroup', null, 'horizontal', '', {});
+            group = new Adjustable(options, (direction: number) => changed($eq.num.intRem((this.selected + direction | 0) + count | 0, count)), null, 'radiogroup');
         }
         let column = new Column(4, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
         let title: any; 

@@ -33,7 +33,7 @@ public sealed class Adjustable : SingleChildNode
     /// ArrowRight to +1); ArrowUp and ArrowDown keep their meaning. The CONTROL owns what a
     /// step is worth — the keyboard only says which way; whether the ends WRAP is the control's
     /// call too (a radio group wraps like the native one, a slider clamps).</summary>
-    public Action<int> OnAdjust { get; init; }
+    public Action<int> OnAdjust { get; }
 
     /// <summary>Announced by assistive tech, exactly as <see cref="Pressable.Label"/> is.</summary>
     public string Label { get; }
