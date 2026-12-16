@@ -172,7 +172,7 @@ public class ACollapsedLookOnPhotonTests
     [Fact]
     public void APanelTheHeaderOpens_BlendsByTheHeadersFraction()
     {
-        var menu = new Anchored(new Box(new BoxStyle { Width = 80, Height = 32 }), Fading()) { Open = true };
+        var menu = new Anchored(new Box(new BoxStyle { Width = 80, Height = 32 }), Fading(), open: true);
 
         Layers(Frame(Page(Header(menu), 72))).Should().Contain(0.5f);
     }
