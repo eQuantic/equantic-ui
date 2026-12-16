@@ -22,9 +22,11 @@ public class ListenerHostTests
 
         public override VisualNode Build(ComponentContext context) => build(this);
 
-        public Listener Hears(string who, VisualNode child, HitTestBehavior behavior = HitTestBehavior.DeferToChild) =>
+        public Listener Hears(string who, VisualNode child, HitTestBehavior behavior = HitTestBehavior.DeferToChild,
+            bool holds = false) =>
             new(child)
             {
+                HoldsPointer = holds,
                 OnPointerDown = e => Heard.Add((who, e)),
                 OnPointerMove = e => Heard.Add((who, e)),
                 OnPointerUp = e => Heard.Add((who, e)),
@@ -163,8 +165,9 @@ public class ListenerHostTests
         host.PointerMove(box.X + 5, box.Y + 5, PointerKind.Touch, timeMs: 30);
         host.PointerMove(box.X + 7, box.Y + 8, timeMs: 40);
 
+        // The finger's move is no previous event of the mouse's: its first hover went nowhere yet (#1664).
         page.Heard.Should().ContainSingle().Which.Event.Should().Be(new PointerEvent(PointerPhase.Hover,
-            new Point(7, 8), PointerKind.Mouse, PointerButtons.None, KeyModifiers.None, 1, Point.Zero, 40));
+            new Point(7, 8), Point.Zero, PointerKind.Mouse, PointerButtons.None, KeyModifiers.None, 1, Point.Zero, 40));
     }
 
     [Fact]
@@ -195,7 +198,8 @@ public class ListenerHostTests
         host.ScrollBy(box.X + 5, box.Y + 5, across: 0, down: 48, timeMs: 1234.5);
 
         page.Heard.Should().ContainSingle().Which.Event.Should().Be(new PointerEvent(PointerPhase.Scroll,
-            new Point(5, 5), PointerKind.Mouse, PointerButtons.None, KeyModifiers.None, 1, new Point(0, 48), 1234.5));
+            new Point(5, 5), Point.Zero, PointerKind.Mouse, PointerButtons.None, KeyModifiers.None, 1, new Point(0, 48),
+            1234.5));
     }
 
     /// <summary>A pointer event carries the time the shell saw it (#1563): two moves 16 ms apart, as the macOS shell
@@ -317,6 +321,137 @@ public class ListenerHostTests
             (PointerPhase.Down, new Point(10, 6), PointerKind.Touch),
             (PointerPhase.Move, new Point(15, 9), PointerKind.Touch),
             (PointerPhase.Cancel, new Point(15, 9), PointerKind.Touch));
+    }
+
+    /// <summary>Every event says how far the pointer went since its previous one (#1664), Flutter's <c>delta</c>: the
+    /// move's travel, and zero on the down and the up.</summary>
+    [Fact]
+    public void EachEvent_CarriesTheTravelSinceThePrevious_AndTheDownAndTheUpNone()
+    {
+        var (host, page) = Open(p => p.Hears("L", Filled(200, 100)));
+        var box = Listener(host);
+
+        host.PressDown(box.X + 10, box.Y + 6);
+        host.PointerMove(box.X + 14, box.Y + 6);
+        host.PointerMove(box.X + 14, box.Y + 1);
+        host.PressUp(box.X + 14, box.Y + 1);
+
+        page.Heard.Select(h => (h.Event.Phase, h.Event.Delta)).Should().Equal(
+            (PointerPhase.Down, Point.Zero),
+            (PointerPhase.Move, new Point(4, 0)),
+            (PointerPhase.Move, new Point(0, -5)),
+            (PointerPhase.Up, Point.Zero));
+    }
+
+    /// <summary>A mouse drag on a listener that holds the pointer is held once it travels past the slop, not before,
+    /// until its up (#1664), and while held the shell's moves go past the screen: the listener hears them whole.</summary>
+    [Fact]
+    public void AMouseDragOnAHoldingListener_IsHeldPastTheSlop_UntilItsUp()
+    {
+        var (host, page) = Open(p => p.Hears("L", Filled(200, 100), holds: true));
+        var box = Listener(host);
+        var slop = Touch.PressCancelSlop;
+
+        host.PressDown(box.X + 50, box.Y + 50);
+        host.HoldsPointer.Should().BeFalse("a press is not a drag yet");
+        host.PointerMove(box.X + 50 - slop, box.Y + 50);
+        host.HoldsPointer.Should().BeFalse("a press exactly at the slop is not past it");
+        host.PointerMove(box.X + 50 - slop - 1, box.Y + 50);
+        host.HoldsPointer.Should().BeTrue("past the slop the press is a drag, and a drag on this listener is held");
+
+        // The shell hands where the pointer would be had the screen no edge: far left of it.
+        host.PointerMove(box.X - 2000, box.Y + 50);
+        host.HoldsPointer.Should().BeTrue();
+        host.PressUp(box.X - 2000, box.Y + 50);
+        host.HoldsPointer.Should().BeFalse("the hold ends with the press");
+
+        var last = page.Heard[^2].Event;
+        last.Phase.Should().Be(PointerPhase.Move);
+        last.Position.Should().Be(new Point(-2000, 50));
+        last.Delta.Should().Be(new Point(-2000 - (50 - slop - 1), 0));
+        page.Heard.Where(h => h.Event.Phase == PointerPhase.Move).Sum(h => h.Event.Delta.X)
+            .Should().Be(-2050, "the deltas add up to the whole travel");
+
+        // The shell shows the cursor again where the hold began: the move there is no travel from the held position.
+        host.PointerMove(box.X + 50 - slop - 1, box.Y + 50);
+        page.Heard[^1].Event.Should().Match<PointerEvent>(e => e.Phase == PointerPhase.Hover && e.Delta == Point.Zero);
+    }
+
+    [Theory]
+    [InlineData(PointerKind.Mouse, 5, true, "a click that moved within the slop")]
+    [InlineData(PointerKind.Touch, 80, true, "a finger moves where it touches")]
+    [InlineData(PointerKind.Stylus, 80, true, "a pen moves where it touches")]
+    [InlineData(PointerKind.Mouse, 80, false, "the listener does not hold the pointer")]
+    public void APressIsNeverHeld_WhenItIsNotAMouseDragOnAHoldingListener(PointerKind kind, float travel, bool holds,
+        string because)
+    {
+        var (host, _) = Open(p => p.Hears("L", Filled(200, 100), holds: holds));
+        var box = Listener(host);
+        var held = false;
+
+        host.PressDown(box.X + 50, box.Y + 50, kind: kind);
+        for (var step = 1; step <= 4; step++)
+        {
+            host.PointerMove(box.X + 50 + travel * step / 4, box.Y + 50, kind);
+            held |= host.HoldsPointer;
+        }
+        host.PressUp(box.X + 50 + travel, box.Y + 50, kind);
+
+        held.Should().BeFalse(because);
+    }
+
+    /// <summary>Escape during a held drag ends the hold as a cancel (#1664): the listener hears the cancel and nothing
+    /// more of the press, its up included, and the key is taken before anything else hears it.</summary>
+    [Fact]
+    public void EscapeDuringAHeldDrag_CancelsItForTheListener_WhichHearsNothingMore()
+    {
+        var (host, page) = Open(p => p.Hears("L", Filled(200, 100), holds: true));
+        var box = Listener(host);
+
+        host.PressDown(box.X + 50, box.Y + 50);
+        host.PointerMove(box.X + 100, box.Y + 50);
+        host.HoldsPointer.Should().BeTrue();
+
+        host.KeyDown("Escape").Should().BeTrue("the hold takes Escape");
+        host.HoldsPointer.Should().BeFalse();
+        host.PointerMove(box.X + 120, box.Y + 50);
+        host.PressUp(box.X + 120, box.Y + 50);
+
+        page.Heard.Select(h => h.Event.Phase).Should().Equal(
+            PointerPhase.Down, PointerPhase.Move, PointerPhase.Cancel);
+        page.Heard[^1].Event.Position.Should().Be(new Point(100, 50), "the cancel is where the press was last");
+    }
+
+    /// <summary>A press that goes down while a hold is still on, its own press having ended where the shell did not
+    /// see it, ends that hold, and its first move is measured from its own down.</summary>
+    [Fact]
+    public void APressOverAStaleHold_EndsIt_AndItsFirstMoveIsMeasuredFromItsDown()
+    {
+        var (host, page) = Open(p => p.Hears("L", Filled(200, 100), holds: true));
+        var box = Listener(host);
+        host.PressDown(box.X + 50, box.Y + 50);
+        host.PointerMove(box.X + 100, box.Y + 50);
+        host.HoldsPointer.Should().BeTrue();
+
+        host.PressDown(box.X + 20, box.Y + 20);
+        host.HoldsPointer.Should().BeFalse();
+        host.PointerMove(box.X + 30, box.Y + 20);
+
+        page.Heard[^1].Event.Delta.Should().Be(new Point(10, 0));
+    }
+
+    [Fact]
+    public void TheSystemTakingAHeldDragAway_EndsTheHold()
+    {
+        var (host, page) = Open(p => p.Hears("L", Filled(200, 100), holds: true));
+        var box = Listener(host);
+
+        host.PressDown(box.X + 50, box.Y + 50);
+        host.PointerMove(box.X + 100, box.Y + 50);
+        host.PointerCancel();
+
+        host.HoldsPointer.Should().BeFalse();
+        page.Heard[^1].Event.Phase.Should().Be(PointerPhase.Cancel);
     }
 
     [Fact]

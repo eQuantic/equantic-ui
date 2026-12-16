@@ -1,0 +1,3 @@
+#nullable enable
+*REMOVED*[EQX0001]eQuantic.UI.Native.Shell.Windows.WindowsUrlLauncher
+*REMOVED*[EQX0001]eQuantic.UI.Native.Shell.Windows.WindowsUrlLauncher.WindowsUrlLauncher(eQuantic.UI.Primitives.OpenUrlPolicy! policy, Microsoft.Extensions.Logging.ILogger<eQuantic.UI.Native.Shell.Windows.WindowsUrlLauncher!>! logger) -> void
