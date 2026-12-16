@@ -41,6 +41,7 @@ class Board:
             return {"organization": {"projectV2": {"id": "P", "estimate": {"id": "E"}, "field": {"id": "S", "options": [
                 {"id": f"o-{name}", "name": name} for name in new_issue.STATUSES]}}}}
         if "createIssue" in query:
+            self.create_tries = v.get("tries")
             return {"createIssue": {"issue": {"id": "I-new", "number": 2000,
                                               "url": "https://github.com/eQuantic/equantic-ui/issues/2000"}}}
         if "addProjectV2ItemById" in query:
@@ -107,6 +108,13 @@ class AnIssueIsCreatedWhole(unittest.TestCase):
         self.assertEqual((board.adds, board.item, board.status, board.points),
                          (1, "added-by-the-script", "Backlog", 5.0))
 
+    def test_the_issue_is_asked_for_once(self):
+        # A createIssue that timed out may have created the issue: a second try would make two (#2325).
+        board = Board()
+        code, _, err = run(board)
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(board.create_tries, 1)
+
     def test_the_issue_the_board_added_at_the_same_moment_is_finished_on_its_item(self):
         # The board's workflow added the issue as the script did, and GitHub refused the script's add
         # (#1752). The add made again answers the workflow's item, which gets the points.
@@ -131,6 +139,33 @@ class AnIssueIsCreatedWhole(unittest.TestCase):
         self.assertEqual((code, out), (1, ""))
         self.assertIn("was created, but not whole: " + FORBIDDEN, err)
         self.assertEqual(board.adds, 1, "a refusal that is not the board's own add is never tried again")
+
+
+class ARequestIsTriedAsOftenAsItIsSafe(unittest.TestCase):
+    """board.gql, against a gh that never answers or answers a gateway's HTML (#2325)."""
+
+    def attempts(self, answer, **kwargs) -> int:
+        calls = []
+
+        def gh(*args, **options):
+            calls.append(args)
+            return answer()
+
+        with mock.patch.object(new_issue.board.subprocess, "run", gh):
+            with self.assertRaises(SystemExit):
+                new_issue.board.gql("query { viewer { login } }", **kwargs)
+        return len(calls)
+
+    def test_a_read_is_tried_three_times_and_a_creation_once(self):
+        def silence():
+            raise new_issue.board.subprocess.TimeoutExpired("gh", 90)
+        self.assertEqual(self.attempts(silence), 3)
+        self.assertEqual(self.attempts(silence, tries=1), 1)
+
+    def test_a_gateway_s_html_answer_is_retried_not_a_crash(self):
+        def gateway():
+            return mock.Mock(returncode=1, stdout="<html>502 Bad Gateway</html>", stderr="")
+        self.assertEqual(self.attempts(gateway), 3)
 
 
 if __name__ == "__main__":

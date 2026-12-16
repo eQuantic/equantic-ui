@@ -1,7 +1,5 @@
 using Android.Content;
 using eQuantic.UI.Native.Hosting;
-using eQuantic.UI.Primitives;
-using Microsoft.Extensions.Logging;
 
 namespace eQuantic.UI.Native.Shell.Android;
 
@@ -21,8 +19,7 @@ namespace eQuantic.UI.Native.Shell.Android;
 /// so <see cref="UrlLauncher.CanOpen"/> tells the truth and nobody writes the element.
 /// </para>
 /// </summary>
-internal sealed class AndroidUrlLauncher(OpenUrlPolicy policy, ILogger<AndroidUrlLauncher> logger)
-    : UrlLauncher(policy, logger)
+internal sealed class AndroidLinks : SystemLinks
 {
     /// <inheritdoc />
     protected override ValueTask<bool> Hand(Uri url)

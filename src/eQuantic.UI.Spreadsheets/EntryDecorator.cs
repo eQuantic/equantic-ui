@@ -109,11 +109,7 @@ internal sealed class EntryDecorator
                 Content = new ContentStyle { Role = TypeRole.Caption, MaxLines = 1 },
             }, new Text(words))
             : new Box();
-        return new Anchored(field, new LiveRegion(message))
-        {
-            Open = true,
-            Placement = AnchorPlacement.BottomStart,
-        };
+        return new Anchored(field, new LiveRegion(message), open: true, placement: AnchorPlacement.BottomStart);
     }
 
     private void Scrolled(float offset)

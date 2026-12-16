@@ -2,6 +2,7 @@ using eQuantic.UI.Native.Hosting;
 using eQuantic.UI.Primitives;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 [assembly: PhotonCapabilities(typeof(eQuantic.UI.Native.Shell.Windows.WindowsCapabilities))]
 
@@ -17,7 +18,10 @@ public sealed class WindowsCapabilities : IPhotonCapabilities
         services.TryAddSingleton<IFileDialogs, WindowsFileDialogs>();
         services.TryAddSingleton<IWorkspace, WindowsWorkspace>();
         // A link is a contract of its own, which the phones answer too.
-        services.TryAddSingleton<IUrlLauncher, WindowsUrlLauncher>();
+        services.TryAddSingleton<IUrlLauncher>(provider => new UrlLauncher(provider.GetRequiredService<OpenUrlPolicy>(),
+            new WindowsLinks(), provider.GetRequiredService<ILogger<UrlLauncher>>()));
+        // A place in the person's map (#916), through the same door to the system as a link.
+        services.TryAddSingleton<IMaps>(_ => new WindowsMaps(new WindowsLinks()));
         // The file system IS the photo library on a desktop; the picker is the grant.
         services.TryAddSingleton<IPhotoLibrary>(provider =>
             new WindowsPhotoLibrary(provider.GetRequiredService<IFileDialogs>()));

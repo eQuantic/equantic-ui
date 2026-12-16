@@ -960,13 +960,20 @@ jobs:
       # The same run holds the sheet's formula scenes (#989) to theirs: the dashboard's /sheet-goldens, set in a
       # face whose advances are Photon's measurer's (it ships inside the dashboard, so the job needs no font of
       # its own), the glyphs masked and every text box held to the box Photon laid it in.
-      # It serves the Debug build above, as it was built.
+      # It serves the Debug build above, as it was built. The step takes 17 to 29 seconds, and stops at 10 minutes:
+      # the script bounds every wait on the browser and the dashboard and fails naming the one that ran out, within
+      # its own 5 minutes, and this limit bounds what the script cannot, building it included. A runner that stops
+      # answering honours no step's limit (a merge group's was lost 46 minutes into this step, with no log, #2402,
+      # and three of a probe's the same way, #2412): the job's 60 minutes, which the service enforces, bound that.
       - name: The browser draws the azulejo and the sheet's formula scenes as Photon's goldens do
         if: env.EQ_RUN == 'true'
         shell: bash
+        timeout-minutes: 10
         run: dotnet run scripts/check-cross-target-goldens.cs -- --out obj/cross-target-goldens
 
-      - name: Keep the cross-target pictures when they differ
+      # Every picture the browser drew is written as it is taken, so a step that failed, a wait that ran out and the
+      # step's own limit included, leaves what was drawn before it.
+      - name: Keep the cross-target pictures when the step fails
         if: failure() && env.EQ_RUN == 'true'
         uses: actions/upload-artifact@v4
         with:

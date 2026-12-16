@@ -230,8 +230,14 @@ public interface IRhiRenderTarget : IRhiTexture
 /// One recorded pass over one render target: pipeline selection, texture binds and uniform+draw
 /// pairs, submitted once. Mirrors the engine's D4 shape — one main pass per frame, one fullscreen
 /// triangle per draw; there is deliberately no way to express anything else through this interface.
+/// <para>
+/// A pass is disposed once it is done with, submitted or not. Disposing one that was never submitted
+/// ABANDONS it: the backend ends what it opened and submits nothing, so a frame that throws in the
+/// middle of a pass leaves the device ready for the next one (#1964). A Vulkan device refused every
+/// pass after one that threw, and a Metal one aborted the process when the encoder went unended.
+/// </para>
 /// </summary>
-public interface IRhiCommandList
+public interface IRhiCommandList : IDisposable
 {
     /// <summary>Selects one of the fixed pipelines (D5), resolved against the pass target's format.</summary>
     void SetPipeline(RhiPipelineKind kind);
@@ -455,7 +461,7 @@ public sealed class RhiRenderer : IDisposable
             var end = isLast ? cmds.Length : splits![s];
             var clear = s == 0 ? ClearColorOf(displayList) : Color.Transparent;
             var segment = isLast ? null : _pool.Rent(frame.Width, frame.Height);
-            var commands = segment is null ? frame.Begin(clear) : _device.Begin(segment, clear);
+            using var commands = segment is null ? frame.Begin(clear) : _device.Begin(segment, clear);
             if (content is not null && blurred is not null)
             {
                 // Seed: full content below, then the blurred backdrop inside the glass rrect.
@@ -557,9 +563,11 @@ public sealed class RhiRenderer : IDisposable
             RenderLayerRange(displayList, i + 1, close, width, height, layers);
 
             var target = _pool.Rent(width, height);
-            var commands = _device.Begin(target, Color.Transparent);
-            EncodeRange(displayList, commands, layers, i + 1, close);
-            commands.Submit(waitUntilCompleted: true);
+            using (var commands = _device.Begin(target, Color.Transparent))
+            {
+                EncodeRange(displayList, commands, layers, i + 1, close);
+                commands.Submit(waitUntilCompleted: true);
+            }
             layers.Add(i, target);
 
             i = close; // this scope is done; continue after it
@@ -747,7 +755,7 @@ public sealed class RhiRenderer : IDisposable
 
     private void BlurPass(IRhiTexture source, IRhiRenderTarget destination, RhiPipelineKind kind)
     {
-        var commands = _device.Begin(destination, Color.Transparent);
+        using var commands = _device.Begin(destination, Color.Transparent);
         commands.SetPipeline(kind);
         // The dummy binds FIRST: the sampler slot is global, so the filtered source must be the
         // LAST bind or a later nearest bind would override the linear filter.
