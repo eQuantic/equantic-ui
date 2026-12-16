@@ -52,8 +52,7 @@ export class Slider extends StatelessComponent {
         row.add(new Flexible(Slider.trackHalf(slot?.sliderRestTrack ?? theme.surfaceSubtle, trackHeight, false, !this.disabled, () => this.onChanged?.(Math.min(this.max, Math.fround(this.value + step)))), Slider.weight(Math.fround(1 - fraction))));
         let surface = this.disabled ? row : new Draggable(row, null, 'horizontal', 0, 1, fraction, (f: number) => this.onChanged?.(this.quantize(Math.fround(this.min + Math.fround(f * span)), step)), true, false);
         let box = new Box(new BoxStyle({ width: SizeValue.fill, minWidth: slot?.sliderMinWidth ?? 120, height: 48, opacity: this.disabled ? theme.disabledOpacity : 1 }), surface);
-        let $n4: any; let $n5: any; let $n6: any; let $n7: any; 
-        return this.disabled ? box : new Adjustable(($n4 = box, $n5 = this.label, $n6 = announced, $n7 = this.valueText, $n4), (direction: number) => this.onChanged?.(this.quantize(Math.fround(this.value + Math.fround(Math.fround(direction) * step)), step)), $n6, 'slider', $n7, 'horizontal', $n5);
+        return this.disabled ? box : new Adjustable(box, (direction: number) => this.onChanged?.(this.quantize(Math.fround(this.value + Math.fround(Math.fround(direction) * step)), step)), announced, 'slider', this.valueText, 'horizontal', this.label);
     }
 
     quantize(value: number, step: number) {

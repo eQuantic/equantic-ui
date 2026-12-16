@@ -54,12 +54,21 @@ function pointer(
   type: string,
   x: number,
   y: number,
-  init: { buttons?: number; pointerType?: string; pointerId?: number; timeStamp?: number } = {},
+  init: {
+    buttons?: number;
+    pointerType?: string;
+    pointerId?: number;
+    timeStamp?: number;
+    movementX?: number;
+    movementY?: number;
+  } = {},
 ): MouseEvent {
   const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, buttons: init.buttons ?? 0 });
   Object.defineProperty(event, 'pointerType', { value: init.pointerType ?? 'mouse' });
   Object.defineProperty(event, 'pointerId', { value: init.pointerId ?? 1 });
   if (init.timeStamp !== undefined) Object.defineProperty(event, 'timeStamp', { value: init.timeStamp });
+  Object.defineProperty(event, 'movementX', { value: init.movementX ?? 0 });
+  Object.defineProperty(event, 'movementY', { value: init.movementY ?? 0 });
   document.body.dispatchEvent(event);
   return event;
 }
@@ -329,5 +338,234 @@ describe('a Listener through the real lowering', () => {
 
     expect(element.getAttribute('data-eq-listener')).toBe('opaque');
     expect(events).toEqual(['down 5,10', 'up 0']);
+  });
+});
+
+/**
+ * A drag held past the screen's edge (#1664), each case one `ListenerHostTests` proves for Photon. The browser's pointer
+ * lock is stubbed as a browser runs it: `requestPointerLock` grants the lock and says so with `pointerlockchange`,
+ * `exitPointerLock` and Escape take it away and say so too, and while it holds, `clientX` stands still and
+ * `movementX` is the travel.
+ */
+describe('a Listener that holds the pointer, in the browser', () => {
+  let heard: Heard[];
+  let locked: Element | null;
+  let asked: Element[];
+  let exits: number;
+
+  function lockChanged(): void {
+    document.dispatchEvent(new Event('pointerlockchange'));
+  }
+
+  beforeEach(() => {
+    heard = [];
+    locked = null;
+    asked = [];
+    exits = 0;
+    document.body.innerHTML = '';
+    Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => locked });
+    document.exitPointerLock = () => {
+      exits++;
+      locked = null;
+      lockChanged();
+    };
+    installPointerListener();
+  });
+
+  afterEach(() => {
+    resetPointerListener();
+    delete (document as { pointerLockElement?: unknown }).pointerLockElement;
+  });
+
+  /** A listener that holds the pointer, whose lock the browser grants when asked. */
+  function holding(child: Element): HTMLElement {
+    const l = listener('L', 'defer', heard, child);
+    l.setAttribute('data-eq-holds-pointer', 'true');
+    l.requestPointerLock = (() => {
+      asked.push(l);
+      locked = l;
+      lockChanged();
+      return Promise.resolve();
+    }) as typeof l.requestPointerLock;
+    document.body.appendChild(l);
+    placeAt(l, 50, 100);
+    under(child, l);
+    return l;
+  }
+
+  it('tells each move how far it went since the previous event, and the down and the up nothing', () => {
+    const child = filled();
+    document.body.appendChild(listener('L', 'defer', heard, child));
+    placeAt(child.parentElement!, 0, 0);
+    under(child, child.parentElement!);
+
+    pointer('pointerdown', 10, 6, { buttons: 1 });
+    pointer('pointermove', 14, 6, { buttons: 1 });
+    pointer('pointermove', 14, 1, { buttons: 1 });
+    pointer('pointerup', 14, 1);
+
+    expect(heard.map((h) => [h.event.phase, h.event.delta.x, h.event.delta.y])).toEqual([
+      ['down', 0, 0],
+      ['move', 4, 0],
+      ['move', 0, -5],
+      ['up', 0, 0],
+    ]);
+  });
+
+  it('asks for the lock once the press travels past the slop, not before, and gives it back at the up', () => {
+    holding(filled());
+
+    pointer('pointerdown', 100, 150, { buttons: 1 });
+    pointer('pointermove', 112, 150, { buttons: 1 });
+    expect(asked).toHaveLength(0);
+    pointer('pointermove', 113, 150, { buttons: 1 });
+    expect(asked).toHaveLength(1);
+    pointer('pointerup', 113, 150);
+
+    expect(locked).toBeNull();
+    expect(exits).toBe(1);
+  });
+
+  it('never asks for a click, for a finger or for a listener that does not hold', () => {
+    holding(filled());
+    pointer('pointerdown', 100, 150, { buttons: 1 });
+    pointer('pointermove', 105, 150, { buttons: 1 });
+    pointer('pointerup', 105, 150);
+    pointer('pointerdown', 100, 150, { buttons: 1, pointerType: 'touch', pointerId: 7 });
+    pointer('pointermove', 180, 150, { buttons: 1, pointerType: 'touch', pointerId: 7 });
+    pointer('pointerup', 180, 150, { pointerType: 'touch', pointerId: 7 });
+    document.body.innerHTML = '';
+    const child = filled();
+    const plain = listener('P', 'defer', heard, child);
+    plain.requestPointerLock = (() => asked.push(plain)) as unknown as typeof plain.requestPointerLock;
+    document.body.appendChild(plain);
+    placeAt(plain, 0, 0);
+    under(child, plain);
+    pointer('pointerdown', 10, 10, { buttons: 1 });
+    pointer('pointermove', 90, 10, { buttons: 1 });
+    pointer('pointerup', 90, 10);
+
+    expect(asked).toHaveLength(0);
+  });
+
+  it('while held, moves the pointer where it would be had the screen no edge', () => {
+    holding(filled());
+
+    pointer('pointerdown', 100, 150, { buttons: 1 });
+    pointer('pointermove', 80, 150, { buttons: 1 });
+    // Locked: the browser's client point stands still, and the movement is the travel, far past the left edge.
+    pointer('pointermove', 80, 150, { buttons: 1, movementX: -500 });
+    pointer('pointermove', 80, 150, { buttons: 1, movementX: -1000, movementY: 4 });
+    pointer('pointerup', 80, 150);
+
+    expect(heard.map((h) => [h.event.phase, h.event.position.x, h.event.position.y, h.event.delta.x])).toEqual([
+      ['down', 50, 50, 0],
+      ['move', 30, 50, -20],
+      ['move', -470, 50, -500],
+      ['move', -1470, 54, -1000],
+      ['up', -1470, 54, 0],
+    ]);
+
+    // The cursor shows again where the lock began: the first hover there reads no travel from the held position.
+    pointer('pointermove', 80, 150);
+    expect(heard[heard.length - 1].event.phase).toBe('hover');
+    expect([heard[heard.length - 1].event.delta.x, heard[heard.length - 1].event.delta.y]).toEqual([0, 0]);
+  });
+
+  it('hears the browser leaving the lock by itself (Escape) as a cancel, and nothing more of the press', () => {
+    holding(filled());
+
+    pointer('pointerdown', 100, 150, { buttons: 1 });
+    pointer('pointermove', 70, 150, { buttons: 1 });
+    pointer('pointermove', 70, 150, { buttons: 1, movementX: -30 });
+    locked = null;
+    lockChanged();
+    pointer('pointermove', 60, 150, { buttons: 1 });
+    pointer('pointerup', 60, 150);
+
+    expect(heard.map((h) => [h.event.phase, h.event.position.x])).toEqual([
+      ['down', 50],
+      ['move', 20],
+      ['move', -10],
+      ['cancel', -10],
+    ]);
+    expect(exits).toBe(0);
+  });
+
+  it('begins the hold where the pointer is when the browser grants it, the moves before the grant counted once', () => {
+    const l = holding(filled());
+    // A browser grants the lock in a later task: the ask returns at once, and moves arrive before the grant.
+    l.requestPointerLock = (() => {
+      asked.push(l);
+      return new Promise<void>(() => undefined);
+    }) as typeof l.requestPointerLock;
+
+    pointer('pointerdown', 100, 150, { buttons: 1 });
+    pointer('pointermove', 80, 150, { buttons: 1 });
+    pointer('pointermove', 60, 150, { buttons: 1 });
+    locked = l;
+    lockChanged();
+    pointer('pointermove', 60, 150, { buttons: 1, movementX: -5 });
+
+    expect(heard.map((h) => [h.event.phase, h.event.position.x, h.event.delta.x])).toEqual([
+      ['down', 50, 0],
+      ['move', 30, -20],
+      ['move', 10, -20],
+      ['move', 5, -5],
+    ]);
+  });
+
+  it("keeps a new drag's hold when an older ask is refused late", async () => {
+    const l = holding(filled());
+    const refusals: Array<() => void> = [];
+    l.requestPointerLock = (() => {
+      asked.push(l);
+      return new Promise<void>((_, reject) => refusals.push(() => reject(new Error('refused'))));
+    }) as typeof l.requestPointerLock;
+
+    // The first drag asks, and is released before the browser answers.
+    pointer('pointerdown', 100, 150, { buttons: 1 });
+    pointer('pointermove', 70, 150, { buttons: 1 });
+    pointer('pointerup', 70, 150);
+    // The second drag asks, then the first ask's refusal arrives, then the second's grant.
+    pointer('pointerdown', 100, 150, { buttons: 1 });
+    pointer('pointermove', 70, 150, { buttons: 1 });
+    refusals[0]();
+    await Promise.resolve();
+    await Promise.resolve();
+    locked = l;
+    lockChanged();
+    heard.length = 0;
+    pointer('pointermove', 70, 150, { buttons: 1, movementX: -400 });
+    pointer('pointerup', 70, 150);
+
+    expect(asked).toHaveLength(2);
+    expect(heard.map((h) => [h.event.phase, h.event.position.x])).toEqual([
+      ['move', -380],
+      ['up', -380],
+    ]);
+    expect(locked).toBeNull();
+  });
+
+  it('leaves a drag the browser refuses to hold unheld, its deltas still coming', () => {
+    const l = holding(filled());
+    l.requestPointerLock = (() => {
+      asked.push(l);
+      document.dispatchEvent(new Event('pointerlockerror'));
+      return Promise.reject(new Error('refused'));
+    }) as typeof l.requestPointerLock;
+
+    pointer('pointerdown', 100, 150, { buttons: 1 });
+    pointer('pointermove', 70, 150, { buttons: 1 });
+    pointer('pointermove', 0, 150, { buttons: 1 });
+    pointer('pointerup', 0, 150);
+
+    expect(asked).toHaveLength(1);
+    expect(heard.map((h) => [h.event.phase, h.event.position.x, h.event.delta.x])).toEqual([
+      ['down', 50, 0],
+      ['move', 20, -30],
+      ['move', -50, -70],
+      ['up', -50, 0],
+    ]);
   });
 });
