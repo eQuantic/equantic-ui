@@ -61,6 +61,7 @@ public class AControlNamedByItsContentReadsItsPicturesTests
         { "a labelled vector", "Star" },
         { "words beside a part a reader passes over", "Save" },
         { "a decorative icon beside words", "Save" },
+        { "a labelled group beside words", "4 stars Rate" },
     };
 
     private static VisualNode Control(string holding) => holding switch
@@ -72,6 +73,7 @@ public class AControlNamedByItsContentReadsItsPicturesTests
         "a labelled drawing" => Button(new Drawing(Art, 24, label: "Logo")),
         "a labelled vector" => Button(new Vector(Icons.Heart, 24, label: "Star")),
         "words beside a part a reader passes over" => Button(Beside(new Text("Save"), new ExcludeSemantics(new Text("hidden")))),
+        "a labelled group beside words" => Button(Beside(new Group(new Text("***")) { Label = "4 stars" }, new Text("Rate"))),
         _ => Button(Beside(new Icon(Icons.Mail), new Text("Save"))),
     };
 

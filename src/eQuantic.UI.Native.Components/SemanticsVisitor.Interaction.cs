@@ -435,8 +435,9 @@ internal sealed partial class SemanticsVisitor
     /// What the parts under a node say, joined: the derived accessible name of a control whose author gave it no explicit
     /// Label, and the words of a part that names or describes another. As the browser computes a name from content, a
     /// part its author named gives that name and none of what it holds (#2096): a labelled <see cref="Icon"/>,
-    /// <see cref="Vector"/>, <see cref="Image"/> or <see cref="Drawing"/>, and a <see cref="Semantics"/> with a label,
-    /// as a child's <c>aria-label</c> or an image's <c>alt</c> is taken there. What a reader passes over is no part of it.
+    /// <see cref="Vector"/>, <see cref="Image"/> or <see cref="Drawing"/>, a <see cref="Semantics"/> with a label, and a
+    /// labelled <see cref="Group"/>, as a child's <c>aria-label</c> or an image's <c>alt</c> is taken there. What a reader
+    /// passes over is no part of it.
     /// </summary>
     internal static string TextWithin(LayoutNode node)
     {
@@ -462,6 +463,12 @@ internal sealed partial class SemanticsVisitor
                     return;
                 case Semantics { Label.Length: > 0 } named:
                     parts.Add(named.Label);
+                    return;
+                // A group its author named, which the web lowers as role="group" with that aria-label, gives its name
+                // as it does there: the harness and a browser take a child's aria-label. A control's own label is not
+                // taken here: the words a control shows are also the value a field or a select reads from them.
+                case Group { Label.Length: > 0 } group:
+                    parts.Add(group.Label);
                     return;
                 // What a reader passes over, as the web's aria-hidden is.
                 case ExcludeSemantics { Excluding: true }:
