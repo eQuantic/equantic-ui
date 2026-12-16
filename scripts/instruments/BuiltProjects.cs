@@ -21,17 +21,22 @@ public static class BuiltProjects
     /// none. A project that declares no API ships no assembly an app compiles against, and is read only when its
     /// output is where its name says. MSBuild evaluates the projects a few at a time, <see cref="Parallelism"/> of
     /// them, and the answers are read in the projects' order, so the result and the failures do not depend on which
-    /// evaluation ended first.
+    /// evaluation ended first. An evaluation that does not answer within <paramref name="evaluationTimeout"/>
+    /// (<see cref="EvaluationTimeout"/> when none is given) is stopped with every process it started, and one that
+    /// fails says why, in its own project's failure.
     /// </summary>
-    public static IReadOnlyList<BuiltProject> Find(string root, string configuration, IReadOnlySet<string> classes, ICollection<string> failures)
+    public static IReadOnlyList<BuiltProject> Find(string root, string configuration, IReadOnlySet<string> classes, ICollection<string> failures,
+        TimeSpan? evaluationTimeout = null)
     {
+        var timeout = evaluationTimeout ?? EvaluationTimeout;
         var projects = Directory.GetFiles(Path.Combine(root, "src"), "*.csproj", SearchOption.AllDirectories)
             .Where(path => !Repository.InBuildOutput(root, path)).Order(StringComparer.Ordinal).ToList();
         var declares = projects.Select(project => File.Exists(Path.Combine(Path.GetDirectoryName(project)!, "PublicAPI.Shipped.txt"))).ToList();
         var evaluations = new Evaluation?[projects.Count];
+        var refusals = new string?[projects.Count];
         Parallel.For(0, projects.Count, new ParallelOptions { MaxDegreeOfParallelism = Parallelism }, index =>
         {
-            if (declares[index]) evaluations[index] = Evaluate(projects[index], configuration);
+            if (declares[index]) evaluations[index] = Evaluate(projects[index], configuration, timeout, out refusals[index]);
         });
 
         var found = new List<BuiltProject>();
@@ -47,7 +52,7 @@ public static class BuiltProjects
 
             if (evaluations[index] is not { } evaluation)
             {
-                failures.Add($"{Repository.Relative(root, project)} declares a public API, and MSBuild could not evaluate it");
+                failures.Add($"{Repository.Relative(root, project)} declares a public API, and MSBuild could not evaluate it: {refusals[index]}");
                 continue;
             }
             var path = evaluation.TargetPath is { Length: > 0 } target && File.Exists(target)
@@ -76,6 +81,10 @@ public static class BuiltProjects
     /// <summary>How many MSBuild evaluations run at once: half the processors, between one and four, so finding the
     /// projects stays light on a machine that other builds share.</summary>
     public static int Parallelism { get; } = Math.Clamp(Environment.ProcessorCount / 2, 1, 4);
+
+    /// <summary>How long one project's evaluation may take before it is stopped: it takes about half a second, and a
+    /// stuck one would otherwise hold the instrument, and the build lock it runs under, for ever.</summary>
+    public static TimeSpan EvaluationTimeout { get; } = TimeSpan.FromMinutes(2);
 
     /// <summary>The surface class a build stamped into an assembly, read from its metadata without loading it.</summary>
     public static string? SurfaceClass(string path)
@@ -134,22 +143,40 @@ public static class BuiltProjects
         return newest is not null && File.GetLastWriteTimeUtc(newest) > File.GetLastWriteTimeUtc(built) ? newest : null;
     }
 
-    /// <summary>What MSBuild says of a project in this configuration, or null when it cannot evaluate it.</summary>
-    private static Evaluation? Evaluate(string project, string configuration)
+    /// <summary>What MSBuild says of a project in this configuration, or null with <paramref name="refusal"/> saying why:
+    /// a process that could not start, an evaluation that did not answer in time, which is stopped with the processes it
+    /// started, the first line MSBuild wrote about an evaluation that failed, or an answer that is not the one asked
+    /// for. Each project keeps its own reason, whatever happened to the others.</summary>
+    private static Evaluation? Evaluate(string project, string configuration, TimeSpan timeout, out string? refusal)
     {
-        var start = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true };
-        foreach (var argument in new[] { "msbuild", project, "-nologo", $"-p:Configuration={configuration}",
-                     "-getProperty:AssemblyName", "-getProperty:_EqSurface", "-getProperty:TargetPath", "-getItem:Compile" })
-            start.ArgumentList.Add(argument);
-        using var process = Process.Start(start)!;
-        var errors = process.StandardError.ReadToEndAsync();
-        var output = process.StandardOutput.ReadToEnd();
-        process.WaitForExit();
-        _ = errors.Result;
-        if (process.ExitCode != 0) return null;
+        refusal = null;
         try
         {
-            var document = JsonDocument.Parse(output).RootElement;
+            var start = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true };
+            foreach (var argument in new[] { "msbuild", project, "-nologo", $"-p:Configuration={configuration}",
+                         "-getProperty:AssemblyName", "-getProperty:_EqSurface", "-getProperty:TargetPath", "-getItem:Compile" })
+                start.ArgumentList.Add(argument);
+            using var process = Process.Start(start)!;
+            var output = process.StandardOutput.ReadToEndAsync();
+            var errors = process.StandardError.ReadToEndAsync();
+            if (!process.WaitForExit(timeout))
+            {
+                refusal = $"it did not answer within {timeout.TotalSeconds:0} s, and was stopped";
+                try { process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
+                return null;
+            }
+            if (!Task.WaitAll([output, errors], timeout))
+            {
+                refusal = $"its output did not end within {timeout.TotalSeconds:0} s of its exit";
+                return null;
+            }
+            if (process.ExitCode != 0)
+            {
+                refusal = $"exit code {process.ExitCode}: {FirstLine(errors.Result) ?? FirstLine(output.Result, "error") ?? FirstLine(output.Result) ?? "it wrote nothing"}";
+                return null;
+            }
+
+            var document = JsonDocument.Parse(output.Result).RootElement;
             var properties = document.GetProperty("Properties");
             string? Get(string name) => properties.TryGetProperty(name, out var value) && value.GetString() is { Length: > 0 } text ? text : null;
             var compiled = document.TryGetProperty("Items", out var items) && items.TryGetProperty("Compile", out var compile)
@@ -157,9 +184,15 @@ public static class BuiltProjects
                 : [];
             return new Evaluation(Get("AssemblyName") ?? Path.GetFileNameWithoutExtension(project), Get("_EqSurface"), Get("TargetPath"), compiled);
         }
-        catch (Exception exception) when (exception is JsonException or KeyNotFoundException or InvalidOperationException)
+        catch (Exception exception) when (exception is not OutOfMemoryException)
         {
+            refusal = $"{exception.GetType().Name}: {FirstLine(exception.Message) ?? "no message"}";
             return null;
         }
     }
+
+    /// <summary>The first line of a text that is not blank, and holds <paramref name="containing"/> when one is given.</summary>
+    private static string? FirstLine(string text, string? containing = null) =>
+        text.Split('\n').Select(line => line.Trim())
+            .FirstOrDefault(line => line.Length > 0 && (containing is null || line.Contains(containing, StringComparison.OrdinalIgnoreCase)));
 }
