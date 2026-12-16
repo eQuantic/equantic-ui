@@ -920,6 +920,11 @@ whichever path places them: an app's method, a vocabulary type's constructor and
 A variable passed by reference (`ref`, `in`), or an element whose place the call took before it, SHALL be read
 when the call is made, after every argument, as the callee reads what it refers to.
 An `out` argument SHALL shift none of the arguments after it.
+An argument that runs nothing, whose value nothing written after it changes, SHALL be passed where it
+is written, held in no temporary: a compile-time constant, a lambda, and a read of a `static readonly`
+field whose containing type declares no static constructor. That is read from the bound tree, never from a
+name. A read of a field of a type that declares one SHALL keep its place among the arguments, since the
+constructor runs at the first read, and so SHALL a static field that is not read-only.
 
 #### Scenario: Named arguments out of order
 
@@ -946,6 +951,18 @@ An `out` argument SHALL shift none of the arguments after it.
 - **WHEN** a class declares `public string Value = Pair(b: Log(2), a: Log(1));` and a property
   `public string Prop { get; } = Pair(b: Log(4), a: Log(3));`, and an instance is built
 - **THEN** `Value` reads `1,2`, `Prop` reads `3,4`, and the log reads `2143`, as in .NET
+
+#### Scenario: A static readonly field of a type with no static constructor
+
+- **WHEN** `Pair(b: Steps.Small, a: Log(1))` runs, `Steps` declaring `public static readonly int Small = 4;`
+  and no static constructor
+- **THEN** the call answers `1,4` and the log reads `1`, as in .NET, and the twin holds `Steps.Small` in no
+  temporary
+
+#### Scenario: A static readonly field of a type with a static constructor
+
+- **WHEN** `Pair(b: Log(2), a: Guarded.Value)` runs, `Guarded` declaring a static constructor that logs `H`
+- **THEN** the log reads `2H`, as in .NET, where the constructor ran at the field's read, after `Log(2)`
 
 ### Requirement: A pattern reads each member it tests once
 
