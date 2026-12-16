@@ -1094,15 +1094,21 @@ its members.
 
 ### Requirement: A hung samples job ends within its limit
 
-The `samples` job SHALL stop at 60 minutes wherever it builds the samples, and its edit-to-view step at 15,
-so a measurement that hangs on the macOS runner fails the merge group within a known time rather than holding
-the runner, and the queue behind it, until the runner dies. On a tag, where it builds nothing and reads its
-commit's proof on Linux, it SHALL stop at the proof reader's 240 minutes.
+The `samples` job SHALL stop at 60 minutes wherever it builds the samples, its edit-to-view step at 15 and its
+cross-target goldens step at 10, so a measurement that hangs on the macOS runner fails the merge group within a known
+time rather than holding the runner, and the queue behind it, until the runner dies. On a tag, where it builds nothing
+and reads its commit's proof on Linux, it SHALL stop at the proof reader's 240 minutes.
 
 #### Scenario: The edit-to-view step hangs
 
 - **WHEN** the edit-to-view step does not end
 - **THEN** it is stopped 15 minutes after it started, and the job fails with the step's log
+
+#### Scenario: The cross-target goldens step hangs
+
+- **WHEN** the cross-target goldens step does not end
+- **THEN** it is stopped 10 minutes after it started, the job fails with the step's log, and the step after it keeps
+  every picture the browser had drawn
 
 #### Scenario: The runner cannot end its own step
 
@@ -1427,3 +1433,82 @@ beside its report, under `docs/architecture-review/<version>/`.
 
 - **WHEN** the release is 1.1.0
 - **THEN** it does not wait for an architecture review
+
+### Requirement: The cross-target goldens check bounds every wait on the browser
+
+`scripts/check-cross-target-goldens.cs` SHALL bound every wait it makes on Chrome and on the dashboard, and SHALL fail
+naming the wait that ran out and the time it was given. Its run SHALL have a limit of its own, under the step's, that
+bounds the waits together. A DevTools socket that closes SHALL fail every command still waiting on it at once, by name.
+Every picture the browser draws SHALL be written the moment it is taken, so a run cut short leaves what was drawn.
+
+#### Scenario: Chrome stops answering
+
+- **WHEN** Chrome does not complete the socket's handshake, or does not answer a navigation, a capture or a script
+- **THEN** the run fails at that wait's bound with `Gave up waiting <time> for <the wait>`, and stops the browser
+
+#### Scenario: Every wait is slow
+
+- **WHEN** each answer comes just inside its own bound, so the run as a whole outlasts its limit
+- **THEN** the run fails at its limit, naming the wait it was in
+
+#### Scenario: A run is cut short
+
+- **WHEN** a wait runs out, or the step's limit stops the run, after some scenes were photographed
+- **THEN** those pictures are in the output folder, and the step after it keeps them
+
+#### Scenario: The check of the waits fails itself
+
+- **WHEN** the self-check every run makes first holds a wait on work that never ends
+- **THEN** the wait fails at its bound and at the run's limit, by name, and a wait that held instead fails the
+  self-check within 5 seconds rather than hanging it
+
+### Requirement: Two Upgrading entries under one release merge without a conflict
+
+The wiki's `.gitattributes` SHALL mark every copy of the Upgrading page, in every language it is
+written in, `merge=union`, and the merge queue's checkout of the wiki SHALL merge in git's `diff3`
+conflict style. Two wiki branches that each append an entry under the same release's heading SHALL
+then merge without a conflict, through `git merge` and through `scripts/checkout-wiki.sh`, with each
+entry whole, but for the first two entries of a release just opened, which the guards name. The docs
+guards SHALL fail when a copy of Upgrading holds a release's heading twice,
+the same subsection heading twice in one release's section, the same opening bold line twice above
+the section's first subsection, a heading with text right above it, a list item under a line of
+text that neither opens a list nor belongs to one, or its releases out of newest-first order,
+naming the line, and when a copy is not marked `merge=union`.
+
+#### Scenario: Two branches each add an entry
+
+- **WHEN** two branches cut from one commit each append a bullet to "What got simpler" and a
+  section to the newest release of every copy of Upgrading, and one is merged into the other in the
+  `diff3` style
+- **THEN** the merge conflicts on nothing, and each page holds the first branch's entry and then
+  the second's, each whole, and nothing the guards refuse
+
+#### Scenario: The merge queue's checkout reads a group with two entries
+
+- **WHEN** a merge group holds two pull requests whose wiki branches each added an entry under
+  Upgrading's next release, on branches cut before the wiki's master marked the page union
+- **THEN** `scripts/checkout-wiki.sh` merges both onto master, and the page holds both entries, each
+  under its blank line, in the group's order
+
+#### Scenario: A merge in git's default style
+
+- **WHEN** the same two branches merge in git's default conflict style
+- **THEN** the merge conflicts on nothing, and the guards name the second entry's heading, which
+  meets the first entry's last line
+
+#### Scenario: Two branches each add the first entry of a release just opened
+
+- **WHEN** the newest release's section holds its "What got simpler" line and nothing else, and two
+  branches each add an entry to it, and merge in the `diff3` style
+- **THEN** the merge conflicts on nothing, and the guards name the second entry's bullet, which
+  stands under the first entry's last line
+
+#### Scenario: Two branches each add the release's heading
+
+- **WHEN** two branches each add the same release's heading above the newest, and merge
+- **THEN** the merge conflicts on nothing, and the guards name the heading kept twice
+
+#### Scenario: A copy of Upgrading not marked union
+
+- **WHEN** a copy of Upgrading is not marked `merge=union` by the wiki's `.gitattributes`
+- **THEN** `WikiUpgradingPagesTests` fails naming it, and the merges of the scenarios above conflict

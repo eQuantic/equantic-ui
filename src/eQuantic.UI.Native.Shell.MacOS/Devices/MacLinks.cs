@@ -1,6 +1,4 @@
 using eQuantic.UI.Native.Hosting;
-using eQuantic.UI.Primitives;
-using Microsoft.Extensions.Logging;
 using static eQuantic.UI.Native.Shell.Apple.ObjC;
 
 namespace eQuantic.UI.Native.Shell.MacOS;
@@ -11,11 +9,10 @@ namespace eQuantic.UI.Native.Shell.MacOS;
 /// <para>
 /// Each call answers with what NSWorkspace answered, unchanged. A false means the system declined
 /// (no app claims the scheme), and inventing an exception for it would turn an ordinary outcome
-/// into one every call site has to guard. What this app does not open never gets here: the base
-/// class applies the <see cref="OpenUrlPolicy"/> first.
+/// into one every call site has to guard.
 /// </para>
 /// </summary>
-public sealed class MacUrlLauncher(OpenUrlPolicy policy, ILogger<MacUrlLauncher> logger) : UrlLauncher(policy, logger)
+internal sealed class MacLinks : SystemLinks
 {
     /// <inheritdoc />
     protected override ValueTask<bool> Hand(Uri url)
