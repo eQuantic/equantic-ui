@@ -31,22 +31,22 @@ public partial class MacWheelTests
     private const uint UnitPixel = 0;
     private const uint UnitLine = 1;
 
-    // The fields of CGEventTypes.h a scroll event's travel lives in.
-    private const int DeltaAxis1 = 11;
-    private const int DeltaAxis2 = 12;
-    private const int IsContinuous = 88;
-    private const int PointDeltaAxis1 = 96;
-    private const int PointDeltaAxis2 = 97;
+    // The fields of CGEventTypes.h a scroll event's travel lives in (CGEventField, a uint32_t).
+    private const uint DeltaAxis1 = 11;
+    private const uint DeltaAxis2 = 12;
+    private const uint IsContinuous = 88;
+    private const uint PointDeltaAxis1 = 96;
+    private const uint PointDeltaAxis2 = 97;
 
     [LibraryImport(CoreGraphics)]
     private static partial IntPtr CGEventCreateScrollWheelEvent2(IntPtr source, uint units, uint wheelCount,
         int wheel1, int wheel2, int wheel3);
 
     [LibraryImport(CoreGraphics)]
-    private static partial void CGEventSetIntegerValueField(IntPtr scrollEvent, int field, long value);
+    private static partial void CGEventSetIntegerValueField(IntPtr scrollEvent, uint field, long value);
 
     [LibraryImport(CoreGraphics)]
-    private static partial long CGEventGetIntegerValueField(IntPtr scrollEvent, int field);
+    private static partial long CGEventGetIntegerValueField(IntPtr scrollEvent, uint field);
 
     [LibraryImport(CoreFoundation)]
     private static partial void CFRelease(IntPtr value);

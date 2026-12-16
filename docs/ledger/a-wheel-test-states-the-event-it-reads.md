@@ -5,4 +5,4 @@
   and nothing else changes what AppKit reads. So each case now writes into the event the deltas it means, reads them
   back before AppKit does, and a new case has Quartz make a notch with no lines and still reads three. The reader was
   left as it is: it reads `scrollingDeltaY`, as Flutter's macOS embedder does, and a notch whose event carries no lines
-  moves nothing anywhere. The Mac tests ran 15 times under eight busy cores without a failure.
+  moves nothing anywhere. The Mac tests ran 15 times beside eight busy processes without a failure.
