@@ -1,15 +1,15 @@
 ## 0. Before the first line
 
-- [ ] 0.1 Start only once #2383's fix (`fix/a-second-addui-decorates-the-handler-once`) is on `main`, and merge `main`
+- [x] 0.1 Start only once #2383's fix (`fix/a-second-addui-decorates-the-handler-once`) is on `main`, and merge `main`
       into this branch: the decorator's guard and `AddUITwiceResultHandlerTests` are the bug's, and this change neither
       edits `NavigationAuthorizationResultHandler.Decorate` nor repeats its test (design.md, "How this meets #2383")
-- [ ] 0.2 Run `scripts/registration-probe.cs` (from `origin/docs/the-architecture-review-is-a-skill`) on the Debug build
+- [x] 0.2 Run `scripts/registration-probe.cs` (from `origin/docs/the-architecture-review-is-a-skill`) on the Debug build
       of that `main`, and keep its `AddUI` section as the baseline the tests of group 1 are read against: the
       descriptors one call adds, what a second call adds, and every resolution
 
 ## 1. AddUI builds one configuration (AR-1, the contract half)
 
-- [ ] 1.1 Write the tests first, in `tests/eQuantic.UI.Server.Tests/AddUITwiceTests.cs`, each failing on `main` with
+- [x] 1.1 Write the tests first, in `tests/eQuantic.UI.Server.Tests/AddUITwiceTests.cs`, each failing on `main` with
       #2383 merged: the same `AddUI` twice leaves the descriptors of one call (compare the two collections' descriptors
       by service type, lifetime, key and implementation); a library's second call brings its assembly's pages and
       actions; both lambdas' `UseServerEvents` topics are subscribable and the events' services are registered once;
@@ -17,50 +17,50 @@
       the second call runs an action through a real `TestServer`; the app's `IServerActionRegistry` registered first
       resolves; the app's `IAuthorizationMiddlewareResultHandler` registered between two calls resolves, within a bound
       (a timeout, as #2383's test), to the app's own, unwrapped
-- [ ] 1.2 `AddUI` finds the `UIOptions` already in the collection (the last non-keyed descriptor's
+- [x] 1.2 `AddUI` finds the `UIOptions` already in the collection (the last non-keyed descriptor's
       `ImplementationInstance`, as `AddMvcCore` finds its `ApplicationPartManager`), makes and registers one only when
       there is none, runs the lambda on it, and runs only the package registrations no earlier call ran (an internal
       record on `UIOptions` of which ran)
-- [ ] 1.3 The registrations that are not `TryAdd` today and cannot be (the options chains of `ServerActionsOptions`,
+- [x] 1.3 The registrations that are not `TryAdd` today and cannot be (the options chains of `ServerActionsOptions`,
       `FrameHostOptions` and `ContentSecurityPolicyOptions`, `AddResponseCompression` and the compression levels,
       `AddAuthorization`, `AddHttpContextAccessor`, `AddRequestRoute`, the decorator) are made by the call that made the
       `UIOptions`, and by no other
-- [ ] 1.4 `IServerActionRegistry` is `TryAddSingleton`, its factory reading `AssembliesToScan` at its first resolution
-- [ ] 1.5 `PoweredByHeader` is `TryAddEnumerable` and reads `DisablePoweredByHeader` when the app starts; the asset
+- [x] 1.4 `IServerActionRegistry` is `TryAddSingleton`, its factory reading `AssembliesToScan` at its first resolution
+- [x] 1.5 `PoweredByHeader` is `TryAddEnumerable` and reads `DisablePoweredByHeader` when the app starts; the asset
       provider loops stay on every call, with `TryAdd`
-- [ ] 1.6 In the package registrations: `ContentSecurityPolicy` `TryAddSingleton`, `SecurityHeaders` `TryAddEnumerable`
+- [x] 1.6 In the package registrations: `ContentSecurityPolicy` `TryAddSingleton`, `SecurityHeaders` `TryAddEnumerable`
       (`UIOptions.UseContentSecurityPolicy`); `ServerEventsBuilder.Register` reads its configurations, templates,
       handlers and backplane when they are resolved (`ServerTopicAuthorizer` a `TryAddSingleton` factory, one `Configure`
       reading the list, the handlers and the backplane read from the builder), so a later call's `UseServerEvents` is
       honoured; `UploadsBuilder.Register` the same for its configurations and storage; `UseCultureRoutes` adds its
       registration once and it reads `CultureRoutes` at first resolution
-- [ ] 1.7 Correct the comment that promised "Once, however many times AddUI is called" of the compression filter alone,
+- [x] 1.7 Correct the comment that promised "Once, however many times AddUI is called" of the compression filter alone,
       and every XML doc of `AddUI` and `UIOptions` that says a call registers something, to say what this change makes
       true
-- [ ] 1.8 Prove it: each test of 1.1 fails with the change reverted and with the most plausible wrong fix (a "first call"
+- [x] 1.8 Prove it: each test of 1.1 fails with the change reverted and with the most plausible wrong fix (a "first call"
       flag that skips the lambda of the second call: the library's pages and topics go missing), and passes with it;
       run `scripts/registration-probe.cs` again and record that a second `AddUI` adds nothing and every service
       resolves; run the whole Server suite (`--blame-hang`)
 
 ## 2. MapUI maps the Server Actions (AR-3)
 
-- [ ] 2.1 Write the pipeline tests first, in `tests/eQuantic.UI.Server.Tests/ServerActionEndpointTests.cs`, through a
+- [x] 2.1 Write the pipeline tests first, in `tests/eQuantic.UI.Server.Tests/ServerActionEndpointTests.cs`, through a
       real `WebApplication` on `TestServer`, one per scenario of the `server-actions` delta: `AddUI` and `MapUI` alone run
       an action (fails on `main`: 404 with the shell); authentication written last still reads the user (fails on
       `main` with the line written first: 401); the fallback policy through `UseAuthentication` and `UseAuthorization`
       runs `[AllowAnonymous]` and answers 401 for an action naming nothing (fails on `main` in the wiki's own order:
       `[AllowAnonymous]` answered 401); no authorization middleware runs an action and throws nothing; `UseAntiforgery`
       passes it; `GET` is the 404 page. The design's measurement table is the expected matrix, row by row
-- [ ] 2.2 `ServerActionsMiddleware` becomes the internal `ServerActionsEndpoint` (its body without `next`), in a file of
+- [x] 2.2 `ServerActionsMiddleware` becomes the internal `ServerActionsEndpoint` (its body without `next`), in a file of
       its own; `ServerActionRequest`, the file's second type, moves to its own file, and the line
       `src/eQuantic.UI.Server/ServerActionsMiddleware.cs  2` leaves
       `tests/eQuantic.UI.Compiler.Tests/Coverage/one-type-per-file.baseline.txt` (regenerated with
       `EQ_UPDATE_ONE_TYPE_BASELINE=1`, a removal)
-- [ ] 2.3 `MapUI` maps `POST /api/_equantic/actions` to it with `AllowAnonymous()`, beside the uploads' and the events'
+- [x] 2.3 `MapUI` maps `POST /api/_equantic/actions` to it with `AllowAnonymous()`, beside the uploads' and the events'
       endpoints, with a comment saying why it is anonymous (the SDK's rule, the fallback policy per action) and why it
       carries no antiforgery metadata
-- [ ] 2.4 `UIExtensions.UseServerActions` is deleted; nothing replaces it
-- [ ] 2.5 The tests that construct the middleware (`ServerActionScopeTests`, `ServerActionDictionaryTests`,
+- [x] 2.4 `UIExtensions.UseServerActions` is deleted; nothing replaces it
+- [x] 2.5 The tests that construct the middleware (`ServerActionScopeTests`, `ServerActionDictionaryTests`,
       `ServerActionAccessorTests`, `ServerActionHardeningTests`, `ServerActionDeserializationTests`,
       `ServerActionOriginTests`, `Authorization/ServerActionAuthorizationRuleTests`) construct the endpoint, with their
       `ILogger<ServerActionsMiddleware>` recorders retyped; the ones that call `app.UseServerActions()`
@@ -72,33 +72,33 @@
 
 ## 3. What nothing reads leaves (AR-6)
 
-- [ ] 3.1 `PageAttribute.SsrCacheDuration` deleted, with its XML doc
-- [ ] 3.2 `ScriptEndpointExtensions.cs` deleted
-- [ ] 3.3 `UIExtensions.MapPages` internal, and its doc says `MapUI` is the call
-- [ ] 3.4 Prove it: the tree builds with no warning; a search of source, tests, samples, benchmarks, templates and the
+- [x] 3.1 `PageAttribute.SsrCacheDuration` deleted, with its XML doc
+- [x] 3.2 `ScriptEndpointExtensions.cs` deleted
+- [x] 3.3 `UIExtensions.MapPages` internal, and its doc says `MapUI` is the call
+- [x] 3.4 Prove it: the tree builds with no warning; a search of source, tests, samples, benchmarks, templates and the
       wiki finds none of the three names
 
 ## 4. The public surface
 
-- [ ] 4.1 `src/eQuantic.UI.Server/PublicAPI.Unshipped.txt` gains `*REMOVED*` lines for `UIExtensions.UseServerActions`,
+- [x] 4.1 `src/eQuantic.UI.Server/PublicAPI.Unshipped.txt` gains `*REMOVED*` lines for `UIExtensions.UseServerActions`,
       `UIExtensions.MapPages`, `ScriptEndpointExtensions`, both `MapScriptJs`, `ServerActionsMiddleware`, its
       constructor and `InvokeAsync`; `src/eQuantic.UI.Primitives/PublicAPI.Unshipped.txt` for
       `PageAttribute.SsrCacheDuration` get and set; written with `./scripts/public-api.sh update` and the diff read
-- [ ] 4.2 `tests/eQuantic.UI.Web.Tests/developer-surface.baseline.txt` does not move: run `DeveloperSurfaceContractTests`
+- [x] 4.2 `tests/eQuantic.UI.Web.Tests/developer-surface.baseline.txt` does not move: run `DeveloperSurfaceContractTests`
       and confirm
-- [ ] 4.3 Prove it: the build of every contract project passes RS0016/RS0017, and `NoOldShapeSurvivesTests` passes
+- [x] 4.3 Prove it: the build of every contract project passes RS0016/RS0017, and `NoOldShapeSurvivesTests` passes
 
 ## 5. Every call site
 
 - [ ] 5.1 The template: `src/eQuantic.UI.Templates/templates/equantic-app/Program.cs` loses `app.UseServerActions();`;
       instantiate it with `dotnet new equantic-app` from the local pack and post an action in a browser
-- [ ] 5.2 The samples: `samples/DefaultUIDashboard/Program.cs`, `samples/SharedLibrary/SharedLibrary.Web/Program.cs`
-- [ ] 5.3 The benchmarks: `benchmarks/apps/equantic-ui/Program.cs` (and the `equantic-ui-benchmarks` repository, when it
+- [x] 5.2 The samples: `samples/DefaultUIDashboard/Program.cs`, `samples/SharedLibrary/SharedLibrary.Web/Program.cs`
+- [x] 5.3 The benchmarks: `benchmarks/apps/equantic-ui/Program.cs` (and the `equantic-ui-benchmarks` repository, when it
       takes this release, named in the Upgrading notes)
-- [ ] 5.4 The tests' hosts: `tests/HydrationSite/Program.cs`, and the Server tests of 2.5
-- [ ] 5.5 `CLAUDE.md`, "Server Integration": the snippet loses the line, and says `MapUI` maps the actions; `AGENTS.md`
+- [x] 5.4 The tests' hosts: `tests/HydrationSite/Program.cs`, and the Server tests of 2.5
+- [x] 5.5 `CLAUDE.md`, "Server Integration": the snippet loses the line, and says `MapUI` maps the actions; `AGENTS.md`
       has no such snippet (checked) and stays
-- [ ] 5.6 Prove it: `grep -rn UseServerActions` over the repository finds only the archived OpenSpec changes and
+- [x] 5.6 Prove it: `grep -rn UseServerActions` over the repository finds only the archived OpenSpec changes and
       `docs/SECURITY-REVIEW.md`'s quotation of a past review, which stays as it was written
 
 ## 6. Documentation
@@ -118,7 +118,7 @@
       is open, as the spec always said); the log category `eQuantic.UI.Server.ServerActionsMiddleware` is now the
       endpoint's; delete `SsrCacheDuration = …`; replace `MapScriptJs(path, f)` with `MapGet`; delete `MapPages()`;
       and the `*REMOVED*` lines of 4.1
-- [ ] 6.4 One ledger entry, `docs/ledger/mapui-maps-the-actions-and-addui-is-safe-twice.md`, citing #2366 (and #2383
+- [x] 6.4 One ledger entry, `docs/ledger/mapui-maps-the-actions-and-addui-is-safe-twice.md`, citing #2366 (and #2383
       as the bug this builds on)
 - [ ] 6.5 Prove it: the docs guards pass with `EQ_WIKI_DIR` pointed at a worktree of the wiki branch
       (`git -C ../equantic-ui.wiki worktree add <dir> <branch>`); `./scripts/check-openspec.sh` passes; archive the change
