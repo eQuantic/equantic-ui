@@ -629,6 +629,8 @@ export interface ListenerNode extends VisualNodeValue {
   onPointerHover?: ((event: PointerEvent) => void) | null;
   onPointerScroll?: ((event: PointerEvent) => void) | null;
   behavior?: HitTestBehaviorValue;
+  /** Whether a mouse drag that went down on the listener holds the pointer until its end (#1664). */
+  holdsPointer?: boolean;
 }
 
 /** Wire shape of the C# `RawGestureDetector` (#1563): gestures of the app's own over its child. */
