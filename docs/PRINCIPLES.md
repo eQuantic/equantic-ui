@@ -97,7 +97,9 @@ The term is *component*, never *widget*, in code, documentation and prose. `Widg
 as the name of Flutter's type when comparing. And no identifier carries the company's name: the
 short identity of the SDK is `Eq` (`eqc`, `eqicon`, `$eq` in the runtime, `EQ` in the diagnostics),
 in the way Microsoft prefixes with the product (`Maui`, `Android`), never with `Microsoft`. Names
-from before this rule (`EQuanticAssetsDir` and its siblings) are owed a rename.
+from before this rule (`EQuanticAssetsDir` and its siblings) were renamed in #2375: every property, item
+metadata, target and configuration section an app writes is `Eq…` or under `Eq:`, and an old name is
+refused (EQ4011), never read. `NoMsBuildNameCarriesTheCompanysNameTests` holds it.
 
 ## How the code is built
 

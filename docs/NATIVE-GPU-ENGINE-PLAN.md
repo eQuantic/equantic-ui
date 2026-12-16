@@ -993,7 +993,7 @@ bar navigating, and the same source self-tests at 120 frames through the desktop
 
 An app's icon is now a build input the framework owns. `Assets/AppIcon.png` (artwork a designer
 made) or `Assets/AppIcon.cs` (an `IAppIcon` the engine draws) — CONVENTION, the way .NET does it,
-with `EQuanticAppIconSource` in the project file as the override. Both end in the same generated
+with `EqAppIconSource` in the project file as the override. Both end in the same generated
 asset catalog, so nobody hand-writes a `Contents.json`, an `.xcassets` or a manifest key.
 
 `eqicon` is the tool. The C# path compiles the icon file ON ITS OWN against the vocabulary — the
@@ -1050,8 +1050,8 @@ developer learning a second shape for the same idea is a cost the framework shou
 
 The component is resolved from the CONTAINER, which is the point: `WalletApp(IWalletLedger ledger,
 IConfiguration configuration)` takes its dependencies through its constructor like any other class,
-and `--screen cards` reaches it without a line of parsing. `PhotonOptions` binds from the `Photon`
-section, so `--Photon:MaxFrames 120` is the self-test and needs no bespoke flag; a value written in
+and `--screen cards` reaches it without a line of parsing. `PhotonOptions` binds from the `Eq:Photon`
+section, so `--Eq:Photon:MaxFrames 120` is the self-test and needs no bespoke flag; a value written in
 the program still wins, because a value in a file is a default and a value in code is a decision.
 
 WHICH device runs it is not a question the program answers. Each shell declares itself with
