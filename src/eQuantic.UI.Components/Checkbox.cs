@@ -30,6 +30,13 @@ public sealed class Checkbox : StatelessComponent
     /// named by the words inside it, on both targets.
     /// </summary>
     public VisualNode? Title { get; init; }
+
+    /// <summary>What a reader hears for the box when nothing drawn names it, as <see cref="Switch.Label"/> is for a
+    /// switch: a box in a table's row that selects the row, or one in a toolbar whose purpose its place shows (#2432).
+    /// A <see cref="Title"/>, and a part that reaches the box, name it over this. The checked state is announced by the
+    /// role's own attribute, so it never goes here.</summary>
+    public string? Label { get; init; }
+
     public bool Disabled { get; init; }
 
     /// <summary>Validation state (e.g. required terms) — Destructive border while unchecked.</summary>
@@ -103,7 +110,9 @@ public sealed class Checkbox : StatelessComponent
             Role = PressableRole.Checkbox,
             Selected = Checked,
             Mixed = Indeterminate,
-            // No Label: the checkbox is named by its title, through the part around it (#1607).
+            // Named by its title, through the part around it (#1607), over the label a box with no words beside it
+            // carries (#2432).
+            Label = Label,
         };
     }
 }

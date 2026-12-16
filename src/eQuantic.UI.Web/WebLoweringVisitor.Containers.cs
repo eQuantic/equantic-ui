@@ -772,6 +772,9 @@ internal sealed partial class WebLoweringVisitor
             ? At(LoweringPath.Child, () => Place(scroll.Child, arm => FillsViewport(Lower(arm, horizontalAxis: null), horizontal)))
             : Lower(scroll.Child, horizontalAxis: null, LoweringPath.Child);
         if (child != null) element.Children.Add(child);
+        // A scroll view nothing inside of which takes the keyboard is a Tab stop itself, so a person without a pointer
+        // can scroll it with the keys a focused scroller takes, as a browser's own scrollers now are (#2433, TS twin).
+        if (child is HtmlElement content && !Focusables.Holds(content)) (element.RawAttributes ??= new())["tabindex"] = "0";
         if (scroll.FillViewport)
         {
             // A flex line on the axis: the content grows to the content box, which a scrollbar that

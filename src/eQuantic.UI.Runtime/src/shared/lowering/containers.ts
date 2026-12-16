@@ -5,6 +5,7 @@
 
 import { PINNED_MARKER } from '../markers';
 import type { EventHandler, HtmlNode } from '../../core/types';
+import { holdsFocusable } from './focusables';
 import { num, tokenValue } from '../css-values';
 import type { ComponentPosition } from '../element-frame';
 import type { Element as Position } from '../components/Element';
@@ -119,6 +120,9 @@ export function lowerScrollView(
       )
     : lowerNode(node.child, context, null, path + '/0');
   if (child) children.push(child);
+  // A scroll view nothing inside of which takes the keyboard is a Tab stop itself, so a person without a pointer can
+  // scroll it with the keys a focused scroller takes, as a browser's own scrollers now are (#2433, C# twin).
+  const reachable = child !== null && !holdsFocusable(child);
   const view = element(
     'div',
     {
@@ -156,6 +160,7 @@ export function lowerScrollView(
     },
     children,
   );
+  if (reachable) view.attributes['tabindex'] = '0';
   // The out-channels a WINDOWED LIST lives on (the native realizer has carried them all along):
   // the scroll event reports where the view is; the after-pass sweep reports how tall the
   // viewport turned out to be (and applies the initial offset once, on adoption — the browser

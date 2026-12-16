@@ -137,6 +137,12 @@
   <data name="Back" xml:space="preserve">
     <value>Atrás</value>
   </data>
+  <data name="SelectAllRows" xml:space="preserve">
+    <value>Seleccionar todas las filas</value>
+  </data>
+  <data name="SelectRow" xml:space="preserve">
+    <value>Seleccionar la fila {0}</value>
+  </data>
   <data name="NothingSelected" xml:space="preserve">
     <value>Nada seleccionado</value>
   </data>

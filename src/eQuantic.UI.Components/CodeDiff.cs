@@ -19,8 +19,12 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class CodeDiff : StatefulComponent
 {
-    /// <summary>How much of a changed word's ink shows over its line's wash.</summary>
-    public const float WordAlpha = 0.3f;
+    /// <summary>
+    /// How much of a changed word's ink shows over its line's wash. The word's text is the theme's primary text (#2435),
+    /// and at 0.2 it reads at 4.85:1 or more in every bundled theme, light and dark, at either contrast. At 0.3 the light
+    /// green of a Material theme's dark mode lifted the wash until the text read at 4.01:1.
+    /// </summary>
+    public const float WordAlpha = 0.2f;
 
     private CodeEditorController? _original;
     private CodeEditorController? _modified;
@@ -280,11 +284,12 @@ public sealed class CodeDiff : StatefulComponent
             Highlighter = modified.Highlighter,
             Rows = layout.Modified,
             Decorations = MarksOf(source, true, modifiedLines.First, modifiedLines.Last, added.Subtle,
-                added.Base.WithOpacity(WordAlpha), modified.Composition),
+                added.Base.WithOpacity(WordAlpha), theme.TextPrimary, modified.Composition),
             FillerDocument = inline ? original.Document : null,
             FillerHighlighter = inline ? original.Highlighter : null,
             FillerDecorations = inline
-                ? MarksOf(source, false, fillerLines.First, fillerLines.Last, removed.Subtle, removed.Base.WithOpacity(WordAlpha), null)
+                ? MarksOf(source, false, fillerLines.First, fillerLines.Last, removed.Subtle, removed.Base.WithOpacity(WordAlpha),
+                    theme.TextPrimary, null)
                 : [],
             FillerColor = filler,
             OnPlaceholderPressed = line => SetState(() => OpenFoldOf(line, true)),
@@ -336,7 +341,7 @@ public sealed class CodeDiff : StatefulComponent
                 Highlighter = original.Highlighter,
                 Rows = layout.Original,
                 Decorations = MarksOf(source, false, originalLines.First, originalLines.Last, removed.Subtle,
-                    removed.Base.WithOpacity(WordAlpha), null),
+                    removed.Base.WithOpacity(WordAlpha), theme.TextPrimary, null),
                 FillerColor = filler,
                 OnPlaceholderPressed = line => SetState(() => OpenFoldOf(line, false)),
                 Standalone = false,
@@ -543,8 +548,14 @@ public sealed class CodeDiff : StatefulComponent
     /// a wash across every line a change added (or removed), and a stronger one over the words that
     /// changed inside it. The modified side's also underline an input method's composition.
     /// </summary>
+    /// <summary>
+    /// The marks of one side: a wash under each changed line, and a stronger one under each word that changed in it,
+    /// whose text is drawn in <paramref name="wordInk"/>. The syntax colours are chosen to read on the code's own
+    /// surface, and on a changed word's wash in every theme only the primary text colour does (#2435): inside a
+    /// changed word the change is what there is to read.
+    /// </summary>
     private static List<CodeDecoration> MarksOf(CodeDiffSource source, bool modifiedSide, int first, int last,
-        ColorToken line, ColorToken word, CodeRange? composition)
+        ColorToken line, ColorToken word, ColorToken wordInk, CodeRange? composition)
     {
         var marks = new List<CodeDecoration>();
         var document = modifiedSide ? source.Modified : source.Original;
@@ -557,7 +568,7 @@ public sealed class CodeDiff : StatefulComponent
             marks.Add(new CodeDecoration(new CodeRange(new CodePosition(start, 0),
                 new CodePosition(end, document.Line(end).Length)), CodeDecorationKind.Line) { Color = line });
             foreach (var inner in change.Inner)
-                marks.Add(new CodeDecoration(modifiedSide ? inner.Modified : inner.Original) { Color = word });
+                marks.Add(new CodeDecoration(modifiedSide ? inner.Modified : inner.Original) { Color = word, Ink = wordInk });
         }
         if (composition is { } composing) marks.Add(new CodeDecoration(composing, CodeDecorationKind.Underline));
         return marks;

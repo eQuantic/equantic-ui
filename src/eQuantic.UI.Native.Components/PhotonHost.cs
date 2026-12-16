@@ -2536,6 +2536,35 @@ public sealed partial class PhotonHost
         return moved;
     }
 
+    /// <summary>The distance an arrow key scrolls a focused scroll view, a browser's line (#2433).</summary>
+    private const float KeyLineStep = 40f;
+
+    /// <summary>
+    /// Scrolls a focused scroll view by a key, as a browser scrolls a focused scroller (#2433): a line with the arrows
+    /// along its axis, a page with Page Up and Page Down and the space bar (Shift going back), and the ends with Home and
+    /// End, which jump. A line and a page glide as a wheel's notch does. Answers whether the key was one of these and the
+    /// view moved; any other key, or a held modifier but Shift on the space bar, is left to the rest of the host.
+    /// </summary>
+    private bool ScrollByKey(ScrollRegion region, string key, KeyModifiers modifiers)
+    {
+        var space = key is " " or "Space";
+        if (modifiers != KeyModifiers.None && !(space && modifiers == KeyModifiers.Shift)) return false;
+        var horizontal = region.Axis == ScrollAxis.Horizontal;
+        if (key is "Home" or "End")
+            return _scrolls.ScrollTo(region.Element, key == "End" ? region.MaxOffset : 0, region.MaxOffset);
+        var page = MathF.Max(KeyLineStep, (horizontal ? region.Bounds.Width : region.Bounds.Height) * 0.875f);
+        float? delta = (key, horizontal) switch
+        {
+            ("ArrowDown", false) or ("ArrowRight", true) => KeyLineStep,
+            ("ArrowUp", false) or ("ArrowLeft", true) => -KeyLineStep,
+            ("PageDown", false) => page,
+            ("PageUp", false) => -page,
+            (_, false) when space => modifiers == KeyModifiers.Shift ? -page : page,
+            _ => null,
+        };
+        return delta is { } by && _scrolls.ScrollBy(region.Element, by, region.MaxOffset, region.Fallback);
+    }
+
     /// <summary>Moves on every table viewport's glide or fling the last frame drew. Answers whether one
     /// is still moving, which keeps the frames coming.</summary>
     private bool AdvanceTables(float timeMs)
@@ -3956,6 +3985,19 @@ public sealed partial class PhotonHost
             {
                 if (tableStops[i].Id != _focusedId || tableStops[i].Table is not { } table) continue;
                 if (!table.Scroll.Key(key, modifiers)) break;
+                NeedsRender = true;
+                return true;
+            }
+        }
+
+        // A scroll view under focus, one nothing inside of which takes the keyboard (#2433), scrolls with the keys a
+        // focused scroller takes on the web. Tab is never one of them, so the focus still moves on.
+        if (_focusedId != 0 && _lastFrame?.FocusStops is { } scrollStops)
+        {
+            for (var i = 0; i < scrollStops.Count; i++)
+            {
+                if (scrollStops[i].Id != _focusedId || scrollStops[i].Scroller is not { } scroller) continue;
+                if (!ScrollByKey(scroller, key, modifiers)) break;
                 NeedsRender = true;
                 return true;
             }

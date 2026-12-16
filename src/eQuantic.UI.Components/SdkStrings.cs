@@ -343,6 +343,11 @@ public static class SdkStrings
     /// <summary>What the status bar says while Excel's add mode (Shift+F8) is on.</summary>
     public static string AddToSelection => SdkResources.AddToSelection;
 
+    // A data table's selection checkboxes (#2432): the header's, and each row's by its place among the rows.
+    public static string SelectAllRows => SdkResources.SelectAllRows;
+
+    public static string SelectRow(int row) => string.Format(CultureInfo.CurrentCulture, SdkResources.SelectRow, row);
+
     // ListDetail's compact pane: going back to the list, and the wide pane with nothing chosen.
     public static string Back => SdkResources.Back;
     public static string NothingSelected => SdkResources.NothingSelected;

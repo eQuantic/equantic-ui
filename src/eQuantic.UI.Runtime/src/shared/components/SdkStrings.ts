@@ -221,6 +221,10 @@ export class SdkStrings {
         return $eq.str('SdkResources', 'AddToSelection');
     }
 
+    static get selectAllRows(): string {
+        return $eq.str('SdkResources', 'SelectAllRows');
+    }
+
     static get back(): string {
         return $eq.str('SdkResources', 'Back');
     }
@@ -469,6 +473,10 @@ export class SdkStrings {
 
     static circularReference(address: string) {
         return $eq.text.stringFormat($eq.str('SdkResources', 'StatusCircular'), address);
+    }
+
+    static selectRow(row: number) {
+        return $eq.text.stringFormat($eq.str('SdkResources', 'SelectRow'), $eq.text.asNumber(row, 'int32'));
     }
 
     static uploadAccepts(formats: string, size: string) {

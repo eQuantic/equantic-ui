@@ -19,11 +19,8 @@ const reason = {
   heading: "#2437: the sample's pages have no level-one heading",
   railName: "#2437: the sample's rail link is labelled without the badge it shows",
   minimum: "#2437: the sample's Minimum field has no title",
-  checkboxes: "#2432: a data table's selection checkboxes have no name",
   agreed: "#2437: the sample's /i18n checkbox is unlabelled",
-  scrollers: '#2433: a scroll view that holds nothing focusable takes no place in the Tab order',
-  hiddenFocus: '#2434: the code diff hides content the keyboard still reaches',
-  contrast: "#2435: a code token's colour on a diff's inserted line holds 3.63:1",
+  receipts: "#2437: the sample's payout receipts switch is drawn beside its words, not named by them",
 } as const;
 
 /** What every page of the console's layout fails, from its layout and its rail. */
@@ -37,7 +34,7 @@ const layout: Record<string, string> = {
 /** What each route still fails, by axe rule, with why. A route not named here fails nothing, and a route is held to
  * exactly its rules: one it no longer fails fails the suite too, so the fix that removes it removes its line. */
 const known: Record<string, Record<string, string>> = {
-  '/': { ...layout, 'button-name': reason.checkboxes, label: reason.minimum, 'label-title-only': reason.minimum },
+  '/': { ...layout, 'button-name': reason.receipts, label: reason.minimum, 'label-title-only': reason.minimum },
   '/404': layout,
   '/azulejo': layout,
   '/board': layout,
@@ -46,15 +43,15 @@ const known: Record<string, Record<string, string>> = {
   '/code': layout,
   '/colors': layout,
   '/declarative': layout,
-  '/desk': { ...layout, 'scrollable-region-focusable': reason.scrollers },
-  '/diff': { ...layout, 'aria-hidden-focus': reason.hiddenFocus, 'color-contrast': reason.contrast },
+  '/desk': layout,
+  '/diff': layout,
   '/files': layout,
   '/form': layout,
   '/frames': layout,
   '/frames/inside': layout,
   '/gestures': layout,
   '/header': layout,
-  '/i18n': { ...layout, 'button-name': reason.agreed, 'scrollable-region-focusable': reason.scrollers },
+  '/i18n': { ...layout, 'button-name': reason.agreed },
   '/identity': layout,
   '/layout': layout,
   '/live': layout,
@@ -62,7 +59,7 @@ const known: Record<string, Record<string, string>> = {
   '/markdown': { 'landmark-one-main': reason.main, region: reason.region, 'label-content-name-mismatch': reason.railName },
   '/passkeys': layout,
   '/recovery-codes': layout,
-  '/rows': { ...layout, 'scrollable-region-focusable': reason.scrollers },
+  '/rows': layout,
   '/server-data': layout,
   '/sheet': { ...layout, 'aria-required-children': reason.rows },
   '/sheet-goldens': { ...layout, 'aria-required-children': reason.rows },

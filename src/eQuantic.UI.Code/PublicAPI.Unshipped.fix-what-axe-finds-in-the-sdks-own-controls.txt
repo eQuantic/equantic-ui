@@ -1,0 +1,3 @@
+#nullable enable
+eQuantic.UI.Code.CodeDecoration.Ink.get -> eQuantic.UI.Primitives.ColorToken?
+eQuantic.UI.Code.CodeDecoration.Ink.init -> void

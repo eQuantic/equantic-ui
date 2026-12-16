@@ -360,7 +360,10 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         EmitCode(node, s);
         var registered = s.Input.CodeCount > code;
         var children = s.Node.Children;
-        if (children.Count > 0) Emit(s with { Node = children[0] });
+        // What the surface draws is consumed with the field (SemanticsVisitor.Visit(CodeSurface)), so a control drawn in
+        // it, a fold's placeholder or a line's number, is no Tab stop either (#2434), as on the web: a pointer still
+        // presses it, and the keyboard reaches what it reveals through the surface, as the caret opens a fold.
+        if (children.Count > 0) Emit(s with { Node = children[0], Input = s.Input.WithoutFocusStops() });
         EmitCodeCaret(node, s);
         var firstNote = node.Options is not null ? 2 : 1;
         for (var i = 1; i < Math.Min(firstNote, children.Count); i++) Emit(s with { Node = children[i] });

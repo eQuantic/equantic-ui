@@ -69,7 +69,7 @@ export class DataTable extends StatefulComponent {
             table.add(empty);
             return table;
         }
-        for (const row of $eq.collections.sequenceWalk(this._config.rows)) table.add(this.body(theme, tracks, order, row));
+        for (let i = 0; i < $eq.collections.count(this._config.rows); i = i + 1 | 0) table.add(this.body(theme, tracks, order, $eq.collections.item(this._config.rows, i), i));
         for (let i = 0; i < this._config.pendingRows; i = i + 1 | 0) table.add(this.pending(theme, tracks, order, i));
         return table;
     }
@@ -110,7 +110,7 @@ export class DataTable extends StatefulComponent {
         let grid = new Grid(tracks, 0, null, { width: SizeValue.fill });
         if (this.selectable) {
             let anySelected = $eq.collections.count(this._config.selection!) > 0;
-            grid.add(DataTable.cell(new Box(new BoxStyle(), new Checkbox(anySelected, this._config.onToggleAll, null, null, { indeterminate: anySelected && $eq.collections.count(this._config.selection) < $eq.collections.count(this._config.rows) })), 'center', slot));
+            grid.add(DataTable.cell(new Box(new BoxStyle(), new Checkbox(anySelected, this._config.onToggleAll, null, null, { indeterminate: anySelected && $eq.collections.count(this._config.selection) < $eq.collections.count(this._config.rows), label: SdkStrings.selectAllRows })), 'center', slot));
         }
         let others = this._carried >= 0 ? DataTable.without(order, this._carried) : order;
         for (let i = 0; i < order.length; i = i + 1 | 0) {
@@ -228,14 +228,14 @@ export class DataTable extends StatefulComponent {
         if (!DataTable.sameOrder(next, order)) this._config.onColumnsReordered?.(next);
     }
 
-    body(theme: any, tracks: GridTrack[], order: number[], row: DataRow) {
+    body(theme: any, tracks: GridTrack[], order: number[], row: DataRow, rowIndex: number) {
         let $n1: any; 
         let selected = (($n1 = this._config.selection) == null ? null : $eq.collections.contains($n1, row.key)) === true;
         let slot = this.slot(theme);
         let grid = new Grid(tracks, 0, null, { width: SizeValue.fill });
         if (this.selectable) {
             let toggle = this._config.onToggleRow;
-            grid.add(DataTable.cell(new Box(new BoxStyle(), new Checkbox(selected, () => toggle?.(row), null, null, { disabled: toggle == null })), 'center', slot));
+            grid.add(DataTable.cell(new Box(new BoxStyle(), new Checkbox(selected, () => toggle?.(row), null, null, { disabled: toggle == null, label: SdkStrings.selectRow(rowIndex + 1 | 0) })), 'center', slot));
         }
         for (const index of $eq.collections.listWalk(order)) {
             grid.add(DataTable.cell(index < $eq.collections.count(row.cells) ? $eq.collections.item(row.cells, index) : new Box(new BoxStyle()), $eq.collections.item(this._config.columns, index).align, slot));

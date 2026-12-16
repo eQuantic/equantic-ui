@@ -1,0 +1,7 @@
+#nullable enable
+eQuantic.UI.Components.Checkbox.Label.get -> string?
+eQuantic.UI.Components.Checkbox.Label.init -> void
+static eQuantic.UI.Components.SdkStrings.SelectAllRows.get -> string!
+static eQuantic.UI.Components.SdkStrings.SelectRow(int row) -> string!
+const eQuantic.UI.Components.CodeDiff.WordAlpha = 0.2 -> float
+*REMOVED*const eQuantic.UI.Components.CodeDiff.WordAlpha = 0.3 -> float
