@@ -294,7 +294,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     private static void DeferFixed(EmitState s) =>
         (s.Press.Fixed ??= []).Add(new FixedChrome(
             s with { Input = s.Input.AtTheWindow(), UnderTransform = false },
-            s.Press.SurfaceScrolled, s.Press.InScrolledHeader, s.Input.PlaceInDocument));
+            s.Press.SurfaceScrolled, s.Press.InScrolledHeader, s.Press.CollapseFraction, s.Input.PlaceInDocument));
 
     /// <summary>Paints the layer's fixed chrome, in the order it was written, each returning its stops, shortcuts and
     /// live regions to its place in the document.</summary>
@@ -303,13 +303,15 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         var press = layer.Press;
         var fixedChrome = press.Fixed!;
         press.Fixed = null;
-        var (surface, scrolled, inHeader) = (press.Surface, press.SurfaceScrolled, press.InScrolledHeader);
+        var (surface, scrolled, inHeader, collapse) =
+            (press.Surface, press.SurfaceScrolled, press.InScrolledHeader, press.CollapseFraction);
         press.Surface = press.Window;
         for (var i = 0; i < fixedChrome.Count; i++)
         {
             var chrome = fixedChrome[i];
             press.SurfaceScrolled = chrome.SurfaceScrolled;
             press.InScrolledHeader = chrome.InScrolledHeader;
+            press.CollapseFraction = chrome.CollapseFraction;
             var since = chrome.State.Input.PlaceInDocument;
             Emit(chrome.State);
             var moved = chrome.State.Input.ReturnToDocument(chrome.Place, since);
@@ -317,13 +319,16 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
             for (var o = i + 1; o < fixedChrome.Count; o++)
                 fixedChrome[o] = fixedChrome[o] with { Place = Plus(fixedChrome[o].Place, moved) };
         }
-        (press.Surface, press.SurfaceScrolled, press.InScrolledHeader) = (surface, scrolled, inHeader);
+        (press.Surface, press.SurfaceScrolled, press.InScrolledHeader, press.CollapseFraction) =
+            (surface, scrolled, inHeader, collapse);
     }
 
     /// <summary>Fixed chrome kept for the end of its layer: how it is painted, whether the surface it is written in had
-    /// scrolled and whether it stands in a scrolled header, and its place in the document.</summary>
+    /// scrolled and whether it stands in a scrolled header, how far the collapsing header it is written in has collapsed
+    /// (the fraction the web's <c>--eq-collapse</c> hands it through the document, #1558), and its place in the
+    /// document.</summary>
     internal readonly record struct FixedChrome(EmitState State, bool SurfaceScrolled, bool InScrolledHeader,
-        InputSink.DocumentPlace Place);
+        float? CollapseFraction, InputSink.DocumentPlace Place);
 
     /// <summary>
     /// Emits the raised children, each returning its stops and shortcuts to its place; a place after it (or at it, for

@@ -133,6 +133,18 @@ public class ACollapsedLookOnPhotonTests
         Layers(Frame(Page(floating, 72))).Should().BeEmpty();
     }
 
+    /// <summary>A floating header written in a collapsing one is fixed chrome, painted at the end of its layer (#2161), and
+    /// its boxes still blend by the header it is written in, as the web's <c>--eq-collapse</c> reaches them through the
+    /// document whatever their position. Painted with the fraction of the layer's end, which is no header's, the box would
+    /// keep its resting look.</summary>
+    [Fact]
+    public void AFloatingHeaderWrittenInACollapsingOne_BlendsByIt()
+    {
+        var floating = new Pinned(Fading()) { Float = true };
+
+        Layers(Frame(Page(Header(floating), 72))).Should().Equal(0.5f);
+    }
+
     /// <summary>
     /// The nearest COLLAPSING header decides. The toolbar is a header nested in the bar that collapses nothing, and its
     /// boxes follow the bar all the same: a header that collapses nothing passes the one around it through.
