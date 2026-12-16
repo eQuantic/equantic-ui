@@ -66,13 +66,13 @@
     <PropertyGroup>
         <_EqNativeSdkNuspecPath>$(MSBuildThisFileDirectory)../equantic.ui.sdk.native.nuspec</_EqNativeSdkNuspecPath>
     </PropertyGroup>
-    <!-- Read whether or not the project set _EqVersion: a different one fails with EQ4010
-         (Sdk.targets), naming both, since an app states the version once, in global.json (#1788). -->
+    <!-- The SDK's own version, which an app never writes (#1788): an eQuantic.UI reference with another one
+         fails with EQ4010 (Sdk.targets), naming both. -->
     <PropertyGroup Condition="Exists('$(_EqNativeSdkNuspecPath)')">
         <_EqSdkVersion>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(_EqNativeSdkNuspecPath)')),
             '&lt;version&gt;(.+?)&lt;/version&gt;').Groups[1].Value)</_EqSdkVersion>
     </PropertyGroup>
-    <PropertyGroup Condition="'$(_EqVersion)' == '' AND '$(_EqSdkVersion)' != ''">
+    <PropertyGroup Condition="'$(_EqSdkVersion)' != ''">
         <_EqVersion>$(_EqSdkVersion)</_EqVersion>
     </PropertyGroup>
     <PropertyGroup Condition="'$(_EqVersion)' == ''">

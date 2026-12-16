@@ -58,15 +58,59 @@
         comes out of .git/HEAD rather than from running git, so it costs a file read.
     -->
     <!--
-        One version, stated once (#1788). global.json's msbuild-sdks pins this SDK, and the SDK pins its
-        packages to its own version (Sdk.props). A project that sets _EqVersion to another
-        restored packages of one version under an SDK of the other, which built and then failed in odd
-        ways, so it fails here, before the packages are collected for a restore and before a build.
+        An opt-in package takes the SDK's version (#2375). An app references `eQuantic.UI.Lucide` by its id alone, and
+        the SDK gives it its own version, as .NET's SDK gives Microsoft.AspNetCore.App the one it carries
+        (ApplyImplicitVersions): the SDK knows the version, so the app does not state it. This is a TARGET before the
+        references are collected, the one restore reads in both of its modes, and so it sees a reference whatever
+        file declared it; an Update placed in Sdk.props runs before the project's own Include and matches nothing.
+        Under Central Package Management, where a Version on the reference is NU1008, it adds the PackageVersion.
+
+        One version per app, which is EQ4010's whole point: packages of one version under an SDK of another
+        restored, built, and then failed in odd ways. A version the app wrote, on the reference, as a VersionOverride
+        or as a central PackageVersion, is never replaced in silence; it is refused when it differs from the SDK's, and
+        accepted when it is the same. Beside the source tree there is no package and no version (_EqVersion is a
+        wildcard there), and filling one would restore the latest package from a feed under projects of the tree: a
+        versionless reference fails with EQ4012 and names the ProjectReference to write.
     -->
-    <Target Name="EqRequireOneVersion" BeforeTargets="CollectPackageReferences;PrepareForBuild"
-        Condition="'$(_EqSdkVersion)' != '' AND '$(_EqVersion)' != '$(_EqSdkVersion)'">
-        <Error Code="EQ4010"
-            Text="This project builds with eQuantic.UI.Sdk $(_EqSdkVersion), the version global.json pins, and sets _EqVersion to $(_EqVersion). The SDK ships with its packages at its own version and reads it itself: remove _EqVersion, and change the version in global.json alone." />
+    <Target Name="_EqApplyImplicitVersions" BeforeTargets="CollectPackageReferences;CollectCentralPackageVersions;PrepareForBuild">
+        <ItemGroup>
+            <_EqOptIn Include="@(PackageReference)"
+                Condition="$([System.String]::Copy('%(PackageReference.Identity)').ToLowerInvariant().StartsWith('equantic.ui.'))" />
+            <_EqOptInVersionless Include="@(_EqOptIn)"
+                Condition="'%(_EqOptIn.Version)' == '' And '%(_EqOptIn.VersionOverride)' == ''" />
+            <_EqCentralOptIn Include="@(PackageVersion)"
+                Condition="$([System.String]::Copy('%(PackageVersion.Identity)').ToLowerInvariant().StartsWith('equantic.ui.'))" />
+        </ItemGroup>
+
+        <Error Code="EQ4012" Condition="'$(_EqSourceTree)' == 'true' And '@(_EqOptInVersionless)' != ''"
+            Text="This project builds beside the source tree of eQuantic.UI.Sdk, where an eQuantic.UI package is a project and there is no package version to give: @(_EqOptInVersionless->'%(Identity)', ', ') is referenced as a PackageReference with no version. Reference the project instead, as the samples do: &lt;ProjectReference Include=&quot;path/to/the/package's.csproj&quot; /&gt;." />
+
+        <!-- What the app wrote that is not the SDK's. Qualified: an item with no such metadata is no error here. -->
+        <ItemGroup Condition="'$(_EqSourceTree)' != 'true'">
+            <_EqWrongVersion Include="@(_EqOptIn)" Condition="'%(_EqOptIn.Version)' != '' And '%(_EqOptIn.Version)' != '$(_EqVersion)'">
+                <Written>%(_EqOptIn.Version)</Written>
+            </_EqWrongVersion>
+            <_EqWrongVersion Include="@(_EqOptIn)" Condition="'%(_EqOptIn.VersionOverride)' != '' And '%(_EqOptIn.VersionOverride)' != '$(_EqVersion)'">
+                <Written>%(_EqOptIn.VersionOverride) (a VersionOverride)</Written>
+            </_EqWrongVersion>
+            <_EqWrongVersion Include="@(_EqCentralOptIn)" Condition="'%(_EqCentralOptIn.Version)' != '$(_EqVersion)'">
+                <Written>%(_EqCentralOptIn.Version) (a central PackageVersion)</Written>
+            </_EqWrongVersion>
+        </ItemGroup>
+        <Error Code="EQ4010" Condition="'@(_EqWrongVersion)' != ''"
+            Text="This project builds with eQuantic.UI.Sdk $(_EqVersion), the version global.json pins, and an eQuantic.UI package takes that version, one per app, since packages of one version under an SDK of another restore, build and then fail in odd ways. The project writes another: @(_EqWrongVersion->'%(Identity) %(Written)', '; '). Write no version, and the SDK gives the package its own; change the SDK's in global.json alone." />
+
+        <!-- Fill the rest. Under Central Package Management a PackageVersion, for each id the app did not list
+             (Exclude compares ids without regard to case, as NuGet does); otherwise the reference's own Version. -->
+        <ItemGroup Condition="'$(_EqSourceTree)' != 'true' And '@(_EqOptInVersionless)' != ''">
+            <_EqNeedsCentral Include="@(_EqOptInVersionless)" Exclude="@(PackageVersion)" Condition="'$(ManagePackageVersionsCentrally)' == 'true'" />
+            <PackageVersion Include="@(_EqNeedsCentral)" Version="$(_EqVersion)" />
+            <PackageReference Condition="'$(ManagePackageVersionsCentrally)' != 'true'
+                And $([System.String]::Copy('%(PackageReference.Identity)').ToLowerInvariant().StartsWith('equantic.ui.'))
+                And '%(PackageReference.Version)' == '' And '%(PackageReference.VersionOverride)' == ''">
+                <Version>$(_EqVersion)</Version>
+            </PackageReference>
+        </ItemGroup>
     </Target>
 
     <!--

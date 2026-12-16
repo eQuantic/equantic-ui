@@ -139,18 +139,18 @@ with `MSBUILDDISABLENODEREUSE=1`.
 
 ## 4. An opt-in package takes the SDK's version
 
-- [ ] 4.1 Add `_EqApplyImplicitVersions` to each SDK's `Sdk.targets` (design D2), hooked
+- [x] 4.1 Add `_EqApplyImplicitVersions` to each SDK's `Sdk.targets` (design D2), hooked
   `BeforeTargets="CollectPackageReferences;CollectCentralPackageVersions"`: the `eQuantic.UI.*`
   references (ordinal, ignoring case) without a version get `Version="$(_EqVersion)"`, or, under
   `ManagePackageVersionsCentrally`, a `PackageVersion` for each id the app did not list; a `Version`, a
   `VersionOverride` or an `eQuantic.UI.*` `PackageVersion` that differs from `_EqVersion` fails ONCE with
   EQ4010 listing each package and version beside the SDK's. Retire EQ4010's old comparison of the
   property (the property is the SDK's own now; setting the old name is EQ4011's row). Verify: 4.4.
-- [ ] 4.2 Beside the source tree (`_EqSourceTree`), fill nothing: a versionless `eQuantic.UI.*`
+- [x] 4.2 Beside the source tree (`_EqSourceTree`), fill nothing: a versionless `eQuantic.UI.*`
   `PackageReference` fails with EQ4012, naming the `ProjectReference` to write. Verify: 4.4 (g).
-- [ ] 4.3 The SDK's own references keep `Version="$(_EqVersion)"` and pass the check unchanged. Verify:
+- [x] 4.3 The SDK's own references keep `Version="$(_EqVersion)"` and pass the check unchanged. Verify:
   `OneSdkVersionTests` (rewritten in 4.4) restores a consumer of the packed SDK with no EQ4010.
-- [ ] 4.4 Rewrite `OneSdkVersionTests` into `AnOptInPackageTakesTheSdksVersionTests` (Web.Tests), over a
+- [x] 4.4 Rewrite `OneSdkVersionTests` into `AnOptInPackageTakesTheSdksVersionTests` (Web.Tests), over a
   consumer of the SDK packed into a local feed together with one opt-in package (an icon pack) at the
   same version and the same pack at another version, as the current test packs its consumer, each case
   restored with `RestoreUseStaticGraphEvaluation` off and on, and read from `obj/project.assets.json`:

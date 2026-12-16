@@ -15,10 +15,9 @@
     <!--
         The version of the eQuantic.UI packages is the SDK's OWN, read from the installed package's
         nuspec: global.json's msbuild-sdks pins the SDK, and the SDK pins its siblings (#1788). An app
-        states the version once, in global.json. _EqVersion still reads the answer, and a
-        project that sets it to anything else fails with EQ4010 (Sdk.targets), naming both, rather than
-        restoring packages of one version under an SDK of another, which built and then failed in odd
-        ways. Beside the source tree there is no nuspec, and the packages are projects.
+        states the version once, in global.json, and writes none on an opt-in package either: _EqVersion is the
+        SDK's own, and Sdk.targets gives every eQuantic.UI reference that version and refuses another with EQ4010.
+        Beside the source tree there is no nuspec, and the packages are projects.
     -->
     <PropertyGroup>
         <_EqSdkPath>$(MSBuildThisFileDirectory)..\</_EqSdkPath>
@@ -28,7 +27,7 @@
         <_EqSdkVersion>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(_EqSdkNuspecPath)')),
             '&lt;version&gt;(.+?)&lt;/version&gt;').Groups[1].Value)</_EqSdkVersion>
     </PropertyGroup>
-    <PropertyGroup Condition="'$(_EqVersion)' == '' AND '$(_EqSdkVersion)' != ''">
+    <PropertyGroup Condition="'$(_EqSdkVersion)' != ''">
         <_EqVersion>$(_EqSdkVersion)</_EqVersion>
     </PropertyGroup>
 

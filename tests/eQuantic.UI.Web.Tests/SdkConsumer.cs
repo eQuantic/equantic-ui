@@ -26,7 +26,8 @@ internal sealed class SdkConsumer : IDisposable
     /// <param name="sdk">The SDK's project: <c>eQuantic.UI.Sdk</c> or <c>eQuantic.UI.Sdk.Native</c>.</param>
     /// <param name="properties">Written into the project's property group, after Sdk.props.</param>
     /// <param name="items">Written into an item group of its own, after Sdk.props.</param>
-    public SdkConsumer(string sdk, string properties = "", string items = "")
+    /// <param name="beside">Files written beside the project (a nuget.config, a Directory.Packages.props).</param>
+    public SdkConsumer(string sdk, string properties = "", string items = "", IEnumerable<(string File, string Text)>? beside = null)
     {
         _root = Path.Combine(Path.GetTempPath(), "eq-sdk-consumer-" + Guid.NewGuid().ToString("n")[..12]);
         var package = Path.Combine(_root, "package");
@@ -54,6 +55,8 @@ internal sealed class SdkConsumer : IDisposable
                 <Import Project="{Path.Combine(package, "Sdk", "Sdk.targets")}" />
             </Project>
             """);
+        foreach (var (file, text) in beside ?? [])
+            File.WriteAllText(Path.Combine(app, file), text);
     }
 
     /// <summary><c>dotnet msbuild</c> over the project, from the repository, so the child takes the SDK
