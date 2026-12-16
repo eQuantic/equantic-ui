@@ -20,6 +20,21 @@ public class AnchoredPanelGesturesTests
     private sealed class Probe
     {
         public List<string> Heard { get; } = [];
+
+        /// <summary>What a node that tells nothing as it goes is asked once the gesture is over: a table's offset.</summary>
+        public List<Func<string?>> Settled { get; } = [];
+
+        public void Settle()
+        {
+            foreach (var settled in Settled)
+                if (settled() is { } heard) Heard.Add(heard);
+        }
+    }
+
+    private sealed class File(string name) : PickedFile(name, "text/plain", 1)
+    {
+        public override ValueTask<byte[]> ReadAllBytesAsync(CancellationToken cancellationToken = default) => new([1]);
+        public override ValueTask<string> ReadAllTextAsync(CancellationToken cancellationToken = default) => new("x");
     }
 
     private sealed class FixedWidthMeasurer : Framework.ITextMeasurer
@@ -41,7 +56,7 @@ public class AnchoredPanelGesturesTests
     private static Box Filled(float width, float height) =>
         new(new BoxStyle { Width = width, Height = height, Background = PhotonTheme.Instance.Surface });
 
-    public enum Kind { Canvas, Listener, Detector, Drag, Pan, Sortable, LongPress, SecondaryClick, Tap, Hover }
+    public enum Kind { Canvas, Listener, Detector, Drag, Pan, Wheel, Table, Sortable, LongPress, SecondaryClick, Tap, Hover, Drop }
 
     /// <summary>The page's node of <paramref name="kind"/>, 400 by 300 under the anchor, which tells
     /// <paramref name="probe"/> whatever it hears.</summary>
@@ -62,7 +77,9 @@ public class AnchoredPanelGesturesTests
             Min = -200,
             Max = 200,
         },
-        Kind.Pan => Scroller(probe),
+        Kind.Pan or Kind.Wheel => Scroller(probe),
+        Kind.Table => Table(probe),
+        Kind.Drop => new DropTarget(Filled(400, 300), files => probe.Heard.Add($"dropped {files.Count}")),
         Kind.Sortable => SortableList(probe),
         Kind.LongPress or Kind.SecondaryClick => new ContextTarget(Filled(400, 300), request => probe.Heard.Add("menu asked")),
         Kind.Tap => new Pressable(Filled(400, 300), () => probe.Heard.Add("tapped")),
@@ -78,6 +95,20 @@ public class AnchoredPanelGesturesTests
             {
                 if (offset != 0) probe.Heard.Add($"scrolled to {offset}");
             } });
+    }
+
+    /// <summary>A table of a hundred rows, which a finger pans: it tells nothing as it goes, so its offset is asked
+    /// once the gesture is over.</summary>
+    private static VisualNode Table(Probe probe)
+    {
+        var scroll = new TableScroll();
+        probe.Settled.Add(() => scroll.Offset.Down != 0 ? $"table panned to {scroll.Offset.Down}" : null);
+        return new Box(new BoxStyle { Width = 400, Height = 300 },
+            new TableViewport(new UniformTableSpans(100, 40), new UniformTableSpans(4, 100), scroll)
+            {
+                Role = TableRole.Table,
+                Cells = { new TableViewCell(0, 0, Filled(100, 40)) },
+            });
     }
 
     private static VisualNode SortableList(Probe probe)
@@ -100,8 +131,14 @@ public class AnchoredPanelGesturesTests
                 Background = clear ? null : PhotonTheme.Instance.Surface,
             },
             new Text("only text", TypeRole.Label));
-        root.Add(new Anchored(new Box(new BoxStyle { Width = 100, Height = 40 }), panel) { Open = true });
+        root.Add(new Anchored(new Box(new BoxStyle { Width = 100, Height = 40 }), panel, open: true));
         root.Add(Page(kind, probe));
+        return Realized(root);
+    }
+
+    /// <summary>A host over <paramref name="root"/>, two frames in.</summary>
+    private static PhotonHost Realized(VisualNode root)
+    {
         var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 400, 500, new FixedWidthMeasurer())
         {
             TextRasterizer = new FixedWidthRasterizer(),
@@ -123,17 +160,17 @@ public class AnchoredPanelGesturesTests
     {
         switch (kind)
         {
-            case Kind.Drag or Kind.Pan or Kind.Sortable:
+            case Kind.Drag or Kind.Pan or Kind.Table or Kind.Sortable:
                 // A finger drags and pans; a mouse carries a sortable item, which a finger picks up only after a hold.
                 var device = kind == Kind.Sortable ? PointerKind.Mouse : PointerKind.Touch;
                 host.PressDown(at.X, at.Y, kind: device);
                 Frame(host, 32);
                 for (var step = 1; step <= 8; step++)
                 {
-                    host.PointerMove(at.X, at.Y + (kind == Kind.Pan ? -20 : 20) * step, device);
+                    host.PointerMove(at.X, at.Y + (kind is Kind.Pan or Kind.Table ? -20 : 20) * step, device);
                     Frame(host, 32 + 16 * step);
                 }
-                host.PressUp(at.X, at.Y + (kind == Kind.Pan ? -160 : 160));
+                host.PressUp(at.X, at.Y + (kind is Kind.Pan or Kind.Table ? -160 : 160));
                 Frame(host, 200);
                 Frame(host, 600);
                 break;
@@ -154,6 +191,15 @@ public class AnchoredPanelGesturesTests
                 break;
             case Kind.Hover:
                 host.PointerMove(at.X, at.Y, PointerKind.Mouse);
+                Frame(host, 32);
+                break;
+            case Kind.Wheel:
+                host.ScrollBy(at.X, at.Y, 0, 120);
+                Frame(host, 32);
+                Frame(host, 600);
+                break;
+            case Kind.Drop:
+                host.DropFiles(at, [new File("a.txt")]);
                 Frame(host, 32);
                 break;
             default:
@@ -184,13 +230,39 @@ public class AnchoredPanelGesturesTests
         // A sortable's second item, which moving down carries past the third; for the rest, the page's middle.
         var bare = new Probe();
         Drive(Open(kind, bare, clear), kind, new Point(200, kind == Kind.Sortable ? 130 : 300));
+        bare.Settle();
         bare.Heard.Should().NotBeEmpty($"the page's {kind} takes the gesture where the panel does not stand over it");
 
         var probe = new Probe();
         var host = Open(kind, probe, clear);
 
         Drive(host, kind, OnThePanel);
+        probe.Settle();
 
         probe.Heard.Should().BeEmpty($"the gesture starts on the panel, which stands over the page's {kind}");
+    }
+
+    /// <summary>
+    /// A listener around the anchor the panel hangs from, as the web's lowering nests the panel inside the anchor's
+    /// wrapper: the panel is a layer over the page, as Flutter's overlay child is outside the hit path of the widgets
+    /// around its portal, so the listener hears the page and nothing on the panel, on both targets (#2321).
+    /// </summary>
+    [Fact]
+    public void AListenerAroundTheAnchor_HearsThePage_AndNothingOnThePanel()
+    {
+        var probe = new Probe();
+        var root = new Column(gap: 0) { Width = SizeValue.Fill };
+        var panel = new Box(new BoxStyle { Width = 260, Padding = EdgeInsets.All(16) },
+            new Text("only text", TypeRole.Label));
+        root.Add(new Anchored(new Box(new BoxStyle { Width = 100, Height = 40 }), panel, open: true));
+        root.Add(Filled(400, 300));
+        var host = Realized(new Listener(root) { OnPointerDown = _ => probe.Heard.Add("around down") });
+
+        Drive(host, Kind.Listener, new Point(200, 300));
+        probe.Heard.Should().Equal(["around down"], "below the panel, the page the listener wraps takes the press");
+
+        probe.Heard.Clear();
+        Drive(host, Kind.Listener, OnThePanel);
+        probe.Heard.Should().BeEmpty("the panel is a layer over the page, outside the listener around its anchor");
     }
 }

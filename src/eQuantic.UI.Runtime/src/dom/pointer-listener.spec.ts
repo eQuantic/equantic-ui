@@ -272,6 +272,36 @@ describe('a Listener, hearing the pointer in the browser', () => {
     expect(heard).toEqual([]);
   });
 
+  it('hears nothing on an open anchored panel when it wraps the anchor the panel hangs from, as on Photon (#2321)', () => {
+    // The lowering hangs the panel inside the anchor's wrapper, so a listener around the anchor holds the panel in
+    // the page's tree. On Photon the panel is a layer over the page, as Flutter's overlay child is outside the hit
+    // path of the widgets around its portal: a listener there hears the page, never the panel.
+    const anchor = filled();
+    const panel = empty();
+    panel.className = 'eq-anchor-panel';
+    const wrapper = empty();
+    wrapper.append(anchor, panel);
+    const around = listener('around', 'deferToChild', heard, wrapper);
+    document.body.append(around);
+    placeAt(around, 0, 0, 400, 300);
+    placeAt(wrapper, 0, 0, 400, 300);
+    placeAt(anchor, 0, 0, 100, 40);
+    placeAt(panel, 0, 40, 260, 60);
+
+    // On the anchor, the listener around it hears the press.
+    under(anchor, wrapper, around);
+    pointer('pointerdown', 20, 20, { buttons: 1 });
+    pointer('pointerup', 20, 20);
+    expect(heard.map((h) => h.event.phase)).toEqual(['down', 'up']);
+
+    // On the panel's padding, it hears nothing.
+    heard.length = 0;
+    under(panel, wrapper, around);
+    pointer('pointerdown', 200, 52, { buttons: 1 });
+    pointer('pointerup', 200, 52);
+    expect(heard).toEqual([]);
+  });
+
   it('hears a cancelled press as a cancel, and nothing after it', () => {
     const child = filled();
     const l = listener('L', 'defer', heard, child);

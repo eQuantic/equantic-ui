@@ -178,12 +178,16 @@ function listenersAt(x: number, y: number): Element[] {
 export function heardAt(x: number, y: number): Element[] {
   if (typeof document.elementsFromPoint !== 'function' || !document.querySelector(LISTENER)) return [];
   const painted = document.elementsFromPoint(x, y).reverse();
+  // An open anchored panel at the point is a layer over the page, as it is on Photon and as Flutter's overlay child
+  // is outside the hit path of the widgets around its portal: a listener or a detector the panel does not hold hears
+  // nothing there, the ones around the anchor it hangs from included, though the panel lies inside them (#2321).
+  const panel = painted[painted.length - 1]?.closest('.eq-anchor-panel') ?? null;
   const under: UnderEntry[] = [];
   for (let i = 0; i < painted.length; i++) {
     const element = painted[i];
     let end = i + 1;
     while (end < painted.length && element.contains(painted[end])) end++;
-    const listener = element.matches(LISTENER);
+    const listener = element.matches(LISTENER) && (panel === null || panel.contains(element));
     under.push({
       start: i,
       end,

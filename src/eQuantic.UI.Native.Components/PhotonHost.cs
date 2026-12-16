@@ -3643,6 +3643,11 @@ public sealed partial class PhotonHost
         if (ReferenceEquals(regions, frame.DropRegions)) return mark.Drops;
         if (ReferenceEquals(regions, frame.PointerTargets)) return mark.Pointers;
         if (ReferenceEquals(regions, frame.SortRegions)) return mark.Sorts;
+        // The hit regions are the one list the mark does not count: CoveredByPanel decides for them by their index.
+        if (ReferenceEquals(regions, frame.HitRegions)) return 0;
+        // Any other list escapes every panel: a kind added without its count, or a copy of a frame's list. A debug
+        // build says so where it happens rather than letting a press on a panel reach what it stands over.
+        Debug.Fail($"Covers was handed a {regions.GetType().Name} the panel's mark does not count (#2321).");
         return 0;
     }
 
