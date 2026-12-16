@@ -1,0 +1,17 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Primitives.Adjustable.Adjustable(eQuantic.UI.Primitives.VisualNode! child, System.Action<int>! onAdjust) -> void
+*REMOVED*eQuantic.UI.Primitives.Adjustable.Axis.init -> void
+*REMOVED*eQuantic.UI.Primitives.Adjustable.Label.init -> void
+*REMOVED*eQuantic.UI.Primitives.Adjustable.Role.init -> void
+*REMOVED*eQuantic.UI.Primitives.Adjustable.Value.init -> void
+*REMOVED*eQuantic.UI.Primitives.Adjustable.ValueText.init -> void
+*REMOVED*eQuantic.UI.Primitives.Draggable.Axis.init -> void
+*REMOVED*eQuantic.UI.Primitives.Draggable.Draggable(eQuantic.UI.Primitives.VisualNode! child, System.Action<float>? onReleased = null) -> void
+*REMOVED*eQuantic.UI.Primitives.Draggable.Follows.init -> void
+*REMOVED*eQuantic.UI.Primitives.Draggable.Max.init -> void
+*REMOVED*eQuantic.UI.Primitives.Draggable.Min.init -> void
+*REMOVED*eQuantic.UI.Primitives.Draggable.Normalized.init -> void
+*REMOVED*eQuantic.UI.Primitives.Draggable.OnMoved.init -> void
+*REMOVED*eQuantic.UI.Primitives.Draggable.RestOffset.init -> void
+eQuantic.UI.Primitives.Adjustable.Adjustable(eQuantic.UI.Primitives.VisualNode! child, System.Action<int>! onAdjust, eQuantic.UI.Primitives.RangeValue? value = null, eQuantic.UI.Primitives.AdjustableRole role = eQuantic.UI.Primitives.AdjustableRole.Slider, string? valueText = null, eQuantic.UI.Primitives.DragAxis axis = eQuantic.UI.Primitives.DragAxis.Horizontal, string! label = "") -> void
+eQuantic.UI.Primitives.Draggable.Draggable(eQuantic.UI.Primitives.VisualNode! child, System.Action<float>? onReleased = null, eQuantic.UI.Primitives.DragAxis axis = eQuantic.UI.Primitives.DragAxis.Vertical, float min = 0, float max = 0, float restOffset = 0, System.Action<float>? onMoved = null, bool normalized = false, bool follows = true) -> void

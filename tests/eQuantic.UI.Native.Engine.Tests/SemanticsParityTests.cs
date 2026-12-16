@@ -127,14 +127,15 @@ public class SemanticsParityTests(ITestOutputHelper output)
         // A select named by its label, drawn or left to the form, the combobox's name on both targets (#1838).
         yield return new("case labelled select", () => new Select(["Lisbon", "Porto"], 0, _ => { }, title: "City"));
         yield return new("case labelled select, title hidden",
-            () => new Select(["Lisbon", "Porto"], 0, _ => { }, title: "City", semanticLabel: "City") { TitleHidden = true });
+            () => new Select(["Lisbon", "Porto"], 0, _ => { }, title: "City", semanticLabel: "City",
+                titleHidden: true));
         yield return new("case labelled select opened", () => new Select(["Lisbon", "Porto"], 0, _ => { }, title: "City"), Open: true);
         // A label of nothing but spaces is no label: no name and nothing drawn, on both targets (#1988).
         yield return new("case select labelled with spaces", () => new Select(["Lisbon", "Porto"], 0, _ => { }, title: "   "));
         yield return new("case time-picker", () => new TimePicker(new TimeOnly(9, 30), _ => { }, semanticLabel: "Arrival"));
-        yield return new("case disabled select", () => new Select(["Lisbon", "Porto"], 0, _ => { }) { Disabled = true });
+        yield return new("case disabled select", () => new Select(["Lisbon", "Porto"], 0, _ => { }, disabled: true));
         yield return new("case disabled time-picker",
-            () => new TimePicker(new TimeOnly(9, 30), _ => { }, semanticLabel: "Arrival") { Disabled = true });
+            () => new TimePicker(new TimeOnly(9, 30), _ => { }, semanticLabel: "Arrival", disabled: true));
         yield return new("case menu opened",
             () => new Menu(new Button("More"), [new MenuItem("Rename"), new MenuItem("Delete")], _ => { }), Open: true);
         yield return new("case date-picker opened",

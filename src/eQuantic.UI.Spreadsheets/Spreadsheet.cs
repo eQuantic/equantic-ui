@@ -345,13 +345,13 @@ public sealed class Spreadsheet : StatefulComponent
             Width = SizeValue.Fixed(Grip),
             Height = SizeValue.Fixed(HeaderHeight),
             Cursor = PointerCursor.ColResize,
-        }))
+        }),
+            axis: DragAxis.Horizontal,
+            min: -4000,
+            max: 4000,
+            onMoved: delta => PreviewResize(SheetAxis.Cols, col, delta),
+            follows: false)
         {
-            Axis = DragAxis.Horizontal,
-            Min = -4000,
-            Max = 4000,
-            Follows = false,
-            OnMoved = delta => PreviewResize(SheetAxis.Cols, col, delta),
             OnReleased = delta => CommitResize(SheetAxis.Cols, col, delta),
         }, top: 0, end: 0) { Layer = 1 });
         return stack;
@@ -368,13 +368,13 @@ public sealed class Spreadsheet : StatefulComponent
             Width = SizeValue.Fixed(width),
             Height = SizeValue.Fixed(Grip),
             Cursor = PointerCursor.RowResize,
-        }))
+        }),
+            axis: DragAxis.Vertical,
+            min: -4000,
+            max: 4000,
+            onMoved: delta => PreviewResize(SheetAxis.Rows, row, delta),
+            follows: false)
         {
-            Axis = DragAxis.Vertical,
-            Min = -4000,
-            Max = 4000,
-            Follows = false,
-            OnMoved = delta => PreviewResize(SheetAxis.Rows, row, delta),
             OnReleased = delta => CommitResize(SheetAxis.Rows, row, delta),
         }, bottom: 0, start: 0) { Layer = 1 });
         return stack;

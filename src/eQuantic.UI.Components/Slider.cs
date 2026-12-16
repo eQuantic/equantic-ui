@@ -146,16 +146,14 @@ public sealed class Slider : StatelessComponent
         // width and the host can, so it reports a fraction. It does not FOLLOW, either — the value
         // places the thumb through the flex weights above, and translating it as well would move it
         // twice.
-        VisualNode surface = Disabled ? row : new Draggable(row)
-        {
-            Axis = DragAxis.Horizontal,
-            Normalized = true,
-            Follows = false,
-            Min = 0,
-            Max = 1,
-            RestOffset = fraction,
-            OnMoved = f => OnChanged?.Invoke(Quantize(Min + f * span, step)),
-        };
+        VisualNode surface = Disabled ? row : new Draggable(row,
+            axis: DragAxis.Horizontal,
+            min: 0,
+            max: 1,
+            restOffset: fraction,
+            onMoved: f => OnChanged?.Invoke(Quantize(Min + f * span, step)),
+            normalized: true,
+            follows: false);
 
         var box = new Box(new BoxStyle
         {
@@ -173,15 +171,13 @@ public sealed class Slider : StatelessComponent
         return Disabled
             ? box
             : new Adjustable(box, direction =>
-                OnChanged?.Invoke(Quantize(Value + direction * step, step)))
-            {
-                Label = Label,
+                OnChanged?.Invoke(Quantize(Value + direction * step, step)),
                 // Spec C7: the value, its bounds and the words for it. Before this the host emitted
                 // role="slider" with no aria-valuenow — invalid ARIA, and a screen-reader user heard
                 // "Brightness, slider" and never which way it was set.
-                Value = announced,
-                ValueText = ValueText,
-            };
+                value: announced,
+                valueText: ValueText,
+                label: Label);
     }
 
     /// <summary>A scrub lands on the same values a press does — a stepped slider has no in-between

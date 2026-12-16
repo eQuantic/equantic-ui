@@ -170,11 +170,11 @@ public class NodeStateTests
     public void ADraggableReplacedWhileItGlidesBack_IsDrawnAtItsRest()
     {
         var keyed = new Keyed(key => new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill },
-            new Draggable(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 60 }))
+            new Draggable(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 60 }),
+                axis: DragAxis.Horizontal,
+                min: -96,
+                max: 96)
             {
-                Axis = DragAxis.Horizontal,
-                Min = -96,
-                Max = 96,
                 Key = key,
             }));
         var host = Open(keyed);

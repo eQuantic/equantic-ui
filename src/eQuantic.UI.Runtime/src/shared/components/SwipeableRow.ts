@@ -40,7 +40,7 @@ export class SwipeableRow extends StatelessComponent {
         let surface = new Box(new BoxStyle({ width: SizeValue.fill, background: slot?.swipeSurface ?? theme.surface }), this.child);
         let revealed = new Stack();
         revealed.add(new Positioned(action, 0, 0, 0));
-        revealed.add(new Draggable(surface, (offset: number) => this.onOpenChanged?.(offset <= Math.fround(-actionWidth / 2)), { axis: 'horizontal', min: -actionWidth, max: 0, restOffset: this.open ? -actionWidth : 0 }));
+        revealed.add(new Draggable(surface, (offset: number) => this.onOpenChanged?.(offset <= Math.fround(-actionWidth / 2)), 'horizontal', -actionWidth, 0, this.open ? -actionWidth : 0));
         return new Box(new BoxStyle({ width: SizeValue.fill, clip: true }), revealed);
     }
 }

@@ -341,8 +341,10 @@ public static class UI
         new Presence(child, enter);
 
     /// <summary>Continuous one-axis gesture (spec S9): the child follows the finger.</summary>
-    public static Draggable Draggable(VisualNode child, Action<float>? onReleased = null) =>
-        new Draggable(child, onReleased);
+    public static Draggable Draggable(VisualNode child, Action<float>? onReleased = null,
+        DragAxis axis = DragAxis.Vertical, float min = 0, float max = 0, float restOffset = 0,
+        Action<float>? onMoved = null, bool normalized = false, bool follows = true) =>
+        new Draggable(child, onReleased, axis, min, max, restOffset, onMoved, normalized, follows);
 
     /// <summary>Vertical drag-to-dismiss (the sheet contract).</summary>
     public static DragDismiss DragDismiss(VisualNode child, Action? onDismiss = null) =>
@@ -438,8 +440,8 @@ public static class UI
     /// </summary>
     public static Adjustable Adjustable(VisualNode child, Action<int> onAdjust,
         RangeValue? value = null, AdjustableRole role = AdjustableRole.Slider,
-        string? valueText = null, DragAxis axis = DragAxis.Horizontal) =>
-        new Adjustable(child, onAdjust) { Value = value, Role = role, ValueText = valueText, Axis = axis };
+        string? valueText = null, DragAxis axis = DragAxis.Horizontal, string label = "") =>
+        new Adjustable(child, onAdjust, value, role, valueText, axis, label);
 
     /// <summary>
     /// The 2-D twin of <see cref="Adjustable"/>: one Tab stop for the whole thing, and a keyboard
@@ -694,8 +696,10 @@ public static class UI
         };
 
     /// <summary>Discrete increment/decrement control.</summary>
-    public static Stepper Stepper(int value, Action<int>? onChanged = null, SegmentedTheme? style = null) =>
-        new Stepper(value, onChanged, style);
+    public static Stepper Stepper(int value, Action<int>? onChanged = null, SegmentedTheme? style = null,
+        int min = int.MinValue, int max = int.MaxValue, int step = 1, SizeVariant size = SizeVariant.Medium,
+        bool disabled = false, string suffix = "", string label = "") =>
+        new Stepper(value, onChanged, style, min, max, step, size, disabled, suffix, label);
 
     /// <summary>An amount of money in a currency's minor units, typed in the culture's way.</summary>
     public static MoneyInput MoneyInput(long? amount, Action<long?>? onChanged, VisualNode? title, Currency currency,
@@ -718,18 +722,16 @@ public static class UI
     public static DatePicker DatePicker(DateOnly? selected = null, Action<DateOnly>? onChanged = null,
         DateOnly? min = null, DateOnly? max = null, VisualNode? title = null,
         InputTheme? style = null, CalendarTheme? calendarStyle = null, DayOfWeek? firstDayOfWeek = null,
-        string? semanticLabel = null, bool titleHidden = false) =>
-        new DatePicker(selected, onChanged, min, max, title, style, calendarStyle, firstDayOfWeek, semanticLabel)
-        {
-            TitleHidden = titleHidden,
-        };
+        string? semanticLabel = null, bool titleHidden = false, bool disabled = false) =>
+        new DatePicker(selected, onChanged, min, max, title, style, calendarStyle, firstDayOfWeek, semanticLabel,
+            titleHidden, disabled);
 
     /// <summary>A time of day, picked from a list of slots. Its <paramref name="title"/> is drawn above it and names it,
     /// and <paramref name="semanticLabel"/> names it over the title (#2061).</summary>
     public static TimePicker TimePicker(TimeOnly? selected = null, Action<TimeOnly>? onChanged = null,
         int stepMinutes = 30, TimeOnly? min = null, TimeOnly? max = null, VisualNode? title = null,
-        InputTheme? style = null, string? semanticLabel = null) =>
-        new TimePicker(selected, onChanged, stepMinutes, min, max, title, style, semanticLabel);
+        InputTheme? style = null, string? semanticLabel = null, bool disabled = false) =>
+        new TimePicker(selected, onChanged, stepMinutes, min, max, title, style, semanticLabel, disabled);
 
     /// <summary>A moment — the date and the time, as one value. <paramref name="titleHidden"/> draws neither
     /// title, for a form that lays its own, and the semantic labels name the two fields then (#1780, #1609).</summary>
@@ -737,17 +739,15 @@ public static class UI
         DateTime? min = null, DateTime? max = null, int stepMinutes = 30,
         VisualNode? dateTitle = null, VisualNode? timeTitle = null, InputTheme? style = null,
         CalendarTheme? calendarStyle = null, DayOfWeek? firstDayOfWeek = null, string? dateSemanticLabel = null,
-        string? timeSemanticLabel = null, bool titleHidden = false) =>
+        string? timeSemanticLabel = null, bool titleHidden = false, bool disabled = false) =>
         new DateTimePicker(selected, onChanged, min, max, stepMinutes, dateTitle, timeTitle, style, calendarStyle,
-            firstDayOfWeek, dateSemanticLabel, timeSemanticLabel)
-        {
-            TitleHidden = titleHidden,
-        };
+            firstDayOfWeek, dateSemanticLabel, timeSemanticLabel, titleHidden, disabled);
 
     /// <summary>A month at a time — the grid a date is picked from.</summary>
     public static Calendar Calendar(DateOnly? selected = null, Action<DateOnly>? onChanged = null,
-        DateOnly? min = null, DateOnly? max = null, CalendarTheme? style = null, DayOfWeek? firstDayOfWeek = null) =>
-        new Calendar(selected, onChanged, min, max, style, firstDayOfWeek);
+        DateOnly? min = null, DateOnly? max = null, CalendarTheme? style = null, DayOfWeek? firstDayOfWeek = null,
+        string? label = null) =>
+        new Calendar(selected, onChanged, min, max, style, firstDayOfWeek, label);
 
     /// <summary>One choice out of a dropdown list: the ungrouped <paramref name="options"/> first, then
     /// each of <paramref name="groups"/> under its heading, one index across them all. <paramref name="title"/> is
@@ -756,11 +756,9 @@ public static class UI
     public static Select Select(IReadOnlyList<string>? options = null, int selectedIndex = -1,
         Action<int>? onChanged = null, VisualNode? hint = null, IReadOnlyList<OptionGroup>? groups = null,
         InputTheme? style = null, Func<int, VisualNode>? optionBuilder = null, VisualNode? title = null,
-        string? semanticLabel = null, bool titleHidden = false) =>
-        new Select(options, selectedIndex, onChanged, hint, groups, style, optionBuilder, title, semanticLabel)
-        {
-            TitleHidden = titleHidden,
-        };
+        string? semanticLabel = null, bool titleHidden = false, bool disabled = false) =>
+        new Select(options, selectedIndex, onChanged, hint, groups, style, optionBuilder, title, semanticLabel,
+            titleHidden, disabled);
 
     /// <summary>The full text field: title, helper, error, leading icon, and a trailing SLOT
     /// for whatever belongs at the end of the row — a picker's opener, a clear affordance.

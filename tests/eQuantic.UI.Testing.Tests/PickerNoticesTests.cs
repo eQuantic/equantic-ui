@@ -251,10 +251,8 @@ public class PickerNoticesTests
         tester.Pump(Column(children:
         [
             Text("Delivery day"),
-            new Components.DatePicker(null, _ => { }, title: "Delivery day", semanticLabel: "Delivery day")
-            {
-                TitleHidden = true,
-            },
+            new Components.DatePicker(null, _ => { }, title: "Delivery day", semanticLabel: "Delivery day",
+                titleHidden: true),
         ]));
 
         tester.Semantics.Count(stop => stop.Name == "Delivery day" && stop.Role == SemanticRole.StaticText)
@@ -272,7 +270,7 @@ public class PickerNoticesTests
         var reported = new List<Exception>();
         tester.Boundary.Report = (_, error) => reported.Add(error);
 
-        tester.Pump(new Components.DatePicker(null, _ => { }, title: "Delivery day") { TitleHidden = true });
+        tester.Pump(new Components.DatePicker(null, _ => { }, title: "Delivery day", titleHidden: true));
 
         tester.Boundary.Contained.Should().Equal(["TextInput"]);
         reported.Should().ContainSingle().Which.Message.Should().Contain("title is hidden is named by its semanticLabel");

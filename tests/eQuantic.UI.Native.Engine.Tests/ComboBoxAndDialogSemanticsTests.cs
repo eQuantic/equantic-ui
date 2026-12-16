@@ -81,10 +81,8 @@ public class ComboBoxAndDialogSemanticsTests
     public void ASelect_IsAComboBoxNamedByItsTitle_WithItsChoiceAsItsValue(string title, string? semanticLabel, bool hidden,
         string named, bool drawn)
     {
-        var host = Render(new Select(["Lisbon", "Porto"], 0, _ => { }, title: title, semanticLabel: semanticLabel)
-        {
-            TitleHidden = hidden,
-        });
+        var host = Render(new Select(["Lisbon", "Porto"], 0, _ => { }, title: title, semanticLabel: semanticLabel,
+            titleHidden: hidden));
 
         var stops = host.Semantics();
         stops.Where(stop => stop.Role == SemanticRole.StaticText).Select(stop => stop.Label).Should()
@@ -100,7 +98,8 @@ public class ComboBoxAndDialogSemanticsTests
 
         // The web draws the same: the text the realized page holds, beside the name the parity suite compares.
         using var web = new ComponentTester(Theme, width: 400);
-        web.Pump(new Select(["Lisbon", "Porto"], 0, _ => { }, title: title, semanticLabel: semanticLabel) { TitleHidden = hidden });
+        web.Pump(new Select(["Lisbon", "Porto"], 0, _ => { }, title: title, semanticLabel: semanticLabel,
+            titleHidden: hidden));
         var drawnOnTheWeb = System.Text.RegularExpressions.Regex.Matches(web.Html, ">([^<]+)<").Select(match => match.Groups[1].Value)
             .Where(text => text != "Lisbon").ToList();
         if (drawn) drawnOnTheWeb.Should().Equal([title], "the web draws the title above the field too");
@@ -380,10 +379,10 @@ public class ComboBoxAndDialogSemanticsTests
     [Fact]
     public void ADisabledSelectAndTimePickerStayComboBoxesThatSayTheyAreDisabled()
     {
-        Render(new Select(["Lisbon", "Porto"], 0, _ => { }) { Disabled = true }).Semantics().Should().ContainSingle()
+        Render(new Select(["Lisbon", "Porto"], 0, _ => { }, disabled: true)).Semantics().Should().ContainSingle()
             .Which.Should().Match<SemanticNode>(field => field.Role == SemanticRole.ComboBox
                 && field.Disabled && field.Expanded == false && field.Label == "" && field.Value == "Lisbon");
-        Render(new TimePicker(new TimeOnly(9, 30), _ => { }, semanticLabel: "Arrival") { Disabled = true }).Semantics()
+        Render(new TimePicker(new TimeOnly(9, 30), _ => { }, semanticLabel: "Arrival", disabled: true)).Semantics()
             .Should().ContainSingle(node => node.Role == SemanticRole.ComboBox)
             .Which.Should().Match<SemanticNode>(field => field.Disabled && field.Label == "Arrival");
     }

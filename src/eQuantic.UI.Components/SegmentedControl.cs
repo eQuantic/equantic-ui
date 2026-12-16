@@ -130,9 +130,7 @@ public sealed class SegmentedControl : StatelessComponent
         if (Disabled || OnChanged is null || Segments.Count == 0) return track;
         var count = Segments.Count;
         return new Adjustable(track,
-            direction => OnChanged.Invoke((SelectedIndex + direction + count) % count))
-        {
-            Role = AdjustableRole.Radiogroup,
-        };
+            direction => OnChanged.Invoke((SelectedIndex + direction + count) % count),
+            role: AdjustableRole.Radiogroup);
     }
 }

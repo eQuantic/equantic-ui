@@ -464,8 +464,8 @@ public class TableViewportTests
         var moved = new List<float>();
         var table = new TableView(new UniformTableSpans(20, 28), new UniformTableSpans(6, 96), (row, column) =>
             row == 2 && column == 2
-                ? new Draggable(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }))
-                    { OnMoved = moved.Add }
+                ? new Draggable(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }),
+                    onMoved: moved.Add)
                 : new Text($"{row}:{column}", TypeRole.BodyM))
         {
             PinnedRows = 1,

@@ -171,7 +171,8 @@ public class SemanticsTests
             var column = new Column(gap: Space.S2);
             column.Add(new TextEntry("", null, label: "Recipient", placeholder: "name@host"));
             column.Add(new Adjustable(new Box(new BoxStyle { Width = 120, Height = 24 }),
-                d => SetState(() => Volume += d)) { Label = "Volume" });
+                d => SetState(() => Volume += d),
+                label: "Volume"));
             return column;
         }
     }
@@ -237,12 +238,10 @@ public class SemanticsTests
         public AdjustableRole Role = AdjustableRole.Tablist;
 
         public override VisualNode Build(ComponentContext context) =>
-            new Adjustable(new Box(new BoxStyle { Width = 120, Height = 24 }), _ => { })
-            {
-                Label = "Period",
-                Role = Role,
-                Value = new RangeValue(2, 0, 5),
-            };
+            new Adjustable(new Box(new BoxStyle { Width = 120, Height = 24 }), _ => { },
+                value: new RangeValue(2, 0, 5),
+                role: Role,
+                label: "Period");
     }
 
     /// <summary>

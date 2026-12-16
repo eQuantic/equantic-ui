@@ -25,7 +25,7 @@ public sealed class DateTimePicker : StatefulComponent
         DateTime? min = null, DateTime? max = null, int stepMinutes = 30,
         VisualNode? dateTitle = null, VisualNode? timeTitle = null, InputTheme? style = null,
         CalendarTheme? calendarStyle = null, DayOfWeek? firstDayOfWeek = null, string? dateSemanticLabel = null,
-        string? timeSemanticLabel = null)
+        string? timeSemanticLabel = null, bool titleHidden = false, bool disabled = false)
     {
         Selected = selected;
         OnChanged = onChanged;
@@ -39,6 +39,8 @@ public sealed class DateTimePicker : StatefulComponent
         Style = style;
         CalendarStyle = calendarStyle;
         FirstDayOfWeek = firstDayOfWeek;
+        TitleHidden = titleHidden;
+        Disabled = disabled;
         _date = selected is { } value ? DateOnly.FromDateTime(value) : null;
         _time = selected is { } moment ? TimeOnly.FromDateTime(moment) : null;
     }
@@ -71,16 +73,14 @@ public sealed class DateTimePicker : StatefulComponent
     /// <see cref="DatePicker"/>.</summary>
     public DayOfWeek? FirstDayOfWeek { get; private set; }
 
-    /// <summary>Backed by a field, so <see cref="AdoptConfig"/> can carry it: this instance is kept
-    /// across the parent's rebuilds, and an <c>init</c> accessor cannot be written from there.</summary>
-    public bool Disabled { get => _disabled; init => _disabled = value; }
-    private bool _disabled;
+    /// <summary>Whether the picker takes no input, drawn as the theme draws a disabled field
+    /// (<see cref="TextInput.Disabled"/>).</summary>
+    public bool Disabled { get; private set; }
 
     /// <summary>Whether both titles are left out of the drawing for a form that lays its labels out itself; the
     /// date is then named by <see cref="DateSemanticLabel"/> and the time by <see cref="TimeSemanticLabel"/>
     /// (<see cref="TextInput.TitleHidden"/>).</summary>
-    public bool TitleHidden { get => _titleHidden; init => _titleHidden = value; }
-    private bool _titleHidden;
+    public bool TitleHidden { get; private set; }
 
     /// <summary>The moment this picker last reported, until its parent draws it again (#1780).</summary>
     private DateTime? _reported;
@@ -110,8 +110,8 @@ public sealed class DateTimePicker : StatefulComponent
         Style = fresh.Style;
         CalendarStyle = fresh.CalendarStyle;
         FirstDayOfWeek = fresh.FirstDayOfWeek;
-        _disabled = fresh.Disabled;
-        _titleHidden = fresh.TitleHidden;
+        Disabled = fresh.Disabled;
+        TitleHidden = fresh.TitleHidden;
         // The app moved the moment, so both halves follow it — the same rule the Calendar keeps
         // for its view, and for the same reason: a control that ignores the value it was handed
         // looks broken long before anyone calls it wrong.
@@ -128,11 +128,14 @@ public sealed class DateTimePicker : StatefulComponent
         row.Add(new Flexible(new DatePicker(_date, PickDate,
             Min is { } lower ? DateOnly.FromDateTime(lower) : null,
             Max is { } upper ? DateOnly.FromDateTime(upper) : null,
-            DateTitle, Style, CalendarStyle, FirstDayOfWeek, DateSemanticLabel)
-        { Disabled = Disabled, TitleHidden = TitleHidden, Composed = true }));
+            DateTitle, Style, CalendarStyle, FirstDayOfWeek, DateSemanticLabel,
+            titleHidden: TitleHidden,
+            disabled: Disabled)
+        { Composed = true }));
         row.Add(new Flexible(new TimePicker(_time, PickTime, StepMinutes, title: TitleHidden ? null : TimeTitle,
-            style: Style, semanticLabel: TimeSemanticLabel)
-        { Disabled = Disabled, Composed = true }));
+            style: Style, semanticLabel: TimeSemanticLabel,
+            disabled: Disabled)
+        { Composed = true }));
         return row;
     }
 

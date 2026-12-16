@@ -463,9 +463,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
             hover: new StyleDiff({ transform: Transform2D.translate(0, -2) }),
           }),
         ),
-        () => {},
-        { axis: 'horizontal', min: -80, max: 0, restOffset: -80 },
-      ),
+        () => {}, 'horizontal', -80, 0, -80),
     ),
     // What only the SDK draws or hears follows the direction (C# twin, #1569): a glyph that matches the
     // direction turns through the sign the nearest [dir] sets, and a horizontal rest is written toward the end.
@@ -481,9 +479,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         'rightToLeft',
         new Draggable(
           new Box(new BoxStyle({ width: 40, height: 40, background: photonTheme.surface })),
-          () => {},
-          { axis: 'horizontal', min: -96, max: 0, restOffset: -96 },
-        ),
+          () => {}, 'horizontal', -96, 0, -96),
       ),
     ),
     'draggable-rest-normalized-rtl': still(
@@ -491,9 +487,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         'rightToLeft',
         new Draggable(
           new Box(new BoxStyle({ width: 40, height: 40, background: photonTheme.surface })),
-          () => {},
-          { axis: 'horizontal', min: 0, max: 1, restOffset: 0.25, normalized: true },
-        ),
+          () => {}, 'horizontal', 0, 1, 0.25, null, true),
       ),
     ),
     'draggable-rest-vertical-rtl': still(
@@ -501,9 +495,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         'rightToLeft',
         new Draggable(
           new Box(new BoxStyle({ width: 40, height: 40, background: photonTheme.surface })),
-          () => {},
-          { axis: 'vertical', min: 0, max: 100, restOffset: 40 },
-        ),
+          () => {}, 'vertical', 0, 100, 40),
       ),
     ),
     'drop-target': still(new DropTarget(new Box(new BoxStyle({ width: SizeValue.fill, height: 40 })), () => {})),
@@ -670,7 +662,10 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     banner: still(new Banner('destructive', VisualNode.fromString('Careful'), VisualNode.fromString('Something needs attention'))),
     toast: still(new Toast(VisualNode.fromString('Card removed'), 'info', VisualNode.fromString('Undo'), () => {})),
     stepper: still(new Stepper(3)),
-    'stepper-labelled': still(Object.assign(new Stepper(3), { label: 'quantity' })),
+    // The label is the last knob of the constructor, the others at their defaults (#2144).
+    'stepper-labelled': still(
+      new Stepper(3, null, null, undefined, undefined, undefined, undefined, undefined, undefined, 'quantity'),
+    ),
     pagination: still(new Pagination(5, 2)),
     'page-indicator': still(new PageIndicator(4, 1)),
     tooltip: still(new Tooltip(new Text('hover', 'bodyM', photonTheme.textPrimary), VisualNode.fromString('the tip'))),

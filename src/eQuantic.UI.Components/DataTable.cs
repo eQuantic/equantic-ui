@@ -363,27 +363,23 @@ public sealed class DataTable : StatefulComponent
 
         // The gesture's offset IS the width: it starts at the width the column has and adds the pointer's
         // travel, clamped to the column's bounds. Nothing follows the pointer: the app's width moves the edge.
-        var surface = new Draggable(edge)
-        {
-            Axis = DragAxis.Horizontal,
-            Follows = false,
-            RestOffset = width,
-            Min = min,
-            Max = max,
-            OnMoved = next => resize(index, next),
-        };
+        var surface = new Draggable(edge,
+            axis: DragAxis.Horizontal,
+            min: min,
+            max: max,
+            restOffset: width,
+            onMoved: next => resize(index, next),
+            follows: false);
 
         return new Adjustable(surface, direction =>
         {
             var next = Math.Min(max, Math.Max(min, width + direction * ResizeStep));
             if (next != width) resize(index, next);
-        })
-        {
-            Role = AdjustableRole.Separator,
-            Axis = DragAxis.Horizontal,
-            Label = SdkStrings.ResizeColumn(column.Header),
-            Value = new RangeValue(width, min, max),
-        };
+        },
+            value: new RangeValue(width, min, max),
+            role: AdjustableRole.Separator,
+            axis: DragAxis.Horizontal,
+            label: SdkStrings.ResizeColumn(column.Header));
     }
 
     /// <summary>The line that says where a carried column lands.</summary>

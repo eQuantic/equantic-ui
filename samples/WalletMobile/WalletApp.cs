@@ -526,13 +526,11 @@ public sealed class WalletApp : StatefulComponent
         var cards = new Row(gap: Space.S3) { Width = SizeValue.Fill, Cross = CrossAlign.Center };
         cards.Add(new Flexible(new Text("Cards per invoice", TypeRole.BodyM, theme.TextPrimary,
             maxLines: 1), 1));
-        cards.Add(new Stepper(_cardsPerInvoice, v => SetState(() => _cardsPerInvoice = v))
-        {
-            Min = 1,
-            Max = 5,
-            Size = SizeVariant.Small,
-            Label = "Cards per invoice",
-        });
+        cards.Add(new Stepper(_cardsPerInvoice, v => SetState(() => _cardsPerInvoice = v),
+            min: 1,
+            max: 5,
+            size: SizeVariant.Small,
+            label: "Cards per invoice"));
 
         var limits = new Column(gap: Space.S2) { Width = SizeValue.Fill };
         limits.Add(limitHead);

@@ -6,7 +6,6 @@ export class Calendar extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.Calendar';
     _month: DateOnly = $eq.time.dateOnly.minValue();
     _cursor: any = null;
-    _label: any = null;
     static cellSize: number = 44;
     static headerHeight: number = 28;
     declare selected: any;
@@ -15,21 +14,14 @@ export class Calendar extends StatefulComponent {
     declare max: any;
     declare style: any;
     declare firstDayOfWeek: any;
-
-    get label() {
-        return this._label;
-    }
-
-    set label(value) {
-        this._label = value;
-    }
+    declare label: any;
 
     get weekStart() {
         let day: any; let number: any; 
         return (day = this.firstDayOfWeek) != null && (($0) => (($0 >= 0 && $0 <= 6) && (number = $0, true)))((({ 'sunday': 0, 'monday': 1, 'tuesday': 2, 'wednesday': 3, 'thursday': 4, 'friday': 5, 'saturday': 6 } as Record<string, number>)[day] ?? day)) ? number : CalendarNames.firstDayOfWeek;
     }
 
-    constructor(selected: any = null, onChanged: any = null, min: any = null, max: any = null, style: any = null, firstDayOfWeek: any = null, props?: any) {
+    constructor(selected: any = null, onChanged: any = null, min: any = null, max: any = null, style: any = null, firstDayOfWeek: any = null, label: any = null, props?: any) {
         super();
         if (selected !== undefined) this.selected = selected;
         if (onChanged !== undefined) this.onChanged = onChanged;
@@ -37,12 +29,14 @@ export class Calendar extends StatefulComponent {
         if (max !== undefined) this.max = max;
         if (style !== undefined) this.style = style;
         if (firstDayOfWeek !== undefined) this.firstDayOfWeek = firstDayOfWeek;
+        if (label !== undefined) this.label = label;
         this.selected = selected;
         this.onChanged = onChanged;
         this.min = min;
         this.max = max;
         this.style = style;
         this.firstDayOfWeek = firstDayOfWeek;
+        this.label = label;
         this._month = Calendar.firstOfMonth(selected ?? Calendar.today());
         if (props && typeof props === 'object') Object.assign(this, props);
     }
@@ -87,7 +81,7 @@ export class Calendar extends StatefulComponent {
         this.max = fresh.max;
         this.style = fresh.style;
         this.firstDayOfWeek = fresh.firstDayOfWeek;
-        this._label = fresh.label;
+        this.label = fresh.label;
         let chosen: any; 
         if (moved && (chosen = this.selected) != null) {
             this._month = Calendar.firstOfMonth(chosen);

@@ -246,21 +246,21 @@ public class DataTableColumnsTests
         var value = new RangeValue(120, 64, 1024);
         var child = new Box(new BoxStyle());
 
-        var separator = Host(new Adjustable(child, _ => { }) { Role = AdjustableRole.Separator, Value = value });
+        var separator = Host(new Adjustable(child, _ => { }, value: value, role: AdjustableRole.Separator));
         separator.Attributes["role"].Should().Be("separator");
         separator.Attributes["aria-orientation"].Should().Be("vertical");
         separator.Attributes["aria-valuenow"].Should().Be("120");
 
-        Host(new Adjustable(child, _ => { }) { Role = AdjustableRole.Separator, Value = value, Axis = DragAxis.Vertical })
+        Host(new Adjustable(child, _ => { }, value: value, role: AdjustableRole.Separator, axis: DragAxis.Vertical))
             .Attributes["aria-orientation"].Should().Be("horizontal", "a separator moved up and down is a horizontal line");
 
-        var valueless = Host(new Adjustable(child, _ => { }) { Role = AdjustableRole.Separator });
+        var valueless = Host(new Adjustable(child, _ => { }, role: AdjustableRole.Separator));
         valueless.Attributes["role"].Should().Be("group", "a focusable separator requires a value, as a slider does");
         valueless.Attributes.Should().NotContainKey("aria-orientation");
 
-        Host(new Adjustable(child, _ => { }) { Value = value, Axis = DragAxis.Vertical })
+        Host(new Adjustable(child, _ => { }, value: value, axis: DragAxis.Vertical))
             .Attributes["aria-orientation"].Should().Be("vertical");
-        Host(new Adjustable(child, _ => { }) { Value = value })
+        Host(new Adjustable(child, _ => { }, value: value))
             .Attributes.Should().NotContainKey("aria-orientation", "a horizontal slider is ARIA's default and writes nothing");
     }
 

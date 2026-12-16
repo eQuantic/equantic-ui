@@ -12,10 +12,18 @@ public sealed class Adjustable : SingleChildNode
 {
     public override string NodeKind => "adjustable";
 
-    public Adjustable(VisualNode child, Action<int> onAdjust)
+    /// <summary>Every knob is a constructor argument, which the factory mirrors (#2149).</summary>
+    public Adjustable(VisualNode child, Action<int> onAdjust, RangeValue? value = null,
+        AdjustableRole role = AdjustableRole.Slider, string? valueText = null, DragAxis axis = DragAxis.Horizontal,
+        string label = "")
         : base(child)
     {
         OnAdjust = onAdjust;
+        Value = value;
+        Role = role;
+        ValueText = valueText;
+        Axis = axis;
+        Label = label;
     }
 
 
@@ -28,7 +36,7 @@ public sealed class Adjustable : SingleChildNode
     public Action<int> OnAdjust { get; init; }
 
     /// <summary>Announced by assistive tech, exactly as <see cref="Pressable.Label"/> is.</summary>
-    public string Label { get; init; } = "";
+    public string Label { get; }
 
     /// <summary>
     /// The ARIA identity the web twin ASKS FOR. It is honoured wherever ARIA allows it to be: the
@@ -43,7 +51,7 @@ public sealed class Adjustable : SingleChildNode
     /// (#500).
     /// </para>
     /// </summary>
-    public AdjustableRole Role { get; init; } = AdjustableRole.Slider;
+    public AdjustableRole Role { get; }
 
     /// <summary>
     /// The axis the value moves along, which a reader hears as the control's orientation (#1538): a slider
@@ -51,7 +59,7 @@ public sealed class Adjustable : SingleChildNode
     /// things, across the axis it moves on, so a column's edge moved sideways is a vertical separator. The
     /// arrows are the same either way. Horizontal by default, which a horizontal slider never says.
     /// </summary>
-    public DragAxis Axis { get; init; } = DragAxis.Horizontal;
+    public DragAxis Axis { get; }
 
     /// <summary>
     /// WHERE the value sits, for a role that has one (spec C7). Without it a slider is announced by
@@ -64,7 +72,7 @@ public sealed class Adjustable : SingleChildNode
     /// a value on those would be a second answer to a question their children already answer.
     /// </para>
     /// </summary>
-    public RangeValue? Value { get; init; }
+    public RangeValue? Value { get; }
 
     /// <summary>
     /// The value IN WORDS, when the number is not what a person would say — "3 of 7 files",
@@ -74,7 +82,7 @@ public sealed class Adjustable : SingleChildNode
     /// ride on the value, so a node with no value had no words either. A slider always has one, so nothing was lost here — it moves for the same reason a shared type carries only what both share: the words are the NODE's, and putting them back on the value would give <see cref="Progress"/> two places to look.
     /// </para>
     /// </summary>
-    public string? ValueText { get; init; }
+    public string? ValueText { get; }
 
     /// <summary>
     /// What a reader announces — the words when there are any, the number otherwise, and nothing

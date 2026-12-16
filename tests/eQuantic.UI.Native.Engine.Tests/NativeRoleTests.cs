@@ -254,7 +254,7 @@ public class NativeRoleTests
         var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
         page.Add(new Pressable(new Text("press", TypeRole.Label), () => { }) { Label = "Press" });
         page.Add(new TextEntry("42", _ => { }, placeholder: "Search"));
-        page.Add(new Adjustable(new Text("x", TypeRole.Label), _ => { }) { Label = "Volume" });
+        page.Add(new Adjustable(new Text("x", TypeRole.Label), _ => { }, label: "Volume"));
         page.Add(new Pressable(new Text("14", TypeRole.Label), () => { })
             { Label = "14 July", Role = PressableRole.GridCell });
         page.Add(new Pressable(new Text("on", TypeRole.Label), () => { })
@@ -659,7 +659,7 @@ public class NativeRoleTests
     {
         "Pressable" => new Pressable(child, () => { }),
         "Link" => new Link($"/{kind.ToLowerInvariant()}", child),
-        "Adjustable" => new Adjustable(child, _ => { }) { Label = "Budget" },
+        "Adjustable" => new Adjustable(child, _ => { }, label: "Budget"),
         "Navigable" => Grid(child),
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "not one of the four"),
     };

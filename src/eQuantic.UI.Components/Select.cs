@@ -45,11 +45,13 @@ public sealed class Select : StatefulComponent
     public Select(IReadOnlyList<string>? options = null, int selectedIndex = -1,
         Action<int>? onChanged = null, VisualNode? hint = null, IReadOnlyList<OptionGroup>? groups = null,
         InputTheme? style = null, Func<int, VisualNode>? optionBuilder = null, VisualNode? title = null,
-        string? semanticLabel = null)
+        string? semanticLabel = null, bool titleHidden = false, bool disabled = false)
     {
         Options = options ?? [];
         Title = title;
         SemanticLabel = semanticLabel;
+        TitleHidden = titleHidden;
+        Disabled = disabled;
         SelectedIndex = selectedIndex;
         OnChanged = onChanged;
         Hint = hint;
@@ -85,10 +87,8 @@ public sealed class Select : StatefulComponent
     /// <summary>
     /// Whether the title is left out of the drawing, for a form that lays its labels out itself; the select is then
     /// named by <see cref="SemanticLabel"/>, which it refuses to be without (<see cref="TextInput.TitleHidden"/>).
-    /// Backed by a field, so <see cref="AdoptConfig"/> can carry it.
     /// </summary>
-    public bool TitleHidden { get => _titleHidden; init => _titleHidden = value; }
-    private bool _titleHidden;
+    public bool TitleHidden { get; private set; }
 
     /// <summary>This select's own look, laid over the theme's <see cref="IAppTheme.Input"/> slot with
     /// <see cref="InputTheme.Merge"/>: a member it sets wins, one it leaves null is the theme's.</summary>
@@ -101,10 +101,9 @@ public sealed class Select : StatefulComponent
     /// accessible name and what the closed field shows. Null draws the text.
     /// </summary>
     public Func<int, VisualNode>? OptionBuilder { get; private set; }
-    /// <summary>Backed by a field, so <see cref="AdoptConfig"/> can carry it: this instance is kept
-    /// across the parent's rebuilds, and an <c>init</c> accessor cannot be written from there.</summary>
-    public bool Disabled { get => _disabled; init => _disabled = value; }
-    private bool _disabled;
+    /// <summary>Whether the select takes no input, drawn as the theme draws a disabled field
+    /// (<see cref="TextInput.Disabled"/>).</summary>
+    public bool Disabled { get; private set; }
 
     public override void AdoptConfig(UiComponent next)
     {
@@ -115,14 +114,14 @@ public sealed class Select : StatefulComponent
         Hint = fresh.Hint;
         Title = fresh.Title;
         SemanticLabel = fresh.SemanticLabel;
-        _titleHidden = fresh.TitleHidden;
+        TitleHidden = fresh.TitleHidden;
         Groups = fresh.Groups;
         Style = fresh.Style;
         OptionBuilder = fresh.OptionBuilder;
         _choices = fresh._choices;
         // The list can shrink under an open panel: the keyboard stays on an option that exists.
         _highlight = Math.Max(0, Math.Min(_highlight, _choices.Count - 1));
-        _disabled = fresh.Disabled;
+        Disabled = fresh.Disabled;
     }
 
     public override VisualNode Build(ComponentContext context)

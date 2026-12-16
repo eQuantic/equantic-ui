@@ -60,16 +60,14 @@ public sealed class PullToRefresh : StatelessComponent
 
         var stack = new Stack();
         stack.Add(new Positioned(indicator, top: 0, start: 0, end: 0));
-        stack.Add(new Draggable(content, OnReleased)
-        {
-            Axis = DragAxis.Vertical,
-            Min = 0,
-            Max = Threshold,
+        stack.Add(new Draggable(content, OnReleased,
+            axis: DragAxis.Vertical,
+            min: 0,
+            max: Threshold,
             // Held down while the work is in flight — the spinner stays uncovered until it lands.
             // IN THE FLOW nothing can be pulled, so the resting state is the one that SHOWS what
             // this component is: the indicator, uncovered (see InFlow).
-            RestOffset = Refreshing || context.InFlow ? Threshold : 0,
-        });
+            restOffset: Refreshing || context.InFlow ? Threshold : 0));
 
         return new Box(new BoxStyle { Width = SizeValue.Fill, Clip = true }, stack);
     }

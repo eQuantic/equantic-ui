@@ -175,7 +175,7 @@ public class AdjustableValueTests
     {
         VisualNode[] built =
         [
-            new Adjustable(new Text("knob", TypeRole.Label), _ => { }) { Label = "Budget" },
+            new Adjustable(new Text("knob", TypeRole.Label), _ => { }, label: "Budget"),
             Components.UI.Adjustable(new Text("knob", TypeRole.Label), _ => { }),
         ];
 
@@ -196,11 +196,9 @@ public class AdjustableValueTests
     [Fact]
     public void AValueOnARoleThatHasNoneIsNotEmitted()
     {
-        var node = new Adjustable(new Text("strip", TypeRole.Label), _ => { })
-        {
-            Role = AdjustableRole.Tablist,
-            Value = new RangeValue(2, 0, 5),
-        };
+        var node = new Adjustable(new Text("strip", TypeRole.Label), _ => { },
+            value: new RangeValue(2, 0, 5),
+            role: AdjustableRole.Tablist);
 
         var host = Host(node, "tablist");
 

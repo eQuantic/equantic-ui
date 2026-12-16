@@ -103,13 +103,11 @@ public sealed class SwipeableRow : StatelessComponent
         var revealed = new Stack();
         revealed.Add(new Positioned(action, top: 0, bottom: 0, end: 0));
         // Past half the action's width the row stays open; short of it it springs back.
-        revealed.Add(new Draggable(surface, offset => OnOpenChanged?.Invoke(offset <= -actionWidth / 2))
-        {
-            Axis = DragAxis.Horizontal,
-            Min = -actionWidth,
-            Max = 0,
-            RestOffset = Open ? -actionWidth : 0,
-        });
+        revealed.Add(new Draggable(surface, offset => OnOpenChanged?.Invoke(offset <= -actionWidth / 2),
+            axis: DragAxis.Horizontal,
+            min: -actionWidth,
+            max: 0,
+            restOffset: Open ? -actionWidth : 0));
 
         return new Box(new BoxStyle { Width = SizeValue.Fill, Clip = true }, revealed);
     }

@@ -347,12 +347,7 @@ public static partial class Gallery
         // Stepper and Slider share the last cell, as they do in the handoff.
         var bounded = new Row(gap: Space.S4) { Width = SizeValue.Fill, Cross = CrossAlign.End };
         bounded.Add(Labelled(theme,
-            new Stepper(state.Quantity, v => mutate(() => state.Quantity = v))
-            {
-                Min = 1,
-                Max = 9,
-                Label = "Quantity",
-            },
+            new Stepper(state.Quantity, v => mutate(() => state.Quantity = v), min: 1, max: 9, label: "Quantity"),
             "Stepper"));
         bounded.Add(new Flexible(Labelled(theme,
             new Slider(state.Budget, v => mutate(() => state.Budget = v))

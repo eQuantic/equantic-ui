@@ -258,13 +258,11 @@ public class RawGestureDetectorHostTests
     public void ADraggableThatArmsFirst_TakesThePointer_AndTheRecognizersDeadlineNeverRuns(PointerKind kind)
     {
         var probe = new Probe { Deadline = 500 };
-        var page = new Page(p => new Draggable(Filled(200, 100), travel => p.Dragged.Add($"released {travel}"))
-            {
-                Axis = DragAxis.Horizontal,
-                Min = -200,
-                Max = 200,
-                OnMoved = travel => p.Dragged.Add($"moved {travel}"),
-            },
+        var page = new Page(p => new Draggable(Filled(200, 100), travel => p.Dragged.Add($"released {travel}"),
+            axis: DragAxis.Horizontal,
+            min: -200,
+            max: 200,
+            onMoved: travel => p.Dragged.Add($"moved {travel}")),
             _ => [new GestureRecognizerFactoryWithHandlers<Probe>(() => probe, _ => { })]);
         var host = Open(page);
         var box = Detector(host);
@@ -310,12 +308,10 @@ public class RawGestureDetectorHostTests
     public void APressAroundADetectorAroundADraggable_ReadsInHitOrder_TheDraggableFirstAndThePressLast()
     {
         var probe = new Probe();
-        var page = new Page(p => new Draggable(Filled(200, 100), travel => p.Dragged.Add($"released {travel}"))
-            {
-                Axis = DragAxis.Horizontal,
-                Min = -200,
-                Max = 200,
-            },
+        var page = new Page(p => new Draggable(Filled(200, 100), travel => p.Dragged.Add($"released {travel}"),
+            axis: DragAxis.Horizontal,
+            min: -200,
+            max: 200),
             _ => [new GestureRecognizerFactoryWithHandlers<Probe>(() => probe, _ => { })]);
         var pressed = new List<string>();
         var host = Open(new Switch(() => new Pressable(page, () => pressed.Add("press"))));

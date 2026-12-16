@@ -455,13 +455,11 @@ public class TransformedSurfaceTests
     private static (PhotonHost Host, Func<float> Released) MountDrag(Transform2D transform, bool normalized = false)
     {
         var released = float.NaN;
-        var drag = new Draggable(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }), value => released = value)
-        {
-            Axis = DragAxis.Horizontal,
-            Normalized = normalized,
-            Min = -1000,
-            Max = 1000,
-        };
+        var drag = new Draggable(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }), value => released = value,
+            axis: DragAxis.Horizontal,
+            min: -1000,
+            max: 1000,
+            normalized: normalized);
         return (Mount(drag, transform), () => released);
     }
 
@@ -526,13 +524,11 @@ public class TransformedSurfaceTests
     {
         var released = float.NaN;
         var turned = new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill, Transform = Transform2D.Rotate(90) });
-        var drag = new Draggable(turned, value => released = value)
-        {
-            Axis = DragAxis.Horizontal,
-            Normalized = true,
-            Min = 0,
-            Max = 1,
-        };
+        var drag = new Draggable(turned, value => released = value,
+            axis: DragAxis.Horizontal,
+            min: 0,
+            max: 1,
+            normalized: true);
         var host = Mount(drag, Transform2D.Translate(0, 0));
 
         DragOffsetAfter(host, 300, 250, 340, 250).Should().BeApproximately(40, 0.01f);

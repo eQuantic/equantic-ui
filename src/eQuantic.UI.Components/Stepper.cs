@@ -12,11 +12,21 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class Stepper : StatelessComponent
 {
-    public Stepper(int value, Action<int>? onChanged = null, SegmentedTheme? style = null)
+    /// <summary>Every knob is a constructor argument, which the factory mirrors (#2144).</summary>
+    public Stepper(int value, Action<int>? onChanged = null, SegmentedTheme? style = null, int min = int.MinValue,
+        int max = int.MaxValue, int step = 1, SizeVariant size = SizeVariant.Medium, bool disabled = false,
+        string suffix = "", string label = "")
     {
         Value = value;
         OnChanged = onChanged;
         Style = style;
+        Min = min;
+        Max = max;
+        Step = step;
+        Size = size;
+        Disabled = disabled;
+        Suffix = suffix;
+        Label = label;
     }
 
     public int Value { get; init; }
@@ -26,17 +36,17 @@ public sealed class Stepper : StatelessComponent
     /// <see cref="SegmentedTheme.Merge"/>: a member it sets wins, one it leaves null is the theme's.</summary>
     public SegmentedTheme? Style { get; init; }
 
-    public int Min { get; init; } = int.MinValue;
-    public int Max { get; init; } = int.MaxValue;
-    public int Step { get; init; } = 1;
-    public SizeVariant Size { get; init; } = SizeVariant.Medium;
-    public bool Disabled { get; init; }
+    public int Min { get; }
+    public int Max { get; }
+    public int Step { get; }
+    public SizeVariant Size { get; }
+    public bool Disabled { get; }
 
     /// <summary>Rendered after the number ("2 GB", "3×") — part of the value, not a separate label.</summary>
-    public string Suffix { get; init; } = "";
+    public string Suffix { get; }
 
     /// <summary>Announced by the control; the number alone says nothing about what it counts.</summary>
-    public string Label { get; init; } = "";
+    public string Label { get; }
 
     /// <summary>
     /// What a screen reader announces for one of the two buttons. With a Label it names the thing

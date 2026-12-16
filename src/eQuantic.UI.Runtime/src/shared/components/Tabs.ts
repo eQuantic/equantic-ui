@@ -46,7 +46,7 @@ export class Tabs extends StatelessComponent {
         }
         if (this.onSelect == null || $eq.collections.count(this.labels) === 0) return row;
         let count = $eq.collections.count(this.labels);
-        return new Adjustable(row, (direction: number) => this.onSelect!($eq.num.intRem((this.selected + direction | 0) + count | 0, count)), { role: 'tablist' });
+        return new Adjustable(row, (direction: number) => this.onSelect!($eq.num.intRem((this.selected + direction | 0) + count | 0, count)), null, 'tablist');
     }
 }
 

@@ -74,13 +74,11 @@ public sealed class Switch : StatelessComponent
         });
 
         // The thumb travels the track's slack: the width, less the thumb, less both insets.
-        VisualNode draggableThumb = Disabled ? thumb : new Draggable(thumb, offset => Release(offset, travel))
-        {
-            Axis = DragAxis.Horizontal,
+        VisualNode draggableThumb = Disabled ? thumb : new Draggable(thumb, offset => Release(offset, travel),
+            axis: DragAxis.Horizontal,
             // Signed by state, so the thumb never drags off the end it is already resting against.
-            Min = On ? -travel : 0,
-            Max = On ? 0 : travel,
-        };
+            min: On ? -travel : 0,
+            max: On ? 0 : travel);
 
         var stack = new Stack();
         stack.Add(track);

@@ -109,7 +109,11 @@ public class ComponentParityFixtureTests
             Transform = Transform2D.Scale(0.5f),
             Transition = new TransitionSpec(StyleChannels.Colors),
             Hover = new StyleDiff { Transform = Transform2D.Translate(0, -2) },
-        }), _ => { }) { Axis = DragAxis.Horizontal, Min = -80, Max = 0, RestOffset = -80 }, NoPresses),
+        }), _ => { },
+            axis: DragAxis.Horizontal,
+            min: -80,
+            max: 0,
+            restOffset: -80), NoPresses),
         // What only the SDK draws or hears follows the direction (#1569), each under a right to left page and
         // each written the same on both producers: a glyph that matches the direction turns through the
         // sign the nearest [dir] sets, and one that does not is drawn as before; a horizontal rest is
@@ -118,14 +122,24 @@ public class ComponentParityFixtureTests
         ("icon-pack-glyph-rtl", new Directionality(TextDirection.RightToLeft,
             new Icon(new IconGlyph("arrowLeft", "M19 12H5m7-7-7 7 7 7", IconGlyphStyle.Stroke))), NoPresses),
         ("draggable-rest-px-rtl", new Directionality(TextDirection.RightToLeft,
-            new Draggable(new Box(new BoxStyle { Width = 40, Height = 40, Background = Theme.Surface }), _ => { })
-            { Axis = DragAxis.Horizontal, Min = -96, Max = 0, RestOffset = -96 }), NoPresses),
+            new Draggable(new Box(new BoxStyle { Width = 40, Height = 40, Background = Theme.Surface }), _ => { },
+                axis: DragAxis.Horizontal,
+                min: -96,
+                max: 0,
+                restOffset: -96)), NoPresses),
         ("draggable-rest-normalized-rtl", new Directionality(TextDirection.RightToLeft,
-            new Draggable(new Box(new BoxStyle { Width = 40, Height = 40, Background = Theme.Surface }), _ => { })
-            { Axis = DragAxis.Horizontal, Min = 0, Max = 1, RestOffset = 0.25f, Normalized = true }), NoPresses),
+            new Draggable(new Box(new BoxStyle { Width = 40, Height = 40, Background = Theme.Surface }), _ => { },
+                axis: DragAxis.Horizontal,
+                min: 0,
+                max: 1,
+                restOffset: 0.25f,
+                normalized: true)), NoPresses),
         ("draggable-rest-vertical-rtl", new Directionality(TextDirection.RightToLeft,
-            new Draggable(new Box(new BoxStyle { Width = 40, Height = 40, Background = Theme.Surface }), _ => { })
-            { Axis = DragAxis.Vertical, Min = 0, Max = 100, RestOffset = 40 }), NoPresses),
+            new Draggable(new Box(new BoxStyle { Width = 40, Height = 40, Background = Theme.Surface }), _ => { },
+                axis: DragAxis.Vertical,
+                min: 0,
+                max: 100,
+                restOffset: 40)), NoPresses),
         // A drop area over a box that fills across: the same transparent div on both producers, the
         // fill passed through, and the four drag events declared by the server and attached by the client.
         ("drop-target", new DropTarget(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 40 }), _ => { }), NoPresses),
@@ -271,7 +285,7 @@ public class ComponentParityFixtureTests
         // region at all and stayed green. Found by a review of the PR that added both.
         ("toast", new Toast("Card removed", Variant.Info, "Undo", () => { }), NoPresses),
         ("stepper", new Stepper(3), NoPresses),
-        ("stepper-labelled", new Stepper(3) { Label = "quantity" }, NoPresses),
+        ("stepper-labelled", new Stepper(3, label: "quantity"), NoPresses),
         ("pagination", new Pagination(5, 2), NoPresses),
         ("page-indicator", new PageIndicator(4, 1), NoPresses),
         ("tooltip", new Tooltip(new Text("hover", TypeRole.BodyM, Theme.TextPrimary), "the tip"), NoPresses),

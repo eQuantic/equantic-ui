@@ -16,14 +16,23 @@ public sealed class Draggable : SingleChildNode
 {
     public override string NodeKind => "draggable";
 
-    public Draggable(VisualNode child, Action<float>? onReleased = null)
+    /// <summary>Every knob is a constructor argument, which the factory mirrors (#2149).</summary>
+    public Draggable(VisualNode child, Action<float>? onReleased = null, DragAxis axis = DragAxis.Vertical,
+        float min = 0, float max = 0, float restOffset = 0, Action<float>? onMoved = null, bool normalized = false,
+        bool follows = true)
         : base(child)
     {
         OnReleased = onReleased;
+        Axis = axis;
+        Min = min;
+        Max = max;
+        RestOffset = restOffset;
+        OnMoved = onMoved;
+        Normalized = normalized;
+        Follows = follows;
     }
 
-
-    public DragAxis Axis { get; init; }
+    public DragAxis Axis { get; }
 
     /// <summary>
     /// Travel limits along the axis. Negative is up, or toward the START of the reading on a horizontal
@@ -32,12 +41,12 @@ public sealed class Draggable : SingleChildNode
     /// reads the direction where the surface sits and does the negation; Photon lays out left to right
     /// for 1.0, where toward the end is toward the right.
     /// </summary>
-    public float Min { get; init; }
-    public float Max { get; init; }
+    public float Min { get; }
+    public float Max { get; }
 
     /// <summary>Where the child sits when no finger is on it — the CALLER's state, not the node's. On a
     /// horizontal axis it is measured toward the end, as the limits are.</summary>
-    public float RestOffset { get; init; }
+    public float RestOffset { get; }
 
     /// <summary>The offset at the moment of release. The caller decides what it meant.</summary>
     public Action<float>? OnReleased { get; init; }
@@ -47,14 +56,14 @@ public sealed class Draggable : SingleChildNode
     /// not wait for the finger to lift. Opt-in, because it costs a re-render per frame: leave it
     /// null and the offset paints without rebuilding anything, which is what a sheet wants.
     /// </summary>
-    public Action<float>? OnMoved { get; init; }
+    public Action<float>? OnMoved { get; }
 
     /// <summary>
     /// Report the offset as a FRACTION of the surface's own extent along the axis, rather than in
     /// dp. A slider's track is fluid — the component cannot know its pixel width, and the host can,
     /// so it converts. <see cref="Min"/> and <see cref="Max"/> are then fractions too.
     /// </summary>
-    public bool Normalized { get; init; }
+    public bool Normalized { get; }
 
     /// <summary>
     /// Whether the subtree follows the finger. True for anything that IS the thing being moved — a
@@ -62,7 +71,7 @@ public sealed class Draggable : SingleChildNode
     /// <see cref="OnMoved"/>: a slider's thumb is placed by its value, and translating it as well
     /// would move it twice.
     /// </summary>
-    public bool Follows { get; init; } = true;
+    public bool Follows { get; }
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

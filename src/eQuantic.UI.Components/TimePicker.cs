@@ -19,7 +19,7 @@ public sealed class TimePicker : StatefulComponent
 
     public TimePicker(TimeOnly? selected = null, Action<TimeOnly>? onChanged = null,
         int stepMinutes = 30, TimeOnly? min = null, TimeOnly? max = null, VisualNode? title = null,
-        InputTheme? style = null, string? semanticLabel = null)
+        InputTheme? style = null, string? semanticLabel = null, bool disabled = false)
     {
         Selected = selected;
         OnChanged = onChanged;
@@ -29,6 +29,7 @@ public sealed class TimePicker : StatefulComponent
         Title = title;
         SemanticLabel = semanticLabel;
         Style = style;
+        Disabled = disabled;
     }
 
     public TimeOnly? Selected { get; private set; }
@@ -50,10 +51,9 @@ public sealed class TimePicker : StatefulComponent
     /// <see cref="InputTheme.Merge"/>: a member it sets wins, one it leaves null is the theme's.</summary>
     public InputTheme? Style { get; private set; }
 
-    /// <summary>Backed by a field, so <see cref="AdoptConfig"/> can carry it: this instance is kept
-    /// across the parent's rebuilds, and an <c>init</c> accessor cannot be written from there.</summary>
-    public bool Disabled { get => _disabled; init => _disabled = value; }
-    private bool _disabled;
+    /// <summary>Whether the picker takes no input, drawn as the theme draws a disabled field
+    /// (<see cref="TextInput.Disabled"/>).</summary>
+    public bool Disabled { get; private set; }
 
     /// <summary>The time this picker last reported, until its parent draws it again (#1780).</summary>
     private TimeOnly? _reported;
@@ -80,7 +80,7 @@ public sealed class TimePicker : StatefulComponent
         Title = fresh.Title;
         SemanticLabel = fresh.SemanticLabel;
         Style = fresh.Style;
-        _disabled = fresh.Disabled;
+        Disabled = fresh.Disabled;
         _composed = fresh.Composed;
     }
 
