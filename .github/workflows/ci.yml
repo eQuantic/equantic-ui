@@ -1219,7 +1219,7 @@ jobs:
         shell: bash
         run: dotnet run scripts/check-aot-warnings.cs -- aot-publish.log
 
-      # Frames are asked for with `--Photon:MaxFrames`, which the window loop honours and then exits: the same
+      # Frames are asked for with `--Eq:Photon:MaxFrames`, which the window loop honours and then exits: the same
       # request `scripts/check-frame-pools.sh` makes of the Mac window.
       - name: The image starts, draws and exits
         if: ${{ !cancelled() && steps.publish.outcome == 'success' }}

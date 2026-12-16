@@ -32,12 +32,12 @@ msbuild eQuantic.UI.Sdk.Native EqSigningIdentity
 msbuild eQuantic.UI.Sdk.Native EqVectorsFile
 msbuild eQuantic.UI.Sdk.Native EqVectorsNamespace
 metadata eQuantic.UI.Sdk.Native EmbeddedResource EqFont
-config EQuantic:ContentSecurityPolicy
-config EQuantic:FrameHost
-config EQuantic:ServerActions
-config EQuantic:ServerEvents
-config EQuantic:Uploads
-config Photon
+config Eq:ContentSecurityPolicy
+config Eq:FrameHost
+config Eq:Photon
+config Eq:ServerActions
+config Eq:ServerEvents
+config Eq:Uploads
 template equantic-app --shell
 template equantic-app --shell=blank
 template equantic-app --shell=dashboard

@@ -179,17 +179,17 @@ with `MSBUILDDISABLENODEREUSE=1`.
 
 ## 5. One configuration root, `Eq`
 
-- [ ] 5.1 Change the six `SectionName` constants (`ServerActionsOptions`, `FrameHostOptions`,
+- [x] 5.1 Change the six `SectionName` constants (`ServerActionsOptions`, `FrameHostOptions`,
   `ServerEventsOptions`, `UploadsOptions`, `ContentSecurityPolicyOptions` to `Eq:<Name>`;
   `PhotonOptions` to `Eq:Photon`) and update `eQuantic.UI.Server/PublicAPI.Unshipped.txt` and
   `eQuantic.UI.Native.Hosting/PublicAPI.Unshipped.txt` with `./scripts/public-api.sh update`, reading the
   diff (five `*REMOVED*` const lines and five added; the `[EQX0001]` pair). Verify: the build is clean of
   RS0016/RS0017.
-- [ ] 5.2 Refuse a retired root at start. Web: `AddUI` registers an internal options type validated
+- [x] 5.2 Refuse a retired root at start. Web: `AddUI` registers an internal options type validated
   against `IConfiguration` and `ValidateOnStart()`, the mechanism the five sections already use, that
   fails when `EQuantic` has a child, naming each `EQuantic:<child>` and its `Eq:<child>`. Photon:
   `PhotonApplicationBuilder.Build()` throws the same message for a `Photon` root. Verify: 5.4.
-- [ ] 5.3 Follow the root everywhere it is written: `tests/e2e/playwright.config.ts`
+- [x] 5.3 Follow the root everywhere it is written: `tests/e2e/playwright.config.ts`
   (`Eq__FrameHost__AllowedOrigins__0`, `Eq__ContentSecurityPolicy__FrameAncestors__0`),
   `tests/e2e/README.md`, `tests/e2e/tests/frame-messages.spec.ts`, `samples/DefaultUIDashboard`
   (`Program.cs`, `FramesScreen.cs`), the Server tests that set a section (`ContentSecurityPolicyTests`,
@@ -201,7 +201,7 @@ with `MSBUILDDISABLENODEREUSE=1`.
   `MacOSPhotonRunner.cs` and the Hosting csproj, and `promotion/wallet-video/README.md`, and `DeveloperSurfaceRule`
   (`config Eq:Photon` is the native track's; `config Eq:PhotonWeb` is the contract's) with its theory
   rows. Regenerate the baseline: six `config` lines move. Verify: `DeveloperSurfaceContractTests` green.
-- [ ] 5.4 Add `ARetiredConfigurationRootFailsTheStartTests` (Server.Tests) and its Photon twin
+- [x] 5.4 Add `ARetiredConfigurationRootFailsTheStartTests` (Server.Tests) and its Photon twin
   (Native.Engine.Tests or the hosting tests): an in-memory `EQuantic:ServerActions:AllowedOrigins:0`
   fails `StartAsync` with `OptionsValidationException` naming `Eq:ServerActions`; the environment form
   `EQuantic__Uploads__MaxUnfinished` fails the same way; `Eq:` alone starts; a `Photon:Desktop:…` key fails

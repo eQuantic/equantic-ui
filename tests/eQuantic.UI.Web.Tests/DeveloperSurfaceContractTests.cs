@@ -195,15 +195,15 @@ public class DeveloperSurfaceContractTests
     /// version, the one this tree is at, and the other one has to be proved here.</summary>
     [Theory]
     [InlineData("1.1.0", "msbuild eQuantic.UI.Sdk EqSourceMaps", true)]
-    [InlineData("1.1.0", "config EQuantic:ServerActions", true)]
+    [InlineData("1.1.0", "config Eq:ServerActions", true)]
     [InlineData("1.1.0", "template equantic-app shell", true)]
     [InlineData("1.1.0", "msbuild eQuantic.UI.Sdk.Native EqBundleId", false)]
     [InlineData("1.1.0", "template equantic-native shell", false)]
-    [InlineData("1.1.0", "config Photon", false)]
-    [InlineData("1.1.0", "config Photon:Desktop", false)]
-    [InlineData("1.1.0", "config PhotonWeb", true)]
+    [InlineData("1.1.0", "config Eq:Photon", false)]
+    [InlineData("1.1.0", "config Eq:Photon:Desktop", false)]
+    [InlineData("1.1.0", "config Eq:PhotonWeb", true)]
     [InlineData("2.0.0-preview.1", "msbuild eQuantic.UI.Sdk EqSourceMaps", false)]
-    [InlineData("0.2.0-preview.63", "config EQuantic:ServerActions", false)]
+    [InlineData("0.2.0-preview.63", "config Eq:ServerActions", false)]
     public void ALineThatLeaves_IsRefused_OnlyWhenItIsTheContractsAtAStableVersion(string version, string line, bool refused)
     {
         DeveloperSurfaceRule.Refused(version, [line]).Should().HaveCount(refused ? 1 : 0);

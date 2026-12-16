@@ -7,7 +7,7 @@ namespace eQuantic.UI.Web.Tests;
 /// that now means nothing: a property its csproj sets, a section its appsettings binds, a parameter
 /// its <c>dotnet new</c> line passes. During a preview that is a break like any other, regenerated and
 /// written in the notes. At a stable version it is the contract's, and it stays until a major. The
-/// native SDK's properties, the native template's parameters and the <c>Photon</c> section are the
+/// native SDK's properties, the native template's parameters and the <c>Eq:Photon</c> section are the
 /// native track's, experimental in 1.0 (#324), and free to go.
 /// </para>
 /// </summary>
@@ -15,9 +15,9 @@ internal static class DeveloperSurfaceRule
 {
     private static readonly string[] NativeTrack = ["msbuild eQuantic.UI.Sdk.Native ", "template equantic-native "];
 
-    /// <summary>The <c>Photon</c> section and its own sections, and no other: a section of the
-    /// contract whose name only starts the same way, a <c>PhotonWeb</c>, is the contract's.</summary>
-    private const string PhotonSection = "config Photon";
+    /// <summary>The <c>Eq:Photon</c> section and its own sections, and no other: a section of the
+    /// contract whose name only starts the same way, an <c>Eq:PhotonWeb</c>, is the contract's.</summary>
+    private const string PhotonSection = "config Eq:Photon";
 
     public static bool IsNativeTrack(string line) =>
         NativeTrack.Any(prefix => line.StartsWith(prefix, StringComparison.Ordinal))
