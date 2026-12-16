@@ -29,10 +29,29 @@ public sealed class Anchored : VisualNode
     /// </summary>
     public const float ViewportInset = 8;
 
-    public Anchored(VisualNode anchor, VisualNode panel)
+    /// <summary>
+    /// Every knob is a parameter the <c>Anchored</c> factory mirrors, so a screen writes
+    /// <c>Anchored(anchor, panel, open: isOpen, onDismiss: Close)</c> and never an initializer (#2140).
+    /// </summary>
+    public Anchored(VisualNode anchor, VisualNode panel, AnchorPlacement placement = AnchorPlacement.BottomStart,
+        Point? at = null, float gap = DefaultGap, bool open = false, Action? onDismiss = null,
+        bool matchAnchorWidth = false, bool openOnHover = false, AnchorPanelRole panelRole = AnchorPanelRole.None,
+        int activeIndex = -1, bool describesAnchor = false, BoxStyle? scrimStyle = null, TransitionSpec? motion = null)
     {
         Anchor = anchor;
         Panel = panel;
+        Placement = placement;
+        At = at;
+        Gap = gap;
+        Open = open;
+        OnDismiss = onDismiss;
+        MatchAnchorWidth = matchAnchorWidth;
+        OpenOnHover = openOnHover;
+        PanelRole = panelRole;
+        ActiveIndex = activeIndex;
+        DescribesAnchor = describesAnchor;
+        ScrimStyle = scrimStyle;
+        Motion = motion;
     }
 
     public VisualNode Anchor { get; init; }
@@ -41,29 +60,29 @@ public sealed class Anchored : VisualNode
     /// open/close (reconciler identity); realizers emit it only while <see cref="Open"/>.</summary>
     public VisualNode Panel { get; init; }
 
-    public AnchorPlacement Placement { get; init; } = AnchorPlacement.BottomStart;
+    public AnchorPlacement Placement { get; }
 
     /// <summary>
     /// A point of the anchor's box, relative to its top-left corner, where the panel's top-left corner stands
     /// (plus <see cref="Gap"/> on both axes) instead of along the edge <see cref="Placement"/> names: a menu
     /// opened where the pointer asked for it (#1531, <see cref="ContextRequest.At"/>). Null keeps the placement.
     /// </summary>
-    public Point? At { get; init; }
+    public Point? At { get; }
 
     /// <summary>Distance (dp) between anchor and panel on the placement axis.</summary>
-    public float Gap { get; init; } = DefaultGap;
+    public float Gap { get; }
 
     /// <summary>Controlled visibility — components own the state (Menu/Select internally,
     /// Popover through its caller).</summary>
-    public bool Open { get; init; }
+    public bool Open { get; }
 
     /// <summary>Fired by the invisible outside-tap scrim; null = no scrim (panel only closes
     /// through its own actions).</summary>
-    public Action? OnDismiss { get; init; }
+    public Action? OnDismiss { get; }
 
     /// <summary>The panel refuses to be narrower than the anchor (the Select contract) —
     /// CSS <c>min-width:100%</c> of the host; native wraps the panel in a MinWidth box.</summary>
-    public bool MatchAnchorWidth { get; init; }
+    public bool MatchAnchorWidth { get; }
 
     /// <summary>Wave 3b (the Tooltip mechanism): the panel shows while the POINTER hovers the
     /// anchor — pure CSS on web (the generated .eq-hoverreveal rules, zero JS), the host's hover
@@ -71,7 +90,7 @@ public sealed class Anchored : VisualNode
     /// only, because a tooltip popping on every mouse CLICK is in the way). No scrim (hover
     /// leaves = closed); never fires on touch. Composes with <see cref="Open"/> (either shows
     /// the panel).</summary>
-    public bool OpenOnHover { get; init; }
+    public bool OpenOnHover { get; }
 
     /// <summary>
     /// What the floating panel IS to assistive tech. <see cref="AnchorPanelRole.Menu"/> and
@@ -81,7 +100,7 @@ public sealed class Anchored : VisualNode
     /// pattern: <c>aria-haspopup</c>, <c>aria-controls</c> while open — and for a Listbox the
     /// anchor becomes the <c>combobox</c>, which is what a Select's field is.
     /// </summary>
-    public AnchorPanelRole PanelRole { get; init; }
+    public AnchorPanelRole PanelRole { get; }
 
     /// <summary>
     /// Which item row the KEYBOARD is on, counted over the panel's item rows in tree order —
@@ -90,7 +109,7 @@ public sealed class Anchored : VisualNode
     /// nothing move. The focus itself stays on the trigger, which is the combobox pattern's own
     /// arrangement.
     /// </summary>
-    public int ActiveIndex { get; init; } = -1;
+    public int ActiveIndex { get; }
 
     /// <summary>
     /// The panel DESCRIBES the anchor — the Tooltip contract. The web panel becomes
@@ -100,7 +119,7 @@ public sealed class Anchored : VisualNode
     /// visually revealed. Only meaningful with <see cref="OpenOnHover"/>; a menu's panel is not a
     /// description of its trigger.
     /// </summary>
-    public bool DescribesAnchor { get; init; }
+    public bool DescribesAnchor { get; }
 
     /// <summary>
     /// Visual style for the outside-tap scrim (mega-menu page dimming): when set (and
@@ -108,7 +127,7 @@ public sealed class Anchored : VisualNode
     /// invisible — background/gradient/backdrop-blur compose exactly like a Box. Ignored for
     /// hover-open panels (they have no scrim). <c>null</c> = the historical invisible scrim.
     /// </summary>
-    public BoxStyle? ScrimStyle { get; init; }
+    public BoxStyle? ScrimStyle { get; }
 
     /// <summary>The open/close lift distance (dp) when <see cref="Motion"/> is set — a nudge
     /// toward the anchor, not a journey (spec §06's Presence rule, halved).</summary>
@@ -124,7 +143,7 @@ public sealed class Anchored : VisualNode
     /// snapping until it lands). <c>null</c> = mount/unmount (the historical snap). Keep building
     /// the LAST panel content while closed — an emptied panel would collapse mid-fade.
     /// </summary>
-    public TransitionSpec? Motion { get; init; }
+    public TransitionSpec? Motion { get; }
 
     public sealed override TResult Accept<TState, TResult>(
         IVisualNodeVisitor<TState, TResult> visitor, TState state) => visitor.Visit(this, state);

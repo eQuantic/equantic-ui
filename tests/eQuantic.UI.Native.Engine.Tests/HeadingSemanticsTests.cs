@@ -46,10 +46,8 @@ public class HeadingSemanticsTests
         // PlainContent exists and says it is what accessibility reads. Reading Content instead
         // dropped the whole node: a heading built from rich text reached the native tree as
         // nothing at all, and so did any styled paragraph.
-        var rich = new Text("", TypeRole.Heading, headingLevel: 2)
-        {
-            Spans = [new TextRun("Q3 "), new TextRun("revenue")],
-        };
+        var rich = new Text("", TypeRole.Heading, headingLevel: 2,
+            spans: [new TextRun("Q3 "), new TextRun("revenue")]);
 
         var node = SemanticsOf(rich).Should().ContainSingle(n => n.Role == SemanticRole.StaticText)
             .Which;
@@ -64,7 +62,7 @@ public class HeadingSemanticsTests
         // from the Text under it. A button whose label is styled — one word emphasised, which is
         // ordinary — had nothing to derive from and reached the platform nameless. A nameless
         // button is the worst outcome in this file: VoiceOver announces "button" and stops.
-        var styled = new Text("") { Spans = [new TextRun("Delete "), new TextRun("draft")] };
+        var styled = new Text("", spans: [new TextRun("Delete "), new TextRun("draft")]);
         var button = new Pressable(styled, () => { });
 
         SemanticsOf(button).Should().ContainSingle(n => n.Role == SemanticRole.Button)

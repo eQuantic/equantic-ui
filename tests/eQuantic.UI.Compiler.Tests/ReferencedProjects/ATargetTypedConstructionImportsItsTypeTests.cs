@@ -88,7 +88,7 @@ public sealed class ATargetTypedConstructionImportsItsTypeTests
         "Text(new Mask(new(0.7f, 0.35f), [new(0.35f, 1), new(0.76f, 0)]).Stops.Count.ToString(), TypeRole.BodyM, context.Theme.TextPrimary, maxLines: 1)",
         new[] { "Point", "@equantic/runtime", "Stop", "./Stop", "Mask", "./Mask" })]
     [InlineData("a vocabulary node's spans",
-        "new Text(\"x\") { Spans = [new(\"a\"), new(\"b\", Mono: true)] }",
+        "new Text(\"x\", spans: [new(\"a\"), new(\"b\", Mono: true)])",
         new[] { "TextRun", "@equantic/runtime" })]
     public void ATargetTypedNewInThePagesTree_ImportsEveryTypeItBuilds(string what, string build, string[] expected)
     {

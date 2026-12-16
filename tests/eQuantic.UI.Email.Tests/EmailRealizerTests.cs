@@ -294,10 +294,8 @@ public class EmailMediaTests
     public void TheDarkArtworkIsResolvedTheSameWayColorsAre()
     {
         // One mode, decided once: colors take the light leg, artwork takes the light source.
-        var html = Html(new Image("https://cdn.example.com/logo.png", 132, 26)
-        {
-            DarkSource = "https://cdn.example.com/logo-white.png",
-        });
+        var html = Html(new Image("https://cdn.example.com/logo.png", 132, 26,
+            darkSource: "https://cdn.example.com/logo-white.png"));
 
         html.Should().Contain("logo.png").And.NotContain("logo-white.png");
     }
@@ -386,16 +384,13 @@ public class EmailReviewFindingsTests
     [Fact]
     public void RunsKeepTheirEmphasisColorAndLink()
     {
-        var text = new Text("")
-        {
-            Spans =
-            [
+        var text = new Text("",
+            spans: [
                 new TextRun("plain "),
                 new TextRun("bold") { Weight = FontWeight.Bold },
                 new TextRun(" and "),
                 new TextRun("a link") { Destination = "https://example.com/x" },
-            ],
-        };
+            ]);
 
         var html = Html(text);
 
@@ -497,15 +492,13 @@ public class EmailSecondWaveTests
 
     [Fact]
     public void TheNodeLevelItalicFlagSlants()
-        => Html(new Text("x", TypeRole.BodyM) { Italic = true }).Should().Contain("font-style: italic");
+        => Html(new Text("x", TypeRole.BodyM, italic: true)).Should().Contain("font-style: italic");
 
     [Fact]
     public void ARunsSizeOverrideIsItsOwn()
     {
-        var text = new Text("")
-        {
-            Spans = [new TextRun("code") { Mono = true, StyleOverride = new TypeStyle(13.5f, 20, FontWeight.Regular, 0, 1f) }],
-        };
+        var text = new Text("",
+            spans: [new TextRun("code") { Mono = true, StyleOverride = new TypeStyle(13.5f, 20, FontWeight.Regular, 0, 1f) }]);
 
         Html(text).Should().Contain("font-size: 13.5px");
     }
@@ -569,7 +562,7 @@ public class EmailSecondWaveTests
     [Fact]
     public void ALinkAroundLinkedRunsRefusesToNestAnchors()
     {
-        var text = new Text("") { Spans = [new TextRun("inner") { Destination = "https://example.com/a" }] };
+        var text = new Text("", spans: [new TextRun("inner") { Destination = "https://example.com/a" }]);
         var act = () => Html(new Link("https://example.com/b", text));
 
         act.Should().Throw<NotSupportedException>().WithMessage("*nest*");
@@ -603,10 +596,8 @@ public class EmailSecondWaveTests
     [Fact]
     public void ALinkedRunKeepsItsAddressInPlainText()
     {
-        var text = new Text("")
-        {
-            Spans = [new TextRun("Reset your password") { Destination = "https://example.com/reset" }],
-        };
+        var text = new Text("",
+            spans: [new TextRun("Reset your password") { Destination = "https://example.com/reset" }]);
 
         EmailRenderer.Render(text, Theme).PlainText
             .Should().Contain("Reset your password (https://example.com/reset)");
@@ -624,10 +615,8 @@ public class EmailThirdWaveTests
     [Fact]
     public void GradientInkIsFencedNotApproximated()
     {
-        var act = () => Html(new Text("Hero", TypeRole.Heading)
-        {
-            Gradient = new LinearGradient(Theme.Colors(Variant.Primary).Base, Theme.Colors(Variant.Info).Base),
-        });
+        var act = () => Html(new Text("Hero", TypeRole.Heading,
+            gradient: new LinearGradient(Theme.Colors(Variant.Primary).Base, Theme.Colors(Variant.Info).Base)));
 
         // A solid stand-in would be a different ink nobody chose.
         act.Should().Throw<NotSupportedException>().WithMessage("*Gradient*");

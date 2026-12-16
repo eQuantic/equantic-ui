@@ -10,8 +10,11 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class EmptyState : StatelessComponent
 {
-    public EmptyState(VisualNode icon, VisualNode title, VisualNode? content = null, BadgeTheme? style = null)
+    public EmptyState(VisualNode icon, VisualNode title, VisualNode? content = null, BadgeTheme? style = null,
+        Button? action = null, Button? secondaryAction = null)
     {
+        Action = action;
+        SecondaryAction = secondaryAction;
         Icon = icon;
         Title = title;
         Content = content;
@@ -32,8 +35,8 @@ public sealed class EmptyState : StatelessComponent
     /// <summary>The line under the title, the content Flutter names <c>content</c>: its words, or a node of the developer's
     /// own (#1613), drawn in <see cref="TypeRole.BodyM"/> on up to two lines, in the secondary colour.</summary>
     public VisualNode? Content { get; init; }
-    public Button? Action { get; init; }
-    public Button? SecondaryAction { get; init; }
+    public Button? Action { get; }
+    public Button? SecondaryAction { get; }
 
     /// <summary>
     /// This empty state's own style, member by member ahead of the theme's <see cref="IAppTheme.Badge"/> slot: a

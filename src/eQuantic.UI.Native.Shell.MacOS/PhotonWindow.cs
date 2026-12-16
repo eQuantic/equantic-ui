@@ -23,7 +23,7 @@ namespace eQuantic.UI.Native.Shell.MacOS;
 /// viewport work), keyboard/IME (W4/M4), per-process ObjC lifetimes (the documented spike leak),
 /// arm64-only msgSend bindings.
 /// </summary>
-public sealed class PhotonWindow
+public sealed partial class PhotonWindow : MacPointerHold.ISystem
 {
     private const ulong StyleTitled = 1;
     private const ulong StyleClosable = 2;
@@ -71,10 +71,14 @@ public sealed class PhotonWindow
     private (float X, float Y)? _pointerAt;
     private CursorShape _cursorShown;
 
+    /// <summary>The pointer a drag holds while the host says so (#1664), the window being its system.</summary>
+    private readonly MacPointerHold _hold;
+
     public PhotonWindow(string title, float width = 800, float height = 600,
         WindowChrome chrome = WindowChrome.Standard, bool resizable = true,
         float minWidth = 0, float minHeight = 0, bool smoothScroll = true)
     {
+        _hold = new MacPointerHold(this);
         _title = title;
         _width = width;
         _height = height;
@@ -270,6 +274,8 @@ public sealed class PhotonWindow
             // nothing claimed becomes text, so Space runs the focused button instead of typing one
             // into whatever field was last touched.
             var handled = host.KeyDown(key, modifiers);
+            // Escape ends a held drag (#1664).
+            if (_hold.Holding) SyncHold(host, _hold.At.X, _hold.At.Y);
             if (!handled && typed.Length > 0) handled = host.TextInput(typed);
             // Drawn straight away rather than left to the next tick: a caret that appears a frame
             // after the click, or a character that shows up late, both read as a slow app.
@@ -469,6 +475,48 @@ public sealed class PhotonWindow
         Cursors.Apply(shape);
     }
 
+    /// <summary>
+    /// Holds the pointer while the host says so, and lets it go when it no longer does (#1664), with the pointer at
+    /// (<paramref name="x"/>, <paramref name="y"/>): where a hold begins. When a hold ends, the cursor shows again
+    /// where it began, with the shape the host answers there.
+    /// </summary>
+    private void SyncHold(PhotonHost host, float x, float y)
+    {
+        if (host.HoldsPointer && !_hold.Holding)
+        {
+            _hold.Begin(x, y);
+        }
+        else if (!host.HoldsPointer && _hold.Holding)
+        {
+            _hold.End();
+            if (_pointerAt is { } at) Cursors.Apply(_cursorShown = host.CursorAt(at.X, at.Y));
+        }
+    }
+
+    void MacPointerHold.ISystem.Detach()
+    {
+        CGAssociateMouseAndMouseCursorPosition(0);
+        // The delta the system gathered before the detach is the last event's, already delivered: read and dropped,
+        // so the first held event does not count it again.
+        CGGetLastMouseDelta(out _, out _);
+        SendVoid(AppKit.Class("NSCursor"), Sel("hide"));
+    }
+
+    void MacPointerHold.ISystem.Attach()
+    {
+        CGAssociateMouseAndMouseCursorPosition(1);
+        SendVoid(AppKit.Class("NSCursor"), Sel("unhide"));
+    }
+
+    /// <summary>Connects the cursor to the mouse (1) or detaches it (0) while the app is in front: detached, the
+    /// cursor stands still and the mouse's events still carry their deltas.</summary>
+    [LibraryImport("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")]
+    private static partial int CGAssociateMouseAndMouseCursorPosition(int connected);
+
+    /// <summary>The mouse's travel since the last mouse event, which reading resets.</summary>
+    [LibraryImport("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")]
+    private static partial void CGGetLastMouseDelta(out int deltaX, out int deltaY);
+
     /// <summary>OS event → the host's pointer pipeline. AppKit is bottom-left; the UI is top-left.</summary>
     private void Route(IntPtr e, PhotonHost host)
     {
@@ -526,6 +574,7 @@ public sealed class PhotonWindow
                 // Shift+click extends a sheet/text selection, ⌥ and a press adds a caret, ⌘ and a press follows a
                 // link: the same bits OnKeyDown reads, all four of them.
                 host.PressDown(x, y, (int)SendULong(e, Sel("clickCount")), modifiers, timeMs: timeMs);
+                SyncHold(host, x, y);
                 break;
             case EventTypeLeftMouseUp:
                 if (_contextClickHeld)
@@ -535,11 +584,29 @@ public sealed class PhotonWindow
                     host.PointerCancel(timeMs: timeMs);
                     break;
                 }
+                // A held pointer lifts where it would be had the screen no edge, and its hold ends with the press.
+                if (_hold.Holding) (x, y) = _hold.At;
                 host.PressUp(x, y, timeMs: timeMs);
+                SyncHold(host, x, y);
                 break;
             case EventTypeMouseMoved:
             case EventTypeLeftMouseDragged:
+                // A move with no button down while the pointer is held: the press ended where the window did not see it
+                // (the app was left and came back), so the system took it away. A cancel, and the hold ends.
+                if (_hold.Holding && type == EventTypeMouseMoved)
+                {
+                    host.PointerCancel(timeMs: timeMs);
+                    SyncHold(host, x, y);
+                }
+                // A held pointer moves by each event's own delta, its cursor standing still (#1664).
+                if (_hold.Holding)
+                {
+                    _hold.Moved(SendDouble(e, Sel("deltaX")), SendDouble(e, Sel("deltaY")));
+                    (x, y) = _hold.At;
+                }
                 host.PointerMove(x, y, modifiers: MacKeys.ModifiersOf(SendULong(e, Sel("modifierFlags"))), timeMs: timeMs);
+                SyncHold(host, x, y);
+                if (_hold.Holding) break;
                 _pointerAt = (x, y);
                 Cursors.Apply(_cursorShown = host.CursorAt(x, y));
                 break;

@@ -399,7 +399,7 @@ export class TreeView extends StatefulComponent {
         if (!(this.onMoved == null)) item = new SortableItem(item, node.key, { key: key, enabled: !busy && this._editKey == null, depth: row.level - 1 | 0 });
         if (!(this.menuBuilder == null)) item = new ContextTarget(item, (request) => this.requestMenu(node, request), { key: key, enabled: !busy && !renaming });
         if (this._menuKey === node.key) {
-            item = new Anchored(item, MenuPanel$build(context, this._menuItems, true, this._menuHighlight, $eq.delegates.bound(this, this.chooseMenu), null, null), { key: key, at: this._menuAt, placement: 'bottomStart', open: true, onDismiss: $eq.delegates.bound(this, this.closeMenu).bind(this), panelRole: 'menu', activeIndex: this._menuHighlight });
+            item = new Anchored(item, MenuPanel$build(context, this._menuItems, true, this._menuHighlight, $eq.delegates.bound(this, this.chooseMenu), null, null), 'bottomStart', this._menuAt, 4, true, $eq.delegates.bound(this, this.closeMenu), false, false, 'menu', this._menuHighlight, false, null, null, { key: key });
         }
         return item;
     }
@@ -430,9 +430,9 @@ export class TreeView extends StatefulComponent {
     field(context: BuildContext) {
         let theme = context.theme;
         let serial = this._editSerial;
-        let entry = new TextEntry(this._editText, (text: string) => this._editText = text, { label: SdkStrings.treeItemName, role: 'bodyM', autofocus: true, selectOnFocus: true, onSubmit: () => this.commit(serial, true), onFocusChanged: (focused: boolean) => {
+        let entry = new TextEntry(this._editText, (text: string) => this._editText = text, SdkStrings.treeItemName, null, false, false, null, false, () => this.commit(serial, true), (focused: boolean) => {
             if (!focused) this.commit(serial, false);
-        } });
+        }, 'text', null, 'bodyM', true, true);
         let field: VisualNode = new Box(new BoxStyle({ width: SizeValue.fill, background: theme.surface, borderWidth: 1, borderColor: theme.colors('primary').base, cornerRadius: new CornerRadii(theme.shape('small')), padding: EdgeInsets.symmetric(4, 0) }), entry);
         return new Shortcut(field, KeyChord.escape, () => this.closeEdit(serial), true);
     }

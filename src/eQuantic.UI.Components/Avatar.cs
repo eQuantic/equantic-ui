@@ -24,8 +24,10 @@ public sealed class Avatar : StatelessComponent
     ];
 
     public Avatar(VisualNode? child = null, SizeVariant size = SizeVariant.Medium, string? name = null,
-        BadgeTheme? style = null)
+        BadgeTheme? style = null, string? imageSource = null, PresenceStatus status = PresenceStatus.None)
     {
+        ImageSource = imageSource;
+        Status = status;
         Child = child;
         Size = size;
         Name = name;
@@ -43,7 +45,7 @@ public sealed class Avatar : StatelessComponent
     public VisualNode? Child { get; init; }
 
     /// <summary>Photo tier (top of the B6 fallback chain) — center-crop cover, circle-clipped.</summary>
-    public string? ImageSource { get; init; }
+    public string? ImageSource { get; }
 
     public SizeVariant Size { get; init; }
 
@@ -53,7 +55,7 @@ public sealed class Avatar : StatelessComponent
 
     /// <summary>Presence dot (spec B6): size/3.3, Success/TextMuted fill, 2dp Surface ring,
     /// bottom-end anchor — realized through Stack + Positioned.</summary>
-    public PresenceStatus Status { get; init; }
+    public PresenceStatus Status { get; }
 
     /// <summary>
     /// This avatar's own style, member by member ahead of the theme's <see cref="IAppTheme.Badge"/> slot: a
@@ -73,10 +75,8 @@ public sealed class Avatar : StatelessComponent
 
         if (ImageSource is { } source)
         {
-            var photo = new Image(source, side, side, ImageFit.Cover, Name ?? "")
-            {
-                CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Full)),
-            };
+            var photo = new Image(source, side, side, ImageFit.Cover, Name ?? "",
+                cornerRadius: new CornerRadii(theme.Shape(ShapeScale.Full)));
             return Status == PresenceStatus.None ? photo : WithStatusDot(photo, side, theme);
         }
 

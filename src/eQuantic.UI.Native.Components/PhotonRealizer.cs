@@ -450,7 +450,7 @@ public static class PhotonRealizer
         // An InView reports in a tree that is drawn again, as a lifecycle hook runs: a callback that
         // sets state for a tree laid out once would set it for nobody.
         var reportsInView = builds.Live;
-        EmitVisitor.Shared.Emit(new EmitState(layout, input, new PressScope(pressed, focused, hovered, pressedAt, focusedId, textAt, caretIndex, caretVisible, selectionStart, selectionEnd, density, hoveredAt) { HoveredPart = hoveredPart, MarkedText = markedText, Composing = composing, Surface = new Rect(0, 0, viewportWidth, viewportHeight), ReportsInView = reportsInView },
+        EmitVisitor.Shared.Emit(new EmitState(layout, input, new PressScope(pressed, focused, hovered, pressedAt, focusedId, textAt, caretIndex, caretVisible, selectionStart, selectionEnd, density, hoveredAt) { HoveredPart = hoveredPart, MarkedText = markedText, Composing = composing, Surface = new Rect(0, 0, viewportWidth, viewportHeight), Window = new Rect(0, 0, viewportWidth, viewportHeight), ReportsInView = reportsInView },
             theme, mode, contrast, builder, motion, overlays));
 
         // Overlay pass (Phase C): each queued layer lays out against the VIEWPORT and paints ABOVE
@@ -495,7 +495,7 @@ public static class PhotonRealizer
             layerLooks.Add(queued.Content);
             // The UNCLIPPED sink: a layer lays out against the viewport, not inside whatever the
             // page happens to be scrolling.
-            EmitVisitor.Shared.Emit(new EmitState(overlayLayout, input, new PressScope(pressed, focused, hovered, pressedAt, focusedId, textAt, caretIndex, caretVisible, selectionStart, selectionEnd, density, hoveredAt) { HoveredPart = hoveredPart, MarkedText = markedText, Composing = composing, Surface = new Rect(0, 0, viewportWidth, viewportHeight), ReportsInView = reportsInView, InScrolledHeader = queued.InScrolledHeader },
+            EmitVisitor.Shared.Emit(new EmitState(overlayLayout, input, new PressScope(pressed, focused, hovered, pressedAt, focusedId, textAt, caretIndex, caretVisible, selectionStart, selectionEnd, density, hoveredAt) { HoveredPart = hoveredPart, MarkedText = markedText, Composing = composing, Surface = new Rect(0, 0, viewportWidth, viewportHeight), Window = new Rect(0, 0, viewportWidth, viewportHeight), ReportsInView = reportsInView, InScrolledHeader = queued.InScrolledHeader },
                 theme, mode, contrast, builder, motion, overlays) { Content = queued.Content, Faces = layerElement.ThemeAbove() ?? theme });
             // What an editable combobox's list says, ONE mark a frame, read from the layer's layout (#1088).
             if (queued.Combo is { } combo) input.Add(combo.Mark(overlayLayout));

@@ -12,10 +12,8 @@ public class ImageRealizerTests
     [Fact]
     public void Image_LowersToASizedImg_WithFitAndClip()
     {
-        var node = Render(new Primitives.Image("/avatars/ana.jpg", 96, 64, ImageFit.Cover, "Ana")
-        {
-            CornerRadius = new CornerRadii(Radius.Md),
-        });
+        var node = Render(new Primitives.Image("/avatars/ana.jpg", 96, 64, ImageFit.Cover, "Ana",
+            cornerRadius: new CornerRadii(Radius.Md)));
 
         node.Tag.Should().Be("img");
         node.Attributes["src"].Should().Be("/avatars/ana.jpg");
@@ -48,10 +46,8 @@ public class ImageRealizerTests
         // Colors switch by mode through a ColorToken; artwork cannot, so the pair lives on the
         // node and the generated .eq-themed-* rules choose — the OS preference by default, the
         // app's forced data-theme when it set one. No branch in app code, no mode question.
-        var node = Render(new Primitives.Image("/assets/logo.svg", 97, 26, ImageFit.Contain, "eQuantic")
-        {
-            DarkSource = "/assets/logo-dark.svg",
-        });
+        var node = Render(new Primitives.Image("/assets/logo.svg", 97, 26, ImageFit.Contain, "eQuantic",
+            darkSource: "/assets/logo-dark.svg"));
 
         node.Tag.Should().Be("span");
         node.Children.Should().HaveCount(2);
@@ -71,12 +67,10 @@ public class ImageRealizerTests
 
     /// <summary>A round 220 frame of a portrait, held at (0.3, 0.7) and zoomed 1.5, as the issue
     /// measures it (#1785).</summary>
-    private static Primitives.Image Framed(float zoom = 1.5f) => new("/portraits/francine.jpg", 220, 220, ImageFit.Cover, "Francine")
-    {
-        CornerRadius = new CornerRadii(110),
-        FocalPoint = new Point(0.3f, 0.7f),
-        Zoom = zoom,
-    };
+    private static Primitives.Image Framed(float zoom = 1.5f) => new("/portraits/francine.jpg", 220, 220, ImageFit.Cover, "Francine",
+        cornerRadius: new CornerRadii(110),
+        focalPoint: new Point(0.3f, 0.7f),
+        zoom: zoom);
 
     [Fact]
     public void AFocalPoint_IsTheObjectPosition()

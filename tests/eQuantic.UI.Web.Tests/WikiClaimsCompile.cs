@@ -483,12 +483,10 @@ public class WikiClaimsCompile
 
         /// <summary>The blocks under it: a target under an anchored panel opened at the request's point.</summary>
         public VisualNode OwnPanel(VisualNode panel) =>
-            new Anchored(ContextTarget(FileCard(file), request => SetState(() => (_at, _open) = (request.At, true))), panel)
-            {
-                At = _at,
-                Open = _open,
-                OnDismiss = () => SetState(() => _open = false),
-            };
+            new Anchored(ContextTarget(FileCard(file), request => SetState(() => (_at, _open) = (request.At, true))), panel,
+                at: _at,
+                open: _open,
+                onDismiss: () => SetState(() => _open = false));
     }
 
     /// <summary>Components, "Sortable: lists a pointer puts in order" (preview.69, #1535): a board's column.</summary>
@@ -1044,4 +1042,19 @@ public class WikiClaimsCompile
             ]);
         }
     }
+    /// <summary>WriteOnceComponents' "A value that animates: AnimatedBuilder" (#1559): a ring drawn from a value on its
+    /// way to the progress, over a canvas.</summary>
+    private static VisualNode ARingThatFollowsItsProgress(double progress) =>
+        AnimatedBuilder(progress, shown => Row(gap: Space.S3, cross: CrossAlign.Center, children: [
+            Canvas(painter => DrawRing(painter, shown), width: 96, height: 96),
+            Text($"{(int)(shown * 100)}%", TypeRole.Title),
+        ]), motion: Motion.Enter, from: 0);
+
+    private static void DrawRing(ICanvasPainter painter, double shown)
+    {
+        var center = new Point(48, 48);
+        var start = -(float)Math.PI / 2;
+        painter.FillAnnularSector(center, 36, 46, start, start + (2 * (float)Math.PI * (float)shown), new ColorToken(Color.FromRgb(0x10, 0x90, 0xF0)));
+    }
+
 }

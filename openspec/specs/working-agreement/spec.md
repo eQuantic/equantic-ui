@@ -109,15 +109,19 @@ CI SHALL check out the wiki for the documentation guards at the branch named exa
 request's head branch when the wiki has one and the pull request comes from this repository, and at
 the wiki's default branch otherwise. In a merge queue's run, CI SHALL read the wiki's default branch
 with the wiki branch of every pull request already merged whose branch still waits and whose name no
-open pull request uses, and then of every pull request the group puts on main, merged onto it in that
-order, leaving out a pull request from a fork. The branch name SHALL be read as data and never
-interpolated into a command. A waiting branch the default branch already holds SHALL merge as nothing. A
-waiting branch that leaves the wiki between the listing of its branches and its fetch, as the step
-after a pull request lands merges it into the default branch and deletes it, SHALL be read from the
-default branch fetched again, which holds its pages, and the checkout SHALL go on. When the wiki's
-branches cannot be listed, when a group's commits do not end with the pull request its ref names, when
-a branch the wiki still has cannot be fetched, or when two of its wiki branches conflict, the checkout
-SHALL fail and leave nothing behind, rather than read the default branch.
+open pull request uses, and then of every pull request between the target branch's tip and the run's
+head, the ones queued ahead of it that have not merged yet and then its own group's, merged onto it
+in that order, leaving out a pull request from a fork. The range SHALL start at the target branch's
+tip, never at the event's base, which is the queue commit of the entry ahead when that one has not
+merged. The branch name SHALL be read as data and never interpolated into a command. A waiting
+branch the default branch already holds SHALL merge as nothing. A waiting branch that leaves the
+wiki between the listing of its branches and its fetch, as the step after a pull request lands
+merges it into the default branch and deletes it, SHALL be read from the default branch fetched
+again, which holds its pages, and the checkout SHALL go on. When the wiki's branches cannot be
+listed, when the commits between the target branch and the run's head do not end with the pull
+request its ref names, when a branch the wiki still has cannot be fetched, or when two of its wiki
+branches conflict, the checkout SHALL fail and leave nothing behind, rather than read the default
+branch.
 
 #### Scenario: A pull request that carries its wiki pages
 
@@ -160,6 +164,13 @@ SHALL fail and leave nothing behind, rather than read the default branch.
 - **WHEN** the queue merged a pull request whose wiki branch nobody has merged into master yet
 - **THEN** the next group's guards read that branch's pages too
 
+#### Scenario: An entry queued behind a pull request that has not merged
+
+- **WHEN** a merge group's entry sits behind a pull request the queue has not merged yet, so the
+  event's base is that pull request's queue commit
+- **THEN** the guards read that pull request's pages too, and not those of an open pull request
+  outside the queue
+
 #### Scenario: A merge group with a fork's pull request
 
 - **WHEN** a pull request in the group comes from a fork whose head branch is named like a wiki branch
@@ -167,7 +178,8 @@ SHALL fail and leave nothing behind, rather than read the default branch.
 
 #### Scenario: A merge group whose commits do not name its pull request
 
-- **WHEN** the group's commits do not end with the pull request its ref names
+- **WHEN** the commits between the target branch and the run's head do not end with the pull
+  request its ref names
 - **THEN** the checkout fails and leaves no directory behind
 
 #### Scenario: Two wiki branches that conflict
@@ -1094,15 +1106,21 @@ its members.
 
 ### Requirement: A hung samples job ends within its limit
 
-The `samples` job SHALL stop at 60 minutes wherever it builds the samples, and its edit-to-view step at 15,
-so a measurement that hangs on the macOS runner fails the merge group within a known time rather than holding
-the runner, and the queue behind it, until the runner dies. On a tag, where it builds nothing and reads its
-commit's proof on Linux, it SHALL stop at the proof reader's 240 minutes.
+The `samples` job SHALL stop at 60 minutes wherever it builds the samples, its edit-to-view step at 15 and its
+cross-target goldens step at 10, so a measurement that hangs on the macOS runner fails the merge group within a known
+time rather than holding the runner, and the queue behind it, until the runner dies. On a tag, where it builds nothing
+and reads its commit's proof on Linux, it SHALL stop at the proof reader's 240 minutes.
 
 #### Scenario: The edit-to-view step hangs
 
 - **WHEN** the edit-to-view step does not end
 - **THEN** it is stopped 15 minutes after it started, and the job fails with the step's log
+
+#### Scenario: The cross-target goldens step hangs
+
+- **WHEN** the cross-target goldens step does not end
+- **THEN** it is stopped 10 minutes after it started, the job fails with the step's log, and the step after it keeps
+  every picture the browser had drawn
 
 #### Scenario: The runner cannot end its own step
 
@@ -1393,3 +1411,116 @@ language, to the page its section moved to.
 - **WHEN** a pull request documents how the code editor or Photon draws, measures or lays out
 - **THEN** the section goes on Code Editor Internals or Photon Engine Internals, and the guide page keeps
   what an app writes
+
+### Requirement: A stable major release is preceded by the architecture review
+
+A release that starts a stable major line (1.0.0, then each major after it) SHALL be preceded by the
+architecture review, run from `.claude/skills/architecture-review` over the whole developer surface,
+once the release's coordinator says every delivery that shapes a contract is on `main`. Every finding
+of that review that changes a contract SHALL be filed as an issue under the review's feature, in the
+release's milestone, before the tag, and the tag SHALL wait while one of those issues is open. The
+review SHALL commit the readings of `scripts/surface-inventory.cs` and `scripts/registration-probe.cs`
+beside its report, under `docs/architecture-review/<version>/`.
+
+#### Scenario: The surface has settled before 1.0
+
+- **WHEN** the coordinator of 1.0 says every delivery that shapes a contract is on `main`
+- **THEN** the architecture review runs from its skill, writes `docs/ARCHITECTURE-REVIEW-1.0.md` with
+  the two readings beside it, and files each contract finding under the review's feature in the 1.0.0
+  milestone
+
+#### Scenario: A contract finding is still open
+
+- **WHEN** the version is ready to lose its prerelease label, and an issue the review filed for a
+  contract finding is open
+- **THEN** the release is not tagged
+
+#### Scenario: A trial round ran early
+
+- **WHEN** the maintainer asked for a trial round while lanes still changed the surface
+- **THEN** its report says it is a trial, marks each finding against the lane it waits for, files
+  nothing, and the review still runs once the surface has settled
+
+#### Scenario: A minor release of a stable line
+
+- **WHEN** the release is 1.1.0
+- **THEN** it does not wait for an architecture review
+
+### Requirement: The cross-target goldens check bounds every wait on the browser
+
+`scripts/check-cross-target-goldens.cs` SHALL bound every wait it makes on Chrome and on the dashboard, and SHALL fail
+naming the wait that ran out and the time it was given. Its run SHALL have a limit of its own, under the step's, that
+bounds the waits together. A DevTools socket that closes SHALL fail every command still waiting on it at once, by name.
+Every picture the browser draws SHALL be written the moment it is taken, so a run cut short leaves what was drawn.
+
+#### Scenario: Chrome stops answering
+
+- **WHEN** Chrome does not complete the socket's handshake, or does not answer a navigation, a capture or a script
+- **THEN** the run fails at that wait's bound with `Gave up waiting <time> for <the wait>`, and stops the browser
+
+#### Scenario: Every wait is slow
+
+- **WHEN** each answer comes just inside its own bound, so the run as a whole outlasts its limit
+- **THEN** the run fails at its limit, naming the wait it was in
+
+#### Scenario: A run is cut short
+
+- **WHEN** a wait runs out, or the step's limit stops the run, after some scenes were photographed
+- **THEN** those pictures are in the output folder, and the step after it keeps them
+
+#### Scenario: The check of the waits fails itself
+
+- **WHEN** the self-check every run makes first holds a wait on work that never ends
+- **THEN** the wait fails at its bound and at the run's limit, by name, and a wait that held instead fails the
+  self-check within 5 seconds rather than hanging it
+
+### Requirement: Two Upgrading entries under one release merge without a conflict
+
+The wiki's `.gitattributes` SHALL mark every copy of the Upgrading page, in every language it is
+written in, `merge=union`, and the merge queue's checkout of the wiki SHALL merge in git's `diff3`
+conflict style. Two wiki branches that each append an entry under the same release's heading SHALL
+then merge without a conflict, through `git merge` and through `scripts/checkout-wiki.sh`, with each
+entry whole, but for the first two entries of a release just opened, which the guards name. The docs
+guards SHALL fail when a copy of Upgrading holds a release's heading twice,
+the same subsection heading twice in one release's section, the same opening bold line twice above
+the section's first subsection, a heading with text right above it, a list item under a line of
+text that neither opens a list nor belongs to one, or its releases out of newest-first order,
+naming the line, and when a copy is not marked `merge=union`.
+
+#### Scenario: Two branches each add an entry
+
+- **WHEN** two branches cut from one commit each append a bullet to "What got simpler" and a
+  section to the newest release of every copy of Upgrading, and one is merged into the other in the
+  `diff3` style
+- **THEN** the merge conflicts on nothing, and each page holds the first branch's entry and then
+  the second's, each whole, and nothing the guards refuse
+
+#### Scenario: The merge queue's checkout reads a group with two entries
+
+- **WHEN** a merge group holds two pull requests whose wiki branches each added an entry under
+  Upgrading's next release, on branches cut before the wiki's master marked the page union
+- **THEN** `scripts/checkout-wiki.sh` merges both onto master, and the page holds both entries, each
+  under its blank line, in the group's order
+
+#### Scenario: A merge in git's default style
+
+- **WHEN** the same two branches merge in git's default conflict style
+- **THEN** the merge conflicts on nothing, and the guards name the second entry's heading, which
+  meets the first entry's last line
+
+#### Scenario: Two branches each add the first entry of a release just opened
+
+- **WHEN** the newest release's section holds its "What got simpler" line and nothing else, and two
+  branches each add an entry to it, and merge in the `diff3` style
+- **THEN** the merge conflicts on nothing, and the guards name the second entry's bullet, which
+  stands under the first entry's last line
+
+#### Scenario: Two branches each add the release's heading
+
+- **WHEN** two branches each add the same release's heading above the newest, and merge
+- **THEN** the merge conflicts on nothing, and the guards name the heading kept twice
+
+#### Scenario: A copy of Upgrading not marked union
+
+- **WHEN** a copy of Upgrading is not marked `merge=union` by the wiki's `.gitattributes`
+- **THEN** `WikiUpgradingPagesTests` fails naming it, and the merges of the scenarios above conflict

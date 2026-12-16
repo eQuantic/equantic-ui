@@ -90,18 +90,18 @@ public sealed class FormInput : StatelessComponent
 
         return new TextInput(field.Value, value => Form.Set(Name, value), Title,
             Placeholder, Helper, field.VisibleError, Leading, Size, kind: Kind, prefix: Prefix, suffix: Suffix,
-            style: Style, semanticLabel: SemanticLabel)
-        {
-            Formatter = Formatter,
-            Obscure = Obscure,
-            Autofocus = Autofocus,
-            Disabled = Disabled || Form.Submitting,
+            style: Style, semanticLabel: SemanticLabel,
+            disabled: Disabled || Form.Submitting,
+            autofocus: Autofocus,
+            obscure: Obscure,
             // Leaving the field is what reveals its error. Arriving is not: a form that turned red
             // as your caret entered the box would be shouting before you had a chance to type.
-            OnFocusChanged = focused =>
+            onFocusChanged: focused =>
             {
                 if (!focused) Form.Touch(Name);
-            },
+            })
+        {
+            Formatter = Formatter,
         };
     }
 }

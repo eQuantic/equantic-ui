@@ -47,11 +47,11 @@ internal static class CodeSignatureCard
 
         var labelLines = note.LinesOf(signature.Label, note.Code, room - counterWidth);
         var first = new Row(gap: Space.S2, cross: CrossAlign.Start) { Width = SizeValue.Fill };
-        first.Add(new Flexible(new Text(signature.Label, TypeRole.LabelSmall, theme.TextPrimary, maxLines: labelLines)
+        first.Add(new Flexible(new Text(signature.Label, TypeRole.LabelSmall, theme.TextPrimary, maxLines: labelLines,
+            spans: Marked(theme, signature, active))
         {
             Mono = true,
             StyleOverride = note.Code,
-            Spans = Marked(theme, signature, active),
         }));
         if (counter is not null)
             first.Add(new Text(counter, TypeRole.LabelSmall, theme.TextMuted, maxLines: 1) { StyleOverride = note.Prose });
@@ -60,10 +60,10 @@ internal static class CodeSignatureCard
         if (about is not null)
         {
             var lines = note.LinesOf(about, note.Prose, room);
-            note.Add(new Text(about, TypeRole.LabelSmall, theme.TextSecondary, maxLines: lines)
+            note.Add(new Text(about, TypeRole.LabelSmall, theme.TextSecondary, maxLines: lines,
+                spans: Described(theme, parameter!))
             {
                 StyleOverride = note.Prose,
-                Spans = Described(theme, parameter!),
             }, lines * note.ProseLine);
         }
         if (signature.Documentation is { Length: > 0 } documented)

@@ -158,14 +158,12 @@ public class SemanticsParityTests(ITestOutputHelper output)
         {
             var anchor = new Row(gap: 8);
             anchor.Add(new Text("Find", TypeRole.BodyM));
-            anchor.Add(new TextEntry("al", _ => { }) { Label = "Place" });
-            anchor.Add(new TextEntry("", _ => { }) { Label = "Note" });
-            return new Anchored(anchor, new Pressable(new Text("Alpha", TypeRole.BodyM), () => { }) { Role = PressableRole.Option })
-            {
-                Open = true,
-                PanelRole = AnchorPanelRole.Listbox,
-                ActiveIndex = 0,
-            };
+            anchor.Add(new TextEntry("al", _ => { }, label: "Place"));
+            anchor.Add(new TextEntry("", _ => { }, label: "Note"));
+            return new Anchored(anchor, new Pressable(new Text("Alpha", TypeRole.BodyM), () => { }) { Role = PressableRole.Option },
+                open: true,
+                panelRole: AnchorPanelRole.Listbox,
+                activeIndex: 0);
         });
         yield return new("case merge a label and an editable combobox",
             () => new MergeSemantics(Line(new Text("Destination", TypeRole.BodyM), EditableComboBox(open: false))));
@@ -210,17 +208,15 @@ public class SemanticsParityTests(ITestOutputHelper output)
         yield return new("case layer titled beside a label", () => ComponentCatalog.Page(Layer("Settings",
             new LabelPart(new Text("Rename file", TypeRole.Title)))));
         yield return new("case layer titled by a part that says nothing", () => ComponentCatalog.Page(Layer("Settings",
-            new LabelPart(new Text("Rename file", TypeRole.Title) { ExcludeFromSemantics = true }))));
+            new LabelPart(new Text("Rename file", TypeRole.Title, excludeFromSemantics: true)))));
         yield return new("case layer titled by two parts", () => ComponentCatalog.Page(Layer(null, Lines(
             new LabelPart(new Text("Step 2", TypeRole.Label)), new LabelPart(new Text("Payment", TypeRole.Title))))));
         yield return new("case part inside a layer that is no dialog", () => ComponentCatalog.Page(Layer("Editor",
-            new Overlay(new LabelPart(new Text("Saved", TypeRole.BodyM))) { Modal = false })));
+            new Overlay(new LabelPart(new Text("Saved", TypeRole.BodyM)), modal: false))));
         yield return new("case dialog panel titled by its part", () => new Anchored(new Button("Pick"),
-            Lines(new LabelPart(new Text("Pick a day", TypeRole.Title)), new Text("July", TypeRole.BodyM)))
-        {
-            Open = true,
-            PanelRole = AnchorPanelRole.Dialog,
-        });
+            Lines(new LabelPart(new Text("Pick a day", TypeRole.Title)), new Text("July", TypeRole.BodyM)),
+            open: true,
+            panelRole: AnchorPanelRole.Dialog));
 
         // The other nameables (#1916): a field named by the label beside it and described by the line under it, after
         // the description it carries; a group, a checkbox and a dialog named and described by their parts; and a
@@ -229,7 +225,7 @@ public class SemanticsParityTests(ITestOutputHelper output)
             new LabelPart(new Text("Email", TypeRole.Label)), new TextEntry("", _ => { })));
         yield return new("case field described by its parts", () => Lines(
             new LabelPart(new Text("Email", TypeRole.Label)),
-            new TextEntry("", _ => { }) { Description = "Required" },
+            new TextEntry("", _ => { }, description: "Required"),
             new DescriptionPart(new Text("We never share it.", TypeRole.Caption))));
         yield return new("case group named by its part", () => new Group(Lines(
             new LabelPart(new Text("Shipping", TypeRole.Title)), new Text("Two days", TypeRole.BodyM))));
@@ -245,11 +241,11 @@ public class SemanticsParityTests(ITestOutputHelper output)
             new DescriptionPart(new Text("It cannot be undone.", TypeRole.BodyM))))));
         yield return new("case dialog titled over a field that names itself", () => ComponentCatalog.Page(Layer(null,
             Lines(new LabelPart(new Text("Rename file", TypeRole.Title)),
-                new TextEntry("notes.txt", _ => { }) { Label = "Name" }))));
+                new TextEntry("notes.txt", _ => { }, label: "Name")))));
         // A part the fields beside it named themselves past names no check in another branch, and a field in a table's
         // cell is named by the part beside it as it is anywhere else (#1916).
         yield return new("case part left to a container by the fields beside it", () => Lines(
-            Lines(new LabelPart(new Text("Contact", TypeRole.Title)), new TextEntry("", _ => { }) { Label = "Name" }),
+            Lines(new LabelPart(new Text("Contact", TypeRole.Title)), new TextEntry("", _ => { }, label: "Name")),
             new Pressable(new Box(new BoxStyle { Width = 22, Height = 22 }), () => { }) { Role = PressableRole.Checkbox }));
         yield return new("case field in a cell named by its part", FieldInACell);
     }
@@ -271,7 +267,7 @@ public class SemanticsParityTests(ITestOutputHelper output)
     }
 
     /// <summary>A modal layer holding <paramref name="content"/>, labelled <paramref name="label"/> when it is given.</summary>
-    private static Overlay Layer(string? label, VisualNode content) => new(content) { Label = label };
+    private static Overlay Layer(string? label, VisualNode content) => new(content, label: label);
 
     private static VisualNode Table(TableRole role) =>
         new TableView(new UniformTableSpans(6, 28), new UniformTableSpans(4, 96),
@@ -301,12 +297,10 @@ public class SemanticsParityTests(ITestOutputHelper output)
                 Selected = i == 1,
             });
         }
-        return new Anchored(new TextEntry("al", _ => { }) { Label = "Go to" }, list)
-        {
-            Open = open,
-            PanelRole = AnchorPanelRole.Listbox,
-            ActiveIndex = 1,
-        };
+        return new Anchored(new TextEntry("al", _ => { }, label: "Go to"), list,
+            open: open,
+            panelRole: AnchorPanelRole.Listbox,
+            activeIndex: 1);
     }
 
     /// <summary>A viewport whose cells are added down the columns: both targets read the rows, each row's

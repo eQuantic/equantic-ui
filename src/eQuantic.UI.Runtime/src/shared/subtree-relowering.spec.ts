@@ -356,7 +356,7 @@ class Closer extends StatefulComponent {
     const anchor = new Pressable(new Text('closer', 'label'), () => this.setState(() => (this.open = false)), {
       label: 'close',
     });
-    return new Anchored(anchor, new Counter('panel'), { open: this.open }) as unknown as VisualNodeValue;
+    return new Anchored(anchor, new Counter('panel'), 'bottomStart', null, 4, this.open) as unknown as VisualNodeValue;
   }
 }
 
@@ -368,7 +368,7 @@ class Closer extends StatefulComponent {
  */
 describe('a patch leaves the layers it did not draw', () => {
   it('keeps an open overlay outside the component it lowered mounted, and live', async () => {
-    const page = new Page(() => column(new Counter('a'), new Overlay(new Counter('b'), { modal: false })));
+    const page = new Page(() => column(new Counter('a'), new Overlay(new Counter('b'), false)));
     mount(page);
     await nextFrame();
 
@@ -383,7 +383,7 @@ describe('a patch leaves the layers it did not draw', () => {
   });
 
   it('keeps an open anchored panel outside the component it lowered mounted, and live', async () => {
-    const anchored = () => new Anchored(new Text('anchor', 'label'), new Counter('c'), { open: true });
+    const anchored = () => new Anchored(new Text('anchor', 'label'), new Counter('c'), 'bottomStart', null, 4, true);
     const page = new Page(() => column(new Counter('a'), anchored()));
     mount(page);
     await nextFrame();
