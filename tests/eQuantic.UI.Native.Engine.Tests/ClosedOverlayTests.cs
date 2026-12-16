@@ -54,7 +54,7 @@ public class ClosedOverlayTests
     public void AClosedLayerIsPaintedTappedFocusedAndReadByNobody()
     {
         var bare = Render(Page());
-        var closed = Render(Page(new Overlay(Dialog("Confirm")) { Open = false, Motion = Fade, Label = "Confirm" }));
+        var closed = Render(Page(new Overlay(Dialog("Confirm"), open: false, motion: Fade, label: "Confirm")));
 
         closed.Commands.Should().Be(bare.Commands, "a dismissed layer draws exactly nothing");
         closed.Frame.OverlayRoots.Should().BeEmpty();
@@ -70,7 +70,7 @@ public class ClosedOverlayTests
     public void AnOpenLayerIsAllFourOfThose()
     {
         var bare = Render(Page());
-        var open = Render(Page(new Overlay(Dialog("Confirm")) { Open = true, Motion = Fade, Label = "Confirm" }));
+        var open = Render(Page(new Overlay(Dialog("Confirm"), open: true, motion: Fade, label: "Confirm")));
 
         open.Commands.Should().BeGreaterThan(bare.Commands);
         open.Frame.OverlayRoots.Should().ContainSingle();
@@ -87,8 +87,8 @@ public class ClosedOverlayTests
         public void CloseTheDrawer() => SetState(() => _drawerOpen = false);
 
         public override VisualNode Build(ComponentContext context) => Page(
-            new Overlay(Dialog("Drawer")) { Open = _drawerOpen, Motion = Fade, Label = "Drawer" },
-            new Overlay(Dialog("Dialog")) { Open = true, Motion = Fade, Label = "Dialog" });
+            new Overlay(Dialog("Drawer"), open: _drawerOpen, motion: Fade, label: "Drawer"),
+            new Overlay(Dialog("Dialog"), open: true, motion: Fade, label: "Dialog"));
     }
 
     /// <summary>
@@ -134,8 +134,8 @@ public class ClosedOverlayTests
     [Fact]
     public void WithoutMotionTheFlagChangesNothing()
     {
-        var closed = Render(Page(new Overlay(Dialog("Confirm")) { Open = false, Label = "Confirm" }));
-        var open = Render(Page(new Overlay(Dialog("Confirm")) { Open = true, Label = "Confirm" }));
+        var closed = Render(Page(new Overlay(Dialog("Confirm"), open: false, label: "Confirm")));
+        var open = Render(Page(new Overlay(Dialog("Confirm"), open: true, label: "Confirm")));
 
         closed.Commands.Should().Be(open.Commands);
         closed.Frame.OverlayRoots.Should().ContainSingle();

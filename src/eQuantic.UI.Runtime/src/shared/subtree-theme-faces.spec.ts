@@ -255,7 +255,7 @@ describe('a family a section ships', () => {
   beforeEach(() => {
     vi.resetModules();
     Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
-    vi.stubGlobal('fetch', () => Promise.resolve({ ok: true }));
+    vi.stubGlobal('fetch', () => Promise.resolve({ ok: true, text: () => Promise.resolve('') }));
   });
 
   afterEach(() => {

@@ -75,13 +75,14 @@ internal static unsafe partial class Win32
     public const uint WM_SYSCOMMAND = 0x0112;
     public const uint WM_TIMER = 0x0113;
     public const uint WM_MOUSEMOVE = 0x0200;
+    /// <summary>The window lost the mouse's capture: to its own release, or to another window taking it.</summary>
+    public const uint WM_CAPTURECHANGED = 0x0215;
     public const uint WM_LBUTTONDOWN = 0x0201;
     public const uint WM_LBUTTONUP = 0x0202;
     public const uint WM_RBUTTONDOWN = 0x0204;
     public const uint WM_RBUTTONUP = 0x0205;
     public const uint WM_MOUSEWHEEL = 0x020A;
     public const uint WM_MOUSEHWHEEL = 0x020E;
-    public const uint WM_CAPTURECHANGED = 0x0215;
     public const uint WM_ENTERSIZEMOVE = 0x0231;
     public const uint WM_EXITSIZEMOVE = 0x0232;
     public const uint WM_MOUSELEAVE = 0x02A3;
@@ -502,6 +503,12 @@ internal static unsafe partial class Win32
     [LibraryImport(User32)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool GetCursorPos(POINT* point);
+
+    /// <summary>Puts the cursor at a point of the screen: where a held pointer's hidden cursor waits, and where it
+    /// shows again when the hold ends (#1664).</summary>
+    [LibraryImport(User32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool SetCursorPos(int x, int y);
 
     [LibraryImport(User32)]
     [return: MarshalAs(UnmanagedType.Bool)]

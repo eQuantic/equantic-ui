@@ -181,17 +181,15 @@ public sealed class DatePicker : StatefulComponent
     /// <summary>A medium window and up: the calendar in a panel anchored under the end of the field.</summary>
     private VisualNode DockedOpener(IAppTheme theme, CalendarTheme? slot, VisualNode panel)
     {
-        VisualNode opener = new Anchored(OpenerGlyph(theme, slot), panel)
-        {
-            Open = _open && !Disabled,
-            OnDismiss = Close,
+        VisualNode opener = new Anchored(OpenerGlyph(theme, slot), panel,
+            open: _open && !Disabled,
+            onDismiss: Close,
             // Under the END of the field, where the opener is: hung from the opener's start, the calendar grew
             // past the field's end and out of the viewport at every width, on a field that spans its column (#1933).
-            Placement = AnchorPlacement.BottomEnd,
+            placement: AnchorPlacement.BottomEnd,
             // A DIALOG, not a listbox: the calendar owns its own keyboard, so focus moves INTO the
             // panel rather than being driven from the field the way a combobox drives its list.
-            PanelRole = AnchorPanelRole.Dialog,
-        };
+            panelRole: AnchorPanelRole.Dialog);
 
         // Esc closes while the panel is up, and it wraps the OPENER because that is what the
         // panel's lifetime belongs to — putting it outside the field would also put a key

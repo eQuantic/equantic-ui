@@ -417,16 +417,25 @@ public static class LayoutEngine
             LayoutConstraints.Of(viewportWidth, viewportHeight).Stretched(rootStretch, StretchKind.None),
             rootElement,
             around);
-        Absolutize(node, 0, 0);
+        Absolutize(node, 0, 0, viewportWidth);
         return node;
     }
 
     // ---- measurement (bounds are PARENT-RELATIVE until Absolutize) ------------------------------
 
-    private static void Absolutize(LayoutNode node, float originX, float originY)
+    /// <summary>
+    /// Every node to the window's coordinates, from the parent-relative bounds the measure gave it. A floating
+    /// <see cref="Pinned"/> is placed against the WINDOW instead, as the web's <c>position: fixed</c> is against the
+    /// viewport: at its offset from the top, across the window's width, as tall as its child, whatever its ancestors'
+    /// places and their scroll (#2161). Its measure left it empty in its parent's flow, so nothing was laid out around
+    /// the room it takes here.
+    /// </summary>
+    private static void Absolutize(LayoutNode node, float originX, float originY, float windowWidth)
     {
-        node.Bounds = node.Bounds with { X = node.Bounds.X + originX, Y = node.Bounds.Y + originY };
+        node.Bounds = node.Source is Pinned { Float: true } floating && node.Children.Count == 1
+            ? new Rect(0, floating.Offset, windowWidth, node.Children[0].Bounds.Height)
+            : node.Bounds with { X = node.Bounds.X + originX, Y = node.Bounds.Y + originY };
         foreach (var child in node)
-            Absolutize(child, node.Bounds.X, node.Bounds.Y);
+            Absolutize(child, node.Bounds.X, node.Bounds.Y, windowWidth);
     }
 }

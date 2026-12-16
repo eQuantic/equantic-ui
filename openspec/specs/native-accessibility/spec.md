@@ -502,7 +502,7 @@ On Windows, a text field, an editable combobox and a code field SHALL offer UI A
 
 ### Requirement: A password's field is said to be one
 
-`SemanticNode.Obscured` SHALL be true for a text field whose `TextEntry.Obscure` is set, and false for every other node. The Windows bridge SHALL answer UI Automation's `IsPassword` true for such a node and raise a property change when it changes. The Android bridge SHALL set the node's password state.
+`SemanticNode.Obscured` SHALL be true for a text field whose `TextEntry.Obscure` is set, and false for every other node. The Windows bridge SHALL answer UI Automation's `IsPassword` true for such a node and raise a property change when it changes. The Android bridge SHALL set the node's password state. The macOS bridge SHALL give such a node's element AppKit's `AXSecureTextField` subrole, on the same element as the node changes, and take it away when the node is no longer a password's.
 
 #### Scenario: A password field read through UI Automation
 
@@ -518,6 +518,16 @@ On Windows, a text field, an editable combobox and a code field SHALL offer UI A
 
 - **WHEN** the accessibility tree of a Photon window holding a password field is dumped on Android
 - **THEN** the field is an `EditText` whose password state is true and whose text is its dots
+
+#### Scenario: A password field read through AppKit
+
+- **WHEN** AppKit is asked for the elements of a page holding a password field and a name field
+- **THEN** the password field's element is an `AXTextField` with the `AXSecureTextField` subrole, which AppKit describes as "secure text field", and the name field's has no subrole
+
+#### Scenario: The dots are shown on the Mac
+
+- **WHEN** a password field comes to show what it holds and AppKit asks for the elements again
+- **THEN** the field's element is the same one, and it has no subrole
 
 ### Requirement: TalkBack hears a field's caret and its edits
 

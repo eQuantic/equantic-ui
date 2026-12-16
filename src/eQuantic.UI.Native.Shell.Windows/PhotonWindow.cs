@@ -29,7 +29,7 @@ namespace eQuantic.UI.Native.Shell.Windows;
 /// procedure is a plain function pointer, and there is exactly one instance for it to find.
 /// </para>
 /// </summary>
-public sealed unsafe class PhotonWindow
+public sealed unsafe class PhotonWindow : PointerHold.ISystem
 {
     /// <summary>How tall the strip the window controls sit in is, under <see cref="WindowChrome.Unified"/>
     /// — Windows 11's own caption height. Reported as a top safe-area inset, so an app insets its own
@@ -91,8 +91,12 @@ public sealed unsafe class PhotonWindow
     private bool _trackingLeave;
 
     /// <summary>Whether the left button's press holds the capture <c>WM_LBUTTONDOWN</c> took for it (#2428): the
-    /// press a lost capture cancels, and the one a release ends before the window gives the capture up itself.</summary>
+    /// press a lost capture cancels, a held drag's included, and the one a release ends before the window gives the
+    /// capture up itself.</summary>
     private bool _pressHeld;
+
+    /// <summary>The pointer a drag holds while the host says so (#1664), the window being its system.</summary>
+    private readonly PointerHold _hold;
     private bool _swallowChar;
     private char _highSurrogate;
     private int _clickCount;
@@ -109,6 +113,7 @@ public sealed unsafe class PhotonWindow
         WindowChrome chrome = WindowChrome.Standard, bool resizable = true,
         float minWidth = 0, float minHeight = 0, bool smoothScroll = true)
     {
+        _hold = new PointerHold(this);
         _className = className;
         _title = title;
         _width = width;
@@ -434,13 +439,67 @@ public sealed unsafe class PhotonWindow
     }
 
     /// <summary>
+    /// Holds the pointer while the host says so, and lets it go when it no longer does (#1664), with the pointer at
+    /// client point (<paramref name="x"/>, <paramref name="y"/>): where a hold begins. When a hold ends, the cursor
+    /// shows again where it began, with the shape the host answers there.
+    /// </summary>
+    private void SyncHold(int x, int y)
+    {
+        if (_host is null) return;
+        if (_host.HoldsPointer && !_hold.Holding)
+        {
+            _hold.Begin(x, y);
+        }
+        else if (!_host.HoldsPointer && _hold.Holding)
+        {
+            _hold.End();
+            var (bx, by) = _hold.Began;
+            Cursors.Apply(_cursorShown = _host.CursorAt(bx / _scale, by / _scale));
+        }
+    }
+
+    /// <summary>The centre of the part of the client area on the window's monitor, the farthest from every edge the
+    /// cursor can reach: a window half off the screen parks on the half that is on it.</summary>
+    (int X, int Y) PointerHold.ISystem.Park()
+    {
+        var origin = new POINT();
+        ClientToScreen(_hwnd, &origin);
+        var monitor = new MONITORINFO { Size = (uint)sizeof(MONITORINFO) };
+        if (!GetMonitorInfoW(MonitorFromWindow(_hwnd, MONITOR_DEFAULTTONEAREST), &monitor))
+            return (_clientWidth / 2, _clientHeight / 2);
+        var left = Math.Max(origin.X, monitor.Monitor.Left);
+        var top = Math.Max(origin.Y, monitor.Monitor.Top);
+        var right = Math.Min(origin.X + _clientWidth, monitor.Monitor.Right);
+        var bottom = Math.Min(origin.Y + _clientHeight, monitor.Monitor.Bottom);
+        if (right <= left || bottom <= top)
+        {
+            (left, top, right, bottom) = (monitor.Monitor.Left, monitor.Monitor.Top, monitor.Monitor.Right,
+                monitor.Monitor.Bottom);
+        }
+        return ((left + right) / 2 - origin.X, (top + bottom) / 2 - origin.Y);
+    }
+
+    (int X, int Y) PointerHold.ISystem.PlaceCursor(int x, int y)
+    {
+        var point = new POINT { X = x, Y = y };
+        ClientToScreen(_hwnd, &point);
+        SetCursorPos(point.X, point.Y);
+        GetCursorPos(&point);
+        ScreenToClient(_hwnd, &point);
+        return (point.X, point.Y);
+    }
+
+    void PointerHold.ISystem.HideCursor() => SetCursor(IntPtr.Zero);
+
+    /// <summary>
     /// Shows the cursor the host answers where the pointer rests inside the window, when it is not the one shown:
     /// a frame that changes what is under a resting pointer (a link ⌘ shows over a name, #1084) shows its cursor
     /// without a move.
     /// </summary>
     private void ShowCursorAtRest()
     {
-        if (_host is null || !_trackingLeave) return;
+        // A held pointer's cursor is hidden until the hold ends (#1664).
+        if (_host is null || !_trackingLeave || _hold.Holding) return;
         POINT point;
         GetCursorPos(&point);
         ScreenToClient(_hwnd, &point);
@@ -802,6 +861,11 @@ public sealed unsafe class PhotonWindow
             case WM_ERASEBKGND:
                 return 1;   // the frame paints every pixel; erasing first is a flash
 
+            // A held pointer's cursor stays hidden, whatever asks for a shape (#1664).
+            case WM_SETCURSOR when LoWord(lParam) == HTCLIENT && _hold.Holding:
+                SetCursor(IntPtr.Zero);
+                return 1;
+
             case WM_SETCURSOR when LoWord(lParam) == HTCLIENT && _host is not null:
             {
                 POINT point;
@@ -822,9 +886,16 @@ public sealed unsafe class PhotonWindow
                     _trackingLeave = TrackMouseEvent(&track);
                 }
                 var (x, y) = PointOf(lParam);
+                // A held pointer moves by its travel from the park, and the echo of its return there is no move (#1664).
+                if (_hold.Holding)
+                {
+                    if (!_hold.Moved(x, y)) return 0;
+                    (x, y) = _hold.At;
+                }
                 // What the pointer holds is what a code surface hears with its hover (#1084): Ctrl over a name
                 // links it.
                 _host.PointerMove(x / _scale, y / _scale, modifiers: WindowsKeys.Modifiers());
+                SyncHold(x, y);
                 SetCaptionHover(0);
                 return 0;
             }
@@ -843,6 +914,7 @@ public sealed unsafe class PhotonWindow
                 _lastClickX = x;
                 _lastClickY = y;
                 _host.PressDown(x / _scale, y / _scale, _clickCount, WindowsKeys.Modifiers());
+                SyncHold(x, y);
                 return 0;
             }
 
@@ -854,7 +926,10 @@ public sealed unsafe class PhotonWindow
                 ReleaseCapture();
                 _pressedCaption = 0;
                 var (x, y) = PointOf(lParam);
+                // A held pointer lifts where it would be had the screen no edge, and its hold ends with the press.
+                if (_hold.Holding) (x, y) = _hold.At;
                 _host.PressUp(x / _scale, y / _scale);
+                SyncHold(x, y);
                 return 0;
             }
 
@@ -910,6 +985,8 @@ public sealed unsafe class PhotonWindow
                 // A modifier pressed with the pointer at rest: the code under it hears so (#1084).
                 if (name is "Shift" or "Control" or "Alt") ModifiersChanged();
                 var handled = name.Length > 0 && _host.KeyDown(name, WindowsKeys.Modifiers());
+                // Escape ends a held drag (#1664).
+                if (_hold.Holding) SyncHold(_hold.At.X, _hold.At.Y);
                 _swallowChar = handled;
                 if (handled)
                 {
@@ -1038,11 +1115,13 @@ public sealed unsafe class PhotonWindow
 
             // Something else took the mouse while the button was held (Alt+Tab, a system dialog, another window's
             // SetCapture), or the system cancelled the mode the capture was for: the release goes elsewhere, so the
-            // press ends here with a cancel, as a touch the system takes away does on iOS and Android (#2428).
+            // press ends here with a cancel, as a touch the system takes away does on iOS and Android (#2428). A held
+            // drag is such a press, and its hold ends with it (#1664).
             case WM_CAPTURECHANGED or WM_CANCELMODE when _pressHeld && _host is not null:
                 _pressHeld = false;
                 if (message == WM_CANCELMODE) ReleaseCapture();
                 _host.PointerCancel();
+                if (_hold.Holding) SyncHold(_hold.At.X, _hold.At.Y);
                 _paintRequested = true;
                 return message == WM_CANCELMODE ? DefWindowProcW(hwnd, message, wParam, lParam) : 0;
 

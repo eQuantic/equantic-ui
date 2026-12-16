@@ -37,7 +37,7 @@ export class Tabs extends StatelessComponent {
             let type = new TypeStyle(slot?.tabLabelSize ?? 14, slot?.tabLabelLineHeight ?? 18, isActive ? slot?.tabSelectedLabelWeight ?? 'bold' : slot?.tabLabelWeight ?? 'semiBold', slot?.tabLabelTracking ?? Math.fround(0.1), Math.fround(1.3));
             let labelRow = new Row(0, 'start', 'center', false, null, null, { main: 'center', height: SizeValue.fill });
             let builder: any; 
-            if ((builder = this.tabBuilder) != null) labelRow.add(new Box(new BoxStyle({ foreground: tint, content: new ContentStyle({ role: 'caption', type: type, maxLines: 1 }) }), builder(index))); else labelRow.add(new Text($eq.collections.item(this.labels, i), 'caption', tint, 1, null, false, false, null, 0, { styleOverride: type }));
+            if ((builder = this.tabBuilder) != null) labelRow.add(new Box(new BoxStyle({ foreground: tint, content: new ContentStyle({ role: 'caption', type: type, maxLines: 1 }) }), builder(index))); else labelRow.add(new Text($eq.collections.item(this.labels, i), 'caption', tint, 1, null, false, false, null, 0, false, false, null, null, null, { styleOverride: type }));
             let cell = new Column(0, 'start', 'stretch', false, null, null, { height: SizeValue.fill });
             cell.add(new Flexible(labelRow));
             cell.add(new Box(new BoxStyle({ width: SizeValue.fill, height: indicator, padding: EdgeInsets.symmetric(slot?.indicatorInset ?? 16, 0) }), isActive ? new Box(new BoxStyle({ width: SizeValue.fill, height: indicator, background: primary.base, cornerRadius: new CornerRadii(slot?.indicatorRadius ?? 2, slot?.indicatorRadius ?? 2, 0, 0) })) : null));

@@ -155,10 +155,8 @@ public sealed class Dialog : StatelessComponent
         // dialog takes the key, and closes first.
         // The layer is NAMED by the title's part above and, when an action is destructive, says that it is an
         // ALERT — the assertive announcement a destructive confirm deserves.
-        var layer = new Overlay(new Presence(layers))
-        {
-            Alert = Actions.Any(action => action.Variant == Variant.Destructive),
-        };
+        var layer = new Overlay(new Presence(layers),
+            alert: Actions.Any(action => action.Variant == Variant.Destructive));
         return Dismissible && OnDismiss is { } escape ? new Shortcut(layer, KeyChord.Escape, escape) : layer;
     }
 }

@@ -112,6 +112,8 @@ export type DragAxisValue = 'vertical' | 'horizontal';
 
 export type FileSaveOutcomeValue = 'cancelled' | 'offered' | 'saved';
 
+export type FocusRequestKindValue = 'focus' | 'unfocus' | 'next' | 'previous';
+
 export type FontWeightValue =
   'thin' | 'extraLight' | 'light' | 'regular' | 'medium' | 'semiBold' | 'bold' | 'extraBold'
   | 'black';
@@ -252,6 +254,8 @@ export type TileAttachmentValue = 'box' | 'window';
 
 export type TileRepeatValue = 'repeat' | 'once' | 'spaced' | 'fitted';
 
+export type TraversalEdgeBehaviorValue = 'closedLoop' | 'parentScope' | 'stop';
+
 export type TypeRoleValue =
   'display' | 'heading' | 'title' | 'bodyL' | 'bodyM' | 'label' | 'caption' | 'titleSmall'
   | 'labelSmall' | 'overline';
@@ -307,6 +311,7 @@ export type {
     DeviceCapabilityValue as $DeviceCapabilityValue,
     DragAxisValue as $DragAxisValue,
     FileSaveOutcomeValue as $FileSaveOutcomeValue,
+    FocusRequestKindValue as $FocusRequestKindValue,
     FontWeightValue as $FontWeightValue,
     GestureArenaPhaseValue as $GestureArenaPhaseValue,
     GestureDispositionValue as $GestureDispositionValue,
@@ -363,6 +368,7 @@ export type {
     ThemeModeValue as $ThemeModeValue,
     TileAttachmentValue as $TileAttachmentValue,
     TileRepeatValue as $TileRepeatValue,
+    TraversalEdgeBehaviorValue as $TraversalEdgeBehaviorValue,
     TypeRoleValue as $TypeRoleValue,
     UploadRefusalValue as $UploadRefusalValue,
     UploadStateValue as $UploadStateValue,
