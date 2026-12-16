@@ -123,10 +123,8 @@ public class ServerActionHardeningTests
         }
         var options = new UIOptions().ScanAssembly(typeof(ServerActionHardeningTests).Assembly);
         var log = new Recorder();
-        var middleware = new ServerActionsMiddleware(
-            next: _ => Task.CompletedTask,
+        var endpoint = new ServerActionsEndpoint(
             registry: registry,
-            serviceProvider: new ServiceCollection().BuildServiceProvider(),
             authorizationService: new AlwaysAllowed(),
             options: options,
             actions: new FixedOptions<ServerActionsOptions>(new ServerActionsOptions { MaxRequestBodySize = cap }),
@@ -140,7 +138,7 @@ public class ServerActionHardeningTests
         var response = new MemoryStream();
         context.Response.Body = response;
 
-        await middleware.InvokeAsync(context);
+        await endpoint.HandleAsync(context);
 
         return (context.Response.StatusCode, Encoding.UTF8.GetString(response.ToArray()), log.Entries);
     }
@@ -151,7 +149,7 @@ public class ServerActionHardeningTests
             Task.FromResult(ServerActionAuthorizationResult.Success());
     }
 
-    private sealed class Recorder : ILogger<ServerActionsMiddleware>
+    private sealed class Recorder : ILogger<ServerActionsEndpoint>
     {
         public List<(LogLevel Level, string Message)> Entries { get; } = [];
 

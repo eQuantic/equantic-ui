@@ -315,16 +315,6 @@ public static class UIExtensions
                 // Skip assemblies that fail to load types
             }
         }
-
-        return services;
-    }
-
-    /// <summary>
-    /// Adds the Server Actions middleware to the pipeline.
-    /// </summary>
-    public static IApplicationBuilder UseServerActions(this IApplicationBuilder app)
-    {
-        return app.UseMiddleware<ServerActionsMiddleware>();
     }
 
     /// <summary>
@@ -666,7 +656,9 @@ public static class UIExtensions
     /// </summary>
     /// <summary>
     /// Maps the UI fallback route to serve the SPA HTML shell.
-    /// Includes mapping of pages and runtime assets.
+    /// Includes mapping of pages, runtime assets, and the endpoints the browser calls: the Server Actions, and the
+    /// uploads' and the server events' when the app configured them. The app writes no other call for them to be
+    /// answered, and they run after every middleware it wrote.
     /// </summary>
     public static IEndpointRouteBuilder MapUI(this IEndpointRouteBuilder endpoints)
     {
@@ -719,6 +711,19 @@ public static class UIExtensions
                 await context.Response.SendFileAsync(path);
             }).AllowAnonymous();
         }
+
+        // The Server Actions' endpoint, beside the uploads' and the events' that the package configurations below map.
+        // An endpoint and not a middleware, so it runs after every middleware the app wrote, wherever it put
+        // UseAuthentication, UseAuthorization and UseRequestLocalization, and the app writes no call of its own for it.
+        // It is anonymous to ASP.NET Core's authorization middleware ON PURPOSE, as theirs are: each action is decided
+        // by the SDK's rule (IServerActionAuthorizationService, the app's fallback policy standing for an action that names
+        // no requirement), where a method's [Authorize] closes its component's [AllowAnonymous] and the middleware would
+        // open the endpoint. The endpoint is one for every action, so no metadata on it can say which one a body names.
+        // It carries no antiforgery metadata either: it takes a JSON body and refuses another content type and another
+        // site before reading it (#678, #1291), which is the defence a form token gives a form, and the app's
+        // UseAntiforgery passes it.
+        var actions = ActivatorUtilities.CreateInstance<ServerActionsEndpoint>(endpoints.ServiceProvider);
+        endpoints.MapPost(ServerActionsEndpoint.Path, actions.HandleAsync).AllowAnonymous();
 
         // Apply package endpoint configurations
         foreach (var configuration in options.EndpointConfigurations)

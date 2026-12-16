@@ -24,9 +24,9 @@ public class ServerActionDeserializationTests
     private enum SampleEnum { A, B }
 
     private static readonly MethodInfo IsAllowedTypeMethod =
-        typeof(ServerActionsMiddleware).GetMethod("IsAllowedType", BindingFlags.NonPublic | BindingFlags.Instance)!;
+        typeof(ServerActionsEndpoint).GetMethod("IsAllowedType", BindingFlags.NonPublic | BindingFlags.Instance)!;
 
-    private static ServerActionsMiddleware CreateMiddleware(bool scanTestAssembly)
+    private static ServerActionsEndpoint CreateEndpoint(bool scanTestAssembly)
     {
         var options = new UIOptions();
         if (scanTestAssembly)
@@ -34,23 +34,21 @@ public class ServerActionDeserializationTests
             options.ScanAssembly(typeof(ServerActionDeserializationTests).Assembly);
         }
 
-        return new ServerActionsMiddleware(
-            next: _ => Task.CompletedTask,
+        return new ServerActionsEndpoint(
             registry: null!,
-            serviceProvider: null!,
             authorizationService: null!,
             options: options,
             actions: new FixedOptions<ServerActionsOptions>(new ServerActionsOptions()),
-            logger: NullLogger<ServerActionsMiddleware>.Instance);
+            logger: NullLogger<ServerActionsEndpoint>.Instance);
     }
 
-    private static bool IsAllowed(ServerActionsMiddleware middleware, Type type) =>
-        (bool)IsAllowedTypeMethod.Invoke(middleware, new object[] { type })!;
+    private static bool IsAllowed(ServerActionsEndpoint endpoint, Type type) =>
+        (bool)IsAllowedTypeMethod.Invoke(endpoint, new object[] { type })!;
 
     [Fact]
     public void Primitives_Collections_And_Enums_AreAlwaysAllowed()
     {
-        var mw = CreateMiddleware(scanTestAssembly: false);
+        var mw = CreateEndpoint(scanTestAssembly: false);
 
         IsAllowed(mw, typeof(string)).Should().BeTrue();
         IsAllowed(mw, typeof(int)).Should().BeTrue();
@@ -64,7 +62,7 @@ public class ServerActionDeserializationTests
     [Fact]
     public void ApplicationDto_IsAllowed_WhenAssemblyScanned()
     {
-        var mw = CreateMiddleware(scanTestAssembly: true);
+        var mw = CreateEndpoint(scanTestAssembly: true);
 
         IsAllowed(mw, typeof(SampleDto)).Should().BeTrue();
         IsAllowed(mw, typeof(List<SampleDto>)).Should().BeTrue();
@@ -73,7 +71,7 @@ public class ServerActionDeserializationTests
     [Fact]
     public void ApplicationDto_IsRejected_WhenAssemblyNotAllowed()
     {
-        var mw = CreateMiddleware(scanTestAssembly: false);
+        var mw = CreateEndpoint(scanTestAssembly: false);
 
         IsAllowed(mw, typeof(SampleDto)).Should().BeFalse();
     }
@@ -81,7 +79,7 @@ public class ServerActionDeserializationTests
     [Fact]
     public void FrameworkType_IsRejected()
     {
-        var mw = CreateMiddleware(scanTestAssembly: true);
+        var mw = CreateEndpoint(scanTestAssembly: true);
 
         // Uri is a complex System type not in the application's assemblies.
         IsAllowed(mw, typeof(Uri)).Should().BeFalse();

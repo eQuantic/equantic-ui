@@ -168,14 +168,12 @@ public class ServerActionAuthorizationRuleTests
         var descriptor = Descriptor<T>(method);
         var registry = new ServerActionRegistry();
         registry.RegisterAction(descriptor.ActionId, descriptor);
-        var middleware = new ServerActionsMiddleware(
-            next: _ => Task.CompletedTask,
+        var endpoint = new ServerActionsEndpoint(
             registry: registry,
-            serviceProvider: new ServiceCollection().BuildServiceProvider(),
             authorizationService: new ServerActionAuthorizationService(NullLogger<ServerActionAuthorizationService>.Instance),
             options: new UIOptions(),
             actions: new FixedOptions<ServerActionsOptions>(new ServerActionsOptions()),
-            logger: NullLogger<ServerActionsMiddleware>.Instance);
+            logger: NullLogger<ServerActionsEndpoint>.Instance);
 
         var context = Context(user, staffSignedIn: false, requireSignedInUsers: false);
         context.Request.Path = "/api/_equantic/actions";
@@ -186,7 +184,7 @@ public class ServerActionAuthorizationRuleTests
         var response = new MemoryStream();
         context.Response.Body = response;
 
-        await middleware.InvokeAsync(context);
+        await endpoint.HandleAsync(context);
 
         return (context.Response.StatusCode, Encoding.UTF8.GetString(response.ToArray()));
     }

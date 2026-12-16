@@ -14,32 +14,40 @@ using Microsoft.Extensions.Options;
 namespace eQuantic.UI.Server;
 
 /// <summary>
-/// ASP.NET Core middleware for handling Server Actions.
-/// Provides secure RPC-style invocation of server-side methods from client components.
+/// The endpoint <c>MapUI</c> maps for Server Actions: <c>POST /api/_equantic/actions</c>, secure RPC-style invocation
+/// of server-side methods from client components (#2366).
+/// <para>
+/// An endpoint and not a middleware, so it runs after every middleware the app wrote, wherever it wrote
+/// <c>UseAuthentication</c>, <c>UseAuthorization</c> and <c>UseRequestLocalization</c>, and an app writes no call of
+/// its own for its actions to be answered. It is mapped <c>AllowAnonymous</c> for ASP.NET Core's authorization
+/// middleware, which therefore never decides an action: the SDK's rule does (<see cref="IServerActionAuthorizationService"/>),
+/// because a method's <c>[Authorize]</c> closes its component's <c>[AllowAnonymous]</c> where the middleware would open
+/// the endpoint, and the endpoint is one for every action, so no metadata on it can say which action a body names.
+/// </para>
 /// </summary>
 /// <remarks>
-/// This middleware:
+/// What it does, in order:
 /// <list type="bullet">
-///   <item>Validates request payload size and format</item>
-///   <item>Enforces authorization via <see cref="IServerActionAuthorizationService"/></item>
+///   <item>Refuses another site's request, a body that is not JSON and one over the cap</item>
+///   <item>Enforces authorization via <see cref="IServerActionAuthorizationService"/>, the app's fallback policy standing
+///   for an action that names no requirement</item>
 ///   <item>Validates the deserialized arguments' DataAnnotations, refusing invalid ones with a validation problem</item>
 ///   <item>Invokes the Server Action method with deserialized arguments</item>
 ///   <item>Returns JSON responses with success/failure status</item>
 /// </list>
 /// </remarks>
-public class ServerActionsMiddleware
+internal sealed class ServerActionsEndpoint
 {
-    private readonly RequestDelegate _next;
     private readonly IServerActionRegistry _registry;
-    private readonly IServiceProvider _serviceProvider;
     private readonly IServerActionAuthorizationService _authorizationService;
-    private readonly ILogger<ServerActionsMiddleware> _logger;
+    private readonly ILogger<ServerActionsEndpoint> _logger;
     private readonly HashSet<Assembly> _allowedAssemblies;
     private readonly AllowedRequestOrigins _origins;
     private readonly IOptionsMonitor<ServerActionsOptions> _actions;
     private readonly ServerActionArgumentValidator _validator;
 
-    private const string ActionsPath = "/api/_equantic/actions";
+    /// <summary>Where the actions are posted; the runtime's client sends to the same path.</summary>
+    public const string Path = "/api/_equantic/actions";
 
     /// <summary>
     /// How an action's arguments are read: as the wire writes them, an <see cref="Primitives.UploadedFile"/>
@@ -50,18 +58,14 @@ public class ServerActionsMiddleware
         Converters = { new UploadedFileArgumentConverter() },
     };
 
-    public ServerActionsMiddleware(
-        RequestDelegate next,
+    public ServerActionsEndpoint(
         IServerActionRegistry registry,
-        IServiceProvider serviceProvider,
         IServerActionAuthorizationService authorizationService,
         UIOptions options,
         IOptionsMonitor<ServerActionsOptions> actions,
-        ILogger<ServerActionsMiddleware> logger)
+        ILogger<ServerActionsEndpoint> logger)
     {
-        _next = next;
         _registry = registry;
-        _serviceProvider = serviceProvider;
         _authorizationService = authorizationService;
         _logger = logger;
 
@@ -76,18 +80,8 @@ public class ServerActionsMiddleware
         _validator = new ServerActionArgumentValidator(IsModel);
     }
 
-    public async Task InvokeAsync(HttpContext context)
-    {
-        if (context.Request.Path == ActionsPath && context.Request.Method == "POST")
-        {
-            await HandleServerAction(context);
-            return;
-        }
-
-        await _next(context);
-    }
-
-    private async Task HandleServerAction(HttpContext context)
+    /// <summary>Answers one posted action.</summary>
+    public async Task HandleAsync(HttpContext context)
     {
         // A request another site's page sends is refused before anything of it is read (#678).
         if (!_origins.Allows(context.Request))
@@ -225,8 +219,8 @@ public class ServerActionsMiddleware
 
         try
         {
-            // Built from THIS REQUEST's services. A middleware is a singleton, so the provider it
-            // was constructed with is the ROOT one — and a server action is exactly where the
+            // Built from THIS REQUEST's services. This endpoint is a singleton, so the provider it
+            // was constructed with would be the ROOT one — and a server action is exactly where the
             // scoped things live: the DbContext the action queries, the unit of work it commits,
             // the tenant it belongs to. .NET refuses to resolve those from the root by design.
             // Deserialize and validate arguments. A malformed one is the caller's, answered 400 with a warning:
@@ -476,13 +470,4 @@ public class ServerActionsMiddleware
 
         return false;
     }
-}
-
-/// <summary>
-/// Request payload for server actions.
-/// </summary>
-public class ServerActionRequest
-{
-    public string ActionId { get; set; } = string.Empty;
-    public JsonElement[]? Arguments { get; set; }
 }

@@ -78,10 +78,7 @@ app.UseRequestLocalization(options =>
 // Serve static files (including compiled JS)
 app.UseStaticFiles();
 
-// Enable Server Actions
-app.UseServerActions();
-
-// Serve the SPA shell dynamically
+// Serve the SPA shell, the Server Actions and the other endpoints the browser calls
 app.MapUI();
 
 app.Run();

@@ -66,7 +66,7 @@ public class ServerActionOriginTests
         }
     }
 
-    private sealed class RecordingLogger : ILogger<ServerActionsMiddleware>
+    private sealed class RecordingLogger : ILogger<ServerActionsEndpoint>
     {
         public List<string> Messages { get; } = [];
 
@@ -233,7 +233,7 @@ public class ServerActionOriginTests
             .ScanAssembly(typeof(ServerActionOriginTests).Assembly)
             .AllowServerActionOrigins("https://admin.example"));
         await using var app = builder.Build();
-        app.UseServerActions();
+        app.MapUI();
         await app.StartAsync();
         var client = app.GetTestClient();
 
@@ -255,7 +255,7 @@ public class ServerActionOriginTests
         builder.Services.AddSingleton<IServerActionAuthorizationService, AlwaysAllowed>();
         builder.Services.AddUI(options => options.ScanAssembly(typeof(ServerActionOriginTests).Assembly));
         await using var app = builder.Build();
-        app.UseServerActions();
+        app.MapUI();
         await app.StartAsync();
         var client = app.GetTestClient();
         (await PostFrom(client, "https://admin.example")).Should().Be(HttpStatusCode.Forbidden);
@@ -269,7 +269,7 @@ public class ServerActionOriginTests
 
     /// <summary>
     /// A reload in the window between reading the allowed origins and subscribing to their changes is
-    /// not lost (Copilot's third review of #737): the middleware subscribes first and reads the latest
+    /// not lost (Copilot's third review of #737): the endpoint subscribes first and reads the latest
     /// value after, so it ends on the reloaded list rather than the one a read before the reload saw.
     /// </summary>
     [Fact]
@@ -277,7 +277,7 @@ public class ServerActionOriginTests
     {
         var actions = new ReloadAsItSubscribes(Allowing(), Allowing("https://admin.example"));
 
-        var (status, calls) = await Invoke("api.example", actions, NullLogger<ServerActionsMiddleware>.Instance,
+        var (status, calls) = await Invoke("api.example", actions, NullLogger<ServerActionsEndpoint>.Instance,
             [("Origin", "https://admin.example")]);
 
         status.Should().Be(StatusCodes.Status200OK);
@@ -314,10 +314,10 @@ public class ServerActionOriginTests
 
     private static Task<(int Status, int Calls)> Invoke(
         string host, string[] allowedOrigins, params (string Name, string Value)[] headers) =>
-        Invoke(host, allowedOrigins, NullLogger<ServerActionsMiddleware>.Instance, headers);
+        Invoke(host, allowedOrigins, NullLogger<ServerActionsEndpoint>.Instance, headers);
 
     private static Task<(int Status, int Calls)> Invoke(
-        string host, string[] allowedOrigins, ILogger<ServerActionsMiddleware> logger,
+        string host, string[] allowedOrigins, ILogger<ServerActionsEndpoint> logger,
         (string Name, string Value)[] headers) =>
         Invoke(host, new FixedOptions<ServerActionsOptions>(Allowing(allowedOrigins)), logger, headers);
 
@@ -329,7 +329,7 @@ public class ServerActionOriginTests
     }
 
     private static async Task<(int Status, int Calls)> Invoke(
-        string host, IOptionsMonitor<ServerActionsOptions> actions, ILogger<ServerActionsMiddleware> logger,
+        string host, IOptionsMonitor<ServerActionsOptions> actions, ILogger<ServerActionsEndpoint> logger,
         (string Name, string Value)[] headers)
     {
         var registry = new ServerActionRegistry();
@@ -337,10 +337,8 @@ public class ServerActionOriginTests
         var log = new ActionLog();
         var root = new ServiceCollection().AddSingleton(log).BuildServiceProvider(validateScopes: true);
 
-        var middleware = new ServerActionsMiddleware(
-            next: _ => Task.CompletedTask,
+        var endpoint = new ServerActionsEndpoint(
             registry: registry,
-            serviceProvider: root,
             authorizationService: new AlwaysAllowed(),
             options: new UIOptions(),
             actions: actions,
@@ -356,7 +354,7 @@ public class ServerActionOriginTests
         context.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes(Body));
         context.Response.Body = new MemoryStream();
 
-        await middleware.InvokeAsync(context);
+        await endpoint.HandleAsync(context);
 
         return (context.Response.StatusCode, log.Calls);
     }
