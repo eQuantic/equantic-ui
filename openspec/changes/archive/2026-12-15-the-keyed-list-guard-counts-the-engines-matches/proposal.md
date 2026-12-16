@@ -19,6 +19,7 @@ The transpiled half counted by replacing `Element.canUpdate` from the test scrip
     - a parked or held global key, in `Take`;
     - a child, in `Element.UpdateChild`;
     - the keyed and indexed matching of `NodeElement`, `NextUnclaimed` and the arm carried across.
+  - The type-and-key rule moves there from `Element.CanUpdate`, which goes, so no match can skip the count.
   - There is no test-only branch in the hot path.
 - **Both halves of the guard read that count.**
   - `KeyedListMatchingTests` replaces `KeyedListPerfTests`. It builds 2,000 keyed members, replaces every one (every key changed, or every key kept with a member of another type), and asserts the count's growth is between `1 + (keysKept ? 2000 : 0)` and `2001`.

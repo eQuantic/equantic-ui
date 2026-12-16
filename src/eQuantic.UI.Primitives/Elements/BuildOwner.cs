@@ -146,12 +146,16 @@ public sealed class BuildOwner
     /// </summary>
     public int Comparisons { get; private set; }
 
-    /// <summary>Whether the element holding <paramref name="current"/> may take <paramref name="next"/>
-    /// (<see cref="Element.CanUpdate"/>), counted in <see cref="Comparisons"/>.</summary>
+    /// <summary>
+    /// Flutter's <c>canUpdate</c>, counted in <see cref="Comparisons"/>: the element holding <paramref name="current"/>
+    /// keeps its position for <paramref name="next"/> when the next node is of the same runtime type and carries the
+    /// same key, and is replaced otherwise. It is the only place the rule is written, so no match can skip the count.
+    /// </summary>
     internal bool CanUpdate(VisualNode current, VisualNode next)
     {
         Comparisons++;
-        return Element.CanUpdate(current, next);
+        return current.GetType() == next.GetType() && string.Equals(current.Key, next.Key, StringComparison.Ordinal)
+            && ReferenceEquals(current.GlobalKey, next.GlobalKey);
     }
 
     /// <summary>Whether this owner's tree is drawn again: a host's is, and calls the lifecycle hooks; a

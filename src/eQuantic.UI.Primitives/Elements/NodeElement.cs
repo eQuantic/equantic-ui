@@ -269,7 +269,7 @@ public sealed class NodeElement : Element
     /// across a rebuild instead of the second being made again every time. Only reached for a key the
     /// table holds, when a key repeats in the old list and the table's member was taken or is of
     /// another type, and it answers only a member with that same key, which
-    /// <see cref="Element.CanUpdate"/> compares.
+    /// <see cref="BuildOwner.CanUpdate"/> compares.
     /// </summary>
     private Element? NextUnclaimed(VisualNode node, int stamp)
     {

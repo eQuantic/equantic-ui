@@ -16,7 +16,8 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// machine's load, and its twin failed once under the load the local suites run at. Before #1505's fix, a key the old
 /// list did not hold walked the whole old list, a comparison per old member for each new one: n² for n members. The
 /// count has a floor as well as a ceiling, so matching that stopped being counted fails rather than reading 0, as the
-/// transpiled engine's half of this test does (<c>ElementEngineTwinTests</c>, #2050).
+/// transpiled engine's half of this test does (<c>ElementEngineTwinTests</c>, #2050). What it holds is matching, the
+/// pass #1505 removed: making the new members and letting the old ones go are not counted here.
 /// </para>
 /// </summary>
 public class KeyedListMatchingTests

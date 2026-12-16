@@ -163,7 +163,7 @@ export class BuildOwner {
 
     canUpdate(current: VisualNode, next: VisualNode) {
         this.comparisons = this.comparisons + 1 | 0;
-        return Element.canUpdate(current, next);
+        return $eq.types.same($eq.types.of(current), $eq.types.of(next)) && $eq.text.equals(current.key, next.key, 'ordinal') && (current.globalKey === next.globalKey);
     }
 
     hold(key: GlobalKey, element: Element) {

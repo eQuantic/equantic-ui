@@ -3,7 +3,8 @@
 ## 1. The owner counts
 
 - [x] 1.1 `BuildOwner.Comparisons`, an `int`, and `BuildOwner.CanUpdate`, through which `Build`, `Take`, `Element.UpdateChild` and `NodeElement`'s matching compare. Verify: the public surface declares `BuildOwner.Comparisons.get -> int` and nothing else
-- [x] 1.2 The twins transpiled again (`EQ_UPDATE_TRANSPILED=1`). Verify: the owner's `canUpdate` counts with `| 0`, not a BigInt, and the twins' pins pass
+- [x] 1.2 The rule written in `BuildOwner.CanUpdate` alone, `Element.CanUpdate` gone (author review). Verify: no code of the engine compares an old node with a new one but through the owner
+- [x] 1.3 The twins transpiled again (`EQ_UPDATE_TRANSPILED=1`). Verify: the owner's `canUpdate` counts with `| 0`, not a BigInt, and the twins' pins pass
 
 ## 2. Both halves read the count
 

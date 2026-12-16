@@ -43,10 +43,6 @@ export abstract class Element {
         return (() => { const $s = configuration; if ($s instanceof UiComponent) { const component = $s; return new ComponentElement(component); } if ($s instanceof InheritedComponent) { const inherited = $s; return new InheritedElement(inherited); } return new NodeElement(configuration); })();
     }
 
-    static canUpdate(current: VisualNode, next: VisualNode) {
-        return $eq.types.same($eq.types.of(current), $eq.types.of(next)) && $eq.text.equals(current.key, next.key, 'ordinal') && (current.globalKey === next.globalKey);
-    }
-
     mount(owner: BuildOwner, parent: Element | null, slot: number) {
         this.owner = owner;
         this.parent = parent;
