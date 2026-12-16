@@ -59,22 +59,6 @@ internal sealed partial class EmitVisitor
     private const float CaretFollowMargin = 8f;
 
     /// <summary>
-    /// W4: REAL text when the platform service is present — one A8 raster per block (cached by
-    /// content/style/width/scale/alignment; the tint carries the color, so one raster serves both
-    /// modes), drawn as a single Texture command over the node bounds.
-    /// <para>
-    /// With NO service, the deterministic placeholder bars (tests, headless): one soft bar per
-    /// measured line, 55% of the line box in the text color at 30% alpha, until the
-    /// HarfBuzz/FreeType stack lands. Unmistakably a placeholder, and it verifies layout geometry
-    /// in goldens — regenerating those when real glyphs arrive is by design.
-    /// </para>
-    /// <para>
-    /// Two summaries used to sit here, one per half, which is not valid on one member: the second
-    /// silently won and the placeholder half went undocumented wherever docs are read from the
-    /// assembly.
-    /// </para>
-    /// </summary>
-    /// <summary>
     /// Device pixels per dp a text is drawn at: the device scale times every scale the transforms around it add (#2342).
     /// A text's raster is sampled <c>Nearest</c>, which is right while a texel maps to one device pixel, so it is made at
     /// this scale and drawn at its size in dp, as Skia rasterizes a glyph at the scale it is drawn at and as the browser
@@ -92,6 +76,22 @@ internal sealed partial class EmitVisitor
         return MathF.Min(snapped, 4f * motion.RenderScale);
     }
 
+    /// <summary>
+    /// W4: REAL text when the platform service is present — one A8 raster per block (cached by
+    /// content/style/width/scale/alignment; the tint carries the color, so one raster serves both
+    /// modes), drawn as a single Texture command over the node bounds.
+    /// <para>
+    /// With NO service, the deterministic placeholder bars (tests, headless): one soft bar per
+    /// measured line, 55% of the line box in the text color at 30% alpha, until the
+    /// HarfBuzz/FreeType stack lands. Unmistakably a placeholder, and it verifies layout geometry
+    /// in goldens — regenerating those when real glyphs arrive is by design.
+    /// </para>
+    /// <para>
+    /// Two summaries used to sit here, one per half, which is not valid on one member: the second
+    /// silently won and the placeholder half went undocumented wherever docs are read from the
+    /// assembly.
+    /// </para>
+    /// </summary>
     private static void EmitText(LayoutNode node, Text text, ContentStyle? around, ColorToken ink, IAppTheme theme, IAppTheme faces, ThemeMode mode, ContrastLevel contrast, DisplayListBuilder builder, MotionScope motion)
     {
         var look = text.Under(around);

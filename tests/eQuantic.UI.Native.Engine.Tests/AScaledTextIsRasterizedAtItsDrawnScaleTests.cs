@@ -34,6 +34,14 @@ public class AScaledTextIsRasterizedAtItsDrawnScaleTests(ITestOutputHelper outpu
     private static Text Shown(float size) =>
         new(Words, color: new ColorToken(Color.FromRgb(0, 0, 0))) { StyleOverride = Style(size) };
 
+    /// <summary>The same words as a rich text, the first run bold: each run is a raster of its own.</summary>
+    private static Text ShownRich(float size) =>
+        new(Words, color: new ColorToken(Color.FromRgb(0, 0, 0)))
+        {
+            StyleOverride = Style(size),
+            Spans = [new TextRun("Field ") { Weight = FontWeight.Bold }, new TextRun("guide")],
+        };
+
     /// <summary>The coverage of the ink the tree draws on the page, cropped to it: 0 where the page shows, 255 where black
     /// is.</summary>
     private static byte[,] Ink(Target target, VisualNode tree)
@@ -84,31 +92,48 @@ public class AScaledTextIsRasterizedAtItsDrawnScaleTests(ITestOutputHelper outpu
 
     /// <summary>The words scaled 1.5 by a transform around them, from 20dp, with room around them to grow into: a scale
     /// grows a box about its middle.</summary>
-    private static VisualNode Scaled()
+    private static VisualNode Scaled(Func<float, Text> shown)
     {
         var page = new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
         // In a row, so the scaled box hugs its words: stretched across the page, it would grow about the page's middle.
         var row = new Row(gap: 0);
-        row.Add(new Box(new BoxStyle { Transform = Transform2D.Scale(1.5f) }, Shown(20)));
+        row.Add(new Box(new BoxStyle { Transform = Transform2D.Scale(1.5f) }, shown(20)));
         page.Add(new Box(new BoxStyle { Padding = EdgeInsets.All(60) }, row));
         return page;
     }
 
     /// <summary>The same words set at 30dp, with nothing around them.</summary>
-    private static VisualNode Set()
+    private static VisualNode Set(Func<float, Text> shown)
     {
         var page = new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
-        page.Add(new Box(new BoxStyle { Padding = EdgeInsets.All(60) }, Shown(30)));
+        page.Add(new Box(new BoxStyle { Padding = EdgeInsets.All(60) }, shown(30)));
         return page;
     }
 
     [SkippableTheory]
     [InlineData(Target.Reference)]
     [InlineData(Target.Metal)]
-    public void ATextUnderAScale_IsDrawnAsTheSameTextSetAtTheScaledSize(Target target)
+    public void ATextUnderAScale_IsDrawnAsTheSameTextSetAtTheScaledSize(Target target) =>
+        DrawnAlike(target, Shown, closeTo: 2);
+
+    /// <summary>
+    /// A rich text's runs, each a raster of its own, are rasterized at the scale they are drawn at too. Each run stands
+    /// where the advances before it, measured at its own size, put it, and layout rounds an advance: the runs set at 30dp
+    /// and those set at 20dp and scaled 1.5 sit up to a device pixel apart, measured at a mean of 7.8 of 255. Their edges
+    /// are what a magnified raster changes, half again as many partly covered pixels, and that is what tells the two.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData(Target.Reference)]
+    [InlineData(Target.Metal)]
+    public void ARichTextUnderAScale_IsDrawnAsTheSameRunsSetAtTheScaledSize(Target target) =>
+        DrawnAlike(target, ShownRich, closeTo: 12);
+
+    /// <summary>Draws the words <paramref name="shown"/> builds scaled and set, and holds the two pictures to a mean
+    /// difference under <paramref name="closeTo"/> and to edges as wide.</summary>
+    private void DrawnAlike(Target target, Func<float, Text> shown, double closeTo)
     {
-        var scaled = Ink(target, Scaled());
-        var set = Ink(target, Set());
+        var scaled = Ink(target, Scaled(shown));
+        var set = Ink(target, Set(shown));
 
         var width = Math.Min(scaled.GetLength(0), set.GetLength(0));
         var height = Math.Min(scaled.GetLength(1), set.GetLength(1));
@@ -132,8 +157,9 @@ public class AScaledTextIsRasterizedAtItsDrawnScaleTests(ITestOutputHelper outpu
         output.WriteLine($"{target}: {scaled.GetLength(0)}x{scaled.GetLength(1)} against {set.GetLength(0)}x{set.GetLength(1)}, "
             + $"mean difference {mean:F2}/255, partly covered {partly} against {partlySet}");
 
-        // Measured: 0.00 with the raster made at the drawn scale, about 20.5 on both backends with it magnified.
-        mean.Should().BeLessThan(2, "the scaled words are rasterized at the scale they are drawn at, as the set ones are");
+        // Measured: 0.00 for a plain text with the raster made at the drawn scale and 7.8 for the rich one, and about 21
+        // on both backends with it magnified, whose edges are half again as many: 1.56 times the set words' for the runs.
+        mean.Should().BeLessThan(closeTo, "the scaled words are rasterized at the scale they are drawn at, as the set ones are");
         ((double)partly / partlySet).Should().BeInRange(0.9, 1.1, "their edges are as wide as the set words' edges");
     }
 }
