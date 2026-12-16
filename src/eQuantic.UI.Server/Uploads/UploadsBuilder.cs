@@ -15,6 +15,13 @@ public sealed class UploadsBuilder
     private readonly List<Action<UploadsOptions>> _configurations = [];
     private Type? _storage;
 
+    /// <summary>
+    /// The collection <see cref="Register"/> wrote to, once it has: a later <c>AddUI</c> call's lambda is run after the
+    /// registration, so the storage it chooses by type is written there when it is chosen, and what the container reads by
+    /// value (the settings, the policies) is read from this builder when it is first asked for.
+    /// </summary>
+    private IServiceCollection? _services;
+
     internal UploadsBuilder()
     {
     }
@@ -49,6 +56,7 @@ public sealed class UploadsBuilder
     public UploadsBuilder UseStorage<TStorage>() where TStorage : class, IUploadStorage
     {
         _storage = typeof(TStorage);
+        if (_services is not null) RegisterStorage(_services);
         return this;
     }
 
@@ -62,8 +70,14 @@ public sealed class UploadsBuilder
 
     internal void Register(IServiceCollection services)
     {
-        var options = services.AddOptions<UploadsOptions>().BindConfiguration(UploadsOptions.SectionName);
-        foreach (var configure in _configurations) options.Configure(configure);
+        _services = services;
+        // One Configure that reads the list when the options are first asked for, so a setting a later AddUI call makes
+        // is honoured.
+        var options = services.AddOptions<UploadsOptions>().BindConfiguration(UploadsOptions.SectionName)
+            .Configure(uploads =>
+            {
+                foreach (var configure in _configurations) configure(uploads);
+            });
         // A limit the uploads cannot run with stops the app from starting, instead of refusing each
         // person who uploads.
         options.ValidateOnStart();
@@ -72,12 +86,18 @@ public sealed class UploadsBuilder
         services.TryAddSingleton(TimeProvider.System);
         // Read when the first upload arrives, after every Accept the app's AddUI made.
         services.TryAddSingleton(_ => new UploadPolicies(_policies.Values));
-        if (_storage is null) services.TryAddSingleton<IUploadStorage, FolderUploadStorage>();
-        else services.Replace(ServiceDescriptor.Singleton(typeof(IUploadStorage), _storage));
-        services.Replace(ServiceDescriptor.Singleton(new UploadsStorageChoice(_storage is not null)));
+        RegisterStorage(services);
         services.TryAddSingleton<UploadStore>();
         services.TryAddSingleton<TusStorageAdapter>();
         services.TryAddSingleton<UploadProtocol>();
         services.AddHostedService<ExpiredUploadsCleaner>();
+    }
+
+    /// <summary>The folder of this instance's disk unless the app chose a storage, which takes the place of whatever was registered.</summary>
+    private void RegisterStorage(IServiceCollection services)
+    {
+        if (_storage is null) services.TryAddSingleton<IUploadStorage, FolderUploadStorage>();
+        else services.Replace(ServiceDescriptor.Singleton(typeof(IUploadStorage), _storage));
+        services.Replace(ServiceDescriptor.Singleton(new UploadsStorageChoice(_storage is not null)));
     }
 }

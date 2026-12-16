@@ -80,26 +80,56 @@ public static class UIExtensions
     }
 
     /// <summary>
-    /// Adds UI services to the DI container.
+    /// Adds UI services to the DI container, and is safe to call again, as ASP.NET Core's own <c>Add…</c> are (#2366): an
+    /// app, and each library it uses, may call it with a lambda of its own.
+    /// <para>
+    /// A call finds the <see cref="UIOptions"/> an earlier call registered and runs its lambda on that one object, as
+    /// <c>AddMvcCore</c> finds the <c>ApplicationPartManager</c> its predecessor left, and makes one only when there is none.
+    /// So the app's pages, a library's pages and every call's topics, origins and settings are one configuration, and
+    /// the services registered once read it when they are first resolved, never when the call that registered them ran.
+    /// The registrations a lambda adds (<see cref="UIOptions.RegisterServices"/>) run once, in the call that follows it.
+    /// </para>
+    /// <para>
+    /// Every service an app may provide itself is registered with <c>TryAdd…</c>: one it registers before
+    /// <c>AddUI</c> stands, and one it registers after replaces the SDK's. The authorization result handler is the
+    /// exception that wraps: see <see cref="Authorization.NavigationAuthorizationResultHandler"/>.
+    /// </para>
     /// </summary>
     public static IServiceCollection AddUI(this IServiceCollection services, Action<UIOptions>? configure = null)
     {
-        var options = new UIOptions();
-        configure?.Invoke(options);
-
-        // Execute package service registrations
-        foreach (var registration in options.ServiceRegistrations)
+        // The last non-keyed UIOptions of the collection, which is how an earlier call is told.
+        var options = services.LastOrDefault(descriptor =>
+            descriptor.ServiceType == typeof(UIOptions) && !descriptor.IsKeyedService)?.ImplementationInstance as UIOptions;
+        var first = options is null;
+        if (first)
         {
-            registration(services);
+            options = new UIOptions();
+            services.AddSingleton(options);
         }
 
+        configure?.Invoke(options!);
+
+        // Execute package service registrations: the ones this call's lambda added, and none an earlier call ran.
+        options!.RunServiceRegistrations(services);
+
+        // What is registered once, by the call that made the options: the registrations that cannot be TryAdd, a chain
+        // of options or a decoration, and the services that read the options only when they are resolved.
+        if (first) RegisterServer(services, options);
+
+        // What a call's lambda may have added, whichever call it is: the providers of the assemblies it scanned.
+        RegisterAssetProviders(services, options);
+
+        return services;
+    }
+
+    /// <summary>The registrations of the first <c>AddUI</c> call: see <see cref="AddUI"/>.</summary>
+    private static void RegisterServer(IServiceCollection services, UIOptions options)
+    {
         // Provenance on every response — a startup filter, so no Program.cs has to remember a
         // middleware call and even the static bundles carry it. See PoweredByHeader for why the
-        // value is the name alone.
-        if (!options.DisablePoweredByHeader)
-            services.AddTransient<Microsoft.AspNetCore.Hosting.IStartupFilter, PoweredByHeader>();
+        // value is the name alone. It reads DisablePoweredByHeader when the app starts.
+        services.TryAddEnumerable(ServiceDescriptor.Transient<IStartupFilter, PoweredByHeader>());
 
-        services.AddSingleton(options);
         // The faces the app serves (#1055, #1056), one set the render and the font routes share: read at
         // the first request from the theme the app chose and the catalogs of the assemblies it scans, and
         // added to as pages name other families.
@@ -146,7 +176,8 @@ public static class UIExtensions
                 foreach (var origin in hosts.Value.AllowedOrigins)
                     policy.FrameAncestors.Add(ServerActionOrigins.Normalize(origin) ?? origin);
             });
-        services.AddSingleton<IServerActionRegistry>(sp =>
+        // The assemblies are read when the registry is first resolved, after every call's ScanAssembly.
+        services.TryAddSingleton<IServerActionRegistry>(_ =>
         {
             var registry = new ServerActionRegistry();
 
@@ -243,11 +274,18 @@ public static class UIExtensions
         });
         // The compression has to be applied as well as registered, and the developer writes nothing for it:
         // it stands in front of the pipeline, so what the runtime's endpoint, the static files and a page
-        // answer all pass through it (#1002). Once, however many times AddUI is called.
+        // answer all pass through it (#1002). TryAddEnumerable, so a second AddUI adds nothing.
         services.TryAddEnumerable(ServiceDescriptor.Transient<IStartupFilter, ResponseCompressionFirst>());
         services.Configure<BrotliCompressionProviderOptions>(opts => opts.Level = CompressionLevel.Fastest);
         services.Configure<GzipCompressionProviderOptions>(opts => opts.Level = CompressionLevel.Fastest);
+    }
 
+    /// <summary>
+    /// The asset providers the options name and the ones the scanned assemblies hold, on every call: a call's lambda may
+    /// name more of either, and <c>TryAdd</c> leaves what an app or an earlier call registered.
+    /// </summary>
+    private static void RegisterAssetProviders(IServiceCollection services, UIOptions options)
+    {
         // Register explicit asset providers first (WithAssetProvider<T> takes priority)
         foreach (var (serviceType, implType) in options.AssetProviders)
         {

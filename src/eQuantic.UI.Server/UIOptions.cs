@@ -59,6 +59,21 @@ public class UIOptions
 
     internal List<(Type ServiceType, Type ImplementationType)> AssetProviders { get; } = new();
     internal List<Action<IServiceCollection>> ServiceRegistrations { get; } = new();
+
+    /// <summary>How many of <see cref="ServiceRegistrations"/> an <c>AddUI</c> call has run: each runs once, in the
+    /// call that follows the one that added it, whichever call that is (#2366).</summary>
+    private int _serviceRegistrationsRun;
+
+    /// <summary>
+    /// Runs the registrations no earlier call has run, which are the ones this call's lambda added. A registration may
+    /// add another, and it runs in the same pass.
+    /// </summary>
+    internal void RunServiceRegistrations(IServiceCollection services)
+    {
+        while (_serviceRegistrationsRun < ServiceRegistrations.Count)
+            ServiceRegistrations[_serviceRegistrationsRun++](services);
+    }
+
     internal List<Action<IEndpointRouteBuilder>> EndpointConfigurations { get; } = new();
 
     /// <summary>
@@ -235,11 +250,19 @@ public class UIOptions
     /// </example>
     public UIOptions UseCultureRoutes(params string[] cultures)
     {
-        var map = CultureRouteMap.From(cultures);
-        CultureRoutes = map;
-        ServiceRegistrations.Add(services => services.AddCultureRoutes(map));
+        CultureRoutes = CultureRouteMap.From(cultures);
+        // Once, however many calls name the languages: a library has no business choosing an app's, so a second call is
+        // the app's own mistake, and the last map wins here and where the options read it, when they are first asked for.
+        if (!_registersCultureRoutes)
+        {
+            _registersCultureRoutes = true;
+            ServiceRegistrations.Add(services => services.AddCultureRoutes(this));
+        }
+
         return this;
     }
+
+    private bool _registersCultureRoutes;
 
     /// <summary>The language-prefix policy, or null when the app never asked for one.</summary>
     public CultureRouteMap? CultureRoutes { get; private set; }
@@ -341,7 +364,10 @@ public class UIOptions
 
     /// <summary>
     /// Registers a custom service registration callback.
-    /// Used by packages to add services to the DI container during AddUI().
+    /// Used by packages to add services to the DI container during AddUI(): the callback runs once, in the
+    /// <c>AddUI</c> call that follows the lambda it was added in, however many calls an app and its libraries make
+    /// (they all configure one <see cref="UIOptions"/>). It reads the options, and what it registers
+    /// should read them when the service is first resolved, so that a later call's setting is honoured.
     /// </summary>
     public UIOptions RegisterServices(Action<IServiceCollection> registration)
     {
@@ -477,8 +503,8 @@ public class UIOptions
                 services.TryAddEnumerable(ServiceDescriptor.Singleton<
                     Microsoft.Extensions.Options.IValidateOptions<ContentSecurityPolicyOptions>,
                     ContentSecurityPolicyOptionsValidator>());
-                services.AddSingleton<ContentSecurityPolicy>();
-                services.AddTransient<IStartupFilter, SecurityHeaders>();
+                services.TryAddSingleton<ContentSecurityPolicy>();
+                services.TryAddEnumerable(ServiceDescriptor.Transient<IStartupFilter, SecurityHeaders>());
             });
         }
         configure?.Invoke(ContentSecurity);
@@ -518,7 +544,7 @@ public class UIOptions
     /// <summary>
     /// Turns off the <c>x-powered-by: eQuantic.UI</c> response header. It is ON by default —
     /// provenance, name only, no version — and this exists for the app whose hardening checklist
-    /// flags any x-powered-by at all.
+    /// flags any x-powered-by at all. Read when the app starts, so any <c>AddUI</c> call may set it.
     /// </summary>
     public bool DisablePoweredByHeader { get; set; }
 
@@ -534,6 +560,9 @@ public class UIOptions
     /// </summary>
     public UIOptions ScanAssembly(Assembly assembly)
     {
+        // An assembly is scanned once: the same call made twice would map each of its pages twice, and every request to
+        // one would be ambiguous.
+        if (AssembliesToScan.Contains(assembly)) return this;
         AssembliesToScan.Add(assembly);
 
         // Scan for Error Pages

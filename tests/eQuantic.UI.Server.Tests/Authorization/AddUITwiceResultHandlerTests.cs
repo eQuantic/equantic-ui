@@ -88,12 +88,14 @@ public class AddUITwiceResultHandlerTests
 
         var handler = await ResolveWithinTheBound(provider);
 
-        // A handler the app registers after AddUI replaces the SDK's and answers every refusal itself; before it, or
-        // between the two calls, it is wrapped, and a refused navigation is the SDK's 401.
-        (await RefuseAsync(handler, navigation: true)).Should().Be(appHandler == AppHandler.AfterAddUI
+        // A handler the app registers after the first AddUI replaces the SDK's and answers every refusal itself, whether
+        // a second call follows it or not (only the call that made the options decorates, #2366); one registered before
+        // the first is wrapped, and a refused navigation is the SDK's 401.
+        var replaced = appHandler is AppHandler.AfterAddUI or AppHandler.BetweenTheTwoCalls;
+        (await RefuseAsync(handler, navigation: true)).Should().Be(replaced
             ? (StatusCodes.Status418ImATeapot, false)
             : (StatusCodes.Status401Unauthorized, true));
-        (await RefuseAsync(handler, navigation: true, forbidden: true)).Should().Be(appHandler == AppHandler.AfterAddUI
+        (await RefuseAsync(handler, navigation: true, forbidden: true)).Should().Be(replaced
             ? (StatusCodes.Status418ImATeapot, false)
             : (StatusCodes.Status403Forbidden, true));
         if (appHandler != AppHandler.None)

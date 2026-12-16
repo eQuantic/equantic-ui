@@ -129,9 +129,10 @@ public static class CultureRouteExtensions
     }
 
     /// <summary>What <c>AddUI</c> registers when the app declared language prefixes.</summary>
-    internal static IServiceCollection AddCultureRoutes(this IServiceCollection services, CultureRouteMap map)
+    internal static IServiceCollection AddCultureRoutes(this IServiceCollection services, UIOptions ui)
     {
-        services.Configure<RequestLocalizationOptions>(options => options.UseCultureRoutes(map));
+        // The map is read when the options are first asked for, so the last call that named the languages decides.
+        services.Configure<RequestLocalizationOptions>(options => options.UseCultureRoutes(ui.CultureRoutes!));
         services.Configure<RouteOptions>(options =>
             options.ConstraintMap[CultureRouteConstraint.Name] = typeof(CultureRouteConstraint));
         return services;

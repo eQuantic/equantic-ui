@@ -21,12 +21,20 @@ namespace eQuantic.UI.Server;
 /// stay proud.
 /// </para>
 /// </summary>
-internal sealed class PoweredByHeader : IStartupFilter
+internal sealed class PoweredByHeader(UIOptions options) : IStartupFilter
 {
     internal const string Value = "eQuantic.UI";
 
     public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
     {
+        // Read here, when the app starts, and not when AddUI was called: a library's call and the app's are one
+        // configuration, and whichever of them turned the header off turned it off (#2366).
+        if (options.DisablePoweredByHeader)
+        {
+            next(app);
+            return;
+        }
+
         app.Use((context, pipeline) =>
         {
             context.Response.OnStarting(static state =>
