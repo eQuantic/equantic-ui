@@ -1,7 +1,7 @@
 import { $SizeVariantValue, BadgeTheme, VisualNode } from "../runtime-exports";
 import { Avatar } from "./Avatar";
 
-export function UI$avatar(child: VisualNode | null = null, size: $SizeVariantValue = 'medium', name: string | null = null, style: BadgeTheme | null = null) {
-    return new Avatar(child, size, name, style);
+export function UI$avatar(child: VisualNode | null = null, size: $SizeVariantValue = 'medium', name: string | null = null, style: BadgeTheme | null = null, imageSource: string | null = null, status: string = 'none') {
+    return new Avatar(child, size, name, style, imageSource, status);
 }
 

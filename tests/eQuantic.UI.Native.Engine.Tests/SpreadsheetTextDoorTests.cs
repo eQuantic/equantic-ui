@@ -194,7 +194,7 @@ public class SpreadsheetTextDoorTests
         content.Add(Button("After"));
         var page = new Stack();
         page.Add(Button("Behind"));
-        page.Add(new Overlay(content) { Label = "Budget" });
+        page.Add(new Overlay(content, label: "Budget"));
         var (host, _) = Open(page, sheet);
         // The dialog places the sheet where it centres its content: a press on the sheet's own region
         // gives it the keyboard, wherever that is.

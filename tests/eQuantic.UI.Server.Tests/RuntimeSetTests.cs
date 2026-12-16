@@ -69,6 +69,43 @@ public class RuntimeSetTests
         devInputs.Should().BeEmpty("the dev loop is the dev runtime's alone");
     }
 
+    [Fact]
+    public void TheProductionClosure_HoldsNoFocusWalk_WhichTheCoreAsksForWhenAModalLayerOpens()
+    {
+        var meta = Path.Combine(Repository.Root(), "src", "eQuantic.UI.Server", "wwwroot", "runtime", "runtime.meta.json");
+        using var metafile = JsonDocument.Parse(File.ReadAllText(meta));
+        var outputs = metafile.RootElement.GetProperty("outputs").EnumerateObject()
+            .ToDictionary(output => Trimmed(output.Name), output => output.Value, StringComparer.Ordinal);
+        var closure = new ServedRuntime().Closure(dev: false).Select(Trimmed).ToHashSet(StringComparer.Ordinal);
+        string[] walk = ["/src/dom/focus-manager.ts", "/src/shared/components/FocusManager.ts"];
+
+        // The walk, the twins it runs and their records are what a page pays for a Focus it builds (#1897): one that builds
+        // none and opens no modal layer downloads none of them, and its Tab is the browser's.
+        var carried = closure.SelectMany(file => InputsOf(outputs[file])).Where(input => walk.Any(input.EndsWith)).ToList();
+        carried.Should().BeEmpty("the core carries no module of the focus walk");
+
+        // A modal layer can come from markup no lowering wrote, so the core asks for the driver when the first one opens.
+        var asked = closure.SelectMany(file => outputs[file].GetProperty("imports").EnumerateArray())
+            .Where(import => import.GetProperty("kind").GetString() == "dynamic-import")
+            .Select(import => Trimmed(import.GetProperty("path").GetString()!)).ToList();
+        var reached = new HashSet<string>(StringComparer.Ordinal);
+        var pending = new Stack<string>(asked);
+        while (pending.Count > 0)
+        {
+            var file = pending.Pop();
+            if (!reached.Add(file)) continue;
+            foreach (var import in outputs[file].GetProperty("imports").EnumerateArray()
+                .Where(import => import.GetProperty("kind").GetString() == "import-statement"))
+                pending.Push(Trimmed(import.GetProperty("path").GetString()!));
+        }
+        reached.SelectMany(file => InputsOf(outputs[file])).Should().Contain(input => input.EndsWith(walk[0], StringComparison.Ordinal),
+            "the module the core imports when a modal layer opens is the focus driver's");
+
+        static string Trimmed(string path) => path.StartsWith("./", StringComparison.Ordinal) ? path[2..] : path;
+        static IEnumerable<string> InputsOf(JsonElement output) =>
+            output.GetProperty("inputs").EnumerateObject().Select(input => input.Name);
+    }
+
     [Theory]
     [InlineData("Production")]
     [InlineData("Development")]

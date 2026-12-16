@@ -6,7 +6,11 @@ namespace eQuantic.UI.Primitives;
 /// </summary>
 /// <param name="Phase">Where the pointer is in its life: down, move, up, cancel, hover or scroll.</param>
 /// <param name="Position">Where it is, relative to the listener's top-left corner. A pointer followed past the
-/// listener's edge reads negative or past its size.</param>
+/// listener's edge reads negative or past its size, and so does a pointer the listener holds
+/// (<see cref="Listener.HoldsPointer"/>): where it would be had the screen no edge.</param>
+/// <param name="Delta">How far the pointer moved since its previous event, in dp (Flutter's <c>delta</c>, #1664): on
+/// a move or a hover, the difference of the two positions; zero on a down, an up, a cancel and a scroll. While the
+/// pointer is held, the deltas add up to the travel the screen's edge would have stopped.</param>
 /// <param name="Kind">The device: a mouse, a finger or a pen.</param>
 /// <param name="Buttons">The buttons held, none on an up and on a hover.</param>
 /// <param name="Modifiers">The modifier keys held.</param>
@@ -23,6 +27,7 @@ namespace eQuantic.UI.Primitives;
 public sealed record PointerEvent(
     PointerPhase Phase,
     Point Position,
+    Point Delta,
     PointerKind Kind,
     PointerButtons Buttons,
     KeyModifiers Modifiers,

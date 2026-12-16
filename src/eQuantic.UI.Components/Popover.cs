@@ -14,8 +14,10 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class Popover : StatelessComponent
 {
-    public Popover(VisualNode trigger, VisualNode content, bool open, Action? onDismiss = null, MenuTheme? style = null)
+    public Popover(VisualNode trigger, VisualNode content, bool open, Action? onDismiss = null, MenuTheme? style = null,
+        AnchorPlacement placement = AnchorPlacement.BottomStart)
     {
+        Placement = placement;
         Trigger = trigger;
         Content = content;
         Open = open;
@@ -27,13 +29,16 @@ public sealed class Popover : StatelessComponent
     public VisualNode Content { get; init; }
     public bool Open { get; init; }
     public Action? OnDismiss { get; init; }
-    public AnchorPlacement Placement { get; init; } = AnchorPlacement.BottomStart;
 
     /// <summary>
     /// This popover's own style, member by member ahead of the theme's <see cref="IAppTheme.Menu"/> slot: a
     /// member left null is the slot's, and one the slot leaves null is the default.
     /// </summary>
     public MenuTheme? Style { get; init; }
+
+    /// <summary>Where the panel stands against its trigger, under its start edge by default: the constructor's last
+    /// parameter, as the factory's (#2140).</summary>
+    public AnchorPlacement Placement { get; }
 
     public override VisualNode Build(ComponentContext context)
     {
@@ -56,11 +61,6 @@ public sealed class Popover : StatelessComponent
         // the trigger itself — is how it is normally presented, not what it is (see InFlow).
         if (context.InFlow) return panel;
 
-        return new Anchored(Trigger, panel)
-        {
-            Placement = Placement,
-            Open = Open,
-            OnDismiss = OnDismiss,
-        };
+        return new Anchored(Trigger, panel, placement: Placement, open: Open, onDismiss: OnDismiss);
     }
 }

@@ -65,11 +65,9 @@ public class AnAnchoredPanelStaysInTheViewportTests
     public void AnAnchoredPanelPastAnEdge_ComesBackInside(float panelWidth, float viewport, float expectedStart)
     {
         var anchored = new Anchored(new Box(new BoxStyle { Width = 40, Height = 40 }),
-            new Box(new BoxStyle { Width = panelWidth, Height = 120 }))
-        {
-            Open = true,
-            Placement = AnchorPlacement.BottomEnd,
-        };
+            new Box(new BoxStyle { Width = panelWidth, Height = 120 }),
+            open: true,
+            placement: AnchorPlacement.BottomEnd);
         var host = new PhotonHost(new Box(new BoxStyle { Width = SizeValue.Fill, Padding = EdgeInsets.All(16) }, anchored),
             Theme, ThemeMode.Light, viewport, 600);
         host.RenderFrame(new DisplayListBuilder());
@@ -86,11 +84,9 @@ public class AnAnchoredPanelStaysInTheViewportTests
         const float viewport = 360;
         var row = new Row { Width = SizeValue.Fill };
         row.Add(new Flexible(new Text("Field", TypeRole.BodyM), 1));
-        row.Add(new Anchored(new Box(new BoxStyle { Width = 40, Height = 40 }), new Box(new BoxStyle { Width = 300, Height = 120 }))
-        {
-            Open = true,
-            Placement = AnchorPlacement.BottomStart,
-        });
+        row.Add(new Anchored(new Box(new BoxStyle { Width = 40, Height = 40 }), new Box(new BoxStyle { Width = 300, Height = 120 }),
+            open: true,
+            placement: AnchorPlacement.BottomStart));
         var host = new PhotonHost(new Box(new BoxStyle { Width = SizeValue.Fill, Padding = EdgeInsets.All(16) }, row),
             Theme, ThemeMode.Light, viewport, 600);
         host.RenderFrame(new DisplayListBuilder());

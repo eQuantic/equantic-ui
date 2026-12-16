@@ -76,11 +76,9 @@ public class AnchoredPanelPressTests
     {
         var root = new Column(gap: 0) { Width = SizeValue.Fill };
         var panel = new Box(new BoxStyle { Width = 260, Padding = EdgeInsets.All(16) }, content);
-        root.Add(new Anchored(new Box(new BoxStyle { Width = 100, Height = 40 }), panel)
-        {
-            Open = true,
-            OnDismiss = dismissable ? () => probe.Dismissed++ : null,
-        });
+        root.Add(new Anchored(new Box(new BoxStyle { Width = 100, Height = 40 }), panel,
+            open: true,
+            onDismiss: dismissable ? () => probe.Dismissed++ : null));
         if (under is not null) root.Add(under);
         var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 400, 500, new FixedWidthMeasurer())
         {
@@ -292,21 +290,17 @@ public class AnchoredPanelPressTests
         var outerDismissed = 0;
         var innerDismissed = 0;
         var inner = new Anchored(new Box(new BoxStyle { Width = 100, Height = 20 }),
-            new Box(new BoxStyle { Width = 140, Padding = EdgeInsets.All(16) }, new Box(new BoxStyle { Width = 108 }, new TextInput("inner", _ => { }))))
-        {
-            Open = true,
-            OnDismiss = dismissable ? () => innerDismissed++ : null,
-        };
+            new Box(new BoxStyle { Width = 140, Padding = EdgeInsets.All(16) }, new Box(new BoxStyle { Width = 108 }, new TextInput("inner", _ => { }))),
+            open: true,
+            onDismiss: dismissable ? () => innerDismissed++ : null);
         var outerContent = new Column(gap: 0);
         outerContent.Add(inner);
         outerContent.Add(new Box(new BoxStyle { Width = 200 }, new TextInput("outer", _ => { })));
         var root = new Column(gap: 0) { Width = SizeValue.Fill };
         root.Add(new Anchored(new Box(new BoxStyle { Width = 100, Height = 40 }),
-            new Box(new BoxStyle { Width = 260, Padding = EdgeInsets.All(16) }, outerContent))
-        {
-            Open = true,
-            OnDismiss = dismissable ? () => outerDismissed++ : null,
-        });
+            new Box(new BoxStyle { Width = 260, Padding = EdgeInsets.All(16) }, outerContent),
+            open: true,
+            onDismiss: dismissable ? () => outerDismissed++ : null));
         var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 400, 500, new FixedWidthMeasurer())
         {
             TextRasterizer = new FixedWidthRasterizer(),

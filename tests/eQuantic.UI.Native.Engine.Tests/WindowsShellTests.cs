@@ -1,6 +1,7 @@
 using System.Runtime.Versioning;
 using eQuantic.UI.Build;
 using eQuantic.UI.Native.Engine;
+using eQuantic.UI.Native.Hosting;
 using eQuantic.UI.Native.Shell.Windows;
 using eQuantic.UI.Native.Shell.Windows.Graphics;
 using eQuantic.UI.Primitives;
@@ -286,11 +287,31 @@ public class WindowsShellTests
         // A scheme nobody claims has to pass the POLICY to reach the shell at all: under the web's
         // policy the answer would be the policy's no, and the shell would never be asked.
         var unclaimed = "nobody-claims-this-" + Guid.NewGuid().ToString("N")[..8];
-        var launcher = new WindowsUrlLauncher(OpenUrlPolicy.Web.Allowing(unclaimed),
-            Microsoft.Extensions.Logging.Abstractions.NullLogger<WindowsUrlLauncher>.Instance);
+        var launcher = new UrlLauncher(OpenUrlPolicy.Web.Allowing(unclaimed), new WindowsLinks(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<UrlLauncher>.Instance);
 
         launcher.CanOpen(new Uri("https://equantic.tech")).Should().BeTrue("a browser always claims https");
         launcher.CanOpen(new Uri(unclaimed + "://x")).Should().BeFalse("the shell knows no command for it");
+    }
+
+    /// <summary>
+    /// An app from the Store claims its schemes with an app id and no command: Maps claims
+    /// <c>bingmaps</c>, which a place in the map opens (#916), and the new Outlook claims
+    /// <c>mailto</c>. Asked for a command alone, Windows answered that nothing claimed either. A
+    /// Windows without Maps, such as a server, has nothing to ask about here.
+    /// </summary>
+    [WindowsFact]
+    public void ASchemeAStoreAppClaims_IsClaimed()
+    {
+        using var packages = Registry.CurrentUser.OpenSubKey(
+            @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages");
+        if (packages?.GetSubKeyNames().Any(name => name.StartsWith("Microsoft.WindowsMaps_", StringComparison.Ordinal)) != true)
+            return;
+        var launcher = new UrlLauncher(OpenUrlPolicy.Web.Allowing("bingmaps"), new WindowsLinks(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<UrlLauncher>.Instance);
+
+        launcher.CanOpen(new Uri("bingmaps:?q=Lisbon")).Should().BeTrue("the Maps app is installed for this person");
+        new WindowsMaps(new WindowsLinks()).IsAvailable.Should().BeTrue();
     }
 
     [WindowsFact]

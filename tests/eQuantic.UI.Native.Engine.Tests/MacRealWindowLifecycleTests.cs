@@ -22,15 +22,21 @@ namespace eQuantic.UI.Native.Engine.Tests;
 public class MacRealWindowLifecycleTests
 {
     /// <summary>The program's lines: what it asked of the system, and each state the app was told.</summary>
-    private static (string[] Steps, AppLifecycleState[] Heard, int ExitCode, string Said, string Output) Drive(string ending)
+    private static (string[] Steps, AppLifecycleState[] Heard, int ExitCode, string Said, string Output) Drive(string ending,
+        bool earlyHidden = false)
     {
         var title = "eQuantic lifecycle test " + Guid.NewGuid().ToString("N");
 
         var (exitCode, output, error) = ChildProcess.Run("dotnet",
             [typeof(MacLifecycleWindowHost).Assembly.Location, MacLifecycleWindowHost.Flag, title, ending],
-            TimeSpan.FromSeconds(60));
+            TimeSpan.FromSeconds(60),
+            environment: earlyHidden ? [new(MacLifecycleWindowHost.EarlyHidden, "1")] : null);
 
         var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        // In view behind another application's window, the window would be occluded, which the shell reads as out of
+        // view, and the run would wait for a state it is never told (#2410): every run drives a floating window.
+        lines.Should().Contain($"level: {MacLifecycleWindowHost.FloatingWindowLevel}",
+            "the window floats above other applications' windows, so another application in front leaves it in view");
         var heard = lines.Where(line => line.StartsWith("heard: "))
             .Select(line => Enum.Parse<AppLifecycleState>(line["heard: ".Length..])).ToArray();
         return (
@@ -58,6 +64,23 @@ public class MacRealWindowLifecycleTests
         heard.Count(state => state == AppLifecycleState.Hidden).Should().BeGreaterThanOrEqualTo(3,
             "miniaturized, hidden and closed each took the app out of view");
         heard.TakeLast(3).Should().Equal(AppLifecycleState.Hidden, AppLifecycleState.Paused, AppLifecycleState.Detached);
+    }
+
+    /// <summary>
+    /// Hidden heard while the application is still hiding, as a window's occlusion can tell it before AppKit is done: the
+    /// unhide waits for the application's own hide, and the app comes back in view. Asked of an app not hidden yet, an
+    /// unhide is lost: the old program, told Hidden early, left the app hidden and never ended (#2410).
+    /// </summary>
+    [MacFact]
+    public void HiddenHeardBeforeTheHideIsDone_StillComesBackInView()
+    {
+        var (steps, heard, exitCode, said, output) = Drive("close", earlyHidden: true);
+
+        output.Should().Contain("early: Hidden", "the run was told Hidden before the application had hidden; " + said);
+        steps.Should().Contain("unhide", said);
+        steps.SkipWhile(taken => taken != "unhide").Skip(1).Should().NotBeEmpty(
+            "the app came back in view after its unhide, and the run went on to its end; " + said);
+        exitCode.Should().Be(0, said);
     }
 
     /// <summary>Command-Q exits the process from inside the run, so the app's end must be told before it.</summary>
