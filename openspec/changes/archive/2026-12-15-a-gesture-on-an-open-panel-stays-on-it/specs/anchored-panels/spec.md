@@ -14,7 +14,9 @@ under the panel SHALL take nothing that starts inside its box either: a canvas, 
 detector, a drag surface, a scroll's pan and its wheel, a table's scrollbar and its pan, a sortable item, a drop zone,
 a context target's long press and its secondary click, a tap, and the hover of any of it, its callbacks, its hover
 look and its shape's parts included. Inside the box only what the panel's own layer holds, and a layer shown over it,
-SHALL arm a gesture, answer a request or hover.
+SHALL arm a gesture, answer a request or hover. A listener or a detector around the `Anchored` itself SHALL hear
+nothing inside the panel's box either, on the web, where the panel lies inside its element, as on Photon, where the panel
+is a layer over the page, as Flutter's overlay child is outside the hit path of the widgets around its portal.
 
 #### Scenario: A field in a panel, with and without a scrim
 
@@ -68,3 +70,9 @@ SHALL arm a gesture, answer a request or hover.
   pointer goes down there
 - **THEN** the panel answers the pointer over its whole box and the page's listener hears nothing, as it hears the
   same press below the panel
+
+#### Scenario: A listener around the anchor
+
+- **WHEN** a listener wraps an `Anchored` whose panel is open, and the pointer goes down on the panel's padding, then on
+  what the listener wraps outside the panel
+- **THEN** the listener hears nothing on the panel and hears the press outside it, on the web and on Photon alike
