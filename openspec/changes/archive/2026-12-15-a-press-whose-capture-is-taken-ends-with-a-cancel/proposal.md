@@ -25,7 +25,9 @@ For a developer: nothing to write. A press on Windows ends, with an up or a canc
 
 ## Parts reached
 
-- The Windows shell: `PhotonWindow.cs` and two constants in `Win32.cs`. No public or developer surface moves.
+- The Windows shell: `PhotonWindow.cs` and one constant in `Win32.cs`, `WM_CANCELMODE`. No public or developer surface
+  moves. #2399, merged while this was open, handled `WM_CAPTURECHANGED` for a held drag only, with a flag of its own
+  around the release; the two are one handler, and a held drag that loses the capture is a press like any other.
 
 ## Principles
 

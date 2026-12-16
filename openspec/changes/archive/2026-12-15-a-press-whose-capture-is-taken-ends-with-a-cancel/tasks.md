@@ -14,3 +14,5 @@
 
 - [x] 3.1 `WindowsPressCaptureTests`: a capture another window takes, and a mode the system cancels, each end the press
       with a cancel; a release in the window ends it with an up and no cancel
+- [x] 3.2 `HeldPointerWindowTests`: a held drag whose mode the system cancels ends with one cancel, and the cursor
+      shows again
