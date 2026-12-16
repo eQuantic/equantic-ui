@@ -79,9 +79,12 @@ import type {
   TextEntryKindValue,
   TileAttachmentValue,
   TileRepeatValue,
+  TraversalEdgeBehaviorValue,
   VectorPaintKindValue,
 } from './enums.generated';
 import type { NodeKind } from './node-kinds.generated';
+import type { FocusNode } from './components/FocusNode';
+import type { FocusScopeNode } from './components/FocusScopeNode';
 import type { ValueAnimation } from './components/ValueAnimation';
 import type { SortableTheme } from './theme-slots';
 
@@ -629,6 +632,8 @@ export interface ListenerNode extends VisualNodeValue {
   onPointerHover?: ((event: PointerEvent) => void) | null;
   onPointerScroll?: ((event: PointerEvent) => void) | null;
   behavior?: HitTestBehaviorValue;
+  /** Whether a mouse drag that went down on the listener holds the pointer until its end (#1664). */
+  holdsPointer?: boolean;
 }
 
 /** Wire shape of the C# `RawGestureDetector` (#1563): gestures of the app's own over its child. */
@@ -637,6 +642,32 @@ export interface RawGestureDetectorNode extends VisualNodeValue {
   child: VisualNodeValue;
   gestures?: readonly unknown[];
   behavior?: HitTestBehaviorValue;
+}
+
+/**
+ * Wire shape of the C# `Focus` and `FocusScope` (#1897) as far as layout is concerned: a child the host stands in for.
+ * What each asks of the focus manager's driver is in `FocusValueNode` and `FocusScopeValueNode`.
+ */
+export interface FocusWrapperNode extends VisualNodeValue {
+  nodeKind: 'focus' | 'focusScope';
+  child: VisualNodeValue;
+  autofocus?: boolean;
+  onFocusChange?: ((hasFocus: boolean) => void) | null;
+}
+
+/** Wire shape of the C# `Focus` (#1897): the node the app holds, or none for one kept at its position, and its knobs. */
+export interface FocusValueNode extends FocusWrapperNode {
+  nodeKind: 'focus';
+  focusNode?: FocusNode | null;
+  canRequestFocus?: boolean | null;
+  skipTraversal?: boolean | null;
+}
+
+/** Wire shape of the C# `FocusScope` (#1897): the scope the app holds, or none for one kept at its position. */
+export interface FocusScopeValueNode extends FocusWrapperNode {
+  nodeKind: 'focusScope';
+  node?: FocusScopeNode | null;
+  traversalEdgeBehavior?: TraversalEdgeBehaviorValue | null;
 }
 
 /** The value a C# `SortDrop` crosses as (value-types.ts `SortDrop`). */
@@ -1272,9 +1303,6 @@ export interface NavigableNode extends VisualNodeValue {
    * crosses as a plain array and the transpiler cannot promise its arity, so the type is what a
    * tuple actually becomes; the realizer reads exactly two entries. */
   activeCell?: readonly number[] | null;
-  /** A version higher than the last one built takes the keyboard to the composite's stop (C#
-   * `FocusVersion`); the first build only records it. */
-  focusVersion?: number;
 }
 
 /**

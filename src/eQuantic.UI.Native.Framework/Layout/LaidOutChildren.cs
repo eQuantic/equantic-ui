@@ -49,6 +49,21 @@ internal readonly struct LaidOutChildren
     /// matched to it, by its key when it says one.</summary>
     public Element? At(int index) => Resolve(index).At;
 
+    /// <summary>
+    /// Whether the child at <paramref name="index"/> is out of the flow: a floating <see cref="Pinned"/>, fixed
+    /// chrome a line gives no room and no gap, as the web's <c>position: fixed</c> is no flex item (#2161). Asked of
+    /// what a component there built too, through any components it builds in turn; the component stays the item, so
+    /// what it is to the rest of the frame does not change.
+    /// </summary>
+    public bool IsOutOfFlow(int index)
+    {
+        var (node, at) = Resolve(index);
+        if (node is not UiComponent) return node is Pinned { Float: true };
+        var element = at?.ChildAt(0);
+        while (element?.Configuration is UiComponent) element = element.ChildAt(0);
+        return element?.Configuration is Pinned { Float: true };
+    }
+
     private (VisualNode Node, Element? At) Resolve(int index)
     {
         var node = _nodes[index];

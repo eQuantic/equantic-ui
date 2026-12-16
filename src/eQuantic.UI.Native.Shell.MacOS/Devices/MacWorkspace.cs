@@ -10,7 +10,7 @@ namespace eQuantic.UI.Native.Shell.MacOS;
 /// Each call answers with what NSWorkspace answered, unchanged. A false here means the system
 /// declined (the path vanished, nothing claims that kind of file), and inventing an exception for
 /// it would turn an ordinary outcome into one every call site has to guard. A link is
-/// <see cref="MacUrlLauncher"/>'s.
+/// <see cref="MacLinks"/>'s.
 /// </para>
 /// </summary>
 public sealed class MacWorkspace : IWorkspace

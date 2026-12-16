@@ -79,12 +79,12 @@ public class GradientShimmerRealizerTests
     public void GradientText_ClipsTheBackgroundToTheGlyphs_KeepingAColorFallback()
     {
         var gradient = new LinearGradient(Theme.TextPrimary, Theme.Colors(Variant.Primary).Base);
-        var node = Render(new Text("Headline", TypeRole.Display) { Gradient = gradient });
+        var node = Render(new Text("Headline", TypeRole.Display, gradient: gradient));
 
         var style = node.Attributes["style"];
         style.Should().NotMatchRegex(@"(?<![-\w])color:",
             "the fallback is the colour it inherits, when background-clip is unsupported");
-        Render(new Text("Headline", TypeRole.Display, Theme.TextSecondary) { Gradient = gradient })
+        Render(new Text("Headline", TypeRole.Display, Theme.TextSecondary, gradient: gradient))
             .Attributes["style"].Should().Contain($"color: {TokenCss.Value(Theme.TextSecondary)}",
                 "a colour of its own is written, and is the fallback");
         style.Should().Contain($"background-image: {TokenCss.Gradient(gradient)}");

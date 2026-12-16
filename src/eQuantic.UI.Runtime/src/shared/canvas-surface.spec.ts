@@ -137,6 +137,37 @@ describe('a measured box is rounded before it is used', () => {
   });
 });
 
+describe('a canvas sized in numbers, as eqc writes it', () => {
+  it('holds a fixed size and draws at once, its viewBox the server\'s (#2407)', async () => {
+    const { lowerVisualNode } = await import('./lowering');
+    const { Canvas } = await import('./canvas-node');
+    const { SizeValue } = await import('./value-types');
+
+    // C#'s `Canvas(draw, width: 96, height: 96)` crosses with its float to SizeValue conversion
+    // passed through, so the twin is handed the numbers themselves.
+    let draws = 0;
+    const canvas = new Canvas(() => { draws++; }, 96, 96);
+
+    expect(canvas.width).toEqual(SizeValue.fixed(96));
+    expect(canvas.height).toEqual(SizeValue.fixed(96));
+    const node = lowerVisualNode(canvas as never, {} as never);
+    expect(node?.attributes?.['viewBox']).toBe('0 0 96 96');
+    expect(node?.attributes?.['data-eq-canvas-fill']).toBeUndefined();
+    expect(draws).toBe(1);
+  });
+
+  it('holds a fixed size its initializer names in numbers, as C# holds it (#2407)', async () => {
+    const { Canvas } = await import('./canvas-node');
+    const { SizeValue } = await import('./value-types');
+
+    // `new Canvas(draw) { Width = 96, Height = 48 }` crosses with the sizes in its config, numbers as well.
+    const canvas = new Canvas(() => {}, undefined, undefined, { width: 96, height: 48 });
+
+    expect(canvas.width).toEqual(SizeValue.fixed(96));
+    expect(canvas.height).toEqual(SizeValue.fixed(48));
+  });
+});
+
 describe('a listening canvas captures the press', () => {
   it('installs pointerdown even when only move and up are handled', async () => {
     // Photon's PressDown sets the pressed canvas unconditionally, so a canvas with only

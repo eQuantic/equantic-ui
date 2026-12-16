@@ -22,6 +22,7 @@ internal sealed class SwapchainFrame : IRhiFrameTarget
     private readonly VulkanRenderTarget _image;
     private readonly ulong _acquired;
     private readonly ulong _rendered;
+    private bool _submitted;
 
     /// <param name="device">The device the swapchain belongs to.</param>
     /// <param name="image">The swapchain image this frame draws into.</param>
@@ -41,6 +42,13 @@ internal sealed class SwapchainFrame : IRhiFrameTarget
 
     public IRhiCommandList Begin(Color clearColor) => _device.Begin(_image, clearColor);
 
-    public void Submit(IRhiCommandList commands) =>
+    public void Submit(IRhiCommandList commands)
+    {
         ((VulkanCommandList)commands).SubmitPresenting(_acquired, _rendered);
+        _submitted = true;
+    }
+
+    /// <summary>Whether the last pass was submitted, and with it the wait on the acquire semaphore: a frame that
+    /// threw before it leaves the image acquired and the semaphore signalled (#1964).</summary>
+    public bool Submitted => _submitted;
 }
