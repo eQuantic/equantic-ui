@@ -8,7 +8,7 @@
 ## 2. Fixed
 
 - [x] 2.1 `RuntimeSetBuild` builds the set in the scratch folder and mirrors it into the served one. Verify: hot reload's start with nothing changed writes no file of it
-- [x] 2.2 The metafile in canonical order. Verify: two builds write the same metafile
+- [x] 2.2 The metafile in canonical order. Verify: two builds write the same metafile, and `TheMetafile_SaysWhatBunsSays_WithEveryObjectsMembersInOrderOfTheirNames` fails with the metafile as bun wrote it and with its arrays sorted too
 - [x] 2.3 `RuntimeSetIsWrittenInPlaceTests`. Verify: it fails with main's `RuntimeSetBuild` and passes with this one
 
 ## 3. Proof
