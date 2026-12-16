@@ -149,6 +149,15 @@ shrink, each with its reason, and a knob not on it SHALL fail the factory contra
   `Banner(status, title, primaryAction: retry, onDismiss: Hide)`, and so for every knob of `Anchored`, `Overlay`,
   `Popover`, `Tooltip`, `Banner` and `Drawer`, and an initializer that sets one does not compile
 
+#### Scenario: A draggable, an adjustable, a stepper and the pickers
+
+- **WHEN** a screen drags a sheet sideways within limits, announces a separator a reader can move, counts from one to
+  nine, or shows a date picker that cannot be changed
+- **THEN** it writes `Draggable(sheet, axis: DragAxis.Horizontal, min: -96, max: 0)`,
+  `Adjustable(handle, Resize, role: AdjustableRole.Separator, label: "Panel width")`, `Stepper(count, Set, min: 1, max: 9)`
+  and `DatePicker(day, disabled: true)`, and so for every knob of `Draggable`, `Adjustable`, `Stepper`, `Calendar`,
+  `DatePicker`, `DateTimePicker`, `TimePicker` and `Select`, and an initializer that sets one does not compile
+
 ### Requirement: A text field takes every knob as an argument
 
 `TextEntry`, `TextInput`, `NumberInput` and `MoneyInput` SHALL take every knob as a constructor parameter that their
