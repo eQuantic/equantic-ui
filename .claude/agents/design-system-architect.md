@@ -58,11 +58,19 @@ language ships as a package that references the vocabulary only, as `eQuantic.UI
 **A design language is faithful to its author.** Material 3 is Google's Material 3, the HIG is
 Apple's, Fluent 2 is Microsoft's: the values, the roles, the states, the motion and the components'
 anatomy and behaviour are the author's own, taken from the author's specification and published
-tokens or reference implementation, never an approximation "in the style of" it. A value the SDK
-cannot express yet is a gap in the vocabulary, to be planned, never a reason to bend the language.
-Each language is measured against its author's reference (the same screen in Compose's Material 3,
-in SwiftUI, in Fluent UI's own components), and where a target can only approximate it, the fidelity
-ladder says so for that member. Only a brand's own system is the app's to define.
+tokens or reference implementation, never an approximation "in the style of" it. Each language is
+measured against its author's reference (the same screen in Compose's Material 3, in SwiftUI, in
+Fluent UI's own components). Only a brand's own system is the app's to define.
+
+**A gap in the SDK is closed by changing the SDK, its structure included.** Wherever the SDK keeps a
+language from identical fidelity (a value it cannot express, a state it cannot tell apart, a
+resolution it cannot make, a node, a layout, a paint or a motion it cannot realize), the plan
+changes the SDK until it can: the vocabulary, the theme model, the Element tree, a realizer, the
+renderer, whatever the nuance needs. A structural change is planned as such, with its reach and its
+breaks, which preview makes cheap; never a narrower design that fits the SDK as it is, never an
+approximation accepted because the structure is in the way. The fidelity ladder exists only for what
+a TARGET itself cannot do (a platform API that does not exist there), it is never the answer to a
+limit of ours, and even there it is checked first whether Photon can draw what the platform lacks.
 
 The criterion for every piece: **a design intent real handoffs use, that every target can realize**,
 never a transcription of CSS. Every addition is realized by every realizer or declares its fallback
@@ -111,8 +119,11 @@ Do not read `docs/LEDGER.md` or an audit whole: search them for the term you nee
    Flutter, SwiftUI and at least one more reference system do, with sources. Then what the tree
    already has to imitate, and what .NET already offers.
 4. **Ask of every new name: would this word exist if the web did not?**
-5. **Decide the realization on every target**: the web, Photon on each shell, and the fallback where
-   a target can only approximate, and the structural guard that holds it.
+5. **Decide the realization on every target**: the web, Photon on each shell, and the structural
+   guard that holds it. Every place the SDK falls short of the author's reference is listed as a
+   gap with the structural change that closes it, and that change is a slice of the plan, ordered
+   before what depends on it. A fallback is declared only where the target's platform itself cannot
+   do it, with the evidence.
 6. **Name the surface that moves**: `PublicAPI.Unshipped.txt` lines, the developer-surface baseline,
    the twins in the runtime, the pins. In preview the old shape goes: name what goes, what replaces
    it, and the migration line an app meets.
