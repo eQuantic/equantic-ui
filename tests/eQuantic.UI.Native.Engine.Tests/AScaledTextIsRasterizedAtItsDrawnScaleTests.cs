@@ -32,15 +32,12 @@ public class AScaledTextIsRasterizedAtItsDrawnScaleTests(ITestOutputHelper outpu
     private const string Words = "Field guide";
 
     private static Text Shown(float size) =>
-        new(Words, color: new ColorToken(Color.FromRgb(0, 0, 0))) { StyleOverride = Style(size) };
+        new(Words, color: new ColorToken(Color.FromRgb(0, 0, 0)), styleOverride: Style(size));
 
     /// <summary>The same words as a rich text, the first run bold: each run is a raster of its own.</summary>
     private static Text ShownRich(float size) =>
-        new(Words, color: new ColorToken(Color.FromRgb(0, 0, 0)))
-        {
-            StyleOverride = Style(size),
-            Spans = [new TextRun("Field ") { Weight = FontWeight.Bold }, new TextRun("guide")],
-        };
+        new(Words, color: new ColorToken(Color.FromRgb(0, 0, 0)), styleOverride: Style(size),
+            spans: [new TextRun("Field ") { Weight = FontWeight.Bold }, new TextRun("guide")]);
 
     /// <summary>The coverage of the ink the tree draws on the page, cropped to it: 0 where the page shows, 255 where black
     /// is.</summary>
