@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Operations;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.CodeGen.Ir;
 
@@ -7,10 +8,11 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 /// <summary>
 /// Calls to the static methods a user-defined operator becomes in a twin — for types declared IN
 /// SOURCE, whose twin the emitter writes, and for a VOCABULARY type's conversion, whose twin the
-/// runtime carries (<c>IconGlyph.fromIcons</c>). A vocabulary conversion whose twin takes the
-/// operand as it is says so with <c>[ConversionPassesThrough]</c> (<c>SizeValue</c> from a number),
-/// and a type from outside the SDK (<c>Index</c>) keeps the native translation; these helpers
-/// answer null for both, and the caller hands the value through.
+/// runtime carries (<c>IconGlyph.fromIcons</c>). A vocabulary conversion whose hand-written twins take
+/// the operand as it is says so with <c>[ConversionPassesThrough]</c> (<c>SizeValue</c> from a number),
+/// and passes it through only where the value lands in one of them; a type from outside the SDK
+/// (<c>Index</c>) keeps the native translation. These helpers answer null for both, and the caller
+/// hands the value through.
 /// <para>
 /// Every call of a user-defined operator or conversion is written here, so here is where the host-only
 /// fence is asked of it, at the expression being converted (<see cref="ConversionContext.Converting"/>):
@@ -34,25 +36,67 @@ public static class UserDefinedOperators
     public static bool IsInSource(IMethodSymbol method) =>
         method.ContainingType is { } declaring && declaring.Locations.Any(location => location.IsInSource);
 
-    /// <summary>Whether a conversion is CALLED in the twin: always for a type this compilation
-    /// declares, and for a vocabulary type unless the operator says its twin takes the operand as
-    /// it is — the attribute read by NAME, because an attribute crosses assemblies by name.</summary>
-    public static bool ConversionCrosses(IMethodSymbol method) =>
+    /// <summary>
+    /// Whether a conversion is CALLED in the twin, its value landing where <paramref name="at"/>'s does: always for a
+    /// type this compilation declares and for a vocabulary type, except where the operator says the vocabulary's
+    /// hand-written twins take the operand as it is (<see cref="PassesThrough"/>) and the value lands in one of them
+    /// (<see cref="LandsInAHandWrittenTwin"/>). With no <paramref name="at"/>, it lands nowhere known, and is called.
+    /// <para>
+    /// A pass-through used to answer no wherever the value went (#2425). A component eqc transpiles holds what its C#
+    /// is handed, and nothing in its twin ever sees a number to normalize: <c>CodeEditor(height: 300)</c> left
+    /// <c>this.height</c> holding <c>300</c> where .NET holds <c>SizeValue.Fixed(300)</c>, and a local, a parameter or a
+    /// list of sizes in a page did the same.
+    /// </para>
+    /// </summary>
+    public static bool ConversionCrosses(IMethodSymbol method, IOperation? at = null) =>
         IsInSource(method)
         || method.ContainingType is { } declaring && declaring.IsRuntimeProvided()
-            && !method.GetAttributes().Any(a => a.AttributeClass?.Name == "ConversionPassesThroughAttribute");
+            && !(PassesThrough(method) && at is not null && LandsInAHandWrittenTwin(at));
+
+    /// <summary>Whether the operator says the vocabulary's hand-written twins take its operand as it is, the
+    /// attribute read by NAME, because an attribute crosses assemblies by name.</summary>
+    public static bool PassesThrough(IMethodSymbol method) =>
+        method.GetAttributes().Any(a => a.AttributeClass?.Name == "ConversionPassesThroughAttribute");
+
+    /// <summary>
+    /// Whether the value of <paramref name="conversion"/>, past the implicit conversions around it, is handed to a
+    /// member or a parameter of a type whose twin is written by hand (<see cref="TypeSymbolExtensions.IsTranspiledRuntime"/>
+    /// answers no for it): an argument of its constructor or method, or the value assigned to its property or field, an
+    /// initializer's included. Those twins normalize the operand themselves (<c>SizeValue.from</c>), which is what
+    /// <c>[ConversionPassesThrough]</c> says. Anywhere else the value is held by code eqc writes, which normalizes
+    /// nothing.
+    /// </summary>
+    internal static bool LandsInAHandWrittenTwin(IOperation conversion)
+    {
+        var value = conversion;
+        while (value.Parent is IConversionOperation { IsImplicit: true } outer && ReferenceEquals(outer.Operand, value))
+            value = outer;
+        var receiver = value.Parent switch
+        {
+            IArgumentOperation argument => argument.Parameter?.ContainingSymbol,
+            ISimpleAssignmentOperation assignment when ReferenceEquals(assignment.Value, value) => assignment.Target switch
+            {
+                IPropertyReferenceOperation property => property.Property,
+                IFieldReferenceOperation field => field.Field,
+                _ => null,
+            },
+            _ => null,
+        };
+        return receiver?.ContainingType is { } type && type.IsRuntimeProvided() && !type.IsTranspiledRuntime();
+    }
 
     /// <summary>The static a conversion becomes on its twin — the name the emitter writes and every
     /// call site calls (<c>fromIcons</c> for <c>implicit operator IconGlyph(Icons)</c>).</summary>
     public static string ConversionName(IMethodSymbol method) => RecordTypeEmitter.ConversionNameFor(method);
 
-    /// <summary>The conversion operator called on its operand, or null where the value passes through.
-    /// <paramref name="lifted"/>, from a nullable value to a nullable value through an operator declared
-    /// over the values, converts only a value, and null to null.</summary>
-    public static JsExpr? Conversion(IMethodSymbol method, JsExpr operand, bool lifted, ConversionContext context)
+    /// <summary>The conversion operator called on its operand, or null where the value passes through, landing where
+    /// <paramref name="at"/>'s does (<see cref="ConversionCrosses"/>). <paramref name="lifted"/>, from a nullable value
+    /// to a nullable value through an operator declared over the values, converts only a value, and null to null.</summary>
+    public static JsExpr? Conversion(IMethodSymbol method, JsExpr operand, bool lifted, ConversionContext context,
+        IOperation? at = null)
     {
         if (Refused(method, context)) return Nothing;
-        if (!ConversionCrosses(method) || method.Parameters.Length != 1) return null;
+        if (!ConversionCrosses(method, at) || method.Parameters.Length != 1) return null;
         // ONE function names a conversion, and the emitter calls the same one — they used to
         // compute it apart, and a qualified declaration made them disagree in silence.
         // The C# at the call may never name the type: `Icon(Icons.Search)` mentions no IconGlyph, and
