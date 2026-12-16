@@ -21,17 +21,14 @@ public class InlineLinkTests
     private static string Render(VisualNode node) =>
         HtmlRenderer.RenderNode(WebRealizer.Lower(node, Theme).Render());
 
-    private static Text Sentence() => new("", TypeRole.BodyM)
-    {
-        Spans =
+    private static Text Sentence() => new("", TypeRole.BodyM, spans:
         [
             new TextRun("Read the "),
             new TextRun("getting started") { Weight = FontWeight.SemiBold, Destination = "/docs/start" },
             new TextRun(" guide, or the "),
             new TextRun("API", Mono: true) { Destination = "/api" },
             new TextRun(" reference."),
-        ],
-    };
+        ]);
 
     [Fact]
     public void ALinkedRun_BecomesAnAnchorCarryingItsHref()
@@ -86,15 +83,12 @@ public class InlineLinkTests
     [Fact]
     public void ARunCanBeSmallerThanTheProseAroundIt()
     {
-        var html = Render(new Text("", TypeRole.BodyM)
-        {
-            Spans =
-            [
+        var html = Render(new Text("", TypeRole.BodyM,
+            spans: [
                 new TextRun("Call "),
                 new TextRun("Build()", Mono: true) { StyleOverride = TypeStyle.OfSize(13.5f, FontWeight.Regular) },
                 new TextRun(" first."),
-            ],
-        });
+            ]));
 
         html.Should().Contain("font-size: 13.5px");
     }
@@ -104,10 +98,8 @@ public class InlineLinkTests
     [Fact]
     public void ASizedRun_DoesNotSetItsOwnLineHeight()
     {
-        var html = Render(new Text("", TypeRole.BodyM)
-        {
-            Spans = [new TextRun("x") { StyleOverride = TypeStyle.OfSize(13.5f, FontWeight.Regular) }],
-        });
+        var html = Render(new Text("", TypeRole.BodyM,
+            spans: [new TextRun("x") { StyleOverride = TypeStyle.OfSize(13.5f, FontWeight.Regular) }]));
 
         // The run's own style is inline (that is where font-size landed); the paragraph's
         // line-height rides an atomic class, so its absence HERE is the run staying silent about it.

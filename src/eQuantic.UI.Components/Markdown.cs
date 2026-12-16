@@ -24,9 +24,10 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class Markdown : StatelessComponent
 {
-    public Markdown(string source)
+    public Markdown(string source, MarkdownTheme? style = null)
     {
         Source = source;
+        Style = style;
     }
 
     public string Source { get; init; }
@@ -36,7 +37,7 @@ public sealed class Markdown : StatelessComponent
     /// slot: a member left null is the slot's, and one the slot leaves null is the default, which reads
     /// from the theme.
     /// </summary>
-    public MarkdownTheme? Style { get; init; }
+    public MarkdownTheme? Style { get; }
 
     public override VisualNode Build(ComponentContext context)
     {
@@ -146,7 +147,7 @@ public sealed class Markdown : StatelessComponent
                 Destination = run.IsLink ? run.Href : null,
             });
         }
-        return new Text("", body, style.BodyColor ?? theme.TextSecondary, maxLines: 0) { Spans = spans };
+        return new Text("", body, style.BodyColor ?? theme.TextSecondary, maxLines: 0, spans: spans);
     }
 
     private static VisualNode ListView(MarkdownBlock block, IAppTheme theme, MarkdownTheme style)

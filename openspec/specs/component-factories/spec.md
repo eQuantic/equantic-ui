@@ -149,6 +149,14 @@ shrink, each with its reason, and a knob not on it SHALL fail the factory contra
   `Banner(status, title, primaryAction: retry, onDismiss: Hide)`, and so for every knob of `Anchored`, `Overlay`,
   `Popover`, `Tooltip`, `Banner` and `Drawer`, and an initializer that sets one does not compile
 
+#### Scenario: A text, an image and a status component
+
+- **WHEN** a screen sets a paragraph in italic, frames a portrait at a focal point, or shows a dot badge or an empty
+  state with its actions
+- **THEN** it writes `Text(content, italic: true)`, `Image(src, w, h, focalPoint: new Point(0.3f, 0.7f))`,
+  `Badge(dot: true)` and `EmptyState(icon, title, action: retry)`, and so for every knob of `Text`, `Image`, `Avatar`,
+  `Badge`, `EmptyState`, `Markdown` and `PageIndicator`, and an initializer that sets one does not compile
+
 ### Requirement: A text field takes every knob as an argument
 
 `TextEntry`, `TextInput`, `NumberInput` and `MoneyInput` SHALL take every knob as a constructor parameter that their

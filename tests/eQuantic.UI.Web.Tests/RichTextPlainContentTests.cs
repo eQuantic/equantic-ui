@@ -17,7 +17,7 @@ namespace eQuantic.UI.Web.Tests;
 public class RichTextPlainContentTests
 {
     private static Text Styled(string content) =>
-        new("", TypeRole.Heading, null) { Spans = new[] { new TextRun(content) } };
+        new("", TypeRole.Heading, null, spans: new[] { new TextRun(content) });
 
     /// <summary>An authored \n is a hard break. In a run it was dropped, so the designed
     /// headline ran on in one line with nothing to say why.</summary>

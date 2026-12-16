@@ -70,15 +70,12 @@ public class MonoRunFaceTests
     private static readonly IAppTheme Branded = new BrandedTheme();
 
     /// <summary>A sentence with one code span in it — prose, code, prose.</summary>
-    private static Text Sentence() => new("", TypeRole.BodyM)
-    {
-        Spans =
+    private static Text Sentence() => new("", TypeRole.BodyM, spans:
         [
             new TextRun("run "),
             new TextRun("dotnet build", Mono: true),
             new TextRun(" first"),
-        ],
-    };
+        ]);
 
     private static IReadOnlyList<TextFragment> Fragments(Text text, IAppTheme theme)
     {
@@ -179,15 +176,12 @@ public class MonoRunFaceTests
     public void ASmallerRun_SitsOnTheParagraphsLineBox()
     {
         var paragraph = Branded.Type(TypeRole.BodyM);
-        var sentence = new Text("", TypeRole.BodyM)
-        {
-            Spans =
-            [
+        var sentence = new Text("", TypeRole.BodyM,
+            spans: [
                 new TextRun("prose "),
                 new TextRun("code", Mono: true) { StyleOverride = paragraph with { Size = 11f } },
                 new TextRun(" more"),
-            ],
-        };
+            ]);
 
         var fragments = Fragments(sentence, Branded);
 
