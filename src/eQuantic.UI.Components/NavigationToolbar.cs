@@ -64,12 +64,8 @@ internal sealed class NavigationToolbar
     /// space): the actions still stand at the end.</param>
     public Row Build(VisualNode? title)
     {
-        var row = new Row(gap: 0)
-        {
-            Width = SizeValue.Fill,
-            Height = SizeValue.Fill,
-            Cross = CrossAlign.Center,
-        };
+        // No gap, and centred on the cross axis: a Row's own defaults.
+        var row = new Row { Width = SizeValue.Fill, Height = SizeValue.Fill };
         if (_leading is { } leading) row.Add(leading);
 
         if (title is null)
