@@ -15,10 +15,12 @@
 
 ## 3. Proof
 
-- [ ] 3.1 `ASizeFromANumberConformanceTests` both ways, and with an assignment's target read alone
-- [ ] 3.2 The transpiled pins change only where a number lands in code eqc writes
+- [x] 3.1 `ASizeFromANumberConformanceTests` both ways: 17 pass with the fix, 14 fail with main's eqc, and the two
+  that hand a number to `Card` fail with every runtime type passing it through
+- [x] 3.2 The transpiled pins change only where a number lands in code eqc writes. Verify: the Compiler suite's pins
+  and the runtime's twins hold unchanged
 - [ ] 3.3 The full local suites: Compiler, Web, Server, Conformance and the runtime
 
 ## 4. Documentation
 
-- [ ] 4.1 One ledger entry under `docs/ledger/` citing #2425
+- [x] 4.1 One ledger entry under `docs/ledger/` citing #2425

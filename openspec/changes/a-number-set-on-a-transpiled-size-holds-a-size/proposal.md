@@ -41,4 +41,7 @@ in the browser too.
 - The structural fix, as the issue asks: one rule in eqc, where the conversion is decided, rather than a normalization
   in each transpiled component.
 - PROVING: the conformance cases run both sides and fail with main's eqc, and with the most plausible wrong fix, which
-  reads only an assignment's target and misses an argument.
+  passes the number through into every runtime type and forgets that the component library's twins are transpiled.
+- The conformance harness references the component library on both sides, as the SDK hands it to every app, so a case
+  can build a component whose twin eqc transpiled. A reference brings no name into scope, so every other case reads
+  what it read before.
