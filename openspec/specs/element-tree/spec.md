@@ -19,8 +19,9 @@ SHALL be matched by its key wherever it moves, and a child without one by its in
 child can be, because none held its key or the one that held it is of another type, SHALL be made
 without being compared with each old child (unless a key repeats among them), so replacing every
 member of a list SHALL cost what building the list and letting the old one go cost. The owner SHALL
-count every comparison it makes of an old node with a new one (`BuildOwner.Comparisons`), so that
-cost is read as a number of comparisons, the same on a quiet machine and a loaded one.
+count every comparison it makes of an old node with a new one (`BuildOwner.Comparisons`), so the
+matching's part of that cost, the pass over the old children that a key spares, is read as a number
+of comparisons, the same on a quiet machine and a loaded one.
 
 #### Scenario: A parent rebuilds
 
