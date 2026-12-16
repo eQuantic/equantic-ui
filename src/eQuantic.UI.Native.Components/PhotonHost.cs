@@ -2190,11 +2190,13 @@ public sealed partial class PhotonHost
     {
         y += _lift;
         var time = PointerTime(timeMs);
+        // How far it went is read once, for the listeners and the recognizers alike (#1664).
+        var delta = Travel(new Point(x, y), kind);
         // The listeners hear it beside everything below, which they change nothing of (#1562).
-        HearMove(new Point(x, y), kind, modifiers, time);
+        HearMove(new Point(x, y), delta, kind, modifiers, time);
         // The recognizers tracking a pressed pointer hear it before the host's own gestures (#1563): one that takes
         // the pointer here has already dropped what those armed.
-        if (_held) Route(PointerPhase.Move, new Point(x, y), kind, PointerButtons.Primary, modifiers, time);
+        if (_held) Route(PointerPhase.Move, new Point(x, y), delta, kind, PointerButtons.Primary, modifiers, time);
         MoveContext(new Point(x, y));
         // What the pointer holds is what a code surface hears with its hover (#1084): ⌘ over a name links it. Where it
         // is is kept through a drag, which hovers nothing, so a modifier changed after the release is heard there.
@@ -3063,7 +3065,7 @@ public sealed partial class PhotonHost
         var time = PointerTime(timeMs);
         HearCancel(time);
         // The recognizers tracking the pointer hear the cancel, and every member of its arena loses it (#1563).
-        Route(PointerPhase.Cancel, _routedAt, kind, PointerButtons.None, _pointerModifiers, time);
+        Route(PointerPhase.Cancel, _routedAt, Point.Zero, kind, PointerButtons.None, _pointerModifiers, time);
         _gestureTaken = false;
         // The press is over, released or not: the pointer moving next rests on the code again.
         _held = false;
@@ -3162,7 +3164,7 @@ public sealed partial class PhotonHost
         HearUp(new Point(x, y), _pointerModifiers, time);
         // The recognizers tracking the pointer hear the up first, and the arena is swept (#1563): with nothing
         // decided the first member, the innermost under the press, takes the pointer, which may be a recognizer's.
-        Route(PointerPhase.Up, new Point(x, y), kind, PointerButtons.None, _pointerModifiers, time);
+        Route(PointerPhase.Up, new Point(x, y), Point.Zero, kind, PointerButtons.None, _pointerModifiers, time);
         _held = false;
         _contextHold = null;
         // Where a drag ended is where the pointer is (#1084): ⌘ pressed next, with no move, is heard there.
@@ -3821,6 +3823,8 @@ public sealed partial class PhotonHost
     public bool KeyDown(string key, KeyModifiers modifiers = KeyModifiers.None)
     {
         _keyModifiers = modifiers;
+        // Escape ends a held drag as a cancel, before anything else hears the key (#1664).
+        if (EscapeHold(key)) return true;
         // A carried item's keys are the carry's alone, before an app's chord (#1537).
         if (SortKey(key) || ZoneKey(key))
         {

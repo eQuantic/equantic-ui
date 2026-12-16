@@ -1097,6 +1097,9 @@ internal sealed partial class WebLoweringVisitor
                 ["data-eq-listener"] = ListenerMark(listener.Behavior),
             },
         };
+        // A drag that went down on it holds the pointer (#1664): the runtime's pointer controller asks the browser's
+        // lock on it.
+        if (listener.HoldsPointer) element.RawAttributes["data-eq-holds-pointer"] = "true";
         element.CustomEvents["eq-pointer"] = ClientDispatches;
         if (Lower(listener.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
             element.Children.Add(child);
