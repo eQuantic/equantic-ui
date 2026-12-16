@@ -70,3 +70,4 @@ EQ4008 eQuantic.UI.Native.Build/GoogleFontFetch.cs
 EQ4009 eQuantic.UI.Native.Build/GoogleFontFetch.cs
 EQ4010 eQuantic.UI.Sdk.Native/Sdk/Sdk.targets eQuantic.UI.Sdk/Sdk/Sdk.targets
 EQ4011 eQuantic.UI.Sdk.Native/Sdk/EqRetiredNames.targets eQuantic.UI.Sdk/Sdk/EqRetiredNames.targets
+EQ4012 eQuantic.UI.Sdk.Native/Sdk/Sdk.targets eQuantic.UI.Sdk/Sdk/Sdk.targets
