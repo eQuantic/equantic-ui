@@ -102,6 +102,8 @@ public class TwoBuildsOfTheRuntimeSetTests
             var one = RuntimeSetLock.FileFor(served);
             names.Select(RuntimeSetLock.FileFor).Should().OnlyContain(file => file == one,
                 "a folder is one lock, whichever way a build names it");
+            RuntimeSetLock.FileFor(Path.Combine(real, "caf\u00e9")).Should().Be(RuntimeSetLock.FileFor(Path.Combine(real, "cafe\u0301")),
+                "one name written in its two Unicode forms is one folder to macOS, and one lock");
 
             using var holder = RuntimeSetLock.Take(served, TextWriter.Null, TimeSpan.FromSeconds(1));
             var throughTheLink = () => RuntimeSetLock.Take(names[0], TextWriter.Null, TimeSpan.FromSeconds(1));

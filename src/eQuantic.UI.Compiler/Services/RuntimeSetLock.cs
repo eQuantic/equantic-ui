@@ -16,7 +16,8 @@ namespace eQuantic.UI.Compiler.Services;
 /// ends. The identity is the path with every link resolved and its case folded, so one folder reached as
 /// <c>~/projects/…</c> through a link and as the path the link leads to, or typed in another case on a system that
 /// matches names regardless of it, is one lock. The user's data folder, not the temporary one, since a process can be
-/// started with a temporary folder of its own.
+/// started with a temporary folder of its own. So the lock is the user's: builds of one checkout by two accounts, or under
+/// another <c>HOME</c>, keep two locks, and the flows this serves, a developer's own builds side by side, are one user's.
 /// It is the mechanism NuGet uses for the same problem (its concurrency utilities key a lock file by a hash of the path
 /// they guard). A second build waits for the first, then finds the set it would write already in place: the served
 /// folder is written file by file, a file of the same bytes left alone (#2416), so it writes nothing.
@@ -49,8 +50,9 @@ public sealed class RuntimeSetLock : IDisposable
 
     /// <summary>
     /// <paramref name="folder"/> as the file system knows it: the nearest folder of it that exists, with every link on its
-    /// path resolved, the rest as written, and the case folded. Folding where a system tells two cases apart only makes
-    /// two such folders share a lock, which costs a wait and never a clobbered set.
+    /// path resolved, the rest as written, in one Unicode form and its case folded, as macOS and Windows match names. Folding
+    /// where a system tells two names apart only makes two such folders share a lock, which costs a wait and never a
+    /// clobbered set.
     /// </summary>
     private static string Identity(string folder)
     {
@@ -61,7 +63,7 @@ public sealed class RuntimeSetLock : IDisposable
             rest.Push(Path.GetFileName(existing));
             existing = parent;
         }
-        return rest.Aggregate(Resolved(existing, links: 0), Path.Combine).ToUpperInvariant();
+        return rest.Aggregate(Resolved(existing, links: 0), Path.Combine).Normalize(NormalizationForm.FormC).ToUpperInvariant();
     }
 
     /// <summary><paramref name="path"/> with every link on it resolved, from its root down, past 40 links taken as
@@ -155,7 +157,9 @@ public sealed class RuntimeSetLock : IDisposable
             if (process.HasExited) return false;
             try
             {
-                return since is not { } wrote || process.StartTime.ToUniversalTime() <= wrote.ToUniversalTime();
+                // Two seconds of slack: on Linux .NET derives a start time from the boot time in whole seconds, so a holder
+                // that wrote its note within a second of starting can read as started after it.
+                return since is not { } wrote || process.StartTime.ToUniversalTime() <= wrote.ToUniversalTime().AddSeconds(2);
             }
             catch (Exception exception) when (exception is InvalidOperationException or NotSupportedException
                                                   or System.ComponentModel.Win32Exception)
