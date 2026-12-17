@@ -775,7 +775,8 @@ public class TypeScriptEmitter
                         var signature = paramList.Length > 0
                             ? $"{paramList}, {OptionalParam(config, "any")}"
                             : OptionalParam(config, "any");
-                        var statements = ComponentSuper(ctorDef, component).ToList();
+                        var statements = new List<JsStatement>();
+                        var resolutions = new List<JsStatement>();
                         {
                             // The config object carries what a C# OBJECT INITIALIZER assigned, and in C#
                             // that runs AFTER the constructor. Handing it to super() first put it there
@@ -806,7 +807,7 @@ public class TypeScriptEmitter
                                 var key = _converter.ServiceKey(service.ServiceKey!, service.ServiceType,
                                     service.IsRequiredService ? component.Name : null,
                                     (SyntaxNode?)service.Node ?? component.ClassSyntax!);
-                                statements.Add(JsStatement.Raw($"{target} = {Eq.ResolveService}({key});"));
+                                resolutions.Add(JsStatement.Raw($"{target} = {Eq.ResolveService}({key});"));
 
                                 // The twin of CapabilityScope.Require: a component that declared it
                                 // cannot work without this one says so HERE, where the capability is
@@ -819,11 +820,26 @@ public class TypeScriptEmitter
                                     var read = ctorDef.IsPrimaryConstructor
                                         ? $"this.{service.Name.ToCamelCase()}"
                                         : service.Name.ToJsIdentifier();
-                                    statements.Add(JsStatement.Raw($"if ({read} === undefined || {read} === null) throw new Error("
+                                    resolutions.Add(JsStatement.Raw($"if ({read} === undefined || {read} === null) throw new Error("
                                         + $"'{component.Name} needs {service.ServiceKey}, and nothing provides one in the browser. "
                                         + $"Register it in Program.cs, builder.Services.AddSingleton<{service.ServiceKey}, TImplementation>(), "
                                         + $"or declare the parameter as {service.ServiceKey}? if the component can work without it.');"));
                                 }
+                            }
+                            // The base's constructor runs between them. A local a dependency lands in is resolved BEFORE it,
+                            // since resolving reads no `this` and a base clause may read the dependency (`: base(clock.Now)`),
+                            // which after the call was a read before its `const` (#2246). A primary constructor's lands in
+                            // `this`, which only exists after the call.
+                            var super = ComponentSuper(ctorDef, component);
+                            if (ctorDef!.IsPrimaryConstructor)
+                            {
+                                statements.AddRange(super);
+                                statements.AddRange(resolutions);
+                            }
+                            else
+                            {
+                                statements.AddRange(resolutions);
+                                statements.AddRange(super);
                             }
                             statements.AddRange(ParameterStores(component, passed, hasCtorBody));
                             _converter.SetCurrentClass(component.Name);
@@ -868,9 +884,11 @@ public class TypeScriptEmitter
                     // NOTHING AT ALL when the base supplies it. The fallback below is the honest
                     // stub over an abstract framework base, where no build exists to inherit; over
                     // an app-owned base it would OVERRIDE a working one with a throw.
-                    // Nor in an ABSTRACT component that declares none: its Build stays abstract, as the framework base
-                    // declares it, for the subclass to implement, where the stub over it was a build that threw (#2246).
-                    if (!component.BuildComesFromTheBase && !(component.IsAbstract && component.BuildMethodNode is null))
+                    // Nor in an ABSTRACT component that declares none, or declares it abstract again: its Build stays
+                    // abstract, as the framework base declares it, for the subclass to implement, where the stub over it
+                    // was a build that threw (#2246).
+                    if (!component.BuildComesFromTheBase && !(component.IsAbstract
+                        && (component.BuildMethodNode is null || component.BuildMethodNode.Modifiers.Any(Microsoft.CodeAnalysis.CSharp.SyntaxKind.AbstractKeyword))))
                     {
                         var (buildBody, buildSource) = BuildBody(component.BuildMethodNode,
                             JsStatement.Raw("throw new Error('Build method not implemented');"));
@@ -2426,9 +2444,32 @@ public class TypeScriptEmitter
         if (call is not { List.Arguments.Count: > 0 } found) return [JsStatement.Expression(JsExpr.Call(super))];
         JsExpr Convert(ExpressionSyntax argument) =>
             JsExpr.Opaque(_converter.WithConstructorParametersInScope(() => _converter.ConvertExpression(argument)));
-        var bound = BoundArguments.Of(ModelFor(found.At)?.GetOperation(found.At), Convert);
+        var called = ModelFor(found.At)?.GetOperation(found.At);
+        var bound = BoundArguments.Of(called, Convert);
         if (bound is null)
             return [JsStatement.Expression(JsExpr.Call(super, found.List.Arguments.Select(argument => Convert(argument.Expression)).ToList()))];
+        // A base component that takes a DEPENDENCY resolves it in its own body from the container, and its twin's signature
+        // leaves it out, as a construction site leaves its argument out (ObjectCreationStrategy): handed on, `: base(clock,
+        // size)` put the clock where the size goes. Only the other arguments are evaluated, in the order they are written,
+        // and passed in their places; a dependency's is never read, since the subclass's own resolves after this call.
+        if (called is Microsoft.CodeAnalysis.Operations.IInvocationOperation { TargetMethod: { } baseConstructor }
+            && baseConstructor.ContainingType.IsUiComponent()
+            && baseConstructor.Parameters.Where(parameter => CapabilityRule.IsDependency(parameter.Type)).Select(parameter => parameter.Ordinal)
+                .ToHashSet() is { Count: > 0 } dependencies)
+        {
+            var kept = Enumerable.Range(0, bound.ByParameter.Count).Where(ordinal => !dependencies.Contains(ordinal)).ToList();
+            var read = kept.SelectMany(ordinal => bound.ByParameter[ordinal] ?? []).Select(slot => slot.Written).Order().ToList();
+            var held = read.Select(written => JsStatement.Const($"$s{written}", bound.Written[written])).ToList<JsStatement>();
+            var passed = kept.Select(ordinal => bound.ByParameter[ordinal] switch
+            {
+                null => JsExpr.Identifier("undefined"),
+                [var only] when !only.Spread => JsExpr.Identifier($"$s{only.Written}"),
+                var slots => JsExpr.Array(slots.Select(slot => JsExpr.Identifier($"$s{slot.Written}")).ToList<JsExpr>()),
+            }).ToList();
+            while (passed.Count > 0 && passed[^1] is JsIdentifier { Name: "undefined" }) passed.RemoveAt(passed.Count - 1);
+            held.Add(JsStatement.Expression(JsExpr.Call(super, passed)));
+            return held;
+        }
         if (bound.InWrittenOrder) return [JsStatement.Expression(JsExpr.Call(super, bound.InParameterOrder()))];
         // Named out of the signature's order: each runs where it is written, into a temporary, and lands in its place.
         var statements = bound.Written.Select((value, i) => JsStatement.Const($"$s{i}", value)).ToList();
