@@ -3063,7 +3063,8 @@ public sealed partial class PhotonHost
     public void PointerCancel(PointerKind kind = PointerKind.Mouse, double? timeMs = null)
     {
         var time = PointerTime(timeMs);
-        HearCancel(time);
+        // A shell's cancel hands no keys: the ones the pointer last moved with.
+        HearCancel(_pointerModifiers, time);
         // The recognizers tracking the pointer hear the cancel, and every member of its arena loses it (#1563).
         Route(PointerPhase.Cancel, _routedAt, Point.Zero, kind, PointerButtons.None, _pointerModifiers, time);
         _gestureTaken = false;
