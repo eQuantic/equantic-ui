@@ -33,16 +33,32 @@ public sealed class SheetSpans : TableSpans
 
     public override int Count => _axis == SheetAxis.Rows ? _document.Rows : _document.Cols;
 
+    /// <summary>
+    /// How many questions this axis has been asked since it was made: each <see cref="ExtentOf"/>,
+    /// <see cref="OffsetOf"/> and <see cref="IndexAt"/>, the offsets a search reads counted as well. It is what finding a
+    /// window costs outside the tree, counted rather than timed, so a reader who takes the difference across a frame gets
+    /// the same answer on a quiet machine and a loaded one (#2510; a test decides on what happened, never on the clock,
+    /// #2085): a frame that finds its window by a search and places the cells in it asks a few thousand, and a walk over
+    /// the rows asks one more for each row it passes.
+    /// An <see cref="int"/>, as <see cref="SheetController.SummaryReads"/> is, so the twin counts with an integer; a
+    /// long-lived sheet wraps it, and a reader takes the difference, which the wrap leaves right.
+    /// </summary>
+    public int Asked { get; private set; }
+
     /// <summary>How far every row (or column) the document has not sized reaches.</summary>
     private double Extent => _axis == SheetAxis.Rows ? SheetDocument.DefaultRowHeight : SheetDocument.DefaultColWidth;
 
     public override double Total => OffsetOf(Count);
 
-    public override double ExtentOf(int index) =>
-        _axis == SheetAxis.Rows ? _document.RowHeight(index) : _document.ColWidth(index);
+    public override double ExtentOf(int index)
+    {
+        Asked++;
+        return _axis == SheetAxis.Rows ? _document.RowHeight(index) : _document.ColWidth(index);
+    }
 
     public override double OffsetOf(int index)
     {
+        Asked++;
         Read();
         var clamped = Math.Clamp(index, 0, Count);
         return clamped * Extent + _added[Before(clamped)];
@@ -50,6 +66,7 @@ public sealed class SheetSpans : TableSpans
 
     public override int IndexAt(double offset)
     {
+        Asked++;
         var count = Count;
         if (count == 0) return 0;
         var low = 0;

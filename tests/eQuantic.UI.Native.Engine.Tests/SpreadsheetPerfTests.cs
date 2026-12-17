@@ -19,9 +19,10 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// its frame walks, which no runner's load can move. A time alarm stood beside it, read on the fastest step or key,
 /// and went in #2510: a test decides on what happened, never on the clock (#2085). A busy macOS runner had measured a
 /// scroll step at 21.6 ms against its 12 ms, and the twin's 5 ms on the summary ejected a pull request that touched no
-/// sheet (#2508). Work per node, which the alarm caught and the cells and nodes cannot, is counted instead: what each
-/// frame measures, held to the texts it shows. Work outside the tree, a walk over the sheet's own spans, is not counted
-/// here, the spans being the document's own.
+/// sheet (#2508). What the alarm caught that the cells and nodes cannot is counted instead: work per node, as what each
+/// frame measures is held to the texts it shows, and work outside the tree, as the questions each frame asks the
+/// sheet's own spans (<see cref="SheetSpans.Asked"/>) are held far below a walk over the rows. The window sits ninety
+/// thousand rows down, where such a walk could not hide.
 /// </para>
 /// </summary>
 [Collection(PerfHarnessCollection.Name)]
@@ -48,12 +49,28 @@ public class SpreadsheetPerfTests
         Walk(host.LastFrame!.Root).Count(node => node.Source is Text)
         + host.LastFrame!.OverlayRoots.Sum(root => Walk(root).Count(node => node.Source is Text));
 
+    /// <summary>Where the sheet's data and its window sit, deep under its first rows: a window found by a walk over the
+    /// rows from the first would ask its spans ninety thousand questions more there.</summary>
+    private const int Deep = 90_000;
+
+    /// <summary>
+    /// What a key, a character or a step may ask the sheet's spans (#2510): a frame that finds its window by a search
+    /// and places the cells in it asks about three thousand (2,915 for a step, 2,920 for a key, 3,110 for a character),
+    /// and one that walked the rows from the first to find its window would ask ninety thousand more.
+    /// </summary>
+    private const int Questions = 10_000;
+
+    /// <summary>The questions the sheet's two axes have been asked: what finding the window costs outside the tree.</summary>
+    private static int Asked(SheetController sheet) => sheet.Document.RowSpans.Asked + sheet.Document.ColumnSpans.Asked;
+
     private static (PhotonHost Host, SheetController Sheet, CountingMeasurer Measurer) Open()
     {
         var sheet = new SheetController(rows: 100_000, cols: 100);
         for (var row = 0; row < 200; row++)
             for (var column = 0; column < 4; column++)
-                sheet.Document.SetCell(new CellRef(row, column), $"r{row}c{column}");
+                sheet.Document.SetCell(new CellRef(Deep + row, column), $"r{row}c{column}");
+        // The window brought down to the data, as a selection made from code brings its cell into view.
+        sheet.Selection = new SheetRange(new CellRef(Deep + 20, 1));
         var measurer = new CountingMeasurer();
         var host = new PhotonHost(new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill },
             PhotonTheme.Instance, ThemeMode.Light, 1440, 900, measurer)
@@ -100,14 +117,17 @@ public class SpreadsheetPerfTests
         const int keys = 40;
         var walked = new int[keys];
         var reads = new (int Measured, int Texts)[keys];
+        var questions = new int[keys];
         for (var i = 0; i < keys; i++)
         {
             // Across and back inside the window: each moves the active cell and builds the sheet again.
             var measured = measurer.Count;
+            var asking = Asked(sheet);
             host.KeyDown(i % 2 == 0 ? "ArrowRight" : "ArrowLeft").Should().BeTrue();
             host.RenderFrame(new DisplayListBuilder(), time += 16);
             walked[i] = Walked(host);
             reads[i] = (measurer.Count - measured, Texts(host));
+            questions[i] = Asked(sheet) - asking;
         }
         var cells = Cells(host).Count;
 
@@ -116,6 +136,7 @@ public class SpreadsheetPerfTests
         cells.Should().BeLessThan(1_500, "the window and its overscan, never a row or a column whole");
         walked.Max().Should().BeLessThan(window * 2, "a keystroke lays out a screenful, as the frame before it did");
         Rebuilt(reads, "a keystroke");
+        questions.Should().OnlyContain(asked => asked < Questions, "a keystroke finds its window without a walk over the rows");
         sheet.Editing.Should().BeFalse();
     }
 
@@ -138,14 +159,17 @@ public class SpreadsheetPerfTests
         const int keys = 40;
         var walked = new int[keys];
         var reads = new (int Measured, int Texts)[keys];
+        var questions = new int[keys];
         for (var i = 0; i < keys; i++)
         {
             // Each character grows the entry, measures its line and builds the sheet with its editor.
             var measured = measurer.Count;
+            var asking = Asked(sheet);
             host.TextInput(i % 2 == 0 ? "a" : "b").Should().BeTrue();
             host.RenderFrame(new DisplayListBuilder(), time += 16);
             walked[i] = Walked(host);
             reads[i] = (measurer.Count - measured, Texts(host));
+            questions[i] = Asked(sheet) - asking;
         }
 
         _output.WriteLine($"a character into an entry at 100,000 × 100: {sheet.Entry.Document.Text.Length} characters, "
@@ -157,12 +181,13 @@ public class SpreadsheetPerfTests
         Cells(host).Count.Should().BeLessThan(1_500, "the window and its overscan, never a row or a column whole");
         walked.Max().Should().BeLessThan(window * 2, "a character lays out a screenful and its editor, as the frame before it did");
         Rebuilt(reads, "a character");
+        questions.Should().OnlyContain(asked => asked < Questions, "a character finds its window without a walk over the rows");
     }
 
     [Fact]
     public void AScrollStepInsideTheBuiltCells_BuildsNothing_AndLaysOutWhatIsInView()
     {
-        var (host, _, measurer) = Open();
+        var (host, sheet, measurer) = Open();
         var region = host.LastFrame!.TableRegions.Single();
         var at = region.Bounds.Center;
         var time = 100f;
@@ -179,14 +204,17 @@ public class SpreadsheetPerfTests
         const int steps = 40;
         var walked = new int[steps];
         var reads = new (int Measured, int Texts)[steps];
+        var questions = new int[steps];
         for (var i = 0; i < steps; i++)
         {
             // Two points either way: well inside the three rows and columns of overscan.
             var measured = measurer.Count;
+            var asking = Asked(sheet);
             host.ScrollBy(at.X, at.Y, i % 2 == 0 ? 2 : -2, i % 2 == 0 ? 2 : -2, stepped: false).Should().BeTrue();
             host.RenderFrame(new DisplayListBuilder(), time += 16);
             walked[i] = Walked(host);
             reads[i] = (measurer.Count - measured, Texts(host));
+            questions[i] = Asked(sheet) - asking;
         }
         var after = Cells(host);
 
@@ -198,11 +226,12 @@ public class SpreadsheetPerfTests
         walked.Should().AllBeEquivalentTo(window, "a step inside the window lays out the nodes in view, the same ones");
         reads.Should().OnlyContain(read => read.Measured <= read.Texts,
             "a step inside the built cells measures each text it shows at most once");
+        questions.Should().OnlyContain(asked => asked < Questions, "a step finds its window without a walk over the rows");
     }
 
     /// <summary>
-    /// What a frame that built the sheet again measured, held to its texts (#2510): measured at 325 for 188 texts after a
-    /// key and 332 for 189 after a character, every frame alike, where a step that builds nothing measures each text
+    /// What a frame that built the sheet again measured, held to its texts (#2510): measured at 248 for 151 texts after a
+    /// key and 255 for 152 after a character, every frame alike, where a step that builds nothing measures each text
     /// once. Never more than twice what it shows, so a layout that measured each text one time more fails, and the same
     /// at every key, so a measurement that grew from frame to frame fails as well.
     /// </summary>
