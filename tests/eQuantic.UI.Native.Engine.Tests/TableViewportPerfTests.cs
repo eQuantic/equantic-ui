@@ -101,7 +101,7 @@ public class TableViewportPerfTests
     }
 
     /// <summary>Renders a frame, and holds what it measured to each text it shows, at most once: a frame that measures a
-    /// text it kept from the frame before measures it again, and fails.</summary>
+    /// text twice measures more than it shows, and fails, while one that measures less, from a cache, passes.</summary>
     private static void Frame(PhotonHost host, CountingMeasurer measurer, float time)
     {
         var before = measurer.Count;
