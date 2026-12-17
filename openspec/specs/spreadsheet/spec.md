@@ -825,8 +825,8 @@ the page's language and culture, the Sum and the Average as Excel's General form
 status bar: in eleven characters, the places that fit after the whole part, and in scientific notation
 past them or where it keeps more of the value; no Sum and no Average where the sum passes what a decimal holds. The summary SHALL read the
 cells the ranges cover or the cells in use, whichever are fewer, and read them again only when the ranges or the
-document change. The controller SHALL count the cells the summary reads (`SheetController.SummaryReads`), so what the
-summary costs is read as a number of cells, the same on a quiet machine and a loaded one. A cell SHALL count as a
+document change. The controller SHALL count the cells the summary looks at (`SheetController.SummaryReads`), so what
+the summary costs is read as a number of cells, the same on a quiet machine and a loaded one. A cell SHALL count as a
 number when its value is a number or a date. In add mode the status bar SHALL say so.
 
 #### Scenario: Sums in Portuguese

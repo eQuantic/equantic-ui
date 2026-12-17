@@ -157,8 +157,9 @@ public class SheetSummaryTests
         (sheet.SummaryReads - before).Should().Be(100_000,
             "a whole sheet selected costs the cells it holds, never the sheet's hundred million");
 
-        ((ISheetSurfaceModel)sheet).HandleKey("Backspace", KeyModifiers.Command, KeyboardConvention.Standard, null);
+        // Counted from before the key, so a key that read the summary itself would count too.
         var read = sheet.SummaryReads;
+        ((ISheetSurfaceModel)sheet).HandleKey("Backspace", KeyModifiers.Command, KeyboardConvention.Standard, null);
         var cached = InCulture("pt-BR", () => sheet.Summary);
         cached.Should().Be(summary);
         sheet.SummaryReads.Should().Be(read, "nothing moved, so nothing is read again");

@@ -151,8 +151,9 @@ describe('a spreadsheet of 100 000 × 100 on the web', () => {
     const before = sheet.summaryReads;
     const summary = sheet.summary;
     const reads = sheet.summaryReads - before;
-    sheet.handleKey('Backspace', 4, 'standard', null);
+    // Counted from before the key, so a key that read the summary itself would count too.
     const read = sheet.summaryReads;
+    sheet.handleKey('Backspace', 4, 'standard', null);
     const cached = sheet.summary;
 
     expect(summary.count).toBe(100_000);

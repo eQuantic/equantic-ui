@@ -4,6 +4,7 @@
   on a shared Linux runner, which ejected an unrelated pull request from the merge queue. The controller now counts the
   cells the summary reads, `SheetController.SummaryReads`, and both halves read it: a whole sheet selected over 100,000
   cells in use reads 100,000 and a key that moves nothing reads none, and fifty moves of a drag read the 5,175 cells
-  their ranges cover. Without the cache, without the choice of the fewer cells either way, each fails by its count. A
-  test decides on what happened, never on the clock (#2085). Proposed and archived through OpenSpec
-  (`openspec/specs/spreadsheet`).
+  their ranges cover. Without the cache both halves read 200,000; with the summary walking whatever the ranges cover
+  the whole sheet reads 104,857,600, and with it reading the cells in use whatever they cover the drag reads
+  50,000,000. Each fails by its count. A test decides on what happened, never on the clock (#2085). Proposed and
+  archived through OpenSpec (`openspec/specs/spreadsheet`).
