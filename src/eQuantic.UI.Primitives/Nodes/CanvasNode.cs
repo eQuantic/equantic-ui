@@ -127,6 +127,14 @@ public sealed class Canvas : VisualNode
     /// the one an app cannot infer from moves that simply stop arriving.</summary>
     public Action? OnPointerLeave { get; init; }
 
+    /// <summary>
+    /// A press the canvas took ending without its up (#2491): the system took the pointer away (a shell's cancel, a
+    /// capture lost), another press went down while it was still followed, or the browser turned the touch into a
+    /// scroll. It comes once, in place of the up, and no up follows, so a drag the app draws (a selection, a stroke, a
+    /// slider of its own) can be dropped rather than left open. Flutter's <c>Listener.onPointerCancel</c>.
+    /// </summary>
+    public Action? OnPointerCancel { get; init; }
+
     /// <summary>What assistive technology is told this canvas IS, because a drawing says nothing on
     /// its own. Null leaves it decorative, which is the honest answer for pure ornament.</summary>
     public string? Label { get; init; }

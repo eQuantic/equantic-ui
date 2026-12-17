@@ -3121,13 +3121,19 @@ public sealed partial class PhotonHost
 
     /// <summary>
     /// Ends what a press that will hear no up armed (#2447): a shell's cancel, or a press that goes down while it is
-    /// still followed. Its canvas hears nothing more of it, as the web's canvas hears nothing of a pointer the browser
-    /// cancels, so the next press's moves and its up are not the canvas's; and its table's scroll is told the press was
-    /// cancelled, so a pan or a scrollbar's drag it began ends without a fling.
+    /// still followed. Its canvas is told the press was cancelled, once and in place of the up (#2491), as the web's
+    /// canvas hears the browser's <c>pointercancel</c>, and hears nothing more of it, so the next press's moves and its up
+    /// are not the canvas's; and its table's scroll is told the press was cancelled, so a pan or a scrollbar's drag it
+    /// began ends without a fling.
     /// </summary>
     private void EndArmedPress(PointerKind kind)
     {
-        _pressedCanvas = null;
+        if (_pressedCanvas is { } canvas)
+        {
+            _pressedCanvas = null;
+            canvas.Node.OnPointerCancel?.Invoke();
+            NeedsRender = true;
+        }
         if (_tablePress is not { } table) return;
         _tablePress = null;
         table.Viewport.Scroll.Pointer(PointerPhase.Cancel, Point.Zero, kind, _lastTimeMs);

@@ -114,7 +114,7 @@ internal sealed partial class WebLoweringVisitor
         else svg.RawAttributes["aria-hidden"] = "true";
 
         var interactive = canvas.OnPointerDown is not null || canvas.OnPointerMove is not null
-            || canvas.OnPointerUp is not null || canvas.OnPointerLeave is not null;
+            || canvas.OnPointerUp is not null || canvas.OnPointerLeave is not null || canvas.OnPointerCancel is not null;
         // NO marker from the server, and that is deliberate rather than an omission. The runtime's
         // surface controller looks a declaration up BY PATH, and the path is a client-side identity
         // this realizer does not have — emitting a placeholder instead would be worse than emitting

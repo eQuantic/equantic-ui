@@ -34,7 +34,7 @@ export function lowerCanvas(node: CanvasNodeValue, context: LoweringContext): Ht
   // Whether anything listens decides the pointer declaration below, so it is settled BEFORE the
   // style is built rather than appended to a finished string.
   const listens = Boolean(
-    node.onPointerDown || node.onPointerMove || node.onPointerUp || node.onPointerLeave,
+    node.onPointerDown || node.onPointerMove || node.onPointerUp || node.onPointerLeave || node.onPointerCancel,
   );
   // Handlers that follow a drag, a press and a move, claim the finger (C# twin, #1786).
   const drags = Boolean(node.onPointerDown && node.onPointerMove);
@@ -116,6 +116,11 @@ export function lowerCanvas(node: CanvasNodeValue, context: LoweringContext): Ht
   }
   if (node.onPointerLeave) {
     events['pointerleave'] = () => node.onPointerLeave?.();
+  }
+  // The browser ending a press without its up, a touch it turned into a scroll among them: the press the canvas took is
+  // over, and no up follows (C# twin: Photon's host calls it where a press ends without its up, #2491).
+  if (node.onPointerCancel) {
+    events['pointercancel'] = () => node.onPointerCancel?.();
   }
   return { tag: 'svg', attributes, events, children: painter.shapes, key: id };
 }
