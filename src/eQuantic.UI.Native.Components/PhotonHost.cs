@@ -3072,6 +3072,9 @@ public sealed partial class PhotonHost
         _gestureTaken = false;
         // The press is over, released or not: the pointer moving next rests on the code again.
         _held = false;
+        // What the press armed ends first, its canvas's cancel among it (#2491), as the browser fires pointercancel before
+        // the pointerleave of a pointer it cancels.
+        EndArmedPress(kind);
         // The input sequence died with the finger still down — the finger is gone, so nothing
         // rests over anything; a pen too. A mouse keeps its position through a cancel, and its hover with it.
         if (kind != PointerKind.Mouse) PointerLeave();
@@ -3081,7 +3084,6 @@ public sealed partial class PhotonHost
         _contextHold = null;
         CancelPointerSort();
         CancelPointerZone();
-        EndArmedPress(kind);
 
         // A press an editing surface owned is told it was taken away: a code surface's drag ends, and
         // a sheet's fill pours nothing.

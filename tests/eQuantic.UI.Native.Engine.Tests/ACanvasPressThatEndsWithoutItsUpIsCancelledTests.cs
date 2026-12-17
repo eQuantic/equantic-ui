@@ -63,6 +63,27 @@ public class ACanvasPressThatEndsWithoutItsUpIsCancelledTests
         heard.Should().Equal(["down", "cancel"], "the second press ended the first, and its up is not the canvas's");
     }
 
+    /// <summary>A finger the system cancels is gone, so the canvas hears its leave too: after the cancel, as the browser
+    /// fires <c>pointercancel</c> before <c>pointerleave</c>.</summary>
+    [Fact]
+    public void AFingerTheSystemCancels_IsCancelledBeforeItLeaves_AsInTheBrowser()
+    {
+        var heard = new List<string>();
+        var host = Open(new Canvas(_ => { }, width: SizeValue.Fixed(200), height: SizeValue.Fixed(100))
+        {
+            OnPointerDown = _ => heard.Add("down"),
+            OnPointerMove = _ => { },
+            OnPointerLeave = () => heard.Add("leave"),
+            OnPointerCancel = () => heard.Add("cancel"),
+        });
+
+        host.PointerMove(100, 50, PointerKind.Touch);
+        host.PressDown(100, 50, kind: PointerKind.Touch);
+        host.PointerCancel(PointerKind.Touch);
+
+        heard.Should().Equal(["down", "cancel", "leave"], "the press ends, then the finger leaves, as the browser says it");
+    }
+
     [Fact]
     public void APressThatEndsWithItsUp_IsNeverCancelled()
     {
