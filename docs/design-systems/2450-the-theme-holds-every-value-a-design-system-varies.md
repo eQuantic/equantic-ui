@@ -246,7 +246,7 @@ Each row is a limit of ours, never of a target. None is answered by a narrower d
 |---|---|---|---|---|
 | G1 | A language's own roles and scales have no place on a theme | Material's 48 roles against 18; Fluent's 11 spacing steps; `MaterialColors` is `internal` | `IAppTheme.Values`, typed records per instance (M1) | 1 |
 | G2 | A type style in a slot crosses to the browser without its face, its slant, its mono flag and its fluid size | `ThemeBridge.SlotValue` writes five numbers for a `TypeStyle` (`ThemeBridge.cs SlotValue`), where the type scale's writer has a tail for the rest | the scale's writer, which has the tail, serves the slots too; a record of M1 crosses through the hydration wire, where a test holds the same | 1 |
-| G3 | No shell reads the person's text size, three of four never read less motion, Windows never reads contrast, macOS reads once | section 1 | `SystemSettings` with `required` members, handed by every shell and followed (M2) | 2, 3, 9 |
+| G3 | No shell reads the person's text size, three of four never read less motion, Windows never reads contrast, macOS reads once | section 1 | `SystemSettings` with `required` members, handed by every shell and followed (M2) | 2, 3 |
 | G4 | A distance or a size cannot follow the window | section 1 | a case of #2448's `Space` and a kind of `SizeValue` (M4); the resolvers take the window, through the `LayoutMetrics` #2467 carries for it | 5 |
 | G5 | The spacing scale is static, a step is a constant copied into its caller, and the web's spacing variables are read by nothing | section 1; #2448's own measurement of the constant | closed by #2448, the 1.0 lane's: `Space` as a token and `IAppTheme.Spacing`, in #2467 to #2471. Not this plan's | #2448 |
 | G6 | One factor with a ceiling cannot say Apple's table per style, nor Android 14's curve, which depends on the size ("fonts are no longer scaled with a single scalar value") | Apple's tables; Android 14's notes | `TypeScaling` (M3) | 7 |
@@ -324,18 +324,18 @@ slices 1 and 4 and of #2448, which is the 1.0 lane's and is counted there (35 po
 | # | What holds | Type | Points | Issue | Depends on |
 |---|---|---|---|---|---|
 | 1 | A theme carries a design language's own values and an app's, typed, on the web and on Photon | Task | 8 | #2464, as filed | #2467 merges first: the two touch the same four files |
-| 2 | The person's settings reach every frame, and a component can ask for less motion | User Story | 8 | #499, retitled and widened | none |
+| 2 | The person's settings reach every frame, and a component can ask for less motion | User Story | 13 | #499, retitled and widened | none |
 | 3 | The macOS window follows the system's appearance, contrast and motion setting while it runs | Task | 3 | #1382, as it is, plus the motion setting | 2 |
 | 4 | The motion roles come from the theme, and a role is resolved where its subtree's theme is known | Task | 8, filed at 5 | #2465, as filed | #2467 (the scope it imitates), 1 (the same files) |
 | 5 | A padding, a gap, a size and an offset follow the window | User Story | 8 | #1039, as it is | #2468 (the layout members take a `Space`) |
 | 6 | A type size that follows the window states its size at two window widths | Task | 3 | #2478 | 5 |
 | 7 | Type grows per role with the person's text size, on a curve the theme states | User Story | 8 | #343, narrowed to this | 2 |
 | 8 | A row that cannot fit at a large text size stacks | User Story | 3 | #2479, split from #343 | 7 |
-| 9 | A token steps up at each contrast level its language defines, and Windows reads the setting | User Story | 5 | #2480 | 2 |
+| 9 | A token steps up at each contrast level its language defines | User Story | 5 | #2480 | 2 |
 | 10 | A surface's tone follows its level, as the theme states it | User Story | 5 | #344, narrowed to this | 1 |
 | 11 | Dragged is a state a box declares, and each state's look is the theme's to state | User Story | 8 | #2481, split from #344 | 10, #498 |
 
-67 points by this estimate, beside #2448's 35. The six children carried 37 before the split: the
+72 points by this estimate (slice 2's own design put it at 13, against the 8 first planned), beside #2448's 35. The six children carried 37 before the split: the
 difference is what section 1 measured that the issues had not (no shell reads the text size, three
 never read the motion setting, the middle contrast level, the stated states) and what the rule of
 section 2.3 asks of motion.
@@ -396,12 +396,12 @@ type has today stays, as the case whose line passes through the origin.
 **Slice 7** closes G6. Done when: each role of Photon's theme has the handoff's growth and ceiling
 (`proposals.json`, `typeScaling`, which move into `tokens.json` under `HandoffTokenPinTests`); a
 theme can state a role by stops and the HIG's Body and Large Title tables are reproduced exactly at
-all twelve sizes in a test; the web follows the browser's font size with no script; and each shell
-hands its platform's text scale. Its first task is the test G16 asks for: a section under a `Theme`
+all twelve sizes in a test; the web follows the browser's font size with no script; and a role is sized
+by the platform's own curve where it has one (each shell already hands its text scale, through slice 2). Its first task is the test G16 asks for: a section under a `Theme`
 whose type scale differs, on both targets. **Slice 8** is the issue's second bullet: the rows that
 stack from a scale of 1.5.
 
-**Slice 9** closes G7 and the Windows half of G3. **Slice 10** closes G8 for what a level decides.
+**Slice 9** closes G7 (Windows' contrast is read by slice 2, whose record requires it of every shell). **Slice 10** closes G8 for what a level decides.
 **Slice 11** closes G9.
 
 ## 7. Measured for this plan
@@ -437,15 +437,17 @@ slice 2 and slice 3 observe, are each that slice's first task to measure on its 
    takes a level the component states. A level inherited from the surface above would need an
    inherited value the SDK provides (`InheritedComponent` is there to build it on). To settle when
    #2458 is planned, by reading Carbon's layer component and its tokens.
-4. **A contrast theme on Windows replaces the palette with the person's own colours.** Slice 9 reads
+4. **A contrast theme on Windows replaces the palette with the person's own colours.** Slice 2 reads
    the setting as a level. Whether Fluent's own behaviour there (the system's colours, whatever the
    theme says) needs a mode of its own is #2456's to settle, by reading Microsoft's pages on
    contrast themes.
 5. **The text size setting macOS gained.** A search result names a developer forum thread asking
    for a notification of it, which suggests there is none. Unverified: slice 3 reads Apple's
    reference before it states 1.
-6. **Android's "Remove animations".** Which API answers it was read only from secondary pages.
-   Slice 2 reads `ValueAnimator.areAnimatorsEnabled` on Android's reference and measures on a device.
+6. **Android's "Remove animations". Answered by slice 2's design:** AOSP's Settings writes 0 to the
+   window, transition and animator scales, and `ValueAnimator.areAnimatorsEnabled()` (API 26) is false for
+   it, for the developer option and for battery saver; its change listener is API 33. Chrome answers
+   `prefers-reduced-motion` on Android from the same scale. Driving it on a device is slice 2's first task.
 7. **Material's state opacities differ between its token versions** (0.12 and 0.10 for focus and
    pressed). #1045 pins one token version and takes every value from it; slice 11 only has to let a
    theme state them.

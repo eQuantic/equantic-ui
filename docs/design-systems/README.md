@@ -70,7 +70,7 @@ window, and #2467 carries the four points.
 
 | Feature | Plan | State |
 |---|---|---|
-| #2450 | [2450-the-theme-holds-every-value-a-design-system-varies.md](2450-the-theme-holds-every-value-a-design-system-varies.md) | planned on 2026-12-16; eleven slices, none delivered. Its spacing gap is closed by #2448 |
+| #2450 | [2450-the-theme-holds-every-value-a-design-system-varies.md](2450-the-theme-holds-every-value-a-design-system-varies.md) | planned on 2026-12-16; eleven slices, none delivered, slice 2 (#499) designed as its own change. Its spacing gap is closed by #2448 |
 | #2451 | not written | |
 | #2452 | not written | |
 | #2453 | not written | |
