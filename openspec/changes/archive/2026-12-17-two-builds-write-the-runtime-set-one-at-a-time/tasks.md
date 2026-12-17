@@ -15,7 +15,9 @@
 - [x] 3.1 `TwoBuildsOfTheRuntimeSetTests` both ways: a run waits while another holds the served folder, and two runs at
   once both succeed. Verify: with no lock both fail, and with the scratch folder held alone the first fails
 - [x] 3.2 The timeout names the folder and its holder, and a note whose process has ended says so
-- [x] 3.3 The full .NET suites: Compiler, Web, Server and Conformance
+- [x] 3.3 One folder named two ways, through a link or in another case, is one lock. Verify: it fails with the path
+  as written, with the case kept and with the links kept
+- [x] 3.4 The full .NET suites: Compiler, Web, Server and Conformance
 
 ## 4. Documentation
 

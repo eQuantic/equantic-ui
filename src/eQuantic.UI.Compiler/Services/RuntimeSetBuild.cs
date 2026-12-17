@@ -53,7 +53,8 @@ public sealed class RuntimeSetBuild
         var held = new List<RuntimeSetLock>();
         try
         {
-            foreach (var folder in new[] { served, scratch }.Distinct(StringComparer.Ordinal)
+            // By the lock file, never the path: one folder named two ways, through a link, is one lock, taken once.
+            foreach (var folder in new[] { served, scratch }.DistinctBy(RuntimeSetLock.FileFor, StringComparer.Ordinal)
                          .OrderBy(RuntimeSetLock.FileFor, StringComparer.Ordinal))
                 held.Add(RuntimeSetLock.Take(folder, _log, Patience));
             return Write(plan, served, scratch);

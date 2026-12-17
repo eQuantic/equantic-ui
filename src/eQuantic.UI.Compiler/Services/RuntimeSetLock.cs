@@ -11,8 +11,12 @@ namespace eQuantic.UI.Compiler.Services;
 /// the other's bun was still reading, and both wrote the one served folder, so one of them failed on a missing entry or
 /// chunk.
 /// <para>
-/// The lock is a file in the temporary folder named by a hash of the folder's full path, opened with no sharing, which
-/// .NET makes an exclusive lock on every system and which the system releases when the process ends, however it ends.
+/// The lock is a file in the user's own data folder, named by a hash of the folder's IDENTITY, opened with no sharing,
+/// which .NET makes an exclusive lock on every system and which the system releases when the process ends, however it
+/// ends. The identity is the path with every link resolved and its case folded, so one folder reached as
+/// <c>~/projects/…</c> through a link and as the path the link leads to, or typed in another case on a system that
+/// matches names regardless of it, is one lock. The user's data folder, not the temporary one, since a process can be
+/// started with a temporary folder of its own.
 /// It is the mechanism NuGet uses for the same problem (its concurrency utilities key a lock file by a hash of the path
 /// they guard). A second build waits for the first, then finds the set it would write already in place: the served
 /// folder is written file by file, a file of the same bytes left alone (#2416), so it writes nothing.
@@ -33,9 +37,48 @@ public sealed class RuntimeSetLock : IDisposable
         _note = note;
     }
 
-    /// <summary>The lock file that guards <paramref name="folder"/>, the same for every build that names that folder.</summary>
-    public static string FileFor(string folder) => Path.Combine(Path.GetTempPath(), "equantic-runtime-set",
-        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Path.GetFullPath(folder))))[..32].ToLowerInvariant() + ".lock");
+    /// <summary>The lock file that guards <paramref name="folder"/>, the same for every build that names that folder,
+    /// however it names it.</summary>
+    public static string FileFor(string folder) => Path.Combine(Locks,
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Identity(folder))))[..32].ToLowerInvariant() + ".lock");
+
+    /// <summary>Where the locks are: the user's own data folder, or the temporary one where a system has none.</summary>
+    private static string Locks =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) is { Length: > 0 } data
+            ? data : Path.GetTempPath(), "eQuantic", "runtime-set-locks");
+
+    /// <summary>
+    /// <paramref name="folder"/> as the file system knows it: the nearest folder of it that exists, with every link on its
+    /// path resolved, the rest as written, and the case folded. Folding where a system tells two cases apart only makes
+    /// two such folders share a lock, which costs a wait and never a clobbered set.
+    /// </summary>
+    private static string Identity(string folder)
+    {
+        var existing = Path.GetFullPath(folder);
+        var rest = new Stack<string>();
+        while (!Directory.Exists(existing) && Path.GetDirectoryName(existing) is { } parent)
+        {
+            rest.Push(Path.GetFileName(existing));
+            existing = parent;
+        }
+        return rest.Aggregate(Resolved(existing, links: 0), Path.Combine).ToUpperInvariant();
+    }
+
+    /// <summary><paramref name="path"/> with every link on it resolved, from its root down, past 40 links taken as
+    /// written, the limit the systems put on a chain.</summary>
+    private static string Resolved(string path, int links)
+    {
+        var root = Path.GetPathRoot(path)!;
+        var resolved = root;
+        foreach (var part in path[root.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var next = Path.Combine(resolved, part);
+            resolved = new DirectoryInfo(next).LinkTarget is { } target && links < 40
+                ? Resolved(Path.GetFullPath(target, resolved), links + 1)
+                : next;
+        }
+        return resolved;
+    }
 
     /// <summary>The note beside the lock of <paramref name="folder"/>: the process holding it, and since when.</summary>
     public static string NoteFor(string folder) => FileFor(folder) + ".holder";
@@ -96,18 +139,29 @@ public sealed class RuntimeSetLock : IDisposable
             .FirstOrDefault(id => id is not null);
         if (pid is not { } holder) return "No note says which process holds it.";
         string Line(string key) => lines.FirstOrDefault(line => line.StartsWith(key + " ", StringComparison.Ordinal))?[(key.Length + 1)..] ?? "?";
-        return Alive(holder)
+        DateTime? since = DateTime.TryParse(Line("since"), null, System.Globalization.DateTimeStyles.RoundtripKind, out var at) ? at : null;
+        return Alive(holder, since)
             ? $"It is held by process {holder} ({Line("command")}), since {Line("since")}."
             : $"The note beside the lock names process {holder}, which has ended, so which process holds it is unknown.";
     }
 
-    /// <summary>Whether a process with <paramref name="pid"/> is running.</summary>
-    private static bool Alive(int pid)
+    /// <summary>Whether the process with <paramref name="pid"/> that wrote a note at <paramref name="since"/> is running:
+    /// a process of that id started after the note is another one, the id having been given again.</summary>
+    private static bool Alive(int pid, DateTime? since)
     {
         try
         {
             using var process = Process.GetProcessById(pid);
-            return !process.HasExited;
+            if (process.HasExited) return false;
+            try
+            {
+                return since is not { } wrote || process.StartTime.ToUniversalTime() <= wrote.ToUniversalTime();
+            }
+            catch (Exception exception) when (exception is InvalidOperationException or NotSupportedException
+                                                  or System.ComponentModel.Win32Exception)
+            {
+                return true;
+            }
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
         {

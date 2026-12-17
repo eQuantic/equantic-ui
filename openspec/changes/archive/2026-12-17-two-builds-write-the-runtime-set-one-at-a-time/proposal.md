@@ -15,9 +15,11 @@ Anyone building the framework from its source tree meets it. An app built from p
 ## What Changes
 
 - `eqc runtime-set` holds each folder it writes, the scratch folder and the served one, for its whole run. The lock is a
-  file in the temporary folder named by a hash of the folder's path, opened with no sharing, which .NET makes an
-  exclusive lock on every system and the system releases when the process ends. The two are taken in one order, so two
-  runs never each hold one and wait for the other.
+  file in the user's own data folder, named by a hash of the folder's identity, opened with no sharing, which .NET
+  makes an exclusive lock on every system and the system releases when the process ends. The identity is the path with
+  every link resolved and its case folded, so a checkout reached through a link, as `~/projects/…` is on the machine
+  this was measured on, is one lock with the path the link leads to. The two are taken in one order, so two runs never
+  each hold one and wait for the other.
 - A second build waits for the first, saying so in its log, then finds the set already in place: the served folder is
   written file by file, a file of the same bytes left alone (#2416), so it writes nothing.
 - A build that cannot hold a folder within ten minutes fails, naming the folder and the process holding it, from a note

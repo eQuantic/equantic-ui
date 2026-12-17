@@ -28,6 +28,8 @@ public class TwoBuildsOfTheRuntimeSetTests
 
             // A set takes a few seconds to build, even on a loaded machine: a run that does not wait writes it well within this.
             var wrote = Poll(TimeSpan.FromSeconds(40), () => run.HasExited || File.Exists(Path.Combine(served, "runtime.js")));
+            if (run.HasExited)
+                run.ExitCode.Should().Be(-1, $"eqc ended while the folder was held, which it never does: {output.Result}{error.Result}");
             wrote.Should().BeFalse("the run waits for the build that holds the served folder, and writes nothing meanwhile");
 
             other.Dispose();
@@ -75,6 +77,45 @@ public class TwoBuildsOfTheRuntimeSetTests
     }
 
     /// <summary>
+    /// One folder named two ways is one lock: through a link, as this machine's checkout is reached both as
+    /// <c>~/projects/…</c> and as the path the link leads to, and in another case, which macOS and Windows match regardless
+    /// of it. Keyed by the path as written, two builds of one checkout started from either took two locks and wrote the
+    /// folders at once. The folder need not exist yet: a served folder does not before its first build.
+    /// </summary>
+    [Fact]
+    public void OneFolderNamedTwoWays_IsOneLock()
+    {
+        var real = Directory.CreateTempSubdirectory("eq-runtime-set-real-").FullName;
+        var link = real + "-link";
+        var served = Path.Combine(real, "runtime");
+        try
+        {
+            try
+            {
+                Directory.CreateSymbolicLink(link, real);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                return; // A Windows account without the right to make links: no folder is named through one there.
+            }
+            var names = new[] { Path.Combine(link, "runtime"), Path.Combine(real, "RUNTIME"), Path.Combine(link, "Runtime") };
+            var one = RuntimeSetLock.FileFor(served);
+            names.Select(RuntimeSetLock.FileFor).Should().OnlyContain(file => file == one,
+                "a folder is one lock, whichever way a build names it");
+
+            using var holder = RuntimeSetLock.Take(served, TextWriter.Null, TimeSpan.FromSeconds(1));
+            var throughTheLink = () => RuntimeSetLock.Take(names[0], TextWriter.Null, TimeSpan.FromSeconds(1));
+            throughTheLink.Should().Throw<TimeoutException>("a build naming the folder through the link waits for its holder");
+        }
+        finally
+        {
+            Forget(served);
+            if (Directory.Exists(link)) Directory.Delete(link);
+            Directory.Delete(real, recursive: true);
+        }
+    }
+
+    /// <summary>
     /// A run that cannot hold a folder in time fails, never waits for good, and its message names the folder and the
     /// process holding it, read from the note the holder wrote. A build's patience is ten minutes, this one's two seconds.
     /// </summary>
@@ -82,15 +123,22 @@ public class TwoBuildsOfTheRuntimeSetTests
     public void ARun_ThatCannotHoldTheFolderInTime_Fails_NamingTheFolderAndItsHolder()
     {
         var folder = Path.Combine(Path.GetTempPath(), $"eq-runtime-set-held-{Guid.NewGuid():N}");
-        using var holder = RuntimeSetLock.Take(folder, TextWriter.Null, TimeSpan.FromSeconds(1));
-        var log = new StringWriter();
+        try
+        {
+            using var holder = RuntimeSetLock.Take(folder, TextWriter.Null, TimeSpan.FromSeconds(1));
+            var log = new StringWriter();
 
-        var waiting = () => RuntimeSetLock.Take(folder, log, TimeSpan.FromSeconds(2));
+            var waiting = () => RuntimeSetLock.Take(folder, log, TimeSpan.FromSeconds(2));
 
-        waiting.Should().Throw<TimeoutException>().Which.Message.Should()
-            .Contain(folder, "the message names the folder it could not hold")
-            .And.Contain($"held by process {Environment.ProcessId}", "and the process holding it, from its note");
-        log.ToString().Should().Contain("waiting for it", "it said why it waited before it gave up");
+            waiting.Should().Throw<TimeoutException>().Which.Message.Should()
+                .Contain(folder, "the message names the folder it could not hold")
+                .And.Contain($"held by process {Environment.ProcessId}", "and the process holding it, from its note");
+            log.ToString().Should().Contain("waiting for it", "it said why it waited before it gave up");
+        }
+        finally
+        {
+            Forget(folder);
+        }
     }
 
     /// <summary>
@@ -116,7 +164,8 @@ public class TwoBuildsOfTheRuntimeSetTests
         }
         finally
         {
-            File.Delete(RuntimeSetLock.NoteFor(folder));
+            other.Dispose();
+            Forget(folder);
         }
     }
 
@@ -126,6 +175,14 @@ public class TwoBuildsOfTheRuntimeSetTests
         var path = RuntimeSetLock.FileFor(folder);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         return path;
+    }
+
+    /// <summary>Removes the lock file of <paramref name="folder"/> and its note, once nothing holds it: each test names
+    /// folders of its own, which would otherwise leave a lock file behind every run.</summary>
+    private static void Forget(string folder)
+    {
+        File.Delete(RuntimeSetLock.NoteFor(folder));
+        File.Delete(RuntimeSetLock.FileFor(folder));
     }
 
     /// <summary>Whether <paramref name="happened"/> came true within <paramref name="patience"/>.</summary>
@@ -145,12 +202,15 @@ public class TwoBuildsOfTheRuntimeSetTests
     {
         var work = Directory.CreateTempSubdirectory("eq-runtime-set-").FullName;
         var scratch = RuntimeSetRun.ScratchBesideTheSource();
+        var served = Path.Combine(work, "runtime");
         try
         {
-            test(Path.Combine(work, "runtime"), scratch);
+            test(served, scratch);
         }
         finally
         {
+            Forget(served);
+            Forget(scratch);
             Directory.Delete(work, recursive: true);
             if (Directory.Exists(scratch)) Directory.Delete(scratch, recursive: true);
         }
