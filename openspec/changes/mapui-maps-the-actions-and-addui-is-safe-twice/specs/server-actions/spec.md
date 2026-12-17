@@ -44,3 +44,9 @@ unknown route is.
 
 - **WHEN** a caller sends `GET /api/_equantic/actions` to an app with no fallback policy
 - **THEN** the answer is the app's 404 page, as for any unknown route
+
+#### Scenario: A scoped authorization service
+
+- **WHEN** an app registers its `IServerActionAuthorizationService` as scoped, or with a scoped dependency, in an
+  environment whose host validates scopes, and posts an action
+- **THEN** the action runs: the endpoint resolves the service from the request's services, never once from the root

@@ -1,7 +1,11 @@
 using System.Net;
+using System.Reflection;
+using System.Reflection.Emit;
 using System.Text;
 using eQuantic.UI.Primitives;
 using eQuantic.UI.Server.Tests.ServerEvents;
+using eQuantic.UI.Server.Assets;
+using eQuantic.UI.Web;
 using eQuantic.UI.Server.Tests.Uploads;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Policy;
@@ -220,7 +224,7 @@ public class AddUITwiceTests
     }
 
     [Fact]
-    public async Task TheAppsOwnHandler_BetweenTwoCalls_ResolvesWithinABound_ToTheAppsOwn_Unwrapped()
+    public async Task TheAppsOwnHandler_BetweenALibrarysCallAndItsOwn_IsWrapped_AndARefusedNavigationIsAnswered401()
     {
         var services = Services();
         services.AddUI();
@@ -231,16 +235,135 @@ public class AddUITwiceTests
         var resolution = Task.Factory.StartNew(provider.GetRequiredService<IAuthorizationMiddlewareResultHandler>,
             CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         (await Task.WhenAny(resolution, Task.Delay(TimeSpan.FromSeconds(10)))).Should().BeSameAs(resolution);
+        var handler = await resolution;
 
-        (await resolution).Should().BeOfType<TeapotHandler>(
-            "a library's AddUI must not change the app's answer to a refusal, nor wrap the handler it put there");
+        async Task<(int Status, bool Marked)> Refuse(bool navigation)
+        {
+            var context = new DefaultHttpContext();
+            if (navigation) context.Request.Headers["X-EQ-Navigate"] = "1";
+            await handler.HandleAsync(_ => Task.CompletedTask, context,
+                new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build(), PolicyAuthorizationResult.Challenge());
+            return (context.Response.StatusCode, context.Response.Headers.ContainsKey("X-EQ-Navigate"));
+        }
+
+        (await Refuse(navigation: true)).Should().Be((StatusCodes.Status401Unauthorized, true),
+            "the app's handler, registered after the library's call and before its own, is wrapped by the SDK's, which the app's call put in front of it");
+        (await Refuse(navigation: false)).Status.Should().Be(StatusCodes.Status418ImATeapot,
+            "every refusal that is not a navigation is still the app's own handler's");
         await provider.DisposeAsync();
     }
 
     private sealed class TeapotHandler : IAuthorizationMiddlewareResultHandler
     {
         public Task HandleAsync(RequestDelegate next, HttpContext context, AuthorizationPolicy policy,
-            PolicyAuthorizationResult authorizeResult) => Task.CompletedTask;
+            PolicyAuthorizationResult authorizeResult)
+        {
+            context.Response.StatusCode = StatusCodes.Status418ImATeapot;
+            return Task.CompletedTask;
+        }
+    }
+
+    [Fact]
+    public void AnUploadPolicyDeclaredAgainWithTheSameSettings_IsAcceptedOnce_AndADifferentOneUnderTheNameIsRefused()
+    {
+        var services = Services();
+        services.AddUI(options => options.UseUploads(uploads => uploads.Accept(new UploadPolicy("again", [new FileFilter("Models", "stl")], 10))));
+
+        var again = () => services.AddUI(options => options.UseUploads(uploads =>
+            uploads.Accept(new UploadPolicy("again", [new FileFilter("Models", "stl")], 10))));
+        var different = () => services.AddUI(options => options.UseUploads(uploads =>
+            uploads.Accept(new UploadPolicy("again", [new FileFilter("Models", "stl")], 11))));
+
+        again.Should().NotThrow("the same declaration, written by the app's call and a library's, is one policy");
+        different.Should().Throw<ArgumentException>().WithMessage("*again*");
+    }
+
+    [Fact]
+    public void AnIdenticalHeadTag_AddedByTwoCalls_IsWrittenOnce()
+    {
+        var services = Services();
+        services.AddUI(options => options.ConfigureHtmlShell(shell => shell
+            .AddHeadTag(HtmlTag.Meta("x-twice", "same")).AddHeadTag(HtmlTag.Meta("x-other", "a"))));
+        services.AddUI(options => options.ConfigureHtmlShell(shell => shell
+            .AddHeadTag(HtmlTag.Meta("x-twice", "same")).AddHeadTag(HtmlTag.Meta("x-other", "b"))));
+
+        var tags = services.BuildServiceProvider().GetRequiredService<UIOptions>().HtmlShell.HeadTags;
+
+        tags.Count(tag => tag.Attributes["name"] == "x-twice").Should().Be(1);
+        tags.Count(tag => tag.Attributes["name"] == "x-other").Should().Be(2, "a tag that differs is another tag");
+    }
+
+    /// <summary>
+    /// An assembly with one asset provider for <see cref="DynamicElement"/>, which a scan finds. Dynamic, so that the
+    /// provider the test names explicitly is no type of an assembly it scans.
+    /// </summary>
+    private static Assembly AssemblyWithAProvider()
+    {
+        var assembly = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("ScannedProviders"), AssemblyBuilderAccess.Run);
+        var type = assembly.DefineDynamicModule("ScannedProviders").DefineType("ScannedProvider",
+            TypeAttributes.Public | TypeAttributes.Class | TypeAttributes.Sealed, typeof(object),
+            [typeof(IComponentAssetProvider<DynamicElement>)]);
+        type.DefineDefaultConstructor(MethodAttributes.Public);
+        var method = type.DefineMethod(nameof(IComponentAssetProvider<DynamicElement>.ConfigureAssets),
+            MethodAttributes.Public | MethodAttributes.Virtual | MethodAttributes.HideBySig | MethodAttributes.NewSlot | MethodAttributes.Final,
+            typeof(void), [typeof(AssetBuilder)]);
+        method.GetILGenerator().Emit(OpCodes.Ret);
+        type.DefineMethodOverride(method, typeof(IComponentAssetProvider<DynamicElement>).GetMethod(nameof(IComponentAssetProvider<DynamicElement>.ConfigureAssets))!);
+        type.CreateType();
+        return assembly;
+    }
+
+    /// <summary>The component the explicit and the scanned providers are both for.</summary>
+    public sealed class ExplicitProvider : IComponentAssetProvider<DynamicElement>
+    {
+        public void ConfigureAssets(AssetBuilder assets) { }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AnExplicitAssetProvider_WinsOverAScannedOne_WhicheverCallCameFirst(bool explicitFirst)
+    {
+        var scanned = AssemblyWithAProvider();
+        var services = Services();
+        Action<UIOptions> explicitCall = options => options.WithAssetProvider<ExplicitProvider>();
+        Action<UIOptions> scanCall = options => options.ScanAssembly(scanned);
+        services.AddUI(explicitFirst ? explicitCall : scanCall);
+        services.AddUI(explicitFirst ? scanCall : explicitCall);
+
+        using var provider = services.BuildServiceProvider();
+
+        provider.GetRequiredService<IComponentAssetProvider<DynamicElement>>().Should().BeOfType<ExplicitProvider>();
+        Assert.Contains(scanned.GetTypes(), type => type.Name == "ScannedProvider");
+    }
+
+    [Fact]
+    public void AScannedAssetProvider_IsRegistered_WhenNoOtherNamesTheService()
+    {
+        var services = Services();
+        services.AddUI(options => options.ScanAssembly(AssemblyWithAProvider()));
+
+        using var provider = services.BuildServiceProvider();
+
+        provider.GetRequiredService<IComponentAssetProvider<DynamicElement>>().GetType().Name.Should().Be("ScannedProvider");
+    }
+
+    [Fact]
+    public void AnAssetProviderTheAppRegisteredItself_StandsOverTheScannedOneAndTheExplicitOne()
+    {
+        var own = new OwnProvider();
+        var services = Services();
+        services.AddSingleton<IComponentAssetProvider<DynamicElement>>(own);
+        services.AddUI(options => options.ScanAssembly(AssemblyWithAProvider()).WithAssetProvider<ExplicitProvider>());
+
+        using var provider = services.BuildServiceProvider();
+
+        provider.GetRequiredService<IComponentAssetProvider<DynamicElement>>().Should().BeSameAs(own);
+    }
+
+    private sealed class OwnProvider : IComponentAssetProvider<DynamicElement>
+    {
+        public void ConfigureAssets(AssetBuilder assets) { }
     }
 
     [Fact]

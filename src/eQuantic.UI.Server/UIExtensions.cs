@@ -92,7 +92,7 @@ public static class UIExtensions
     /// <para>
     /// Every service an app may provide itself is registered with <c>TryAdd…</c>: one it registers before
     /// <c>AddUI</c> stands, and one it registers after replaces the SDK's. The authorization result handler is the
-    /// exception that wraps: see <see cref="Authorization.NavigationAuthorizationResultHandler"/>.
+    /// exception that wraps, in every call: see <see cref="Authorization.NavigationAuthorizationResultHandler"/>.
     /// </para>
     /// </summary>
     public static IServiceCollection AddUI(this IServiceCollection services, Action<UIOptions>? configure = null)
@@ -113,8 +113,14 @@ public static class UIExtensions
         options!.RunServiceRegistrations(services);
 
         // What is registered once, by the call that made the options: the registrations that cannot be TryAdd, a chain
-        // of options or a decoration, and the services that read the options only when they are resolved.
+        // of options, and the services that read the options only when they are resolved.
         if (first) RegisterServer(services, options);
+
+        // It WRAPS the handler the app registered before this call, so the app's own answers stand for every request
+        // that is not a navigation; the framework's when there is none. Every call does it, and it leaves the handler
+        // alone while the SDK's is the last one registered, so a handler the app registered between a library's call
+        // and its own is wrapped too, and the refused navigation is answered 401 or 403 as ever (#673, #2383).
+        NavigationAuthorizationResultHandler.Decorate(services);
 
         // What a call's lambda may have added, whichever call it is: the providers of the assemblies it scanned.
         RegisterAssetProviders(services, options);
@@ -199,10 +205,8 @@ public static class UIExtensions
         // the app registered (#1320).
         services.AddAuthorization();
         // A refused CLIENT NAVIGATION into a page that requires authorization is answered 401 or 403,
-        // which the router acts on, instead of a challenge a fetch cannot follow (#673).
-        // It WRAPS the handler the app registered before AddUI, so the app's own answers stand for
-        // every request that is not a navigation; the framework's when there is none.
-        NavigationAuthorizationResultHandler.Decorate(services);
+        // which the router acts on, instead of a challenge a fetch cannot follow (#673): the handler that answers it is
+        // put in front of the app's by every AddUI call, below.
 
         // Add SSR rendering service
         services.TryAddSingleton<IServerRenderingService, ServerRenderingService>();
@@ -286,14 +290,18 @@ public static class UIExtensions
     /// </summary>
     private static void RegisterAssetProviders(IServiceCollection services, UIOptions options)
     {
-        // Register explicit asset providers first (WithAssetProvider<T> takes priority)
+        // Explicit asset providers (WithAssetProvider<T>) take priority, whichever call named them: one replaces the
+        // provider an earlier call's scan registered for the same service, and leaves one the app registered itself.
         foreach (var (serviceType, implType) in options.AssetProviders)
         {
-            services.TryAddSingleton(serviceType, implType);
+            if (options.ScannedAssetProviders.Remove(serviceType))
+                services.Replace(ServiceDescriptor.Singleton(serviceType, implType));
+            else
+                services.TryAddSingleton(serviceType, implType);
         }
 
-        // Auto-register IComponentAssetProvider<T> implementations from scanned assemblies
-        // TryAdd ensures explicit registrations above are not overridden
+        // Auto-register IComponentAssetProvider<T> implementations from scanned assemblies, where nothing is
+        // registered for the service: not an explicit provider, not the app's own.
         var providerInterfaceBase = typeof(IComponentAssetProvider<>);
         foreach (var assembly in options.AssembliesToScan)
         {
@@ -303,9 +311,11 @@ public static class UIExtensions
                 {
                     foreach (var iface in type.GetInterfaces())
                     {
-                        if (iface.IsGenericType && iface.GetGenericTypeDefinition() == providerInterfaceBase)
+                        if (iface.IsGenericType && iface.GetGenericTypeDefinition() == providerInterfaceBase
+                            && !services.Any(registered => registered.ServiceType == iface))
                         {
-                            services.TryAddSingleton(iface, type);
+                            services.AddSingleton(iface, type);
+                            options.ScannedAssetProviders.Add(iface);
                         }
                     }
                 }
@@ -653,12 +663,14 @@ public static class UIExtensions
 
     /// <summary>
     /// Maps the UI fallback route to serve the SPA HTML shell.
-    /// </summary>
-    /// <summary>
-    /// Maps the UI fallback route to serve the SPA HTML shell.
     /// Includes mapping of pages, runtime assets, and the endpoints the browser calls: the Server Actions, and the
     /// uploads' and the server events' when the app configured them. The app writes no other call for them to be
     /// answered, and they run after every middleware it wrote.
+    /// <para>
+    /// The Server Actions are posted to <c>/api/_equantic/actions</c>, a path the SDK reserves: a route of the app's own
+    /// at the same path makes every request to it ambiguous, and <c>MapUI</c> on a route group takes the group's prefix,
+    /// while the browser still posts to the fixed path.
+    /// </para>
     /// </summary>
     public static IEndpointRouteBuilder MapUI(this IEndpointRouteBuilder endpoints)
     {

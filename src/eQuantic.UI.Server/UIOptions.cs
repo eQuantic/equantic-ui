@@ -58,6 +58,10 @@ public class UIOptions
     internal List<string> FrameHostOrigins { get; } = new();
 
     internal List<(Type ServiceType, Type ImplementationType)> AssetProviders { get; } = new();
+
+    /// <summary>The services an asset provider found by scanning an assembly was registered for: an explicit
+    /// <see cref="WithAssetProvider{TProvider}"/> of any call replaces one of them, whichever call came first.</summary>
+    internal HashSet<Type> ScannedAssetProviders { get; } = new();
     internal List<Action<IServiceCollection>> ServiceRegistrations { get; } = new();
 
     /// <summary>How many of <see cref="ServiceRegistrations"/> an <c>AddUI</c> call has run: each runs once, in the
@@ -371,17 +375,23 @@ public class UIOptions
     /// </summary>
     public UIOptions RegisterServices(Action<IServiceCollection> registration)
     {
-        ServiceRegistrations.Add(registration);
+        ArgumentNullException.ThrowIfNull(registration);
+        // Once: a package's Use… method called by an app and by a library writes into one UIOptions twice, and a method
+        // group is the same delegate both times, so its registration runs once (#2366).
+        if (!ServiceRegistrations.Contains(registration)) ServiceRegistrations.Add(registration);
         return this;
     }
 
     /// <summary>
     /// Registers a custom endpoint configuration callback.
-    /// Used by packages to map routes during MapUI().
+    /// Used by packages to map routes during MapUI(). A callback is kept once: a package's Use… method called by an app
+    /// and by a library writes into one <see cref="UIOptions"/> twice, and a method group is the same delegate both
+    /// times, so its route is mapped once (#2366). A lambda is a delegate of its own each time.
     /// </summary>
     public UIOptions RegisterEndpoints(Action<IEndpointRouteBuilder> configuration)
     {
-        EndpointConfigurations.Add(configuration);
+        ArgumentNullException.ThrowIfNull(configuration);
+        if (!EndpointConfigurations.Contains(configuration)) EndpointConfigurations.Add(configuration);
         return this;
     }
 

@@ -52,9 +52,11 @@ if the first call had made it.
 
 Every service `AddUI` registers that an app may provide itself SHALL be registered with `TryAdd…` or
 `TryAddEnumerable`, so a service the app registers before `AddUI` SHALL be the one that resolves, and one it registers
-after SHALL replace the SDK's. The authorization result handler SHALL be the one exception: the SDK's wraps the handler
-the app registered before the first `AddUI`, and one the app registers after it replaces the SDK's, whatever `AddUI`
-calls follow.
+after SHALL replace the SDK's. An explicit `WithAssetProvider<T>` SHALL win over the provider a scan of an assembly
+registers for the same service, whichever call came first. The authorization result handler SHALL be the one exception:
+every `AddUI` call SHALL put the SDK's in front of the handler registered last, unless that is already the SDK's, so a
+handler the app registered before any call, or between a library's call and its own, is wrapped, and one it registers
+after the last call replaces the SDK's.
 
 #### Scenario: The app's registry first
 
@@ -63,5 +65,25 @@ calls follow.
 
 #### Scenario: The app's handler between two calls
 
-- **WHEN** an app calls `AddUI`, registers its own `IAuthorizationMiddlewareResultHandler`, and a library calls `AddUI`
-- **THEN** the handler resolves, within a bound, to the app's own, unwrapped
+- **WHEN** a library calls `AddUI`, the app registers its own `IAuthorizationMiddlewareResultHandler`, and the app then
+  calls `AddUI`
+- **THEN** the handler resolves, within a bound, to the SDK's in front of the app's, and a refused client navigation is
+  answered 401 or 403 as for a handler registered before the first call
+
+#### Scenario: An explicit asset provider in a later call
+
+- **WHEN** the first call scans an assembly that holds an asset provider for a component and a later call names another
+  with `WithAssetProvider<T>` for the same component
+- **THEN** the explicit one resolves
+
+### Requirement: A package's Use method called twice writes what it writes once
+
+A `Use…` method of the SDK or of a package that writes into `UIOptions` SHALL leave the options as one call leaves them
+when the same call is made twice: `RegisterServices` and `RegisterEndpoints` SHALL keep a callback once, an identical
+head tag SHALL be written once, an upload policy declared again with the same name and settings SHALL be accepted
+once, and the same Google Tag Manager container SHALL be installed once.
+
+#### Scenario: Two calls that use image optimization
+
+- **WHEN** a library's `AddUI` and the app's `AddUI` both call `UseImageOptimization`, and `MapUI` runs
+- **THEN** the image endpoint is mapped once and an image request answers 200

@@ -111,6 +111,22 @@ public class GtmTests
         CountOf(all, "eq:navigate").Should().Be(1, "one listener, or every navigation counts twice");
     }
 
+    /// <summary>
+    /// A library's call and the app's name one container (#2366): it is installed once, whatever the second call's
+    /// settings say, or its page views count twice.
+    /// </summary>
+    [Fact]
+    public void TheSameContainerNamedTwice_IsInstalledOnce()
+    {
+        var options = new UIOptions();
+        options.UseGtm("GTM-CLIENT1").UseGtm("GTM-CLIENT1", gtm => gtm.RequireConsent = false);
+        var all = string.Join("\n", options.HtmlShell.HeadTags.Select(tag => tag.Render(nonce: null)));
+
+        CountOf(all, "\"GTM-CLIENT1\"").Should().Be(1, "one container snippet for one container");
+        CountOf(all, "__EQ_ANALYTICS__").Should().Be(1);
+        CountOf(all, "eq:navigate").Should().Be(1);
+    }
+
     [Fact]
     public void TwoContainersOnDifferentDataLayersRefuse()
     {

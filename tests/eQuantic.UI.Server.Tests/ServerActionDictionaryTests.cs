@@ -63,10 +63,9 @@ public class ServerActionDictionaryTests
         registry.ScanAssembly(typeof(ServerActionDictionaryTests).Assembly);
         registry.GetAction($"{typeof(OrderActions).FullName}/{method}").Should().NotBeNull();
 
-        var root = new ServiceCollection().BuildServiceProvider(validateScopes: true);
+        var root = new ServiceCollection().AddSingleton<IServerActionAuthorizationService>(new AlwaysAllowed()).BuildServiceProvider(validateScopes: true);
         var endpoint = new ServerActionsEndpoint(
             registry: registry,
-            authorizationService: new AlwaysAllowed(),
             options: new UIOptions(),
             actions: new FixedOptions<ServerActionsOptions>(new ServerActionsOptions()),
             logger: NullLogger<ServerActionsEndpoint>.Instance);

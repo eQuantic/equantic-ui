@@ -46,10 +46,16 @@ public static class GtmExtensions
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<UIOptions, string>
         Installed = new();
 
+    /// <summary>The containers each shell already carries: the same one named again, by a library's call and the
+    /// app's, is installed once, or its page views count twice (#2366).</summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<UIOptions, HashSet<string>>
+        Containers = new();
+
     /// <summary>Installs a Google Tag Manager container into every page this app serves. Called
     /// twice (two containers), the second call adds only its container snippet — the installer
     /// declaration and the page-view listener exist once, and both containers must ride the same
-    /// dataLayer, which is GTM's own multi-container rule.</summary>
+    /// dataLayer, which is GTM's own multi-container rule. The same container named again, by a library's
+    /// call and the app's, is installed once.</summary>
     public static UIOptions UseGtm(this UIOptions options, string containerId,
         Action<GtmOptions>? configure = null)
     {
@@ -72,6 +78,7 @@ public static class GtmExtensions
                 + "own multi-container guidance is the same. Give both containers the same name.",
                 nameof(configure));
         if (first) Installed.Add(options, gtm.DataLayerName);
+        if (!Containers.GetOrCreateValue(options).Add(containerId)) return options;
 
         // What the container connects to, for the Content-Security-Policy an app may turn on (#1267):
         // the hosts Google's own guidance for GTM and GA4 names. Declared whether or not the policy is

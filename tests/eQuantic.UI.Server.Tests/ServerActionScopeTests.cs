@@ -14,7 +14,7 @@ namespace eQuantic.UI.Server.Tests;
 /// A server action runs on a component built from THIS REQUEST's services.
 /// <para>
 /// This is where the scoped things live — the DbContext the action queries, the unit of work it
-/// commits, the tenant it belongs to. A endpoint is a singleton, so the provider it was
+/// commits, the tenant it belongs to. An endpoint is a singleton, so the provider it was
 /// constructed with is the ROOT one, and .NET refuses to hand a scoped service out of that: doing
 /// so would keep it alive past the request and share it with every later one.
 /// </para>
@@ -77,7 +77,6 @@ public class ServerActionScopeTests
 
         var endpoint = new ServerActionsEndpoint(
             registry: registry,
-            authorizationService: new AlwaysAllowed(),
             options: options,
             actions: new FixedOptions<ServerActionsOptions>(new ServerActionsOptions()),
             logger: NullLogger<ServerActionsEndpoint>.Instance);
@@ -103,7 +102,7 @@ public class ServerActionScopeTests
         // validateScopes: true — what ASP.NET Core builds with in Development, and the only setting
         // under which this says anything. Off (the ServiceCollection default) a scoped service
         // resolves from the root perfectly happily, which is why the bug was invisible.
-        var root = new ServiceCollection()
+        var root = new ServiceCollection().AddSingleton<IServerActionAuthorizationService>(new AlwaysAllowed())
             .AddScoped<ICurrentTenant, Tenant>()
             .BuildServiceProvider(validateScopes: true);
 
@@ -116,7 +115,8 @@ public class ServerActionScopeTests
     [Fact]
     public async Task AnActionResolvingFromTheAmbientScope_ReachesTheRequestContainer()
     {
-        var root = new ServiceCollection()
+        var root = new ServiceCollection().AddSingleton<IServerActionAuthorizationService>(new AlwaysAllowed())
+            
             .AddScoped<ICurrentTenant, Tenant>()
             .BuildServiceProvider(validateScopes: true);
 
@@ -132,7 +132,8 @@ public class ServerActionScopeTests
     [Fact]
     public async Task TheAmbientScope_DoesNotOutliveTheAction()
     {
-        var root = new ServiceCollection()
+        var root = new ServiceCollection().AddSingleton<IServerActionAuthorizationService>(new AlwaysAllowed())
+            
             .AddScoped<ICurrentTenant, Tenant>()
             .BuildServiceProvider(validateScopes: true);
 

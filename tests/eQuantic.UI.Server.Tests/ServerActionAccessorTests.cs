@@ -94,12 +94,11 @@ public class ServerActionAccessorTests
         registry.ScanAssembly(typeof(ServerActionAccessorTests).Assembly);
         var endpoint = new ServerActionsEndpoint(
             registry: registry,
-            authorizationService: new AlwaysAllowed(),
             options: new UIOptions().ScanAssembly(typeof(ServerActionAccessorTests).Assembly),
             actions: new FixedOptions<ServerActionsOptions>(new ServerActionsOptions()),
             logger: NullLogger<ServerActionsEndpoint>.Instance);
 
-        var context = new DefaultHttpContext { RequestServices = new ServiceCollection().BuildServiceProvider() };
+        var context = new DefaultHttpContext { RequestServices = new ServiceCollection().AddSingleton<IServerActionAuthorizationService>(new AlwaysAllowed()).BuildServiceProvider() };
         context.Request.Path = "/api/_equantic/actions";
         context.Request.Method = "POST";
         context.Request.ContentType = "application/json";

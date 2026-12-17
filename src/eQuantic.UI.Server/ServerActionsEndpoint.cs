@@ -39,7 +39,6 @@ namespace eQuantic.UI.Server;
 internal sealed class ServerActionsEndpoint
 {
     private readonly IServerActionRegistry _registry;
-    private readonly IServerActionAuthorizationService _authorizationService;
     private readonly ILogger<ServerActionsEndpoint> _logger;
     private readonly HashSet<Assembly> _allowedAssemblies;
     private readonly AllowedRequestOrigins _origins;
@@ -60,13 +59,11 @@ internal sealed class ServerActionsEndpoint
 
     public ServerActionsEndpoint(
         IServerActionRegistry registry,
-        IServerActionAuthorizationService authorizationService,
         UIOptions options,
         IOptionsMonitor<ServerActionsOptions> actions,
         ILogger<ServerActionsEndpoint> logger)
     {
         _registry = registry;
-        _authorizationService = authorizationService;
         _logger = logger;
 
         // Complex Server Action parameter types are only deserialized when declared in the
@@ -185,7 +182,10 @@ internal sealed class ServerActionsEndpoint
         }
 
         // Authorization check
-        var authResult = await _authorizationService.AuthorizeAsync(context, descriptor);
+        // Resolved from the request's services, as the app registered it: a service with a scoped dependency, or
+        // scoped itself, is built in the request's scope, where one resolved once from the root would capture it.
+        var authResult = await context.RequestServices.GetRequiredService<IServerActionAuthorizationService>()
+            .AuthorizeAsync(context, descriptor);
         if (!authResult.Succeeded)
         {
             if (authResult.IsUnauthenticated)
@@ -219,10 +219,6 @@ internal sealed class ServerActionsEndpoint
 
         try
         {
-            // Built from THIS REQUEST's services. This endpoint is a singleton, so the provider it
-            // was constructed with would be the ROOT one — and a server action is exactly where the
-            // scoped things live: the DbContext the action queries, the unit of work it commits,
-            // the tenant it belongs to. .NET refuses to resolve those from the root by design.
             // Deserialize and validate arguments. A malformed one is the caller's, answered 400 with a warning:
             // it answered 500 and logged an error, so any caller could fill the log (#1291).
             object?[] args;
@@ -248,6 +244,10 @@ internal sealed class ServerActionsEndpoint
                 return;
             }
 
+            // Built from THIS REQUEST's services. This endpoint is a singleton, so the provider it was constructed with
+            // is the ROOT one — and a server action is exactly where the scoped things live: the DbContext the action
+            // queries, the unit of work it commits, the tenant it belongs to. .NET refuses to resolve those from the
+            // root by design.
             var component = ActivatorUtilities.CreateInstance(context.RequestServices, descriptor.ComponentType);
 
             // Invoke the method

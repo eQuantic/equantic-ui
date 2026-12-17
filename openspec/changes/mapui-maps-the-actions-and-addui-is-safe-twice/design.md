@@ -161,8 +161,8 @@ a second call adds no descriptor. The six the review named move:
 
 The options chains (`AddOptions<ServerActionsOptions>().BindConfiguration(…).Configure(…).ValidateOnStart()`, its
 `FrameHostOptions` and `ContentSecurityPolicyOptions` siblings, `AddResponseCompression`, the compression levels,
-`AddAuthorization`, `AddHttpContextAccessor`, `AddRequestRoute`) and the decorator are registered by the call that
-made the `UIOptions`, and by no other. Their `Configure` lambdas already read the one `UIOptions` when the options are
+`AddAuthorization`, `AddHttpContextAccessor`, `AddRequestRoute`) are registered by the call that
+made the `UIOptions`, and by no other (the decorator is the exception: every call decorates, D2 below). Their `Configure` lambdas already read the one `UIOptions` when the options are
 first asked for, so a later call's origins arrive without registering anything again. Rejected: rewriting each chain
 as an `IConfigureOptions` class added with `TryAddEnumerable`, which is idempotent without the "which call made it"
 test, but rewrites by hand what `BindConfiguration` gives (the reload token the origins test depends on) and what
@@ -183,7 +183,7 @@ business choosing an app's languages, so a second call is the app's own mistake;
 
 An app's own registration wins: one made before `AddUI` stands (every registration is `TryAdd`), one made after
 replaces the SDK's (it is the last). The one exception is the decorator, which wraps the handler the app registered
-before `AddUI` and is replaced by one registered after (#673), and stays so.
+before an `AddUI` call, in every call, and is replaced by one registered after the last (#673), and stays so.
 
 ### D3. What nothing reads leaves (AR-6)
 
@@ -205,18 +205,17 @@ recognises its own factories (`OverTheApps`, `OverTheFrameworks`) and returns, s
 `AddUITwiceResultHandlerTests` failing by timeout on the old shape. That is the bug's: `Decorate` is idempotent by
 itself.
 
-This change's half is that a second `AddUI` does not reach `Decorate` at all, because the decoration is one of the
-registrations made by the call that made the `UIOptions` (D2). The change does not edit `Decorate`, does not remove its
-guard, and does not duplicate its test. The two layers hold different things: the bug's guard keeps `Decorate` safe
-whoever calls it, and this change's test asserts that two `AddUI` calls leave one decorator descriptor and the same
-descriptors as one call, which holds whether or not the guard is there. This change is applied after #2383 merges
-(tasks, group 0), so the file is touched by the bug's diff first and by this one on top of it.
+This change's half is that a second `AddUI` leaves the decoration as one call leaves it: every call runs `Decorate`,
+whose guard (#2383) returns while the SDK's handler is the last one registered, so two calls leave one decorator
+descriptor and the same descriptors as one call. The change does not edit `Decorate`, does not remove its guard, and
+does not duplicate its test. This change is applied after #2383 merges (tasks, group 0).
 
-One case shows the two layers answer differently, and the design chooses: an app that registers its own handler
-BETWEEN two `AddUI` calls. With the bug's fix alone, the second call wraps the app's handler again; with this change,
-the second call does nothing, and the app's handler, registered after the first `AddUI`, replaces the SDK's, which is
-what the decorator's documentation says (#673). A library calling `AddUI` must not change the app's answer to a refused
-navigation, so this change's answer is the one kept, and the scenario is in the spec.
+One case the design first answered the other way, and the gate review changed: an app that registers its own handler
+BETWEEN a library's `AddUI` and its own. The two calls cannot be told apart by the second one, which sees an app
+handler registered last. Leaving it alone (decorating only in the first call) made a handler the app registered before
+ITS OWN call replace the decorator, and a refused client navigation was answered by a redirect where the SDK promises
+401 or 403 (#673). Every call decorates, so the app's handler is wrapped, as one registered before the first call is,
+and one registered after the last call still replaces the SDK's. The scenario is in the spec.
 
 ## Risks and trade-offs
 

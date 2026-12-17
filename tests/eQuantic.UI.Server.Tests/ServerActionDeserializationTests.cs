@@ -36,7 +36,6 @@ public class ServerActionDeserializationTests
 
         return new ServerActionsEndpoint(
             registry: null!,
-            authorizationService: null!,
             options: options,
             actions: new FixedOptions<ServerActionsOptions>(new ServerActionsOptions()),
             logger: NullLogger<ServerActionsEndpoint>.Instance);

@@ -200,7 +200,13 @@ public class ServerActionOriginTests
         builder.Services.AddUI(options => options.AllowServerActionOrigins(origin));
         var app = builder.Build();
 
-        var start = () => app.StartAsync();
+        // MapUI builds the actions' endpoint, which reads the origins, and the host's start validates them: the app
+        // stops at the one or the other, naming the origin.
+        var start = async () =>
+        {
+            app.MapUI();
+            await app.StartAsync();
+        };
 
         (await start.Should().ThrowAsync<OptionsValidationException>()).WithMessage($"*{origin}*");
         await app.DisposeAsync();
@@ -335,11 +341,10 @@ public class ServerActionOriginTests
         var registry = new ServerActionRegistry();
         registry.ScanAssembly(typeof(ServerActionOriginTests).Assembly);
         var log = new ActionLog();
-        var root = new ServiceCollection().AddSingleton(log).BuildServiceProvider(validateScopes: true);
+        var root = new ServiceCollection().AddSingleton(log).AddSingleton<IServerActionAuthorizationService>(new AlwaysAllowed()).BuildServiceProvider(validateScopes: true);
 
         var endpoint = new ServerActionsEndpoint(
             registry: registry,
-            authorizationService: new AlwaysAllowed(),
             options: new UIOptions(),
             actions: actions,
             logger: logger);

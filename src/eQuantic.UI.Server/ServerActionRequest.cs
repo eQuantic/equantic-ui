@@ -5,7 +5,7 @@ namespace eQuantic.UI.Server;
 /// <summary>
 /// Request payload for server actions.
 /// </summary>
-public class ServerActionRequest
+internal sealed class ServerActionRequest
 {
     public string ActionId { get; set; } = string.Empty;
     public JsonElement[]? Arguments { get; set; }

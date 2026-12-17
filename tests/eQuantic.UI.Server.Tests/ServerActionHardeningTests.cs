@@ -125,12 +125,11 @@ public class ServerActionHardeningTests
         var log = new Recorder();
         var endpoint = new ServerActionsEndpoint(
             registry: registry,
-            authorizationService: new AlwaysAllowed(),
             options: options,
             actions: new FixedOptions<ServerActionsOptions>(new ServerActionsOptions { MaxRequestBodySize = cap }),
             logger: log);
 
-        var context = new DefaultHttpContext { RequestServices = new ServiceCollection().BuildServiceProvider() };
+        var context = new DefaultHttpContext { RequestServices = new ServiceCollection().AddSingleton<IServerActionAuthorizationService>(new AlwaysAllowed()).BuildServiceProvider() };
         context.Request.Path = "/api/_equantic/actions";
         context.Request.Method = "POST";
         context.Request.ContentType = contentType;

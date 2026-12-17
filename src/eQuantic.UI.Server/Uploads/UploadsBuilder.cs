@@ -30,7 +30,7 @@ public sealed class UploadsBuilder
     /// Accepts files under <paramref name="policy"/>: an upload that names it is refused when its file
     /// is not one of the policy's formats or is larger than its largest size. Several policies may be
     /// accepted, each under its own name; the same policy accepted twice, by a library and by the app,
-    /// is accepted once.
+    /// is accepted once, and so is one declared again with the same name and settings.
     /// </summary>
     /// <exception cref="ArgumentException">Another policy is accepted under the same name.</exception>
     public UploadsBuilder Accept(UploadPolicy policy)
@@ -38,7 +38,7 @@ public sealed class UploadsBuilder
         ArgumentNullException.ThrowIfNull(policy);
         if (_policies.TryGetValue(policy.Name, out var accepted))
         {
-            if (ReferenceEquals(accepted, policy)) return this;
+            if (ReferenceEquals(accepted, policy) || Declares(accepted, policy)) return this;
             throw new ArgumentException(
                 $"Another upload policy is already accepted under the name '{policy.Name}': each policy's name must be unique.",
                 nameof(policy));
@@ -47,6 +47,13 @@ public sealed class UploadsBuilder
         _policies.Add(policy.Name, policy);
         return this;
     }
+
+    /// <summary>Whether two policies are one declaration: the same settings, each filter the same label and extensions.</summary>
+    private static bool Declares(UploadPolicy accepted, UploadPolicy policy) =>
+        accepted.MaxSize == policy.MaxSize && accepted.RequireSignedIn == policy.RequireSignedIn
+        && accepted.Filters.Count == policy.Filters.Count
+        && accepted.Filters.Zip(policy.Filters).All(pair =>
+            pair.First.Label == pair.Second.Label && pair.First.Extensions.SequenceEqual(pair.Second.Extensions));
 
     /// <summary>
     /// Keeps the uploads in <typeparamref name="TStorage"/>, registered as a singleton, instead of the

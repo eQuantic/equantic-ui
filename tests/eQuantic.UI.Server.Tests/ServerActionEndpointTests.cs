@@ -8,6 +8,9 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Hosting;
+using eQuantic.UI.Server.Authorization;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -195,6 +198,37 @@ public class ServerActionEndpointTests
         };
 
         answers.Should().Equal(anonymousOpen, anonymousPlain, userPrivate, anonymousPrivate, get);
+    }
+
+    /// <summary>An app's authorization service may have a scoped dependency, or be scoped itself (#2366): the endpoint
+    /// resolves it from the request's services, where one resolved once from the root throws in Development, whose host
+    /// validates scopes, and is a captive singleton elsewhere.</summary>
+    [Fact]
+    public async Task AScopedAuthorizationService_IsBuiltPerRequest_AndTheActionRuns()
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            WebRootPath = Directory.CreateTempSubdirectory("eq-action-endpoint-").FullName,
+            EnvironmentName = Environments.Development,
+        });
+        builder.WebHost.UseTestServer();
+        builder.Services.AddScoped<RequestTally>();
+        builder.Services.AddScoped<IServerActionAuthorizationService, TallyingAuthorization>();
+        builder.Services.AddUI(options => options.ScanAssembly(typeof(ServerActionEndpointTests).Assembly));
+        await using var app = builder.Build();
+        app.MapUI();
+        await app.StartAsync();
+
+        (await Post(app, "Plain")).Should().Be(HttpStatusCode.OK);
+        (await Post(app, "Plain")).Should().Be(HttpStatusCode.OK);
+    }
+
+    private sealed class RequestTally;
+
+    private sealed class TallyingAuthorization(RequestTally tally) : IServerActionAuthorizationService
+    {
+        public Task<ServerActionAuthorizationResult> AuthorizeAsync(HttpContext context, ServerActionDescriptor descriptor) =>
+            Task.FromResult(tally is null ? ServerActionAuthorizationResult.Forbidden("no tally") : ServerActionAuthorizationResult.Success());
     }
 
     [Fact]

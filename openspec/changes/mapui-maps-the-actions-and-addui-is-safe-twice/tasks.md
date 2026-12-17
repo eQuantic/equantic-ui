@@ -15,8 +15,8 @@
       actions; both lambdas' `UseServerEvents` topics are subscribable and the events' services are registered once;
       `DisablePoweredByHeader` set by the second call removes the header from a real response; an origin allowed by
       the second call runs an action through a real `TestServer`; the app's `IServerActionRegistry` registered first
-      resolves; the app's `IAuthorizationMiddlewareResultHandler` registered between two calls resolves, within a bound
-      (a timeout, as #2383's test), to the app's own, unwrapped
+      resolves; the app's `IAuthorizationMiddlewareResultHandler` registered between a library's call and the app's own resolves, within a bound
+      (a timeout, as #2383's test), wrapped by the SDK's, and a refused navigation is answered 401
 - [x] 1.2 `AddUI` finds the `UIOptions` already in the collection (the last non-keyed descriptor's
       `ImplementationInstance`, as `AddMvcCore` finds its `ApplicationPartManager`), makes and registers one only when
       there is none, runs the lambda on it, and runs only the package registrations no earlier call ran (an internal

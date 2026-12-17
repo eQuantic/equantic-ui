@@ -170,7 +170,6 @@ public class ServerActionAuthorizationRuleTests
         registry.RegisterAction(descriptor.ActionId, descriptor);
         var endpoint = new ServerActionsEndpoint(
             registry: registry,
-            authorizationService: new ServerActionAuthorizationService(NullLogger<ServerActionAuthorizationService>.Instance),
             options: new UIOptions(),
             actions: new FixedOptions<ServerActionsOptions>(new ServerActionsOptions()),
             logger: NullLogger<ServerActionsEndpoint>.Instance);
@@ -194,6 +193,7 @@ public class ServerActionAuthorizationRuleTests
     private static DefaultHttpContext Context(ClaimsPrincipal user, bool staffSignedIn, bool requireSignedInUsers)
     {
         var services = new ServiceCollection().AddLogging();
+        services.AddSingleton<IServerActionAuthorizationService, ServerActionAuthorizationService>();
         services.AddAuthentication()
             .AddScheme<AuthenticationSchemeOptions, StaffHandler>("Staff", options => options.ClaimsIssuer = staffSignedIn ? "in" : "out");
         services.AddAuthorization(options =>

@@ -13,10 +13,11 @@ namespace eQuantic.UI.Server.Authorization;
 /// router then loads the page in full, which the framework's own handling challenges or forbids.
 /// <para>
 /// Every other request goes to the handler the app had: its own when it registered one before
-/// <c>AddUI</c>, the framework's otherwise. One it registers after <c>AddUI</c> replaces this one,
-/// and answers a refused navigation itself, whether that is after the first <c>AddUI</c> call or between two. Only the
-/// call that made the <see cref="UIOptions"/> decorates (#2366), so a library's second call neither wraps the app's
-/// handler nor changes its answer; <see cref="Decorate"/> is also safe to call again by itself (#2383).
+/// <c>AddUI</c>, the framework's otherwise. One it registers after the last <c>AddUI</c> replaces this one,
+/// and answers a refused navigation itself. Every <c>AddUI</c> call decorates: one that finds this handler the last
+/// registered leaves it where it is (a second call of an app and its libraries, #2383), and one that finds another
+/// puts this in front of it, so a handler the app registered between a library's call and its own is wrapped like
+/// one it registered before the first (#2366).
 /// </para>
 /// </summary>
 internal sealed class NavigationAuthorizationResultHandler(IAuthorizationMiddlewareResultHandler inner)
