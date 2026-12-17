@@ -677,6 +677,18 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     pagination: still(new Pagination(5, 2)),
     'page-indicator': still(new PageIndicator(4, 1)),
     tooltip: still(new Tooltip(new Text('hover', 'bodyM', photonTheme.textPrimary), VisualNode.fromString('the tip'))),
+    'tooltip-around-a-lent-pressable': still(
+      new Tooltip(
+        new Pressable(new IconButton(new Icon(IconGlyph.fromIcons('info')), 'Help'), () => {}),
+        VisualNode.fromString('Opens the help'),
+      ),
+    ),
+    'pressable-with-an-empty-label-around-a-button': still(
+      new Pressable(new IconButton(new Icon(IconGlyph.fromIcons('info')), 'Help'), () => {}, { label: '' }),
+    ),
+    'pressable-around-a-link': still(
+      new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}, { label: 'Help' }),
+    ),
     'tooltip-escaped-message': still(
       new Tooltip(new Text('save', 'bodyM', photonTheme.textPrimary), VisualNode.fromString('Save & close <now>')),
     ),

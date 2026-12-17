@@ -190,7 +190,8 @@ frame hears only the origin it framed:
 
 Every route of the dashboard sample, read by axe (`@axe-core/playwright`) as the first document of a fresh context
 (#2319). Each route is held to exactly the rules `known` names for it, each with its reason and the issue whose fix
-removes it: a new violation fails, and so does one that is gone, whose line the fix removes.
+removes it: a new violation fails, and so does one that is gone, whose line the fix removes. No CI job runs it: like the
+rest of this suite it runs by hand, so a change to what the SDK lowers runs it before its pull request opens.
 
 ## Estrutura
 

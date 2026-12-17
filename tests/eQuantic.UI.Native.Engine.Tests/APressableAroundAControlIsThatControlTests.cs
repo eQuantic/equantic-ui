@@ -42,6 +42,18 @@ public class APressableAroundAControlIsThatControlTests
         Photon(Help()).Should().Equal([("Help", false)], "Photon reads one control");
     }
 
+    /// <summary>A tree item is no button on the web (a <c>div</c>, #1529), so a pressable around one lends it nothing
+    /// there, and Photon lends it nothing either: both read the pressable, one button named as it is named.</summary>
+    [Fact]
+    public void APressableAroundATreeItem_LendsItNothing_OnEitherTarget()
+    {
+        VisualNode Tree() => new Pressable(
+            new Pressable(new Text("Docs"), () => { }) { Role = PressableRole.TreeItem }, () => { }) { Label = "Open" };
+
+        Web(Tree()).Should().Equal([("Open", (bool?)null)], "the web's pressable is a <button> around the item");
+        Photon(Tree()).Should().Equal([("Open", (bool?)null)], "Photon reads the pressable, as the web does");
+    }
+
     [Fact]
     public void TheWebsTrigger_IsOneElementOfTheTabOrder_ThatCarriesThePopup()
     {

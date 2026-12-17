@@ -324,8 +324,9 @@ internal sealed partial class WebLoweringVisitor
         {
             // What a screen reader reads AFTER the control's name — whether or not the panel is
             // visually revealed. On the anchor's root, which for the ordinary Tooltip(child:
-            // IconButton) IS the focusable button.
-            if (describedBy is not null) anchor.AriaDescribedBy = describedBy;
+            // IconButton) IS the focusable button, or on the control a pressable at the root lent
+            // itself to (#2319): that wrapper is no stop, the control is.
+            if (describedBy is not null) (LentControlOf(anchor) ?? anchor).AriaDescribedBy = describedBy;
 
             // The anchor's half of the menu/listbox pattern, on the element the keyboard is in while
             // the panel shows: the trigger button at the anchor's root, or the text control of a field

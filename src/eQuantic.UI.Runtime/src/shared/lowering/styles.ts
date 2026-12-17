@@ -693,15 +693,17 @@ export function textControlOf(node: HtmlNode): HtmlNode | null {
 }
 
 /**
- * The one control a pressable's content IS (C# twin: `ControlAtRoot`, #2319): the element at the content's root, through
- * boxes that only hold it, when it is a control, a button, a link or an element that says it is a button. Null when the
- * content says anything besides that control, text of its own or a name, or holds more than one thing.
+ * The one control a pressable's content IS (C# twin: `ControlAtRoot`, #2319): the `<button>` at the content's root,
+ * through boxes that only hold it, which a pressable lowers to on both producers and Photon reads as that pressable.
+ * Only a button: its keyboard activates it with a click that bubbles to the pressable's press, where a link would
+ * navigate as well and a drawing's input shape runs its own press alone. Null when the content says anything besides
+ * that button, text of its own or a name, or holds more than one thing.
  */
 export function controlAtRoot(node: HtmlNode): HtmlNode | null {
   let at: HtmlNode | undefined = node;
   while (at) {
-    if (at.tag === 'button' || at.tag === 'a' || at.attributes['role'] === 'button') return at;
-    if (at.textContent || at.attributes['role'] || at.attributes['aria-label'] || at.attributes['aria-labelledby'])
+    if (at.tag === 'button') return at;
+    if (at.tag === 'a' || at.textContent || at.attributes['role'] || at.attributes['aria-label'] || at.attributes['aria-labelledby'])
       return null;
     if (at.children.length !== 1) return null;
     at = at.children[0];
