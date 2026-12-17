@@ -454,8 +454,8 @@ internal sealed partial class SemanticsVisitor
     /// content's root, through the boxes and the components that only hold it, which the web lowers to the
     /// <c>&lt;button&gt;</c>, or the span of one that yielded, its twin looks for. A tree item is neither there (a
     /// <c>div</c>, #1529), and a link or a drawing's input shape is no pressable here, so none of them is lent to on
-    /// either side. Null when the content holds more
-    /// than one thing, or anything a reader hears besides that control.</summary>
+    /// either side. Null when the content holds more than one thing, or anything a reader hears besides that
+    /// control.</summary>
     private static LayoutNode? ControlAtRoot(LayoutNode laidOut)
     {
         var at = laidOut;
@@ -476,8 +476,14 @@ internal sealed partial class SemanticsVisitor
         }
     }
 
-    /// <summary>Every Text string under a node, joined — the derived accessible name of a control
-    /// whose author gave it no explicit Label.</summary>
+    /// <summary>
+    /// What the parts under a node say, joined: the derived accessible name of a control whose author gave it no explicit
+    /// Label, and the words of a part that names or describes another. As the browser computes a name from content, a
+    /// part its author named gives that name and none of what it holds (#2096): a labelled <see cref="Icon"/>,
+    /// <see cref="Vector"/>, <see cref="Image"/> or <see cref="Drawing"/>, a <see cref="Semantics"/> with a label, and a
+    /// labelled <see cref="Group"/>, as a child's <c>aria-label</c> or an image's <c>alt</c> is taken there. What a reader
+    /// passes over is no part of it.
+    /// </summary>
     internal static string TextWithin(LayoutNode node)
     {
         var parts = new List<string>();
@@ -486,13 +492,41 @@ internal sealed partial class SemanticsVisitor
 
         static void Gather(LayoutNode node, List<string> parts)
         {
-            // PlainContent, for the reason the Text arm gives: a paragraph with runs has an empty
-            // Content. Here it costs more than a missing announcement — a control whose label happens
-            // to emphasise one word derived NO name at all, and a nameless button is announced as
-            // "button" and nothing else.
-            // A text drawn and never read is no part of a name either, as the web's aria-hidden says.
-            if (node.Source is Text { PlainContent.Length: > 0 } text && !HiddenFromReaders(text))
-                parts.Add(text.PlainContent);
+            switch (node.Source)
+            {
+                case Icon { Label.Length: > 0 } icon:
+                    parts.Add(icon.Label);
+                    return;
+                case Vector { Label.Length: > 0 } vector:
+                    parts.Add(vector.Label);
+                    return;
+                case Image { Label.Length: > 0 } image:
+                    parts.Add(image.Label);
+                    return;
+                case Drawing { Label.Length: > 0 } drawing:
+                    parts.Add(drawing.Label);
+                    return;
+                case Semantics { Label.Length: > 0 } named:
+                    parts.Add(named.Label);
+                    return;
+                // A group its author named, which the web lowers as role="group" with that aria-label, gives its name
+                // as it does there: the harness and a browser take a child's aria-label. A control's own label is not
+                // taken here: the words a control shows are also the value a field or a select reads from them.
+                case Group { Label.Length: > 0 } group:
+                    parts.Add(group.Label);
+                    return;
+                // What a reader passes over, as the web's aria-hidden is.
+                case ExcludeSemantics { Excluding: true }:
+                    return;
+                // PlainContent, for the reason the Text arm gives: a paragraph with runs has an empty
+                // Content. Here it costs more than a missing announcement — a control whose label happens
+                // to emphasise one word derived NO name at all, and a nameless button is announced as
+                // "button" and nothing else.
+                // A text drawn and never read is no part of a name either, as the web's aria-hidden says.
+                case Text { PlainContent.Length: > 0 } text when !HiddenFromReaders(text):
+                    parts.Add(text.PlainContent);
+                    break;
+            }
             foreach (var child in node) Gather(child, parts);
         }
     }
