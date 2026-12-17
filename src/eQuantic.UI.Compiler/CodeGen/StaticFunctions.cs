@@ -64,8 +64,29 @@ public static class StaticFunctions
         // A class read from an assembly shows only its public members, whatever the compilation imports, and a
         // private static field is exactly the state that keeps a class whole: the assembly itself is read there,
         // so a class answers the same where it is source and where it is a reference (#2196).
-        return HoldsOnlyFunctions(type) && (type.Locations.Any(location => location.IsInSource) || HoldsOnlyFunctionsInMetadata(type));
+        return HoldsOnlyFunctions(type) && (type.Locations.Any(location => location.IsInSource) || HoldsOnlyFunctionsInMetadata(type))
+            && !NamesOneFileTwice(type);
     }
+
+    /// <summary>
+    /// Whether two of the modules the class would write differ only in case (#2243): a function's module is named
+    /// <c>Owner$member</c> camel-cased and a nested type's <c>Owner$Nested</c>, so a nested type <c>Net</c> beside a method
+    /// <c>net</c>, which C# tells apart, wrote <c>Owner$Net.ts</c> and <c>Owner$net.ts</c>, one file on the disks of macOS
+    /// and Windows. Such a class stays one class, whose module is its own name and its nested types' theirs.
+    /// </summary>
+    private static bool NamesOneFileTwice(INamedTypeSymbol type) =>
+        type.GetMembers().Where(member => !member.IsImplicitlyDeclared)
+            .Select(member => member switch
+            {
+                IMethodSymbol { MethodKind: MethodKind.Ordinary } method => method.FunctionName(),
+                IFieldSymbol { IsConst: true } constant => constant.FunctionName(),
+                INamedTypeSymbol nested => nested.TwinTypeName(),
+                _ => null,
+            })
+            .OfType<string>()
+            .Distinct(StringComparer.Ordinal)
+            .GroupBy(name => name, StringComparer.OrdinalIgnoreCase)
+            .Any(names => names.Count() > 1);
 
     /// <summary>Whether every member the SYMBOL shows is a method, a constant or a nested type.</summary>
     private static bool HoldsOnlyFunctions(INamedTypeSymbol type)
