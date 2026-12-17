@@ -48,6 +48,34 @@ public sealed class RuntimeSetBuild
         var plan = Plan.Read(_options.ModulesFile);
         var served = Path.GetFullPath(_options.OutputDirectory);
         var scratch = Path.GetFullPath(_options.Scratch);
+        // Each folder is held by this build alone while it writes it (#2473), and the two are taken in one order, the
+        // lock files', so two builds never each hold one and wait for the other.
+        var held = new List<RuntimeSetLock>();
+        try
+        {
+            // By the lock file, never the path: one folder named two ways, through a link, is one lock, taken once.
+            foreach (var folder in new[] { served, scratch }.DistinctBy(RuntimeSetLock.FileFor, StringComparer.Ordinal)
+                         .OrderBy(RuntimeSetLock.FileFor, StringComparer.Ordinal))
+                held.Add(RuntimeSetLock.Take(folder, _log, Patience));
+            return Write(plan, served, scratch);
+        }
+        finally
+        {
+            foreach (var folder in held) folder.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// How long a build waits for another one writing the same set before it gives up (#2473). Measured on a Mac, a run of
+    /// the set takes 2 to 6 seconds, and the slowest step seen beside it, eqc compiling cold in a merge queue's run at a load
+    /// average of 286, took 85 seconds. Ten minutes is seven times that, so a slow but healthy holder never fails the other
+    /// build, while a holder that hangs fails it with a message naming the folder and its holder, never a frozen build.
+    /// </summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromMinutes(10);
+
+    /// <summary>Writes the set and its manifest, the two folders held.</summary>
+    private RuntimeModules Write(Plan plan, string served, string scratch)
+    {
         if (Directory.Exists(scratch)) Directory.Delete(scratch, recursive: true);
         Directory.CreateDirectory(scratch);
         // The set is built whole in the scratch folder, and written into the served one file by file (Mirror): a build
