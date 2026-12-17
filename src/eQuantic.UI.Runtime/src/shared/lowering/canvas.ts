@@ -147,8 +147,10 @@ export function lowerCanvas(node: CanvasNodeValue, context: LoweringContext): Ht
     };
     // The browser fires lostpointercapture after the up and after a cancel as well; the press is over by then, and only
     // a capture lost before either is the press's end (#2515).
-    events['lostpointercapture'] = (event) =>
-      lostCapture((event as PointerEvent).pointerId, event.currentTarget as Element | null);
+    events['lostpointercapture'] = (event) => {
+      const pointer = event as PointerEvent;
+      lostCapture(pointer.pointerId, pointer.currentTarget as Element | null);
+    };
   }
   if (node.onPointerMove) {
     events['pointermove'] = (event) => {
