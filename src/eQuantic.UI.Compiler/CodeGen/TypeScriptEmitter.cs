@@ -831,7 +831,7 @@ public class TypeScriptEmitter
                             // which after the call was a read before its `const` (#2246). A primary constructor's lands in
                             // `this`, which only exists after the call.
                             var super = ComponentSuper(ctorDef, component);
-                            if (ctorDef!.IsPrimaryConstructor)
+                            if (ctorDef?.IsPrimaryConstructor == true)
                             {
                                 statements.AddRange(super);
                                 statements.AddRange(resolutions);

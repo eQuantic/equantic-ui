@@ -21,7 +21,8 @@
 - [x] 4.2 The runtime's `tsc` and vitest over the four views' twins, written by main's emitter and by this one
 - [x] 4.3 A base's dependency is left out of `super`, a dependency a base clause reads is resolved before it, and a
   `Build` declared abstract again stays abstract. Verify: each fails with its fix undone
-- [ ] 4.4 The full suites: Compiler, Web, Server, Conformance and the runtime
+- [x] 4.4 The full suites: Compiler, Web, Server, Conformance and the runtime
+- [x] 4.5 The runtime's delta, recorded: 4 bytes gzipped for SheetView
 
 ## 5. Documentation
 
