@@ -101,9 +101,12 @@ export function unbox(value: unknown, type: string, nullable = false): unknown {
 /**
  * The unboxing to a struct or a record struct of the app's (`(Point)o`), whose twin is a class: an instance of it
  * is the value, a null is refused unless the target is nullable, and anything else is refused with .NET's
- * InvalidCastException, where the twin handed it on as it was (#2488).
+ * InvalidCastException, where the twin handed it on as it was (#2488). Typed by the class it is handed, so a
+ * member read off the value is the struct's to a twin that is type-checked.
  */
-export function unboxTo(value: unknown, type: abstract new (...args: never[]) => unknown, name: string, nullable = false): unknown {
+export function unboxTo<T>(value: unknown, type: abstract new (...args: never[]) => T, name: string): T;
+export function unboxTo<T>(value: unknown, type: abstract new (...args: never[]) => T, name: string, nullable: boolean): T | null;
+export function unboxTo<T>(value: unknown, type: abstract new (...args: never[]) => T, name: string, nullable = false): T | null {
   if (value == null) {
     if (nullable) return null;
     throw exception('System.NullReferenceException', 'Object reference not set to an instance of an object.');

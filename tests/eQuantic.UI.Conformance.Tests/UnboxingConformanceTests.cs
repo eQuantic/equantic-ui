@@ -41,6 +41,7 @@ public class UnboxingConformanceTests
         public static class Steps
         {
             public static readonly object Boxed = "text";
+            public static object Generic<T>(T value) => value;
         }
         """;
 
@@ -89,6 +90,9 @@ public class UnboxingConformanceTests
             """object o = "1.5"; try { return "unboxed " + (float)o; } catch (InvalidCastException) { return "refused"; }"""),
         ("a double to a double",
             """object o = 1.5; return ((double)o * 2).ToString();"""),
+        // A float boxed through a type parameter is the plain number underneath, which a float takes.
+        ("a float boxed in generic code to a float",
+            """object o = Steps.Generic(0.5f); return ((float)o * 2).ToString();"""),
         // A decimal: a number is no decimal.
         ("a double to a decimal",
             """object o = 1.5; try { return "unboxed " + (decimal)o; } catch (InvalidCastException) { return "refused"; }"""),
