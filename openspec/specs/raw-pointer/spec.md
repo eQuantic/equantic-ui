@@ -206,9 +206,11 @@ scroll that took it SHALL be told it was cancelled.
 A `Canvas` SHALL take an `OnPointerCancel` handler, as Flutter's `Listener` takes `onPointerCancel`, and SHALL call it
 once, in place of the up, whenever a press the canvas took ends without one: on Photon when a shell cancels the press,
 which is how both desktop shells report a capture another window took, or when another press goes down while it is
-followed; on the web when the browser fires `pointercancel`, a touch it turned into a scroll among them. The canvas
-SHALL never hear an up for a press it was told was cancelled, nor a cancel for a press that had its up. A canvas that
-listens for the cancel alone SHALL take the press it may cancel, on both targets.
+followed; on the web when the browser fires `pointercancel`, a touch it turned into a scroll among them, or when the
+press loses the pointer's capture before its up, to another capture or to the canvas's element leaving the page
+(#2515). The canvas SHALL never hear an up for a press it was told was cancelled, nor for a press it did not take, nor
+a cancel for a press that had its up. A canvas that listens for the cancel alone SHALL take the press it may cancel, on
+both targets.
 
 #### Scenario: A shell cancels a canvas press
 
@@ -223,4 +225,19 @@ listens for the cancel alone SHALL take the press it may cancel, on both targets
 #### Scenario: A press that ends with its up
 
 - **WHEN** a press goes down on a canvas and lifts, and a shell cancel comes after it
+- **THEN** the canvas hears the down and the up, and no cancel
+
+#### Scenario: A canvas loses its capture before the up
+
+- **WHEN** a press goes down on a canvas on the web, its capture is lost before any up, and the pointer then lifts
+- **THEN** the canvas hears the down, then one cancel, and no up
+
+#### Scenario: A canvas's element leaves the page during a press
+
+- **WHEN** a press goes down on a canvas on the web and its element leaves the page, so the document loses the capture
+- **THEN** the canvas hears the down, then one cancel
+
+#### Scenario: The capture goes after the up
+
+- **WHEN** a press goes down on a canvas on the web and lifts, and the browser then fires `lostpointercapture`
 - **THEN** the canvas hears the down and the up, and no cancel

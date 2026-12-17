@@ -13,6 +13,41 @@ import { type LoweringContext, type LoweringStrategy, registerLowering } from '.
 import { atomicAttrs, px } from './styles';
 
 /** W3: the app's own drawing as one inline `<svg>`, with its pointer handlers attached. */
+/**
+ * The presses canvases took and have not seen end, by pointer (#2515): the element that captured each, and the cancel of
+ * the canvas that took it. A press ends at its `pointerup` or its `pointercancel`. One that loses its capture before
+ * either, to another capture or to its element leaving the page, will hear no up, so it ends there, as a cancel, as
+ * Photon ends a press that ends without its up (#2491).
+ */
+const pressing = new Map<number, { element: Element; cancel: () => void }>();
+
+/** A press that lost its capture with no up and no cancel: the canvas that took it hears its cancel, once. */
+function lostCapture(pointerId: number, element: Element | null): void {
+  const press = pressing.get(pointerId);
+  if (!press || (element !== null && press.element !== element)) return;
+  pressing.delete(pointerId);
+  press.cancel();
+}
+
+let documentListens = false;
+
+/** When the captured element leaves the page, the browser fires `lostpointercapture` at the document (Pointer Events
+ * 3), so the canvas's own listener never hears it: the document's does, once for the page. A capture the element lost
+ * while still on the page is its own listener's. */
+function listenOnTheDocument(): void {
+  if (documentListens || typeof document === 'undefined') return;
+  documentListens = true;
+  document.addEventListener(
+    'lostpointercapture',
+    (event) => {
+      const pointer = event as PointerEvent;
+      const press = pressing.get(pointer.pointerId);
+      if (press && !press.element.isConnected) lostCapture(pointer.pointerId, null);
+    },
+    true,
+  );
+}
+
 export function lowerCanvas(node: CanvasNodeValue, context: LoweringContext): HtmlNode {
   // Its position's id keys its element, as its path did, so a canvas that takes another's place is
   // given an element of its own; and, when it fills, the drawing the after-pass makes once it is
@@ -101,9 +136,19 @@ export function lowerCanvas(node: CanvasNodeValue, context: LoweringContext): Ht
     // handler only for onPointerDown made the web disagree with a case the native tests pin.
     events['pointerdown'] = (event) => {
       const pointer = event as PointerEvent;
-      (pointer.currentTarget as Element | null)?.setPointerCapture?.(pointer.pointerId);
+      const element = pointer.currentTarget as Element | null;
+      element?.setPointerCapture?.(pointer.pointerId);
+      // The press is the canvas's until its up or its cancel, which lets a capture it loses first end it (#2515).
+      if (element) {
+        pressing.set(pointer.pointerId, { element, cancel: () => node.onPointerCancel?.() });
+        listenOnTheDocument();
+      }
       node.onPointerDown?.(local(pointer, true));
     };
+    // The browser fires lostpointercapture after the up and after a cancel as well; the press is over by then, and only
+    // a capture lost before either is the press's end (#2515).
+    events['lostpointercapture'] = (event) =>
+      lostCapture((event as PointerEvent).pointerId, event.currentTarget as Element | null);
   }
   if (node.onPointerMove) {
     events['pointermove'] = (event) => {
@@ -111,16 +156,26 @@ export function lowerCanvas(node: CanvasNodeValue, context: LoweringContext): Ht
       node.onPointerMove?.(local(pointer, pointer.buttons !== 0));
     };
   }
-  if (node.onPointerUp) {
-    events['pointerup'] = (event) => node.onPointerUp?.(local(event as PointerEvent, false));
+  if (listens) {
+    // The up of a press the canvas took and has not seen end: never one after its cancel, a capture it lost included,
+    // as Photon gives the up to the canvas that took the press and to no other (#2515).
+    events['pointerup'] = (event) => {
+      const pointer = event as PointerEvent;
+      if (pressing.get(pointer.pointerId)?.element !== pointer.currentTarget) return;
+      pressing.delete(pointer.pointerId);
+      node.onPointerUp?.(local(pointer, false));
+    };
   }
   if (node.onPointerLeave) {
     events['pointerleave'] = () => node.onPointerLeave?.();
   }
   // The browser ending a press without its up, a touch it turned into a scroll among them: the press the canvas took is
   // over, and no up follows (C# twin: Photon's host calls it where a press ends without its up, #2491).
-  if (node.onPointerCancel) {
-    events['pointercancel'] = () => node.onPointerCancel?.();
+  if (listens) {
+    events['pointercancel'] = (event) => {
+      pressing.delete((event as PointerEvent).pointerId);
+      node.onPointerCancel?.();
+    };
   }
   return { tag: 'svg', attributes, events, children: painter.shapes, key: id };
 }

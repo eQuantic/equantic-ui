@@ -49,7 +49,11 @@ describe('a canvas press that ends without its up (#2491)', () => {
     expect(heard).toEqual(['cancel']);
   });
 
-  it('declares no cancel it does not hear', () => {
-    expect(lowerVisualNode(canvas([], false), context).events['pointercancel']).toBeUndefined();
+  it('calls no cancel it does not hear', () => {
+    const heard: string[] = [];
+    const lowered = lowerVisualNode(canvas(heard, false), context);
+    lowered.events['pointerdown']!(event('pointerdown'));
+    lowered.events['pointercancel']!(event('pointercancel'));
+    expect(heard).toEqual(['down']);
   });
 });
