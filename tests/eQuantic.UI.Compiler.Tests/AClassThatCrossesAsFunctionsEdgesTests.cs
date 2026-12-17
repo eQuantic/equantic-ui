@@ -12,15 +12,20 @@ namespace eQuantic.UI.Compiler.Tests;
 /// </summary>
 public class AClassThatCrossesAsFunctionsEdgesTests
 {
-    [Fact]
-    public void AClassWhoseModulesDifferOnlyInCase_StaysOneClass()
+    /// <summary>A nested type <c>Net</c> beside a method <c>net</c> would write <c>Prices$Net</c> and <c>Prices$net</c>, so the
+    /// class stays whole. A constant <c>Net</c> beside it already holds a name of its own (<c>Prices$net$</c>), as a member
+    /// that meets a method's name does, and the class still crosses as functions.</summary>
+    [Theory]
+    [InlineData("public sealed class Net { public int Value { get; init; } }", true)]
+    [InlineData("public const int Net = 3;", false)]
+    public void NoTwoModulesOfTheClass_ShareAFileOnADiskThatIgnoresCase(string beside, bool staysWhole)
     {
-        var results = ProjectProbe.Compile("""
+        var results = ProjectProbe.Compile($$"""
             namespace Demo;
 
             public static class Prices
             {
-                public sealed class Net { public int Value { get; init; } }
+                {{beside}}
                 public static int net(int value) => value;
             }
             """);
@@ -28,7 +33,7 @@ public class AClassThatCrossesAsFunctionsEdgesTests
         var modules = results.Select(result => result.ComponentName).ToList();
         modules.GroupBy(module => module, StringComparer.OrdinalIgnoreCase).Should().OnlyContain(names => names.Count() == 1,
             $"no two modules share a file on a disk that ignores case: {string.Join(", ", modules)}");
-        modules.Should().Contain("Prices", "the class stays whole, its method one of its own");
+        modules.Contains("Prices").Should().Be(staysWhole, $"the class stays whole only where two names would meet: {string.Join(", ", modules)}");
     }
 
     [Fact]
@@ -43,6 +48,19 @@ public class AClassThatCrossesAsFunctionsEdgesTests
             }
             """).Select(result => result.ComponentName).Should().Contain("Prices$net",
             "only a name that one file would hold twice keeps the class whole");
+
+    [Fact]
+    public void TheOverloadsOfOneMethod_AreOneMember() =>
+        ProjectProbe.Compile("""
+            namespace Demo;
+
+            public static class Prices
+            {
+                public static int Net(int value) => value;
+                public static int Net(int value, int rate) => value * rate;
+            }
+            """).Select(result => result.ComponentName).Should().NotContain("Prices",
+            "two overloads share one C# name, which is no collision of two members");
 
     [Fact]
     public void ARuntimeTypeComparedWithSuchAClass_IsRefusedNamingIt()

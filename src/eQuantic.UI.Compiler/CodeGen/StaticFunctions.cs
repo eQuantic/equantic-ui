@@ -69,24 +69,25 @@ public static class StaticFunctions
     }
 
     /// <summary>
-    /// Whether two of the modules the class would write differ only in case (#2243): a function's module is named
-    /// <c>Owner$member</c> camel-cased and a nested type's <c>Owner$Nested</c>, so a nested type <c>Net</c> beside a method
-    /// <c>net</c>, which C# tells apart, wrote <c>Owner$Net.ts</c> and <c>Owner$net.ts</c>, one file on the disks of macOS
-    /// and Windows. Such a class stays one class, whose module is its own name and its nested types' theirs.
+    /// Whether two members the class declares would write modules whose names a disk that ignores case holds as one
+    /// (#2243): a function's module is named <c>Owner$member</c> camel-cased and a nested type's <c>Owner$Nested</c>, so a
+    /// nested type <c>Net</c> beside a method <c>net</c>, which C# tells apart, wrote <c>Owner$Net.ts</c> and
+    /// <c>Owner$net.ts</c>, one file on the disks of macOS and Windows, and a constant <c>Net</c> beside the same method
+    /// named one module twice. Such a class stays one class, whose module is its own name and its nested types' theirs.
+    /// The overloads of one method share its name, and are one member here.
     /// </summary>
     private static bool NamesOneFileTwice(INamedTypeSymbol type) =>
         type.GetMembers().Where(member => !member.IsImplicitlyDeclared)
-            .Select(member => member switch
+            .Select(member => (member.Name, Module: member switch
             {
                 IMethodSymbol { MethodKind: MethodKind.Ordinary } method => method.FunctionName(),
                 IFieldSymbol { IsConst: true } constant => constant.FunctionName(),
                 INamedTypeSymbol nested => nested.TwinTypeName(),
                 _ => null,
-            })
-            .OfType<string>()
-            .Distinct(StringComparer.Ordinal)
-            .GroupBy(name => name, StringComparer.OrdinalIgnoreCase)
-            .Any(names => names.Count() > 1);
+            }))
+            .Where(each => each.Module is not null)
+            .GroupBy(each => each.Module!, StringComparer.OrdinalIgnoreCase)
+            .Any(module => module.Select(each => each.Name).Distinct(StringComparer.Ordinal).Count() > 1);
 
     /// <summary>Whether every member the SYMBOL shows is a method, a constant or a nested type.</summary>
     private static bool HoldsOnlyFunctions(INamedTypeSymbol type)
