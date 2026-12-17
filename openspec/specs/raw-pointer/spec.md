@@ -176,12 +176,12 @@ While a listener holds the pointer, Escape, or the system taking the pointer awa
 - **WHEN** a mouse drags on a holding listener past the slop, Escape is pressed, and the button is then released
 - **THEN** the listener hears a cancel after its moves and no up, and the cursor shows again where the hold began
 
-### Requirement: A press that ends without its up ends what it armed
+### Requirement: A press that ends without its up lets its canvas and its table's scroll go
 
 When a press that Photon follows ends without its up, because a shell cancels it or because another press goes down
-while it is followed, the host SHALL end what that press armed. A canvas that took it SHALL hear nothing more of it, as
-the web's canvas hears nothing of a pointer the browser cancels, so the next press's moves and its up are not that
-canvas's. A table viewport's scroll that took it SHALL be told it was cancelled.
+while it is followed, the host SHALL let go the canvas and the table viewport's scroll that press armed. A canvas that
+took it SHALL hear nothing more of it, as the web's canvas hears nothing of a pointer the browser cancels, so the next
+press's moves and its up are not that canvas's. A table viewport's scroll that took it SHALL be told it was cancelled.
 
 #### Scenario: A press outside a canvas after a canvas press
 
