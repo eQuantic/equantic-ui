@@ -101,8 +101,9 @@ public class TwoBuildsOfTheRuntimeSetTests
     public void ANoteWhoseProcessHasEnded_IsSaidToBeOne()
     {
         var folder = Path.Combine(Path.GetTempPath(), $"eq-runtime-set-held-{Guid.NewGuid():N}");
-        using var ended = Process.Start(new ProcessStartInfo("dotnet", "--version") { RedirectStandardOutput = true })!;
+        using var ended = ChildProcess.Started("dotnet", ["--version"]);
         ended.StandardOutput.ReadToEnd();
+        ended.StandardError.ReadToEnd();
         ended.WaitForExit();
         using var other = new FileStream(LockFile(folder), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         File.WriteAllText(RuntimeSetLock.NoteFor(folder), $"pid {ended.Id}\nsince 2026-12-17T00:00:00Z\ncommand dotnet\n");
