@@ -474,7 +474,7 @@ Bun and the JS bundling chain, the TypeScript runtime.
   implicit value-type field defaults (`int _count;` → `= 0`), and NULLABLE-enabled Roslyn
   compilations in eqc (disabled annotations made `Action?` parse as `Nullable<Action>` and silently
   broke overload binding). `Components.Shared` now ships `tools/source` and the SDK scans it behind
-  the opt-in `EnableEQuanticSharedComponents` gate (name collisions with the standard web components
+  an opt-in gate, since removed with the unification (name collisions with the standard web components
   until the unification). Suites: vitest 286, web 33, compiler 412, conformance 526, native 144,
   server 37. Full log in `docs/SHARED-COMPONENTS-PLAN.md`.
 

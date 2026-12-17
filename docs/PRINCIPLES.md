@@ -100,8 +100,11 @@ as the name of Flutter's type when comparing. And no identifier carries the comp
 short identity of the SDK is `Eq` (`eqc`, `eqicon`, `$eq` in the runtime, `EQ` in the diagnostics),
 in the way Microsoft prefixes with the product (`Maui`, `Android`), never with `Microsoft`. Names
 from before this rule (`EQuanticAssetsDir` and its siblings) were renamed in #2375: every property, item
-metadata, target and configuration section an app writes is `Eq…` or under `Eq:`, and an old name is
-refused (EQ4011), never read. `NoMsBuildNameCarriesTheCompanysNameTests` holds it.
+metadata, target and configuration section an app writes is `Eq…` or under `Eq:`, and an old property, metadata
+or section is refused (EQ4011), never read. A target is the one name MSBuild cannot refuse: an
+`AfterTargets="CompileEQuanticUI"` hook names a target that no longer exists, MSBuild accepts it, and it stops running
+in silence, so the Upgrading page lists the renamed targets an app must act on. `NoMsBuildNameCarriesTheCompanysNameTests`
+holds it.
 
 ## How the code is built
 

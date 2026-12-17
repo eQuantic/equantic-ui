@@ -88,7 +88,7 @@ with `MSBUILDDISABLENODEREUSE=1`.
   `EQ_UPDATE_DEVELOPER_SURFACE=1`, and read the diff: every `msbuild` line renamed as the table says,
   `IsEQuanticDevMode` and `EQuanticUIVersion` gone from both SDKs, `EqcCliPath` unchanged, the `metadata` lines spelling
   `EqFont`. Verify: `DeveloperSurfaceContractTests` green, and its theory rows spell the new names.
-- [ ] 2.11 Documentation of the rename: `CLAUDE.md` (`EqSigningIdentity`, `EqSourceMaps`,
+- [x] 2.11 Documentation of the rename: `CLAUDE.md` (`EqSigningIdentity`, `EqSourceMaps`,
   `_EqSourceTree`, `EqClearCache`, `EqCompile`, `EqCopyRuntime`), `docs/DIAGNOSTICS.md` (every
   property it quotes; EQ4010's own text changes in group 4), `docs/PRINCIPLES.md` §8 (the debt is paid: the names are `Eq…`,
   and the guard of 2.8 holds it), `docs/DESKTOP-PLAN.md` and `docs/NATIVE-GPU-ENGINE-PLAN.md` where they
@@ -130,7 +130,7 @@ with `MSBUILDDISABLENODEREUSE=1`.
   the line in the release notes; a theory proves it at `1.3.0` (passes) and `2.0.0-preview.1` (fails) on
   made-up inputs, as `DeveloperSurfaceContractTests` proves its own rule. Verify: green at the tree's
   version.
-- [ ] 3.4 Document EQ4011 in `docs/DIAGNOSTICS.md` (what it lists, that the old name is not read, until
+- [x] 3.4 Document EQ4011 in `docs/DIAGNOSTICS.md` (what it lists, that the old name is not read, until
   when the table stays) and write the migration entry in the wiki's Upgrading page under
   "To 0.3.0-preview.2", in English and Portuguese, the two languages the page exists in (the text is
   in design.md, Migration Plan), with the mark `<!-- eq:since 0.3.0-preview.2 symbol="EQ4011"
@@ -164,7 +164,7 @@ with `MSBUILDDISABLENODEREUSE=1`.
   leaves (a) at NU1015, and a glob `Update="eQuantic.UI.*"` in `Sdk.targets` passes (a) but rewrites (d)
   to the SDK's version silently and fails (e) with NU1008; the test's (d) and (e) are what catch it.
   Verify: green, and red with the target replaced by each wrong fix in turn.
-- [ ] 4.5 Documentation: `docs/DIAGNOSTICS.md` (EQ4010 now names a reference, EQ4012 new); the wiki's
+- [x] 4.5 Documentation: `docs/DIAGNOSTICS.md` (EQ4010 now names a reference, EQ4012 new); the wiki's
   45 `Version="$(EQuanticUIVersion)"` (`PackageArchitecture`, 8 per language; `BuildFlow`, 1 per
   language) and the five `Version="(the SDK's version)"` of `BuildFlow` DROP the attribute, in all five
   languages, and the prose around them says the SDK gives the version; `PackageArchitecture` gains the
@@ -172,7 +172,7 @@ with `MSBUILDDISABLENODEREUSE=1`.
   version NuGet resolved") says the SDK versions opt-in packages too. No template writes a version
   (checked: none references an `eQuantic.UI.*` package). Verify: the docs guards over the wiki branch,
   and `/usr/bin/grep -rn 'Include="eQuantic.UI[^"]*" Version=' <wiki>` finds nothing.
-- [ ] 4.6 The group's real check: pack the SDK and one icon pack into a local feed (the BuildFlow recipe,
+- [x] 4.6 The group's real check: pack the SDK and one icon pack into a local feed (the BuildFlow recipe,
   "Consuming an unreleased SDK from local packages"), `dotnet new equantic-app` from that feed, add
   `<PackageReference Include="eQuantic.UI.Lucide" />`, and `dotnet build` it: the app builds, its
   `project.assets.json` holds Lucide at the SDK's version, and a page that draws a Lucide icon renders it.
@@ -187,7 +187,7 @@ with `MSBUILDDISABLENODEREUSE=1`.
   RS0016/RS0017.
 - [x] 5.2 Refuse a retired root at start. Web: `AddUI` registers an internal options type validated
   against `IConfiguration` and `ValidateOnStart()`, the mechanism the five sections already use, that
-  fails when `EQuantic` has a child, naming each `EQuantic:<child>` and its `Eq:<child>`. Photon:
+  fails when `EQuantic` has one of the five sections the SDK bound as a child, naming each `EQuantic:<child>` and its `Eq:<child>`. Photon:
   `PhotonApplicationBuilder.Build()` throws the same message for a `Photon` root. Verify: 5.4.
 - [x] 5.3 Follow the root everywhere it is written: `tests/e2e/playwright.config.ts`
   (`Eq__FrameHost__AllowedOrigins__0`, `Eq__ContentSecurityPolicy__FrameAncestors__0`),
@@ -206,12 +206,12 @@ with `MSBUILDDISABLENODEREUSE=1`.
   fails `StartAsync` with `OptionsValidationException` naming `Eq:ServerActions`; the environment form
   `EQuantic__Uploads__MaxUnfinished` fails the same way; `Eq:` alone starts; a `Photon:Desktop:…` key fails
   `Build()` naming `Eq:Photon:Desktop`. Verify: green, and red with the check removed.
-- [ ] 5.5 Documentation of the root: the wiki pages naming a section (`ServerIntegration`, `Security`,
+- [x] 5.5 Documentation of the root: the wiki pages naming a section (`ServerIntegration`, `Security`,
   `Uploads`, `ServerEvents`, `Photon`, `LayoutLinksAndOverlays`, `Diagnostics`, and every page that
   passes a `--Photon:` or `Photon__` key) in all five languages, `"EQuantic": {` and `EQuantic__` forms
   included, and the configuration half of the Upgrading entry.
   Verify: the docs guards over the wiki branch.
-- [ ] 5.6 The group's real check: the e2e frame-messages spec passes against the sample with the new
+- [x] 5.6 The group's real check: the e2e frame-messages spec passes against the sample with the new
   environment keys (`tests/e2e`); the dashboard sample started with an `appsettings` holding an
   `EQuantic` section stops at start with the message naming `Eq`; and on macOS
   `scripts/check-frame-pools.sh` presents its frames and exits with `--Eq:Photon:MaxFrames` (a key the
@@ -223,6 +223,6 @@ with `MSBUILDDISABLENODEREUSE=1`.
   Server, Native.Engine, Testing; and CI's sample builds on Linux, Windows and macOS (the macOS jobs on
   the branch with `gh workflow run ci.yml --ref refactor/what-an-app-sets-is-named-eq`, since the
   change reaches the native SDK's Apple targets).
-- [ ] 6.2 The ledger entry under `docs/ledger/`, citing #2375: the names, the refusal, the root.
+- [x] 6.2 The ledger entry under `docs/ledger/`, citing #2375: the names, the refusal, the root.
 - [ ] 6.3 `./scripts/check-openspec.sh`, then `openspec archive what-an-app-sets-is-named-eq --yes`
   before the merge.
