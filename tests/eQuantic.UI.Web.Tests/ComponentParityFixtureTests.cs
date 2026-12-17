@@ -284,6 +284,15 @@ public class ComponentParityFixtureTests
         ("pagination", new Pagination(5, 2), NoPresses),
         ("page-indicator", new PageIndicator(4, 1), NoPresses),
         ("tooltip", new Tooltip(new Text("hover", TypeRole.BodyM, Theme.TextPrimary), "the tip"), NoPresses),
+        // A pressable around one button is that button (#2319), and both producers put on it what is said of the
+        // pressable: a tooltip's description, the wrapper being no stop; never a label with no words over the button's
+        // own; and nothing for a link, which a pressable does not lend itself to.
+        ("tooltip-around-a-lent-pressable", new Tooltip(
+            new Pressable(new IconButton(new Icon(Icons.Info), "Help"), () => { }), "Opens the help"), NoPresses),
+        ("pressable-with-an-empty-label-around-a-button",
+            new Pressable(new IconButton(new Icon(Icons.Info), "Help"), () => { }) { Label = "" }, NoPresses),
+        ("pressable-around-a-link", new Pressable(
+            new Link("/help", new Icon(Icons.Info)), () => { }) { Label = "Help" }, NoPresses),
         // A message the markup escapes (#1613): the server hashes the words as they are, never as escaped, so its id is the browser's.
         ("tooltip-escaped-message", new Tooltip(new Text("save", TypeRole.BodyM, Theme.TextPrimary), "Save & close <now>"), NoPresses),
         // Two tooltips whose messages are components (#1613): the id hashes the words of the LOWERED panel, which a

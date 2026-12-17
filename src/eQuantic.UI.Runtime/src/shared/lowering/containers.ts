@@ -1074,7 +1074,8 @@ export function lowerAnchored(node: AnchoredNode, context: LoweringContext, path
     // in BOTH states — the scrim is still fading out after close.
     if (node.scrimStyle && node.onDismiss && (node.open === true || node.motion))
       prependClass(anchor, 'eq-anchor-above');
-    if (describedBy) anchor.attributes['aria-describedby'] = describedBy;
+    // On the control a pressable lent itself to, when the anchor is one (#2319): the wrapper is no stop, the control is.
+    if (describedBy) (lentControlOf(anchor) ?? anchor).attributes['aria-describedby'] = describedBy;
     // The anchor's half of the menu/listbox pattern (C# twin), on the element the keyboard is in while
     // the panel shows: the trigger button at the anchor's root, or the text control of a field the anchor
     // holds, which keeps the focus while the arrows walk the list (#1083). A screen reader follows an

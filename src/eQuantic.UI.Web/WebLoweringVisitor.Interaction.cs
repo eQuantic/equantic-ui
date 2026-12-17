@@ -561,17 +561,19 @@ internal sealed partial class WebLoweringVisitor
             || element.Children.Any(WrapsAnInteractive));
 
     /// <summary>
-    /// The one control a pressable's content IS (TS twin: <c>controlAtRoot</c>, #2319): the element at the content's root,
-    /// through boxes that only hold it, when it is a control, a button, a link or an element that says it is a button.
-    /// Null when the content says anything besides that control, text of its own or a name, or holds more than one thing.
+    /// The one control a pressable's content IS (TS twin: <c>controlAtRoot</c>, #2319): the <c>&lt;button&gt;</c> at the
+    /// content's root, through boxes that only hold it, which a pressable lowers to on both producers and Photon reads as
+    /// that pressable. Only a button: its keyboard activates it with a click that bubbles to the pressable's press, where
+    /// a link would navigate as well and a drawing's input shape runs its own press alone. Null when the content says
+    /// anything besides that button, text of its own or a name, or holds more than one thing.
     /// </summary>
     internal static RealizedElement? ControlAtRoot(IComponent node)
     {
         var at = node as RealizedElement;
         while (at is not null)
         {
-            if (at.Tag is "button" or "a" || at.Role == "button") return at;
-            if (!string.IsNullOrEmpty(at.InnerHtml) || at.Role is not null || at.AriaLabel is not null
+            if (at.Tag is "button") return at;
+            if (at.Tag is "a" || !string.IsNullOrEmpty(at.InnerHtml) || at.Role is not null || at.AriaLabel is not null
                 || at.AriaLabelledBy is not null || at.Children.Count != 1)
                 return null;
             at = at.Children[0] as RealizedElement;
@@ -676,7 +678,8 @@ internal sealed partial class WebLoweringVisitor
         // static, identical on both producers, so hydration compares equal.
         if (lent is not null)
         {
-            if (pressable.Label is { } label) lent.AriaLabel = label;
+            // A label with no words names nothing, and the control keeps its own (the TS twin's truthiness).
+            if (pressable.Label is { Length: > 0 } label) lent.AriaLabel = label;
             if (pressable.Selected is { } pressed) lent.AriaPressed = pressed ? "true" : "false";
             if (pressable.Expanded is { } expanded) lent.AriaExpanded = expanded;
         }
