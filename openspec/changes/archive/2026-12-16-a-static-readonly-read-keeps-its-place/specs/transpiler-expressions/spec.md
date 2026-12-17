@@ -12,9 +12,12 @@ when the call is made, after every argument, as the callee reads what it refers 
 An `out` argument SHALL shift none of the arguments after it.
 An argument that runs nothing, whose value nothing written after it changes, SHALL be passed where it
 is written, held in no temporary: a compile-time constant, a lambda, and a read of a `static readonly`
-field whose containing type declares no static constructor. That is read from the bound tree, never from a
-name. A read of a field of a type that declares one SHALL keep its place among the arguments, since the
-constructor runs at the first read, and so SHALL a static field that is not read-only.
+field whose containing type is `beforefieldinit`, which is a type that declares no static constructor of
+its own, in source or in the assembly it is read from, seen through the implicit conversions that run no
+code. That is read from the bound tree and the type's metadata, never from a name. A read of a field of a
+type that declares a static constructor SHALL keep its place among the arguments, since the constructor
+runs at the first read, and so SHALL a static field that is not read-only, a read through a user-defined
+conversion, and a read through an explicit conversion, which can throw where it stands.
 
 #### Scenario: Named arguments out of order
 
@@ -53,3 +56,14 @@ constructor runs at the first read, and so SHALL a static field that is not read
 
 - **WHEN** `Pair(b: Log(2), a: Guarded.Value)` runs, `Guarded` declaring a static constructor that logs `H`
 - **THEN** the log reads `2H`, as in .NET, where the constructor ran at the field's read, after `Log(2)`
+
+#### Scenario: A static readonly field of a type read from an assembly
+
+- **WHEN** `Pair(b: Lib.Small, a: Log(1))` runs, `Lib` read from an image where it declares field initializers and
+  no static constructor, and again where it declares one
+- **THEN** the first is held in no temporary, and the second keeps its place among the arguments
+
+#### Scenario: A conversion that can throw
+
+- **WHEN** `checked { Pair(b: (byte)Steps.Big, a: Log(1)) }` runs inside a `try`, `Big` holding 300
+- **THEN** it throws before `Log` runs and the log reads nothing, as in .NET

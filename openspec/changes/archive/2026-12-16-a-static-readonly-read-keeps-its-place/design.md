@@ -31,13 +31,17 @@ read once from the first access on and never again assigned, so it joins them wh
 
 ## Decisions
 
-1. **The rule is the bound tree's.** The argument's operation, through conversions that run no code (a
-   user-defined conversion is a method call, so it stops the walk), is an `IFieldReferenceOperation` whose
-   field `IsStatic`, `IsReadOnly` and not `IsConst`, and whose containing type has no static constructor.
-2. **A static constructor is any, not an implicit one.** Roslyn lists a type's explicit static constructors
-   in `StaticConstructors` (a source type's synthesized one for its field initializers is not among them,
-   which is what `beforefieldinit` means). A type from metadata that has one is read as having one: the
-   answer is to keep the temporary.
+1. **The rule is the bound tree's.** The argument's operation, through the IMPLICIT conversions that are not
+   user-defined, is an `IFieldReferenceOperation` whose field `IsStatic`, `IsReadOnly` and not `IsConst`, and
+   whose containing type is `beforefieldinit`. A user-defined conversion is a method call and an explicit one can
+   throw where it stands (a checked narrowing, an unboxing, a downcast): passed as written, the throw would move
+   after the arguments written beside it, so either keeps the read in its place.
+2. **A type says it is `beforefieldinit` where it is declared.** A type of source says it through its static
+   constructors: the explicit ones are listed, and the one the compiler synthesizes for field initializers is not.
+   A type read from an assembly, which is how eqc reads the vocabulary, says it through the flag of its type
+   definition. Roslyn's `StaticConstructors` cannot answer there: measured, it lists no static constructor for a type
+   read from an image, with a declared constructor or without one, so a read of a field of such a type was passed as
+   written wherever it stood. An image that cannot be read keeps the temporary.
 3. **The initializers' own effects are not this rule's.** A `beforefieldinit` type whose field initializer
    does something observable runs it at an unspecified time in .NET, so no program can depend on its place
    among the arguments; eqc's twin runs a static initializer when the module loads.

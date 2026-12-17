@@ -17,9 +17,11 @@ steps from `const` into `static readonly`, and with it every call that passes a 
 
 - `BoundArguments.PassedAsWritten` passes a read of a `static readonly` field where it is written, as it
   does a constant, when the field's containing type declares no static constructor of its own. It reads
-  that from the bound tree: the argument's operation is a field reference (through the conversions that run
-  no code), and the field's symbol is static, read-only, not a constant, and its type has no static
-  constructor in source or in metadata. A name decides nothing.
+  that from the bound tree: the argument's operation is a field reference (through the implicit conversions;
+  an explicit one can throw where it stands, a user-defined one is a call), and the field's symbol is static,
+  read-only, not a constant, and its type is `beforefieldinit`: no static constructor in source, or the flag
+  the type's definition carries where it is read from an assembly, which is how eqc reads the vocabulary. A
+  name decides nothing.
 - A field of a type WITH a static constructor keeps its temporary: .NET runs the constructor at the first
   access, so where among the arguments the field is read is seen. So does a static field that is not
   read-only, which an argument written after it may change.
