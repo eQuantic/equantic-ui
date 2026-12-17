@@ -136,7 +136,7 @@ public static class ValueFlow
         return Apply(conversion.GetConversion(), conversion.Operand.Type, conversion.Type,
             conversion.ConstantValue.HasValue ? conversion.ConstantValue.Value : null,
             conversion.Operand.ConstantValue.HasValue ? conversion.Operand.ConstantValue.Value : null,
-            translated, context, conversion.IsChecked);
+            translated, context, conversion.IsChecked, conversion);
     }
 
     /// <summary>
@@ -145,10 +145,12 @@ public static class ValueFlow
     /// of a <c>foreach</c>, the explicit conversion a cast spells out. Implicit and explicit are
     /// the same table because the PAIR of types decides — a narrowing pair only ever arrives from
     /// an explicit conversion, so no flag is needed; <paramref name="isChecked"/> is the one thing
-    /// the pair cannot say (a checked cast throws where the unchecked one wraps).
+    /// the pair cannot say (a checked cast throws where the unchecked one wraps). <paramref name="at"/>, the
+    /// conversion in the bound tree where there is one, says where its value lands, which decides whether a
+    /// pass-through conversion passes through (<see cref="UserDefinedOperators.ConversionCrosses"/>).
     /// </summary>
     public static JsExpr Apply(Conversion kind, ITypeSymbol? from, ITypeSymbol? to, object? convertedConstant,
-        object? operandConstant, JsExpr translated, ConversionContext context, bool isChecked = false)
+        object? operandConstant, JsExpr translated, ConversionContext context, bool isChecked = false, IOperation? at = null)
     {
         // A constant converts at compile time ONLY where the JavaScript REPRESENTATION changes —
         // `1` flowing into a long is `1n`. An int constant flowing into a byte or a double is
@@ -204,11 +206,11 @@ public static class ValueFlow
         {
             if (kind.MethodSymbol is not { Parameters: [var parameter] } method) return translated;
             var lifted = from.IsNullableValue() && to.IsNullableValue() && !parameter.Type.IsNullableValue();
-            if (lifted) return UserDefinedOperators.Conversion(method, translated, true, context) ?? translated;
+            if (lifted) return UserDefinedOperators.Conversion(method, translated, true, context, at) ?? translated;
             // A tuple's element has no bound tree of its own to show the standard conversions beside the
             // operator, as an operator's operand has (Settle), so they are asked of the pair of types.
             var operand = Beside(from, parameter.Type, translated, isChecked, context);
-            return Beside(method.ReturnType, to, UserDefinedOperators.Conversion(method, operand, false, context) ?? operand, isChecked, context);
+            return Beside(method.ReturnType, to, UserDefinedOperators.Conversion(method, operand, false, context, at) ?? operand, isChecked, context);
         }
 
         // A NULLABLE conversion converts the underlying value and lets null pass: `(int?)aDouble?`

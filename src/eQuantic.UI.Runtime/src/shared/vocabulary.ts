@@ -239,13 +239,18 @@ type ConfigOf<Wire extends VisualNodeValue, Taken extends keyof Wire = never> = 
 >;
 
 /**
- * What a C# initializer hands a `BoxStyle`: every member of the class, each one optional, and the two sizes also as the
- * number C#'s implicit float conversion leaves, which the constructor turns into a fixed size. It is written from the
- * class, as `ConfigOf` is from a wire shape, so a member is declared ONCE and the two cannot disagree on it.
+ * What a C# initializer hands a `BoxStyle`: every member of the class, each one optional, and the two sizes and the two
+ * caps also as the number C#'s implicit float conversion leaves, which the constructor turns into a fixed size. It is
+ * written from the class, as `ConfigOf` is from a wire shape, so a member is declared ONCE and the two cannot disagree
+ * on it.
  */
-type BoxStyleConfig = Partial<Omit<BoxStyle, 'width' | 'height'>> & {
+type BoxStyleConfig = Partial<Omit<BoxStyle, 'width' | 'height' | 'maxWidth' | 'maxHeight'>> & {
   width?: SizeValue | number;
   height?: SizeValue | number;
+  /** A SizeValue in C# (a cap can be the window less an inset), or the number its implicit float
+   * conversion leaves, which the constructor makes the fixed size C# made. */
+  maxWidth?: SizeValue | number;
+  maxHeight?: SizeValue | number;
 };
 
 /** Mirror of the C# `BoxStyle` record — constructed from the transpiled initializer config object.
@@ -255,9 +260,10 @@ export class BoxStyle {
   height?: SizeValue;
   minWidth = 0;
   minHeight = 0;
-  /** The C# `SizeValue` caps: a size, or the number a float converts from (0 = no cap). */
-  maxWidth: SizeValue | number = 0;
-  maxHeight: SizeValue | number = 0;
+  /** The C# `SizeValue` caps, Hug (unbounded) unless set. A number is the size its float converts to, a zero
+   * included: C# makes `MaxWidth = 0` a box zero wide, and so does the twin (#2418). */
+  maxWidth: SizeValue = SizeValue.hug;
+  maxHeight: SizeValue = SizeValue.hug;
   padding: EdgeInsetsValue = new EdgeInsets();
   background?: ColorTokenValue | null;
   /** What the text and icons inside that name no colour inherit (C# `BoxStyle.Foreground`, #614). */
@@ -305,10 +311,14 @@ export class BoxStyle {
 
   constructor(config?: BoxStyleConfig) {
     if (!config) return;
-    const { width, height, ...rest } = config;
+    const { width, height, maxWidth, maxHeight, ...rest } = config;
     Object.assign(this, rest);
+    // A number arrives raw: C#'s float to SizeValue conversion passes through, and the twin makes it the size C#
+    // made (SizeSeamsTests holds every member a number reaches this way, #2418).
     this.width = SizeValue.from(width);
     this.height = SizeValue.from(height);
+    this.maxWidth = SizeValue.from(maxWidth) ?? SizeValue.hug;
+    this.maxHeight = SizeValue.from(maxHeight) ?? SizeValue.hug;
     // The C# `Collapsed` init accessor's refusals: a gradient does not interpolate, and a border width moves layout.
     if (this.collapsed?.gradient != null) {
       throw exception(
@@ -1510,6 +1520,14 @@ export class TileLength {
         "A tile's fraction is a part of the area it is placed in, above 0 and at most 1. (Parameter 'fraction')");
     }
     return TileLength.of(fraction, true);
+  }
+
+  /**
+   * C#'s `implicit operator TileLength(float dp)`, which eqc calls wherever a number lands in code it writes (#2425),
+   * refusing what the operator refuses. A number handed straight to a pattern twin passes through, and `from` takes it.
+   */
+  static fromFloat(dp: number): TileLength {
+    return TileLength.from(dp);
   }
 
   /** A side as the twin receives it: a number (dp, the C# conversion's operand), a length, or nothing (auto). */

@@ -21,9 +21,13 @@ namespace eQuantic.UI.Native.Engine.Tests;
 [SupportedOSPlatform("macos")]
 public class MacRealWindowLifecycleTests
 {
-    /// <summary>The program's lines: what it asked of the system, and each state the app was told.</summary>
-    private static (string[] Steps, AppLifecycleState[] Heard, int ExitCode, string Said, string Output) Drive(string ending,
-        bool earlyHidden = false)
+    /// <summary>
+    /// The program's lines: what it asked of the system, each state the app was told, and the level its window was
+    /// given, none when the run ended before it. <c>Said</c> is what every assertion carries, the exit code and stderr
+    /// among it, so a child that crashed or timed out fails on its own step with what it wrote (#2440).
+    /// </summary>
+    private static (string[] Steps, AppLifecycleState[] Heard, int ExitCode, string Said, string Output, string? Level)
+        Drive(string ending, bool earlyHidden = false)
     {
         var title = "eQuantic lifecycle test " + Guid.NewGuid().ToString("N");
 
@@ -33,24 +37,31 @@ public class MacRealWindowLifecycleTests
             environment: earlyHidden ? [new(MacLifecycleWindowHost.EarlyHidden, "1")] : null);
 
         var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        // In view behind another application's window, the window would be occluded, which the shell reads as out of
-        // view, and the run would wait for a state it is never told (#2410): every run drives a floating window.
-        lines.Should().Contain($"level: {MacLifecycleWindowHost.FloatingWindowLevel}",
-            "the window floats above other applications' windows, so another application in front leaves it in view");
         var heard = lines.Where(line => line.StartsWith("heard: "))
             .Select(line => Enum.Parse<AppLifecycleState>(line["heard: ".Length..])).ToArray();
         return (
             [.. lines.Where(line => line.StartsWith("step: ")).Select(line => line["step: ".Length..])],
             heard,
             exitCode,
-            $"heard {string.Join(", ", heard)}; stderr: {error}",
-            output);
+            $"exit code {exitCode}; heard {string.Join(", ", heard)}; stderr: {error}",
+            output,
+            lines.FirstOrDefault(line => line.StartsWith("level: "))?["level: ".Length..]);
     }
+
+    /// <summary>
+    /// In view behind another application's window, the window would be occluded, which the shell reads as out of view,
+    /// and the run would wait for a state it is never told (#2410): every run drives a floating window. Asserted after a
+    /// case's own checks, which say why a run that never reached its first step ended.
+    /// </summary>
+    private static void FloatedAboveOtherApplications(string? level, string said) =>
+        level.Should().Be($"{MacLifecycleWindowHost.FloatingWindowLevel}",
+            "the window floats above other applications' windows, so another application in front leaves it in view; "
+            + said);
 
     [MacFact]
     public void ARealWindow_Miniaturized_AppHidden_AndAnotherAppInFront_IsHeardInEachState_ThenDetachedWhenItCloses()
     {
-        var (steps, heard, exitCode, said, output) = Drive("close");
+        var (steps, heard, exitCode, said, output, level) = Drive("close");
 
         // The system gives the app the front after the unhide, or leaves it in view behind another application, as a
         // GitHub runner's session may (#2244): either way the app was heard in view without the focus before it closed.
@@ -59,11 +70,12 @@ public class MacRealWindowLifecycleTests
         (steps.SequenceEqual(inFront) || steps.SequenceEqual(behind)).Should().BeTrue(
             $"the window was driven through every step, given the front or left behind another app; {said}");
         exitCode.Should().Be(0, said);
-        output.Should().Contain("done: 6");
+        output.Should().Contain("done: 6", said);
         heard[0].Should().BeOneOf(AppLifecycleState.Inactive, AppLifecycleState.Resumed);
         heard.Count(state => state == AppLifecycleState.Hidden).Should().BeGreaterThanOrEqualTo(3,
-            "miniaturized, hidden and closed each took the app out of view");
-        heard.TakeLast(3).Should().Equal(AppLifecycleState.Hidden, AppLifecycleState.Paused, AppLifecycleState.Detached);
+            "miniaturized, hidden and closed each took the app out of view; " + said);
+        heard.TakeLast(3).Should().Equal([AppLifecycleState.Hidden, AppLifecycleState.Paused, AppLifecycleState.Detached], said);
+        FloatedAboveOtherApplications(level, said);
     }
 
     /// <summary>
@@ -74,25 +86,27 @@ public class MacRealWindowLifecycleTests
     [MacFact]
     public void HiddenHeardBeforeTheHideIsDone_StillComesBackInView()
     {
-        var (steps, heard, exitCode, said, output) = Drive("close", earlyHidden: true);
+        var (steps, _, exitCode, said, output, level) = Drive("close", earlyHidden: true);
 
         output.Should().Contain("early: Hidden", "the run was told Hidden before the application had hidden; " + said);
         steps.Should().Contain("unhide", said);
         steps.SkipWhile(taken => taken != "unhide").Skip(1).Should().NotBeEmpty(
             "the app came back in view after its unhide, and the run went on to its end; " + said);
         exitCode.Should().Be(0, said);
+        FloatedAboveOtherApplications(level, said);
     }
 
     /// <summary>Command-Q exits the process from inside the run, so the app's end must be told before it.</summary>
     [MacFact]
     public void ARealApplication_ThatTerminates_IsHeardDetached_BeforeTheProcessEnds()
     {
-        var (steps, heard, exitCode, said, output) = Drive("terminate");
+        var (steps, heard, exitCode, said, output, level) = Drive("terminate");
 
         steps.Should().Match<IEnumerable<string>>(taken => taken.TakeLast(2).SequenceEqual(new[] { "activate Finder", "terminate" })
             || taken.TakeLast(2).SequenceEqual(new[] { MacLifecycleWindowHost.BehindAlready, "terminate" }), said);
-        output.Should().NotContain("done:", "terminate exits the process from inside the run, which never returns");
+        output.Should().NotContain("done:", "terminate exits the process from inside the run, which never returns; " + said);
         heard.TakeLast(3).Should().Equal([AppLifecycleState.Hidden, AppLifecycleState.Paused, AppLifecycleState.Detached], said);
         exitCode.Should().Be(0, said);
+        FloatedAboveOtherApplications(level, said);
     }
 }
