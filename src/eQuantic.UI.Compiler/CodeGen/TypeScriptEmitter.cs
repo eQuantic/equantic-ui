@@ -777,6 +777,7 @@ public class TypeScriptEmitter
                             : OptionalParam(config, "any");
                         var statements = new List<JsStatement>();
                         var resolutions = new List<JsStatement>();
+                        var held = new List<JsStatement>();
                         {
                             // The config object carries what a C# OBJECT INITIALIZER assigned, and in C#
                             // that runs AFTER the constructor. Handing it to super() first put it there
@@ -793,14 +794,15 @@ public class TypeScriptEmitter
                                 // the resolve line shipped, the import did not, and the page died on
                                 // "$eq is not defined" the moment it constructed.
                                 component.UsedHelpers.Add(Eq.Import);
-                                // WHERE it lands is the constructor's form. An explicit ctor's body
-                                // does its own wiring (`_clock = clock`), so a local is what it
-                                // reads. A PRIMARY constructor's parameter is an implicit field and
-                                // members reference it as `this.clock`, so a local would leave that
-                                // field undefined and the dependency unreachable from Build.
-                                var target = ctorDef!.IsPrimaryConstructor
-                                    ? $"this.{service.Name.ToCamelCase()}"
-                                    : $"const {service.Name.ToJsIdentifier()}";
+                                // Into a local, before the base's constructor (below). An explicit ctor's body
+                                // does its own wiring (`_clock = clock`), so the local is what it reads. A
+                                // PRIMARY constructor's parameter is an implicit field and members reference it
+                                // as `this.clock`, so the local is held there once the base has run: left in the
+                                // local, the field was undefined and the dependency unreachable from Build.
+                                var local = service.Name.ToJsIdentifier();
+                                var target = $"const {local}";
+                                if (ctorDef!.IsPrimaryConstructor)
+                                    held.Add(JsStatement.Raw($"this.{service.Name.ToCamelCase()} = {local};"));
                                 // The key is written by the one writer of it: an app's own service carries
                                 // the implementation its registration names, so the browser builds the class
                                 // the server's container hands out (#1335).
@@ -817,30 +819,20 @@ public class TypeScriptEmitter
                                 // and the bug only exists there.
                                 if (service.IsRequiredService)
                                 {
-                                    var read = ctorDef.IsPrimaryConstructor
-                                        ? $"this.{service.Name.ToCamelCase()}"
-                                        : service.Name.ToJsIdentifier();
+                                    var read = local;
                                     resolutions.Add(JsStatement.Raw($"if ({read} === undefined || {read} === null) throw new Error("
                                         + $"'{component.Name} needs {service.ServiceKey}, and nothing provides one in the browser. "
                                         + $"Register it in Program.cs, builder.Services.AddSingleton<{service.ServiceKey}, TImplementation>(), "
                                         + $"or declare the parameter as {service.ServiceKey}? if the component can work without it.');"));
                                 }
                             }
-                            // The base's constructor runs between them. A local a dependency lands in is resolved BEFORE it,
-                            // since resolving reads no `this` and a base clause may read the dependency (`: base(clock.Now)`),
-                            // which after the call was a read before its `const` (#2246). A primary constructor's lands in
-                            // `this`, which only exists after the call.
-                            var super = ComponentSuper(ctorDef, component);
-                            if (ctorDef?.IsPrimaryConstructor == true)
-                            {
-                                statements.AddRange(super);
-                                statements.AddRange(resolutions);
-                            }
-                            else
-                            {
-                                statements.AddRange(resolutions);
-                                statements.AddRange(super);
-                            }
+                            // Every dependency is resolved BEFORE the base's constructor, which resolving reads no `this`
+                            // for, since a base clause may read it (`: base(clock.Now)`, or a primary constructor's
+                            // `: Sized(clock.Now)`): resolved after the call, it was a read before its `const`, or of a
+                            // name nothing declared (#2246). A primary constructor's is held in `this` once the base has run.
+                            statements.AddRange(resolutions);
+                            statements.AddRange(ComponentSuper(ctorDef, component));
+                            statements.AddRange(held);
                             statements.AddRange(ParameterStores(component, passed, hasCtorBody));
                             _converter.SetCurrentClass(component.Name);
                             foreach (var p in autoDefaults)
@@ -2451,7 +2443,7 @@ public class TypeScriptEmitter
         // A base component that takes a DEPENDENCY resolves it in its own body from the container, and its twin's signature
         // leaves it out, as a construction site leaves its argument out (ObjectCreationStrategy): handed on, `: base(clock,
         // size)` put the clock where the size goes. Only the other arguments are evaluated, in the order they are written,
-        // and passed in their places; a dependency's is never read, since the subclass's own resolves after this call.
+        // and passed in their places. A dependency's is never read: the base resolves its own.
         if (called is Microsoft.CodeAnalysis.Operations.IInvocationOperation { TargetMethod: { } baseConstructor }
             && baseConstructor.ContainingType.IsUiComponent()
             && baseConstructor.Parameters.Where(parameter => CapabilityRule.IsDependency(parameter.Type)).Select(parameter => parameter.Ordinal)
