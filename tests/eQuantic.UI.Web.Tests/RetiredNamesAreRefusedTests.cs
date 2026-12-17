@@ -135,6 +135,98 @@ public class RetiredNamesAreRefusedTests
                 "a name an app may write that the table does not know as a replacement was never renamed from anything");
     }
 
+    /// <summary>A password is a retired name's value too: the table holds whether a name is set, never what it is set to,
+    /// since an item's metadata is written into every log of the build, a binary log included.</summary>
+    [Theory]
+    [MemberData(nameof(Sdks))]
+    public void TheTable_KeepsNoValue_OnAnyRow(string sdk)
+    {
+        const string secret = "hunter2-the-notary-password";
+        var table = Table(sdk);
+        using var consumer = new SdkConsumer(sdk, string.Concat(table.Select(row => $"<{row.Old}>{secret}</{row.Old}>")));
+
+        var (exitCode, output) = consumer.Msbuild(null, "-getItem:_EqRetiredName");
+
+        exitCode.Should().Be(0, output);
+        output.Should().NotContain(secret, "no row of the table carries the value of the name it watches");
+        output.Should().Contain(table[0].Old, "the rows are there, so a table that vanished does not pass this");
+
+        // And in the file itself: a row names the old name and its replacement, and watches the name by a condition.
+        XDocument.Load(Path.Combine(SdkProbe.RepoRoot(), "src", sdk, "Sdk", "EqRetiredNames.targets"))
+            .Descendants("_EqRetiredName").SelectMany(item => item.Attributes()).Select(attribute => attribute.Name.LocalName)
+            .Distinct().Should().BeEquivalentTo(["Include", "Now", "Condition"]);
+    }
+
+    private static string AnIconPack(string root, string markerName)
+    {
+        var dll = Path.Combine(root, "pack", "lib", "net10.0", "Third.Party.Icons.dll");
+        Directory.CreateDirectory(Path.GetDirectoryName(dll)!);
+        File.WriteAllText(dll, "");
+        Directory.CreateDirectory(Path.Combine(root, "pack", "tools", "source"));
+        File.WriteAllText(Path.Combine(root, "pack", "tools", "source", markerName), "");
+        return dll;
+    }
+
+    [Fact]
+    public void AnIconPackThatDeclaresItselfWithTheOldMarker_IsRefused_NamingThePackageAndTheNewMarker()
+    {
+        var root = Directory.CreateTempSubdirectory("eq-marker-").FullName;
+        try
+        {
+            var dll = AnIconPack(root, "EQuanticIconPack.marker");
+            using var consumer = new SdkConsumer("eQuantic.UI.Sdk",
+                items: $"""<ReferencePathWithRefAssemblies Include="{dll}" />""");
+
+            var (exitCode, output) = consumer.Msbuild(null, "-t:_EqRefuseRetiredIconPacks");
+
+            exitCode.Should().NotBe(0, output);
+            output.Should().Contain("EQ4011").And.Contain("Third.Party.Icons").And.Contain("EqIconPack.marker");
+        }
+        finally
+        {
+            try { Directory.Delete(root, recursive: true); }
+            catch (IOException) { /* a temp dir */ }
+        }
+    }
+
+    [Fact]
+    public void AnIconPackWithTheNewMarker_IsNotRefused()
+    {
+        var root = Directory.CreateTempSubdirectory("eq-marker-").FullName;
+        try
+        {
+            var dll = AnIconPack(root, "EqIconPack.marker");
+            using var consumer = new SdkConsumer("eQuantic.UI.Sdk",
+                items: $"""<ReferencePathWithRefAssemblies Include="{dll}" />""");
+
+            var (exitCode, output) = consumer.Msbuild(null, "-t:_EqRefuseRetiredIconPacks");
+
+            exitCode.Should().Be(0, output);
+        }
+        finally
+        {
+            try { Directory.Delete(root, recursive: true); }
+            catch (IOException) { /* a temp dir */ }
+        }
+    }
+
+    /// <summary>The row of the version says what is true: the SDK no longer reads the property, and a project
+    /// outside the SDK that does read it names it for itself (two real solutions set it in Directory.Build.props and
+    /// read it from projects the SDK is not imported into).</summary>
+    [Theory]
+    [MemberData(nameof(Sdks))]
+    public void TheVersionRow_SaysTheSdkNoLongerReadsIt_AndWhatToDoIfAProjectOutsideDoes(string sdk)
+    {
+        using var consumer = new SdkConsumer(sdk, "<EQuanticUIVersion>1.2.3</EQuanticUIVersion>");
+
+        var (exitCode, output) = consumer.Msbuild(null, "-t:CollectPackageReferences");
+
+        exitCode.Should().NotBe(0, output);
+        output.Should().Contain("EQuanticUIVersion").And.Contain("no longer reads it")
+            .And.Contain("every eQuantic.UI package takes the SDK's version").And.Contain("name of your own");
+        output.Should().NotContain("remove it)", "removing it is not true for a project outside the SDK that reads it");
+    }
+
     /// <summary>The table's end, and the start check of the configuration root's (design D4): through 0.x and
     /// 1.x, and gone in 2.0's first preview, which is when the rule that lets anything leave applies. The
     /// version decides it, never memory (#323).</summary>
