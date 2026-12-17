@@ -98,7 +98,7 @@
                           GlobalPropertiesToRemove="$(_EqToolGlobalsToRemove)" />
     </ItemGroup>
     <ItemGroup Condition="'$(_EqSourceTree)' != 'true'">
-        <PackageReference Include="eQuantic.UI.Native.Generators" Version="$(_EqVersion)"
+        <PackageReference Include="eQuantic.UI.Native.Generators" Version="$(_EqVersion)" IsImplicitlyDefined="true"
                           PrivateAssets="all" />
     </ItemGroup>
 
@@ -135,14 +135,14 @@
         <ProjectReference Include="$(_DevRootDir)eQuantic.UI.Native.Hosting\eQuantic.UI.Native.Hosting.csproj" />
     </ItemGroup>
     <ItemGroup Condition="'$(_EqSourceTree)' != 'true'">
-        <PackageReference Include="eQuantic.UI.Primitives" Version="$(_EqVersion)" />
-        <PackageReference Include="eQuantic.UI.Code" Version="$(_EqVersion)" />
-        <PackageReference Include="eQuantic.UI.Sheet" Version="$(_EqVersion)" />
-        <PackageReference Include="eQuantic.UI.Masking" Version="$(_EqVersion)" />
-        <PackageReference Include="eQuantic.UI.Components" Version="$(_EqVersion)" />
-        <PackageReference Include="eQuantic.UI.Charts" Version="$(_EqVersion)" />
-        <PackageReference Include="eQuantic.UI.Spreadsheets" Version="$(_EqVersion)" />
-        <PackageReference Include="eQuantic.UI.Native.Hosting" Version="$(_EqVersion)" />
+        <PackageReference Include="eQuantic.UI.Primitives" Version="$(_EqVersion)" IsImplicitlyDefined="true" />
+        <PackageReference Include="eQuantic.UI.Code" Version="$(_EqVersion)" IsImplicitlyDefined="true" />
+        <PackageReference Include="eQuantic.UI.Sheet" Version="$(_EqVersion)" IsImplicitlyDefined="true" />
+        <PackageReference Include="eQuantic.UI.Masking" Version="$(_EqVersion)" IsImplicitlyDefined="true" />
+        <PackageReference Include="eQuantic.UI.Components" Version="$(_EqVersion)" IsImplicitlyDefined="true" />
+        <PackageReference Include="eQuantic.UI.Charts" Version="$(_EqVersion)" IsImplicitlyDefined="true" />
+        <PackageReference Include="eQuantic.UI.Spreadsheets" Version="$(_EqVersion)" IsImplicitlyDefined="true" />
+        <PackageReference Include="eQuantic.UI.Native.Hosting" Version="$(_EqVersion)" IsImplicitlyDefined="true" />
     </ItemGroup>
 
     <!-- The shell for the device this TFM names. -->
@@ -150,7 +150,7 @@
         <ProjectReference Include="$(_DevRootDir)eQuantic.UI.Native.Shell.iOS\eQuantic.UI.Native.Shell.iOS.csproj" />
     </ItemGroup>
     <ItemGroup Condition="'$(_EqPlatform)' == 'ios' AND '$(_EqSourceTree)' != 'true'">
-        <PackageReference Include="eQuantic.UI.Native.Shell.iOS" Version="$(_EqVersion)" />
+        <PackageReference Include="eQuantic.UI.Native.Shell.iOS" Version="$(_EqVersion)" IsImplicitlyDefined="true" />
     </ItemGroup>
 
     <!--
@@ -241,7 +241,7 @@
         <ProjectReference Include="$(_DevRootDir)eQuantic.UI.Native.Shell.Android\eQuantic.UI.Native.Shell.Android.csproj" />
     </ItemGroup>
     <ItemGroup Condition="'$(_EqPlatform)' == 'android' AND '$(_EqSourceTree)' != 'true'">
-        <PackageReference Include="eQuantic.UI.Native.Shell.Android" Version="$(_EqVersion)" />
+        <PackageReference Include="eQuantic.UI.Native.Shell.Android" Version="$(_EqVersion)" IsImplicitlyDefined="true" />
     </ItemGroup>
 
     <!-- No target platform: the desktop head, which is where a phone app is iterated on. WHICH
@@ -264,8 +264,8 @@
         <ProjectReference Include="$(_DevRootDir)eQuantic.UI.Native.Engine.Reference\eQuantic.UI.Native.Engine.Reference.csproj" />
     </ItemGroup>
     <ItemGroup Condition="'$(_EqPlatform)' == '' AND '$(_EqSourceTree)' != 'true'">
-        <PackageReference Include="eQuantic.UI.Native.Shell.$(_EqDesktopShell)" Version="$(_EqVersion)" />
-        <PackageReference Include="eQuantic.UI.Native.Engine.Reference" Version="$(_EqVersion)" />
+        <PackageReference Include="eQuantic.UI.Native.Shell.$(_EqDesktopShell)" Version="$(_EqVersion)" IsImplicitlyDefined="true" />
+        <PackageReference Include="eQuantic.UI.Native.Engine.Reference" Version="$(_EqVersion)" IsImplicitlyDefined="true" />
     </ItemGroup>
 
     <!--

@@ -26,16 +26,18 @@ internal sealed class SdkConsumer : IDisposable
     /// <param name="sdk">The SDK's project: <c>eQuantic.UI.Sdk</c> or <c>eQuantic.UI.Sdk.Native</c>.</param>
     /// <param name="properties">Written into the project's property group, after Sdk.props.</param>
     /// <param name="items">Written into an item group of its own, after Sdk.props.</param>
+    /// <param name="nuspec">Whether the package has its nuspec: without one the SDK has no version of its own.</param>
     /// <param name="beside">Files written beside the project (a nuget.config, a Directory.Packages.props).</param>
-    public SdkConsumer(string sdk, string properties = "", string items = "", IEnumerable<(string File, string Text)>? beside = null)
+    public SdkConsumer(string sdk, string properties = "", string items = "", IEnumerable<(string File, string Text)>? beside = null, bool nuspec = true)
     {
         _root = Path.Combine(Path.GetTempPath(), "eq-sdk-consumer-" + Guid.NewGuid().ToString("n")[..12]);
         var package = Path.Combine(_root, "package");
         Directory.CreateDirectory(Path.Combine(package, "Sdk"));
         foreach (var file in Directory.GetFiles(Path.Combine(RepoRoot(), "src", sdk, "Sdk")))
             File.Copy(file, Path.Combine(package, "Sdk", Path.GetFileName(file)));
-        File.WriteAllText(Path.Combine(package, sdk.ToLowerInvariant() + ".nuspec"),
-            $"""<?xml version="1.0"?><package><metadata><id>{sdk}</id><version>{PackageVersion}</version></metadata></package>""");
+        if (nuspec)
+            File.WriteAllText(Path.Combine(package, sdk.ToLowerInvariant() + ".nuspec"),
+                $"""<?xml version="1.0"?><package><metadata><id>{sdk}</id><version>{PackageVersion}</version></metadata></package>""");
 
         var app = Path.Combine(_root, "app");
         Directory.CreateDirectory(app);

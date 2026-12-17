@@ -78,15 +78,20 @@
                 Condition="$([System.String]::Copy('%(PackageReference.Identity)').ToLowerInvariant().StartsWith('equantic.ui.'))" />
             <_EqOptInVersionless Include="@(_EqOptIn)"
                 Condition="'%(_EqOptIn.Version)' == '' And '%(_EqOptIn.VersionOverride)' == ''" />
+            <!-- A PackageVersion item is the app's own only when it manages versions centrally: with the management off,
+                 a solution's other projects still list them, and they say nothing about this one. -->
             <_EqCentralOptIn Include="@(PackageVersion)"
-                Condition="$([System.String]::Copy('%(PackageVersion.Identity)').ToLowerInvariant().StartsWith('equantic.ui.'))" />
+                Condition="'$(ManagePackageVersionsCentrally)' == 'true'
+                           And $([System.String]::Copy('%(PackageVersion.Identity)').ToLowerInvariant().StartsWith('equantic.ui.'))" />
         </ItemGroup>
 
         <Error Code="EQ4012" Condition="'$(_EqSourceTree)' == 'true' And '@(_EqOptInVersionless)' != ''"
             Text="This project builds beside the source tree of eQuantic.UI.Sdk, where an eQuantic.UI package is a project and there is no package version to give: @(_EqOptInVersionless->'%(Identity)', ', ') is referenced as a PackageReference with no version. Reference the project instead, as the samples do: &lt;ProjectReference Include=&quot;path/to/the/package's.csproj&quot; /&gt;." />
 
-        <!-- What the app wrote that is not the SDK's. Qualified: an item with no such metadata is no error here. -->
-        <ItemGroup Condition="'$(_EqSourceTree)' != 'true'">
+        <!-- What the app wrote that is not the SDK's. Qualified: an item with no such metadata is no error here. Only
+             where the SDK has a version of its own, from its package: outside the tree and with no package beside it
+             _EqVersion is a wildcard, and every version would be refused against it. -->
+        <ItemGroup Condition="'$(_EqSourceTree)' != 'true' And '$(_EqSdkVersion)' != ''">
             <_EqWrongVersion Include="@(_EqOptIn)" Condition="'%(_EqOptIn.Version)' != '' And '%(_EqOptIn.Version)' != '$(_EqVersion)'">
                 <Written>%(_EqOptIn.Version)</Written>
             </_EqWrongVersion>
@@ -102,7 +107,7 @@
 
         <!-- Fill the rest. Under Central Package Management a PackageVersion, for each id the app did not list
              (Exclude compares ids without regard to case, as NuGet does); otherwise the reference's own Version. -->
-        <ItemGroup Condition="'$(_EqSourceTree)' != 'true' And '@(_EqOptInVersionless)' != ''">
+        <ItemGroup Condition="'$(_EqSourceTree)' != 'true' And '$(_EqSdkVersion)' != '' And '@(_EqOptInVersionless)' != ''">
             <_EqNeedsCentral Include="@(_EqOptInVersionless)" Exclude="@(PackageVersion)" Condition="'$(ManagePackageVersionsCentrally)' == 'true'" />
             <PackageVersion Include="@(_EqNeedsCentral)" Version="$(_EqVersion)" />
             <PackageReference Condition="'$(ManagePackageVersionsCentrally)' != 'true'
