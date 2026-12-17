@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using eQuantic.UI.Native.Components;
 using eQuantic.UI.Native.Engine;
 using eQuantic.UI.Native.Framework;
@@ -17,19 +16,16 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// builds nothing.
 /// <para>
 /// The guard is the WORK, counted, as the table's is (#1397, #1915): the cells a step builds and the layout nodes
-/// its frame walks, which no runner's load can move. Beside it, a loose time alarm read on the FASTEST step or key
-/// rather than the mean: a shared runner slows some of them and never makes one faster. The mean was read until a
-/// busy macOS runner measured a scroll step at 21.6 ms against the 12 ms alarm, on a pull request that touched no
-/// sheet. The time still catches what the counts cannot: work per node, and work outside the tree. The ceilings
-/// follow the harness's rule (see <see cref="PerfHarnessTests"/>): an order of magnitude loose.
+/// its frame walks, which no runner's load can move. A time alarm stood beside it, read on the fastest step or key,
+/// and went in #2510: a test decides on what happened, never on the clock (#2085). A busy macOS runner had measured a
+/// scroll step at 21.6 ms against its 12 ms, and the twin's 5 ms on the summary ejected a pull request that touched no
+/// sheet (#2508). What the counts do not see, work per node and work outside the tree, no clock on a shared runner
+/// measured either without failing for reasons of its own.
 /// </para>
 /// </summary>
 [Collection(PerfHarnessCollection.Name)]
 public class SpreadsheetPerfTests
 {
-    private const double KeystrokeCeilingMs = 60;
-    private const double StepCeilingMs = 12;
-
     private readonly ITestOutputHelper _output;
 
     public SpreadsheetPerfTests(ITestOutputHelper output) => _output = output;
@@ -67,7 +63,7 @@ public class SpreadsheetPerfTests
         Walk(host.LastFrame!.Root).Select(n => n.Source).OfType<TableViewCell>().Where(c => !c.Mark).ToList();
 
     [Fact]
-    public void AKeystroke_BuildsTheWindowAgain_AndStaysInsideTheAlarm()
+    public void AKeystroke_BuildsTheWindowAgain_AndLaysOutAScreenful()
     {
         var (host, sheet) = Open();
         var region = host.LastFrame!.TableRegions.Single();
@@ -83,29 +79,24 @@ public class SpreadsheetPerfTests
 
         var window = Walked(host);
         const int keys = 40;
-        var times = new double[keys];
         var walked = new int[keys];
         for (var i = 0; i < keys; i++)
         {
-            var clock = Stopwatch.StartNew();
             // Across and back inside the window: each moves the active cell and builds the sheet again.
             host.KeyDown(i % 2 == 0 ? "ArrowRight" : "ArrowLeft").Should().BeTrue();
             host.RenderFrame(new DisplayListBuilder(), time += 16);
-            times[i] = clock.Elapsed.TotalMilliseconds;
             walked[i] = Walked(host);
         }
         var cells = Cells(host).Count;
 
-        _output.WriteLine($"a keystroke at 100,000 × 100: fastest {times.Min():F2} ms, mean {times.Average():F2} ms, {cells} cells in the window, "
-            + $"{walked.Max()} layout nodes (alarm {KeystrokeCeilingMs} ms on the fastest)");
+        _output.WriteLine($"a keystroke at 100,000 × 100: {cells} cells in the window, {walked.Max()} layout nodes");
         cells.Should().BeLessThan(1_500, "the window and its overscan, never a row or a column whole");
         walked.Max().Should().BeLessThan(window * 2, "a keystroke lays out a screenful, as the frame before it did");
-        times.Min().Should().BeLessThan(KeystrokeCeilingMs, "a keystroke builds a screenful");
         sheet.Editing.Should().BeFalse();
     }
 
     [Fact]
-    public void ACharacterTypedIntoAnEntry_StaysInsideTheAlarm()
+    public void ACharacterTypedIntoAnEntry_LaysOutAScreenfulAndItsEditor()
     {
         var (host, sheet) = Open();
         var region = host.LastFrame!.TableRegions.Single();
@@ -121,32 +112,27 @@ public class SpreadsheetPerfTests
 
         var window = Walked(host);
         const int keys = 40;
-        var times = new double[keys];
         var walked = new int[keys];
         for (var i = 0; i < keys; i++)
         {
-            var clock = Stopwatch.StartNew();
             // Each character grows the entry, measures its line and builds the sheet with its editor.
             host.TextInput(i % 2 == 0 ? "a" : "b").Should().BeTrue();
             host.RenderFrame(new DisplayListBuilder(), time += 16);
-            times[i] = clock.Elapsed.TotalMilliseconds;
             walked[i] = Walked(host);
         }
 
-        _output.WriteLine($"a character into an entry at 100,000 × 100: fastest {times.Min():F2} ms, mean {times.Average():F2} ms, "
-            + $"{sheet.Entry.Document.Text.Length} characters, the editor over {sheet.EditorRange.ColCount} columns, {walked.Max()} layout nodes "
-            + $"(alarm {KeystrokeCeilingMs} ms on the fastest)");
+        _output.WriteLine($"a character into an entry at 100,000 × 100: {sheet.Entry.Document.Text.Length} characters, "
+            + $"the editor over {sheet.EditorRange.ColCount} columns, {walked.Max()} layout nodes");
         sheet.Editing.Should().BeTrue();
         sheet.Entry.Document.Text.Length.Should().Be(45);
         // An absolute ceiling beside the relative one: the frame the nodes are compared with is already editing, so
         // an entry that laid out a whole row or column in every frame would raise both, and only the cells say so.
         Cells(host).Count.Should().BeLessThan(1_500, "the window and its overscan, never a row or a column whole");
         walked.Max().Should().BeLessThan(window * 2, "a character lays out a screenful and its editor, as the frame before it did");
-        times.Min().Should().BeLessThan(KeystrokeCeilingMs, "a character builds a screenful and its editor");
     }
 
     [Fact]
-    public void AScrollStepInsideTheBuiltCells_BuildsNothing_AndStaysInsideTheAlarm()
+    public void AScrollStepInsideTheBuiltCells_BuildsNothing_AndLaysOutWhatIsInView()
     {
         var (host, _) = Open();
         var region = host.LastFrame!.TableRegions.Single();
@@ -163,25 +149,20 @@ public class SpreadsheetPerfTests
         var window = Walked(host);
 
         const int steps = 40;
-        var times = new double[steps];
         var walked = new int[steps];
         for (var i = 0; i < steps; i++)
         {
-            var clock = Stopwatch.StartNew();
             // Two points either way: well inside the three rows and columns of overscan.
             host.ScrollBy(at.X, at.Y, i % 2 == 0 ? 2 : -2, i % 2 == 0 ? 2 : -2, stepped: false).Should().BeTrue();
             host.RenderFrame(new DisplayListBuilder(), time += 16);
-            times[i] = clock.Elapsed.TotalMilliseconds;
             walked[i] = Walked(host);
         }
         var after = Cells(host);
 
-        _output.WriteLine($"a scroll step inside the window at 100,000 × 100: fastest {times.Min():F2} ms, mean {times.Average():F2} ms, "
-            + $"{after.Count} cells, {window} layout nodes (alarm {StepCeilingMs} ms on the fastest)");
+        _output.WriteLine($"a scroll step inside the window at 100,000 × 100: {after.Count} cells, {window} layout nodes");
         after.Should().HaveSameCount(before);
         after.Zip(before).Should().OnlyContain(pair => ReferenceEquals(pair.First, pair.Second),
             "a step inside the built cells moves them and builds none, the sheet included");
         walked.Should().AllBeEquivalentTo(window, "a step inside the window lays out the nodes in view, the same ones");
-        times.Min().Should().BeLessThan(StepCeilingMs, "a step inside the window lays out what is in view");
     }
 }

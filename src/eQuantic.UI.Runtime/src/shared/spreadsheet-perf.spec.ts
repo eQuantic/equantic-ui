@@ -3,10 +3,10 @@
  * sheet again, lowers it and reconciles the window, a scroll step inside the cells already built,
  * which moves the bands' layers and lowers nothing, and the status bar's summary of the whole sheet
  * selected, Excel's 1 048 576 rows by 100 columns over a hundred thousand cells in use, which a key that
- * moves nothing reads from the cache. The summary is counted in the cells it reads, never timed (#2508). The
- * keystroke and step ceilings are an order of magnitude loose, as Photon's harness keeps its own
- * (SpreadsheetPerfTests), because CI machines are shared; what they catch is a sheet that lowers on every step, or
- * builds what it does not show.
+ * moves nothing reads from the cache. Each is counted, never timed (#2508, #2510): a test decides on what happened,
+ * never on the clock (#2085), and a shared runner's clock moves for reasons of its own. What the counts catch is a
+ * sheet that lowers on every step, builds what it does not show, or writes every cell when one moved: the cells a key
+ * keeps, the nodes it adds or removes, the attributes it writes, and the cells the summary reads.
  */
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -15,8 +15,6 @@ import { SheetController } from './components/SheetController';
 import { CellRef } from './components/CellRef';
 import { SizeValue } from './value-types';
 
-const KEYSTROKE_CEILING_MS = 150;
-const STEP_CEILING_MS = 5;
 
 /** The frames the runtime asks for, run when the spec says: a flush timed by itself, with no wait. */
 const frames: FrameRequestCallback[] = [];
@@ -46,6 +44,26 @@ async function open(): Promise<{ grid: HTMLElement; view: HTMLElement; sheet: Sh
   const grid = container.querySelector('.eq-sheet-surface textarea.eq-code-input') as HTMLElement;
   grid.focus = () => {};
   return { grid, view: container.querySelector('[data-eq-table]') as HTMLElement, sheet };
+}
+
+/** What a run of keys, characters or steps changed in the page: the nodes it added or removed, and the attributes it
+ * wrote. Read from the page's own record of its mutations, so it is the same on a quiet machine and a loaded one. */
+async function changes(run: () => Promise<void>): Promise<{ nodes: number; attributes: number }> {
+  let nodes = 0;
+  let attributes = 0;
+  const count = (records: MutationRecord[]) => {
+    for (const record of records) {
+      nodes += record.addedNodes.length + record.removedNodes.length;
+      if (record.type === 'attributes') attributes++;
+    }
+  };
+  const observer = new MutationObserver(count);
+  observer.observe(document.body, { subtree: true, childList: true, attributes: true });
+  await run();
+  // What the last change queued and the observer has not delivered yet.
+  count(observer.takeRecords());
+  observer.disconnect();
+  return { nodes, attributes };
 }
 
 /** The cells the body's band holds: the same elements when nothing was lowered again. */
@@ -80,24 +98,27 @@ describe('a spreadsheet of 100 000 × 100 on the web', () => {
       await settle();
     }
 
+    const before = cells(view);
     const keys = 40;
-    const started = performance.now();
-    for (let i = 0; i < keys; i++) {
-      key(grid, i % 2 === 0 ? 'ArrowRight' : 'ArrowLeft');
-      await settle();
-    }
-    const each = (performance.now() - started) / keys;
-    const built = cells(view).length;
+    const changed = await changes(async () => {
+      for (let i = 0; i < keys; i++) {
+        key(grid, i % 2 === 0 ? 'ArrowRight' : 'ArrowLeft');
+        await settle();
+      }
+    });
+    const after = cells(view);
 
-    console.log(`web: a keystroke at 100,000 × 100: ${each.toFixed(2)} ms, ${built} cells in the window (alarm ${KEYSTROKE_CEILING_MS} ms)`);
     expect(sheet.activeCell).toEqual(new CellRef(0, 1));
-    expect(built, 'the window and its overscan, never a row or a column whole').toBeLessThan(1500);
-    expect(built, 'the window was built').toBeGreaterThan(100);
-    expect(each, 'a keystroke builds a screenful').toBeLessThan(KEYSTROKE_CEILING_MS);
+    expect(after.length, 'the window and its overscan, never a row or a column whole').toBeLessThan(1500);
+    expect(after.length, 'the window was built').toBeGreaterThan(100);
+    expect(after.length).toBe(before.length);
+    expect(after.every((cell, index) => cell === before[index]), 'a keystroke keeps every cell it built').toBe(true);
+    expect(changed.nodes, 'a keystroke adds and removes no node').toBe(0);
+    expect(changed.attributes / keys, 'a keystroke writes what moved, never every cell').toBeLessThan(after.length);
   });
 
   it('builds the window and its editor again on a character typed into an entry', async () => {
-    const { grid, sheet } = await open();
+    const { grid, view, sheet } = await open();
     const type = (text: string) =>
       grid.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertText', data: text, bubbles: true, cancelable: true }));
     for (let i = 0; i < 5; i++) {
@@ -105,18 +126,22 @@ describe('a spreadsheet of 100 000 × 100 on the web', () => {
       await settle();
     }
 
+    const before = cells(view);
     const keys = 40;
-    const started = performance.now();
-    for (let i = 0; i < keys; i++) {
-      type(i % 2 === 0 ? 'a' : 'b');
-      await settle();
-    }
-    const each = (performance.now() - started) / keys;
+    const changed = await changes(async () => {
+      for (let i = 0; i < keys; i++) {
+        type(i % 2 === 0 ? 'a' : 'b');
+        await settle();
+      }
+    });
+    const after = cells(view);
 
-    console.log(`web: a character into an entry at 100,000 × 100: ${each.toFixed(2)} ms (alarm ${KEYSTROKE_CEILING_MS} ms)`);
     expect(sheet.editing).toBe(true);
     expect(sheet.entry.document.text.length).toBe(45);
-    expect(each, 'a character builds a screenful and its editor').toBeLessThan(KEYSTROKE_CEILING_MS);
+    expect(after.length).toBe(before.length);
+    expect(after.every((cell, index) => cell === before[index]), 'a character keeps every cell it built').toBe(true);
+    expect(changed.nodes, 'a character adds and removes no node').toBe(0);
+    expect(changed.attributes / keys, 'a character writes its editor, never every cell').toBeLessThan(after.length);
   });
 
   it('moves the layers on a step inside the built cells, lowering nothing', async () => {
@@ -124,19 +149,19 @@ describe('a spreadsheet of 100 000 × 100 on the web', () => {
     const before = cells(view);
 
     const steps = 200;
-    const started = performance.now();
-    for (let i = 0; i < steps; i++) {
-      wheel(view, i % 2 === 0 ? 2 : -2, i % 2 === 0 ? 2 : -2);
-      runFrames();
-    }
-    const each = (performance.now() - started) / steps;
-    await settle();
+    const changed = await changes(async () => {
+      for (let i = 0; i < steps; i++) {
+        wheel(view, i % 2 === 0 ? 2 : -2, i % 2 === 0 ? 2 : -2);
+        runFrames();
+      }
+      await settle();
+    });
     const after = cells(view);
 
-    console.log(`web: a scroll step inside the window at 100,000 × 100: ${each.toFixed(3)} ms, ${after.length} cells (alarm ${STEP_CEILING_MS} ms)`);
     expect(after.length).toBe(before.length);
     expect(after.every((cell, index) => cell === before[index]), 'a step inside the built cells lowers none').toBe(true);
-    expect(each, 'a step inside the window only moves layers').toBeLessThan(STEP_CEILING_MS);
+    expect(changed.nodes, 'a step adds and removes no node').toBe(0);
+    expect(changed.attributes / steps, 'a step inside the window only moves layers').toBeLessThan(after.length);
   });
 
   it('sums the cells in use with the whole sheet selected, and reads the sum again from the cache', () => {
