@@ -73,7 +73,7 @@ scene, in the Info.plist of every iOS app it builds, so that an app built with t
 #### Scenario: Built on Xcode 27, launched on iOS 27
 
 - **WHEN** the Wallet sample is built on Xcode 27 and launched on an iOS 27 simulator with
-  `Photon__MaxFrames` 60
+  `Eq__Photon__MaxFrames` 60
 - **THEN** it presents 60 frames
 
 #### Scenario: No configuration error at launch
