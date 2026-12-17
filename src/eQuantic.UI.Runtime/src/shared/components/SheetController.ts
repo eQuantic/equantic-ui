@@ -49,6 +49,7 @@ export class SheetController {
         this.revealVersion = 0;
         this.revealCell = CellRef.$zero();
         this._tabRun = null;
+        this.summaryReads = 0;
         this._summaryRanges = [];
         this._summaryAt = -1;
         this._summary = SheetSummary.$zero();
@@ -119,6 +120,7 @@ export class SheetController {
     revealVersion!: number;
     revealCell!: CellRef;
     _tabRun!: [number, CellRef] | null;
+    summaryReads!: number;
     _summaryRanges!: SheetRange[];
     _summaryAt!: number;
     _summary!: SheetSummary;
@@ -215,6 +217,7 @@ export class SheetController {
                 let range = $eq.collections.item(ranges, i);
                 for (let row = range.topRow; row <= range.bottomRow; row = row + 1 | 0) {
                     for (let col = range.leftCol; col <= range.rightCol; col = col + 1 | 0) {
+                        this.summaryReads = this.summaryReads + 1 | 0;
                         let cell = new CellRef(row, col);
                         if (SheetController.coveredBefore(ranges, i, cell)) continue;
                         if (this.document.hasValue(cell)) read(this.document.getValue(cell));
@@ -223,6 +226,7 @@ export class SheetController {
             }
         } else {
             for (const [key, value] of this.document.values) {
+                this.summaryReads = this.summaryReads + 1 | 0;
                 if (SheetController.coveredBefore(ranges, $eq.collections.count(ranges), CellRef.fromKey(key))) read(value);
             }
         }
