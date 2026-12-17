@@ -1,0 +1,317 @@
+## Prior art
+
+Written from what is known of each project's documentation and source, as `docs/PRIOR-ART.md` lists them for
+scrolling ("Scrolling, slivers and virtualization"); nothing was downloaded for this design. Every claim about
+Flutter's exact arithmetic that was not read again here is marked UNMEASURED, and task 0.2 reads it. Only the ideas
+are taken, never their code.
+
+### Flutter
+
+The question is about two of Flutter's three trees, and which one decides each half of the design.
+
+- **The render tree owns the window.** `RenderSliverGrid` is a `RenderSliverMultiBoxAdaptor`: in `performLayout` it
+  asks its delegate for a `SliverGridLayout` from the `SliverConstraints`, finds the first child for
+  `scrollOffset + cacheOrigin` (`getMinChildIndexForScrollOffset`) and the last for the end of the cache
+  (`getMaxChildIndexForScrollOffset`), lays the children out with tight constraints of the tile's two extents, and
+  answers `computeMaxScrollOffset(childCount)` as its scroll extent. `SliverGridRegularTileLayout` is the one concrete
+  layout: `crossAxisCount`, `mainAxisStride`, `crossAxisStride`, `childMainAxisExtent`, `childCrossAxisExtent`, and a
+  `reverseCrossAxis` for right-to-left. Its indices are by ROW: the first index is `crossAxisCount × floor(offset /
+  mainAxisStride)`, so a window always starts at a row's first tile (UNMEASURED in its exact form, task 0.2).
+- **The widget tree owns the configuration.** `SliverGrid.builder(gridDelegate:, itemBuilder:, itemCount:)` and its
+  two delegates are immutable configuration: `SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount,
+  mainAxisSpacing, crossAxisSpacing, childAspectRatio, mainAxisExtent)` and
+  `SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent, …)` with the same four. A tile's main-axis extent is
+  `mainAxisExtent ?? childCrossAxisExtent / childAspectRatio`, and the defaults are an aspect ratio of 1 and spacings
+  of 0. `shouldRelayout` lets a new delegate equal to the old skip layout. `GridView.count` and `GridView.extent` are
+  a scroll view of one such sliver, as `ListView` is of one list.
+- **The element tree is where Flutter builds lazily, in layout.** `SliverMultiBoxAdaptorElement.createChild` builds a
+  child when the render object asks for it in the middle of `performLayout`. This SDK does not build during layout
+  (`docs/ELEMENT-TREE-PLAN.md` §3.2): the window is found in the scroll view's build pass from the offset and the
+  viewport the realized frame reported, as the `RenderSliver` row of `docs/FLUTTER-PARITY.md` states. The grid follows
+  that row, not Flutter's mechanism.
+- **The cross-axis extent is the viewport's size.** `RenderViewport` knows its own size from its box constraints and
+  hands `crossAxisExtent` to every sliver in its `SliverConstraints`; no callback is involved because the sliver is
+  laid out inside the viewport's layout. Here the slivers lay out in a build, so the size has to be REPORTED, and the
+  only report the scroll view has today carries one number.
+- **The maximum-extent count.** From memory: `crossAxisCount = max(1, ceil(crossAxisExtent / (maxCrossAxisExtent +
+  crossAxisSpacing)))` (UNMEASURED, task 0.2). Measured below, that count draws tiles WIDER than the maximum whenever
+  the width lies within one spacing above a multiple of `maximum + spacing`: at 630 points, a maximum of 200 and a
+  spacing of 10, three tiles of 203.33 points.
+
+Why Flutter got there, and what it costs: a delegate is a value an app replaces without subclassing the render
+object, and `SliverGridLayout` is the seam a package (`flutter_staggered_grid_view`'s quilted and woven layouts)
+plugs into. The cost is that a tile's extent must be known before the tile is built: a grid of tiles that size
+themselves is not a `SliverGrid`, it is a masonry package's render object.
+
+Parity rows today: `RenderSliver` SAME (run in the build), `CustomScrollView` SAME, `SliverList` PARTIAL, and
+`SliverGridDelegateWithMaxCrossAxisExtent` (line 76) DIFFERENT, answered by `GridTrack.AutoFill(min)`, which bounds
+the MINIMUM of a track as CSS `repeat(auto-fill, minmax(min, 1fr))` does, and is not virtualized. No row for
+`SliverGrid` or the fixed-count delegate yet; this change adds them.
+
+### .NET MAUI
+
+`CollectionView` takes an `ItemsLayout`, and `GridItemsLayout(span, orientation)` lays its items out in `span`
+columns (or rows), with `VerticalItemSpacing` and `HorizontalItemSpacing`. Virtualization is the platform's own: a
+`UICollectionView` on iOS and the Mac, a `RecyclerView` with a grid layout manager on Android, and WinUI's items
+control on Windows, so the window, the recycling and the measurement are three implementations the app cannot see.
+The span is a fixed count; a count that follows the width is the app's own code, a binding or a size-changed handler
+that sets `Span`. An item's size is measured from the item itself (`ItemSizingStrategy`, the first item or all of
+them), which is what lets a template size itself and what makes the scroll extent an estimate. The cost to its
+users: no maximum-width grid without code-behind, spacing and sizing that differ by platform, and an extent that
+jumps as items are measured.
+
+### Blazor
+
+`Virtualize<TItem>` windows ONE column: an `ItemSize` estimate (50 pixels by default), an `OverscanCount` (3 by
+default), and two spacer elements before and after the rendered items that an `IntersectionObserver` watches
+(`Virtualize.ts`); it corrects its estimate from the heights it measures after rendering. A grid is the app's CSS
+around rows the app chunks itself (one `Virtualize` item per row of N cards, N chosen in C# or by a media query the
+C# cannot read). The cost: the column count lives in CSS or in a JavaScript measurement the component model does not
+see, and the windowing and the grid disagree the moment the CSS changes the count.
+
+### What this design does better or differently
+
+- **The count is computed once, in C#, and both targets draw the answer.** The delegate runs on Photon and, transpiled,
+  in the browser; the web lowers a `Grid` of `CrossAxisCount` fixed tracks, never `repeat(auto-fill, …)`. Blazor's
+  and MAUI's apps compute the count in one place and lay out in another; here the window and the grid read the same
+  `SliverGridLayout`, so they cannot disagree.
+- **The maximum is a maximum.** Flutter's count can draw tiles wider than `maxCrossAxisExtent` (measured below);
+  this delegate counts the trailing spacing and never does. One number apart from Flutter, stated in the parity row.
+- **The extent is the app's statement, never measured**, as `SliverList`'s is: the scroll extent is exact from the
+  first frame the width is known, where MAUI and Blazor estimate and correct it.
+- **The sliver composes**: after a `SliverList`, inside a `SliverMainAxisGroup` under a pinned header, in one scroll
+  view, which `CollectionView` and `Virtualize` cannot do with a list beside a grid.
+
+## Context
+
+The general capability: **a uniform grid of tiles, in a scroll view of slivers, that builds only the rows in
+reach**, with its columns given as a count or as a maximum tile width. A photo wall after a list of albums is one test
+of it, not its shape.
+
+What the tree has (main at 8e59406c0, and PR #2426 at fbd72ae7a, read in its worktree):
+
+- **The protocol.** `Sliver.Layout(SliverConstraints, SliverContext)` answers a `SliverGeometry` (`ScrollExtent`,
+  `PaintExtent`, `FirstBuilt`, `LastBuilt`, `MaxScrollObstructionExtent`, `Inner`) and `Sliver.Build` writes a node of
+  its whole extent, spacers for what it does not build. `SliverSequence` lays slivers out one after the other for
+  `CustomScrollView` and `SliverMainAxisGroup`. `CustomScrollView` builds again only when a geometry's built range
+  moves (`BuildsTheSameAs`) or the viewport changes.
+- **`SliverList`** windows by arithmetic: from `ScrollOffset − CacheExtent` to `ScrollOffset + RemainingCacheExtent`,
+  the last index found at `to − 0.001` so an item that starts exactly at the end of the cache is not built. The grid
+  copies this, by rows.
+- **The viewport report.** `ScrollView.OnViewportChanged` is `Action<float>`: Photon reports the scroll axis's bound
+  every frame (`EmitVisitor.EmitScrollView`), the web reports `clientHeight` (or `clientWidth` on a horizontal view)
+  when it changed, watched by a `ResizeObserver` (`scroll-viewports.ts`). `TableViewport.OnViewportChanged` is already
+  `Action<Size>` on both targets, its twin typed `{ width, height }`.
+- **`Grid`** (`Primitives/Nodes/Grid.cs`): column tracks, `Gap`, `RowGap`, auto-flow; CSS Grid on the web, a
+  track-sizing pass on Photon. `GridTrack.Fixed(dp)` is one fixed track.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- `SliverGrid` with Flutter's two delegates, windowed by rows, on both targets from one C# source.
+- The cross-axis extent in the sliver constraints, from a viewport report of both extents.
+- A sample of a list followed by a grid in one scroll view, on the web and on Photon, and the parity rows.
+
+**Non-Goals:**
+
+- Tiles that size themselves (a masonry or staggered grid). It needs a child laid out before its extent is known,
+  which waits with building in layout, as the self-measuring list does (`SliverList`'s PARTIAL).
+- A layout an app writes beyond the regular tile layout (`SliverGridLayout` subclassed, Flutter's quilted grids). The
+  delegate is open; the layout it answers is a sealed record (decision 4).
+- A horizontal `CustomScrollView`. The view scrolls vertically today; the constraints' names are the axis-neutral
+  ones, so a horizontal view later hands its height as the cross-axis extent with no rename.
+- Keyed tiles. A window that moves by a row hands each built tile's position to another index, as `SliverList` does
+  today; keying the built children by index is one change for both slivers, not this one's (open question 4).
+- A reader hearing "tile 5 of 1000" (Flutter's `addSemanticIndexes`): neither sliver states it yet.
+
+## Decisions
+
+### 1. A grid is a `Sliver`, and windows by rows in the build
+
+`SliverGrid : Sliver`, sealed, beside `SliverList`. `Layout` asks the delegate for a `SliverGridLayout`, and:
+
+| quantity | value |
+|---|---|
+| rows | `count == 0 ? 0 : (count − 1) / CrossAxisCount + 1` (integer division) |
+| scroll extent | `rows == 0 ? 0 : max(0, rows × MainAxisStride − mainAxisSpacing)` |
+| paint extent | `clamp(extent − ScrollOffset, 0, RemainingPaintExtent)` |
+| from, to | `ScrollOffset − CacheExtent`, `ScrollOffset + RemainingCacheExtent` (as `SliverList`) |
+| built | none when `count == 0`, `MainAxisStride <= 0`, `RemainingCacheExtent <= 0` or `from >= extent` |
+| first row | `RowAt(max(0, from))` = `floor(offset / MainAxisStride)`, clamped to `rows − 1` |
+| last row | `RowAt(min(extent, to) − 0.001)` |
+| `FirstBuilt` | `firstRow × CrossAxisCount` |
+| `LastBuilt` | `min(count − 1, (lastRow + 1) × CrossAxisCount − 1)` |
+
+`Build` writes a full-width `Column`: a spacer of `firstRow × MainAxisStride`, a `Grid` of the built tiles, and a
+spacer of `(rows − lastRow − 1) × MainAxisStride`. The three sum to the scroll extent exactly: the built block is
+`builtRows × MainAxisStride − mainAxisSpacing` tall, and the spacing it lacks is the leading spacing the trailing
+spacer covers.
+
+Why rows: a window that starts mid-row would shift every tile's column on the next scroll. Flutter's indices are by
+row for the same reason. Alternative rejected: windowing by tiles and padding the first row with empty cells; it
+writes nodes for nothing and puts the column arithmetic in two places.
+
+### 2. The viewport reports its `Size`, and the constraints carry `CrossAxisExtent`
+
+`ScrollView.OnViewportChanged` widens from `Action<float>?` to `Action<Size>?`: both extents of the room inside the
+scroller, reported when either changes. `SliverConstraints` gains `CrossAxisExtent` as its LAST member, with no
+default value.
+
+Last, and not beside `ViewportExtent`, because the C# compiler is not the only reader of a positional record. Its
+twin's constructor gives every parameter a default (`crossAxisExtent: any = 0`), so a hand-written TypeScript spec
+that builds constraints with the six arguments it passes today still compiles. With the member in the middle, its
+sixth argument, the cache extent, would bind to `crossAxisExtent` and the cache would read 0, silently. At the end, every
+existing call keeps its meaning, the C# sites fail to compile until they pass the width, and the TypeScript specs
+that need a width say so by name.
+
+Alternatives, with what each costs:
+
+- **A second callback** (`OnViewportSizeChanged`) beside the float one: two channels for one fact, and a reader must
+  learn which is live. Refused by principle 13.
+- **A `LayoutBuilder` around the view** to learn its width: it measures the room OUTSIDE the scroller, so a classic
+  scrollbar's width is counted on the web and the last column overflows, and on Photon it builds the view inside the
+  layout pass. Refused.
+- **A default of 0 for `CrossAxisExtent`**: a group or an app's sliver that forgets to pass it compiles and draws one
+  column of nothing. A member with no default makes the compiler list every construction site. Refused for the
+  instrument that fails.
+
+The `TableViewport` already reports a `Size`, so the shape is a sibling's, and both twins already know it.
+
+### 3. The maximum-extent delegate bounds the MAXIMUM, as Flutter's name says
+
+`SliverGrid`'s maximum-extent delegate follows Flutter's semantics, not `GridTrack.AutoFill`'s. The issue names
+Flutter's delegate; an app that ports a `GridView.extent` expects tiles no wider than the number it wrote, and the
+`AutoFill` row exists precisely because its minimum is a different promise. `AutoFill` stays what a non-virtualized
+`Grid` takes, and the two parity rows point at each other.
+
+The count keeps the promise with spacing: `max(1, ceil((W + s) / (M + s)))` columns, since `n` tiles of width `w`
+and `n − 1` spacings fill `W` when `w = (W − (n − 1)s) / n`, and `w <= M` holds exactly when `n >= (W + s) / (M + s)`.
+Flutter's count (from memory, `ceil(W / (M + s))`, UNMEASURED) is the same except within one spacing above a
+multiple of `M + s`, where it draws tiles up to `s / n` wider than the maximum. Measured in single precision (below):
+at 630, 200, 10, Flutter's draws 3 tiles of 203.33 and this one 4 of 150. If task 0.2 finds Flutter already counts
+the spacing, this decision becomes SAME and changes nothing else.
+
+How both targets compute the same count: the delegate is C#, it runs on Photon as written and in the browser as its
+transpiled twin, and every `float` is a single on both (`SinglePrecision` rounds each operation in the twin as
+RyuJIT does). The count is decided once, from the same reported width, before either realizer sees a node.
+
+### 4. The delegate is open, the layout is a record
+
+`public abstract class SliverGridDelegate` with `public abstract SliverGridLayout GetLayout(SliverConstraints
+constraints, SliverContext context)`; the two concrete delegates are sealed classes with Flutter's parameter names
+and defaults, refusing a bad argument where it is written, as `SliverList` refuses its own. The context is passed
+although Flutter's `getLayout` takes only the constraints: a delegate whose spacing is a theme step (open question
+1) resolves it there, and adding it later would change every delegate an app wrote.
+
+`SliverGridLayout` is a sealed record of Flutter's regular tile layout (`CrossAxisCount`, `MainAxisStride`,
+`CrossAxisStride`, `ChildMainAxisExtent`, `ChildCrossAxisExtent`) with the row arithmetic as its members. It takes
+Flutter's abstract name for the one layout that exists: a second layout (quilted tiles) would make it abstract and this
+record one case, a break that is free in preview and that this change does not need to pay for in advance.
+
+Tiles are tight, as Flutter's are: each built tile is a `Box` of exactly the two child extents around what the
+builder returned, so a tile with a wide child neither widens its column nor grows its row.
+
+### 5. What the web lowers it to: a `Grid` of fixed tracks the C# counted
+
+Two designs were weighed for what `Build` writes.
+
+- **A. One `Grid` of `CrossAxisCount` × `GridTrack.Fixed(ChildCrossAxisExtent)` tracks**, `gap` the cross spacing and
+  `rowGap` the main spacing, each tile a fixed `Box`. On the web: `display: grid; grid-template-columns: 150px 150px
+  150px 150px; column-gap: 10px; row-gap: 10px`. On Photon: the grid's track pass over fixed tracks. Cost: one node
+  per built row block, no change to `Grid`; a reported width larger than the true one by a fraction of a pixel would
+  overflow by that fraction (UNMEASURED, task 0.3).
+- **B. A `Column` of `Row`s**, each a row of fixed `Box`es with a `Gap` between them. Cost: one more node per row,
+  the row spacing spelled as spacers between rows, and the same overflow question.
+
+A is chosen: one node holds the block, it is what the realizers already lower for a grid, and it names what the
+content is. Neither asks the browser to count: `GridTrack.AutoFill`'s `repeat(auto-fill, minmax(…))` is not used,
+because the count must equal the one the window was computed with. If task 0.3 measures an overflow, the tracks
+become `GridTrack.Flex()` with the tile boxes filling their track, and the browser divides its true width; the
+count stays the C#'s.
+
+Neither design changes `Grid`'s or `GridTrack`'s signatures. #2468 makes `Grid`'s gaps a `Space` with an implicit
+conversion from `float`, so `new Grid(columns, gap: crossSpacing, rowGap: mainSpacing)` compiles before and after it.
+
+### 6. Before the viewport is reported
+
+`CustomScrollView` builds its first frame against a viewport guess (800 points, or `ListView`'s dozen rows) until the
+realized frame reports one. For the cross axis it takes the view's `Width` when it is a fixed size, and 0 otherwise. A
+grid handed 0 answers a stride of 0 and builds nothing; the next frame, after the report, builds the real window.
+
+Why not a guess of the width, as there is one of the height: a wrong height only builds a few rows too many or too
+few, but a wrong width changes the column count and, with an aspect ratio, every tile's height, so the first frame
+would draw a layout that jumps. An empty grid for one frame is the honest first frame. Its cost is on the server: a
+page rendered there serves no tiles of a grid whose view has no fixed width, and they appear after hydration (open
+question 3).
+
+### 7. Spacing is `float` points, Flutter's `double`
+
+The delegates' spacings and extents are `float`, as `SliverList`'s extents are and as Flutter's are. The arithmetic
+of decision 3 needs the number. Whether a delegate's spacing should take a `Space` once #2468 lands is open question
+1; the `SliverContext` in `GetLayout` is what would resolve it.
+
+## What was measured
+
+`dotnet fsi`, .NET 10, `float32` throughout, the count of decision 3 against Flutter's remembered one. The script, in
+full: `let n (e: float32) m s = max 1 (int (ceil (e / (m + s))))` beside `max 1 (int (ceil ((e + s) / (m + s))))`, and
+the tile `(max 0.0f (e - s * float32 (n - 1))) / float32 n`:
+
+| W | M | s | `ceil(W/(M+s))`: columns, tile | `ceil((W+s)/(M+s))`: columns, tile | `W/(M+s)` |
+|---|---|---|---|---|---|
+| 630 | 200 | 10 | 3, 203.333328 | 4, 150 | 3 |
+| 620 | 200 | 10 | 3, 200 | 3, 200 | 2.9523809 |
+| 600 | 200 | 0 | 3, 200 | 3, 200 | 3 |
+| 300.3 | 100.1 | 0 | 3, 100.099998 | 3, 100.099998 | 3 (exact in single) |
+| 1000 | 180 | 16 | 6, 153.333328 | 6, 153.333328 | 5.10204077 |
+| 799 | 200 | 0 | 4, 199.75 | 4, 199.75 | 3.99499989 |
+| 0 | 200 | 0 | 1, 0 | 1, 0 | 0 |
+
+The first row is the case the spec's scenario and the A/B use. `300.3 / 100.1` was measured because a single-precision
+quotient a hair above 3 would add a column; in `float32` it is exactly 3. The twin must give the same: task 3.5 puts
+these cases in the conformance suite, executed on both sides.
+
+Not measured, each with the task that measures it:
+
+- Flutter's exact maximum-extent count, its index arithmetic and its defaults: UNMEASURED, task 0.2.
+- What `clientWidth` reports for a fractional width in chromium and firefox, and whether fixed tracks summing to it
+  overflow the scroller: UNMEASURED, task 0.3.
+- Whether Photon presents the first frame, the one with no tiles before the viewport report, in a window: UNMEASURED,
+  task 5.3 (by eye in the Studio, and the host's frame count in the Photon test).
+- Whether Photon's `Grid` mirrors its columns in a right-to-left reading direction as the web's CSS Grid does:
+  UNMEASURED; task 3.1 adds a right-to-left case, and a Photon defect found there is filed as a bug of `Grid`, not
+  fixed in this slice.
+
+## Risks / Trade-offs
+
+- **A width change rebuilds the view.** Every report that moves the width by half a point builds again, as a height
+  change does today. A window being resized by a drag builds on each step; the grid's build is a window of tiles, not
+  the whole grid, so the cost is bounded by a screenful.
+- **The breaking change reaches seven call sites** (`TreeView`, `CodeBlock`, `CodeEditor` ×2, `CodeDiff` ×3) and the
+  runtime's specs. Each reads one extent of the size; the compiler lists every one.
+- **PR #2426 merges first** and this change rebases on it (task 0.1). If it does not, the protocol members it names
+  (`SliverContext`, `Overlap`) are not on main and this change waits.
+- **#2468 lands on either side.** No signature of `Grid` moves here, and the grid's call compiles through the implicit
+  conversion either way; whichever merges second rebases.
+
+## Migration Plan
+
+`ScrollView.OnViewportChanged = h => …` becomes `OnViewportChanged = viewport => … viewport.Height …`
+(`viewport.Width` on a horizontal view). An app that constructs `SliverConstraints` itself passes the
+`CrossAxisExtent` it was handed. The Upgrading page and the release notes carry both, from the `*REMOVED*` lines of
+Primitives' and Components' public API files.
+
+## Open Questions
+
+1. **Should the delegates' spacings take a `Space` once #2468 lands?** Recommendation: not in this change. Flutter's
+   are numbers, the arithmetic needs one, and `GetLayout` already receives the `SliverContext` that would resolve a
+   step, so #2468's later slices can widen them without changing the delegate's abstract member.
+2. **A new sample page, or the field guide's last section?** Recommendation: a page of its own (a list of recent finds
+   followed by a wall of specimen plates), linked into the Studio as `FieldGuide.cs` is. Folding a grid into the field
+   guide would move its collapse fixture and its tests, which pin #1558's behaviour.
+3. **A server-rendered page whose grid has no fixed width serves no tiles.** Recommendation: accept it for this slice
+   and say so in the wiki (an app that needs the tiles in the served page gives the view a fixed width); a hint of the
+   width from the request (a client hint, a cookie) is a server feature of its own, against the SDK's rule of setting no
+   cookie by default.
+4. **Keyed tiles.** Recommendation: a follow-up for both slivers, keying each built child by its index so a tile's
+   state follows its index when the window moves, as Flutter's element children do.
