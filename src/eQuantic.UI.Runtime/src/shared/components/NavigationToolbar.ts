@@ -34,7 +34,7 @@ export class NavigationToolbar {
     }
 
     build(title: VisualNode | null) {
-        let row = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill, cross: 'center' });
+        let row = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: SizeValue.fill });
         let leading: any; 
         if ((leading = this._leading) != null) row.add(leading);
         if (title == null) {
