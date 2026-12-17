@@ -170,6 +170,17 @@ inset or an offset resolves through it (`Resolve(Space)`, `Resolve(EdgeInsets) â
 walks (`MeasureVisitor.Intrinsics`) take the scale they are measured under. The measure records resolved geometry on
 the `LayoutNode`, so `EmitVisitor`, `PatternPlacement` and `PhotonHost` never see an unresolved `Space`.
 
+2.3a **Where a distance is resolved is a parameter (#1039).** `SpaceScale.Of(SpaceStep, LayoutMetrics at = default)` and
+`Resolve(Space, LayoutMetrics at = default)` take what the target knows where it resolves, `LayoutMetrics`, a
+non-positional `readonly record struct` of init-only members (today `float? WindowWidth`, null where the target knows
+none). Both ignore it for the two cases that exist, a literal and a step. It is there now because the fluid spacing
+of #1039 (a distance, or a scale, that follows the window) cannot resolve without the window, and after the tag adding
+the parameter is a `*REMOVED*` line a stable minor refuses. `MeasureVisitor` passes the pass's window
+(`LayoutContext.WindowWidth`); the email and `context.Theme.Spacing.Resolve(space)` pass nothing. `Space` keeps its
+two-parameter shape: a later case arrives as init-only members outside the primary constructor, never a positional
+parameter, `Space.IsLiteral` is what the resolver and the writers ask, and `*` and unary `-` are `with` expressions so a
+member gained later survives them. The twin's `resolve(space, at?)`, `of(step, at?)`, `times` and `negate` follow.
+
 2.4 **Density.** The scale is NOT density-aware. Density stays what Flutter's `VisualDensity` is: a property of the
 controls, which pick a different STEP per density (`Sizing.PaddingX(Small, Compact)` is `S2`, `Comfortable` is `S3`);
 the theme's scale gives the step its dp. A 6-grid compact control is then 12dp, a comfortable one 18dp. A theme that

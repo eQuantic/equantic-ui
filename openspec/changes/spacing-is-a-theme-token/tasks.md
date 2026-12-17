@@ -13,19 +13,19 @@ list of design.md §4) and with the check against the real thing.
 
 ### The value and the scale (`eQuantic.UI.Primitives`)
 
-- [ ] 1.1 `Space` becomes a `readonly record struct Space(SpaceStep Step, float Value)` in
+- [x] 1.1 `Space` becomes a `readonly record struct Space(SpaceStep Step, float Value)` in
       `Theme/Tokens.cs`'s place (its own file, `Theme/Space.cs`), STILL carrying `public const float S1 … S16`
       and `Gutter` as today, so no call site moves in this group; `[ZeroConstructs]` naming the twin's
       constructor; the implicit conversion from `float` marked `[ConversionPassesThrough]` (the `SizeValue`
       precedent); `operator *(Space, float)`, `operator *(float, Space)` and unary `-` keep the step; no `+`.
       Verify: `SpaceTests` executes design.md §1's table (the probe's measured answers: `Column(12)` is
       `{None, 12}`, `(Space?)null ?? 12` is a `Space`, `2 * S2` is `{S2, 2}`, `S4 == 16` is false)
-- [ ] 1.2 `SpaceStep` (append-only, `None = 0, S1 = 1 … S16 = 16`, each value its multiple of the 4dp grid)
+- [x] 1.2 `SpaceStep` (append-only, `None = 0, S1 = 1 … S16 = 16`, each value its multiple of the 4dp grid)
       and `SpaceScale` (a sealed record: `S1 … S16` in dp, `Default` with today's ten values, `OnGrid(unit)`,
       `Of(SpaceStep)`, `Resolve(Space)`), and `ResolvedInsets` (`Start`, `Top`, `End`, `Bottom`,
       `Horizontal`, `Vertical`). Verify: `EnumValueAbiTests` pins `SpaceStep`; `SpaceScaleTests` resolves
       every step on `Default` to today's constant and on `OnGrid(6)` to 6 × its value, and a literal to itself
-- [ ] 1.3 `IAppTheme.Spacing => SpaceScale.Default`; `PhotonTheme` and `MaterialTheme` state theirs (today's
+- [x] 1.3 `IAppTheme.Spacing => SpaceScale.Default`; `PhotonTheme` and `MaterialTheme` state theirs (today's
       values); `OverriddenTheme` forwards it (`OverriddenThemeTests` fails until it does), and
       `AppThemeExtensions.With` gains `SpaceScale? spacing = null` laid over the wrapped theme's, with its TS twin.
       Verify: the `OverriddenThemeTests` member walk; a theme that states no scale resolves `S4` to 16;
@@ -33,31 +33,42 @@ list of design.md §4) and with the check against the real thing.
 
 ### The twin and the wire
 
-- [ ] 1.4 The runtime's `Space` twin in `value-types.ts` (`step`, `value`, `static from(number | Space)`,
+- [x] 1.4 The runtime's `Space` twin in `value-types.ts` (`step`, `value`, `static from(number | Space)`,
       `times`, `negate`), `SpaceScale` with `resolve`, and the theme's wire shape gains `spacing`
       (`theme-bridge.ts`, the C# writer of the theme's JSON); the design-system generator
       (`DesignSystemTsGenerator`) keeps writing `Space`'s constants in this group. Verify:
       `theme-bridge.spec.ts`'s round trip with a 6-grid scale; `TestRuntime` green
 
+- [x] 1.4a Where a distance is resolved is a parameter, for the fluid spacing of #1039 (design.md §2.3a):
+      `LayoutMetrics` (`Layout/LayoutMetrics.cs`, a non-positional struct, `float? WindowWidth { get; init; }`);
+      `SpaceScale.Of(step, at = default)` and `Resolve(space, at = default)`, the twin's `of(step, at?)` and
+      `resolve(space, at?)`; `Space.IsLiteral` used by the resolver and both writers; `*` and unary `-` (and the twin's
+      `times`, `negate`) written as `with`. `MeasureVisitor.Resolve` passes `LayoutContext.WindowWidth`. Verify:
+      `SpaceScaleTests` and `space-scale.spec.ts` resolve under three `LayoutMetrics` to the same numbers
+
 ### Resolution on each producer
 
-- [ ] 1.5 Web, C#: `TokenCss.Space(Space)` writes `var(--eq-space-s4)` for a step (`calc(var(--eq-space-s4) *
+- [x] 1.5 Web, C#: `TokenCss.Space(Space)` writes `var(--eq-space-s4)` for a step (`calc(var(--eq-space-s4) *
       2)` for a factor) and `TokenCss.Px` for a literal; `ThemeStylesheet` writes the ten `--eq-space-*` of
       `:root` from `theme.Spacing`; `WebLoweringVisitor.LowerTheme` writes the SPACE SCOPE (the ten variables
       as custom properties on its child's element) where the `Theme`'s scale differs from the one in effect,
       and nothing where it is the same, beside the face scope (#2300); `ScopeRoot` the same for a bridge.
       Verify: a lowering test of a `Theme(OnGrid(6))` over a box writes the ten variables once on the child,
       and a `Theme` with today's scale writes no byte more than before (the pinned markup unchanged)
-- [ ] 1.6 Web, TypeScript twin: the same in `lowerInherited` / `scopeWhereFacesDiffer`'s sibling and the
+- [x] 1.6 Web, TypeScript twin: the same in `lowerInherited` / `scopeWhereFacesDiffer`'s sibling and the
       space writer of the shared lowering. Verify: a conformance case lowering the same `Theme` tree on both
       sides writes byte-identical markup, and hydration of a server page under a 6-grid `Theme` reports no
       mismatch
-- [ ] 1.7 Photon: `MeasureVisitor` holds `_spacing` beside `_faces`, the app theme's scale at the root and a
+- [x] 1.7 Photon: `MeasureVisitor` holds `_spacing` beside `_faces`, the app theme's scale at the root and a
       `Theme`'s under it, put back after it; `Resolve(Space)` and `Resolve(EdgeInsets)` on the visitor, and
       the intrinsic walks take the scale they are measured under. Verify: a measure test resolving a step
-      under a nested `Theme` and its sibling outside it
-- [ ] 1.8 Email: the realizer resolves a `Space` against the theme it renders with, to px (no `var()`: mail
-      clients drop custom properties). Verify: an email test of a 6-grid theme writes `padding:24px`
+      under a nested `Theme` and its sibling outside it. Done as: the scale is read from the theme `_faces` already
+      holds (one field, so the two cannot disagree), `Resolve(EdgeInsets)` waits for `EdgeInsets.Resolve` in group 2,
+      and a `Theme` floors at zero in the intrinsic walks today (an `InheritedComponent` is no `SingleChildNode`), so
+      none carries a scale there
+- [x] 1.8 Email: the realizer resolves a `Space` against the theme it renders with, to px (no `var()`: mail
+      clients drop custom properties). Verify: an email test of a 6-grid theme resolves a step to 24 and a section's
+      components build with its scale; `padding:24px` itself waits for group 2, where `EdgeInsets` takes a `Space`
 - [ ] 1.9 Docs: the wiki's theming page (all five languages) gains "A theme states its spacing scale" under
       the release's version mark; a ledger file under `docs/ledger/` cites #2448. Check against the real
       thing: `DefaultUIDashboard` served, `:root`'s `--eq-space-s4` read in the browser's computed style is
