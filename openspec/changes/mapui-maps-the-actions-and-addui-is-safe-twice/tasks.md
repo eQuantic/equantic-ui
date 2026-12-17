@@ -66,7 +66,7 @@
       `ILogger<ServerActionsMiddleware>` recorders retyped; the ones that call `app.UseServerActions()`
       (`ServerActionCultureTests`, `ServerActionValidationEndpointTests`, `ServerActionOriginTests` twice,
       `Uploads/UploadsApp.cs`, `Uploads/UploadsTests.cs`) call `app.MapUI()` instead, and none asserts less than it did
-- [ ] 2.6 Prove it: the tests of 2.1 fail on `main` and with the most plausible wrong fix (the endpoint mapped without
+- [x] 2.6 Prove it: the tests of 2.1 fail on `main` and with the most plausible wrong fix (the endpoint mapped without
       `AllowAnonymous`: the fallback scenario answers 401 to `[AllowAnonymous]`), and pass; the whole Server suite and the
       `HydrationSite` browser suite pass; the dashboard sample's sign-in and an action run in a browser with the line gone
 
@@ -90,7 +90,7 @@
 
 ## 5. Every call site
 
-- [ ] 5.1 The template: `src/eQuantic.UI.Templates/templates/equantic-app/Program.cs` loses `app.UseServerActions();`;
+- [x] 5.1 The template: `src/eQuantic.UI.Templates/templates/equantic-app/Program.cs` loses `app.UseServerActions();`;
       instantiate it with `dotnet new equantic-app` from the local pack and post an action in a browser
 - [x] 5.2 The samples: `samples/DefaultUIDashboard/Program.cs`, `samples/SharedLibrary/SharedLibrary.Web/Program.cs`
 - [x] 5.3 The benchmarks: `benchmarks/apps/equantic-ui/Program.cs` (and the `equantic-ui-benchmarks` repository, when it
