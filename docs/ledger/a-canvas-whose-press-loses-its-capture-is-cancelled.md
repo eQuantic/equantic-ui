@@ -6,4 +6,5 @@
   its up, its cancel, or its capture lost first, which calls `OnPointerCancel` once, through its own listener or the
   document's. A canvas hears an up only for a press it took and has not seen end, as on Photon. Without the change a
   capture lost before the up, an element that leaves the page and a neighbour's up each fail their spec; the captures
-  lost after an up or a cancel stay no second end. Proposed and archived through OpenSpec (`openspec/specs/raw-pointer`).
+  lost after an up or a cancel stay no second end. Proposed and archived through OpenSpec
+  (`openspec/specs/raw-pointer`).
