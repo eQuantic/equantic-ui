@@ -824,7 +824,10 @@ hold a number, their Sum and their Average, each counted once however many range
 the page's language and culture, the Sum and the Average as Excel's General format writes them in its
 status bar: in eleven characters, the places that fit after the whole part, and in scientific notation
 past them or where it keeps more of the value; no Sum and no Average where the sum passes what a decimal holds. The summary SHALL read the
-cells the ranges cover or the cells in use, whichever are fewer. A cell SHALL count as a number when its value is a number or a date. In add mode the status bar SHALL say so.
+cells the ranges cover or the cells in use, whichever are fewer, and read them again only when the ranges or the
+document change. The controller SHALL count the cells the summary reads (`SheetController.SummaryReads`), so what the
+summary costs is read as a number of cells, the same on a quiet machine and a loaded one. A cell SHALL count as a
+number when its value is a number or a date. In add mode the status bar SHALL say so.
 
 #### Scenario: Sums in Portuguese
 
@@ -861,6 +864,12 @@ cells the ranges cover or the cells in use, whichever are fewer. A cell SHALL co
 
 - **WHEN** the page's culture is `en-US`, B2 and B3 hold `1,000` and `7,01`, and B2:B3 is selected
 - **THEN** the status bar shows `Count: 2` and `Sum: 1000`, `7,01` being text there
+
+#### Scenario: A whole sheet selected
+
+- **WHEN** a sheet of 1,048,576 rows by 100 columns holds 100,000 cells in use, the whole sheet is selected and its
+  summary read, and a key that moves nothing is pressed and the summary read again
+- **THEN** the first read counts 100,000 cells read and the second none, on .NET as in the twin
 
 ### Requirement: The active cell stays where the selection began
 
