@@ -563,17 +563,19 @@ internal sealed partial class WebLoweringVisitor
     /// <summary>
     /// The one control a pressable's content IS (TS twin: <c>controlAtRoot</c>, #2319): the element another pressable
     /// lowers to at the content's root, through boxes that only hold it, which Photon reads as that pressable. A
-    /// <c>&lt;button&gt;</c>, or the span of a pressable that yielded to a control of its own (<c>role="button"</c> beside
-    /// the class every pressable carries); never a tree item's div, nor a link or a drawing's input shape, which are no
-    /// pressable: a link would navigate as well, and a shape's keyboard runs its own press alone. Null when the content
-    /// says anything besides that control, text of its own or a name, or holds more than one thing.
+    /// <c>&lt;button&gt;</c>, or the span of a pressable that yielded to a control of its own, whatever role it states
+    /// beside the class every pressable carries; never a tree item, nor a link or a drawing's input shape, which are no
+    /// pressable: a link would navigate as well, and a shape's keyboard runs its own press alone. Only an enabled one: a
+    /// disabled span swallows no click, so a control a reader hears as disabled would still run the press around it.
+    /// Null when the content says anything besides that control, text of its own or a name, or holds more than one thing.
     /// </summary>
     internal static RealizedElement? ControlAtRoot(IComponent node)
     {
         var at = node as RealizedElement;
         while (at is not null)
         {
-            if (at.Tag is "button" || YieldedPressable(at)) return at;
+            if (at.Tag is "button" || YieldedPressable(at))
+                return at.Disabled == true || at.AriaDisabled == true ? null : at;
             if (at.Tag is "a" || !string.IsNullOrEmpty(at.InnerHtml) || at.Role is not null || at.AriaLabel is not null
                 || at.AriaLabelledBy is not null || at.Children.Count != 1)
                 return null;
@@ -582,10 +584,11 @@ internal sealed partial class WebLoweringVisitor
         return null;
     }
 
-    /// <summary>The span a pressable lowers to when it yields to a control inside it (TS twin:
-    /// <c>yieldedPressable</c>, #2319).</summary>
+    /// <summary>The span a pressable lowers to when it yields to a control inside it, whatever role it states but a tree
+    /// item's (TS twin: <c>yieldedPressable</c>, #2319).</summary>
     private static bool YieldedPressable(RealizedElement element) =>
-        element is { Tag: "span", Role: "button" } && (element.ClassName ?? "").Split(' ').Contains(PressableReset);
+        element is { Tag: "span", Role: { } role } && role != "treeitem"
+        && (element.ClassName ?? "").Split(' ').Contains(PressableReset);
 
     private HtmlElement LowerPressable(Pressable pressable)
     {

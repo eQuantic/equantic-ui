@@ -453,8 +453,8 @@ internal sealed partial class SemanticsVisitor
     /// <summary>The one control a pressable's content IS (web twin: <c>controlAtRoot</c>, #2319): the pressable at the
     /// content's root, through the boxes and the components that only hold it, which the web lowers to the
     /// <c>&lt;button&gt;</c>, or the span of one that yielded, its twin looks for. A tree item is neither there (a
-    /// <c>div</c>, #1529), and a link or a drawing's input shape is no pressable here, so none of them is lent to on
-    /// either side. Null when the content holds more than one thing, or anything a reader hears besides that
+    /// <c>div</c>, #1529), a link or a drawing's input shape is no pressable here, and a disabled one would run a press a
+    /// reader hears as disabled, so none of them is lent to on either side. Null when the content holds more than one thing, or anything a reader hears besides that
     /// control.</summary>
     private static LayoutNode? ControlAtRoot(LayoutNode laidOut)
     {
@@ -469,7 +469,10 @@ internal sealed partial class SemanticsVisitor
                 count++;
             }
             if (count != 1 || only is null) return null;
-            if (only.Source is Pressable pressable) return pressable.Role == PressableRole.TreeItem ? null : only;
+            // An enabled one only, as on the web: a disabled control lent the press around it would run a press a
+            // reader hears as disabled.
+            if (only.Source is Pressable pressable)
+                return pressable.Role == PressableRole.TreeItem || pressable.Disabled ? null : only;
             // A component is what it builds, and a box only holds what it holds.
             if (only.Source is not (Box or UiComponent)) return null;
             at = only;

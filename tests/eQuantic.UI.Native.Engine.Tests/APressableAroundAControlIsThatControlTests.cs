@@ -85,6 +85,48 @@ public class APressableAroundAControlIsThatControlTests
             "one stop for one control");
     }
 
+    /// <summary>A pressable that yielded keeps the role it states, a checkbox here, and a pressable around it lends
+    /// itself to it on the web as Photon lends itself to the checkbox: one checkbox, named by the outer pressable.</summary>
+    [Fact]
+    public void APressableAroundAYieldedCheckbox_LendsItselfToIt_OnEitherTarget()
+    {
+        VisualNode Tree() => new Pressable(
+            new Pressable(new Link("/help", new Icon(Icons.Info)), () => { }) { Role = PressableRole.Checkbox },
+            () => { }) { Label = "Open" };
+
+        using var tester = new ComponentTester(Theme);
+        tester.Pump(Tree());
+        tester.Semantics.Where(stop => stop.Role is SemanticRole.Button or SemanticRole.Checkbox)
+            .Select(stop => (stop.Role, stop.Name))
+            .Should().Equal([(SemanticRole.Checkbox, "Open")], "the web reads the checkbox, named by the outer pressable");
+
+        var host = new PhotonHost(Tree(), Theme, ThemeMode.Light, 800, 600);
+        host.RenderFrame(new DisplayListBuilder());
+        host.Semantics().Where(stop => stop.Role is SemanticRole.Button or SemanticRole.Checkbox)
+            .Select(stop => (stop.Role, stop.Label))
+            .Should().Equal([(SemanticRole.Checkbox, "Open")], "Photon reads the same checkbox");
+    }
+
+    /// <summary>A disabled pressable is lent nothing: a span swallows no click, so a control a reader hears as disabled
+    /// would still run the press around it. Both targets read the enabled pressable around it, one button.</summary>
+    [Fact]
+    public void APressableAroundADisabledPressable_LendsItNothing_OnEitherTarget()
+    {
+        VisualNode Tree() => new Pressable(
+            new Pressable(new Link("/help", new Icon(Icons.Info)), () => { }) { Disabled = true },
+            () => { }) { Label = "Open" };
+
+        using var tester = new ComponentTester(Theme);
+        tester.Pump(Tree());
+        tester.Semantics.Where(stop => stop.Role == SemanticRole.Button).Select(stop => (stop.Name, stop.Disabled))
+            .Should().Equal([("Open", false)], "the web reads the enabled pressable, which takes the press");
+
+        var host = new PhotonHost(Tree(), Theme, ThemeMode.Light, 800, 600);
+        host.RenderFrame(new DisplayListBuilder());
+        host.Semantics().Where(stop => stop.Role == SemanticRole.Button).Select(stop => (stop.Label, stop.Disabled))
+            .Should().Equal([("Open", false)], "Photon reads the same button");
+    }
+
     [Fact]
     public void TheWebsTrigger_IsOneElementOfTheTabOrder_ThatCarriesThePopup()
     {
