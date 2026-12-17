@@ -19,7 +19,7 @@ A wall-clock bound answers to the machine's load, and a test decides on what hap
   - With the cache taken out, both halves read 200,000 and fail.
   - With the summary walking whatever the ranges cover, the whole sheet reads 104,857,600 and fails.
   - With it reading the cells in use whatever the ranges cover, the drag reads 50,000,000 and fails.
-- **The served runtime grows by a few bytes gzipped:** the counter in the twin, recorded with what it bought.
+- **The served runtime does not grow.** The counter lives in the sheet's twin, which is no part of the core the Server answers with, and the budget's guard measures 0 bytes, so there is no delta to record.
 
 ## Capabilities
 

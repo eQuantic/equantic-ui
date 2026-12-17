@@ -9,7 +9,7 @@
 
 - [x] 2.1 `SheetSummaryTests`' whole sheet and drag read `SummaryReads` in place of a `Stopwatch`. Verify: with the cache taken out, with the summary walking whatever the ranges cover, and with it reading the cells in use whatever they cover, each case fails by its count
 - [x] 2.2 The twin's half in `spreadsheet-perf.spec.ts` reads `summaryReads`. Verify: with the twin's cache taken out it reads 200,000 and fails
-- [x] 2.3 The served runtime's growth recorded (`EQ_UPDATE_RUNTIME_BUDGET=1`). Verify: the budget's tests pass
+- [x] 2.3 The served runtime's growth measured (`EQ_UPDATE_RUNTIME_BUDGET=1`). Verify: it grew by 0 bytes, the twin of the sheet being no part of the core, and the budget's tests pass
 
 ## 3. Proof
 
