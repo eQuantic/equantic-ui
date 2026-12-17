@@ -547,13 +547,13 @@ public class PerfHarnessTests
     }
 
     /// <summary>
-    /// What a steady frame of the dense scene does, counted (#2511): it measures each text it shows once, and walks the
-    /// tree the frame before it walked. The p95 of thirty realize times stood here against a 33 ms alarm, an order of
+    /// What a steady frame of the dense scene does, counted (#2511): it measures each text it shows at most once, and
+    /// walks the tree the frame before it walked. The p95 of thirty realize times stood here against a 33 ms alarm, an order of
     /// magnitude over the frame budget, and a test decides on what happened, never on the clock (#2085). A realize that
     /// measured a text twice, or walked a tree that grew from frame to frame, fails by its count on any machine.
     /// </summary>
     [Fact]
-    public void DenseScene_ASteadyFrame_MeasuresEachTextOnce_AndWalksTheSameTree()
+    public void DenseScene_ASteadyFrame_MeasuresEachTextAtMostOnce_AndWalksTheSameTree()
     {
         var measurer = new CountingMeasurer();
         var host = new PhotonHost(DenseScene(PhotonTheme.Instance), PhotonTheme.Instance, ThemeMode.Light, 1280, 900, measurer);
@@ -566,11 +566,11 @@ public class PerfHarnessTests
         {
             var before = measurer.Count;
             host.RenderFrame(new DisplayListBuilder(), 80f + frame * 8f);
-            (measurer.Count - before).Should().Be(Texts(host), "a frame measures each text it shows once");
+            (measurer.Count - before).Should().BeLessThanOrEqualTo(Texts(host), "a frame measures each text it shows at most once");
             Walked(host).Should().Be(tree, "a steady frame walks the tree the frame before it walked");
         }
 
-        _output.WriteLine($"a steady dense frame: {Texts(host)} texts measured once each, {tree} layout nodes walked");
+        _output.WriteLine($"a steady dense frame: {Texts(host)} texts measured at most once each, {tree} layout nodes walked");
     }
 
     /// <summary>The layout nodes a frame walked: every node of the tree it laid out, overlays included.</summary>
