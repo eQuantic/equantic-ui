@@ -443,6 +443,7 @@
     "SheetSurface": "sheet-surface-node",
     "SheetValue": "eQuantic.UI.Sheet",
     "SheetValueReader": "eQuantic.UI.Sheet",
+    "SheetView": "SheetView",
     "SheetWrite": "eQuantic.UI.Sheet",
     "Simulation": "Simulation",
     "Skeleton": "Skeleton",

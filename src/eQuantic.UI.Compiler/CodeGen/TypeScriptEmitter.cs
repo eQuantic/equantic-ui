@@ -775,7 +775,7 @@ public class TypeScriptEmitter
                         var signature = paramList.Length > 0
                             ? $"{paramList}, {OptionalParam(config, "any")}"
                             : OptionalParam(config, "any");
-                        var statements = new List<JsStatement> { JsStatement.Expression(JsExpr.Call(JsExpr.Identifier("super"))) };
+                        var statements = ComponentSuper(ctorDef, component).ToList();
                         {
                             // The config object carries what a C# OBJECT INITIALIZER assigned, and in C#
                             // that runs AFTER the constructor. Handing it to super() first put it there
@@ -868,7 +868,9 @@ public class TypeScriptEmitter
                     // NOTHING AT ALL when the base supplies it. The fallback below is the honest
                     // stub over an abstract framework base, where no build exists to inherit; over
                     // an app-owned base it would OVERRIDE a working one with a throw.
-                    if (!component.BuildComesFromTheBase)
+                    // Nor in an ABSTRACT component that declares none: its Build stays abstract, as the framework base
+                    // declares it, for the subclass to implement, where the stub over it was a build that threw (#2246).
+                    if (!component.BuildComesFromTheBase && !(component.IsAbstract && component.BuildMethodNode is null))
                     {
                         var (buildBody, buildSource) = BuildBody(component.BuildMethodNode,
                             JsStatement.Raw("throw new Error('Build method not implemented');"));
@@ -940,7 +942,10 @@ public class TypeScriptEmitter
                 // static member, a method included, and not only before the first read of a static.
                 if (orderedStatics && TypeInitializer.HasStaticConstructor(component.ClassSyntax!))
                     c.Rewrite(member => TypeInitializer.StartedIn(member, component.Name, slots));
-            }, component.ClassSyntax?.TwinTypeParameters(ConstraintType) ?? component.TypeParameters);
+            }, component.ClassSyntax?.TwinTypeParameters(ConstraintType) ?? component.TypeParameters,
+            // An abstract component is an abstract class, as in C# (#2246): written as a concrete one, a member it
+            // declares abstract was refused (TS1244), and a subclass's `build` met the stub in its place (TS2416).
+            isAbstract: component.IsAbstract);
 
         // Generate component code without imports
         var componentCode = _builder.ToString();
@@ -2396,6 +2401,39 @@ public class TypeScriptEmitter
                 ConversionSeverity.Error, "EQ2008",
                 $"extension setter on '{name}' is not lowered yet — assignment through an extension member has no call-site translation.");
         }
+    }
+
+    /// <summary>
+    /// The call a component's constructor makes to its base's (#2246): with the arguments of its <c>: base(…)</c>, or of a
+    /// primary constructor's base clause, as the bound tree binds them, each where its parameter is and evaluated in the order
+    /// it is written, with the constructor's parameters in scope and <c>this</c> not yet readable. With none where it writes
+    /// none, as over the framework's own components, whose twins take none. A component over a base of its own wrote
+    /// <c>super()</c> whatever it handed, so the base's constructor never received its arguments.
+    /// </summary>
+    private IReadOnlyList<JsStatement> ComponentSuper(MethodDefinition? constructor, ComponentDefinition component)
+    {
+        var declaration = (SyntaxNode?)constructor?.BodyNode?.Parent ?? constructor?.ExpressionBodyNode?.Parent?.Parent;
+        (ArgumentListSyntax List, SyntaxNode At)? call = declaration switch
+        {
+            ConstructorDeclarationSyntax { Initializer: { } chain }
+                when chain.ThisOrBaseKeyword.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.BaseKeyword) => (chain.ArgumentList, chain),
+            _ when constructor?.IsPrimaryConstructor == true
+                   && component.ClassSyntax?.BaseList?.Types.FirstOrDefault() is PrimaryConstructorBaseTypeSyntax clause
+                => (clause.ArgumentList, clause),
+            _ => null,
+        };
+        var super = JsExpr.Identifier("super");
+        if (call is not { List.Arguments.Count: > 0 } found) return [JsStatement.Expression(JsExpr.Call(super))];
+        JsExpr Convert(ExpressionSyntax argument) =>
+            JsExpr.Opaque(_converter.WithConstructorParametersInScope(() => _converter.ConvertExpression(argument)));
+        var bound = BoundArguments.Of(ModelFor(found.At)?.GetOperation(found.At), Convert);
+        if (bound is null)
+            return [JsStatement.Expression(JsExpr.Call(super, found.List.Arguments.Select(argument => Convert(argument.Expression)).ToList()))];
+        if (bound.InWrittenOrder) return [JsStatement.Expression(JsExpr.Call(super, bound.InParameterOrder()))];
+        // Named out of the signature's order: each runs where it is written, into a temporary, and lands in its place.
+        var statements = bound.Written.Select((value, i) => JsStatement.Const($"$s{i}", value)).ToList();
+        statements.Add(JsStatement.Expression(JsExpr.Call(super, bound.InParameterOrder(i => JsExpr.Identifier($"$s{i}")))));
+        return statements;
     }
 
     /// <summary>
