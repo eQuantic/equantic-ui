@@ -2580,7 +2580,7 @@ the pill's 40 down.
   ```
   Tooltip.cs  Padding = slot?.TooltipPadding ?? EdgeInsets.Symmetric(Space.S2, Space.S1),
   LayoutTypes.cs  public static EdgeInsets Symmetric(float horizontal, float vertical) =>
-  Tokens.cs  public const float S1 = 4;
+  Space.cs  public const float S1 = 4;
       public const float S2 = 8;
   ```
 

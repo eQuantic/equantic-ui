@@ -10,7 +10,7 @@ internal sealed class OverriddenTheme(IAppTheme inner, ControlsTheme? controls, 
     IconButtonTheme? iconButton, InputTheme? input, SelectionControlsTheme? selectionControls, SegmentedTheme? segmented,
     ChipTheme? chip, ModalTheme? modal, MenuTheme? menu, NoticeTheme? notice, ProgressTheme? progress, CardTheme? card,
     NavigationTheme? navigation, ListTheme? list, TableTheme? table, BadgeTheme? badge, CalendarTheme? calendar,
-    MarkdownTheme? markdown, SortableTheme? sortable) : IAppTheme
+    MarkdownTheme? markdown, SortableTheme? sortable, SpaceScale? spacing) : IAppTheme
 {
     public ColorToken Background => inner.Background;
     public ColorToken Surface => inner.Surface;
@@ -39,6 +39,8 @@ internal sealed class OverriddenTheme(IAppTheme inner, ControlsTheme? controls, 
     public float DisabledOpacity => inner.DisabledOpacity;
     public DataPalette Data => inner.Data;
     public SheetTheme? Sheet => inner.Sheet;
+    // The scale it was given replaces the wrapped theme's whole: a scale is one grid, and no member of it is a default for another.
+    public SpaceScale Spacing => spacing ?? inner.Spacing;
     // A slot it was given is laid over the wrapped theme's, member by member, once.
     public ControlsTheme? Controls => field ??= ControlsTheme.Merge(inner.Controls, controls);
     public ButtonTheme? Button => field ??= ButtonTheme.Merge(inner.Button, button);

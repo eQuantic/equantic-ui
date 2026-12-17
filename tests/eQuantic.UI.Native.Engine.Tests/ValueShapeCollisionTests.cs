@@ -58,9 +58,13 @@ public class ValueShapeCollisionTests
     private static readonly Dictionary<string, (string[] Types, string Reason)> Known = new()
     {
         ["Single,Single,Single,Single"] = (
-            ["CornerRadii", "Curve", "EdgeInsets", "PremultipliedColor", "Rect"],
-            "four floats, five unrelated meanings: four corners, a cubic-bezier's two control "
-            + "points, four insets, premultiplied encoded RGBA, and a box's origin and extent. "
+            ["CornerRadii", "Curve", "EdgeInsets", "PremultipliedColor", "Rect", "ResolvedInsets"],
+            "four floats, six unrelated meanings: four corners, a cubic-bezier's two control "
+            + "points, four insets, premultiplied encoded RGBA, a box's origin and extent, and the dp "
+            + "four insets resolve to once a theme says what their steps mean. ResolvedInsets JOINED this "
+            + "group asked its own reason rather than let in on theirs: it is what EdgeInsets becomes "
+            + "when a measure resolves it (Flutter's EdgeInsetsGeometry.resolve gives an EdgeInsets), "
+            + "the one with no steps in it, and the two are never mixed: a layout reads one or the other. "
             + "Nothing here composes with anything else here."),
         ["Single,Single"] = (
             ["FrameTick", "OpacityStop", "Point", "Size"],

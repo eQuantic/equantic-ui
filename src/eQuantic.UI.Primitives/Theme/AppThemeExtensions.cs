@@ -12,7 +12,8 @@ public static class AppThemeExtensions
     /// The theme with a slot laid over its own, member by member, and every other member forwarded, the
     /// defaults included. A member the given slot names wins, one it leaves null is the theme's, and a
     /// nested slot (a button's own ladder, a ladder's rungs) merges the same way, so overriding one value
-    /// keeps every other the design system set. An argument left null keeps the slot the theme answers.
+    /// keeps every other the design system set. An argument left null keeps the slot the theme answers. A
+    /// <see cref="SpaceScale"/> is one grid and no slot to merge: the one given replaces the theme's.
     /// A decorator written by hand forwards the members it declares and leaves the defaults to the
     /// interface, so one wrapped around a theme that fills its slots loses them; this one is the SDK's,
     /// and forwards them all (<c>docs/ELEMENT-TREE-PLAN.md</c> §3.10).
@@ -23,7 +24,7 @@ public static class AppThemeExtensions
         SegmentedTheme? segmented = null, ChipTheme? chip = null, ModalTheme? modal = null, MenuTheme? menu = null,
         NoticeTheme? notice = null, ProgressTheme? progress = null, CardTheme? card = null,
         NavigationTheme? navigation = null, ListTheme? list = null, TableTheme? table = null, BadgeTheme? badge = null,
-        CalendarTheme? calendar = null, MarkdownTheme? markdown = null, SortableTheme? sortable = null) =>
+        CalendarTheme? calendar = null, MarkdownTheme? markdown = null, SortableTheme? sortable = null, SpaceScale? spacing = null) =>
         new OverriddenTheme(theme, controls, button, iconButton, input, selectionControls, segmented, chip, modal, menu,
-            notice, progress, card, navigation, list, table, badge, calendar, markdown, sortable);
+            notice, progress, card, navigation, list, table, badge, calendar, markdown, sortable, spacing);
 }
