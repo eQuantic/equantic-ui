@@ -692,23 +692,46 @@ export function textControlOf(node: HtmlNode): HtmlNode | null {
   return null;
 }
 
+/** The class every pressable carries, enabled or not, whose rule in the theme's stylesheet neutralizes the
+ * user agent's button (#2283); the C# twin is `WebLoweringVisitor.PressableReset`. */
+export const PRESSABLE_RESET = 'eq-press';
+
 /**
- * The one control a pressable's content IS (C# twin: `ControlAtRoot`, #2319): the `<button>` at the content's root,
- * through boxes that only hold it, which a pressable lowers to on both producers and Photon reads as that pressable.
- * Only a button: its keyboard activates it with a click that bubbles to the pressable's press, where a link would
- * navigate as well and a drawing's input shape runs its own press alone. Null when the content says anything besides
- * that button, text of its own or a name, or holds more than one thing.
+ * The one control a pressable's content IS (C# twin: `ControlAtRoot`, #2319): the element another pressable lowers to at
+ * the content's root, through boxes that only hold it, which Photon reads as that pressable. A `<button>`, or the span
+ * of a pressable that yielded to a control of its own, whatever role it states beside the class every pressable
+ * carries; never a tree item, nor a link or a drawing's input shape, which are no pressable: a link would navigate as
+ * well, and a shape's keyboard runs its own press alone. Only an enabled one: a disabled span swallows no click, so a
+ * control a reader hears as disabled would still run the press around it. Null when the content says anything besides
+ * that control, text of its own or a name, or holds more than one thing.
  */
 export function controlAtRoot(node: HtmlNode): HtmlNode | null {
   let at: HtmlNode | undefined = node;
   while (at) {
-    if (at.tag === 'button') return at;
+    if (at.tag === 'button' || yieldedPressable(at)) return enabled(at) ? at : null;
     if (at.tag === 'a' || at.textContent || at.attributes['role'] || at.attributes['aria-label'] || at.attributes['aria-labelledby'])
       return null;
     if (at.children.length !== 1) return null;
     at = at.children[0];
   }
   return null;
+}
+
+/** The span a pressable lowers to when it yields to a control inside it, whatever role it states but a tree item's
+ * (C# twin: `YieldedPressable`, #2319). */
+function yieldedPressable(node: HtmlNode): boolean {
+  const role = node.attributes['role'];
+  return (
+    node.tag === 'span' &&
+    role !== undefined &&
+    role !== 'treeitem' &&
+    (node.attributes['class'] ?? '').split(' ').includes(PRESSABLE_RESET)
+  );
+}
+
+/** Whether a control takes a press: neither a disabled button nor a span that says it is disabled (C# twin). */
+function enabled(node: HtmlNode): boolean {
+  return !('disabled' in node.attributes) && node.attributes['aria-disabled'] !== 'true';
 }
 
 /** The control a pressable around it lent its name and its state to (#2319): the anchor's own control when the anchor

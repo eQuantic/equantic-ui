@@ -24,7 +24,7 @@ import { writtenDestination } from '../../utils/link-scheme';
 import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, atomicAttrs, chordId, controlAtRoot, element, pct, prependClass, px, sizeValue, towardEnd } from './styles';
+import { PRESSABLE_RESET, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, atomicAttrs, chordId, controlAtRoot, element, pct, prependClass, px, sizeValue, towardEnd } from './styles';
 import { liveInEnclosingArms, lowerNode, pathScope, walkState } from './walk';
 import { containerSettle, semanticsHost } from './semantics';
 import { capsAt, drawsNoBox, fills } from './containers';
@@ -504,10 +504,6 @@ export function lowerShortcut(
 }
 
 /** The attribute a focus-scoped shortcut's subtree carries, whose value names the scope. */
-/** The class every pressable carries, enabled or not, whose rule in the theme's stylesheet neutralizes the
- * user agent's button (#2283); the C# twin is `WebLoweringVisitor.PressableReset`. */
-export const PRESSABLE_RESET = 'eq-press';
-
 const FOCUS_SCOPE = 'data-eq-focus-scope';
 
 /** Whether the keyboard focus is inside the element stamped with this scope: the focused element's

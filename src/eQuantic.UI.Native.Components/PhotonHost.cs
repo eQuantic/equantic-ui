@@ -2635,9 +2635,8 @@ public sealed partial class PhotonHost
         var cursors = _lastFrame.CursorRegions;
         for (var i = cursors.Count - 1; i >= 0; i--)
         {
+            // What an anchored panel stands over has none of the pointer where the panel is (#989): Covers asks.
             if (!Covers(cursors, i, cursors[i].Bounds, point)) continue;
-            // What an anchored panel stands over has none of the pointer where the panel is (#989).
-            if (CursorCoveredByPanel(i, point)) continue;
             return ShapeOf(cursors[i].Cursor);
         }
 
@@ -2758,7 +2757,8 @@ public sealed partial class PhotonHost
     {
         var regions = _lastFrame?.HitRegions;
         var at = regions is null ? -1 : HitAt(regions, point);
-        var part = at >= 0 && regions![at].Shape is not null ? regions[at].Id : 0;
+        // A shape an anchored panel stands over hovers no part of it (#2321).
+        var part = at >= 0 && regions![at].Shape is not null && !CoveredByPanel(at, point, out _) ? regions[at].Id : 0;
         if (part == _hoveredPart) return;
         _hoveredPart = part;
         NeedsRender = true;
@@ -3092,7 +3092,8 @@ public sealed partial class PhotonHost
     public void PointerCancel(PointerKind kind = PointerKind.Mouse, double? timeMs = null)
     {
         var time = PointerTime(timeMs);
-        HearCancel(time);
+        // A shell's cancel hands no keys: the ones the pointer last moved with.
+        HearCancel(_pointerModifiers, time);
         // The recognizers tracking the pointer hear the cancel, and every member of its arena loses it (#1563).
         Route(PointerPhase.Cancel, _routedAt, Point.Zero, kind, PointerButtons.None, _pointerModifiers, time);
         _gestureTaken = false;
@@ -3478,6 +3479,8 @@ public sealed partial class PhotonHost
         var regions = _lastFrame.HitRegions;
         var hit = HitAt(regions, point);
         if (hit < 0) return false;
+        // A panel standing over the control takes the tap, as it takes the press (#2321).
+        if (CoveredByPanel(hit, point, out _)) return true;
         if (!regions[hit].Node.Disabled) regions[hit].Node.OnPressed?.Invoke();
         return true;
     }
@@ -3519,7 +3522,7 @@ public sealed partial class PhotonHost
     /// </summary>
     private bool Covers(object regions, int index, Rect box, Point point, bool drawn = false)
     {
-        if (!box.Contains(point)) return false;
+        if (!box.Contains(point) || UnderAPanel(regions, index, point)) return false;
         var local = point;
         if (TransformedAt(regions, index) is { } region)
         {
@@ -3601,14 +3604,47 @@ public sealed partial class PhotonHost
         return covered;
     }
 
-    /// <summary>Whether the <paramref name="cursor"/>th cursor region of the frame was registered before an anchored panel
-    /// whose box holds <paramref name="point"/>: the panel stands over it (<see cref="CoveredByPanel"/>).</summary>
-    private bool CursorCoveredByPanel(int cursor, Point point)
+    /// <summary>
+    /// Whether the <paramref name="index"/>th region of <paramref name="regions"/>, one of the frame's lists, was registered
+    /// before an open anchored panel whose box holds <paramref name="point"/>: the panel stands over it, so a press, a
+    /// gesture, a hover or the pointer there is the panel's and not that region's (#989, #2321), as
+    /// <see cref="CoveredByPanel"/> decides for a hit region. Every lookup of a region under a point asks it through
+    /// <see cref="Covers"/>, which is what keeps a canvas, a scroll, a drag surface, a table, a context target, a sortable
+    /// item, a drop region and a hover region of the page from arming under a panel. A list the mark does not count, the
+    /// hit regions, is left to <see cref="CoveredByPanel"/>.
+    /// </summary>
+    private bool UnderAPanel(object regions, int index, Point point)
     {
-        if (_lastFrame is not { } frame) return false;
+        if (_lastFrame is not { PanelLayers.Count: > 0 } frame) return false;
         foreach (var layer in frame.PanelLayers)
-            if (cursor < layer.From.Cursors && layer.Bounds.Contains(point)) return true;
+            if (layer.Bounds.Contains(point) && index < Before(layer.From, frame, regions)) return true;
         return false;
+    }
+
+    /// <summary>How many regions of <paramref name="regions"/>, a list of <paramref name="frame"/>, were registered before
+    /// <paramref name="mark"/>: none for a list the mark does not count.</summary>
+    private static int Before(RegionMark mark, RealizeResult frame, object regions)
+    {
+        if (ReferenceEquals(regions, frame.CursorRegions)) return mark.Cursors;
+        if (ReferenceEquals(regions, frame.TextRegions)) return mark.Texts;
+        if (ReferenceEquals(regions, frame.LinkRegions)) return mark.Links;
+        if (ReferenceEquals(regions, frame.CodeRegions)) return mark.Codes;
+        if (ReferenceEquals(regions, frame.SheetRegions)) return mark.Sheets;
+        if (ReferenceEquals(regions, frame.HoverRegions)) return mark.Hovers;
+        if (ReferenceEquals(regions, frame.ScrollRegions)) return mark.Scrolls;
+        if (ReferenceEquals(regions, frame.DragRegions)) return mark.Drags;
+        if (ReferenceEquals(regions, frame.CanvasRegions)) return mark.Canvases;
+        if (ReferenceEquals(regions, frame.TableRegions)) return mark.Tables;
+        if (ReferenceEquals(regions, frame.ContextRegions)) return mark.Contexts;
+        if (ReferenceEquals(regions, frame.DropRegions)) return mark.Drops;
+        if (ReferenceEquals(regions, frame.PointerTargets)) return mark.Pointers;
+        if (ReferenceEquals(regions, frame.SortRegions)) return mark.Sorts;
+        // The hit regions are the one list the mark does not count: CoveredByPanel decides for them by their index.
+        if (ReferenceEquals(regions, frame.HitRegions)) return 0;
+        // Any other list escapes every panel: a kind added without its count, or a copy of a frame's list. A debug
+        // build says so where it happens rather than letting a press on a panel reach what it stands over.
+        Debug.Fail($"Covers was handed a {regions.GetType().Name} the panel's mark does not count (#2321).");
+        return 0;
     }
 
     /// <summary>

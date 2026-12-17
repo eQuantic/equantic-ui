@@ -323,6 +323,88 @@ public class ListenerHostTests
             (PointerPhase.Cancel, new Point(15, 9), PointerKind.Touch));
     }
 
+    /// <summary>Two listeners side by side, A and B.</summary>
+    private static (PhotonHost Host, Page Page) TwoSideBySide() => Open(p =>
+    {
+        var row = new Row(gap: 0);
+        row.Add(p.Hears("A", Filled(200, 100)));
+        row.Add(p.Hears("B", Filled(200, 100)));
+        return row;
+    });
+
+    [Fact]
+    public void ASecondPressOnAnotherListener_CancelsTheFollowedOneWhereItWasLast_BeforeItIsHeard()
+    {
+        // A press goes down while another is still followed, its up never having arrived (#2427): the host follows one
+        // press, so the one it was following ends with a cancel, as the gesture router ends a pointer that goes down
+        // again, rather than being forgotten in the state its down left it in.
+        var (host, page) = TwoSideBySide();
+        var (a, b) = (Listener(host, 0), Listener(host, 1));
+
+        host.PressDown(a.X + 10, a.Y + 6, kind: PointerKind.Touch);
+        host.PointerMove(a.X + 15, a.Y + 9, PointerKind.Touch);
+        host.PressDown(b.X + 30, b.Y + 20, kind: PointerKind.Touch);
+        host.PressUp(b.X + 30, b.Y + 20);
+
+        page.Heard.Select(h => (h.Who, h.Event.Phase, h.Event.Position)).Should().Equal(
+            ("A", PointerPhase.Down, new Point(10, 6)),
+            ("A", PointerPhase.Move, new Point(15, 9)),
+            ("A", PointerPhase.Cancel, new Point(15, 9)),
+            ("B", PointerPhase.Down, new Point(30, 20)),
+            ("B", PointerPhase.Up, new Point(30, 20)));
+    }
+
+    [Fact]
+    public void ASecondPressOnTheSameListener_CancelsTheFirst_ThenIsHeardAsANewPress()
+    {
+        var (host, page) = TwoSideBySide();
+        var a = Listener(host, 0);
+
+        host.PressDown(a.X + 10, a.Y + 6);
+        host.PressDown(a.X + 40, a.Y + 6);
+        host.PressUp(a.X + 40, a.Y + 6);
+
+        page.Heard.Select(h => (h.Who, h.Event.Phase, h.Event.Position)).Should().Equal(
+            ("A", PointerPhase.Down, new Point(10, 6)),
+            ("A", PointerPhase.Cancel, new Point(10, 6)),
+            ("A", PointerPhase.Down, new Point(40, 6)),
+            ("A", PointerPhase.Up, new Point(40, 6)));
+    }
+
+    [Fact]
+    public void TheCancelASecondPressSends_HoldsTheKeysHeldAsItWentDown()
+    {
+        // The keys the pointer last moved with were none: the cancel is told the ones held at the second press, the
+        // moment it happens, as that press's own down is.
+        var (host, page) = TwoSideBySide();
+        var (a, b) = (Listener(host, 0), Listener(host, 1));
+
+        host.PointerMove(a.X + 5, a.Y + 5);
+        host.PressDown(a.X + 10, a.Y + 6);
+        host.PressDown(b.X + 30, b.Y + 20, modifiers: KeyModifiers.Shift);
+
+        page.Heard.Where(h => h.Event.Phase != PointerPhase.Hover)
+            .Select(h => (h.Who, h.Event.Phase, h.Event.Modifiers)).Should().Equal(
+                ("A", PointerPhase.Down, KeyModifiers.None),
+                ("A", PointerPhase.Cancel, KeyModifiers.Shift),
+                ("B", PointerPhase.Down, KeyModifiers.Shift));
+    }
+
+    [Fact]
+    public void ASecondPressOutsideEveryListener_StillCancelsTheFollowedOne()
+    {
+        var (host, page) = TwoSideBySide();
+        var a = Listener(host, 0);
+
+        host.PressDown(a.X + 10, a.Y + 6, kind: PointerKind.Touch);
+        host.PressDown(a.X + 10, a.Y + 300, kind: PointerKind.Touch);
+        host.PressUp(a.X + 10, a.Y + 300);
+
+        page.Heard.Select(h => (h.Who, h.Event.Phase)).Should().Equal(
+            ("A", PointerPhase.Down),
+            ("A", PointerPhase.Cancel));
+    }
+
     /// <summary>Every event says how far the pointer went since its previous one (#1664), Flutter's <c>delta</c>: the
     /// move's travel, and zero on the down and the up.</summary>
     [Fact]

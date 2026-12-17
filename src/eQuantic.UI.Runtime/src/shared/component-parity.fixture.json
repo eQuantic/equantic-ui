@@ -3679,6 +3679,181 @@
       ]
     }
   ],
+  "pressable-around-a-pressable-around-a-link": [
+    {
+      "tag": "span",
+      "attrs": {
+        "class": "eq-press eq-pressable"
+      },
+      "events": [
+        "click"
+      ],
+      "children": [
+        {
+          "tag": "span",
+          "attrs": {
+            "aria-label": "Open",
+            "class": "eq-press eq-pressable",
+            "role": "button",
+            "tabindex": "0"
+          },
+          "events": [
+            "click"
+          ],
+          "children": [
+            {
+              "tag": "a",
+              "attrs": {
+                "class": "eq-g7fowl eq-link",
+                "data-prefetch": "",
+                "href": "/help"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "svg",
+                  "attrs": {
+                    "aria-hidden": "true",
+                    "class": "eq-10z2v8p eq-16x7aca eq-rwnvja",
+                    "fill": "currentColor",
+                    "viewBox": "0 0 24 24"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "path",
+                      "attrs": {
+                        "d": "M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2m1 15h-2v-6h2zm0-8h-2V7h2z"
+                      },
+                      "events": [],
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "pressable-around-a-yielded-checkbox": [
+    {
+      "tag": "span",
+      "attrs": {
+        "class": "eq-press eq-pressable"
+      },
+      "events": [
+        "click"
+      ],
+      "children": [
+        {
+          "tag": "span",
+          "attrs": {
+            "aria-checked": "false",
+            "aria-label": "Open",
+            "class": "eq-press eq-pressable",
+            "role": "checkbox",
+            "tabindex": "0"
+          },
+          "events": [
+            "click"
+          ],
+          "children": [
+            {
+              "tag": "a",
+              "attrs": {
+                "class": "eq-g7fowl eq-link",
+                "data-prefetch": "",
+                "href": "/help"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "svg",
+                  "attrs": {
+                    "aria-hidden": "true",
+                    "class": "eq-10z2v8p eq-16x7aca eq-rwnvja",
+                    "fill": "currentColor",
+                    "viewBox": "0 0 24 24"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "path",
+                      "attrs": {
+                        "d": "M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2m1 15h-2v-6h2zm0-8h-2V7h2z"
+                      },
+                      "events": [],
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "pressable-around-a-disabled-yielded-pressable": [
+    {
+      "tag": "span",
+      "attrs": {
+        "aria-label": "Open",
+        "class": "eq-press eq-pressable",
+        "role": "button",
+        "tabindex": "0"
+      },
+      "events": [
+        "click"
+      ],
+      "children": [
+        {
+          "tag": "span",
+          "attrs": {
+            "aria-disabled": "true",
+            "class": "eq-press",
+            "role": "button"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "a",
+              "attrs": {
+                "class": "eq-g7fowl eq-link",
+                "data-prefetch": "",
+                "href": "/help"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "svg",
+                  "attrs": {
+                    "aria-hidden": "true",
+                    "class": "eq-10z2v8p eq-16x7aca eq-rwnvja",
+                    "fill": "currentColor",
+                    "viewBox": "0 0 24 24"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "path",
+                      "attrs": {
+                        "d": "M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2m1 15h-2v-6h2zm0-8h-2V7h2z"
+                      },
+                      "events": [],
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "tooltip-escaped-message": [
     {
       "tag": "div",
