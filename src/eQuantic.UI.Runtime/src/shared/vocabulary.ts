@@ -1518,6 +1518,14 @@ export class TileLength {
     return TileLength.of(fraction, true);
   }
 
+  /**
+   * C#'s `implicit operator TileLength(float dp)`, which eqc calls wherever a number lands in code it writes (#2425),
+   * refusing what the operator refuses. A number handed straight to a pattern twin passes through, and `from` takes it.
+   */
+  static fromFloat(dp: number): TileLength {
+    return TileLength.from(dp);
+  }
+
   /** A side as the twin receives it: a number (dp, the C# conversion's operand), a length, or nothing (auto). */
   static from(length: TileLength | number | null | undefined): TileLength {
     if (length == null) return new TileLength();
