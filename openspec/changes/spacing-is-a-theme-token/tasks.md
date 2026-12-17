@@ -69,7 +69,7 @@ list of design.md §4) and with the check against the real thing.
 - [x] 1.8 Email: the realizer resolves a `Space` against the theme it renders with, to px (no `var()`: mail
       clients drop custom properties). Verify: an email test of a 6-grid theme resolves a step to 24 and a section's
       components build with its scale; `padding:24px` itself waits for group 2, where `EdgeInsets` takes a `Space`
-- [ ] 1.9 Docs: the wiki's theming page (all five languages) gains "A theme states its spacing scale" under
+- [x] 1.9 Docs: the wiki's theming page (all five languages) gains "A theme states its spacing scale" under
       the release's version mark; a ledger file under `docs/ledger/` cites #2448. Check against the real
       thing: `DefaultUIDashboard` served, `:root`'s `--eq-space-s4` read in the browser's computed style is
       `16px`, and with the sample's theme answering `OnGrid(6)` it is `24px`; nothing else on the page moved
