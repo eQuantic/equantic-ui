@@ -1,0 +1,4 @@
+{
+  "deltaBytes": 25,
+  "bought": "The element engine counts every comparison it makes in the owner (BuildOwner.comparisons), so the keyed-list guard reads a count instead of a clock (#2072)"
+}

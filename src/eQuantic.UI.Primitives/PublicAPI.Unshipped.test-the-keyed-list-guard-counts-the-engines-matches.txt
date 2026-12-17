@@ -1,0 +1,2 @@
+#nullable enable
+eQuantic.UI.Primitives.BuildOwner.Comparisons.get -> int
