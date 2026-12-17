@@ -293,6 +293,8 @@ public class ComponentParityFixtureTests
             new Pressable(new IconButton(new Icon(Icons.Info), "Help"), () => { }) { Label = "" }, NoPresses),
         ("pressable-around-a-link", new Pressable(
             new Link("/help", new Icon(Icons.Info)), () => { }) { Label = "Help" }, NoPresses),
+        ("pressable-around-a-pressable-around-a-link", new Pressable(
+            new Pressable(new Link("/help", new Icon(Icons.Info)), () => { }), () => { }) { Label = "Open" }, NoPresses),
         // A message the markup escapes (#1613): the server hashes the words as they are, never as escaped, so its id is the browser's.
         ("tooltip-escaped-message", new Tooltip(new Text("save", TypeRole.BodyM, Theme.TextPrimary), "Save & close <now>"), NoPresses),
         // Two tooltips whose messages are components (#1613): the id hashes the words of the LOWERED panel, which a

@@ -2,9 +2,10 @@
   every route of the dashboard sample found 178 problems, and two of the SDK's on every page or grid
   ([#2319](https://github.com/eQuantic/equantic-ui/issues/2319)). A `Menu` wraps the icon button it opens from in a
   `Pressable`, and the web made that wrapper a button around the `<button>`, two controls nested on every page, while
-  Photon and the web harness read one button with no name. A pressable whose content is one button now lends that button
-  its name, its state and a tooltip's description on both producers and on Photon, and keeps only the press, which the
-  button's click reaches; a link or a drawing's input shape, whose keyboard would not, is lent nothing. The corner
+  Photon and the web harness read one button with no name. A pressable whose content is one other pressable now lends it
+  its name and its state on both producers and on Photon, and on the web a tooltip's description too, and keeps only
+  the press, which the inner pressable's click reaches. A link or a drawing's input shape, whose keyboard would not, is
+  lent nothing. The corner
   between a table's header bands, a header with nothing in it, is a cell that keeps its place. The pass runs as an e2e
   suite that holds each route to exactly the rules it still fails, each citing the issue that removes it: the rows axe
   does not see through `aria-owns` ([#2431](https://github.com/eQuantic/equantic-ui/issues/2431)), the landmarks the

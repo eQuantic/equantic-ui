@@ -49,7 +49,8 @@ internal sealed partial class SemanticsVisitor
         // meets next, so a reader hears one button, named as the control is, that says whether its panel shows.
         if (node.Role == PressableRole.Button && !node.Disabled && node.CanRequestFocus && ControlAtRoot(laidOut) is not null)
         {
-            _lent = (node.Label, node.Expanded, IdOf(laidOut));
+            // A label with no words names nothing, and the control keeps its own, as on the web.
+            _lent = (node.Label is { Length: > 0 } words ? words : null, node.Expanded, IdOf(laidOut));
             return Wraps;
         }
         var lent = _lent;
@@ -451,8 +452,9 @@ internal sealed partial class SemanticsVisitor
 
     /// <summary>The one control a pressable's content IS (web twin: <c>controlAtRoot</c>, #2319): the pressable at the
     /// content's root, through the boxes and the components that only hold it, which the web lowers to the
-    /// <c>&lt;button&gt;</c> its twin looks for. A tree item is no such button there (a <c>div</c>, #1529), and a link or a
-    /// drawing's input shape is no pressable here, so neither is lent to on either side. Null when the content holds more
+    /// <c>&lt;button&gt;</c>, or the span of one that yielded, its twin looks for. A tree item is neither there (a
+    /// <c>div</c>, #1529), and a link or a drawing's input shape is no pressable here, so none of them is lent to on
+    /// either side. Null when the content holds more
     /// than one thing, or anything a reader hears besides that control.</summary>
     private static LayoutNode? ControlAtRoot(LayoutNode laidOut)
     {

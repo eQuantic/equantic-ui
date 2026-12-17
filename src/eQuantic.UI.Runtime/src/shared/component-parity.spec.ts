@@ -689,6 +689,11 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'pressable-around-a-link': still(
       new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}, { label: 'Help' }),
     ),
+    'pressable-around-a-pressable-around-a-link': still(
+      new Pressable(new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}), () => {}, {
+        label: 'Open',
+      }),
+    ),
     'tooltip-escaped-message': still(
       new Tooltip(new Text('save', 'bodyM', photonTheme.textPrimary), VisualNode.fromString('Save & close <now>')),
     ),
