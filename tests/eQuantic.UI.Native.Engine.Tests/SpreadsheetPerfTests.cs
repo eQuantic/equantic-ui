@@ -41,10 +41,9 @@ public class SpreadsheetPerfTests
             for (var column = 0; column < 4; column++)
                 sheet.Document.SetCell(new CellRef(row, column), $"r{row}c{column}");
         var host = new PhotonHost(new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill },
-            PhotonTheme.Instance, ThemeMode.Light, 1440, 900)
+            PhotonTheme.Instance, TestSettings.Light with { ReducedMotion = true }, 1440, 900)
         {
             SmoothScroll = false,
-            ReducedMotion = true,
         };
         for (var t = 0; t < 4; t++) host.RenderFrame(new DisplayListBuilder(), t * 16);
         return (host, sheet);

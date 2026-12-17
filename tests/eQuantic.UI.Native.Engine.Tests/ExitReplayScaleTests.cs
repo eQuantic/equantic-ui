@@ -64,7 +64,7 @@ public class ExitReplayScaleTests
     public void ADepartingLayerKeepsItsText()
     {
         var screen = new Screen();
-        var host = new PhotonHost(screen, PhotonTheme.Instance, ThemeMode.Light, 400, 300)
+        var host = new PhotonHost(screen, PhotonTheme.Instance, TestSettings.Light, 400, 300)
         {
             RenderScale = Scale,
             TextRasterizer = new StubRasterizer(),
@@ -98,7 +98,7 @@ public class ExitReplayScaleTests
     public void ADepartingLayerStaysWhereItWas()
     {
         var screen = new Screen();
-        var host = new PhotonHost(screen, PhotonTheme.Instance, ThemeMode.Light, 400, 300)
+        var host = new PhotonHost(screen, PhotonTheme.Instance, TestSettings.Light, 400, 300)
         {
             RenderScale = Scale,
         };

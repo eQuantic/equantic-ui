@@ -111,7 +111,13 @@ public sealed class PhotonViewController : UIViewController
         eQuantic.UI.Native.Hosting.PhotonCultureController.ApplyToProcess(uiCulture, formatCulture);
 
         _text = new CoreTextService();
-        _host = new PhotonHost(_root, _theme, Mode(), (float)view.Bounds.Width, (float)view.Bounds.Height, _text,
+        // What the person told the system (#499). The type scale is stated as this shell knew it before
+        // #499, which never read it: the shell's own read of the four replaces this record.
+        var settings = new SystemSettings
+        {
+            Mode = Mode(), Contrast = Contrast(), ReducedMotion = UIAccessibility.IsReduceMotionEnabled, TypeScale = 1,
+        };
+        _host = new PhotonHost(_root, _theme, settings, (float)view.Bounds.Width, (float)view.Bounds.Height, _text,
             boundary: Boundary)
         {
             RecycleFrames = true,   // production owns its frames (LayoutNodePool)
@@ -119,8 +125,6 @@ public sealed class PhotonViewController : UIViewController
             TextRasterizer = _text,
             ImageLoader = new CoreGraphicsImageLoader(),
             IconRasterizer = new CoreGraphicsIconRasterizer(),
-            ReducedMotion = UIAccessibility.IsReduceMotionEnabled,
-            Contrast = Contrast(),
             SmoothScroll = SmoothScroll,
             // What ⌘C, X and V on a keyboard attached to the device copy, cut and paste through.
             Clipboard = new IosClipboard(),
@@ -190,11 +194,8 @@ public sealed class PhotonViewController : UIViewController
     private void FollowTraits()
     {
         if (_host is null) return;
-        var (mode, contrast) = (Mode(), Contrast());
-        if (_host.Mode == mode && _host.Contrast == contrast) return;
-        _host.Mode = mode;
-        _host.Contrast = contrast;
-        _host.Invalidate();
+        // An equal record asks for nothing, and another asks for the frame it needs (#499).
+        _host.Settings = _host.Settings with { Mode = Mode(), Contrast = Contrast() };
     }
 
     private ThemeMode Mode() => _forcedMode

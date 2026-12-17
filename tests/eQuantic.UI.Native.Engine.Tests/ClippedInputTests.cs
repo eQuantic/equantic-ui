@@ -41,7 +41,7 @@ public class ClippedInputTests
     private static (ToolbarOverList Page, PhotonHost Host, RealizeResult Frame) Mount()
     {
         var page = new ToolbarOverList();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 390, 500);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 390, 500);
         host.RenderFrame(new DisplayListBuilder());
         return (page, host, host.RenderFrame(new DisplayListBuilder(), 1000));
     }
@@ -136,7 +136,7 @@ public class ClippedInputTests
     [Fact]
     public void AnOffScreenLinkIsFollowableByPath_AndStillTakesNoTap()
     {
-        var host = new PhotonHost(new LinksOverFooter(), PhotonTheme.Instance, ThemeMode.Light, 390, 220);
+        var host = new PhotonHost(new LinksOverFooter(), PhotonTheme.Instance, TestSettings.Light, 390, 220);
         host.RenderFrame(new DisplayListBuilder());
         var frame = host.RenderFrame(new DisplayListBuilder(), 1000);
 
@@ -182,7 +182,7 @@ public class NestedPressableTests
     public void TheINNERControl_TakesThePress()
     {
         var page = new TriggerInsideAWrapper();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 390, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 390, 200);
         host.RenderFrame(new DisplayListBuilder());
         var frame = host.RenderFrame(new DisplayListBuilder(), 1000);
 
@@ -215,7 +215,7 @@ public class PressAcrossFramesTests
     private static (OneButton Page, PhotonHost Host, Point Centre) Mount()
     {
         var page = new OneButton();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 390, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 390, 200);
         host.RenderFrame(new DisplayListBuilder());
         var frame = host.RenderFrame(new DisplayListBuilder(), 1000);
         return (page, host, frame.HitRegions[^1].Bounds.Center);

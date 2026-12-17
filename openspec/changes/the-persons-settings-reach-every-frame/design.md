@@ -46,7 +46,7 @@ Where each is read today:
 - The generated Android launcher declares nine configuration changes and not the font scale (`PhotonProgramGenerator.cs`, the `ConfigurationChanges` block). Android's manifest reference says of a change that is not declared: "the activity shuts down and restarts by default" [A5]. The host is a field of the activity, so the screen and every component's state go with it. **Not driven** on a device.
 - The runtime: `dom/carry.ts` (one function), `shared/animated-builders.ts` (one function) and `shared/table-viewports.ts` (three inline reads). `ComponentContext` has no member (`Nodes/UiComponent.cs`, and its twin in `shared/photon-context.ts`).
 - `BuildOwner.FrameValuesDiffer` compares the theme, the density and the type scale, and marks the positions that read any of them. It is the mechanism a fourth frame value needs, and it exists.
-- 466 constructions of `PhotonHost` and 73 calls of `PhotonRealizer.Realize` outside `src` (the tests, the samples and the benchmarks) pass a mode by position, beside 8 and 1 under `src`.
+- 469 constructions of `PhotonHost` and 73 calls of `PhotonRealizer.Realize` outside `src` pass a mode by position, all of them in `tests/eQuantic.UI.Native.Engine.Tests` (the samples and the benchmarks construct neither), beside 8 and 1 under `src`. Counted again on the merged tree at `366275d50` (`rg "new PhotonHost\(" tests src samples`, `rg "PhotonRealizer\.Realize\(" tests src`); the first count, 466, was taken at `b24615a52`.
 
 `origin/main` moved under this design (#2446, #2472, #2474, #2466 and others). None touches these seams: the three setters, `FrameValuesDiffer` and the Windows handling of `WM_SETTINGCHANGE` are as measured. #2505, about to merge, changes other lines of `dom/carry.ts` and `PhotonHost.Zones.cs` and not the read of the media query (its patch names neither `matchMedia` nor `ReducedMotion`).
 
@@ -139,7 +139,7 @@ Why each:
 
 - **Text grows on phones from this release.** A layout that cannot fit at a large text size overflows until #2479 (rows that stack). It is the person's setting finally honoured, and each role stops at its ceiling.
 - **A notification on another thread.** Android's contrast listener is given the main executor; the duration-scale listener is "called on the main thread" [A1]; iOS posts on the thread that raised it. A shell assigns `Settings` on the thread that draws, through the dispatcher it already has.
-- **The 539 call sites outside `src`** change mechanically. A test project's own named records keep them one token long.
+- **The 542 call sites outside `src`** change mechanically. A test project's own named records keep them one token long.
 
 ## Open
 

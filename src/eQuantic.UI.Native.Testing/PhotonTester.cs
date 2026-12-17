@@ -145,7 +145,11 @@ public sealed class PhotonTester : IDisposable
         Unmount();
         Boundary.ClearContained();
         Mount();
-        _host = new PhotonHost(root, Theme, Mode, Width, Height, ApproximateTextMeasurer.Instance, TypeScale, Boundary)
+        var settings = new SystemSettings
+        {
+            Mode = Mode, Contrast = ContrastLevel.Standard, ReducedMotion = false, TypeScale = TypeScale,
+        };
+        _host = new PhotonHost(root, Theme, settings, Width, Height, ApproximateTextMeasurer.Instance, Boundary)
         {
             Density = Density,
             // As every production shell runs it: each frame's layout nodes are handed to the next.

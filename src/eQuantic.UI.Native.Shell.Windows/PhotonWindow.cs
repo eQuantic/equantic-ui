@@ -229,7 +229,14 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
         var textService = new DirectWriteTextService();
         var iconRasterizer = new Direct2DIconRasterizer();
         var imageLoader = new WicImageLoader();
-        _host = new PhotonHost(root, theme, mode, _clientWidth / _scale, _clientHeight / _scale, textService,
+        // What the person told the system (#499). The contrast, less motion and the type scale are stated
+        // as this shell knew them before #499, which never read them: the shell's own read of the four
+        // replaces this record.
+        var settings = new SystemSettings
+        {
+            Mode = mode, Contrast = ContrastLevel.Standard, ReducedMotion = false, TypeScale = 1,
+        };
+        _host = new PhotonHost(root, theme, settings, _clientWidth / _scale, _clientHeight / _scale, textService,
             boundary: _boundary)
         {
             // Production owns its frames: nothing retains a RealizeResult past the next render.
@@ -257,9 +264,8 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
         // mode re-realizes the SAME tree against the other palette on the next frame.
         themeController?.Attach(mode, next =>
         {
-            _host.Mode = next;
+            _host.Settings = _host.Settings with { Mode = next };
             WindowsTheme.ApplyToTitleBar(_hwnd, next);
-            _host.Invalidate();
         });
         cultureController?.Attach(_host.Invalidate);
 
@@ -579,7 +585,7 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
     {
         if (_host is null || _theme is null) return;
         var widthDp = _clientWidth / _scale;
-        var ink = _theme.TextPrimary.Resolve(_host.Mode, _host.Contrast);
+        var ink = _theme.TextPrimary.Resolve(_host.Settings.Mode, _host.Settings.Contrast);
         var buttons = new[] { HTMINBUTTON, HTMAXBUTTON, HTCLOSE };
         for (var index = 0; index < buttons.Length; index++)
         {
@@ -1144,9 +1150,8 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
         if (_themeController is not null) _themeController.Apply(mode);
         else if (_host is not null)
         {
-            _host.Mode = mode;
+            _host.Settings = _host.Settings with { Mode = mode };
             WindowsTheme.ApplyToTitleBar(_hwnd, mode);
-            _host.Invalidate();
         }
     }
 }

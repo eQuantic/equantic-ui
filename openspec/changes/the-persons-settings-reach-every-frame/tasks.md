@@ -5,7 +5,7 @@ The order is the vocabulary, then Photon's host, then each shell, then the web w
 ## 0. Before any code
 
 - [ ] 0.1 Bring the branch up to `main`: `git fetch origin main && git merge origin/main`. It was cut at `b24615a52`, and #2446, #2472 and #2474 changed `PhotonHost.cs` and the Windows `PhotonWindow.cs` since. Wait for #2505 to be on `main` first: it changes `dom/carry.ts` and `PhotonHost.Zones.cs`, which this change edits too. Build after the merge.
-- [ ] 0.2 Count the start again on the merged tree, and correct design.md where a number moved: the reads of the media query (`rg "prefers-reduced-motion" src/eQuantic.UI.Runtime/src --glob '!*.spec.ts'`, five in three files), the host's three setters, `rg "new PhotonHost\(" tests src samples` and `rg "PhotonRealizer\.Realize\(" tests src`.
+- [x] 0.2 Count the start again on the merged tree, and correct design.md where a number moved: the reads of the media query (`rg "prefers-reduced-motion" src/eQuantic.UI.Runtime/src --glob '!*.spec.ts'`, five in three files), the host's three setters, `rg "new PhotonHost\(" tests src samples` and `rg "PhotonRealizer\.Realize\(" tests src`.
 
 ## 1. Measure each platform, before its shell is written
 
@@ -20,24 +20,24 @@ What the design read and could not drive. Each answer goes into design.md beside
 
 ## 2. The vocabulary
 
-- [ ] 2.1 `SystemSettings` in `eQuantic.UI.Primitives`, one file: four `required` members, a type scale that refuses a value not above 0, no default and no factory.
-- [ ] 2.2 `ComponentContext.ReducedMotion`: a last constructor parameter `reducedMotion = false`, and the property, which a position reads from its owner's frame as it reads `Density`.
-- [ ] 2.3 `BuildOwner.FrameValuesDiffer` compares it.
-- [ ] 2.4 The twins, in the same commit: the runtime's `ComponentContext` (`shared/photon-context.ts`) and `RenderContext` (`core/types.ts`, required as `density` is), and the transpiled element engine regenerated (`EQ_UPDATE_TRANSPILED=1`), whose diff is the one comparison in `BuildOwner.ts`.
-- [ ] 2.5 Tests: a `SystemSettings` built without a member does not compile (a compilation in the test, asserting CS9035 and the member's name); a frame that hands the other answer builds the reader again, tells a stateful one through `OnDependenciesChanged` first, and leaves a component that read nothing; a reader under a `Theme` and under an `InFlow` reads the frame's answer.
-- [ ] 2.6 `PublicAPI.Unshipped.txt` of `eQuantic.UI.Primitives`. Read the diff: it is `SystemSettings`, the property and the constructor's new shape.
+- [x] 2.1 `SystemSettings` in `eQuantic.UI.Primitives`, one file: four `required` members, a type scale that refuses a value not above 0, no default and no factory.
+- [x] 2.2 `ComponentContext.ReducedMotion`: a last constructor parameter `reducedMotion = false`, and the property, which a position reads from its owner's frame as it reads `Density`.
+- [x] 2.3 `BuildOwner.FrameValuesDiffer` compares it.
+- [x] 2.4 The twins, in the same commit: the runtime's `ComponentContext` (`shared/photon-context.ts`) and `RenderContext` (`core/types.ts`, required as `density` is), and the transpiled element engine regenerated (`EQ_UPDATE_TRANSPILED=1`), whose diff is the one comparison in `BuildOwner.ts`.
+- [x] 2.5 Tests: a `SystemSettings` built without a member does not compile (a compilation in the test, asserting CS9035 and the member's name); a frame that hands the other answer builds the reader again, tells a stateful one through `OnDependenciesChanged` first, and leaves a component that read nothing; a reader under a `Theme` and under an `InFlow` reads the frame's answer.
+- [x] 2.6 `PublicAPI.Unshipped.txt` of `eQuantic.UI.Primitives`. Read the diff: it is `SystemSettings`, the property and the constructor's new shape.
 - [ ] 2.7 Check: the element tree's suites on .NET and on the transpiled engine (`dotnet test tests/eQuantic.UI.Web.Tests`, `dotnet build src/eQuantic.UI.Runtime -t:TestRuntime`). The A/B: with `FrameValuesDiffer` left as it was, the reader's test fails on both engines.
 
 ## 3. Photon's host
 
-- [ ] 3.1 `PhotonHost`: the constructor takes `settings` where it took `mode`, and `typeScale` goes. `Settings` replaces `Mode`, `Contrast` and `ReducedMotion`: an equal record asks for nothing, a different one asks for a frame and no rebuild of every component. Every read inside the host (`Sorting`, `Zones`, the smooth scroll, the realize call) reads the record.
-- [ ] 3.2 `PhotonRealizer.Realize` takes `SystemSettings settings` where it took `mode` and `contrast`; `typeScale` and `reducedMotion` go.
-- [ ] 3.3 `LayoutContext` takes less motion in its constructor, where it makes the frame's `ComponentContext`, and its init-only `ReducedMotion` goes. A value set by an initializer would arrive after the context was made.
-- [ ] 3.4 `SystemSettingsFollower` in `eQuantic.UI.Native.Components`: keeps the last read of the system, lays over the host only what the system changed, and never the mode when the app fixed it.
-- [ ] 3.5 The tools state all four themselves: the app icon's rasterizer (`eQuantic.UI.Native.Build`) and the design host (`eQuantic.UI.Design.Photon`).
-- [ ] 3.6 The tests' call sites, mechanically: the native test project keeps its own named records (light, dark), so a site stays one token where it passed a mode. No such value is added to the vocabulary or to a shipped package.
-- [ ] 3.7 Tests, on every machine: the three scenarios of "A host draws at its settings" (a mode change wants a frame and builds no component, counted through the owner; an equal record wants none; less motion builds the reader and not its neighbour) and the three of the follower.
-- [ ] 3.8 `PublicAPI.Unshipped.txt` of `eQuantic.UI.Native.Components` and `eQuantic.UI.Native.Framework`, with a `*REMOVED*` line for each member that goes.
+- [x] 3.1 `PhotonHost`: the constructor takes `settings` where it took `mode`, and `typeScale` goes. `Settings` replaces `Mode`, `Contrast` and `ReducedMotion`: an equal record asks for nothing, a different one asks for a frame and no rebuild of every component. Every read inside the host (`Sorting`, `Zones`, the smooth scroll, the realize call) reads the record.
+- [x] 3.2 `PhotonRealizer.Realize` takes `SystemSettings settings` where it took `mode` and `contrast`; `typeScale` and `reducedMotion` go.
+- [x] 3.3 `LayoutContext` takes less motion in its constructor, where it makes the frame's `ComponentContext`, and its init-only `ReducedMotion` goes. A value set by an initializer would arrive after the context was made.
+- [x] 3.4 `SystemSettingsFollower` in `eQuantic.UI.Native.Components`: keeps the last read of the system, lays over the host only what the system changed, and never the mode when the app fixed it.
+- [x] 3.5 The tools state all four themselves: the app icon's rasterizer (`eQuantic.UI.Native.Build`) and the design host (`eQuantic.UI.Design.Photon`).
+- [x] 3.6 The tests' call sites, mechanically: the native test project keeps its own named records (light, dark), so a site stays one token where it passed a mode. No such value is added to the vocabulary or to a shipped package.
+- [x] 3.7 Tests, on every machine: the three scenarios of "A host draws at its settings" (a mode change wants a frame and builds no component, counted through the owner; an equal record wants none; less motion builds the reader and not its neighbour) and the three of the follower.
+- [x] 3.8 `PublicAPI.Unshipped.txt` of `eQuantic.UI.Native.Components` and `eQuantic.UI.Native.Framework`, with a `*REMOVED*` line for each member that goes.
 - [ ] 3.9 Check: `python3 scripts/one-build-at-a-time.py -- dotnet test tests/eQuantic.UI.Native.Engine.Tests`, whole. The A/B for 3.1: a setter that calls `Invalidate()` fails the test that counts builds after a mode change; a setter that only stores fails the one that wants a frame.
 
 ## 4. The shells

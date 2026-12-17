@@ -124,8 +124,14 @@ public sealed class MacOSPhotonRunner : IPhotonRunner
         // seeding is the whole of it.
         (app.Services.GetService(typeof(IThemeController)) as PhotonThemeController)?.Attach(mode, _ => { });
 
+        // A screenshot states the settings as this shell knew them before #499, which read the contrast in
+        // the window alone: the shell's own read of the four replaces this record.
+        var settings = new SystemSettings
+        {
+            Mode = mode, Contrast = ContrastLevel.Standard, ReducedMotion = false, TypeScale = 1,
+        };
         var host = new Components.PhotonHost(app.Root(), app.Theme,
-            mode, options.Width, options.Height, textService)
+            settings, options.Width, options.Height, textService)
         {
             TextRasterizer = textService,
             ImageLoader = new Shell.Apple.CoreGraphicsImageLoader(),

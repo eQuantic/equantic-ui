@@ -70,10 +70,9 @@ public class TableViewportPerfTests
             PinnedRows = 1,
             PinnedColumns = 1,
         };
-        var host = new PhotonHost(table, PhotonTheme.Instance, ThemeMode.Light, 1440, 900)
+        var host = new PhotonHost(table, PhotonTheme.Instance, TestSettings.Light with { ReducedMotion = true }, 1440, 900)
         {
             SmoothScroll = false,
-            ReducedMotion = true,
         };
         for (var t = 0; t < 4; t++) host.RenderFrame(new DisplayListBuilder(), t * 16);
         var region = host.LastFrame!.TableRegions.Single();

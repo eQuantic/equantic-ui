@@ -276,7 +276,7 @@ public class StackLayoutTests
         var root = new Primitives.Box(new BoxStyle { Padding = EdgeInsets.All(Space.S4) }, stack);
         using var backend = new ReferenceBackend();
         using var surface = backend.CreateSurface(96, 96);
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Dark, 96, 96);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Dark, 96, 96);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         backend.Render(builder.Build(), surface);

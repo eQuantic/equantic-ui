@@ -20,7 +20,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 public class FocusNodeHostTests
 {
     private static PhotonHost Host(VisualNode root) =>
-        new(root, PhotonTheme.Instance, ThemeMode.Light, 600, 400)
+        new(root, PhotonTheme.Instance, TestSettings.Light, 600, 400)
         {
             TextRasterizer = new FixedWidthRasterizer(),
             Density = Density.Compact,
@@ -691,7 +691,7 @@ public class FocusNodeHostTests
         var page = new Stack();
         page.Add(new Focus(Button("Behind")));
         page.Add(Dialog(new Focus(Button("First")), Button("Second")));
-        var host = Settle(new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 600, 400)
+        var host = Settle(new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 600, 400)
         {
             TextRasterizer = new FixedWidthRasterizer(),
             Density = Density.Compact,
@@ -721,7 +721,7 @@ public class FocusNodeHostTests
     /// <summary>The dashboard's own <see cref="eQuantic.Console.FocusScreen"/>, compiled in from the sample (the file
     /// the browser runs transpiled), in a window tall enough to lay every control out.</summary>
     private static PhotonHost FocusScreenHost() =>
-        Settle(new PhotonHost(new eQuantic.Console.FocusScreen(), PhotonTheme.Instance, ThemeMode.Light, 900, 900)
+        Settle(new PhotonHost(new eQuantic.Console.FocusScreen(), PhotonTheme.Instance, TestSettings.Light, 900, 900)
         {
             TextRasterizer = new FixedWidthRasterizer(),
             Density = Density.Compact,

@@ -191,11 +191,16 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
         // ONE builder for the loop's lifetime: Reset keeps every buffer's capacity, so a steady
         // 120 Hz stops growing fresh lists per frame.
         var frameBuilder = new DisplayListBuilder();
-        var host = new PhotonHost(root, theme, mode, _width, _height, textService, boundary: boundary)
+        // What the person told the system (#499). Increase Contrast is read like the mode (#340): every
+        // token resolves with it, so the palette steps up where the theme says it does.
+        // Less motion is stated as this shell knew it before #499, which never read it, and the type
+        // scale is the platform's 1: the shell's own read of the four replaces this record.
+        var settings = new SystemSettings
         {
-            // Increase Contrast, read from the system like the mode (#340): every token resolves
-            // with it, so the palette steps up where the theme says it does.
-            Contrast = Shell.Apple.AppleAppearance.Contrast(),
+            Mode = mode, Contrast = Shell.Apple.AppleAppearance.Contrast(), ReducedMotion = false, TypeScale = 1,
+        };
+        var host = new PhotonHost(root, theme, settings, _width, _height, textService, boundary: boundary)
+        {
             // Production owns its frames: nothing retains a RealizeResult past the next render,
             // so each replaced tree feeds the next (LayoutNodePool).
             RecycleFrames = true,
@@ -226,8 +231,7 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
         // the mode re-realizes the SAME tree against the other palette on the next frame.
         themeController?.Attach(mode, next =>
         {
-            host.Mode = next;
-            host.Invalidate();
+            host.Settings = host.Settings with { Mode = next };
         });
         // The culture hand's repaint: the statics are already the controller's job — the window
         // only lends the hand that makes a switch visible on the next frame.

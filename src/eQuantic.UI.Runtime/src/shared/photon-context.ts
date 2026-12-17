@@ -111,8 +111,8 @@ function isPosition(value: AppTheme | ContextPosition | null): value is ContextP
 /**
  * Mirror of the C# `ComponentContext` — what a shared component's `build()` may read (mode-free).
  *
- * Made two ways, as C# makes it. A FRAME'S context holds the theme, type scale and density it was
- * given. A POSITION'S (the C# internal constructor, which the element engine calls once per
+ * Made two ways, as C# makes it. A FRAME'S context holds the theme, type scale, density and request
+ * for less motion it was given. A POSITION'S (the C# internal constructor, which the element engine calls once per
  * component position) holds none of its own: it reads them from its owner's frame and registers the
  * position as their reader, so the position builds again when they change, and it answers `inFlow`
  * from the tree above it.
@@ -124,6 +124,7 @@ export class ComponentContext {
   private readonly _density: DensityValue;
   private readonly _route: RouteValues;
   private readonly _inFlow: boolean;
+  private readonly _reducedMotion: boolean;
 
   constructor(
     theme: AppTheme | ContextPosition,
@@ -137,9 +138,13 @@ export class ComponentContext {
     route: RouteValues | null = null,
     /** Whether the frame's components were asked to draw in the flow (C# `inFlow`). */
     inFlow = false,
+    /** Whether the person asked for less motion (C# `reducedMotion`); false for a context no host
+        draws at a person's settings. */
+    reducedMotion = false,
   ) {
     this._route = route ?? RouteValues.empty;
     this._inFlow = inFlow;
+    this._reducedMotion = reducedMotion;
     if (isPosition(theme)) {
       this._position = theme;
       this._theme = null!;
@@ -191,6 +196,15 @@ export class ComponentContext {
 
   get density(): DensityValue {
     return this._position ? this.readFrame(this._position).density : this._density;
+  }
+
+  /**
+   * Whether the person asked for less motion (the C# `ComponentContext.ReducedMotion`). A position reads
+   * its owner's frame and is registered as its reader, as for the density, so a frame that hands the
+   * other answer builds it again. A frame's context answers what it was handed.
+   */
+  get reducedMotion(): boolean {
+    return this._position ? this.readFrame(this._position).reducedMotion : this._reducedMotion;
   }
 
   /**

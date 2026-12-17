@@ -178,7 +178,7 @@ public class PerfHarnessTests
     private static PhotonHost Open(VisualNode scene, bool recycleFrames)
     {
         var host = new PhotonHost(scene, PhotonTheme.Instance,
-            ThemeMode.Light, 1280, 900)
+            TestSettings.Light, 1280, 900)
         {
             RecycleFrames = recycleFrames,
         };

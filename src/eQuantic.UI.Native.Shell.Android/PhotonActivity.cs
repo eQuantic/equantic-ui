@@ -344,11 +344,16 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
         var cultureController = app.Services.GetService(typeof(PhotonCultureController)) as PhotonCultureController;
         cultureController?.Apply(AndroidLocale.Resolve());
 
-        _host = new PhotonHost(app.Root(), app.Theme, Mode(), metrics.WidthPixels / scale,
+        // What the person told the system (#499). The contrast level of Android 14 is read like the
+        // mode (#340). Less motion and the type scale are stated as this shell knew them before #499,
+        // which never read them: the shell's own read of the four replaces this record.
+        var settings = new SystemSettings
+        {
+            Mode = Mode(), Contrast = Contrast(), ReducedMotion = false, TypeScale = 1,
+        };
+        _host = new PhotonHost(app.Root(), app.Theme, settings, metrics.WidthPixels / scale,
             metrics.HeightPixels / scale, text)
         {
-            // The contrast level of Android 14, read from the system like the mode (#340).
-            Contrast = Contrast(),
             RecycleFrames = true,   // production owns its frames (LayoutNodePool)
             RenderScale = scale,
             TextRasterizer = text,
@@ -431,8 +436,7 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
     {
         base.OnConfigurationChanged(newConfig);
         if (_host is null) return;
-        _host.Mode = Mode();
-        _host.Contrast = Contrast();
+        _host.Settings = _host.Settings with { Mode = Mode(), Contrast = Contrast() };
         var scale = Resources!.DisplayMetrics!.Density;
         _host.RenderScale = scale;
         if (_view?.Holder?.SurfaceFrame is { } frame && !frame.IsEmpty)
@@ -914,10 +918,8 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
     private void ContrastChanged()
     {
         if (_host is null) return;
-        var contrast = Contrast();
-        if (_host.Contrast == contrast) return;
-        _host.Contrast = contrast;
-        _host.Invalidate();
+        // An equal record asks for nothing, and another asks for the frame it needs (#499).
+        _host.Settings = _host.Settings with { Contrast = Contrast() };
     }
 
     [SupportedOSPlatform("android34.0")]
