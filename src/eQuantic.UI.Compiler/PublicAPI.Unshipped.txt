@@ -1,6 +1,1 @@
 #nullable enable
-eQuantic.UI.Compiler.Services.RuntimeSetLock
-eQuantic.UI.Compiler.Services.RuntimeSetLock.Dispose() -> void
-static eQuantic.UI.Compiler.Services.RuntimeSetLock.FileFor(string! folder) -> string!
-static eQuantic.UI.Compiler.Services.RuntimeSetLock.Take(string! folder, System.IO.TextWriter! log, System.TimeSpan patience) -> eQuantic.UI.Compiler.Services.RuntimeSetLock!
-static eQuantic.UI.Compiler.Services.RuntimeSetLock.NoteFor(string! folder) -> string!
