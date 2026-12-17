@@ -348,7 +348,7 @@ record's colours follow the mode and the contrast on both targets; `MaterialThem
 record the theme has not fails naming both; and a theme with no values sends the JSON it always
 sent. Proof: the bridge's round trip, `OverriddenThemeTests`, the transpiler's conformance for the
 read, a sample screen in dark mode on both targets with an assertion beside its golden. Its OpenSpec
-change is `openspec/changes/a-theme-carries-values-of-its-own`, whose design says how it composes
+change, `a-theme-carries-values-of-its-own`, travels with #2464's pull request, and its design says how it composes
 with #2467: `IAppTheme`, `OverriddenTheme`, `AppThemeExtensions.With` and the theme bridge are
 touched by both, #2467 merges first, and this slice resolves the conflict by keeping both, #2467's
 member first. #2464's second criterion, Cura's site in dark mode, is met in Cura's repository once a
