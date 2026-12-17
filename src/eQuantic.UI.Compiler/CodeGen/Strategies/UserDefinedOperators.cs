@@ -39,8 +39,9 @@ public static class UserDefinedOperators
     /// <summary>
     /// Whether a conversion is CALLED in the twin, its value landing where <paramref name="at"/>'s does: always for a
     /// type this compilation declares and for a vocabulary type, except where the operator says the vocabulary's
-    /// hand-written twins take the operand as it is (<see cref="PassesThrough"/>) and the value lands in one of them
-    /// (<see cref="LandsInAHandWrittenTwin"/>). With no <paramref name="at"/>, it lands nowhere known, and is called.
+    /// hand-written twins take the operand as it is (<see cref="PassesThrough"/>) and the value is handed to the
+    /// construction of one of them (<see cref="LandsInAHandWrittenTwin"/>). With no <paramref name="at"/>, it lands
+    /// nowhere known, and is called.
     /// <para>
     /// A pass-through used to answer no wherever the value went (#2425). A component eqc transpiles holds what its C#
     /// is handed, and nothing in its twin ever sees a number to normalize: <c>CodeEditor(height: 300)</c> left
@@ -59,30 +60,32 @@ public static class UserDefinedOperators
         method.GetAttributes().Any(a => a.AttributeClass?.Name == "ConversionPassesThroughAttribute");
 
     /// <summary>
-    /// Whether the value of <paramref name="conversion"/>, past the implicit conversions around it, is handed to a
-    /// member or a parameter of a type whose twin is written by hand (<see cref="TypeSymbolExtensions.IsTranspiledRuntime"/>
-    /// answers no for it): an argument of its constructor or method, or the value assigned to its property or field, an
-    /// initializer's included. Those twins normalize the operand themselves (<c>SizeValue.from</c>), which is what
-    /// <c>[ConversionPassesThrough]</c> says. Anywhere else the value is held by code eqc writes, which normalizes
-    /// nothing.
+    /// Whether the value of <paramref name="conversion"/>, past the implicit conversions around it, is handed to the
+    /// CONSTRUCTION of a type whose twin is written by hand: an argument of its constructor, or a member its initializer
+    /// assigns, a <c>with</c>'s included, which eqc writes into the config of a new twin (<c>new BoxStyle({ ...old, width:
+    /// 120 })</c>). That is where those twins normalize the operand themselves (<c>SizeValue.from</c>), which is what
+    /// <c>[ConversionPassesThrough]</c> says, and the set #2418 holds them to. Anywhere else, a method's argument, a
+    /// member assigned after the twin was built or a value held by code eqc writes, nothing normalizes it, and the
+    /// conversion is called.
+    /// <para>
+    /// The type is the one the construction builds, never the member's declaring type, and a vocabulary type whose twin
+    /// eqc writes (<c>[TwinIsTranspiled]</c>) is no hand-written twin, though its namespace is the vocabulary's.
+    /// </para>
     /// </summary>
     internal static bool LandsInAHandWrittenTwin(IOperation conversion)
     {
         var value = conversion;
         while (value.Parent is IConversionOperation { IsImplicit: true } outer && ReferenceEquals(outer.Operand, value))
             value = outer;
-        var receiver = value.Parent switch
+        var built = value.Parent switch
         {
-            IArgumentOperation argument => argument.Parameter?.ContainingSymbol,
-            ISimpleAssignmentOperation assignment when ReferenceEquals(assignment.Value, value) => assignment.Target switch
-            {
-                IPropertyReferenceOperation property => property.Property,
-                IFieldReferenceOperation field => field.Field,
-                _ => null,
-            },
+            IArgumentOperation { Parent: IObjectCreationOperation creation } => creation.Type,
+            ISimpleAssignmentOperation { Parent: IObjectOrCollectionInitializerOperation { Parent: IObjectCreationOperation or IWithOperation } initializer } assignment
+                when ReferenceEquals(assignment.Value, value) => initializer.Parent!.Type,
             _ => null,
         };
-        return receiver?.ContainingType is { } type && type.IsRuntimeProvided() && !type.IsTranspiledRuntime();
+        return built is INamedTypeSymbol type && type.IsRuntimeProvided() && !type.IsTranspiledRuntime()
+            && !type.TwinIsTranspiled();
     }
 
     /// <summary>The static a conversion becomes on its twin — the name the emitter writes and every

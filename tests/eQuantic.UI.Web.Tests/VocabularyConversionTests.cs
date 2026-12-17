@@ -44,12 +44,6 @@ public class VocabularyConversionTests
                 if (string.IsNullOrWhiteSpace(reason))
                     failures.Add($"{type.Name}: {conversion} passes through without saying why");
             }
-            if (!UserDefinedOperators.ConversionCrosses(conversion))
-            {
-                failures.Add($"{type.Name}: {conversion} crosses nowhere, where its value lands in code eqc writes");
-                continue;
-            }
-
             var name = UserDefinedOperators.ConversionName(conversion);
             if (!TwinDeclaresStatic(twins, type.Name, name))
                 failures.Add($"{type.Name}: {conversion} crosses as `{type.Name}.{name}(…)`, and no twin of {type.Name} declares `static {name}(`");

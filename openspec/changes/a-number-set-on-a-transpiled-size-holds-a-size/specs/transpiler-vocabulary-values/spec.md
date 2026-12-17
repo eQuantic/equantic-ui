@@ -4,7 +4,8 @@
 
 The build SHALL call a vocabulary conversion from a number (`SizeValue`'s and `TileLength`'s) wherever its value lands
 in code eqc writes, so that the browser holds the size .NET holds, and SHALL pass the number through only where it is
-handed to a member or a parameter of a type whose twin is written by hand, which normalizes it itself.
+handed to the construction of a type whose twin is written by hand, an argument of its constructor or a member its
+initializer or a `with` assigns, where the twin normalizes it itself.
 
 #### Scenario: A local
 
@@ -20,6 +21,11 @@ handed to a member or a parameter of a type whose twin is written by hand, which
 
 - **WHEN** it evaluates `TileLength t = 30; return t.IsAuto;`
 - **THEN** it answers `false`, as in .NET
+
+#### Scenario: A copy made with a new size
+
+- **WHEN** it evaluates `return (new BoxStyle() with { Width = 120 }).Width.Kind;`
+- **THEN** it answers `Fixed`, as in .NET, the copy built as a new twin that normalizes the number
 
 #### Scenario: A node twin's own member
 

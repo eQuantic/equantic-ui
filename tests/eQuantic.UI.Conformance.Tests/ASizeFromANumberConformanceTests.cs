@@ -1,4 +1,5 @@
 using eQuantic.UI.Conformance.Tests.Infrastructure;
+using FluentAssertions;
 using Xunit;
 
 namespace eQuantic.UI.Conformance.Tests;
@@ -26,13 +27,35 @@ public class ASizeFromANumberConformanceTests
     [InlineData("foreach (SizeValue s in new float[] { 7 }) return s.Kind; return SizeKind.Hug;")]
     [InlineData("TileLength t = 30; return t.IsAuto;")]
     [InlineData("TileLength t = 30; return t.Value;")]
+    // ---- a copy made with a new size: eqc writes it as a new twin, which normalizes it ----
+    [InlineData("return (new BoxStyle() with { Width = 120 }).Width.Kind;")]
+    [InlineData("var style = new BoxStyle { Width = SizeValue.Fill }; return (style with { Height = 40 }).Height.Value;")]
     // ---- handed to a hand-written twin: it passes through, and the twin normalizes it ----
     [InlineData("return new BoxStyle { Width = 120 }.Width.Kind;")]
     [InlineData("return new BoxStyle { Height = 80 }.Height.Value;")]
+    [InlineData("return new ImagePattern(\"a.png\", 30).Width.Value;")]
     public void ASizeFromANumberHoldsTheSizeDotNetHolds(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
         ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(statements);
+    }
+
+    /// <summary>
+    /// A number handed to the construction of a node twin crosses as the number it is, as every <c>Width = 120</c> the
+    /// samples emit always has, and the twin normalizes it: an argument of its constructor, and a member its initializer
+    /// assigns, a <c>with</c>'s included, which eqc writes as a new twin. A value held by code eqc writes is converted.
+    /// </summary>
+    [Fact]
+    public void ANumberHandedToANodesConstructionCrossesAsItIs_AndOneHeldByCodeEqcWritesIsConverted()
+    {
+        var built = Transpiler.TranspileStatements(
+            "var style = new BoxStyle { Width = 120 }; var copy = style with { Height = 80 }; "
+            + "var tile = new ImagePattern(\"a.png\", 30); return 0;",
+            ConformanceRunner.VocabularyPrelude);
+        built.Should().NotContain("fromFloat", "a node twin's construction normalizes the number itself");
+
+        var held = Transpiler.TranspileStatements("SizeValue s = 120; return s;", ConformanceRunner.VocabularyPrelude);
+        held.Should().Contain("SizeValue.fromFloat(120)", "a local is held by code eqc writes, which normalizes nothing");
     }
 
     /// <summary>
@@ -43,6 +66,8 @@ public class ASizeFromANumberConformanceTests
     [InlineData("return new Card(new Spacer()) { Width = 120 }.Width.Kind;")]
     [InlineData("return new Card(new Spacer()) { Width = 120 }.Width.Value;")]
     [InlineData("var card = new Card(new Spacer()) { Width = SizeValue.Fill }; return card.Width.Kind;")]
+    [InlineData("return UI.CustomScrollView(new List<Sliver>(), height: 300).Height.Kind;")]
+    [InlineData("return UI.CustomScrollView(new List<Sliver>(), width: 120, height: 300).Width.Value;")]
     public void ASizeFromANumberHandedToATranspiledComponentHoldsTheSizeDotNetHolds(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");

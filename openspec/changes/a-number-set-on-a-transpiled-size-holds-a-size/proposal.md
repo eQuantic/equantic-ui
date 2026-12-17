@@ -18,9 +18,11 @@ the kind reads a number as nothing.
 
 ## What Changes
 
-- eqc calls a pass-through conversion, as it calls every other vocabulary conversion, wherever its value does not land
-  in a member or a parameter of a type whose twin is written by hand. Handed straight to a node twin (an argument of
-  its constructor, a value its initializer assigns), the number still passes through, and the twin normalizes it.
+- eqc calls a pass-through conversion, as it calls every other vocabulary conversion, wherever its value is not handed
+  to the construction of a type whose twin is written by hand. Handed straight to a node twin's construction (an
+  argument of its constructor, a member its initializer or a `with` assigns), the number still passes through, and
+  the twin normalizes it. A method's argument and a member assigned after the twin was built run no construction, so
+  the conversion is called there.
 - The runtime's `SizeValue` and `TileLength` twins carry the static the conversion is called as, `fromFloat`, which
   makes the fixed size, and refuses the negative length the C# operator refuses.
 - `VocabularyConversionTests` holds every vocabulary conversion to its twin's static, the pass-throughs included, and
