@@ -321,12 +321,13 @@ internal sealed class BoundArguments
     }
 
     /// <summary>Whether <paramref name="argument"/> is a read of a field whose read runs nothing
-    /// (<see cref="FieldSymbolExtensions.RunsNothingWhenRead"/>), through the conversions the bound tree wraps it in
-    /// that run no code: a user-defined one is a method call, and ends the walk.</summary>
+    /// (<see cref="FieldSymbolExtensions.RunsNothingWhenRead"/>), through the implicit conversions the bound tree wraps
+    /// it in: an explicit one can throw where it stands (a checked narrowing, an unboxing, a downcast) and a
+    /// user-defined one is a method call, so either ends the walk and keeps the read in its place.</summary>
     private static bool ReadsAFieldThatRunsNothing(ExpressionSyntax argument, ConversionContext context)
     {
         var operation = context.SemanticHelper.GetOperation(argument);
-        while (operation is IConversionOperation { Conversion.IsUserDefined: false } conversion) operation = conversion.Operand;
+        while (operation is IConversionOperation { Conversion: { IsImplicit: true, IsUserDefined: false } } conversion) operation = conversion.Operand;
         return operation is IFieldReferenceOperation { Field: var field } && field.RunsNothingWhenRead();
     }
 

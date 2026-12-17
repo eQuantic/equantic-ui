@@ -14,6 +14,7 @@ namespace eQuantic.UI.Conformance.Tests;
 public class WrittenArgumentOrderConformanceTests
 {
     private const string Source = """
+        using System;
         using eQuantic.UI.Primitives;
 
         public static class Seq
@@ -70,6 +71,7 @@ public class WrittenArgumentOrderConformanceTests
         public static class Steps
         {
             public static readonly int Small = 4;
+            public static readonly int Big = 300;
             public static readonly string Name = "n";
         }
 
@@ -133,8 +135,11 @@ public class WrittenArgumentOrderConformanceTests
             "Seq.Seen = \"\"; var r = Calls.Pair(b: Steps.Small, a: Seq.Int(1)); return r + \"|\" + Seq.Seen;"),
         ("a static readonly field of a type with no static constructor, after an argument that runs",
             "Seq.Seen = \"\"; var r = Calls.Pair(b: Seq.Int(2), a: Steps.Small); return r + \"|\" + Seq.Seen;"),
-        ("a static readonly text field, between two arguments that run, out of order",
+        ("a static readonly text field named after an argument that runs, for a constructor with a params parameter",
             "Seq.Seen = \"\"; var p = new Packed(items: Seq.Int(2), tag: Steps.Name); return p.Value + \"|\" + Seq.Seen;"),
+        // A conversion that can throw keeps its place among the arguments: it throws where it is written.
+        ("a checked narrowing of a static readonly field, which throws before the argument written after it runs",
+            "Seq.Seen = \"\"; try { checked { Calls.Pair(b: (byte)Steps.Big, a: Seq.Int(1)); } } catch (OverflowException) { } return \"caught|\" + Seq.Seen;"),
         ("a static readonly field of a type with a static constructor, named before the argument it follows",
             "Seq.Seen = \"\"; var r = Calls.Pair(b: GuardedFirst.Value, a: Seq.Int(1)); return r + \"|\" + Seq.Seen;"),
         ("a static readonly field of a type with a static constructor, after an argument that runs",
