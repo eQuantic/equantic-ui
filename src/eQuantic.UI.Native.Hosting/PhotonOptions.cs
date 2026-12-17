@@ -4,7 +4,7 @@ namespace eQuantic.UI.Native.Hosting;
 
 /// <summary>
 /// What the app is, as opposed to what it does: the name on the window, and the surface a desktop
-/// stands in with. Bound from configuration under <c>Photon</c>, so appsettings.json, environment
+/// stands in with. Bound from configuration under <c>Eq:Photon</c>, so appsettings.json, environment
 /// variables and command-line arguments all reach it the way a .NET developer expects.
 /// <para>
 /// The theme is not here. It is a C# object chosen with <c>UseTheme(...)</c>, not a name in a

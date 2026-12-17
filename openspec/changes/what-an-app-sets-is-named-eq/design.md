@@ -160,7 +160,7 @@ product principle says the app does not state what the SDK can derive. The prope
 but the SDK's: `_EqVersion`, off the surface. An app that still writes
 `Version="$(EQuanticUIVersion)"` hands the target an empty version, which it fills: that reference keeps
 working, and the Upgrading entry tells the app to drop the attribute. An app that SETS
-`EQuanticUIVersion` meets EQ4011 (D4), whose row says the version is the SDK's and to remove it.
+`EQuanticUIVersion` meets EQ4011 (D4), whose row says the SDK no longer reads it, that every `eQuantic.UI` package takes the SDK's version, and that a project outside the SDK that reads it needs a property of its own name (two real solutions set it in `Directory.Build.props` and read it from projects the SDK is not imported into).
 
 **The mechanism, measured.** On the pinned SDK (.NET SDK 10.0.301), with a local feed holding
 `eQuantic.UI.Fake` 1.0.0 and 2.0.0, a stand-in SDK at 2.0.0 imported after the project body, and
@@ -264,10 +264,12 @@ scratchpad, reproduced in task 3.2):
 Configuration: the web side registers, in `AddUI`, an internal options type validated against
 `IConfiguration` with `ValidateOnStart()`, the mechanism the five sections already use, so a retired
 root fails exactly as a malformed origin does today: `OptionsValidationException` at `StartAsync`,
-naming `EQuantic:<child>` → `Eq:<child>`. Measured (`dotnet fsi`): `GetSection("EQuantic").Exists()` is
+naming `EQuantic:<child>` → `Eq:<child>`, for the five sections the SDK bound only (an app may keep sections of
+its own under the company's name, and `Photon` is a product name that is not ours: a refusal of every child would
+fail an app for a key the SDK never read, and send it to move its own key out of the place its own reader looks). Measured (`dotnet fsi`): `GetSection("EQuantic").Exists()` is
 true for a JSON root and for an environment variable `EQuantic__FrameHost__AllowedOrigins__0`, and its
 children list both. The Photon side checks in `PhotonApplicationBuilder.Build()`, where the
-configuration is complete and before any window opens: there a key under `Photon` that is ignored is not
+configuration is complete and before any window opens: there a key of `PhotonOptions` under `Photon` that is ignored is not
 only a lost setting but an instrument that hangs (`--Photon:MaxFrames` is how CI asks an app to exit).
 
 How long: through 0.x and 1.x, and gone in 2.0's first preview, which is when CLAUDE.md's own rule

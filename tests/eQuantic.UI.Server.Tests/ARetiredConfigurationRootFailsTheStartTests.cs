@@ -50,6 +50,20 @@ public class ARetiredConfigurationRootFailsTheStartTests
     }
 
     [Fact]
+    public async Task AnAppsOwnSectionUnderTheOldRoot_IsNotTheSdks_AndStartsFine()
+    {
+        // The root was the company's name and an app may keep its own sections under it: only the five the SDK
+        // bound are refused, since the rest were never read by the SDK and nothing of the app's is lost by them.
+        await using var app = await StartAsync(new Dictionary<string, string?>
+        {
+            ["EQuantic:Billing:ApiKey"] = "x",
+            ["equantic:Mine"] = "y",
+        });
+
+        app.Configuration["EQuantic:Billing:ApiKey"].Should().Be("x");
+    }
+
+    [Fact]
     public async Task EverySectionLeftBehind_IsNamed_InOneFailure()
     {
         var start = () => StartAsync(new Dictionary<string, string?>

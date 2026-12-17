@@ -93,8 +93,8 @@ SDK's own, that it is to be removed). The SDK SHALL NOT read the retired name's 
 #### Scenario: A version stated by property
 
 - **WHEN** a project sets `EQuanticUIVersion`
-- **THEN** the build fails with EQ4011 saying the SDK's version is its package's, and that an
-  `eQuantic.UI` reference carries no `Version`
+- **THEN** the build fails with EQ4011 saying the SDK no longer reads it, that every `eQuantic.UI` package
+  takes the SDK's version, and that a project outside the SDK that reads it needs a property of its own name
 
 #### Scenario: A reference that still reads the old property
 
@@ -120,10 +120,17 @@ key, without regard to case.
 
 ### Requirement: A retired configuration root fails the start and names the new key
 
-When the configuration an app starts with has any key under `EQuantic`, a web app's start SHALL fail
-with an options validation error that names each `EQuantic:<section>` found and its `Eq:<section>`; when
-it has any key under `Photon`, a Photon app's `Build()` SHALL fail naming each `Photon:<key>` and its
-`Eq:Photon:<key>`. The SDK SHALL NOT read the retired root's values.
+When the configuration an app starts with has a section the SDK bound under `EQuantic` (`ServerActions`,
+`FrameHost`, `ServerEvents`, `Uploads` or `ContentSecurityPolicy`), a web app's start SHALL fail with an options
+validation error that names each `EQuantic:<section>` found and its `Eq:<section>`; when it has a key of
+`PhotonOptions` under `Photon`, a Photon app's `Build()` SHALL fail naming each `Photon:<key>` and its
+`Eq:Photon:<key>`. A key of the app's own under either root, one the SDK never bound, SHALL NOT be refused or
+moved. The SDK SHALL NOT read the retired root's values.
+
+#### Scenario: An app's own section under the old root
+
+- **WHEN** a web app's configuration holds `EQuantic:Billing:ApiKey`, or a Photon app's holds `Photon:AppId`
+- **THEN** the app starts, and its own reader still finds the key where it wrote it
 
 #### Scenario: An appsettings from before the rename
 

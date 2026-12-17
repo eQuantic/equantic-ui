@@ -15,12 +15,38 @@ public class ARetiredConfigurationRootFailsTheBuildTests
     [Fact]
     public void APhotonKey_FailsBuild_NamingTheNewOne()
     {
-        var builder = PhotonApplication.CreateBuilder(["--Photon:Desktop:Width", "800"]);
+        var builder = PhotonApplication.CreateBuilder(["--Photon:Width", "800"]);
 
         var build = () => builder.Build();
 
         build.Should().Throw<InvalidOperationException>().Which.Message
-            .Should().Contain("Photon:Desktop").And.Contain("Eq:Photon:Desktop");
+            .Should().Contain("Photon:Width").And.Contain("Eq:Photon:Width");
+    }
+
+    [Fact]
+    public void EveryKeyThePhotonOptionsBound_IsRefusedUnderTheOldRoot()
+    {
+        // Derived from the options type, never listed: a member added to PhotonOptions is refused under the old root
+        // the day it is added, and a refusal of a key the type never had would be an app's own key refused.
+        var members = typeof(PhotonOptions).GetProperties().Where(property => property.SetMethod is { IsPublic: true })
+            .Select(property => property.Name).ToList();
+        members.Should().Contain(["MaxFrames", "ScreenshotPath", "Mode"]);
+
+        foreach (var member in members)
+        {
+            var build = () => PhotonApplication.CreateBuilder([$"--Photon:{member}", "1"]).Build();
+            build.Should().Throw<InvalidOperationException>(member).Which.Message.Should().Contain($"Eq:Photon:{member}");
+        }
+    }
+
+    [Fact]
+    public void AnAppsOwnPhotonSection_StartsFine_ItIsNotTheSdks()
+    {
+        // Photon is a product name that is not ours (Exit Games' networking SDK is one): an app's own section of that
+        // name, read by its own code, is not a key the SDK ever bound and is neither refused nor moved.
+        var app = PhotonApplication.CreateBuilder(["--Photon:AppId", "my-app-id", "--Photon:Region:Name", "eu"]).Build();
+
+        app.Configuration["Photon:AppId"].Should().Be("my-app-id", "the app's own reader still finds its own key");
     }
 
     [Fact]

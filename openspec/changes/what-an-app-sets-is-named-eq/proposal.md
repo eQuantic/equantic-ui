@@ -38,8 +38,9 @@ constants:
 - **A retired name fails, and names its replacement.** A build that still sets a retired property
   (in the project, `Directory.Build.props`, `-p:` or the environment) or still marks a font
   `EQuanticFont` fails with EQ4011, listing each retired name and the one to write instead. An app
-  whose configuration still has an `EQuantic` or a `Photon` root fails at start, naming the section and
-  its new key. The old name is never read: this is the instrument that fails, not the old shape kept.
+  whose configuration still has a section the SDK bound under the `EQuantic` root, or a key of Photon's
+  options under `Photon`, fails at start, naming the section and its new key; a key of the app's own under
+  either root is left alone. The old name is never read: this is the instrument that fails, not the old shape kept.
 - A guard refuses `EQuantic` in any MSBuild name the repository's SDKs and packages ship, so the rule
   of §8 is held by a test and the next name cannot reintroduce it.
 
