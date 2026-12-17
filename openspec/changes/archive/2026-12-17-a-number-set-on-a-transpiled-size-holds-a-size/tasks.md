@@ -19,8 +19,12 @@
   that hand a number to `Card` fail with every runtime type passing it through
 - [x] 3.2 The transpiled pins change only where a number lands in code eqc writes. Verify: the Compiler suite's pins
   and the runtime's twins hold unchanged
-- [ ] 3.3 The full local suites: Compiler, Web, Server, Conformance and the runtime
+- [x] 3.3 The full local suites: Compiler, Web, Server, Conformance and the runtime
+- [x] 3.4 The runtime's delta, recorded: 2 bytes gzipped for the two statics
+- [x] 3.5 `ASizeGivenToATranspiledComponentTests` derives the sixteen sizes of the transpiled libraries. Verify: it fails
+  with main's eqc and with every runtime type passing a number through
 
 ## 4. Documentation
 
 - [x] 4.1 One ledger entry under `docs/ledger/` citing #2425
+- [x] 4.2 The wiki's Compiler page, in every language, on the branch named like this one's
