@@ -115,14 +115,16 @@ describe('a spreadsheet of 100 000 × 100 on the web', () => {
 
     const before = cells(view);
     const keys = 40;
-    const asking = asked(sheet);
+    // Each key's questions, so a walk on one key in forty is not averaged away.
+    const questions: number[] = [];
     const changed = await changes(async () => {
       for (let i = 0; i < keys; i++) {
+        const asking = asked(sheet);
         key(grid, i % 2 === 0 ? 'ArrowRight' : 'ArrowLeft');
         await settle();
+        questions.push(asked(sheet) - asking);
       }
     });
-    const questions = (asked(sheet) - asking) / keys;
     const after = cells(view);
 
     expect(sheet.activeCell).toEqual(new CellRef(DEEP + 20, 1));
@@ -132,7 +134,7 @@ describe('a spreadsheet of 100 000 × 100 on the web', () => {
     expect(after.every((cell, index) => cell === before[index]), 'a keystroke keeps every cell it built').toBe(true);
     expect(changed.nodes, 'a keystroke adds and removes no node').toBe(0);
     expect(changed.writes / keys, 'a keystroke writes what moved, never every cell').toBeLessThan(after.length);
-    expect(questions, 'a keystroke finds its window without a walk over the rows').toBeLessThan(QUESTIONS);
+    expect(Math.max(...questions), 'a keystroke finds its window without a walk over the rows').toBeLessThan(QUESTIONS);
   });
 
   it('builds the window and its editor again on a character typed into an entry', async () => {
@@ -146,14 +148,15 @@ describe('a spreadsheet of 100 000 × 100 on the web', () => {
 
     const before = cells(view);
     const keys = 40;
-    const asking = asked(sheet);
+    const questions: number[] = [];
     const changed = await changes(async () => {
       for (let i = 0; i < keys; i++) {
+        const asking = asked(sheet);
         type(i % 2 === 0 ? 'a' : 'b');
         await settle();
+        questions.push(asked(sheet) - asking);
       }
     });
-    const questions = (asked(sheet) - asking) / keys;
     const after = cells(view);
 
     expect(sheet.editing).toBe(true);
@@ -162,7 +165,7 @@ describe('a spreadsheet of 100 000 × 100 on the web', () => {
     expect(after.every((cell, index) => cell === before[index]), 'a character keeps every cell it built').toBe(true);
     expect(changed.nodes, 'a character adds and removes no node').toBe(0);
     expect(changed.writes / keys, 'a character writes its editor, never every cell').toBeLessThan(after.length);
-    expect(questions, 'a character finds its window without a walk over the rows').toBeLessThan(QUESTIONS);
+    expect(Math.max(...questions), 'a character finds its window without a walk over the rows').toBeLessThan(QUESTIONS);
   });
 
   it('moves the layers on a step inside the built cells, lowering nothing', async () => {
@@ -170,22 +173,23 @@ describe('a spreadsheet of 100 000 × 100 on the web', () => {
     const before = cells(view);
 
     const steps = 200;
-    const asking = asked(sheet);
+    const questions: number[] = [];
     const changed = await changes(async () => {
       for (let i = 0; i < steps; i++) {
+        const asking = asked(sheet);
         wheel(view, i % 2 === 0 ? 2 : -2, i % 2 === 0 ? 2 : -2);
         runFrames();
+        questions.push(asked(sheet) - asking);
       }
       await settle();
     });
-    const questions = (asked(sheet) - asking) / steps;
     const after = cells(view);
 
     expect(after.length).toBe(before.length);
     expect(after.every((cell, index) => cell === before[index]), 'a step inside the built cells lowers none').toBe(true);
     expect(changed.nodes, 'a step adds and removes no node').toBe(0);
     expect(changed.writes / steps, 'a step inside the window only moves layers').toBeLessThan(after.length);
-    expect(questions, 'a step finds its window without a walk over the rows').toBeLessThan(QUESTIONS);
+    expect(Math.max(...questions), 'a step finds its window without a walk over the rows').toBeLessThan(QUESTIONS);
   });
 
   it('sums the cells in use with the whole sheet selected, and reads the sum again from the cache', () => {
