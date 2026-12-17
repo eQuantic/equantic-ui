@@ -34,7 +34,9 @@ public class NoMsBuildNameCarriesTheCompanysNameTests
     private static readonly string[] TargetLists =
         ["BeforeTargets", "AfterTargets", "DependsOnTargets", "Targets", "InitialTargets", "DefaultTargets", "Returns"];
 
-    private static readonly Regex Reference = new(@"[$@%]\(\s*([A-Za-z0-9_]+)", RegexOptions.Compiled);
+    /// <summary>A reference to a property, an item or a metadatum: the first name, and the one after a dot when there is
+    /// one, which is the metadata of <c>%(Content.EQuanticX)</c> and a property's own member of <c>$(Name.Member)</c>.</summary>
+    private static readonly Regex Reference = new(@"[$@%]\(\s*([A-Za-z0-9_]+)(?:\.([A-Za-z0-9_]+))?", RegexOptions.Compiled);
     private static readonly Regex MetadataRead = new(@"WithMetadataValue\(\s*'([^']+)'", RegexOptions.Compiled);
 
     /// <summary>Every name <paramref name="document"/> writes or reads, as MSBuild reads names.</summary>
@@ -59,7 +61,7 @@ public class NoMsBuildNameCarriesTheCompanysNameTests
     }
 
     private static IEnumerable<string> ReadsIn(string value) =>
-        Reference.Matches(value).Select(match => match.Groups[1].Value)
+        Reference.Matches(value).SelectMany(match => match.Groups.Cast<Group>().Skip(1).Where(group => group.Success).Select(group => group.Value))
             .Concat(MetadataRead.Matches(value).Select(match => match.Groups[1].Value));
 
     private static IEnumerable<string> Offending(XDocument document) =>
@@ -117,6 +119,9 @@ public class NoMsBuildNameCarriesTheCompanysNameTests
     [InlineData("<Project><ItemGroup><Content Include=\"a\"><EQuanticFont>true</EQuanticFont></Content></ItemGroup></Project>", true)]
     [InlineData("<Project><PropertyGroup><X Condition=\"'$(EQuanticOutputPath)' != ''\">1</X></PropertyGroup></Project>", true)]
     [InlineData("<Project><PropertyGroup><X>@(EQuanticList)</X></PropertyGroup></Project>", true)]
+    [InlineData("<Project><ItemGroup><X Include=\"a\" Condition=\"'%(Content.EQuanticX)' != ''\" /></ItemGroup></Project>", true)]
+    [InlineData("<Project><ItemGroup><X Include=\"a\" Condition=\"'%(_EQuanticItem.Name)' != ''\" /></ItemGroup></Project>", true)]
+    [InlineData("<Project><ItemGroup><X Include=\"a\" Condition=\"'%(Content.EqX)' != ''\" /></ItemGroup></Project>", false)]
     [InlineData("<Project><ItemGroup><X Include=\"@(Content->WithMetadataValue('EQuanticFont', 'true'))\" /></ItemGroup></Project>", true)]
     [InlineData("<Project><PropertyGroup><EqSourceMaps>x</EqSourceMaps><_EqFile>$(EqSourceMaps)</_EqFile></PropertyGroup><Target Name=\"EqCompile\" BeforeTargets=\"Build\" /></Project>", false)]
     [InlineData("<Project><!-- EQuanticSourceMaps, once --><Target Name=\"Eq\"><Message Text=\"EQuantic.UI: no\" /></Target><ItemGroup><PackageReference Include=\"eQuantic.UI.Lucide\" /></ItemGroup></Project>", false)]

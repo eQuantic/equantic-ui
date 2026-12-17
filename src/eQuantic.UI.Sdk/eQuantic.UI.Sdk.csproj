@@ -19,6 +19,8 @@
         <Content Include="Sdk\**" PackagePath="Sdk" />
         <Content Include="Sdk\Sdk.props" PackagePath="build\eQuantic.UI.Sdk.props" />
         <Content Include="Sdk\Sdk.targets" PackagePath="build\eQuantic.UI.Sdk.targets" />
+        <!-- Sdk.targets imports it by a relative path, which resolves beside the importer: under build/ too. -->
+        <Content Include="Sdk\EqRetiredNames.targets" PackagePath="build\EqRetiredNames.targets" />
     </ItemGroup>
 
     <!-- The two tools the package ships under tools/, and the tasks that start them, as edges of
