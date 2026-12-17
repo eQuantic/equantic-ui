@@ -9,7 +9,7 @@ import type { RenderContext } from '../core/types';
 import { resolveService } from '../utils/services';
 import { RouteValues } from './route-values';
 import { getCurrentRoute } from '../router/current-route';
-import { cssFontWeight, isWellFormedFace, type AppTheme } from './value-types';
+import { cssFontWeight, isWellFormedFace, SpaceScale, type AppTheme } from './value-types';
 import type { TypeStyleValue } from './nodes';
 import type { DensityValue, TextDirectionValue } from './enums.generated';
 import { photonTheme } from './design-system.generated';
@@ -86,6 +86,11 @@ export interface FaceNames {
 export function faceNames(theme: AppTheme): FaceNames {
   const usable = (name: string | undefined) => (isWellFormedFace(name) ? name : null);
   return { text: usable(theme.textFamily?.name), mono: usable(theme.monoFamily?.name) };
+}
+
+/** The spacing scale `theme` states (C# `IAppTheme.Spacing`): the 4dp grid where it carries none. */
+export function spaceScaleOf(theme: AppTheme): SpaceScale {
+  return theme.spacing ?? SpaceScale.default;
 }
 
 /** Whether two themes set text and code in the same faces, which is what a page sees of them. */

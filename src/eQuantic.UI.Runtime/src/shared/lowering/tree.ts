@@ -4,15 +4,16 @@
  */
 
 import type { HtmlNode } from '../../core/types';
-import { directionSetBy, faceNames, getPhotonTheme, sameFaces, themeSetBy, type FaceNames } from '../photon-context';
+import { directionSetBy, faceNames, getPhotonTheme, sameFaces, spaceScaleOf, themeSetBy, type FaceNames } from '../photon-context';
 import type { InheritedNode, VisualNodeValue } from '../nodes';
-import type { AppTheme } from '../value-types';
+import type { AppTheme, SpaceScale } from '../value-types';
 import { declareFamily } from '../face-declarations';
 import { faceVariable, FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE } from '../face-stacks';
 import { reachedInto } from '../lowered-records';
+import { SPACE_STEPS, spaceVariable } from '../space-steps';
 import { mergeAtomicDeclaration } from '../style-atomizer';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { prependClass } from './styles';
+import { prependClass, px } from './styles';
 import { frameOf, lowerNode } from './walk';
 
 /**
@@ -58,16 +59,17 @@ function lowerTheme(
   horizontalAxis: boolean | null,
   path: string,
 ): HtmlNode | null {
-  const outer = faceNames(context.faces ?? getPhotonTheme());
+  const outerTheme = context.faces ?? getPhotonTheme();
   const child = lowerNode(node.child, { ...context, faces: theme }, horizontalAxis, path + '/0');
-  return scopeWhereFacesDiffer(child, theme, outer);
+  return scopeWhereSpacingDiffers(scopeWhereFacesDiffer(child, theme, faceNames(outerTheme)), theme, spaceScaleOf(outerTheme));
 }
 
 /**
  * The face scope of `theme` on `element`, the root of what is drawn in it, where its faces differ from
  * `outer`, the faces in effect where it stands: a `Theme`'s child, and the root of a bridge drawn in a theme
  * of its own (C# `ScopeWhereFacesDiffer`). Deciding reads what the element lowered to, so its component is
- * never lowered again alone past the decision.
+ * never lowered again alone past the decision. The scale of its spacing is scoped the same way, after its faces
+ * (`scopeWhereSpacingDiffers`).
  */
 export function scopeWhereFacesDiffer(element: HtmlNode | null, theme: AppTheme, outer: FaceNames): HtmlNode | null {
   const faces = faceNames(theme);
@@ -75,6 +77,27 @@ export function scopeWhereFacesDiffer(element: HtmlNode | null, theme: AppTheme,
   reachedInto(element);
   if (carries(element, FACE_SCOPE)) return element;
   scopeFaces(element, theme, faces);
+  return element;
+}
+
+/** The class of the element a section's spacing scale is declared on (C# `WebLoweringVisitor.SpaceScope`, #2448). */
+export const SPACE_SCOPE = 'eq-space-scope';
+
+/**
+ * The space scope of `theme`'s scale on `element`, the root of what is drawn in it, where it differs from `outer`, the
+ * scale in effect where it stands, and no nearer scope stands on it already (C# `ScopeWhereSpacingDiffers`): the marker
+ * and the ten `--eq-space-*` variables as atomic classes, WHOLE, so every step the subtree writes as `var(--eq-space-s4)`
+ * resolves to the section's own dp where the cascade reads it. No element is added, and no rule: a custom property
+ * inherits by itself. A scale equal to the one in effect writes nothing, so a page whose sections name no other scale
+ * does not change by a byte.
+ */
+export function scopeWhereSpacingDiffers(element: HtmlNode | null, theme: AppTheme, outer: SpaceScale): HtmlNode | null {
+  const scale = spaceScaleOf(theme);
+  if (scale.equals(outer) || !element || element.tag === '#text') return element;
+  reachedInto(element);
+  if (carries(element, SPACE_SCOPE)) return element;
+  prependClass(element, SPACE_SCOPE);
+  for (const step of SPACE_STEPS) mergeAtomicDeclaration(element, spaceVariable(step), px(scale.of(step)));
   return element;
 }
 

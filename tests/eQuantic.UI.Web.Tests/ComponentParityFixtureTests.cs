@@ -258,6 +258,20 @@ public class ComponentParityFixtureTests
             new Text("after", TypeRole.BodyM, Theme.TextPrimary),
             new Primitives.Theme(SubtreeFacesTheme.Section(Theme), new Text("again", TypeRole.BodyM, Theme.TextPrimary)))),
             NoPresses),
+        // A section that states another spacing scale (#2448): its theme writes a space scope on its child's own element, the
+        // marker and the ten variables a step is written through as atomic classes, and nothing where its scale is the one in
+        // effect. Of two sections on one element the inner one is written, and one going back to the default scale inside
+        // another writes the default's variables.
+        ("theme-spacing-differ", new Primitives.Theme(Theme.With(spacing: SpaceScale.OnGrid(6)), FacedLines()), NoPresses),
+        ("theme-spacing-equal", new Primitives.Theme(Theme.With(spacing: SpaceScale.OnGrid(4)), FacedLines()), NoPresses),
+        ("theme-spacing-nested", new Primitives.Theme(Theme.With(spacing: SpaceScale.OnGrid(6)),
+            new Primitives.Theme(Theme.With(spacing: SpaceScale.OnGrid(8)),
+                new Text("Pricing", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
+        ("theme-spacing-nested-apart", new Primitives.Theme(Theme.With(spacing: SpaceScale.OnGrid(6)), Stack(Space.S2,
+            new Primitives.Theme(Theme, Stack(Space.S2, new Text("inside", TypeRole.BodyM, Theme.TextPrimary))),
+            new Text("after", TypeRole.BodyM, Theme.TextPrimary),
+            new Primitives.Theme(Theme.With(spacing: SpaceScale.OnGrid(6)), new Text("again", TypeRole.BodyM, Theme.TextPrimary)))),
+            NoPresses),
         // A child centred by a start at half the stack and a shift of half itself back: the shift moves
         // toward the end through the token sheet's --eq-inline, so it stays centred in both directions.
         ("shifted-centre", ShiftedCentre(), NoPresses),
@@ -902,6 +916,9 @@ public class ComponentParityFixtureTests
     [
         ("bridge-faces-differ", FacedLines(), new SubtreeFacesTheme(Theme, text: null, SubtreeFacesTheme.VictorMono), null),
         ("bridge-faces-equal", FacedLines(), new SubtreeFacesTheme(Theme, text: null, mono: null), null),
+        // A bridge on another grid than the document's carries the space scope on its root (#2448).
+        ("bridge-spacing-differ", FacedLines(), Theme.With(spacing: SpaceScale.OnGrid(6)), null),
+        ("bridge-spacing-equal", FacedLines(), Theme.With(spacing: SpaceScale.OnGrid(4)), null),
         ("bridge-styled-list", new List([new ListItem("Inbox")], style: new ListTheme { ItemHeight = 61 }),
             new SubtreeFacesTheme(Theme, text: null, SubtreeFacesTheme.VictorMono), null),
         // A bridge with no theme of its own, in a document whose text face is not Photon's, holding a section with

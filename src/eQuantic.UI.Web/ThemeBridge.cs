@@ -16,7 +16,7 @@ namespace eQuantic.UI.Web;
 public static class ThemeBridge
 {
     /// <summary>The theme as a single-line JSON object: surfaces, disabledOpacity, per-variant color
-    /// groups, the type scale, elevations 0–5, the shape scale, the data palette and the code palette — colors as <c>[[r,g,b,a],[r,g,b,a]]</c>
+    /// groups, the type scale, elevations 0–5, the shape scale, the spacing scale where it is not the default one, the data palette and the code palette — colors as <c>[[r,g,b,a],[r,g,b,a]]</c>
     /// light/dark tuples (with the two More legs after them where a token steps up at More), keys camelCased to match the enum-lowered names the client looks up.</summary>
     public static string SerializeJson(IAppTheme theme) => Serialized.GetValue(theme, Write);
 
@@ -149,6 +149,22 @@ public static class ThemeBridge
             sb.Append(Num(theme.Shape(scale)));
         }
         sb.Append('}');
+
+        // The spacing scale, when the theme states another grid than the default one: the browser's theme answers the
+        // default where the payload carries none, so a theme with no opinion sends the payload it always sent, as the type
+        // tail and the faces do.
+        if (theme.Spacing != SpaceScale.Default)
+        {
+            sb.Append(",\"spacing\":{");
+            first = true;
+            foreach (var step in Enum.GetValues<SpaceStep>().Where(step => step != SpaceStep.None))
+            {
+                Comma(sb, ref first);
+                Key(sb, Camel(step.ToString()));
+                sb.Append(Num(theme.Spacing.Of(step)));
+            }
+            sb.Append('}');
+        }
 
         // The colour of every kind of code token: the browser's theme answers Code from these, or a theme
         // that overrides it would colour a CodeBlock on the server and lose it once the page rendered (#936).

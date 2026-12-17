@@ -9,6 +9,7 @@
 import { round as dotnetRound } from '../utils/dotnet-math';
 import { exception } from '../utils/exceptions';
 import { single as singleText } from '../utils/real-text';
+import type { SpaceStepValue } from './enums.generated';
 import type { ColorValue, SizeKindValue, TypeStyleValue } from './nodes';
 import type { DataPalette } from './data-palette';
 import type { SheetTheme } from './sheet-theme';
@@ -241,6 +242,162 @@ export class EdgeInsets {
  * and reaching for `Rect.inflate().right` quietly dropped the rounding.
  */
 const f = Math.fround;
+
+/**
+ * Mirror of the C# `LayoutMetrics`: what a target knows where it resolves a distance, as the config bag a C# object
+ * initializer lowers to. `windowWidth` is the window's width in dp, null where the target knows none.
+ */
+export class LayoutMetrics {
+  readonly windowWidth: number | null;
+
+  constructor(config?: { windowWidth?: number | null }) {
+    this.windowWidth = config?.windowWidth ?? null;
+  }
+}
+
+/** Mirror of the C# `ResolvedInsets`: an inset once the theme has said what its steps mean, with the sums a measure reads. */
+export class ResolvedInsets {
+  readonly start: number;
+  readonly top: number;
+  readonly end: number;
+  readonly bottom: number;
+
+  constructor(start = 0, top = 0, end = 0, bottom = 0) {
+    this.start = start;
+    this.top = top;
+    this.end = end;
+    this.bottom = bottom;
+  }
+
+  get horizontal(): number {
+    return f(this.start + this.end);
+  }
+
+  get vertical(): number {
+    return f(this.top + this.bottom);
+  }
+}
+
+/**
+ * Mirror of the C# `Space`: a distance as the theme's spacing scale states it, which is either a STEP of the scale
+ * (`step` is a rung, `value` how many times over: 1 for `Space.S4`) or a LITERAL (`step` is `'none'`, `value` its dp).
+ * A step means the dp the scale of the theme it is drawn in gives the rung (`SpaceScale.resolve`); a literal means
+ * itself on every scale. A bare number converts to a literal (`Space.from`), as C#'s implicit conversion does, so a
+ * node that takes a distance takes `12` and means twelve.
+ */
+export class Space {
+  constructor(
+    readonly step: SpaceStepValue = 'none',
+    readonly value = 0,
+  ) {
+    this.value = f(value);
+  }
+
+  /** C#'s implicit float→Space: a number is a literal, a `Space` is itself, and nothing is the zero distance. */
+  static from(space: Space | number | undefined | null): Space {
+    if (space === undefined || space === null) return new Space();
+    return typeof space === 'number' ? new Space('none', space) : space;
+  }
+
+  /** C#'s `IsLiteral`: a literal number of dp, no rung of a scale. */
+  get isLiteral(): boolean {
+    return this.step === 'none';
+  }
+
+  /** C#'s `Space * float`: the same rung, `factor` times over. A copy with the value changed, as C#'s `with`, so a member gained later survives it. */
+  times(factor: number): Space {
+    return this.withValue(this.value * factor);
+  }
+
+  /** C#'s unary `-`: the same rung the other way. */
+  negate(): Space {
+    return this.withValue(-this.value);
+  }
+
+  private withValue(value: number): Space {
+    return Object.assign(Object.create(Space.prototype) as Space, this, { value: Math.fround(value) });
+  }
+}
+
+/**
+ * Mirror of the C# `SpaceScale`: what a theme says its spacing rungs are, in dp, `s1` to `s16`. The default is the 4dp
+ * grid. Two scales are the same when their ten numbers are (`equals`), which is how a lowering decides whether a
+ * section needs a scope of its own.
+ */
+export class SpaceScale {
+  constructor(
+    readonly s1 = 4,
+    readonly s2 = 8,
+    readonly s3 = 12,
+    readonly s4 = 16,
+    readonly s5 = 20,
+    readonly s6 = 24,
+    readonly s8 = 32,
+    readonly s10 = 40,
+    readonly s12 = 48,
+    readonly s16 = 64,
+  ) {}
+
+  /** The 4dp grid: today's ten values. */
+  static readonly default = new SpaceScale();
+
+  /** C#'s `SpaceScale.OnGrid`: each rung its number times `unit`, so `onGrid(6)` makes `s4` 24dp. */
+  static onGrid(unit: number): SpaceScale {
+    const at = (rung: number): number => f(rung * unit);
+    return new SpaceScale(at(1), at(2), at(3), at(4), at(5), at(6), at(8), at(10), at(12), at(16));
+  }
+
+  /** The dp of one rung, where `at` says it is resolved: ignored by every scale there is today (C# `Of(step, at)`). */
+  of(step: SpaceStepValue, at?: LayoutMetrics): number {
+    void at;
+    switch (step) {
+      case 's1':
+        return this.s1;
+      case 's2':
+        return this.s2;
+      case 's3':
+        return this.s3;
+      case 's4':
+        return this.s4;
+      case 's5':
+        return this.s5;
+      case 's6':
+        return this.s6;
+      case 's8':
+        return this.s8;
+      case 's10':
+        return this.s10;
+      case 's12':
+        return this.s12;
+      case 's16':
+        return this.s16;
+      default:
+        throw new RangeError('A spacing scale has a value for each rung of the scale.');
+    }
+  }
+
+  /** C#'s `Resolve`: a literal is itself, a step is its rung times the factor. */
+  resolve(space: Space, at?: LayoutMetrics): number {
+    return space.isLiteral ? space.value : f(this.of(space.step, at) * space.value);
+  }
+
+  /** Whether `other` states the same ten numbers (the C# record's `==`). */
+  equals(other: SpaceScale): boolean {
+    return (
+      this.s1 === other.s1 &&
+      this.s2 === other.s2 &&
+      this.s3 === other.s3 &&
+      this.s4 === other.s4 &&
+      this.s5 === other.s5 &&
+      this.s6 === other.s6 &&
+      this.s8 === other.s8 &&
+      this.s10 === other.s10 &&
+      this.s12 === other.s12 &&
+      this.s16 === other.s16
+    );
+  }
+}
+
 
 /**
  * Mirror of the C# `Point` — a point, and a vector, in the vocabulary's own geometry. Y grows DOWN,
@@ -868,6 +1025,11 @@ export interface AppTheme {
   sortable?: SortableTheme | null;
   disabledOpacity: number;
   /**
+   * What the spacing steps mean in this theme (C# `IAppTheme.Spacing`), or undefined for the default 4dp grid. Read
+   * through `IAppTheme.spacing`, which answers the default: a theme that states no scale does not carry one.
+   */
+  spacing?: SpaceScale;
+  /**
    * The face this theme sets CODE in (C# `IAppTheme.MonoFamily`), or undefined for the platform's
    * own fixed-pitch face. Here because a component may read it: `IAppTheme` is vocabulary, so a
    * property the server answers and the client does not is the hydration hole `[ServerOnly]` and
@@ -1267,6 +1429,10 @@ export class FramePost {
  * compares it (`ValueTwinHashTests` holds this list to the C#). */
 hashesByValue(
   ColorToken,
+  LayoutMetrics,
+  ResolvedInsets,
+  Space,
+  SpaceScale,
   ContextRequest,
   PointerEvent,
   SortAnnouncements,

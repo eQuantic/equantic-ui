@@ -9,7 +9,7 @@
  */
 
 import { hashesByValue } from '../utils/hash';
-import { ColorToken, EdgeInsets, TypeStyle, type AppTheme } from './value-types';
+import { ColorToken, EdgeInsets, SpaceScale, TypeStyle, type AppTheme } from './value-types';
 import type { ColorValue } from './nodes';
 import { SheetTheme } from './sheet-theme';
 import type { FontWeightValue, ShapeScaleValue, TypeRoleValue } from './enums.generated';
@@ -1106,6 +1106,7 @@ export class AppThemeExtensions {
     calendar: CalendarTheme | null = null,
     markdown: MarkdownTheme | null = null,
     sortable: SortableTheme | null = null,
+    spacing: SpaceScale | null = null,
   ): AppTheme {
     // A map, so a slot's name is never confused with a member every object inherits; each merge once.
     const given = new Map<PropertyKey, object | null>([
@@ -1132,6 +1133,8 @@ export class AppThemeExtensions {
     const merged = new Map<PropertyKey, unknown>();
     return new Proxy(theme, {
       get(target, key) {
+        // A scale is one grid and no slot to merge: the one given replaces the theme's whole.
+        if (key === 'spacing' && spacing) return spacing;
         if (given.has(key)) {
           if (!merged.has(key)) merged.set(key, mergeSlot(Reflect.get(target, key, target) as object | null, given.get(key)));
           return merged.get(key);

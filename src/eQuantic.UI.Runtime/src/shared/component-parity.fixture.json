@@ -2054,6 +2054,178 @@
       ]
     }
   ],
+  "theme-spacing-differ": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-11yg588 eq-15iffld eq-19dgm5h eq-1hv5rma eq-1mfccup eq-1siobje eq-1sr7lss eq-1txpfxm eq-1u99zxd eq-538yqs eq-aexooi eq-av7zwz eq-box eq-kngwsg eq-m92pvu eq-mc2xdp eq-space-scope eq-vpmdxq"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "span",
+          "attrs": {
+            "class": "eq-16x7aca eq-7gvrt4 eq-type-bodym"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "#text",
+              "text": "Pricing",
+              "attrs": {},
+              "events": [],
+              "children": []
+            }
+          ]
+        },
+        {
+          "tag": "span",
+          "attrs": {
+            "class": "eq-1197gn1 eq-16x7aca eq-7gvrt4 eq-swcwi eq-type-bodym"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "#text",
+              "text": "let x = 1;",
+              "attrs": {},
+              "events": [],
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "theme-spacing-equal": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-11yg588 eq-19dgm5h eq-aexooi eq-box eq-kngwsg eq-m92pvu eq-mc2xdp"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "span",
+          "attrs": {
+            "class": "eq-16x7aca eq-7gvrt4 eq-type-bodym"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "#text",
+              "text": "Pricing",
+              "attrs": {},
+              "events": [],
+              "children": []
+            }
+          ]
+        },
+        {
+          "tag": "span",
+          "attrs": {
+            "class": "eq-1197gn1 eq-16x7aca eq-7gvrt4 eq-swcwi eq-type-bodym"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "#text",
+              "text": "let x = 1;",
+              "attrs": {},
+              "events": [],
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "theme-spacing-nested": [
+    {
+      "tag": "span",
+      "attrs": {
+        "class": "eq-16x7aca eq-1t67geu eq-1vo4n0l eq-39szeh eq-7gvrt4 eq-b5v3h6 eq-edbdth eq-i8i9uy eq-j94jkf eq-kath5r eq-m6urvh eq-nhyse2 eq-space-scope eq-type-bodym"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "#text",
+          "text": "Pricing",
+          "attrs": {},
+          "events": [],
+          "children": []
+        }
+      ]
+    }
+  ],
+  "theme-spacing-nested-apart": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-11yg588 eq-15iffld eq-19dgm5h eq-1hv5rma eq-1mfccup eq-1siobje eq-1sr7lss eq-1txpfxm eq-1u99zxd eq-538yqs eq-aexooi eq-av7zwz eq-box eq-kngwsg eq-m92pvu eq-mc2xdp eq-space-scope eq-vpmdxq"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-11ngsab eq-11yg588 eq-19dgm5h eq-1julo89 eq-1qfm214 eq-1sq4zcr eq-1vhhhx7 eq-1xx700w eq-9dt9qj eq-aexooi eq-box eq-es0ni9 eq-g560rn eq-g8o87q eq-kngwsg eq-m92pvu eq-mc2xdp eq-space-scope"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "span",
+              "attrs": {
+                "class": "eq-16x7aca eq-7gvrt4 eq-type-bodym"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "#text",
+                  "text": "inside",
+                  "attrs": {},
+                  "events": [],
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "span",
+          "attrs": {
+            "class": "eq-16x7aca eq-7gvrt4 eq-type-bodym"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "#text",
+              "text": "after",
+              "attrs": {},
+              "events": [],
+              "children": []
+            }
+          ]
+        },
+        {
+          "tag": "span",
+          "attrs": {
+            "class": "eq-16x7aca eq-7gvrt4 eq-type-bodym"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "#text",
+              "text": "again",
+              "attrs": {},
+              "events": [],
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "shifted-centre": [
     {
       "tag": "div",
@@ -63978,6 +64150,92 @@
     }
   ],
   "bridge-faces-equal": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-11yg588 eq-19dgm5h eq-aexooi eq-box eq-kngwsg eq-m92pvu eq-mc2xdp"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "span",
+          "attrs": {
+            "class": "eq-16x7aca eq-7gvrt4 eq-type-bodym"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "#text",
+              "text": "Pricing",
+              "attrs": {},
+              "events": [],
+              "children": []
+            }
+          ]
+        },
+        {
+          "tag": "span",
+          "attrs": {
+            "class": "eq-1197gn1 eq-16x7aca eq-7gvrt4 eq-swcwi eq-type-bodym"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "#text",
+              "text": "let x = 1;",
+              "attrs": {},
+              "events": [],
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "bridge-spacing-differ": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-11yg588 eq-15iffld eq-19dgm5h eq-1hv5rma eq-1mfccup eq-1siobje eq-1sr7lss eq-1txpfxm eq-1u99zxd eq-538yqs eq-aexooi eq-av7zwz eq-box eq-kngwsg eq-m92pvu eq-mc2xdp eq-space-scope eq-vpmdxq"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "span",
+          "attrs": {
+            "class": "eq-16x7aca eq-7gvrt4 eq-type-bodym"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "#text",
+              "text": "Pricing",
+              "attrs": {},
+              "events": [],
+              "children": []
+            }
+          ]
+        },
+        {
+          "tag": "span",
+          "attrs": {
+            "class": "eq-1197gn1 eq-16x7aca eq-7gvrt4 eq-swcwi eq-type-bodym"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "#text",
+              "text": "let x = 1;",
+              "attrs": {},
+              "events": [],
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "bridge-spacing-equal": [
     {
       "tag": "div",
       "attrs": {

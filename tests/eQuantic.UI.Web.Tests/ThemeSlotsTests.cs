@@ -56,6 +56,7 @@ public class ThemeSlotsTests
         [nameof(IAppTheme.Calendar)] = "calendar",
         [nameof(IAppTheme.Markdown)] = "markdown",
         [nameof(IAppTheme.Sortable)] = "sortable",
+        [nameof(IAppTheme.Spacing)] = "spacing",
     };
 
     /// <summary>
@@ -241,6 +242,12 @@ public class ThemeSlotsTests
             .Should().BeEquivalentTo(Enum.GetNames<CodeTokenKind>().Select(name => char.ToLowerInvariant(name[0]) + name[1..]));
     }
 
+    /// <summary>The slots <see cref="AppThemeExtensions.With"/> takes, after the theme it extends: every parameter but the scale
+    /// of the spacing, which is one grid laid over the theme's whole and no record to merge (#2448).</summary>
+    private static IEnumerable<ParameterInfo> SlotParameters() =>
+        typeof(AppThemeExtensions).GetMethod(nameof(AppThemeExtensions.With))!.GetParameters().Skip(1)
+            .Where(parameter => parameter.ParameterType != typeof(SpaceScale));
+
     private static IEnumerable<string> Names<T>() => typeof(T).GetProperties()
         .Where(property => property.Name != "EqualityContract")
         .Select(property => char.ToLowerInvariant(property.Name[0]) + property.Name[1..]);
@@ -314,7 +321,7 @@ public class ThemeSlotsTests
                     Collect(member.PropertyType);
         }
         // The slots With takes, and every slot record they hold.
-        foreach (var parameter in typeof(AppThemeExtensions).GetMethod(nameof(AppThemeExtensions.With))!.GetParameters().Skip(1))
+        foreach (var parameter in SlotParameters())
             Collect(Nullable.GetUnderlyingType(parameter.ParameterType) ?? parameter.ParameterType);
         records.Should().Contain([typeof(SizeLadder), typeof(DensityLadder), typeof(ControlsTheme), typeof(ButtonTheme)]);
 
@@ -509,8 +516,7 @@ public class ThemeSlotsTests
             .Where(role => role.PropertyType == typeof(ColorToken))
             .Select(role => (role.Name, Colour: (ColorToken)role.GetValue(theme)!))
             .ToList();
-        var slotTypes = typeof(AppThemeExtensions).GetMethod(nameof(AppThemeExtensions.With))!
-            .GetParameters().Skip(1).Select(parameter => Nullable.GetUnderlyingType(parameter.ParameterType) ?? parameter.ParameterType)
+        var slotTypes = SlotParameters().Select(parameter => Nullable.GetUnderlyingType(parameter.ParameterType) ?? parameter.ParameterType)
             .ToHashSet();
         var copies = new List<string>();
         foreach (var slot in typeof(IAppTheme).GetProperties().Where(slot => slotTypes.Contains(slot.PropertyType)))
@@ -637,6 +643,8 @@ public class ThemeSlotsTests
         public MarkdownTheme? Markdown => inner.Markdown;
         // PhotonTheme sets no look of a carried item (#1602), so this theme answers one to be carried across.
         public SortableTheme? Sortable => new() { LiftedOpacity = 0.25f, CopyElevation = 5 };
+        // The bridge sends a scale only where it is not the default one, so this theme states another to see it cross.
+        public SpaceScale Spacing => SpaceScale.OnGrid(6);
         public ColorToken Code(CodeTokenKind kind) => new(Color.FromRgb(0x11, 0x22, (byte)kind));
         public float DisabledOpacity => inner.DisabledOpacity;
         public VariantColors Colors(Variant variant) => inner.Colors(variant);

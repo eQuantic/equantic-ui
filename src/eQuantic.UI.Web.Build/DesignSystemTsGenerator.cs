@@ -36,7 +36,9 @@ public static class DesignSystemTsGenerator
             .Where(face => face is { Name.Length: > 0 } && FaceName.IsWellFormed(face.Name)).ToList();
         var named = written.Count > 0;
         var shipped = written.Any(face => face!.Files.Count > 0);
-        ts.AppendLine($"import {{ ColorToken, {(named ? "FontFamily, " : "")}{(shipped ? "FontFile, " : "")}TypeStyle, VariantColors, codeTokenColor }} from './value-types';");
+        // The spacing scale rides on the theme only when it is not the default one, as it does on the bridge's wire.
+        var scaled = theme.Spacing != SpaceScale.Default;
+        ts.AppendLine($"import {{ ColorToken, {(named ? "FontFamily, " : "")}{(shipped ? "FontFile, " : "")}{(scaled ? "SpaceScale, " : "")}TypeStyle, VariantColors, codeTokenColor }} from './value-types';");
         ts.AppendLine("import type { AppTheme, ShadowSpec } from './value-types';");
         ts.AppendLine("import type { ColorValue, CurveValue } from './nodes';");
         ts.AppendLine("import { DataPalette, DivergingScale, StatusScale } from './data-palette';");
@@ -279,6 +281,10 @@ public static class DesignSystemTsGenerator
         }
         ts.AppendLine("  data: defaultData,");
         ts.AppendLine($"  disabledOpacity: {Num(theme.DisabledOpacity)},");
+        // The spacing scale, when the theme states another grid than the default one, which the twin answers where a theme
+        // names none (`IAppTheme.spacing`, in interface-defaults.ts): the ten rungs in dp, in the order of the scale.
+        if (theme.Spacing != SpaceScale.Default)
+            ts.AppendLine($"  spacing: new SpaceScale({string.Join(", ", Enum.GetValues<SpaceStep>().Where(step => step != SpaceStep.None).Select(step => Num(theme.Spacing.Of(step))))}),");
         // The code face, when the theme names one. `IsWellFormed` rather than `Usable` on purpose:
         // this runs at CODEGEN time, where there is no frame and no run tally to record a miss into.
         // The predicate is also what makes the single quotes below safe — it admits letters, digits,

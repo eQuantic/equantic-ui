@@ -125,6 +125,28 @@ public static class TokenCss
     public static string Face(string family, bool mono) =>
         $"\"{family}\", " + (mono ? MonoStack : SansStack);
 
+    /// <summary>
+    /// The custom property a spacing step is read through: <c>--eq-space-s4</c> for <see cref="SpaceStep.S4"/>. Declared on
+    /// <c>:root</c> from the app theme's scale (<see cref="ThemeStylesheet"/>), and again on the child of a
+    /// <see cref="Theme"/> whose scale differs (<see cref="WebLoweringVisitor.SpaceScope"/>), so a step resolves where the
+    /// cascade puts the node. The TypeScript twin is <c>spaceVariable</c>.
+    /// </summary>
+    internal static string SpaceVariable(SpaceStep step) => $"--eq-space-{step.ToString().ToLowerInvariant()}";
+
+    /// <summary>
+    /// A distance as the CSS length that reaches the page: a LITERAL its px, and a STEP the variable the nearest scale
+    /// declares, <c>var(--eq-space-s4)</c>, <c>calc(var(--eq-space-s2) * 2)</c> where the step is repeated and
+    /// <c>calc(var(--eq-space-s2) * -1)</c> where it is negated. A step of no distance is <c>0</c>, as a literal's is. ONE
+    /// writer for every gap, padding, inset and offset, character for character the runtime's <c>spaceValue</c>: the atomic
+    /// class of a declaration is a hash of this text.
+    /// </summary>
+    public static string Space(Space space)
+    {
+        if (space.IsLiteral || space.Value == 0) return Px(space.Value);
+        var step = $"var({SpaceVariable(space.Step)})";
+        return space.Value == 1 ? step : $"calc({step} * {Number(space.Value)})";
+    }
+
     /// <summary>dp → px (1:1 on web; density is the platform's concern).</summary>
     public static string Px(float dp) => dp switch
     {
