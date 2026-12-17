@@ -15,7 +15,6 @@ import { SheetController } from './components/SheetController';
 import { CellRef } from './components/CellRef';
 import { SizeValue } from './value-types';
 
-
 /** The frames the runtime asks for, run when the spec says: a flush timed by itself, with no wait. */
 const frames: FrameRequestCallback[] = [];
 const runFrames = () => {
@@ -46,19 +45,20 @@ async function open(): Promise<{ grid: HTMLElement; view: HTMLElement; sheet: Sh
   return { grid, view: container.querySelector('[data-eq-table]') as HTMLElement, sheet };
 }
 
-/** What a run of keys, characters or steps changed in the page: the nodes it added or removed, and the attributes it
- * wrote. Read from the page's own record of its mutations, so it is the same on a quiet machine and a loaded one. */
+/** What a run of keys, characters or steps changed in the page: the nodes it added or removed, and the attributes and
+ * the texts it wrote. Read from the page's own record of its mutations, so it is the same on a quiet machine and a
+ * loaded one. */
 async function changes(run: () => Promise<void>): Promise<{ nodes: number; attributes: number }> {
   let nodes = 0;
   let attributes = 0;
   const count = (records: MutationRecord[]) => {
     for (const record of records) {
       nodes += record.addedNodes.length + record.removedNodes.length;
-      if (record.type === 'attributes') attributes++;
+      if (record.type === 'attributes' || record.type === 'characterData') attributes++;
     }
   };
   const observer = new MutationObserver(count);
-  observer.observe(document.body, { subtree: true, childList: true, attributes: true });
+  observer.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
   await run();
   // What the last change queued and the observer has not delivered yet.
   count(observer.takeRecords());
