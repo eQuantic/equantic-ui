@@ -81,37 +81,13 @@ public class RuntimeSetIsWrittenInPlaceTests
     /// </summary>
     private static void WithTheSet(Action<string, string, Action> test, bool scratchInsideServed = false)
     {
-        var root = Repository.Root();
-        var bun = EmbeddedBun.Program(root);
-        bun.Should().NotBeNull("the SDK ships a bun for this machine, which bundles the set");
-        var eqc = new[] { "Debug", "Release" }
-            .Select(configuration => Path.Combine(root, "src", "eQuantic.Build", "bin", configuration, "net10.0", "eqc.dll"))
-            .Where(File.Exists).OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
-        eqc.Should().NotBeNull("the Server's build built eqc, which builds the set");
         var work = Directory.CreateTempSubdirectory("eq-runtime-set-").FullName;
-        // The entries are written beside the runtime's source, as the Server's build writes them: they import the boot and
-        // the twins by paths relative to their folder, which a temporary folder on another volume, or behind a link, does
-        // not resolve.
-        var beside = Path.Combine(root, "src", "eQuantic.UI.Runtime", "obj", "runtime-set-tests", Guid.NewGuid().ToString("N"));
+        var beside = RuntimeSetRun.ScratchBesideTheSource();
         var served = scratchInsideServed ? beside : Path.Combine(work, "runtime");
         var scratch = scratchInsideServed ? Path.Combine(beside, "obj", "runtime-set") : beside;
         try
         {
-            var source = Path.Combine(root, "src", "eQuantic.UI.Runtime", "src");
-            var resources = Path.Combine(root, "src", "eQuantic.UI.Sdk", "Resources");
-            // The twins' maps are the runtime's project's build output (#2164), which the Server's build wrote.
-            var twinMaps = Path.Combine(root, "src", "eQuantic.UI.Runtime", "obj", "twin-maps");
-            test(served, scratch, () =>
-            {
-                var (code, output, error) = ChildProcess.Run("dotnet",
-                    [eqc!, "runtime-set", "--bun", bun!, "--runtime-source", source, "--boot", Path.Combine(resources, "boot.ts"),
-                        "--boot-dev", Path.Combine(resources, "boot.dev.ts"),
-                        "--modules", Path.Combine(source, "shared", "components", "modules.generated.json"),
-                        "--output", served, "--scratch", scratch, "--names-from", Path.Combine(root, "src"),
-                        "--twin-maps", twinMaps],
-                    TimeSpan.FromMinutes(5));
-                code.Should().Be(0, $"eqc builds the runtime's set: {output}{error}");
-            });
+            test(served, scratch, () => RuntimeSetRun.Build(served, scratch));
         }
         finally
         {

@@ -1,0 +1,4 @@
+{
+  "deltaBytes": 2,
+  "bought": "SizeValue.fromFloat and TileLength.fromFloat, the statics a number\u0027s conversion to a size is called as wherever code eqc writes holds it (#2425)"
+}

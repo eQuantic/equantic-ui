@@ -780,9 +780,12 @@ translation change must execute identically on both sides.
 - User-defined operators on IN-SOURCE types: binary, unary (named by arity), compound, and
   implicit/explicit conversions — the twin carries them as static methods (`Money.opAdd`,
   `Money.fromInt`) and every site the bound tree shows calls them. A VOCABULARY type's conversion
-  crosses the same way, to the static its runtime twin carries (`IconGlyph.fromIcons`), unless the
-  operator says its twin takes the operand as it is (`[ConversionPassesThrough]`, `SizeValue` from a
-  number); a type from outside the SDK (`Index`) passes its primitive through
+  crosses the same way, to the static its runtime twin carries (`IconGlyph.fromIcons`). One whose
+  hand-written twins take the operand as it is says so (`[ConversionPassesThrough]`, `SizeValue` from a
+  number), and passes it through only into such a twin's construction, an argument of its constructor or
+  a member its initializer or a `with` assigns: anywhere else it is called too (`SizeValue.fromFloat`,
+  #2425). A type
+  from outside the SDK (`Index`) passes its primitive through
 - Resource Management: `using` statements and `using var`
 - Exceptions: `try-catch-finally`
 - LINQ: Direct conversion to JS equivalents
