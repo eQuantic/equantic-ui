@@ -99,20 +99,21 @@
 - [x] 5.5 `CLAUDE.md`, "Server Integration": the snippet loses the line, and says `MapUI` maps the actions; `AGENTS.md`
       has no such snippet (checked) and stays
 - [x] 5.6 Prove it: `grep -rn UseServerActions` over the repository finds only the archived OpenSpec changes and
-      `docs/SECURITY-REVIEW.md`'s quotation of a past review, which stays as it was written
+      the ledger entry, and `docs/SECURITY-REVIEW.md`'s quotation of a past review now names `ServerActionsEndpoint.cs`,
+      where the quoted line lives, because the docs index fails a quotation of a file that is gone
 
 ## 6. Documentation
 
-- [ ] 6.1 The wiki, on a branch named `refactor/mapui-maps-the-actions-and-addui-is-safe-twice`, every page in all five
+- [x] 6.1 The wiki, on a branch named `refactor/mapui-maps-the-actions-and-addui-is-safe-twice`, every page in all five
       languages it is written in: `ServerIntegration` (the pipeline snippet at the top, the `### UseServerActions`
       section, which becomes what `MapUI` maps, and the ordering snippet near the end), `SignIn` (the snippet and the
       sentence that orders `UseAuthentication` and `UseAuthorization` before `UseServerActions`: they go anywhere before
       `MapUI` runs, and the fallback policy now leaves an `[AllowAnonymous]` action open), `Architecture` (the sentence
       "`app.UseServerActions()` answers…" and the snippet), `WhereCodeRuns` (the sentence naming the call the template
       has); each as `<Page>.md` and `locale/<culture>/<Page>-<culture>.md` for `pt-BR`, `es`, `fr`, `de`
-- [ ] 6.2 `ServerIntegration`, in five languages: a section saying `AddUI` may be called again by a library and builds
+- [x] 6.2 `ServerIntegration`, in five languages: a section saying `AddUI` may be called again by a library and builds
       one configuration, and that an app's own registration wins, under the version mark of the release it ships in
-- [ ] 6.3 `Upgrading` (English and Portuguese, the two it is written in), under "To 0.3.0-preview.2" or the release it
+- [x] 6.3 `Upgrading` (English and Portuguese, the two it is written in), under "To 0.3.0-preview.2" or the release it
       ships in: delete `app.UseServerActions();`; the actions now run after the app's whole pipeline (a middleware the
       app wrote after the call now runs before every action, and under a fallback policy an `[AllowAnonymous]` action
       is open, as the spec always said); the log category `eQuantic.UI.Server.ServerActionsMiddleware` is now the
