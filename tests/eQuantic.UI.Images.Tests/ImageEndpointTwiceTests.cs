@@ -57,14 +57,14 @@ public class ImageEndpointTwiceTests : IDisposable
     public void TheSameSettingsNamedTwice_RegisterTheServicesOnce_AndAnotherSettingIsRefused()
     {
         var once = new ServiceCollection();
-        once.AddUI(options => options.UseImageOptimization(images => images.DefaultQuality = 80));
+        once.AddUI(options => options.UseImageOptimization(images => images.DefaultQuality = 90));
         var twice = new ServiceCollection();
-        twice.AddUI(options => options.UseImageOptimization(images => images.DefaultQuality = 80));
-        twice.AddUI(options => options.UseImageOptimization(images => images.DefaultQuality = 80));
+        twice.AddUI(options => options.UseImageOptimization(images => images.DefaultQuality = 90));
+        twice.AddUI(options => options.UseImageOptimization(images => images.DefaultQuality = 90));
 
         twice.Count.Should().Be(once.Count, "a second call that says the same adds nothing, the options object included");
 
-        var other = () => twice.AddUI(options => options.UseImageOptimization(images => images.DefaultQuality = 60));
+        var other = () => twice.AddUI(options => options.UseImageOptimization(images => images.DefaultQuality = 50));
         other.Should().Throw<ArgumentException>().WithMessage("*DefaultQuality*");
     }
 }
