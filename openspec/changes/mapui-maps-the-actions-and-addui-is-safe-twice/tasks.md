@@ -121,6 +121,6 @@
       and the `*REMOVED*` lines of 4.1
 - [x] 6.4 One ledger entry, `docs/ledger/mapui-maps-the-actions-and-addui-is-safe-twice.md`, citing #2366 (and #2383
       as the bug this builds on)
-- [ ] 6.5 Prove it: the docs guards pass with `EQ_WIKI_DIR` pointed at a worktree of the wiki branch
+- [x] 6.5 Prove it: the docs guards pass with `EQ_WIKI_DIR` pointed at a worktree of the wiki branch
       (`git -C ../equantic-ui.wiki worktree add <dir> <branch>`); `./scripts/check-openspec.sh` passes; archive the change
       with `openspec archive mapui-maps-the-actions-and-addui-is-safe-twice --yes` before the merge
