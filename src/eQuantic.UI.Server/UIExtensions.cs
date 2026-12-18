@@ -83,7 +83,7 @@ public static class UIExtensions
     /// Adds UI services to the DI container, and is safe to call again, as ASP.NET Core's own <c>Add…</c> are (#2366): an
     /// app, and each library it uses, may call it with a lambda of its own.
     /// <para>
-    /// A call finds the <see cref="UIOptions"/> an earlier call registered and runs its lambda on that one object, as
+    /// A call finds the <see cref="UIOptions"/> an earlier call made and runs its lambda on that one object, as
     /// <c>AddMvcCore</c> finds the <c>ApplicationPartManager</c> its predecessor left, and makes one only when there is none.
     /// So the app's pages, a library's pages and every call's topics, origins and settings are one configuration, and
     /// the services registered once read it when they are first resolved, never when the call that registered them ran.
@@ -97,13 +97,15 @@ public static class UIExtensions
     /// </summary>
     public static IServiceCollection AddUI(this IServiceCollection services, Action<UIOptions>? configure = null)
     {
-        // The last non-keyed UIOptions of the collection, which is how an earlier call is told.
+        // The marker an earlier call left, which is how it is told: the options an app registered itself are no call.
         var options = services.LastOrDefault(descriptor =>
-            descriptor.ServiceType == typeof(UIOptions) && !descriptor.IsKeyedService)?.ImplementationInstance as UIOptions;
+            descriptor.ServiceType == typeof(AddUIRegistration) && !descriptor.IsKeyedService)
+            ?.ImplementationInstance is AddUIRegistration earlier ? earlier.Options : null;
         var first = options is null;
         if (first)
         {
             options = new UIOptions();
+            services.AddSingleton(new AddUIRegistration(options));
             services.AddSingleton(options);
         }
 
@@ -116,7 +118,9 @@ public static class UIExtensions
         // of options, and the services that read the options only when they are resolved.
         if (first) RegisterServer(services, options);
 
-        // It WRAPS the handler the app registered before this call, so the app's own answers stand for every request
+        // A refused CLIENT NAVIGATION into a page that requires authorization is answered 401 or 403, which the router
+        // acts on, instead of a challenge a fetch cannot follow (#673). The handler that answers it WRAPS the handler the
+        // app registered before this call, so the app's own answers stand for every request
         // that is not a navigation; the framework's when there is none. Every call does it, and it leaves the handler
         // alone while the SDK's is the last one registered, so a handler the app registered between a library's call
         // and its own is wrapped too, and the refused navigation is answered 401 or 403 as ever (#673, #2383).
@@ -204,9 +208,6 @@ public static class UIExtensions
         // and its action would be refused for want of them. It adds what is missing and changes nothing
         // the app registered (#1320).
         services.AddAuthorization();
-        // A refused CLIENT NAVIGATION into a page that requires authorization is answered 401 or 403,
-        // which the router acts on, instead of a challenge a fetch cannot follow (#673): the handler that answers it is
-        // put in front of the app's by every AddUI call, below.
 
         // Add SSR rendering service
         services.TryAddSingleton<IServerRenderingService, ServerRenderingService>();
@@ -734,6 +735,10 @@ public static class UIExtensions
         // It carries no antiforgery metadata either: it takes a JSON body and refuses another content type and another
         // site before reading it (#678, #1291), which is the defence a form token gives a form, and the app's
         // UseAntiforgery passes it.
+        // The authorization service is built per request, so a registration that cannot be built would first fail a
+        // request: it fails here, at start, as it did when the endpoint held it, from a scope made once and disposed.
+        using (var probe = endpoints.ServiceProvider.CreateScope())
+            probe.ServiceProvider.GetRequiredService<IServerActionAuthorizationService>();
         var actions = ActivatorUtilities.CreateInstance<ServerActionsEndpoint>(endpoints.ServiceProvider);
         endpoints.MapPost(ServerActionsEndpoint.Path, actions.HandleAsync).AllowAnonymous();
 

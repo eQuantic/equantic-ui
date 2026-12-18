@@ -184,8 +184,20 @@ internal sealed class ServerActionsEndpoint
         // Authorization check
         // Resolved from the request's services, as the app registered it: a service with a scoped dependency, or
         // scoped itself, is built in the request's scope, where one resolved once from the root would capture it.
-        var authResult = await context.RequestServices.GetRequiredService<IServerActionAuthorizationService>()
-            .AuthorizeAsync(context, descriptor);
+        ServerActionAuthorizationResult authResult;
+        try
+        {
+            authResult = await context.RequestServices.GetRequiredService<IServerActionAuthorizationService>()
+                .AuthorizeAsync(context, descriptor);
+        }
+        catch (Exception ex)
+        {
+            // A service that cannot be built or that throws is the app's to fix, and the client reads a JSON error as it
+            // does for any failure of an action, logged as one.
+            await FailAsync(context, ex, loggedId);
+            return;
+        }
+
         if (!authResult.Succeeded)
         {
             if (authResult.IsUnauthenticated)
@@ -286,19 +298,7 @@ internal sealed class ServerActionsEndpoint
         }
         catch (Exception ex)
         {
-            // Log the full exception but return sanitized message to client
-            _logger.LogError(ex,
-                "Server Action {ActionId} failed with exception",
-                loggedId);
-
-            context.Response.StatusCode = StatusCodes.Status500InternalServerError;
-
-            // In production, don't expose internal error details
-            var errorMessage = IsDevelopment(context)
-                ? ex.InnerException?.Message ?? ex.Message
-                : "An error occurred while processing the request.";
-
-            await WriteErrorResponse(context, errorMessage);
+            await FailAsync(context, ex, loggedId);
         }
         finally
         {
@@ -306,6 +306,24 @@ internal sealed class ServerActionsEndpoint
             // still be in force after it.
             Primitives.CapabilityScope.Current = outerScope;
         }
+    }
+
+    /// <summary>Answers a failure 500 as JSON, the full exception logged and the client told no more than a person may know.</summary>
+    private async Task FailAsync(HttpContext context, Exception ex, string loggedId)
+    {
+        // Log the full exception but return sanitized message to client
+        _logger.LogError(ex,
+            "Server Action {ActionId} failed with exception",
+            loggedId);
+
+        context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+
+        // In production, don't expose internal error details
+        var errorMessage = IsDevelopment(context)
+            ? ex.InnerException?.Message ?? ex.Message
+            : "An error occurred while processing the request.";
+
+        await WriteErrorResponse(context, errorMessage);
     }
 
     private static string SanitizeActionId(string actionId)

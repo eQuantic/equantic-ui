@@ -116,7 +116,6 @@ public class ServerActionScopeTests
     public async Task AnActionResolvingFromTheAmbientScope_ReachesTheRequestContainer()
     {
         var root = new ServiceCollection().AddSingleton<IServerActionAuthorizationService>(new AlwaysAllowed())
-            
             .AddScoped<ICurrentTenant, Tenant>()
             .BuildServiceProvider(validateScopes: true);
 
@@ -133,7 +132,6 @@ public class ServerActionScopeTests
     public async Task TheAmbientScope_DoesNotOutliveTheAction()
     {
         var root = new ServiceCollection().AddSingleton<IServerActionAuthorizationService>(new AlwaysAllowed())
-            
             .AddScoped<ICurrentTenant, Tenant>()
             .BuildServiceProvider(validateScopes: true);
 

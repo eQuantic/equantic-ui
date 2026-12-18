@@ -46,9 +46,10 @@ public static class GtmExtensions
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<UIOptions, string>
         Installed = new();
 
-    /// <summary>The containers each shell already carries: the same one named again, by a library's call and the
-    /// app's, is installed once, or its page views count twice (#2366).</summary>
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<UIOptions, HashSet<string>>
+    /// <summary>The containers each shell already carries, with the settings each was installed under: the same one
+    /// named again, by a library's call and the app's, is installed once when it says the same, or its page views count
+    /// twice, and refused when it says another, or the first call's consent setting would win without a word (#2366).</summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<UIOptions, Dictionary<string, GtmOptions>>
         Containers = new();
 
     /// <summary>Installs a Google Tag Manager container into every page this app serves. Called
@@ -78,7 +79,18 @@ public static class GtmExtensions
                 + "own multi-container guidance is the same. Give both containers the same name.",
                 nameof(configure));
         if (first) Installed.Add(options, gtm.DataLayerName);
-        if (!Containers.GetOrCreateValue(options).Add(containerId)) return options;
+        var installed = Containers.GetOrCreateValue(options);
+        if (installed.TryGetValue(containerId, out var earlier))
+        {
+            if (Differing(earlier, gtm) is { } setting)
+                throw new ArgumentException(
+                    $"The container '{containerId}' is already installed with another {setting}: a container named by "
+                    + "two calls (a library's and the app's) says the same in both, or its consent gate and its page "
+                    + "views would follow whichever call came first.", nameof(configure));
+            return options;
+        }
+
+        installed.Add(containerId, gtm);
 
         // What the container connects to, for the Content-Security-Policy an app may turn on (#1267):
         // the hosts Google's own guidance for GTM and GA4 names. Declared whether or not the policy is
@@ -160,6 +172,12 @@ public static class GtmExtensions
 
         return options;
     }
+
+    /// <summary>The name of the first setting <paramref name="earlier"/> and <paramref name="later"/> say differently,
+    /// or null when they say the same: every setting there is, read from the options type.</summary>
+    private static string? Differing(GtmOptions earlier, GtmOptions later) =>
+        typeof(GtmOptions).GetProperties().Where(property => property.GetIndexParameters().Length == 0)
+            .FirstOrDefault(property => !Equals(property.GetValue(earlier), property.GetValue(later)))?.Name;
 
     /// <summary>A value as a JavaScript string literal, written by the JSON writer: a quote, a line
     /// break, U+2028 or an end tag in a configured name stays inside the string (#1294).</summary>

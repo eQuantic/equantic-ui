@@ -232,6 +232,11 @@ and one registered after the last call still replaces the SDK's. The scenario is
   that requirement (`RequestAuthorization.DecideAsync`). The pipeline tests (tasks 2.1) hold each row, and the most
   plausible wrong fix (the endpoint without `AllowAnonymous`) fails the `[AllowAnonymous]` one. The behaviour change
   goes in the Upgrading notes.
+- **A handler of the app's that succeeds for an anonymous endpoint.** The actions' endpoint carries `AllowAnonymous`
+  and a policy is evaluated with the `HttpContext` as its resource, as the uploads' and the events' endpoints do. An
+  app's `IAuthorizationHandler` that succeeds when the endpoint has `IAllowAnonymous` (a known workaround for a global
+  requirement) now passes every `[Authorize(Policy = …)]` action. The resource is not changed here; the app with such a
+  handler checks it, and the Upgrading notes say so.
 - **The authorization result handler is no longer asked for an action.** Today, a refused action under the fallback
   policy was answered by `IAuthorizationMiddlewareResultHandler` (the challenge: a redirect to sign-in for a cookie
   scheme); after, the SDK answers it with its JSON 401 or 403, which is what the runtime's client reads. An app's own

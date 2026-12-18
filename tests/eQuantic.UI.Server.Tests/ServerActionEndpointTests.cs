@@ -231,6 +231,67 @@ public class ServerActionEndpointTests
             Task.FromResult(tally is null ? ServerActionAuthorizationResult.Forbidden("no tally") : ServerActionAuthorizationResult.Success());
     }
 
+    /// <summary>
+    /// The authorization service is built per request, so an authorization service that throws, or cannot be built, is
+    /// answered as any failure of an action is: a JSON error the client reads, logged. One that cannot be built at all
+    /// is found at start, where the endpoint is mapped.
+    /// </summary>
+    [Fact]
+    public async Task AnAuthorizationServiceThatThrows_IsAnsweredAJson500_NotABareOne()
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            WebRootPath = Directory.CreateTempSubdirectory("eq-action-endpoint-").FullName,
+        });
+        builder.WebHost.UseTestServer();
+        builder.Services.AddSingleton<IServerActionAuthorizationService, ThrowingAuthorization>();
+        builder.Services.AddUI(options => options.ScanAssembly(typeof(ServerActionEndpointTests).Assembly));
+        await using var app = builder.Build();
+        app.MapUI();
+        await app.StartAsync();
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/_equantic/actions")
+        {
+            Content = new StringContent($$"""{"actionId":"{{Prefix}}Plain","arguments":[]}""", Encoding.UTF8, "application/json"),
+        };
+        using var response = await app.GetTestClient().SendAsync(request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+        response.Content.Headers.ContentType?.MediaType.Should().Be("application/json");
+        JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("success").GetBoolean().Should().BeFalse();
+    }
+
+    private sealed class ThrowingAuthorization : IServerActionAuthorizationService
+    {
+        public Task<ServerActionAuthorizationResult> AuthorizeAsync(HttpContext context, ServerActionDescriptor descriptor) =>
+            throw new InvalidOperationException("the app's authorization is broken");
+    }
+
+    [Fact]
+    public void AnAuthorizationServiceThatCannotBeBuilt_StopsTheAppWhereTheEndpointIsMapped()
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            WebRootPath = Directory.CreateTempSubdirectory("eq-action-endpoint-").FullName,
+        });
+        builder.WebHost.UseTestServer();
+        builder.Services.AddSingleton<IServerActionAuthorizationService, NeedsWhatIsNotRegistered>();
+        builder.Services.AddUI(options => options.ScanAssembly(typeof(ServerActionEndpointTests).Assembly));
+        var app = builder.Build();
+
+        var map = () => app.MapUI();
+
+        map.Should().Throw<InvalidOperationException>().WithMessage("*IMissingDependency*");
+    }
+
+    private interface IMissingDependency;
+
+    private sealed class NeedsWhatIsNotRegistered(IMissingDependency missing) : IServerActionAuthorizationService
+    {
+        public Task<ServerActionAuthorizationResult> AuthorizeAsync(HttpContext context, ServerActionDescriptor descriptor) =>
+            Task.FromResult(missing is null ? ServerActionAuthorizationResult.Unauthenticated() : ServerActionAuthorizationResult.Success());
+    }
+
     [Fact]
     public async Task AGet_IsTheAppsNotFoundPage()
     {

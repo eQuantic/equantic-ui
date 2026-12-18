@@ -117,7 +117,7 @@ public class AddUITwiceTests
         services.Count(d => d.ServiceType == typeof(IStartupFilter) && d.ImplementationType == typeof(SecurityHeaders))
             .Should().Be(1, "the security headers' filter is registered once");
         services.Count(d => d.ServiceType == typeof(IAuthorizationMiddlewareResultHandler) && !d.IsKeyedService)
-            .Should().Be(1, "the decorator is registered by the call that made the options");
+            .Should().Be(1, "every call decorates, and a call leaves the SDK's handler alone while it is the last registered");
     }
 
     private static int Count<T>(IServiceCollection services) => services.Count(d => d.ServiceType == typeof(T));
@@ -364,6 +364,22 @@ public class AddUITwiceTests
     private sealed class OwnProvider : IComponentAssetProvider<DynamicElement>
     {
         public void ConfigureAssets(AssetBuilder assets) { }
+    }
+
+    /// <summary>An app may register a <see cref="UIOptions"/> itself: that is no earlier call of <c>AddUI</c>, and the
+    /// call that follows still registers what the server needs (#2366).</summary>
+    [Fact]
+    public async Task AUIOptionsTheAppRegisteredItself_IsNoEarlierCall_SoTheServerIsRegistered()
+    {
+        await using var app = await StartAsync(services =>
+        {
+            services.AddSingleton(new UIOptions());
+            services.AddUI(options => options.ScanAssembly(typeof(AddUITwiceTests).Assembly));
+        });
+
+        app.Services.GetRequiredService<IServerActionRegistry>().GetAction(
+            "eQuantic.UI.Server.Tests.AddUITwiceTests+TwiceActions/Ping").Should().NotBeNull();
+        (await Post(app, PingBody)).Status.Should().Be(HttpStatusCode.OK);
     }
 
     [Fact]

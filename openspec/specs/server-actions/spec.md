@@ -288,3 +288,9 @@ unknown route is.
 - **WHEN** an app registers its `IServerActionAuthorizationService` as scoped, or with a scoped dependency, in an
   environment whose host validates scopes, and posts an action
 - **THEN** the action runs: the endpoint resolves the service from the request's services, never once from the root
+
+#### Scenario: An authorization service that fails
+
+- **WHEN** an app's `IServerActionAuthorizationService` throws, or cannot be built, when an action is posted
+- **THEN** the answer is a JSON error with status 500, logged, and a service that cannot be built at all stops the
+  app where `MapUI` maps the endpoint

@@ -23,8 +23,8 @@
       record on `UIOptions` of which ran)
 - [x] 1.3 The registrations that are not `TryAdd` today and cannot be (the options chains of `ServerActionsOptions`,
       `FrameHostOptions` and `ContentSecurityPolicyOptions`, `AddResponseCompression` and the compression levels,
-      `AddAuthorization`, `AddHttpContextAccessor`, `AddRequestRoute`, the decorator) are made by the call that made the
-      `UIOptions`, and by no other
+      `AddAuthorization`, `AddHttpContextAccessor`, `AddRequestRoute`) are made by the call that made the `UIOptions`,
+      and by no other; the decorator is run by every call, and leaves the SDK's handler alone while it is the last one
 - [x] 1.4 `IServerActionRegistry` is `TryAddSingleton`, its factory reading `AssembliesToScan` at its first resolution
 - [x] 1.5 `PoweredByHeader` is `TryAddEnumerable` and reads `DisablePoweredByHeader` when the app starts; the asset
       provider loops stay on every call, with `TryAdd`

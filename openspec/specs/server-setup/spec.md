@@ -86,9 +86,29 @@ after the last call replaces the SDK's.
 A `Use…` method of the SDK or of a package that writes into `UIOptions` SHALL leave the options as one call leaves them
 when the same call is made twice: `RegisterServices` and `RegisterEndpoints` SHALL keep a callback once, an identical
 head tag SHALL be written once, an upload policy declared again with the same name and settings SHALL be accepted
-once, and the same Google Tag Manager container SHALL be installed once.
+once, and the same Google Tag Manager container or the image optimizer named again with the same settings SHALL be
+installed once. The same container or the optimizer named again with another setting SHALL be refused at startup,
+naming it and the setting that differs, so that the settings of whichever call came first never win without a word.
 
 #### Scenario: Two calls that use image optimization
 
-- **WHEN** a library's `AddUI` and the app's `AddUI` both call `UseImageOptimization`, and `MapUI` runs
-- **THEN** the image endpoint is mapped once and an image request answers 200
+- **WHEN** a library's `AddUI` and the app's `AddUI` both call `UseImageOptimization` with the same settings, and
+  `MapUI` runs
+- **THEN** the image endpoint is mapped once, the optimizer's services are registered once and an image request
+  answers 200
+
+#### Scenario: A container named twice with another consent setting
+
+- **WHEN** a library's call installs a container with no consent gate and the app's call names the same container with
+  the default consent gate
+- **THEN** the second call is refused, naming the container and `RequireConsent`
+
+### Requirement: AddUI is told from an earlier call by its own marker
+
+`AddUI` SHALL find an earlier call by a marker only `AddUI` registers, and SHALL NOT take a `UIOptions` an app
+registered itself for an earlier call.
+
+#### Scenario: The app's own UIOptions
+
+- **WHEN** an app registers a `UIOptions` and then calls `AddUI`
+- **THEN** the server's services are registered and `MapUI` maps the actions

@@ -52,4 +52,19 @@ public class ImageEndpointTwiceTests : IDisposable
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, "two endpoints of one route answer every request 500");
     }
+
+    [Fact]
+    public void TheSameSettingsNamedTwice_RegisterTheServicesOnce_AndAnotherSettingIsRefused()
+    {
+        var once = new ServiceCollection();
+        once.AddUI(options => options.UseImageOptimization(images => images.DefaultQuality = 80));
+        var twice = new ServiceCollection();
+        twice.AddUI(options => options.UseImageOptimization(images => images.DefaultQuality = 80));
+        twice.AddUI(options => options.UseImageOptimization(images => images.DefaultQuality = 80));
+
+        twice.Count.Should().Be(once.Count, "a second call that says the same adds nothing, the options object included");
+
+        var other = () => twice.AddUI(options => options.UseImageOptimization(images => images.DefaultQuality = 60));
+        other.Should().Throw<ArgumentException>().WithMessage("*DefaultQuality*");
+    }
 }
