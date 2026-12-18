@@ -649,9 +649,13 @@ STUB
     BEGIN {
       n = split("EQ_EVENT: ${{ github.event_name }}|EQ_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}|EQ_HEAD_REF: ${{ github.head_ref }}|EQ_REF: ${{ github.ref }}", want, "|")
     }
-    /^[[:space:]]*- (name|uses):/ { delete seen; step = $0; sub(/^[[:space:]]*- /, "", step) }
+    # A step starts at its list item, whatever its first key: a step that does not open with `name:`
+    # must not read the facts of the one before it.
+    /^[[:space:]]*- [A-Za-z_-]+:/ { delete seen; step = $0; sub(/^[[:space:]]*- /, "", step) }
     { line = $0; sub(/^[[:space:]]+/, "", line); sub(/[[:space:]]+$/, "", line); seen[line] = 1 }
-    /^[[:space:]]*run: \.\/scripts\/checkout-wiki\.sh [^-]/ {
+    # Every line that runs the checkout with a destination, however the step writes it (a `run: |`
+    # block, `bash scripts/...`), and never a comment that names it.
+    !/^[[:space:]]*#/ && /checkout-wiki\.sh[[:space:]]+[^-[:space:]]/ {
       steps++
       for (i = 1; i <= n; i++) if (!(want[i] in seen)) print "the step `" step "` (line " NR ") does not pass `" want[i] "`"
     }
