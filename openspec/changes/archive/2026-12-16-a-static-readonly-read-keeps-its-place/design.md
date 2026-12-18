@@ -14,10 +14,12 @@ The prior art is C#'s and the runtime's rules for when a static field is initial
   is observable only where reading it runs code.
 - **C# spec and ECMA-335, `beforefieldinit`.** A type with no static constructor of its own has its static
   field initializers run "at or before the first access of any static field" (ECMA-335, II.10.5.3.2): the
-  runtime may run them at any time before that. A type with a static constructor runs it exactly at the first
-  access, so the read is the moment something runs. The C# compiler marks the first kind `beforefieldinit`.
+  runtime may run them at any time up to that access, and never after it. A type with a static constructor
+  runs it exactly at the first access, so the read is the moment something runs. The C# compiler marks the
+  first kind `beforefieldinit`.
 - **Roslyn.** `IFieldSymbol.IsStatic`, `IsReadOnly` and `IsConst`, and the type's `StaticConstructors`, are what
-  the semantic model answers.
+  the semantic model answers for source. For a type read from an image it answers none, and the type
+  definition's `beforefieldinit` flag and its IL are what say.
 
 What this costs the people who use the SDK: nothing, and what it saves is a temporary in the twin of every
 out-of-order named call that passes such a field. What it does differently: eqc has to write the order out in
@@ -31,24 +33,48 @@ read once from the first access on and never again assigned, so it joins them wh
 
 ## Decisions
 
-1. **The rule is the bound tree's.** The argument's operation, through the IMPLICIT conversions that are not
-   user-defined, is an `IFieldReferenceOperation` whose field `IsStatic`, `IsReadOnly` and not `IsConst`, and
-   whose containing type is `beforefieldinit`. A user-defined conversion is a method call and an explicit one can
-   throw where it stands (a checked narrowing, an unboxing, a downcast): passed as written, the throw would move
-   after the arguments written beside it, so either keeps the read in its place.
-2. **A type says it is `beforefieldinit` where it is declared.** A type of source says it through its static
-   constructors: the explicit ones are listed, and the one the compiler synthesizes for field initializers is not.
-   A type read from an assembly, which is how eqc reads the vocabulary, says it through the flag of its type
-   definition. Roslyn's `StaticConstructors` cannot answer there: measured, it lists no static constructor for a type
-   read from an image, with a declared constructor or without one, so a read of a field of such a type was passed as
-   written wherever it stood. An image that cannot be read keeps the temporary.
-3. **The initializers' own effects are not this rule's.** A `beforefieldinit` type whose field initializer
-   does something observable runs it at an unspecified time in .NET, so no program can depend on its place
-   among the arguments; eqc's twin runs a static initializer when the module loads.
+1. **The twin runs a static initializer lazily, at the first read, when the type's statics are not plain
+   fields.** `TypeInitializer.Orders` says so for a type with a static constructor or an initializer that is not
+   a constant, and the twin then reads `static get small() { return Lazy.$init().small; }`. .NET finishes the
+   initializer at or before the first access, so what it does can never land after an argument written after the
+   read: `Pair(b: Lazy.Small, a: Log(1))` with `Small = Log(4)` logs `41` in .NET, and passed as written the twin
+   logged `14`. A read of such a type keeps its place. An initializer that throws goes the same way.
+2. **The rule for source is the emitter's own predicate.** The type's one declaration is in a tree the compilation
+   has a model for, and `TypeInitializer.Orders` is false for it: its statics are plain fields, set when the
+   module loads, and a read runs nothing. The rule asks the function the emitter asks, never a second copy of it.
+   A type of several declarations, or one with no model, keeps the temporary. The same predicate answers the read
+   inside the type's own initializers, which can see a write that follows it
+   (`static readonly string Label = Pair(b: Small, a: Small = 7)` reads `7,4` in .NET): such a type orders its
+   statics.
+3. **A type read from an assembly is exempt when it is `beforefieldinit` and its static constructor only builds
+   values.** Roslyn's `StaticConstructors` lists none for a type read from an image, with a declared constructor or
+   without one (measured), so it cannot say; the flag of the type definition does. Whether the twin of such a type
+   is lazy is not known from the C# (the vocabulary's are hand-written modules with plain fields, the component
+   library's are transpiled and lazy), so the exemption holds only where WHEN the initializer runs shows nowhere:
+   `ConstructionsOnly` reads the IL of the static constructor and of every constructor it calls, and accepts
+   literals, reads and writes of the type's own statics, stores into the object being built, and calls of
+   constructors of the assembly or of `System.Object`'s. A call to any other method, a read or write of another
+   type's field, an exception region, an array or a division answers no, and so does an image with no file to read
+   (a reference assembly). No is always safe: it keeps the temporary. The vocabulary's statics an app passes
+   (`SizeValue.Fill`, `EdgeInsets.Zero`, `Color.Black`, and the spacing steps of #2448) are held by a test that
+   fails when one of them stops being built from values, naming it.
+4. **The argument is the one the bound tree passes.** The operation asked is the `IArgumentOperation`'s value,
+   where the conversion C# inserts at the parameter shows (`Pay(b: Steps.Small)` passes `Money.fromInt(...)`, a call
+   that runs when the argument is passed), for a constant as for a field. The walk goes through the implicit
+   identity, numeric, reference, boxing and nullable conversions: a user-defined conversion is a call, a tuple
+   conversion runs the conversions of its elements, and an explicit one can throw where it stands (a checked
+   narrowing, an unboxing, a downcast), so each keeps the argument in its place.
+5. **The requirement says which calls.** The exemption is `PassedAsWritten`'s, the path of a call read from its
+   syntax: a method, and a vocabulary type's constructor read that way. A constructor call read from the bound tree
+   (`BoundArguments.Pass`, a `: base(...)` or `: this(...)` clause) holds every argument that does something, as it
+   did, and takes no exemption.
+
 ## Risks / Trade-offs
 
 - A static constructor a base type declares is not the field's type's: a derived type's initializers do not
   run it, so it is not asked.
+- A type of the vocabulary whose initializer is not built from values (a call, a constructor that logs) keeps the
+  temporary where the exemption would shrink a pin: the cost is a temporary, never a wrong order.
 - A generic type's static field is one per construction; the rule reads the type's declaration, which is
   the same for every one.
 
