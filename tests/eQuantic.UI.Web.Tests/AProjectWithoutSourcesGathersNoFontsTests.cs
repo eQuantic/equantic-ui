@@ -14,7 +14,8 @@ namespace eQuantic.UI.Web.Tests;
 /// <para>
 /// Each SDK's own target, taken from the <c>Sdk.targets</c> it ships, runs in a real MSBuild, with the program it
 /// starts swapped for a writer of the files it was handed. Beside the empty project, one whose sources name a family
-/// shows the guard skipping the read of nothing, never the gather.
+/// shows the guard skipping the read of nothing, never the gather, and an empty one with a lock shows it skipping the
+/// read and never the target: a guard on the whole target passed the first two and left that lock behind.
 /// </para>
 /// </summary>
 public class AProjectWithoutSourcesGathersNoFontsTests
@@ -44,7 +45,21 @@ public class AProjectWithoutSourcesGathersNoFontsTests
         var (exitCode, output, error) = probe.Build();
 
         exitCode.Should().Be(0, output + error);
-        File.ReadAllLines(probe.Fetched).Should().Equal(["Fonts"], $"{sdk} hands the fetch the file that names a family, and only it");
+        File.ReadAllLines(probe.Fetched).Should().Equal(["fetch", "Fonts"], $"{sdk} hands the fetch the file that names a family, and only it");
+    }
+
+    [Theory]
+    [MemberData(nameof(Sdks))]
+    public void AProjectWithNoSourceFileAndALock_StillBringsTheLockInStep(string sdk)
+    {
+        using var probe = new FontsProbe(sdk);
+        probe.Lock();
+
+        var (exitCode, output, error) = probe.Build();
+
+        exitCode.Should().Be(0, output + error);
+        File.Exists(probe.Fetched).Should().BeTrue($"{sdk} starts the fetch for a lock left beside a project, which brings it in step, sources or none");
+        File.ReadAllLines(probe.Fetched).Should().Equal(["fetch"], "a project with no source hands the fetch no file");
     }
 
     /// <summary>
@@ -62,7 +77,8 @@ public class AProjectWithoutSourcesGathersNoFontsTests
             target.Elements("RunProgram").Should().ContainSingle("the target starts eqicon once, which the probe swaps for a writer")
                 .Which.ReplaceWith(new XElement("WriteLinesToFile",
                     new XAttribute("File", Fetched),
-                    new XAttribute("Lines", "@(_EqGoogleFontSource->'%(Filename)')"),
+                    // A first line of its own, so a fetch handed no file still leaves its mark.
+                    new XAttribute("Lines", "fetch;@(_EqGoogleFontSource->'%(Filename)')"),
                     new XAttribute("Overwrite", "true"),
                     new XAttribute("Condition", "'$(_EqFetchGoogleFonts)' == 'true'")));
             var properties = new XElement(shipped.Root!.Elements("PropertyGroup").Single(group => group.Element("_EqGoogleFontsLock") is not null));
@@ -86,8 +102,11 @@ public class AProjectWithoutSourcesGathersNoFontsTests
                 target)).Save(Path.Combine(_directory, "probe.proj"));
         }
 
-        /// <summary>The file the stand-in for eqicon writes, one source a line, only when the fetch starts.</summary>
+        /// <summary>The file the stand-in for eqicon writes when the fetch starts: <c>fetch</c>, then one source a line.</summary>
         public string Fetched => Path.Combine(_directory, "fetched.txt");
+
+        /// <summary>Leaves a <c>fonts.lock.json</c> beside the project, as a build that fetched a family before does.</summary>
+        public void Lock() => File.WriteAllText(Path.Combine(_directory, "fonts.lock.json"), "{}");
 
         public (int ExitCode, string Output, string Error) Build() =>
             Run(_directory, null, "msbuild", "probe.proj", "-t:AssignTargetPaths", "-nologo", "-v:m");

@@ -16,7 +16,8 @@ take a pin out of the lock, since the families a build reads depend on its symbo
 the files of the families it declares and no others. A family,
 weight or italic the provider does not have SHALL fail the build, naming it, and so SHALL a declaration
 whose family or weights are not literals. No page SHALL ask the provider for anything. A project whose sources
-name no family SHALL build without starting the fetch, a project with no source file among them (#2519).
+name no family and that has no lock SHALL build without starting the fetch, a project with no source file among them,
+and a project with no source file and a lock SHALL still bring the lock in step (#2519).
 
 #### Scenario: A family declared in C#
 
@@ -62,3 +63,9 @@ name no family SHALL build without starting the fetch, a project with no source 
 
 - **WHEN** a project of either SDK has no `Compile` item and no `fonts.lock.json`
 - **THEN** it builds, the build reads no file for a declaration, and the fetch does not start
+
+#### Scenario: A project with no source file and a lock
+
+- **WHEN** a project of either SDK has no `Compile` item and a `fonts.lock.json` beside it
+- **THEN** it builds, the build reads no file for a declaration, and the fetch starts with no source to bring the lock
+  in step

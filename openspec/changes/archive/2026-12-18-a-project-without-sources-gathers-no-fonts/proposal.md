@@ -16,11 +16,12 @@ proving #2375, and its test added a source file to get past it.
 - **The read runs only over candidates.** In both SDKs' `EQuanticGoogleFonts`, the files that mention a family are read
   in an item group of their own, whose condition is that the candidate list is not empty. With no candidate, nothing is
   read, no source is found, and the fetch does not start, as for a project whose sources name no family.
-- The gather itself is unchanged: a project whose sources name a family hands the fetch those files, and only them.
+- The gather itself is unchanged: a project whose sources name a family hands the fetch those files, and only them, and
+  a lock left beside a project still starts the fetch that brings it in step, with or without sources.
 
 ## Capabilities
 
 ### Modified Capabilities
 
-- `font-faces`: a project whose sources name no family, a project with no source file among them, builds without
-  starting the fetch.
+- `font-faces`: a project whose sources name no family and that has no lock, a project with no source file among
+  them, builds without starting the fetch, and a project with no source file and a lock still brings the lock in step.
