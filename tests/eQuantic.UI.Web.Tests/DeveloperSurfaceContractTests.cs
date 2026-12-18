@@ -199,6 +199,8 @@ public class DeveloperSurfaceContractTests
     [InlineData("1.1.0", "template equantic-app shell", true)]
     [InlineData("1.1.0", "msbuild eQuantic.UI.Sdk.Native EqBundleId", false)]
     [InlineData("1.1.0", "template equantic-native shell", false)]
+    [InlineData("1.1.0", "metadata eQuantic.UI.Sdk.Native EmbeddedResource EqFont", false)]
+    [InlineData("1.1.0", "metadata eQuantic.UI.Sdk EmbeddedResource EqFont", true)]
     [InlineData("1.1.0", "config Eq:Photon", false)]
     [InlineData("1.1.0", "config Eq:Photon:Desktop", false)]
     [InlineData("1.1.0", "config Eq:PhotonWeb", true)]

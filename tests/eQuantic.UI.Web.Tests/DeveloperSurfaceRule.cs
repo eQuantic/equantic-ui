@@ -13,7 +13,7 @@ namespace eQuantic.UI.Web.Tests;
 /// </summary>
 internal static class DeveloperSurfaceRule
 {
-    private static readonly string[] NativeTrack = ["msbuild eQuantic.UI.Sdk.Native ", "template equantic-native "];
+    private static readonly string[] NativeTrack = ["msbuild eQuantic.UI.Sdk.Native ", "metadata eQuantic.UI.Sdk.Native ", "template equantic-native "];
 
     /// <summary>The <c>Eq:Photon</c> section and its own sections, and no other: a section of the
     /// contract whose name only starts the same way, an <c>Eq:PhotonWeb</c>, is the contract's.</summary>
