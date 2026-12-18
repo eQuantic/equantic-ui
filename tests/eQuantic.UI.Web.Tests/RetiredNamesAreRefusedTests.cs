@@ -170,9 +170,29 @@ public class RetiredNamesAreRefusedTests
     /// <summary>MSBuild writes a property it expands from the environment into the binary log with its value, so a
     /// condition that reads <c>$(EQuanticNotaryPassword)</c> put a CI's notary password there. A row asks the
     /// environment, which logs nothing, before it asks the property, which logs a value the environment gave it.</summary>
+    public static TheoryData<string, string> EverySdkInEverySpelling
+    {
+        get
+        {
+            var data = new TheoryData<string, string>();
+            foreach (var sdk in new[] { "eQuantic.UI.Sdk", "eQuantic.UI.Sdk.Native" })
+                foreach (var spelling in new[] { "as written", "UPPER", "lower" }) data.Add(sdk, spelling);
+            return data;
+        }
+    }
+
+    /// <summary>The name as the environment spells it. On macOS and Linux an environment variable's name is case-sensitive
+    /// where an MSBuild property's is not, and the usual spelling of a variable is upper case.</summary>
+    private static string Spelled(string name, string spelling) => spelling switch
+    {
+        "UPPER" => name.ToUpperInvariant(),
+        "lower" => name.ToLowerInvariant(),
+        _ => name,
+    };
+
     [Theory]
-    [MemberData(nameof(Sdks))]
-    public void ASecretInTheEnvironment_IsRefused_AndNeverReachesTheBinaryLog(string sdk)
+    [MemberData(nameof(EverySdkInEverySpelling))]
+    public void ASecretInTheEnvironment_IsRefused_AndNeverReachesTheBinaryLog(string sdk, string spelling)
     {
         const string secret = "hunter2-the-notary-password-from-the-environment";
         var log = Path.Combine(Path.GetTempPath(), $"eq-secret-{Guid.NewGuid():n}.binlog");
@@ -180,8 +200,10 @@ public class RetiredNamesAreRefusedTests
         {
             var names = Table(sdk).Select(row => row.Old).ToList();
             using var consumer = new SdkConsumer(sdk);
-            var environment = names.ToDictionary(name => name, _ => secret);
+            var environment = names.ToDictionary(name => Spelled(name, spelling), _ => secret);
 
+            // ChildProcess.Dotnet takes away what changes what a log holds (MSBUILDLOGALLENVIRONMENTVARIABLES writes every
+            // variable of the environment into it), so the answer is the table's and not the machine's.
             var (exitCode, output) = consumer.Msbuild(environment, "-t:CollectPackageReferences", $"-bl:{log}");
 
             exitCode.Should().NotBe(0, output);
@@ -204,8 +226,13 @@ public class RetiredNamesAreRefusedTests
         using var inBody = new SdkConsumer(sdk, $"<{name}>x</{name}>");
         using var onTheLine = new SdkConsumer(sdk);
 
-        inBody.Msbuild(null, "-t:CollectPackageReferences").ExitCode.Should().NotBe(0);
-        onTheLine.Msbuild(null, "-t:CollectPackageReferences", $"-p:{name}=x").ExitCode.Should().NotBe(0);
+        var (bodyExit, bodyOutput) = inBody.Msbuild(null, "-t:CollectPackageReferences");
+        var (lineExit, lineOutput) = onTheLine.Msbuild(null, "-t:CollectPackageReferences", $"-p:{name}=x");
+
+        bodyExit.Should().NotBe(0, bodyOutput);
+        bodyOutput.Should().Contain("EQ4011").And.Contain($"{name} is now");
+        lineExit.Should().NotBe(0, lineOutput);
+        lineOutput.Should().Contain("EQ4011").And.Contain($"{name} is now");
     }
 
     /// <summary>A pack the project references through a project reference, built by a real <c>dotnet build</c> of the
