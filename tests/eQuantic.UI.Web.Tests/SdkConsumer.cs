@@ -58,7 +58,10 @@ internal sealed class SdkConsumer : IDisposable
             </Project>
             """);
         foreach (var (file, text) in beside ?? [])
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(app, file))!);
             File.WriteAllText(Path.Combine(app, file), text);
+        }
     }
 
     /// <summary><c>dotnet msbuild</c> over the project, from the repository, so the child takes the SDK

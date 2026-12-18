@@ -59,6 +59,30 @@ tree, where the SDK has no package, nothing SHALL be filled in or compared, and 
   or the reference carries `VersionOverride="9.9.8-preview.4"`
 - **THEN** collecting its packages fails with EQ4010, naming the package and both versions
 
+#### Scenario: An exact range equal to the SDK's version
+
+- **WHEN** the reference carries `Version="[9.9.9-preview.1]"`
+- **THEN** it is the SDK's version, restores at 9.9.9-preview.1 with no EQ4010, and `[9.9.8-preview.4]` fails with EQ4010
+
+#### Scenario: An id the SDK already brings, written again
+
+- **WHEN** the project writes `<PackageReference Include="eQuantic.UI.Server" PrivateAssets="all" Aliases="EqSrv" />`
+- **THEN** its reference stays as the project wrote it, with the SDK's version and the `GeneratePathProperty` the SDK's
+  own reference carried, so `$(PkgeQuantic_UI_Server)` is set and the `PrivateAssets` and `Aliases` reach the
+  restore, and no NETSDK1023 is raised
+
+#### Scenario: A central version of an id the SDK brings
+
+- **WHEN** a `Directory.Packages.props` shared with a plain class library lists
+  `<PackageVersion Include="eQuantic.UI.Components" Version="9.9.9-preview.1" />` and the SDK app references the same package
+- **THEN** both projects restore and build, with no NU1009, since the SDK drops a central version of an id it
+  brings once it is the SDK's own; the same item at another version fails with EQ4010
+
+#### Scenario: A central version of an id the project never references
+
+- **WHEN** that file lists a `PackageVersion` for an `eQuantic.UI` id the project does not reference
+- **THEN** it is none of the SDK's business, at whatever version
+
 #### Scenario: The source tree
 
 - **WHEN** a project built beside the SDK's source tree writes `<PackageReference Include="eQuantic.UI.Lucide" />`

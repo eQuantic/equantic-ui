@@ -43,19 +43,12 @@ public class AnOptInPackageTakesTheSdksVersionTests : IDisposable
 
     /// <summary>What a restore of a consumer answered: the exit code and words, what NuGet resolved for the pack, and the
     /// properties read from the consumer once restored (the <c>Pkg…</c> paths NuGet generates).</summary>
-    private sealed record Restored(int ExitCode, string Output, string? Resolved, IReadOnlyDictionary<string, string> Properties)
-    {
-        public void Deconstruct(out int exitCode, out string output, out string? resolved)
-        {
-            exitCode = ExitCode;
-            output = Output;
-            resolved = Resolved;
-        }
-    }
+    private sealed record Restored(
+        int ExitCode, string Output, string? Resolved, IReadOnlyDictionary<string, string> Properties, string Items, string Assets);
 
     /// <summary>Restores a consumer whose body holds <paramref name="reference"/>, and answers what NuGet resolved
     /// for the pack, or the restore's own words when it fails.</summary>
-    private Restored Restore(string sdk, string reference, bool staticGraph, string centralProps = "", params string[] read)
+    private Restored Restore(string sdk, string reference, bool staticGraph, string centralProps = "", string[]? read = null)
     {
         var files = new List<(string File, string Text)> { _feed.NuGetConfig };
         if (centralProps.Length > 0) files.Add(("Directory.Packages.props", centralProps));
@@ -68,13 +61,15 @@ public class AnOptInPackageTakesTheSdksVersionTests : IDisposable
              $"-p:RestorePackagesPath={_feed.Packages}"], Deadline, SdkProbe.RepoRoot());
         string? resolved = null;
         var properties = new Dictionary<string, string>();
+        string items = "", assetsText = "";
         var assets = Path.Combine(Path.GetDirectoryName(consumer.Project)!, "obj", "project.assets.json");
         if (exitCode == 0 && File.Exists(assets))
         {
-            using var json = JsonDocument.Parse(File.ReadAllText(assets));
+            assetsText = File.ReadAllText(assets);
+            using var json = JsonDocument.Parse(assetsText);
             resolved = json.RootElement.GetProperty("libraries").EnumerateObject()
                 .Select(library => library.Name).SingleOrDefault(name => name.StartsWith(Pack + "/", StringComparison.Ordinal));
-            if (read.Length > 0)
+            if (read is { Length: > 0 })
             {
                 var (_, answer) = consumer.Msbuild(null, [.. read.Select(name => $"-getProperty:{name}")]);
                 // One property answers as its bare value, several as JSON.
@@ -86,9 +81,23 @@ public class AnOptInPackageTakesTheSdksVersionTests : IDisposable
                         properties[name] = values.RootElement.GetProperty("Properties").GetProperty(name).GetString() ?? "";
                 }
             }
+            // The references as the build collects them, after the SDK's targets have had their say.
+            var (_, collected) = consumer.Msbuild(null, "-t:CollectPackageReferences", "-getItem:PackageReference");
+            items = collected;
         }
-        return new Restored(exitCode, output + error, resolved, properties);
+        return new Restored(exitCode, output + error, resolved, properties, items, assetsText);
     }
+
+    /// <summary>The metadata of the reference to <paramref name="id"/> in <see cref="Restored.Items"/>.</summary>
+    private static JsonElement ReferenceTo(Restored restored, string id)
+    {
+        using var json = JsonDocument.Parse(restored.Items[restored.Items.IndexOf('{')..(restored.Items.LastIndexOf('}') + 1)]);
+        return json.RootElement.GetProperty("Items").GetProperty("PackageReference").EnumerateArray()
+            .Single(item => item.GetProperty("Identity").GetString() == id).Clone();
+    }
+
+    private static string Metadata(JsonElement item, string name) =>
+        item.TryGetProperty(name, out var value) ? value.GetString() ?? "" : "";
 
     private static readonly string[] BothSdks = ["eQuantic.UI.Sdk", "eQuantic.UI.Sdk.Native"];
 
@@ -107,7 +116,7 @@ public class AnOptInPackageTakesTheSdksVersionTests : IDisposable
     [Theory, MemberData(nameof(EverySdkInBothModes))]
     public void AReferenceWithNoVersion_ResolvesAtTheSdksVersion(string sdk, bool staticGraph)
     {
-        var (exitCode, output, resolved) = Restore(sdk, $"""<PackageReference Include="{Pack}" />""", staticGraph);
+        var (exitCode, output, resolved, _, _, _) = Restore(sdk, $"""<PackageReference Include="{Pack}" />""", staticGraph);
 
         exitCode.Should().Be(0, output);
         resolved.Should().Be(Expected);
@@ -116,7 +125,7 @@ public class AnOptInPackageTakesTheSdksVersionTests : IDisposable
     [Theory, MemberData(nameof(EverySdkInBothModes))]
     public void TheIdInAnotherCase_ResolvesAtTheSdksVersionToo(string sdk, bool staticGraph)
     {
-        var (exitCode, output, resolved) = Restore(sdk, $"""<PackageReference Include="{Pack.ToLowerInvariant()}" />""", staticGraph);
+        var (exitCode, output, resolved, _, _, _) = Restore(sdk, $"""<PackageReference Include="{Pack.ToLowerInvariant()}" />""", staticGraph);
 
         exitCode.Should().Be(0, output);
         resolved.Should().Be(Expected, "NuGet ids are case-insensitive, and so is the SDK's reading of them");
@@ -125,7 +134,7 @@ public class AnOptInPackageTakesTheSdksVersionTests : IDisposable
     [Theory, MemberData(nameof(EverySdkInBothModes))]
     public void TheSdksOwnVersionWritten_IsAcceptedAsRedundant(string sdk, bool staticGraph)
     {
-        var (exitCode, output, resolved) = Restore(sdk,
+        var (exitCode, output, resolved, _, _, _) = Restore(sdk,
             $"""<PackageReference Include="{Pack}" Version="{SdkConsumer.PackageVersion}" />""", staticGraph);
 
         exitCode.Should().Be(0, output);
@@ -136,7 +145,7 @@ public class AnOptInPackageTakesTheSdksVersionTests : IDisposable
     [Theory, MemberData(nameof(EverySdkInBothModes))]
     public void AnotherVersion_FailsWithEq4010_NamingBoth_AndIsNeverRewritten(string sdk, bool staticGraph)
     {
-        var (exitCode, output, resolved) = Restore(sdk, $"""<PackageReference Include="{Pack}" Version="{Other}" />""", staticGraph);
+        var (exitCode, output, resolved, _, _, _) = Restore(sdk, $"""<PackageReference Include="{Pack}" Version="{Other}" />""", staticGraph);
 
         exitCode.Should().NotBe(0, "a version the app wrote is its own: replacing it in silence is the rewrite the design refuses; " + output);
         output.Should().Contain("EQ4010").And.Contain(Pack).And.Contain(Other).And.Contain(SdkConsumer.PackageVersion);
@@ -150,7 +159,7 @@ public class AnOptInPackageTakesTheSdksVersionTests : IDisposable
     [Theory, MemberData(nameof(EverySdkInBothModes))]
     public void UnderCentralPackageManagement_ANamedPackageWithNoPackageVersion_ResolvesAtTheSdksVersion(string sdk, bool staticGraph)
     {
-        var (exitCode, output, resolved) = Restore(sdk, $"""<PackageReference Include="{Pack}" />""", staticGraph,
+        var (exitCode, output, resolved, _, _, _) = Restore(sdk, $"""<PackageReference Include="{Pack}" />""", staticGraph,
             centralProps: string.Format(Central, ""));
 
         exitCode.Should().Be(0, output);
@@ -160,7 +169,7 @@ public class AnOptInPackageTakesTheSdksVersionTests : IDisposable
     [Theory, MemberData(nameof(EverySdkInBothModes))]
     public void UnderCentralPackageManagement_AnotherPackageVersion_FailsWithEq4010(string sdk, bool staticGraph)
     {
-        var (exitCode, output, _) = Restore(sdk, $"""<PackageReference Include="{Pack}" />""", staticGraph,
+        var (exitCode, output, _, _, _, _) = Restore(sdk, $"""<PackageReference Include="{Pack}" />""", staticGraph,
             centralProps: string.Format(Central, $"""<ItemGroup><PackageVersion Include="{Pack}" Version="{Other}" /></ItemGroup>"""));
 
         exitCode.Should().NotBe(0, output);
@@ -170,7 +179,7 @@ public class AnOptInPackageTakesTheSdksVersionTests : IDisposable
     [Theory, MemberData(nameof(EverySdkInBothModes))]
     public void UnderCentralPackageManagement_AVersionOverride_FailsWithEq4010(string sdk, bool staticGraph)
     {
-        var (exitCode, output, _) = Restore(sdk, $"""<PackageReference Include="{Pack}" VersionOverride="{Other}" />""", staticGraph,
+        var (exitCode, output, _, _, _, _) = Restore(sdk, $"""<PackageReference Include="{Pack}" VersionOverride="{Other}" />""", staticGraph,
             centralProps: string.Format(Central, $"""<ItemGroup><PackageVersion Include="{Pack}" Version="{SdkConsumer.PackageVersion}" /></ItemGroup>"""));
 
         exitCode.Should().NotBe(0, output);
@@ -180,7 +189,7 @@ public class AnOptInPackageTakesTheSdksVersionTests : IDisposable
     [Theory, MemberData(nameof(EverySdkInBothModes))]
     public void AReferenceWrittenWithTheRetiredVersionProperty_StillResolvesWhenNothingSetsIt(string sdk, bool staticGraph)
     {
-        var (exitCode, output, resolved) = Restore(sdk,
+        var (exitCode, output, resolved, _, _, _) = Restore(sdk,
             $"""<PackageReference Include="{Pack}" Version="$(EQuanticUIVersion)" />""", staticGraph);
 
         exitCode.Should().Be(0, output);
@@ -225,7 +234,7 @@ public class AnOptInPackageTakesTheSdksVersionTests : IDisposable
     [Theory, MemberData(nameof(EverySdkInBothModes))]
     public void UnderCentralPackageManagement_TheSdksOwnReferences_AreNotRefusedForTheirVersion(string sdk, bool staticGraph)
     {
-        var (exitCode, output, _) = Restore(sdk, $"""<PackageReference Include="{Pack}" />""", staticGraph,
+        var (exitCode, output, _, _, _, _) = Restore(sdk, $"""<PackageReference Include="{Pack}" />""", staticGraph,
             centralProps: string.Format(Central, ""));
 
         exitCode.Should().Be(0, output);
@@ -237,7 +246,7 @@ public class AnOptInPackageTakesTheSdksVersionTests : IDisposable
     {
         // A solution with several projects keeps PackageVersion items its other projects use, and one that has the
         // management switched off still reads them: they say nothing here, whatever they hold.
-        var (exitCode, output, resolved) = Restore(sdk,
+        var (exitCode, output, resolved, _, _, _) = Restore(sdk,
             $"""<PackageReference Include="{Pack}" /><PackageVersion Include="{Pack}" Version="{Other}" /><PackageVersion Include="eQuantic.UI.Other" />""",
             staticGraph);
 
@@ -254,29 +263,33 @@ public class AnOptInPackageTakesTheSdksVersionTests : IDisposable
         // Outside the tree and with no package beside it, the SDK has no version of its own and _EqVersion is a
         // wildcard: an explicit version is the app's, and a versionless reference is left for NuGet to refuse.
         using var consumer = new SdkConsumer(sdk, nuspec: false,
-            items: $"""<PackageReference Include="{Pack}" Version="{Other}" /><PackageReference Include="eQuantic.UI.Lucide" />""");
+            items: $"""<PackageReference Include="{Pack}" Version="{Other}" /><PackageReference Include="eQuantic.UI.Lucide" /><PackageReference Include="eQuantic.UI.Components" Version="1.2.3" />""");
 
         var (exitCode, output) = consumer.Msbuild(null, "-t:CollectPackageReferences", "-getItem:PackageReference");
 
         exitCode.Should().Be(0, output);
         output.Should().NotContain("EQ4010");
-        using var json = JsonDocument.Parse(output[output.IndexOf('{')..]);
+        using var json = JsonDocument.Parse(output[output.IndexOf('{')..(output.LastIndexOf('}') + 1)]);
         var lucide = json.RootElement.GetProperty("Items").GetProperty("PackageReference").EnumerateArray()
             .Single(item => item.GetProperty("Identity").GetString() == "eQuantic.UI.Lucide");
         // No version metadata at all, or an empty one: a wildcard would exclude prereleases, and the SDK has none to give.
         (lucide.TryGetProperty("Version", out var version) ? version.GetString() : "").Should().BeEmpty();
+        // And an explicit version on an id the SDK brings is the app's own: it does not become the wildcard.
+        json.RootElement.GetProperty("Items").GetProperty("PackageReference").EnumerateArray()
+            .Single(item => item.GetProperty("Identity").GetString() == "eQuantic.UI.Components")
+            .GetProperty("Version").GetString().Should().Be("1.2.3");
     }
 
     [Theory, MemberData(nameof(EverySdkInBothModes))]
     public void AnExactRangeEqualToTheSdksVersion_IsTheSdksVersion_AndAnotherIsRefused(string sdk, bool staticGraph)
     {
-        var (exitCode, output, resolved) = Restore(sdk,
+        var (exitCode, output, resolved, _, _, _) = Restore(sdk,
             $"""<PackageReference Include="{Pack}" Version="[{SdkConsumer.PackageVersion}]" />""", staticGraph);
         exitCode.Should().Be(0, output);
         output.Should().NotContain("EQ4010", "[x] is the version x, written as NuGet writes an exact one");
         resolved.Should().Be(Expected);
 
-        var (otherExit, otherOutput, _) = Restore(sdk, $"""<PackageReference Include="{Pack}" Version="[{Other}]" />""", staticGraph);
+        var (otherExit, otherOutput, _, _, _, _) = Restore(sdk, $"""<PackageReference Include="{Pack}" Version="[{Other}]" />""", staticGraph);
         otherExit.Should().NotBe(0, otherOutput);
         otherOutput.Should().Contain("EQ4010");
     }
@@ -286,7 +299,7 @@ public class AnOptInPackageTakesTheSdksVersionTests : IDisposable
     {
         // A solution-wide Directory.Packages.props lists every package every project uses: the ones this project does
         // not reference say nothing about it, at whatever version.
-        var (exitCode, output, resolved) = Restore(sdk, $"""<PackageReference Include="{Pack}" />""", staticGraph,
+        var (exitCode, output, resolved, _, _, _) = Restore(sdk, $"""<PackageReference Include="{Pack}" />""", staticGraph,
             centralProps: string.Format(Central, $"""<ItemGroup><PackageVersion Include="eQuantic.UI.NeverReferenced" Version="{Other}" /></ItemGroup>"""));
 
         exitCode.Should().Be(0, output);
@@ -315,11 +328,129 @@ public class AnOptInPackageTakesTheSdksVersionTests : IDisposable
         var property = "Pkg" + id.Replace('.', '_');
         var attribute = version.Length > 0 ? $""" Version="{version}" """ : " ";
         var restored = Restore("eQuantic.UI.Sdk", $"""<PackageReference Include="{id}"{attribute}/>""", staticGraph,
-            centralProps: central ? string.Format(Central, "") : "", read: property);
+            centralProps: central ? string.Format(Central, "") : "", read: [property]);
         var (exitCode, output, properties) = (restored.ExitCode, restored.Output, restored.Properties);
 
         exitCode.Should().Be(0, output);
         output.Should().NotContain("NETSDK1023");
         properties[property].Should().NotBeEmpty($"{property} is what the SDK's targets read the package's files by");
+    }
+
+    [Theory, MemberData(nameof(EverySdkInBothModes))]
+    public void ACentralPackageVersionOfAnIdTheSdkBrings_AtTheSdksVersion_IsTheSdksToo(string sdk, bool staticGraph)
+    {
+        // A solution's Directory.Packages.props lists every package any project of it uses, and a plain class library
+        // that references Components puts it there. For an SDK project that id is implicitly defined, and NuGet refuses a
+        // PackageVersion for one (NU1009): the SDK's item is the only one, and its version is already the SDK's.
+        var (exitCode, output, _, _, _, _) = Restore(sdk, $"""<PackageReference Include="{Pack}" />""", staticGraph,
+            centralProps: string.Format(Central,
+                $"""<ItemGroup><PackageVersion Include="eQuantic.UI.Components" Version="{SdkConsumer.PackageVersion}" /></ItemGroup>"""));
+
+        exitCode.Should().Be(0, output);
+        output.Should().NotContain("NU1009");
+    }
+
+    [Theory, MemberData(nameof(EverySdkInBothModes))]
+    public void ACentralPackageVersionOfAnIdTheSdkBrings_AtAnotherVersion_FailsWithEq4010First(string sdk, bool staticGraph)
+    {
+        var (exitCode, output, _, _, _, _) = Restore(sdk, $"""<PackageReference Include="{Pack}" />""", staticGraph,
+            centralProps: string.Format(Central,
+                $"""<ItemGroup><PackageVersion Include="eQuantic.UI.Components" Version="{Other}" /></ItemGroup>"""));
+
+        exitCode.Should().NotBe(0, output);
+        output.Should().Contain("EQ4010").And.Contain(Other);
+    }
+
+    /// <summary>The properties of an SDK project in a solution: nothing the SDK would try to compile or serve.</summary>
+    private const string AppProperties =
+        "<OutputType>Library</OutputType><EqEnableCompilation>false</EqEnableCompilation><ImplicitUsings>disable</ImplicitUsings>"
+        + "<EqImplicitFactoryUsing>false</EqImplicitFactoryUsing><EqImplicitComponentAliases>false</EqImplicitComponentAliases>";
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ASolutionWithAPlainLibraryAndAnSdkApp_SharingOneDirectoryPackagesProps_RestoresAndBuildsBoth(bool staticGraph)
+    {
+        // The shape of samples/SharedLibrary under Central Package Management: a plain class library references
+        // Components and ONE Directory.Packages.props, at the solution's root, lists it for both projects.
+        var central = string.Format(Central,
+            $"""<ItemGroup><PackageVersion Include="eQuantic.UI.Components" Version="{SdkConsumer.PackageVersion}" /></ItemGroup>""");
+        using var consumer = new SdkConsumer("eQuantic.UI.Sdk", AppProperties,
+            items: """<Using Remove="eQuantic.UI.Masking" /><Compile Include="App.cs" />""",
+            beside:
+            [
+                ("../" + _feed.NuGetConfig.File, _feed.NuGetConfig.Text), ("../Directory.Packages.props", central),
+                ("App.cs", "namespace App; public static class Entry { }"),
+                ("../lib/Lib.csproj", """<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup><ItemGroup><PackageReference Include="eQuantic.UI.Components" /></ItemGroup></Project>"""),
+                ("../lib/Lib.cs", "namespace Lib; public static class Thing { }"),
+            ]);
+        _feed.AddWhatTheSdkReferences(consumer, SdkConsumer.PackageVersion);
+        var lib = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(consumer.Project)!, "..", "lib", "Lib.csproj"));
+
+        foreach (var project in new[] { lib, consumer.Project })
+        {
+            var (exitCode, output, error) = ChildProcess.Dotnet(
+                ["build", project, "-nologo", $"-p:RestoreUseStaticGraphEvaluation={staticGraph}", $"-p:RestorePackagesPath={_feed.Packages}",
+                 "-p:UseSharedCompilation=false"], Deadline, SdkProbe.RepoRoot());
+            exitCode.Should().Be(0, $"{Path.GetFileName(project)}: {output}{error}");
+        }
+    }
+
+    [Fact]
+    public void AnAppsMetadataOnAnIdTheSdkBrings_SurvivesTheDeduplication_AndThePathPropertyStays()
+    {
+        const string server = "eQuantic.UI.Server";
+        var restored = Restore("eQuantic.UI.Sdk",
+            $"""<PackageReference Include="{server}" PrivateAssets="all" ExcludeAssets="runtime" Aliases="EqSrv" NoWarn="NU1603" />""",
+            staticGraph: false, read: ["PkgeQuantic_UI_Server"]);
+
+        restored.ExitCode.Should().Be(0, restored.Output);
+        restored.Properties["PkgeQuantic_UI_Server"].Should().NotBeEmpty("the SDK's reference asks for its path property");
+
+        var reference = ReferenceTo(restored, server);
+        Metadata(reference, "PrivateAssets").Should().Be("all");
+        Metadata(reference, "ExcludeAssets").Should().Be("runtime");
+        Metadata(reference, "Aliases").Should().Be("EqSrv");
+        Metadata(reference, "NoWarn").Should().Be("NU1603");
+        Metadata(reference, "Version").Should().Be(SdkConsumer.PackageVersion);
+
+        using var assets = JsonDocument.Parse(restored.Assets);
+        var dependency = assets.RootElement.GetProperty("project").GetProperty("frameworks").GetProperty("net10.0")
+            .GetProperty("dependencies").GetProperty(server);
+        var raw = dependency.GetRawText();
+        // ExcludeAssets="runtime" is the include list without Runtime, which is how restore writes it.
+        dependency.GetProperty("include").GetString().Should().NotContain("Runtime", raw).And.Contain("Compile", raw);
+        raw.Should().Contain("\"suppressParent\": \"All\"", raw).And.Contain("\"aliases\": \"EqSrv\"", raw).And.Contain("NU1603", raw);
+    }
+
+    [Fact]
+    public void APathPropertyAnAppAsksForOnAnIdTheSdkGivesNone_IsKept()
+    {
+        var restored = Restore("eQuantic.UI.Sdk",
+            """<PackageReference Include="eQuantic.UI.Web" GeneratePathProperty="true" />""", staticGraph: false, read: ["PkgeQuantic_UI_Web"]);
+
+        restored.ExitCode.Should().Be(0, restored.Output);
+        restored.Properties["PkgeQuantic_UI_Web"].Should().NotBeEmpty("the app asked for it and the SDK's item for that id has none");
+    }
+
+    [Fact]
+    public void WhatTheSdksOwnReferencesCarry_IsWhatTheDeduplicationKnows()
+    {
+        // The deduplication keeps the app's item and gives it the metadata the SDK's carried and the app did not write.
+        // It knows two, by their values: derived here from both SDKs' props, so a third (or another value) is found the
+        // day it is written, and not by an app that lost it.
+        var names = new SortedSet<string>(StringComparer.Ordinal);
+        var values = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var sdk in BothSdks)
+            foreach (var reference in System.Xml.Linq.XDocument.Load(Path.Combine(SdkProbe.RepoRoot(), "src", sdk, "Sdk", "Sdk.props"))
+                         .Descendants("PackageReference"))
+                foreach (var attribute in reference.Attributes().Where(a => a.Name.LocalName is not ("Include" or "Condition" or "Version" or "IsImplicitlyDefined")))
+                {
+                    names.Add(attribute.Name.LocalName);
+                    values.Add($"{attribute.Name.LocalName}={attribute.Value}");
+                }
+
+        names.Should().BeEquivalentTo(["GeneratePathProperty", "PrivateAssets"]);
+        values.Should().BeEquivalentTo(["GeneratePathProperty=true", "PrivateAssets=all"]);
     }
 }

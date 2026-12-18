@@ -113,16 +113,47 @@
         <Error Code="EQ4010" Condition="'@(_EqWrongVersion)' != ''"
             Text="This project builds with eQuantic.UI.Sdk $(_EqVersion), the version global.json pins, and an eQuantic.UI package takes that version, one per app, since packages of one version under an SDK of another restore, build and then fail in odd ways. The project writes another: @(_EqWrongVersion->'%(Identity) %(Written)', '; '). Write no version, and the SDK gives the package its own; change the SDK's in global.json alone." />
 
-        <!-- An id the SDK already brings, written again by the app: the SDK's reference is implicitly defined, and .NET's
-             SDK removes such an item when the project writes the same id (NETSDK1023), taking with it the metadata the SDK's
-             targets read the package by (GeneratePathProperty). The app's reference says nothing the SDK's does not, its
-             version having passed the check above, so the SDK's stays and the app's goes. -->
-        <ItemGroup Condition="'$(_EqSourceTree)' != 'true'">
+        <!-- An id the SDK already brings, written again by the app (a redundant Components kept from before, a Charts).
+             The SDK's reference is implicitly defined, and .NET's SDK removes such an item when the project writes the same
+             id (NETSDK1023), taking with it the metadata the SDK's targets read the package by (GeneratePathProperty). So
+             the app's item stays, as the app wrote it (PrivateAssets, ExcludeAssets, Aliases, NoWarn and the rest), with
+             the SDK's version, which has passed the check above, and with the two pieces of metadata the SDK's reference
+             carried and the app did not write (WhatTheSdksOwnReferencesCarry_IsWhatTheDeduplicationKnows holds the list).
+             Under Central Package Management an implicitly defined reference takes no PackageVersion (NU1009), and a
+             solution's file lists the id when a plain project of it references the package: the SDK's own ids are dropped
+             from it, their version having passed the check above too. Only where the SDK has a version of its own. -->
+        <ItemGroup Condition="'$(_EqSourceTree)' != 'true' And '$(_EqSdkVersion)' != ''">
             <_EqSdkOwn Include="@(PackageReference)"
                 Condition="'%(PackageReference.IsImplicitlyDefined)' == 'true'
                            And $([System.String]::Copy('%(PackageReference.Identity)').ToLowerInvariant().StartsWith('equantic.ui.'))" />
+            <_EqAppAll Include="@(PackageReference)"
+                Condition="'%(PackageReference.IsImplicitlyDefined)' != 'true'
+                           And $([System.String]::Copy('%(PackageReference.Identity)').ToLowerInvariant().StartsWith('equantic.ui.'))" />
+            <_EqAppFresh Include="@(_EqAppAll)" Exclude="@(_EqSdkOwn)" />
+            <_EqAppDup Include="@(_EqAppAll)" Exclude="@(_EqAppFresh)" />
+            <_EqSdkAlone Include="@(_EqSdkOwn)" Exclude="@(_EqAppDup)" />
+
+            <_EqSdkPath Include="@(_EqSdkOwn->WithMetadataValue('GeneratePathProperty', 'true'))" />
+            <_EqSdkPrivate Include="@(_EqSdkOwn->WithMetadataValue('PrivateAssets', 'all'))" />
+            <_EqNoPath Include="@(_EqAppDup)" Exclude="@(_EqSdkPath)" />
+            <_EqWantsPath Include="@(_EqAppDup)" Exclude="@(_EqNoPath)" />
+            <_EqNoPrivate Include="@(_EqAppDup)" Exclude="@(_EqSdkPrivate)" />
+            <_EqWantsPrivate Include="@(_EqAppDup)" Exclude="@(_EqNoPrivate)" />
+
             <PackageReference Remove="@(_EqSdkOwn)" />
-            <PackageReference Include="@(_EqSdkOwn)" />
+            <PackageReference Include="@(_EqAppDup)">
+                <Version>$(_EqVersion)</Version>
+                <VersionOverride></VersionOverride>
+                <IsImplicitlyDefined>true</IsImplicitlyDefined>
+            </PackageReference>
+            <PackageReference Include="@(_EqSdkAlone)" />
+            <PackageReference Update="@(_EqWantsPath)">
+                <GeneratePathProperty Condition="'%(PackageReference.GeneratePathProperty)' == ''">true</GeneratePathProperty>
+            </PackageReference>
+            <PackageReference Update="@(_EqWantsPrivate)">
+                <PrivateAssets Condition="'%(PackageReference.PrivateAssets)' == ''">all</PrivateAssets>
+            </PackageReference>
+            <PackageVersion Remove="@(_EqSdkOwn)" Condition="'$(ManagePackageVersionsCentrally)' == 'true'" />
             <_EqOptInVersionless Remove="@(_EqSdkOwn)" />
         </ItemGroup>
 
