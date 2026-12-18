@@ -1,7 +1,7 @@
 # server-setup Specification
 
 ## Purpose
-TBD - created by archiving change mapui-maps-the-actions-and-addui-is-safe-twice. Update Purpose after archive.
+The two calls an app writes for the server, `AddUI` and `MapUI`: one configuration however many times `AddUI` is called by the app and its libraries, a setting any call makes honoured, an app's own registration winning over the SDK's, a `Use…` method called twice writing what it writes once, and `MapUI` mapping everything the browser calls.
 
 ## Requirements
 
