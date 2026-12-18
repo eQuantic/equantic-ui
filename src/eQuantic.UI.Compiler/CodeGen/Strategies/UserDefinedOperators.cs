@@ -6,8 +6,8 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 
 /// <summary>
 /// Calls to the static methods a user-defined operator becomes in a twin — for types declared IN
-/// SOURCE, whose twin the emitter writes, and for a VOCABULARY type's conversion, whose twin the
-/// runtime carries (<c>IconGlyph.fromIcons</c>). A vocabulary conversion whose twin takes the
+/// SOURCE, whose twin the emitter writes, and for a VOCABULARY type's operators and conversion, whose twin the
+/// runtime carries (<c>Space.opMultiply</c>, <c>IconGlyph.fromIcons</c>). A vocabulary conversion whose twin takes the
 /// operand as it is says so with <c>[ConversionPassesThrough]</c> (<c>SizeValue</c> from a number),
 /// and a type from outside the SDK (<c>Index</c>) keeps the native translation; these helpers
 /// answer null for both, and the caller hands the value through.
@@ -33,6 +33,14 @@ public static class UserDefinedOperators
     /// <summary>Whether the operator's declaring type is one this compilation emits.</summary>
     public static bool IsInSource(IMethodSymbol method) =>
         method.ContainingType is { } declaring && declaring.Locations.Any(location => location.IsInSource);
+
+    /// <summary>Whether a unary or a binary operator is CALLED in the twin: always for a type this compilation declares,
+    /// and for a vocabulary type whose twin the runtime carries, which writes the operator as a static as an emitted one
+    /// does (<c>Space.opMultiply</c>). One the type does not mean for the client says so with <c>[ServerOnly]</c>, which the
+    /// fence reads first (<c>Point</c>'s), so a vocabulary operator is either called or refused, and never JavaScript's own,
+    /// which gives NaN for an object and builds.</summary>
+    public static bool OperatorCrosses(IMethodSymbol method) =>
+        IsInSource(method) || method.ContainingType is { } declaring && declaring.IsRuntimeProvided();
 
     /// <summary>Whether a conversion is CALLED in the twin: always for a type this compilation
     /// declares, and for a vocabulary type unless the operator says its twin takes the operand as
@@ -66,7 +74,7 @@ public static class UserDefinedOperators
     public static JsExpr? Unary(IMethodSymbol method, string token, JsExpr operand, bool lifted, ConversionContext context)
     {
         if (Refused(method, context)) return Nothing;
-        if (!IsInSource(method) || RecordTypeEmitter.UnaryOperatorMethodName(token) is not { } name) return null;
+        if (!OperatorCrosses(method) || RecordTypeEmitter.UnaryOperatorMethodName(token) is not { } name) return null;
         var call = Caller(method, name, context);
         return lifted ? NullableLift.Unary(operand, value => call([value]), context) : call([operand]);
     }
@@ -90,7 +98,7 @@ public static class UserDefinedOperators
         ConversionContext context)
     {
         if (Refused(method, context)) return (_, _) => Nothing;
-        if (!IsInSource(method) || RecordTypeEmitter.OperatorMethodName(token) is not { } name) return null;
+        if (!OperatorCrosses(method) || RecordTypeEmitter.OperatorMethodName(token) is not { } name) return null;
         var call = Caller(method, name, context);
         return lifted
             ? (left, right) => NullableLift.Operator(token, left, right, (a, b) => call([a, b]), context)

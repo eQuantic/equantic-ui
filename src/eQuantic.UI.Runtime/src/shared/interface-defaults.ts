@@ -59,7 +59,7 @@ export const IAppTheme = {
   /** `ColorToken Code(CodeTokenKind kind)` — a token's colour from the theme's own roles. */
   code: (theme: AppTheme, kind: string): ColorToken => codeTokenColor(theme, kind),
   /** `SpaceScale Spacing => SpaceScale.Default;` — the 4dp grid. */
-  spacing: (theme: AppTheme): SpaceScale => theme.spacing ?? SpaceScale.default,
+  spacing: (_theme: AppTheme): SpaceScale => SpaceScale.default,
   /** `ControlsTheme? Controls => null;` — `Sizing`'s ladder. */
   controls: (_theme: AppTheme): ControlsTheme | null => null,
   /** `ButtonTheme? Button => null;` — the button's own defaults. */

@@ -1134,7 +1134,7 @@ export class AppThemeExtensions {
     return new Proxy(theme, {
       get(target, key) {
         // A scale is one grid and no slot to merge: the one given replaces the theme's whole.
-        if (key === 'spacing' && spacing) return spacing;
+        if (key === 'spacing') return spacing ?? (Reflect.get(target, key, target) as SpaceScale | undefined) ?? SpaceScale.default;
         if (given.has(key)) {
           if (!merged.has(key)) merged.set(key, mergeSlot(Reflect.get(target, key, target) as object | null, given.get(key)));
           return merged.get(key);

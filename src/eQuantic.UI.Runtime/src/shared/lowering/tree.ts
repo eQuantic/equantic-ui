@@ -13,7 +13,7 @@ import { reachedInto } from '../lowered-records';
 import { SPACE_STEPS, spaceVariable } from '../space-steps';
 import { mergeAtomicDeclaration } from '../style-atomizer';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { prependClass, px } from './styles';
+import { prependClass, rungValue } from './styles';
 import { frameOf, lowerNode } from './walk';
 
 /**
@@ -97,7 +97,7 @@ export function scopeWhereSpacingDiffers(element: HtmlNode | null, theme: AppThe
   reachedInto(element);
   if (carries(element, SPACE_SCOPE)) return element;
   prependClass(element, SPACE_SCOPE);
-  for (const step of SPACE_STEPS) mergeAtomicDeclaration(element, spaceVariable(step), px(scale.of(step)));
+  for (const step of SPACE_STEPS) mergeAtomicDeclaration(element, spaceVariable(step), rungValue(scale.of(step)));
   return element;
 }
 

@@ -83,6 +83,31 @@ public class ThemeSlotsTests
         twice.Should().BeEmpty("a key written twice is read once by the browser, and the other value is lost");
     }
 
+    /// <summary>
+    /// The default scale does not cross as a key (a theme with no opinion sends the payload it always sent), and the browser's
+    /// theme carries it all the same: <c>materializeTheme</c> fills it in and the generated Photon theme states it, which the
+    /// runtime's <c>space-scale.spec.ts</c> holds (transpiled <c>context.Theme.Spacing</c> reads <c>theme.spacing</c>).
+    /// </summary>
+    [Fact]
+    public void TheDefaultScale_CrossesByTheBrowsersOwnDefault_NotByAKey()
+    {
+        using var json = JsonDocument.Parse(ThemeBridge.SerializeJson(Photon));
+
+        json.RootElement.TryGetProperty("spacing", out _).Should().BeFalse();
+        Photon.Spacing.Should().Be(SpaceScale.Default);
+        GeneratedSpacingLine(Photon).Should().Be("  spacing: SpaceScale.default,");
+    }
+
+    [Fact]
+    public void AnotherScale_IsGeneratedAsTheConfigBagTheTwinTakes()
+    {
+        GeneratedSpacingLine(Photon.With(spacing: SpaceScale.OnGrid(6))).Should().Be(
+            "  spacing: new SpaceScale({ s1: 6, s2: 12, s3: 18, s4: 24, s5: 30, s6: 36, s8: 48, s10: 60, s12: 72, s16: 96 }),");
+    }
+
+    private static string GeneratedSpacingLine(IAppTheme theme) =>
+        eQuantic.UI.Web.Build.DesignSystemTsGenerator.Generate(theme).Split('\n').Single(line => line.StartsWith("  spacing:", StringComparison.Ordinal));
+
     [Fact]
     public void EveryMemberOfTheTheme_CrossesToTheBrowser()
     {

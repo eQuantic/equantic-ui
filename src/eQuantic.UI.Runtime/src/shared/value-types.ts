@@ -293,11 +293,21 @@ export class Space {
     this.value = f(value);
   }
 
-  /** C#'s implicit float→Space: a number is a literal, a `Space` is itself, and nothing is the zero distance. */
+  /**
+   * C#'s implicit float→Space, which crosses as the number itself (`[ConversionPassesThrough]`): a number is a literal, a
+   * `Space` is itself, and nothing is the zero distance. Every member of the twin that takes a distance takes it through
+   * here, so `Resolve(12)` and `Resolve(Space.S4)` (the const 16) read as the literals they are.
+   */
   static from(space: Space | number | undefined | null): Space {
     if (space === undefined || space === null) return new Space();
     return typeof space === 'number' ? new Space('none', space) : space;
   }
+
+  /**
+   * What `$eq.equals` compares a bare number with: a number held where a Space is expected is the literal it converts to,
+   * so `default(Space) == 0` is true as it is in C# (utils/equals.ts asks the twin of the other operand for this).
+   */
+  static readonly $fromNumber = (value: number): Space => new Space('none', value);
 
   /** C#'s `IsLiteral`: a literal number of dp, no rung of a scale. */
   get isLiteral(): boolean {
@@ -314,29 +324,58 @@ export class Space {
     return this.withValue(-this.value);
   }
 
+  /**
+   * C#'s `operator *(Space, float)` and `operator *(float, Space)`, the static a call site of the operator reaches
+   * (`UserDefinedOperators`): either operand may be the distance, and a literal arrives as the number it is.
+   */
+  static opMultiply(left: Space | number, right: Space | number): Space {
+    return typeof left === 'number' && typeof right !== 'number' ? right.times(left) : Space.from(left).times(right as number);
+  }
+
+  /** C#'s unary `-`, the static a call site reaches. */
+  static opNegate(space: Space | number): Space {
+    return Space.from(space).negate();
+  }
+
   private withValue(value: number): Space {
     return Object.assign(Object.create(Space.prototype) as Space, this, { value: Math.fround(value) });
   }
 }
 
+/** The rungs a `SpaceScale` states, keyed as the wire and the config bag key them. */
+export type SpaceScaleRungs = { [Rung in Exclude<SpaceStepValue, 'none'>]?: number };
+
 /**
  * Mirror of the C# `SpaceScale`: what a theme says its spacing rungs are, in dp, `s1` to `s16`. The default is the 4dp
  * grid. Two scales are the same when their ten numbers are (`equals`), which is how a lowering decides whether a
- * section needs a scope of its own.
+ * section needs a scope of its own. It is built from the config bag a C# object initializer lowers to
+ * (`new SpaceScale { S4 = 20 }` is `new SpaceScale({ s4: 20 })`, and a `with` spreads the receiver's rungs into one), each
+ * rung a float as C#'s are, and a rung left out is the default's.
  */
 export class SpaceScale {
-  constructor(
-    readonly s1 = 4,
-    readonly s2 = 8,
-    readonly s3 = 12,
-    readonly s4 = 16,
-    readonly s5 = 20,
-    readonly s6 = 24,
-    readonly s8 = 32,
-    readonly s10 = 40,
-    readonly s12 = 48,
-    readonly s16 = 64,
-  ) {}
+  readonly s1: number;
+  readonly s2: number;
+  readonly s3: number;
+  readonly s4: number;
+  readonly s5: number;
+  readonly s6: number;
+  readonly s8: number;
+  readonly s10: number;
+  readonly s12: number;
+  readonly s16: number;
+
+  constructor(config?: SpaceScaleRungs) {
+    this.s1 = f(config?.s1 ?? 4);
+    this.s2 = f(config?.s2 ?? 8);
+    this.s3 = f(config?.s3 ?? 12);
+    this.s4 = f(config?.s4 ?? 16);
+    this.s5 = f(config?.s5 ?? 20);
+    this.s6 = f(config?.s6 ?? 24);
+    this.s8 = f(config?.s8 ?? 32);
+    this.s10 = f(config?.s10 ?? 40);
+    this.s12 = f(config?.s12 ?? 48);
+    this.s16 = f(config?.s16 ?? 64);
+  }
 
   /** The 4dp grid: today's ten values. */
   static readonly default = new SpaceScale();
@@ -344,7 +383,18 @@ export class SpaceScale {
   /** C#'s `SpaceScale.OnGrid`: each rung its number times `unit`, so `onGrid(6)` makes `s4` 24dp. */
   static onGrid(unit: number): SpaceScale {
     const at = (rung: number): number => f(rung * unit);
-    return new SpaceScale(at(1), at(2), at(3), at(4), at(5), at(6), at(8), at(10), at(12), at(16));
+    return new SpaceScale({
+      s1: at(1),
+      s2: at(2),
+      s3: at(3),
+      s4: at(4),
+      s5: at(5),
+      s6: at(6),
+      s8: at(8),
+      s10: at(10),
+      s12: at(12),
+      s16: at(16),
+    });
   }
 
   /** The dp of one rung, where `at` says it is resolved: ignored by every scale there is today (C# `Of(step, at)`). */
@@ -377,8 +427,9 @@ export class SpaceScale {
   }
 
   /** C#'s `Resolve`: a literal is itself, a step is its rung times the factor. */
-  resolve(space: Space, at?: LayoutMetrics): number {
-    return space.isLiteral ? space.value : f(this.of(space.step, at) * space.value);
+  resolve(space: Space | number, at?: LayoutMetrics): number {
+    const distance = Space.from(space);
+    return distance.isLiteral ? distance.value : f(this.of(distance.step, at) * distance.value);
   }
 
   /** Whether `other` states the same ten numbers (the C# record's `==`). */
@@ -1025,10 +1076,11 @@ export interface AppTheme {
   sortable?: SortableTheme | null;
   disabledOpacity: number;
   /**
-   * What the spacing steps mean in this theme (C# `IAppTheme.Spacing`), or undefined for the default 4dp grid. Read
-   * through `IAppTheme.spacing`, which answers the default: a theme that states no scale does not carry one.
+   * What the spacing steps mean in this theme (C# `IAppTheme.Spacing`), the 4dp grid for a theme that states no other.
+   * Always carried: the generated theme and the bridge's say it, and an app theme's twin answers the default through
+   * `IAppTheme.spacing`, so transpiled `context.Theme.Spacing` (`context.theme.spacing`) never reads undefined.
    */
-  spacing?: SpaceScale;
+  spacing: SpaceScale;
   /**
    * The face this theme sets CODE in (C# `IAppTheme.MonoFamily`), or undefined for the platform's
    * own fixed-pitch face. Here because a component may read it: `IAppTheme` is vocabulary, so a

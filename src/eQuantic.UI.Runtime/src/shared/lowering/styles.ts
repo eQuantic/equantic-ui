@@ -8,7 +8,7 @@ import type { HtmlNode } from '../../core/types';
 import { floatText, hex, num, tokenValue } from '../css-values';
 import { cssUrl, drawingInherits, svgDataUrl, tileArtwork } from '../tile-artwork';
 import { getPhotonTheme } from '../photon-context';
-import { StyleChannels, type Space } from '../value-types';
+import { Space, StyleChannels } from '../value-types';
 import { atomizeEntries, atomizePseudo } from '../style-atomizer';
 import type { BoxStyleValue, ColorTokenValue, ColorValue, CornerRadiiValue, CurveValue, DrawingPatternValue, EdgeInsetsValue, ImagePatternValue, KeyChordValue, LinearGradientValue, PatternValue, RadialGradientValue, ShadowSpecValue, SizeValueValue, StyleDiffValue, TileLengthValue, TransformValue, TransitionSpecValue } from '../nodes';
 import type { BoxAreaValue, TileRepeatValue } from '../enums.generated';
@@ -74,11 +74,20 @@ export function px(dp: number): string {
 }
 
 /**
+ * What a rung of a scale is declared as (C# `TokenCss.SpaceRung`): its px, a zero rung too. A step is written
+ * `calc(var(--eq-space-s4) * 2)`, where a unitless `0` is a number and the declaration is invalid.
+ */
+export function rungValue(dp: number): string {
+  return `${floatText(Math.fround(dp), 2)}px`;
+}
+
+/**
  * A distance as the CSS length that reaches the page (C# `TokenCss.Space`): a literal its px, a step the variable the
  * nearest scale declares, `var(--eq-space-s4)`, with `calc(… * factor)` where it is repeated or negated, and `0` where it
  * is no distance. Character for character the C# writer's: the atomic class of a declaration is a hash of this text.
  */
-export function spaceValue(space: Space): string {
+export function spaceValue(distance: Space | number): string {
+  const space = Space.from(distance);
   if (space.isLiteral || space.value === 0) return px(space.value);
   const step = `var(${spaceVariable(space.step)})`;
   return space.value === 1 ? step : `calc(${step} * ${num(space.value)})`;

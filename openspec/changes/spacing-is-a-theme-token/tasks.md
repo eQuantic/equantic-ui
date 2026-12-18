@@ -46,6 +46,12 @@ list of design.md §4) and with the check against the real thing.
       `times`, `negate`) written as `with`. `MeasureVisitor.Resolve` passes `LayoutContext.WindowWidth`. Verify:
       `SpaceScaleTests` and `space-scale.spec.ts` resolve under three `LayoutMetrics` to the same numbers
 
+- [x] 1.4b The client reads the vocabulary as C# does (design.md §2.3b), from the gate review of slice 1: the interface
+      default reads nothing of the theme, the theme carries its scale, a literal is the number it crosses as, `SpaceScale`
+      takes the config bag, `Space`'s operators are the twin's statics (eqc calls a vocabulary operator's static), a rung is
+      declared in px even at zero and the wire writes it exactly. Verify: `SpaceVocabularyConformanceTests`, executed on
+      both sides, fails on each before its fix
+
 ### Resolution on each producer
 
 - [x] 1.5 Web, C#: `TokenCss.Space(Space)` writes `var(--eq-space-s4)` for a step (`calc(var(--eq-space-s4) *

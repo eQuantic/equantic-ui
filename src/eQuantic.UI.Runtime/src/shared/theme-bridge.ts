@@ -12,6 +12,7 @@ import type { ColorValue } from './nodes';
 import { DataPalette, DivergingScale, StatusScale } from './data-palette';
 import type { SheetTheme } from './sheet-theme';
 import { slotBuilders, type SlotData } from './theme-slots';
+import { SPACE_STEPS } from './space-steps';
 
 type RgbaTuple = readonly [number, number, number, number];
 /** A token's light and dark legs, and its More legs after them where it steps up at More (#1937). */
@@ -51,7 +52,7 @@ export interface ThemeData {
   elevations: ReadonlyArray<readonly [number, number, number, TokenTuple]>;
   shape: Record<string, number>;
   /** The spacing scale, rung by rung, present only when the theme states another grid than the default one. */
-  spacing?: Record<'s1' | 's2' | 's3' | 's4' | 's5' | 's6' | 's8' | 's10' | 's12' | 's16', number>;
+  spacing?: Record<(typeof SPACE_STEPS)[number], number>;
   /** The colour of every kind of code token, by the enum's lowered name. */
   code?: Record<string, TokenTuple>;
   /** The data palette: series and sequential as token lists, diverging as [negative, midpoint,
@@ -102,22 +103,6 @@ function fontFamily(data: FontFamilyData): FontFamily {
   return new FontFamily(
     name,
     ...files.map(([assembly, resource, minWeight, maxWeight, italic]) => new FontFile(assembly, resource, minWeight, maxWeight, italic)),
-  );
-}
-
-/** The scale `spacing` names (C# `ThemeBridge`'s `"spacing"`), its ten rungs in the order of the scale. */
-function spaceScale(spacing: NonNullable<ThemeData['spacing']>): SpaceScale {
-  return new SpaceScale(
-    spacing.s1,
-    spacing.s2,
-    spacing.s3,
-    spacing.s4,
-    spacing.s5,
-    spacing.s6,
-    spacing.s8,
-    spacing.s10,
-    spacing.s12,
-    spacing.s16,
   );
 }
 
@@ -200,7 +185,8 @@ export function materializeTheme(data: ThemeData): AppTheme {
     ...(slots as unknown as Pick<AppTheme, never>),
     data: palette,
     disabledOpacity: data.disabledOpacity,
-    spacing: data.spacing ? spaceScale(data.spacing) : undefined,
+    // The wire omits the default scale; the theme the browser holds never does.
+    spacing: data.spacing ? new SpaceScale(data.spacing) : SpaceScale.default,
     monoFamily: data.monoFamily ? fontFamily(data.monoFamily) : undefined,
     textFamily: data.textFamily ? fontFamily(data.textFamily) : undefined,
     onSelection: data.onSelection ? token(data.onSelection) : undefined,

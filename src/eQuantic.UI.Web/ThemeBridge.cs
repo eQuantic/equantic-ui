@@ -150,7 +150,8 @@ public static class ThemeBridge
         }
         sb.Append('}');
 
-        // The spacing scale, when the theme states another grid than the default one: the browser's theme answers the
+        // The spacing scale, when the theme states another grid than the default one, each rung as the shortest text that reads
+        // back as the same float (the browser compares two scales exactly): the browser's theme answers the
         // default where the payload carries none, so a theme with no opinion sends the payload it always sent, as the type
         // tail and the faces do.
         if (theme.Spacing != SpaceScale.Default)
@@ -161,7 +162,7 @@ public static class ThemeBridge
             {
                 Comma(sb, ref first);
                 Key(sb, Camel(step.ToString()));
-                sb.Append(Num(theme.Spacing.Of(step)));
+                sb.Append(Exact(theme.Spacing.Of(step)));
             }
             sb.Append('}');
         }

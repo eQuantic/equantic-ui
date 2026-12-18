@@ -63,8 +63,10 @@ public class ValueShapeCollisionTests
             + "points, four insets, premultiplied encoded RGBA, a box's origin and extent, and the dp "
             + "four insets resolve to once a theme says what their steps mean. ResolvedInsets JOINED this "
             + "group asked its own reason rather than let in on theirs: it is what EdgeInsets becomes "
-            + "when a measure resolves it (Flutter's EdgeInsetsGeometry.resolve gives an EdgeInsets), "
-            + "the one with no steps in it, and the two are never mixed: a layout reads one or the other. "
+            + "once a measure resolves it (Flutter's EdgeInsetsGeometry.resolve gives an EdgeInsets) — "
+            + "EdgeInsets takes a Space in the slice after the one that added it, and nothing resolves "
+            + "to a ResolvedInsets before then — the one with no steps in it, so a layout reads one or "
+            + "the other and never mixes them. "
             + "Nothing here composes with anything else here."),
         ["Single,Single"] = (
             ["FrameTick", "OpacityStop", "Point", "Size"],

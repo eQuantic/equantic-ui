@@ -181,6 +181,15 @@ two-parameter shape: a later case arrives as init-only members outside the prima
 parameter, `Space.IsLiteral` is what the resolver and the writers ask, and `*` and unary `-` are `with` expressions so a
 member gained later survives them. The twin's `resolve(space, at?)`, `of(step, at?)`, `times` and `negate` follow.
 
+2.3b **What the client reads of the type.** A literal `Space` crosses as the bare number it is
+(`[ConversionPassesThrough]`), so every member of the twin that takes a distance takes it through `Space.from`, and
+`$eq.equals` compares a number with a twin that answers `$fromNumber` as the literal it is (`default(Space) == 0`). An
+operator of a vocabulary type is called as the static its twin carries (`Space.opMultiply`, `Space.opNegate`), as a
+conversion is (`UserDefinedOperators.OperatorCrosses`), where a type that does not mean one for the client says
+`[ServerOnly]` (`Point`'s): JavaScript's own `*` on an object is NaN with no error. A `SpaceScale` is built from the
+config bag an initializer and a `with` lower to, and the theme the browser holds always carries its scale
+(`theme.spacing`), the wire omitting only the default one. `SpaceVocabularyConformanceTests` executes each on both sides.
+
 2.4 **Density.** The scale is NOT density-aware. Density stays what Flutter's `VisualDensity` is: a property of the
 controls, which pick a different STEP per density (`Sizing.PaddingX(Small, Compact)` is `S2`, `Comfortable` is `S3`);
 the theme's scale gives the step its dp. A 6-grid compact control is then 12dp, a comfortable one 18dp. A theme that

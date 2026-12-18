@@ -100,7 +100,7 @@ public static class ThemeStylesheet
         css.AppendLine($"  --eq-radius-xl: {TokenCss.Px(theme.Shape(ShapeScale.ExtraLarge))};");
         css.AppendLine("  --eq-radius-full: 9999px;");
         foreach (var step in Enum.GetValues<SpaceStep>().Where(step => step != SpaceStep.None))
-            css.AppendLine($"  {TokenCss.SpaceVariable(step)}: {TokenCss.Px(theme.Spacing.Of(step))};");
+            css.AppendLine($"  {TokenCss.SpaceVariable(step)}: {TokenCss.SpaceRung(theme.Spacing.Of(step))};");
 
         // The theme's CODE FACE, as the variable both sides already read. `MonoStack` is
         // `var(--eq-font-mono, …)`, so declaring it here reaches the role class, every node that

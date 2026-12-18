@@ -18,7 +18,9 @@ public class ThemeSpacingTests
     [Fact]
     public void ATheme_ThatStatesNoScale_ResolvesAStepToToday()
     {
-        IAppTheme theme = new SubtreeFacesTheme(Photon, text: null, mono: null);
+        // A theme that really states none: it implements Spacing nowhere, so what it answers is the interface's.
+        IAppTheme theme = new NamedFaceTests.RoleTheme(Photon, TypeRole.BodyM, Photon.Type(TypeRole.BodyM));
+        typeof(NamedFaceTests.RoleTheme).GetProperty(nameof(IAppTheme.Spacing)).Should().BeNull("it declares no member of its own");
 
         theme.Spacing.Resolve(new Space(SpaceStep.S4, 1)).Should().Be(16);
         Photon.Spacing.Should().Be(SpaceScale.Default);
@@ -84,5 +86,25 @@ public class ThemeSpacingTests
         spacing.EnumerateObject().Select(rung => rung.Name).Should().Equal("s1", "s2", "s3", "s4", "s5", "s6", "s8", "s10", "s12", "s16");
         spacing.GetProperty("s4").GetSingle().Should().Be(24);
         spacing.GetProperty("s16").GetSingle().Should().Be(96);
+    }
+
+    /// <summary>The browser compares two scales rung by rung, exactly, so the wire writes each as the float it is and not as four decimals.</summary>
+    [Fact]
+    public void TheBridge_WritesEachRungAsTheExactFloat()
+    {
+        var scale = SpaceScale.OnGrid(0.1f);
+        using var json = JsonDocument.Parse(ThemeBridge.SerializeJson(Photon.With(spacing: scale)));
+
+        json.RootElement.GetProperty("spacing").GetProperty("s3").GetRawText().Should()
+            .Be(scale.S3.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+        json.RootElement.GetProperty("spacing").GetProperty("s3").GetSingle().Should().Be(scale.S3);
+    }
+
+    [Fact]
+    public void ARungOfNoDistance_IsDeclaredInPx_WhereACalcNeedsAUnit()
+    {
+        TokenCss.SpaceRung(0).Should().Be("0px");
+        TokenCss.SpaceRung(24).Should().Be("24px");
+        ThemeStylesheet.Generate(Photon.With(spacing: new SpaceScale { S1 = 0 })).Should().Contain("--eq-space-s1: 0px;");
     }
 }

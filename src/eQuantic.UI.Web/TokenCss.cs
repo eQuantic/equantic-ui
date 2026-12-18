@@ -134,6 +134,13 @@ public static class TokenCss
     internal static string SpaceVariable(SpaceStep step) => $"--eq-space-{step.ToString().ToLowerInvariant()}";
 
     /// <summary>
+    /// What a rung of a scale is declared as: its px, a zero rung too. A step is written <c>calc(var(--eq-space-s4) * 2)</c>,
+    /// where a unitless <c>0</c> is a number and the declaration is invalid, which <see cref="Px"/> writes for zero. The
+    /// runtime's <c>rungValue</c> writes the same text, since a scope's variables are atomic classes hashed from it.
+    /// </summary>
+    internal static string SpaceRung(float dp) => $"{dp.ToString("0.##", CultureInfo.InvariantCulture)}px";
+
+    /// <summary>
     /// A distance as the CSS length that reaches the page: a LITERAL its px, and a STEP the variable the nearest scale
     /// declares, <c>var(--eq-space-s4)</c>, <c>calc(var(--eq-space-s2) * 2)</c> where the step is repeated and
     /// <c>calc(var(--eq-space-s2) * -1)</c> where it is negated. A step of no distance is <c>0</c>, as a literal's is. ONE

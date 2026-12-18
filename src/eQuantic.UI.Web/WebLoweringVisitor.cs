@@ -546,7 +546,7 @@ internal sealed partial class WebLoweringVisitor(
         element.Style ??= new HtmlStyle();
         element.Style.CustomProperties ??= new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var step in Enum.GetValues<SpaceStep>().Where(step => step != SpaceStep.None))
-            element.Style.CustomProperties[TokenCss.SpaceVariable(step)] = TokenCss.Px(scale.Of(step));
+            element.Style.CustomProperties[TokenCss.SpaceVariable(step)] = TokenCss.SpaceRung(scale.Of(step));
     }
 
     /// <summary>Whether <paramref name="element"/>'s class attribute holds <paramref name="className"/>.</summary>
