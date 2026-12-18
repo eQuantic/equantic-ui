@@ -1,4 +1,4 @@
-- **2026-12-17 · `MapUI` maps the Server Actions, and `AddUI` builds one configuration however many times it is called**:
+- **2026-12-18 · `MapUI` maps the Server Actions, and `AddUI` builds one configuration however many times it is called**:
   the Server Actions are an endpoint `MapUI` maps, `POST /api/_equantic/actions`, anonymous to ASP.NET Core's
   authorization middleware and decided by the SDK's own rule, so `app.UseServerActions()` goes with the public
   `ServerActionsMiddleware`, and the actions run after the app's whole pipeline, wherever it wrote `UseAuthentication`
