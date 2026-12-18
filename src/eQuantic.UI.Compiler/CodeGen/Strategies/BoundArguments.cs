@@ -276,13 +276,14 @@ internal sealed class BoundArguments
         static JsExpr Value(JsExpr part) => part is JsSpread spread ? spread.Operand : part;
         // Read from the C#, never from what it became: a constant may arrive as a member read or a negation
         // (`top: Space.S2`, `end: -1`), and a lambda runs nothing until it is called. Neither runs nor
-        // changes, so where it is evaluated is no matter. Nor does a read of a `static readonly` field of a type
-        // with no static constructor (#2470, `FieldSymbolExtensions.RunsNothingWhenRead`), asked of the bound
-        // tree. A local or a parameter runs nothing either, but an argument written after it may change it:
-        // `Pair(b: i, a: ++i)` passed the incremented i twice.
+        // changes, so where it is evaluated is no matter. Nor does a read of a `static readonly` field whose type
+        // shows no initialization (#2470, `FieldSymbolExtensions.RunsNothingWhenRead`). All of it is asked of the
+        // argument the bound tree passes, where the conversion C# inserts at the parameter shows, a user-defined
+        // one being code that runs: `Pay(b: 5, a: Log())` passes `Money.fromInt(5)`. A local or a parameter runs
+        // nothing either, but an argument written after it may change it: `Pair(b: i, a: ++i)` passed the
+        // incremented i twice.
         bool Fixed(int index) => arguments[index].Expression is AnonymousFunctionExpressionSyntax
-            || context.SemanticHelper.TryGetConstantValue(arguments[index].Expression, out _)
-            || ReadsAFieldThatRunsNothing(arguments[index].Expression, context);
+            || RunsNothing(arguments[index], context);
         // A reference (`ref`, `in`) is read by the callee, after every argument ran, so one whose place runs
         // nothing (a variable, a field of this) is read where it is passed, never held: held where it is
         // written, `Pair(b: ref i, a: ++i)` passed the i from before the increment. One whose place the call
@@ -320,15 +321,32 @@ internal sealed class BoundArguments
         return passed;
     }
 
-    /// <summary>Whether <paramref name="argument"/> is a read of a field whose read runs nothing
-    /// (<see cref="FieldSymbolExtensions.RunsNothingWhenRead"/>), through the implicit conversions the bound tree wraps
-    /// it in: an explicit one can throw where it stands (a checked narrowing, an unboxing, a downcast) and a
-    /// user-defined one is a method call, so either ends the walk and keeps the read in its place.</summary>
-    private static bool ReadsAFieldThatRunsNothing(ExpressionSyntax argument, ConversionContext context)
+    /// <summary>
+    /// Whether the value an argument passes is one that runs nothing and that nothing written after it changes: a
+    /// compile-time constant, or a read of a field whose read runs nothing
+    /// (<see cref="FieldSymbolExtensions.RunsNothingWhenRead"/>), through the conversions the bound tree wraps it in
+    /// that cannot run code. Those are the implicit identity, numeric, reference, boxing and nullable ones: a
+    /// user-defined conversion is a method call, a tuple conversion runs its elements' conversions, and an explicit
+    /// one can throw where it stands (a checked narrowing, an unboxing, a downcast), so each keeps the argument in its
+    /// place. Without a bound tree, a constant the syntax says is one.
+    /// </summary>
+    private static bool RunsNothing(ArgumentSyntax argument, ConversionContext context)
     {
-        var operation = context.SemanticHelper.GetOperation(argument);
-        while (operation is IConversionOperation { Conversion: { IsImplicit: true, IsUserDefined: false } } conversion) operation = conversion.Operand;
-        return operation is IFieldReferenceOperation { Field: var field } && field.RunsNothingWhenRead();
+        // An element a call lists for a params parameter is one of the array's, each written where it stands.
+        var value = context.SemanticHelper.GetOperation(argument) is IArgumentOperation bound
+            ? PackedElements(bound) is { } elements
+                ? elements.FirstOrDefault(element => element.Syntax == argument.Expression)
+                : bound.Value
+            : null;
+        if (value is null) return context.SemanticHelper.TryGetConstantValue(argument.Expression, out _);
+        if (value.ConstantValue.HasValue) return true;
+        while (value is IConversionOperation wrapped && wrapped.GetConversion() is
+               { IsImplicit: true, IsUserDefined: false } conversion
+               && (conversion.IsIdentity || conversion.IsNumeric || conversion.IsReference || conversion.IsBoxing || conversion.IsNullable))
+            value = wrapped.Operand;
+        return value.ConstantValue.HasValue
+            || value is IFieldReferenceOperation { Field: var field } && context.SemanticModel is { } model
+                && field.RunsNothingWhenRead(model.Compilation);
     }
 
     /// <summary>

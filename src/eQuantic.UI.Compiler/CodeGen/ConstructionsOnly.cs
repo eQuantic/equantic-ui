@@ -1,0 +1,138 @@
+using System.Reflection;
+using System.Reflection.Emit;
+using System.Reflection.Metadata;
+using System.Reflection.Metadata.Ecma335;
+using System.Reflection.PortableExecutable;
+
+namespace eQuantic.UI.Compiler.CodeGen;
+
+/// <summary>
+/// Whether the static initializer of a type read from an assembly does nothing an app could see: it only builds
+/// values (#2470). The twin of such a type may run its initializer at the first read of a static (the twins
+/// eqc writes do, <see cref="TypeInitializer"/>) or when its module loads (the runtime's own), and .NET runs it
+/// at or before the first read, so a call that passes one of its statics may read it where it is written only if
+/// WHEN the initializer runs shows nowhere. That holds for an initializer made of literals, reads of the type's
+/// own fields and the construction of values, whose constructors do the same: each is read from the IL of the
+/// assembly, and the first instruction that could do anything else (a call, a read or a write of a field of
+/// another type, a throw, a division, an array) answers no.
+/// <para>
+/// The answer is conservative, and no is always safe: it keeps the argument in its place. An assembly whose
+/// bodies cannot be read (a reference assembly, an image with no file) answers no too.
+/// </para>
+/// </summary>
+internal sealed class ConstructionsOnly(PEReader image)
+{
+    private const int DepthOfConstructors = 4;
+
+    /// <summary>The operand each opcode carries in the IL stream, by its value, which the opcode table of
+    /// <see cref="OpCodes"/> says.</summary>
+    private static readonly Dictionary<ushort, OpCode> Table = typeof(OpCodes)
+        .GetFields(BindingFlags.Public | BindingFlags.Static)
+        .Select(field => (OpCode)field.GetValue(null)!)
+        .ToDictionary(code => (ushort)code.Value);
+
+    /// <summary>What a body that only builds values may do: load constants and locals, move between them, take the
+    /// address of a local to initialize it, add and compare, branch, and return.</summary>
+    private static readonly HashSet<ILOpCode> Plain =
+    [
+        ILOpCode.Nop, ILOpCode.Ldnull, ILOpCode.Ldstr, ILOpCode.Ldc_i4, ILOpCode.Ldc_i4_s, ILOpCode.Ldc_i8,
+        ILOpCode.Ldc_r4, ILOpCode.Ldc_r8, ILOpCode.Ldc_i4_m1, ILOpCode.Ldc_i4_0, ILOpCode.Ldc_i4_1, ILOpCode.Ldc_i4_2,
+        ILOpCode.Ldc_i4_3, ILOpCode.Ldc_i4_4, ILOpCode.Ldc_i4_5, ILOpCode.Ldc_i4_6, ILOpCode.Ldc_i4_7, ILOpCode.Ldc_i4_8,
+        ILOpCode.Ldloc, ILOpCode.Ldloc_s, ILOpCode.Ldloc_0, ILOpCode.Ldloc_1, ILOpCode.Ldloc_2, ILOpCode.Ldloc_3,
+        ILOpCode.Stloc, ILOpCode.Stloc_s, ILOpCode.Stloc_0, ILOpCode.Stloc_1, ILOpCode.Stloc_2, ILOpCode.Stloc_3,
+        ILOpCode.Ldloca, ILOpCode.Ldloca_s, ILOpCode.Initobj, ILOpCode.Dup, ILOpCode.Pop, ILOpCode.Ret,
+        ILOpCode.Ldarg, ILOpCode.Ldarg_s, ILOpCode.Ldarg_0, ILOpCode.Ldarg_1, ILOpCode.Ldarg_2, ILOpCode.Ldarg_3,
+        ILOpCode.Conv_i1, ILOpCode.Conv_i2, ILOpCode.Conv_i4, ILOpCode.Conv_i8, ILOpCode.Conv_r4, ILOpCode.Conv_r8,
+        ILOpCode.Conv_u1, ILOpCode.Conv_u2, ILOpCode.Conv_u4, ILOpCode.Conv_u8, ILOpCode.Conv_r_un,
+        ILOpCode.Add, ILOpCode.Sub, ILOpCode.Mul, ILOpCode.Neg, ILOpCode.Not, ILOpCode.And, ILOpCode.Or, ILOpCode.Xor,
+        ILOpCode.Shl, ILOpCode.Shr, ILOpCode.Shr_un, ILOpCode.Ceq, ILOpCode.Cgt, ILOpCode.Clt, ILOpCode.Cgt_un, ILOpCode.Clt_un,
+        ILOpCode.Br, ILOpCode.Br_s, ILOpCode.Brtrue, ILOpCode.Brtrue_s, ILOpCode.Brfalse, ILOpCode.Brfalse_s,
+    ];
+
+    /// <summary>Whether the static constructor of the type that <paramref name="type"/> names does nothing but
+    /// build values; true for a type with none.</summary>
+    public bool Holds(TypeDefinitionHandle type)
+    {
+        var reader = image.GetMetadataReader();
+        var definition = reader.GetTypeDefinition(type);
+        foreach (var handle in definition.GetMethods())
+            if (reader.GetString(reader.GetMethodDefinition(handle).Name) == ".cctor")
+                return Holds(handle, type, 0);
+        return true;
+    }
+
+    /// <summary>Whether the body of <paramref name="method"/> only builds values. <paramref name="owner"/> is the
+    /// type whose own fields it may read and write (its static constructor), none for a constructor.</summary>
+    private bool Holds(MethodDefinitionHandle method, TypeDefinitionHandle? owner, int depth)
+    {
+        var reader = image.GetMetadataReader();
+        var definition = reader.GetMethodDefinition(method);
+        if (depth > DepthOfConstructors || definition.RelativeVirtualAddress == 0) return false;
+        var body = image.GetMethodBody(definition.RelativeVirtualAddress);
+        if (body.ExceptionRegions.Length > 0) return false;
+
+        var il = body.GetILReader();
+        while (il.RemainingBytes > 0)
+        {
+            var first = il.ReadByte();
+            var value = first == 0xFE ? (ushort)(0xFE00 | il.ReadByte()) : first;
+            if (!Table.TryGetValue(value, out var code)) return false;
+            var opcode = (ILOpCode)value;
+            if (Plain.Contains(opcode)) Skip(ref il, code);
+            else if (!Allowed(opcode, ref il, reader, owner, depth)) return false;
+        }
+        return true;
+    }
+
+    /// <summary>Whether <paramref name="opcode"/>, which is not a plain one, is one a body may have, reading its
+    /// operand: a construction, a read or a write of a field of the type itself (a static constructor) or of the
+    /// object being built (a constructor).</summary>
+    private bool Allowed(ILOpCode opcode, ref BlobReader il, MetadataReader reader, TypeDefinitionHandle? owner, int depth)
+    {
+        switch (opcode)
+        {
+            case ILOpCode.Newobj or ILOpCode.Call:
+                return IsConstruction(MetadataTokens.EntityHandle(il.ReadInt32()), reader, depth);
+            case ILOpCode.Stsfld or ILOpCode.Ldsfld or ILOpCode.Ldsflda:
+                return owner is { } type && MetadataTokens.EntityHandle(il.ReadInt32()) is { Kind: HandleKind.FieldDefinition } field
+                    && reader.GetFieldDefinition((FieldDefinitionHandle)field).GetDeclaringType() == type;
+            case ILOpCode.Stfld or ILOpCode.Ldfld:
+                return owner is null && MetadataTokens.EntityHandle(il.ReadInt32()) is { Kind: HandleKind.FieldDefinition };
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>Whether the call's target is the constructor of a type of this assembly that only builds values, or
+    /// the one of <c>System.Object</c>, which a constructor calls first and which does nothing.</summary>
+    private bool IsConstruction(EntityHandle target, MetadataReader reader, int depth)
+    {
+        switch (target.Kind)
+        {
+            case HandleKind.MethodDefinition:
+                var method = (MethodDefinitionHandle)target;
+                return reader.GetString(reader.GetMethodDefinition(method).Name) == ".ctor" && Holds(method, null, depth + 1);
+            case HandleKind.MemberReference:
+                var member = reader.GetMemberReference((MemberReferenceHandle)target);
+                return reader.GetString(member.Name) == ".ctor" && member.Parent.Kind == HandleKind.TypeReference
+                    && reader.GetTypeReference((TypeReferenceHandle)member.Parent) is var parent
+                    && reader.GetString(parent.Namespace) == "System" && reader.GetString(parent.Name) == "Object";
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>Moves past the operand of a plain opcode.</summary>
+    private static void Skip(ref BlobReader il, OpCode code)
+    {
+        var bytes = code.OperandType switch
+        {
+            OperandType.InlineNone => 0,
+            OperandType.ShortInlineBrTarget or OperandType.ShortInlineI or OperandType.ShortInlineVar => 1,
+            OperandType.InlineVar => 2,
+            OperandType.InlineI8 or OperandType.InlineR => 8,
+            _ => 4,
+        };
+        for (var read = 0; read < bytes; read++) il.ReadByte();
+    }
+}
