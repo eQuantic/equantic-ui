@@ -236,7 +236,8 @@ are taken out of the lock, after which the next build SHALL pin the provider's c
 take a pin out of the lock, since the families a build reads depend on its symbols, and each build SHALL embed
 the files of the families it declares and no others. A family,
 weight or italic the provider does not have SHALL fail the build, naming it, and so SHALL a declaration
-whose family or weights are not literals. No page SHALL ask the provider for anything.
+whose family or weights are not literals. No page SHALL ask the provider for anything. A project whose sources
+name no family SHALL build without starting the fetch, a project with no source file among them (#2519).
 
 #### Scenario: A family declared in C#
 
@@ -277,6 +278,11 @@ whose family or weights are not literals. No page SHALL ask the provider for any
 - **WHEN** a Photon app declares a family from Google Fonts
 - **THEN** its own assembly holds the family's files, and the shell registers them as it registers a face
   under `Assets`
+
+#### Scenario: A project with no source file
+
+- **WHEN** a project of either SDK has no `Compile` item and no `fonts.lock.json`
+- **THEN** it builds, the build reads no file for a declaration, and the fetch does not start
 
 ### Requirement: Windows sets a variable face on its weight axis
 
