@@ -219,10 +219,12 @@ with `MSBUILDDISABLENODEREUSE=1`.
 
 ## 6. The whole
 
-- [ ] 6.1 Every suite, through the lock, one at a time with `--no-build`: Compiler, Conformance, Web,
+- [x] 6.1 Every suite, through the lock, one at a time with `--no-build`: Compiler, Conformance, Web,
   Server, Native.Engine, Testing; and CI's sample builds on Linux, Windows and macOS (the macOS jobs on
   the branch with `gh workflow run ci.yml --ref refactor/what-an-app-sets-is-named-eq`, since the
-  change reaches the native SDK's Apple targets).
+  change reaches the native SDK's Apple targets). Run 49953579593 (the pull request's) passed every job;
+  run 49953586028 (dispatched) passed every macOS job but one test, the wiki guard, which a dispatched run
+  reads from the wiki's master instead of this change's wiki branch.
 - [x] 6.2 The ledger entry under `docs/ledger/`, citing #2375: the names, the refusal, the root.
-- [ ] 6.3 `./scripts/check-openspec.sh`, then `openspec archive what-an-app-sets-is-named-eq --yes`
+- [x] 6.3 `./scripts/check-openspec.sh`, then `openspec archive what-an-app-sets-is-named-eq --yes`
   before the merge.
