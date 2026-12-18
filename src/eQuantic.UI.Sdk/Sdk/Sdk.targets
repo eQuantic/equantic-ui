@@ -72,17 +72,25 @@
         wildcard there), and filling one would restore the latest package from a feed under projects of the tree: a
         versionless reference fails with EQ4012 and names the ProjectReference to write.
     -->
-    <Target Name="_EqApplyImplicitVersions" BeforeTargets="CollectPackageReferences;CollectCentralPackageVersions;PrepareForBuild">
+    <Target Name="_EqApplyImplicitVersions" BeforeTargets="CheckForImplicitPackageReferenceOverrides;CollectPackageReferences;CollectCentralPackageVersions;PrepareForBuild">
         <ItemGroup>
+            <!-- ExactVersion: the version as written, an exact range [x] being the version x, as NuGet writes one. -->
             <_EqOptIn Include="@(PackageReference)"
-                Condition="$([System.String]::Copy('%(PackageReference.Identity)').ToLowerInvariant().StartsWith('equantic.ui.'))" />
+                Condition="$([System.String]::Copy('%(PackageReference.Identity)').ToLowerInvariant().StartsWith('equantic.ui.'))">
+                <ExactVersion>$([System.Text.RegularExpressions.Regex]::Replace('%(PackageReference.Version)', '^\[\s*([^,\[\]()]+?)\s*\]$', '$1'))</ExactVersion>
+                <ExactOverride>$([System.Text.RegularExpressions.Regex]::Replace('%(PackageReference.VersionOverride)', '^\[\s*([^,\[\]()]+?)\s*\]$', '$1'))</ExactOverride>
+            </_EqOptIn>
             <_EqOptInVersionless Include="@(_EqOptIn)"
                 Condition="'%(_EqOptIn.Version)' == '' And '%(_EqOptIn.VersionOverride)' == ''" />
-            <!-- A PackageVersion item is the app's own only when it manages versions centrally: with the management off,
-                 a solution's other projects still list them, and they say nothing about this one. -->
-            <_EqCentralOptIn Include="@(PackageVersion)"
+            <!-- A PackageVersion item is the app's own only when it manages versions centrally, and only for an id this
+                 project references: a solution-wide file lists what every project uses, and the others say nothing here. -->
+            <_EqCentralAll Include="@(PackageVersion)"
                 Condition="'$(ManagePackageVersionsCentrally)' == 'true'
-                           And $([System.String]::Copy('%(PackageVersion.Identity)').ToLowerInvariant().StartsWith('equantic.ui.'))" />
+                           And $([System.String]::Copy('%(PackageVersion.Identity)').ToLowerInvariant().StartsWith('equantic.ui.'))">
+                <ExactVersion>$([System.Text.RegularExpressions.Regex]::Replace('%(PackageVersion.Version)', '^\[\s*([^,\[\]()]+?)\s*\]$', '$1'))</ExactVersion>
+            </_EqCentralAll>
+            <_EqCentralUnused Include="@(_EqCentralAll)" Exclude="@(_EqOptIn)" />
+            <_EqCentralOptIn Include="@(_EqCentralAll)" Exclude="@(_EqCentralUnused)" />
         </ItemGroup>
 
         <Error Code="EQ4012" Condition="'$(_EqSourceTree)' == 'true' And '@(_EqOptInVersionless)' != ''"
@@ -92,18 +100,31 @@
              where the SDK has a version of its own, from its package: outside the tree and with no package beside it
              _EqVersion is a wildcard, and every version would be refused against it. -->
         <ItemGroup Condition="'$(_EqSourceTree)' != 'true' And '$(_EqSdkVersion)' != ''">
-            <_EqWrongVersion Include="@(_EqOptIn)" Condition="'%(_EqOptIn.Version)' != '' And '%(_EqOptIn.Version)' != '$(_EqVersion)'">
+            <_EqWrongVersion Include="@(_EqOptIn)" Condition="'%(_EqOptIn.Version)' != '' And '%(_EqOptIn.ExactVersion)' != '$(_EqVersion)'">
                 <Written>%(_EqOptIn.Version)</Written>
             </_EqWrongVersion>
-            <_EqWrongVersion Include="@(_EqOptIn)" Condition="'%(_EqOptIn.VersionOverride)' != '' And '%(_EqOptIn.VersionOverride)' != '$(_EqVersion)'">
+            <_EqWrongVersion Include="@(_EqOptIn)" Condition="'%(_EqOptIn.VersionOverride)' != '' And '%(_EqOptIn.ExactOverride)' != '$(_EqVersion)'">
                 <Written>%(_EqOptIn.VersionOverride) (a VersionOverride)</Written>
             </_EqWrongVersion>
-            <_EqWrongVersion Include="@(_EqCentralOptIn)" Condition="'%(_EqCentralOptIn.Version)' != '$(_EqVersion)'">
+            <_EqWrongVersion Include="@(_EqCentralOptIn)" Condition="'%(_EqCentralOptIn.ExactVersion)' != '$(_EqVersion)'">
                 <Written>%(_EqCentralOptIn.Version) (a central PackageVersion)</Written>
             </_EqWrongVersion>
         </ItemGroup>
         <Error Code="EQ4010" Condition="'@(_EqWrongVersion)' != ''"
             Text="This project builds with eQuantic.UI.Sdk $(_EqVersion), the version global.json pins, and an eQuantic.UI package takes that version, one per app, since packages of one version under an SDK of another restore, build and then fail in odd ways. The project writes another: @(_EqWrongVersion->'%(Identity) %(Written)', '; '). Write no version, and the SDK gives the package its own; change the SDK's in global.json alone." />
+
+        <!-- An id the SDK already brings, written again by the app: the SDK's reference is implicitly defined, and .NET's
+             SDK removes such an item when the project writes the same id (NETSDK1023), taking with it the metadata the SDK's
+             targets read the package by (GeneratePathProperty). The app's reference says nothing the SDK's does not, its
+             version having passed the check above, so the SDK's stays and the app's goes. -->
+        <ItemGroup Condition="'$(_EqSourceTree)' != 'true'">
+            <_EqSdkOwn Include="@(PackageReference)"
+                Condition="'%(PackageReference.IsImplicitlyDefined)' == 'true'
+                           And $([System.String]::Copy('%(PackageReference.Identity)').ToLowerInvariant().StartsWith('equantic.ui.'))" />
+            <PackageReference Remove="@(_EqSdkOwn)" />
+            <PackageReference Include="@(_EqSdkOwn)" />
+            <_EqOptInVersionless Remove="@(_EqSdkOwn)" />
+        </ItemGroup>
 
         <!-- Fill the rest. Under Central Package Management a PackageVersion, for each id the app did not list
              (Exclude compares ids without regard to case, as NuGet does); otherwise the reference's own Version. -->

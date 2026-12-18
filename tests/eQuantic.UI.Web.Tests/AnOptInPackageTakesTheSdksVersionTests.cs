@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Text.Json;
 using FluentAssertions;
 using Xunit;
@@ -32,72 +31,63 @@ public class AnOptInPackageTakesTheSdksVersionTests : IDisposable
 
     private static readonly TimeSpan Deadline = TimeSpan.FromMinutes(5);
 
-    private readonly string _feed = Directory.CreateTempSubdirectory("eq-feed-").FullName;
-    private readonly string _packages = Directory.CreateTempSubdirectory("eq-pkgs-").FullName;
+    private readonly FakeFeed _feed = new();
 
     public AnOptInPackageTakesTheSdksVersionTests()
     {
-        AddPackage(Pack, SdkConsumer.PackageVersion);
-        AddPackage(Pack, Other);
+        _feed.Add(Pack, SdkConsumer.PackageVersion);
+        _feed.Add(Pack, Other);
     }
 
-    /// <summary>An empty package of <paramref name="id"/> at <paramref name="version"/> in the feed, once.</summary>
-    private void AddPackage(string id, string version)
-    {
-        var path = Path.Combine(_feed, $"{id}.{version}.nupkg");
-        if (File.Exists(path)) return;
-        using var archive = ZipFile.Open(path, ZipArchiveMode.Create);
-        using (var writer = new StreamWriter(archive.CreateEntry($"{id}.nuspec").Open()))
-            writer.Write($"""<?xml version="1.0"?><package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd"><metadata><id>{id}</id><version>{version}</version><authors>t</authors><description>t</description></metadata></package>""");
-        using (var writer = new StreamWriter(archive.CreateEntry("lib/net10.0/_._").Open())) writer.Write("");
-        using (var writer = new StreamWriter(archive.CreateEntry("[Content_Types].xml").Open()))
-            writer.Write("""<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="nuspec" ContentType="application/octet" /><Default Extension="_" ContentType="application/octet" /><Default Extension="xml" ContentType="application/octet" /></Types>""");
-    }
+    public void Dispose() => _feed.Dispose();
 
-    public void Dispose()
+    /// <summary>What a restore of a consumer answered: the exit code and words, what NuGet resolved for the pack, and the
+    /// properties read from the consumer once restored (the <c>Pkg…</c> paths NuGet generates).</summary>
+    private sealed record Restored(int ExitCode, string Output, string? Resolved, IReadOnlyDictionary<string, string> Properties)
     {
-        foreach (var folder in new[] { _feed, _packages })
+        public void Deconstruct(out int exitCode, out string output, out string? resolved)
         {
-            try { Directory.Delete(folder, recursive: true); }
-            catch (IOException) { /* a temp dir */ }
+            exitCode = ExitCode;
+            output = Output;
+            resolved = Resolved;
         }
     }
 
     /// <summary>Restores a consumer whose body holds <paramref name="reference"/>, and answers what NuGet resolved
     /// for the pack, or the restore's own words when it fails.</summary>
-    private (int ExitCode, string Output, string? Resolved) Restore(
-        string sdk, string reference, bool staticGraph, string centralProps = "")
+    private Restored Restore(string sdk, string reference, bool staticGraph, string centralProps = "", params string[] read)
     {
-        var files = new List<(string File, string Text)>
-        {
-            ("nuget.config", $"""<configuration><packageSources><clear /><add key="feed" value="{_feed}" /></packageSources></configuration>"""),
-        };
+        var files = new List<(string File, string Text)> { _feed.NuGetConfig };
         if (centralProps.Length > 0) files.Add(("Directory.Packages.props", centralProps));
         using var consumer = new SdkConsumer(sdk, items: reference, beside: files);
         // The SDK's own references stay: what an app restores is the SDK's whole set beside the opt-in package, and
-        // Central Package Management refuses a Version on a reference that is not implicitly defined (NU1008). So the
-        // feed holds an empty package for each id the SDK references, at the SDK's version.
-        var (listed, listing) = consumer.Msbuild(null, "-getItem:PackageReference");
-        listed.Should().Be(0, listing);
-        using (var items = JsonDocument.Parse(listing[listing.IndexOf('{')..]))
-            foreach (var item in items.RootElement.GetProperty("Items").GetProperty("PackageReference").EnumerateArray())
-            {
-                var id = item.GetProperty("Identity").GetString()!;
-                if (id.StartsWith("eQuantic.UI.", StringComparison.OrdinalIgnoreCase) && !id.Equals(Pack, StringComparison.OrdinalIgnoreCase))
-                    AddPackage(id, SdkConsumer.PackageVersion);
-            }
+        // Central Package Management refuses a Version on a reference that is not implicitly defined (NU1008).
+        _feed.AddWhatTheSdkReferences(consumer, SdkConsumer.PackageVersion, except: Pack);
         var (exitCode, output, error) = ChildProcess.Dotnet(
             ["restore", consumer.Project, "-nologo", $"-p:RestoreUseStaticGraphEvaluation={staticGraph}",
-             $"-p:RestorePackagesPath={_packages}"], Deadline, SdkProbe.RepoRoot());
+             $"-p:RestorePackagesPath={_feed.Packages}"], Deadline, SdkProbe.RepoRoot());
         string? resolved = null;
+        var properties = new Dictionary<string, string>();
         var assets = Path.Combine(Path.GetDirectoryName(consumer.Project)!, "obj", "project.assets.json");
         if (exitCode == 0 && File.Exists(assets))
         {
             using var json = JsonDocument.Parse(File.ReadAllText(assets));
             resolved = json.RootElement.GetProperty("libraries").EnumerateObject()
                 .Select(library => library.Name).SingleOrDefault(name => name.StartsWith(Pack + "/", StringComparison.Ordinal));
+            if (read.Length > 0)
+            {
+                var (_, answer) = consumer.Msbuild(null, [.. read.Select(name => $"-getProperty:{name}")]);
+                // One property answers as its bare value, several as JSON.
+                if (read.Length == 1) properties[read[0]] = answer.Trim();
+                else
+                {
+                    using var values = JsonDocument.Parse(answer[answer.IndexOf('{')..]);
+                    foreach (var name in read)
+                        properties[name] = values.RootElement.GetProperty("Properties").GetProperty(name).GetString() ?? "";
+                }
+            }
         }
-        return (exitCode, output + error, resolved);
+        return new Restored(exitCode, output + error, resolved, properties);
     }
 
     private static readonly string[] BothSdks = ["eQuantic.UI.Sdk", "eQuantic.UI.Sdk.Native"];
@@ -275,5 +265,61 @@ public class AnOptInPackageTakesTheSdksVersionTests : IDisposable
             .Single(item => item.GetProperty("Identity").GetString() == "eQuantic.UI.Lucide");
         // No version metadata at all, or an empty one: a wildcard would exclude prereleases, and the SDK has none to give.
         (lucide.TryGetProperty("Version", out var version) ? version.GetString() : "").Should().BeEmpty();
+    }
+
+    [Theory, MemberData(nameof(EverySdkInBothModes))]
+    public void AnExactRangeEqualToTheSdksVersion_IsTheSdksVersion_AndAnotherIsRefused(string sdk, bool staticGraph)
+    {
+        var (exitCode, output, resolved) = Restore(sdk,
+            $"""<PackageReference Include="{Pack}" Version="[{SdkConsumer.PackageVersion}]" />""", staticGraph);
+        exitCode.Should().Be(0, output);
+        output.Should().NotContain("EQ4010", "[x] is the version x, written as NuGet writes an exact one");
+        resolved.Should().Be(Expected);
+
+        var (otherExit, otherOutput, _) = Restore(sdk, $"""<PackageReference Include="{Pack}" Version="[{Other}]" />""", staticGraph);
+        otherExit.Should().NotBe(0, otherOutput);
+        otherOutput.Should().Contain("EQ4010");
+    }
+
+    [Theory, MemberData(nameof(EverySdkInBothModes))]
+    public void UnderCentralPackageManagement_APackageVersionOfAnIdTheProjectNeverReferences_IsNoneOfTheSdksBusiness(string sdk, bool staticGraph)
+    {
+        // A solution-wide Directory.Packages.props lists every package every project uses: the ones this project does
+        // not reference say nothing about it, at whatever version.
+        var (exitCode, output, resolved) = Restore(sdk, $"""<PackageReference Include="{Pack}" />""", staticGraph,
+            centralProps: string.Format(Central, $"""<ItemGroup><PackageVersion Include="eQuantic.UI.NeverReferenced" Version="{Other}" /></ItemGroup>"""));
+
+        exitCode.Should().Be(0, output);
+        output.Should().NotContain("EQ4010");
+        resolved.Should().Be(Expected);
+    }
+
+    /// <summary>The ids the web SDK brings and reads the path of a package of, and one written with its version.</summary>
+    public static TheoryData<string, string, bool, bool> AnIdTheSdkBrings => new()
+    {
+        { "eQuantic.UI.Charts", "", false, false },
+        { "eQuantic.UI.Charts", "", true, true },
+        { "eQuantic.UI.Components", SdkConsumer.PackageVersion, false, false },
+        { "eQuantic.UI.Components", SdkConsumer.PackageVersion, true, true },
+        { "eQuantic.UI.Server", "", false, false },
+        { "eQuantic.UI.Spreadsheets", "", true, true },
+    };
+
+    [Theory, MemberData(nameof(AnIdTheSdkBrings))]
+    public void AnExplicitReferenceToAnIdTheSdkBrings_CannotLoseThePathProperty(string id, string version, bool central, bool staticGraph)
+    {
+        // The SDK's own reference is implicitly defined, and .NET's SDK removes such an item when the project writes the
+        // same id (NETSDK1023), taking its GeneratePathProperty with it: the app's item is filled with the version, the
+        // Pkg… property is never generated, and the SDK's targets that read it fail with "not found" or leave the
+        // package's sources out of the compile in silence.
+        var property = "Pkg" + id.Replace('.', '_');
+        var attribute = version.Length > 0 ? $""" Version="{version}" """ : " ";
+        var restored = Restore("eQuantic.UI.Sdk", $"""<PackageReference Include="{id}"{attribute}/>""", staticGraph,
+            centralProps: central ? string.Format(Central, "") : "", read: property);
+        var (exitCode, output, properties) = (restored.ExitCode, restored.Output, restored.Properties);
+
+        exitCode.Should().Be(0, output);
+        output.Should().NotContain("NETSDK1023");
+        properties[property].Should().NotBeEmpty($"{property} is what the SDK's targets read the package's files by");
     }
 }
