@@ -1,3 +1,4 @@
+using System.Reflection;
 using Microsoft.Extensions.Configuration;
 
 namespace eQuantic.UI.Native.Hosting;
@@ -21,22 +22,42 @@ internal sealed class RetiredConfigurationRootCheck
     private const string Retired = "Photon";
     private const string Now = PhotonOptions.SectionName;
 
-    /// <summary>What the binder set from configuration: the options' public members with a setter.</summary>
-    private static readonly string[] Bound =
-        [.. typeof(PhotonOptions).GetProperties().Where(property => property.SetMethod is { IsPublic: true }).Select(property => property.Name)];
-
+    private readonly string[] _bound;
     private readonly IConfiguration _configuration;
 
     public RetiredConfigurationRootCheck(IConfiguration configuration)
+        : this(configuration, typeof(PhotonOptions))
+    {
+    }
+
+    /// <param name="configuration">The app's complete configuration.</param>
+    /// <param name="options">The options type whose members were bound under the retired root.</param>
+    internal RetiredConfigurationRootCheck(IConfiguration configuration, Type options)
     {
         _configuration = configuration;
+        _bound = [.. BoundMembers(options)];
     }
+
+    /// <summary>
+    /// What the configuration binder reaches in <paramref name="options"/>: a public member with a setter, and a public
+    /// member without one whose type holds members of its own (a nested options type, a list, a dictionary), which the
+    /// binder walks into. The nested type's members are keys beneath that member, so the member is the one named.
+    /// </summary>
+    private static IEnumerable<string> BoundMembers(Type options) =>
+        options.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Where(property => property.GetIndexParameters().Length == 0)
+            .Where(property => property.SetMethod is { IsPublic: true } || IsWalkedInto(property.PropertyType))
+            .Select(property => property.Name);
+
+    private static bool IsWalkedInto(Type type) =>
+        type != typeof(string) && !type.IsPrimitive && !type.IsEnum && type != typeof(decimal) && !type.IsValueType
+        && (type.IsClass || type.IsInterface);
 
     /// <exception cref="InvalidOperationException">The configuration holds a key of <see cref="PhotonOptions"/> under <c>Photon</c>.</exception>
     public void Refuse()
     {
         var left = _configuration.GetSection(Retired).GetChildren().Select(section => section.Key)
-            .Where(key => Bound.Contains(key, StringComparer.OrdinalIgnoreCase))
+            .Where(key => _bound.Contains(key, StringComparer.OrdinalIgnoreCase))
             .ToList();
         if (left.Count == 0) return;
 

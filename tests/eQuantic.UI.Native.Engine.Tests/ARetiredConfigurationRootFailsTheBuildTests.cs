@@ -1,5 +1,6 @@
 using eQuantic.UI.Native.Hosting;
 using FluentAssertions;
+using Microsoft.Extensions.Configuration;
 using Xunit;
 
 namespace eQuantic.UI.Native.Engine.Tests;
@@ -67,4 +68,43 @@ public class ARetiredConfigurationRootFailsTheBuildTests
 
     [Fact]
     public void TheSectionName_IsUnderTheOneRoot() => PhotonOptions.SectionName.Should().Be("Eq:Photon");
+
+    /// <summary>An options type with a nested one, a list and a get-only member of a complex type, as a future
+    /// <c>PhotonOptions</c> may hold: the binder walks into each of them, so a key under any of them was bound.</summary>
+    private sealed class OptionsWithNestedTypes
+    {
+        public string Title { get; set; } = "";
+
+        public NestedOptions Desktop { get; } = new();
+
+        public List<string> Tags { get; } = [];
+
+        public Dictionary<string, string> Extras { get; } = [];
+
+        public string ComputedAlone => Title;
+    }
+
+    private sealed class NestedOptions
+    {
+        public int Width { get; set; }
+    }
+
+    [Theory]
+    [InlineData("Title", true)]
+    [InlineData("Desktop", true)]
+    [InlineData("Tags", true)]
+    [InlineData("Extras", true)]
+    [InlineData("ComputedAlone", false)]
+    [InlineData("AppId", false)]
+    public void TheMembersABinderWalksInto_AreBound_EvenWithoutASetter(string key, bool refused)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { [$"Photon:{key}"] = "x" }).Build();
+        var check = new RetiredConfigurationRootCheck(configuration, typeof(OptionsWithNestedTypes));
+
+        var refuse = () => check.Refuse();
+
+        if (refused) refuse.Should().Throw<InvalidOperationException>().Which.Message.Should().Contain($"Eq:Photon:{key}");
+        else refuse.Should().NotThrow();
+    }
 }
