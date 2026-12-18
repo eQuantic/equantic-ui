@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Microsoft.Extensions.Configuration;
 
@@ -32,7 +33,8 @@ internal sealed class RetiredConfigurationRootCheck
 
     /// <param name="configuration">The app's complete configuration.</param>
     /// <param name="options">The options type whose members were bound under the retired root.</param>
-    internal RetiredConfigurationRootCheck(IConfiguration configuration, Type options)
+    internal RetiredConfigurationRootCheck(
+        IConfiguration configuration, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] Type options)
     {
         _configuration = configuration;
         _bound = [.. BoundMembers(options)];
@@ -42,8 +44,14 @@ internal sealed class RetiredConfigurationRootCheck
     /// What the configuration binder reaches in <paramref name="options"/>: a public member with a setter, and a public
     /// member without one whose type holds members of its own (a nested options type, a list, a dictionary), which the
     /// binder walks into. The nested type's members are keys beneath that member, so the member is the one named.
+    /// <para>
+    /// Native AOT publishes the app that holds this, so the type is told to the trimmer as the members this reads from it
+    /// (<see cref="DynamicallyAccessedMembersAttribute"/>): a reflection walk over a type the trimmer cannot see is what
+    /// the publish's warning baseline exists to refuse, and the properties of <see cref="PhotonOptions"/> are kept in
+    /// the image, as the binder keeps them to bind.
+    /// </para>
     /// </summary>
-    private static IEnumerable<string> BoundMembers(Type options) =>
+    private static IEnumerable<string> BoundMembers([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] Type options) =>
         options.GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Where(property => property.GetIndexParameters().Length == 0)
             .Where(property => property.SetMethod is { IsPublic: true } || IsWalkedInto(property.PropertyType))
