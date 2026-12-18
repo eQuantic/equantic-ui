@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using FluentAssertions;
 using Xunit;
@@ -16,16 +17,27 @@ public class AnSdkPacksWhatItsTargetsImportTests
 {
     public static TheoryData<string> Sdks => ["eQuantic.UI.Sdk", "eQuantic.UI.Sdk.Native"];
 
-    private static IEnumerable<string> RelativeImports(string sdk) =>
-        new[] { "Sdk.props", "Sdk.targets" }
-            .Select(file => XDocument.Load(Path.Combine(SdkProbe.RepoRoot(), "src", sdk, "Sdk", file)))
+    /// <summary>A file named relative to the importer's own folder: an <c>Import</c> of a bare file name, and a value that
+    /// builds a path from <c>$(MSBuildThisFileDirectory)</c> and names a <c>.targets</c> or <c>.props</c> file (the web SDK
+    /// hands one to the projects it reads the sources of, as <c>CustomAfterMicrosoftCommonTargets</c>), which resolves
+    /// beside the importer the same way.</summary>
+    private static readonly Regex BesideTheImporter = new(@"\$\(MSBuildThisFileDirectory\)([A-Za-z0-9_.]+\.(?:targets|props))\b", RegexOptions.Compiled);
+
+    private static IEnumerable<string> RelativeImports(string sdk)
+    {
+        var documents = new[] { "Sdk.props", "Sdk.targets" }
+            .Select(file => XDocument.Load(Path.Combine(SdkProbe.RepoRoot(), "src", sdk, "Sdk", file))).ToList();
+        var imported = documents
             .SelectMany(document => document.Descendants("Import"))
             .Where(import => import.Attribute("Sdk") is null) // another SDK's file, which that SDK's package carries
             .Select(import => (string?)import.Attribute("Project"))
             .OfType<string>()
-            .Where(path => !path.Contains("$(", StringComparison.Ordinal) && !path.Contains('/') && !path.Contains('\\'))
-            .Distinct(StringComparer.Ordinal)
-            .Order(StringComparer.Ordinal);
+            .Where(path => !path.Contains("$(", StringComparison.Ordinal) && !path.Contains('/') && !path.Contains('\\'));
+        var named = documents.SelectMany(document => document.Descendants())
+            .SelectMany(element => element.Attributes().Select(attribute => attribute.Value).Concat(element.Nodes().OfType<XText>().Select(text => text.Value)))
+            .SelectMany(value => BesideTheImporter.Matches(value).Select(match => match.Groups[1].Value));
+        return imported.Concat(named).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal);
+    }
 
     [Theory]
     [MemberData(nameof(Sdks))]
@@ -33,6 +45,8 @@ public class AnSdkPacksWhatItsTargetsImportTests
     {
         var imports = RelativeImports(sdk).ToList();
         imports.Should().Contain("EqRetiredNames.targets", "the scan must have reached the SDK's imports");
+        if (sdk == "eQuantic.UI.Sdk")
+            imports.Should().Contain("EqProjectSources.targets", "the scan must have reached a file the SDK names from its own folder");
 
         var csproj = XDocument.Load(Path.Combine(SdkProbe.RepoRoot(), "src", sdk, sdk + ".csproj"));
         var packed = csproj.Descendants("Content")
