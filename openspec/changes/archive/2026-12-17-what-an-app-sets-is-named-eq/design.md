@@ -358,9 +358,9 @@ says the switch is the SDK's own and is to be removed.
   the tree.
 - [The wiki is 82 files and the guards read a branch of it] → one wiki branch named like the pull
   request's, checked by `EQ_WIKI_DIR`, merged after the pull request.
-- [An app has a configuration section of its own named `Photon`] → it would now fail the Photon start;
-  the message names the key, and the case is unlikely enough to accept (an app's own section belongs
-  under its own name).
+- [An app has a configuration section of its own named `Photon`, or under `EQuantic`] → it starts fine:
+  the checks refuse only what the SDK bound (the five server sections, the public members of `PhotonOptions`
+  that the binder reaches), and a key of the app's own is left where its own reader finds it.
 - [The refusal table outlives its use] → the 2.0 trip wire.
 - [An IDE restores through a path that skips `CollectPackageReferences`] → .NET's own implicit versions
   ride the same target, so an IDE that skipped it would break ASP.NET's too; not measured here, and

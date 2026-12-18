@@ -188,7 +188,7 @@ with `MSBUILDDISABLENODEREUSE=1`.
 - [x] 5.2 Refuse a retired root at start. Web: `AddUI` registers an internal options type validated
   against `IConfiguration` and `ValidateOnStart()`, the mechanism the five sections already use, that
   fails when `EQuantic` has one of the five sections the SDK bound as a child, naming each `EQuantic:<child>` and its `Eq:<child>`. Photon:
-  `PhotonApplicationBuilder.Build()` throws the same message for a `Photon` root. Verify: 5.4.
+  `PhotonApplicationBuilder.Build()` throws the same message for a key of `PhotonOptions` under `Photon` (the options type's public members that the binder reaches, read from the type), and leaves an app's own `Photon` section alone. Verify: 5.4.
 - [x] 5.3 Follow the root everywhere it is written: `tests/e2e/playwright.config.ts`
   (`Eq__FrameHost__AllowedOrigins__0`, `Eq__ContentSecurityPolicy__FrameAncestors__0`),
   `tests/e2e/README.md`, `tests/e2e/tests/frame-messages.spec.ts`, `samples/DefaultUIDashboard`
@@ -204,8 +204,8 @@ with `MSBUILDDISABLENODEREUSE=1`.
 - [x] 5.4 Add `ARetiredConfigurationRootFailsTheStartTests` (Server.Tests) and its Photon twin
   (Native.Engine.Tests or the hosting tests): an in-memory `EQuantic:ServerActions:AllowedOrigins:0`
   fails `StartAsync` with `OptionsValidationException` naming `Eq:ServerActions`; the environment form
-  `EQuantic__Uploads__MaxUnfinished` fails the same way; `Eq:` alone starts; a `Photon:Desktop:…` key fails
-  `Build()` naming `Eq:Photon:Desktop`. Verify: green, and red with the check removed.
+  `EQuantic__Uploads__MaxUnfinished` fails the same way; `Eq:` alone starts; a `Photon:Width` key (a member
+  of `PhotonOptions`) fails `Build()` naming `Eq:Photon:Width`, and an app's own `Photon:AppId` builds. Verify: green, and red with the check removed.
 - [x] 5.5 Documentation of the root: the wiki pages naming a section (`ServerIntegration`, `Security`,
   `Uploads`, `ServerEvents`, `Photon`, `LayoutLinksAndOverlays`, `Diagnostics`, and every page that
   passes a `--Photon:` or `Photon__` key) in all five languages, `"EQuantic": {` and `EQuantic__` forms
