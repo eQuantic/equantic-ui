@@ -157,30 +157,107 @@ public class RetiredNamesAreRefusedTests
             .Distinct().Should().BeEquivalentTo(["Include", "Now", "Condition"]);
     }
 
-    private static string AnIconPack(string root, string markerName)
+    /// <summary>The binary log of a build of the consumer, as bytes of text: the log is a gzip stream whose strings are
+    /// kept as they are.</summary>
+    private static string BinaryLogText(string path)
     {
-        var dll = Path.Combine(root, "pack", "lib", "net10.0", "Third.Party.Icons.dll");
-        Directory.CreateDirectory(Path.GetDirectoryName(dll)!);
-        File.WriteAllText(dll, "");
-        Directory.CreateDirectory(Path.Combine(root, "pack", "tools", "source"));
-        File.WriteAllText(Path.Combine(root, "pack", "tools", "source", markerName), "");
-        return dll;
+        using var gzip = new System.IO.Compression.GZipStream(File.OpenRead(path), System.IO.Compression.CompressionMode.Decompress);
+        using var memory = new MemoryStream();
+        gzip.CopyTo(memory);
+        return System.Text.Encoding.Latin1.GetString(memory.ToArray());
     }
 
-    [Fact]
-    public void AnIconPackThatDeclaresItselfWithTheOldMarker_IsRefused_NamingThePackageAndTheNewMarker()
+    /// <summary>MSBuild writes a property it expands from the environment into the binary log with its value, so a
+    /// condition that reads <c>$(EQuanticNotaryPassword)</c> put a CI's notary password there. A row asks the
+    /// environment, which logs nothing, before it asks the property, which logs a value the environment gave it.</summary>
+    [Theory]
+    [MemberData(nameof(Sdks))]
+    public void ASecretInTheEnvironment_IsRefused_AndNeverReachesTheBinaryLog(string sdk)
     {
-        var root = Directory.CreateTempSubdirectory("eq-marker-").FullName;
+        const string secret = "hunter2-the-notary-password-from-the-environment";
+        var log = Path.Combine(Path.GetTempPath(), $"eq-secret-{Guid.NewGuid():n}.binlog");
         try
         {
-            var dll = AnIconPack(root, "EQuanticIconPack.marker");
-            using var consumer = new SdkConsumer("eQuantic.UI.Sdk",
-                items: $"""<ReferencePathWithRefAssemblies Include="{dll}" />""");
+            var names = Table(sdk).Select(row => row.Old).ToList();
+            using var consumer = new SdkConsumer(sdk);
+            var environment = names.ToDictionary(name => name, _ => secret);
 
-            var (exitCode, output) = consumer.Msbuild(null, "-t:_EqRefuseRetiredIconPacks");
+            var (exitCode, output) = consumer.Msbuild(environment, "-t:CollectPackageReferences", $"-bl:{log}");
 
             exitCode.Should().NotBe(0, output);
-            output.Should().Contain("EQ4011").And.Contain("Third.Party.Icons").And.Contain("EqIconPack.marker");
+            output.Should().Contain($"{names[0]} is now").And.NotContain(secret);
+            File.Exists(log).Should().BeTrue("the binary log is what is read here");
+            BinaryLogText(log).Should().NotContain(secret, "no condition of the table expands a property the environment gave");
+        }
+        finally
+        {
+            try { File.Delete(log); }
+            catch (IOException) { /* a temp file */ }
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Sdks))]
+    public void ANameSetInTheProjectOrOnTheCommandLine_IsStillRefused(string sdk)
+    {
+        var name = Table(sdk)[0].Old;
+        using var inBody = new SdkConsumer(sdk, $"<{name}>x</{name}>");
+        using var onTheLine = new SdkConsumer(sdk);
+
+        inBody.Msbuild(null, "-t:CollectPackageReferences").ExitCode.Should().NotBe(0);
+        onTheLine.Msbuild(null, "-t:CollectPackageReferences", $"-p:{name}=x").ExitCode.Should().NotBe(0);
+    }
+
+    /// <summary>A pack the project references through a project reference, built by a real <c>dotnet build</c> of the
+    /// consumer: the SDK's refusal rides the build's own order, where a target called by name sees the items a test
+    /// wrote and none of the ones the build had not filled yet.</summary>
+    private static (int ExitCode, string Output) BuildAConsumerOfAPack(string markerName, bool asAPackage)
+    {
+        using var feed = new FakeFeed();
+        var root = Directory.CreateTempSubdirectory("eq-pack-build-").FullName;
+        try
+        {
+            var pack = Path.Combine(root, "pack");
+            Directory.CreateDirectory(pack);
+            File.WriteAllText(Path.Combine(pack, "Third.Party.Icons.csproj"),
+                """<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>""");
+            File.WriteAllText(Path.Combine(pack, "Icons.cs"), "namespace Third.Party; public static class Icons { public const string Home = \"home\"; }");
+
+            string reference;
+            if (asAPackage)
+            {
+                // As a package lays its files out: lib/<tfm>/X.dll, and tools/source/<marker> two folders above the assembly,
+                // which is where the SDK looks for a pack's marker from the assembly NuGet resolved.
+                var (built, buildOutput, buildError) = ChildProcess.Dotnet(
+                    ["build", Path.Combine(pack, "Third.Party.Icons.csproj"), "-nologo", "-o", Path.Combine(root, "built"), "-p:UseSharedCompilation=false"],
+                    TimeSpan.FromMinutes(5), SdkProbe.RepoRoot());
+                built.Should().Be(0, buildOutput + buildError);
+                var marker = Path.Combine(root, markerName);
+                File.WriteAllText(marker, "");
+                feed.Add("Third.Party.Icons", "1.0.0", new Dictionary<string, string>
+                {
+                    ["lib/net10.0/Third.Party.Icons.dll"] = Path.Combine(root, "built", "Third.Party.Icons.dll"),
+                    [$"tools/source/{markerName}"] = marker,
+                });
+                reference = """<PackageReference Include="Third.Party.Icons" Version="1.0.0" />""";
+            }
+            else
+            {
+                File.WriteAllText(Path.Combine(pack, markerName), "");
+                reference = $"""<ProjectReference Include="{Path.Combine(pack, "Third.Party.Icons.csproj")}" />""";
+            }
+
+            using var consumer = new SdkConsumer("eQuantic.UI.Sdk",
+                properties: "<OutputType>Library</OutputType><EqEnableCompilation>false</EqEnableCompilation><ImplicitUsings>disable</ImplicitUsings><EqImplicitFactoryUsing>false</EqImplicitFactoryUsing><EqImplicitComponentAliases>false</EqImplicitComponentAliases>",
+                items: reference + """<Using Remove="eQuantic.UI.Masking" /><Compile Include="App.cs" />""",
+                beside: [feed.NuGetConfig, ("App.cs", "namespace App; public static class Entry { }")]);
+            feed.AddWhatTheSdkReferences(consumer, SdkConsumer.PackageVersion);
+
+            var (exitCode, output, error) = ChildProcess.Dotnet(
+                ["build", consumer.Project, "-nologo", $"-p:RestorePackagesPath={feed.Packages}", "-p:UseSharedCompilation=false",
+                 $"-p:BaseOutputPath={Path.Combine(root, "out")}/", $"-p:BaseIntermediateOutputPath={Path.Combine(root, "obj")}/"],
+                TimeSpan.FromMinutes(5), SdkProbe.RepoRoot());
+            return (exitCode, output + error);
         }
         finally
         {
@@ -189,25 +266,25 @@ public class RetiredNamesAreRefusedTests
         }
     }
 
-    [Fact]
-    public void AnIconPackWithTheNewMarker_IsNotRefused()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ABuildOfAProjectThatReferencesAPackWithTheOldMarker_FailsWithEq4011(bool asAPackage)
     {
-        var root = Directory.CreateTempSubdirectory("eq-marker-").FullName;
-        try
-        {
-            var dll = AnIconPack(root, "EqIconPack.marker");
-            using var consumer = new SdkConsumer("eQuantic.UI.Sdk",
-                items: $"""<ReferencePathWithRefAssemblies Include="{dll}" />""");
+        var (exitCode, output) = BuildAConsumerOfAPack("EQuanticIconPack.marker", asAPackage);
 
-            var (exitCode, output) = consumer.Msbuild(null, "-t:_EqRefuseRetiredIconPacks");
+        exitCode.Should().NotBe(0, output);
+        output.Should().Contain("EQ4011").And.Contain("Third.Party.Icons").And.Contain("EqIconPack.marker");
+    }
 
-            exitCode.Should().Be(0, output);
-        }
-        finally
-        {
-            try { Directory.Delete(root, recursive: true); }
-            catch (IOException) { /* a temp dir */ }
-        }
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ABuildOfAProjectThatReferencesAPackWithTheNewMarker_Builds(bool asAPackage)
+    {
+        var (exitCode, output) = BuildAConsumerOfAPack("EqIconPack.marker", asAPackage);
+
+        exitCode.Should().Be(0, output);
     }
 
     /// <summary>The row of the version says what is true: the SDK no longer reads the property, and a project
