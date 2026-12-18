@@ -24,12 +24,18 @@ exactly as given, with the `EQ_WIKI_DIR` you were given; it may wait for another
 so run it in the background or with the longest timeout, and never read a wait as a failure. When you answer, nothing of yours is left running: no wait loop, no watch, no
 server.
 
+Read a long file by range: `grep -n` for the member, then `sed -n a,b` around it, and a long
+document by its heading, never whole. Everything you read stays in your context and is paid again
+on each call after it.
+
 ## What to review
 
-```bash
-git diff origin/main...HEAD --name-only
-git diff origin/main...HEAD
-```
+The gate gives you its review packet, `review-packet.md`: the merge-base, the files the diff
+changes with their counts, the OpenSpec change and the duties the diff meets. Read the diff FILE
+BY FILE (`git diff <merge-base> -- <file>`) and, around each hunk, only the code you need to judge
+it. Without a packet, the scope is `git diff origin/main...HEAD`. On a later round you are given the
+previous round's findings and the path of its fix diff: review that delta, and say first whether it
+did more than its findings asked.
 
 For each finding, quote the line. Do not assume: open the code.
 

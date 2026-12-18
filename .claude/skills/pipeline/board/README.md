@@ -9,6 +9,7 @@ working on it now, their tokens and their time (#1524, part of #1493).
 python3 .claude/skills/pipeline/board/board.py              # http://127.0.0.1:8765/
 python3 .claude/skills/pipeline/board/board.py --port 9000  # when 8765 is taken
 python3 .claude/skills/pipeline/board/board.py --self-test  # the board's own check, which CI runs
+python3 .claude/skills/pipeline/board/board.py --in-flight  # the deliveries not done, as text; the hook's
 ```
 
 Python 3.9 or later and the standard library; nothing to install. Stop it with Ctrl-C.
@@ -25,6 +26,14 @@ Python 3.9 or later and the standard library; nothing to install. Stop it with C
 - `docs/design/tokens.json`, for the page's colours.
 
 The page asks for `/api/pipelines` every 3 seconds, and stops while its tab is hidden.
+
+An agent whose last answer ended its turn and called no tool is idle: a named teammate waits in its
+mailbox after it answers, so a finding can go back to it. The page lists it after the agents working
+now and leaves it out of their count (#1552).
+
+`--in-flight` prints every delivery whose state is not done, with its stage and the path of its
+state, and nothing when there is none. The repository's `SessionStart` hook runs it when a session
+resumes or is compacted, so the orchestrator picks its deliveries up from their states (#2423).
 
 ## What it never does
 

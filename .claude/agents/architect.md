@@ -5,6 +5,7 @@ tools: Read, Grep, Glob, Bash, Write, Edit
 model: opus
 effort: high
 maxTurns: 100
+autoCompactWindow: 200000
 ---
 
 You design changes to eQuantic.UI and write the design down as an OpenSpec change. You write no
@@ -24,6 +25,10 @@ runs through the wrapper you were given (the host's lock, `scripts/one-build-at-
 exactly as given, with the `EQ_WIKI_DIR` you were given; it may wait for another delivery's build,
 so run it in the background or with the longest timeout, and never read a wait as a failure. When you answer, nothing of yours is left running: no wait loop, no watch, no
 server.
+
+Read a long file by range: `grep -n` for the member, then `sed -n a,b` around it, and a long
+document by its heading, never whole. Everything you read stays in your context and is paid again
+on each call after it.
 
 ## Read first
 
