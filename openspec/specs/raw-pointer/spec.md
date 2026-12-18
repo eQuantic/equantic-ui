@@ -106,6 +106,29 @@ scrolls across them.
 - **WHEN** a page draws a `Canvas` with only `OnPointerDown`, or with no handler
 - **THEN** its element carries no `touch-action`
 
+### Requirement: A press on Windows ends whatever takes the mouse from it
+
+The Windows shell SHALL end a press whose mouse capture something else takes before the button is released, or whose
+mode the system cancels, by telling the host a cancel, so that the listeners, the pressed control, the drag and the
+recognizers following it hear it end, as a touch the platform takes away ends on iOS and Android. A release in the
+window SHALL end its press with an up and never with a cancel, though giving up the capture itself tells the window the
+capture changed.
+
+#### Scenario: Another window takes the capture mid-press
+
+- **WHEN** the left button goes down over a listener, and another window takes the mouse capture before it is released
+- **THEN** the listener hears the down, then a cancel
+
+#### Scenario: The system cancels the mode
+
+- **WHEN** the left button goes down over a listener, and the window is sent `WM_CANCELMODE` before it is released
+- **THEN** the listener hears the down, then a cancel
+
+#### Scenario: A release in the window
+
+- **WHEN** the left button goes down over a listener and is released in the window
+- **THEN** the listener hears the down, then an up, and no cancel
+
 ### Requirement: Every pointer event says how far the pointer moved
 
 A `PointerEvent` SHALL carry `Delta`: on a move or a hover, how far the same pointer moved since its previous event, in dp. On a down, an up, a cancel and a scroll it SHALL be zero. A listener and a gesture recognizer SHALL read the same `Delta` for the same platform event. Each target SHALL compute it from the positions it reports, so that while the pointer is held the deltas add up to the held position.
@@ -152,3 +175,26 @@ While a listener holds the pointer, Escape, or the system taking the pointer awa
 
 - **WHEN** a mouse drags on a holding listener past the slop, Escape is pressed, and the button is then released
 - **THEN** the listener hears a cancel after its moves and no up, and the cursor shows again where the hold began
+
+### Requirement: A press that ends without its up lets its canvas and its table's scroll go
+
+When a press that Photon follows ends without its up, because a shell cancels it or because another press goes down
+while it is followed, the host SHALL let go the canvas and the table viewport's scroll that press armed. A canvas that
+took it SHALL hear nothing more of it, as the web's canvas hears nothing of a pointer the browser cancels, so the next
+press's moves and its up are not that canvas's. A table viewport's scroll that took it SHALL be told it was cancelled.
+
+#### Scenario: A press outside a canvas after a canvas press
+
+- **WHEN** a press goes down on a canvas and moves, and a second press goes down on a pressable outside it, moves and
+  lifts, with no up between them
+- **THEN** the canvas hears its down and its moves and nothing of the second press, and the pressable is pressed
+
+#### Scenario: A press after a table's press
+
+- **WHEN** a press goes down on a table viewport's cells, and a second press goes down outside it
+- **THEN** the table's scroll hears the first press's down, then a cancel
+
+#### Scenario: A move after a shell cancels a canvas press
+
+- **WHEN** a shell cancels a press a canvas took, and a mouse then moves over the canvas with no button held
+- **THEN** the canvas hears no drag

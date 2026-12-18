@@ -178,7 +178,7 @@ public sealed class NodeElement : Element
             from = slot;
         }
 
-        if (from >= 0 && CanUpdate(_children[from]!.Configuration, slots[shown]!))
+        if (from >= 0 && Owner.CanUpdate(_children[from]!.Configuration, slots[shown]!))
         {
             _children[shown] = _children[from];
             _children[from] = null;
@@ -227,13 +227,13 @@ public sealed class NodeElement : Element
                 // passed over every old member once per new one (#1505).
                 if (byKey.TryGetValue(key, out var keyed))
                 {
-                    claimed = keyed.MatchStamp != stamp && CanUpdate(keyed.Configuration, node) ? keyed
+                    claimed = keyed.MatchStamp != stamp && Owner.CanUpdate(keyed.Configuration, node) ? keyed
                         : repeated ? NextUnclaimed(node, stamp)
                         : null;
                 }
             }
             else if (i < _children.Count && _children[i] is { } indexed && indexed.Configuration.Key is not { Length: > 0 }
-                     && indexed.MatchStamp != stamp && CanUpdate(indexed.Configuration, node))
+                     && indexed.MatchStamp != stamp && Owner.CanUpdate(indexed.Configuration, node))
             {
                 claimed = indexed;
             }
@@ -269,13 +269,13 @@ public sealed class NodeElement : Element
     /// across a rebuild instead of the second being made again every time. Only reached for a key the
     /// table holds, when a key repeats in the old list and the table's member was taken or is of
     /// another type, and it answers only a member with that same key, which
-    /// <see cref="Element.CanUpdate"/> compares.
+    /// <see cref="BuildOwner.CanUpdate"/> compares.
     /// </summary>
     private Element? NextUnclaimed(VisualNode node, int stamp)
     {
         foreach (var old in _children)
         {
-            if (old is not null && old.MatchStamp != stamp && CanUpdate(old.Configuration, node)) return old;
+            if (old is not null && old.MatchStamp != stamp && Owner.CanUpdate(old.Configuration, node)) return old;
         }
 
         return null;

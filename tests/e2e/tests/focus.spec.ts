@@ -166,14 +166,21 @@ test.describe('A drop zone\'s keyboard carry, with the focus walk installed', ()
     await expect(dentist).toHaveText(/11:00 Dentist/);
     await expect(dentist, 'the dropped item keeps the keyboard').toBeFocused();
 
-    // Picked up again, Tab puts it back where it was: the zone hears it before the walk does. Where the keyboard goes
-    // next is not asserted: the week rebuilds the carried item at its hover report and the focus falls to the page
-    // (#2121's own behaviour, the same with no driver installed: #2123).
-    await page.keyboard.press('Space');
-    await page.keyboard.press('ArrowDown');
+    // Where Tab goes from the item when nothing is carried: the stop after it.
     await page.keyboard.press('Tab');
-    await page.keyboard.press('Enter');
-    await expect(dentist, 'Tab ended the carry, and the Enter after it dropped nothing').toHaveText(/11:00 Dentist/);
+    const after = await focusedStop(page);
+    await dentist.focus();
+
+    // Picked up again, the item keeps the keyboard while it is carried, though the week builds it again at every place
+    // the zone reports (#2123), and Tab puts it back where it was and goes on from it: the zone hears Tab before the walk
+    // does, and the walk goes on to the stop after the item, as it does when nothing is carried.
+    await page.keyboard.press('Space');
+    await expect(dentist, 'the carried item keeps the keyboard').toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(dentist, 'and keeps it as it moves').toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(dentist, 'Tab put the item back').toHaveText(/11:00 Dentist/);
+    expect(await focusedStop(page), 'Tab went on from the item it put back').toBe(after);
   });
 });
 
