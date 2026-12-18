@@ -49,7 +49,7 @@ public readonly record struct Space(SpaceStep Step, float Value)
 
     /// <summary>A bare number is a LITERAL distance, the same dp on every scale: <c>Gap(12)</c>.</summary>
     [ConversionPassesThrough("The twin's nodes normalize a number through Space.from, so a distance "
-        + "crosses as the number it is and every `Gap(12)` stays a plain 12.")]
+        + "crosses as the number it is and every `Gap(12)` stays a plain 12; code eqc writes calls Space.fromFloat.")]
     public static implicit operator Space(float dp) => new(SpaceStep.None, dp);
 
     /// <summary>The distance <paramref name="factor"/> times over, on the same rung: two of a step stay a step

@@ -121,14 +121,6 @@ public abstract class Element
         _ => new NodeElement(configuration),
     };
 
-    /// <summary>
-    /// Flutter's <c>canUpdate</c>: a position keeps its element when the next node is of the same
-    /// runtime type and carries the same key, and is replaced otherwise.
-    /// </summary>
-    internal static bool CanUpdate(VisualNode current, VisualNode next) =>
-        current.GetType() == next.GetType() && string.Equals(current.Key, next.Key, StringComparison.Ordinal)
-        && ReferenceEquals(current.GlobalKey, next.GlobalKey);
-
     /// <summary>Takes its place under <paramref name="parent"/> and builds what is below it.</summary>
     internal void Mount(BuildOwner owner, Element? parent, int slot)
     {
@@ -170,7 +162,7 @@ public abstract class Element
 
         if (child is not null)
         {
-            if (CanUpdate(child.Configuration, configuration))
+            if (Owner.CanUpdate(child.Configuration, configuration))
             {
                 child.Slot = slot;
                 child.Update(configuration, force);

@@ -168,7 +168,16 @@ export class SizeValue {
     return new SizeValue('windowMinus', inset);
   }
 
-  /** C#'s implicit float→SizeValue: numbers appearing where a size is expected become Fixed. */
+  /**
+   * C#'s `implicit operator SizeValue(float dp)`, which eqc calls wherever a number lands in code it writes: a
+   * component it transpiles holds what it is handed, and normalizes nothing (#2425). A number handed straight to a
+   * node twin passes through instead, and the twin normalizes it with `from`.
+   */
+  static fromFloat(dp: number): SizeValue {
+    return SizeValue.fixed(dp);
+  }
+
+  /** A size as a node twin receives it: a number (C#'s implicit float→SizeValue), a size, or nothing. */
   static from(value: SizeValue | number | undefined | null): SizeValue | undefined {
     if (value === undefined || value === null) return undefined;
     return typeof value === 'number' ? SizeValue.fixed(value) : value;
@@ -294,9 +303,18 @@ export class Space {
   }
 
   /**
-   * C#'s implicit float→Space, which crosses as the number itself (`[ConversionPassesThrough]`): a number is a literal, a
-   * `Space` is itself, and nothing is the zero distance. Every member of the twin that takes a distance takes it through
-   * here, so `Resolve(12)` and `Resolve(Space.S4)` (the const 16) read as the literals they are.
+   * C#'s `implicit operator Space(float dp)`, which eqc calls wherever a number lands in code it writes (#2425): a
+   * component it transpiles holds what it is handed. A number handed straight to a node twin passes through instead,
+   * and the twin normalizes it with `from`.
+   */
+  static fromFloat(dp: number): Space {
+    return new Space('none', dp);
+  }
+
+  /**
+   * A distance as a twin receives it: a number (C#'s implicit float→Space, `[ConversionPassesThrough]`), a `Space`, or
+   * nothing, which is the zero distance. Every member of the twin that takes a distance takes it through here, so
+   * `Resolve(12)` and `Resolve(Space.S4)` (the const 16) read as the literals they are.
    */
   static from(space: Space | number | undefined | null): Space {
     if (space === undefined || space === null) return new Space();

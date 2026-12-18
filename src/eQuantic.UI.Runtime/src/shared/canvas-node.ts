@@ -30,6 +30,8 @@ export class Canvas extends VisualNode {
   onPointerMove: ((pointer: CanvasPointer) => void) | null = null;
   onPointerUp: ((pointer: CanvasPointer) => void) | null = null;
   onPointerLeave: (() => void) | null = null;
+  /** A press the canvas took ending without its up (C# twin, #2491): once, in place of the up. */
+  onPointerCancel: (() => void) | null = null;
   label: string | null = null;
 
   constructor(

@@ -64,13 +64,23 @@ cases.
 The Photon host SHALL report a listener's down, move, up and cancel from the presses, moves and cancels its
 shells deliver, its hover from a mouse's moves, its scroll from `ScrollBy`, and a secondary click from
 `ContextRequest` as a down and an up with the secondary button, with the same rule and the same positions the
-web reports. A frame with no listener SHALL record nothing for it.
+web reports. A frame with no listener SHALL record nothing for it. The host follows one press at a time: a press
+that goes down while another is followed SHALL first end the followed one with a cancel, where it was last, with the
+keys held as the new press went down, before it is heard. A secondary click is a second button of the followed press,
+not a new press, and SHALL leave it followed.
 
 #### Scenario: A secondary click on Photon
 
 - **WHEN** a shell reports a secondary click over a listener
 - **THEN** the listener hears a down with the secondary button, then an up with no button, at the click's
   point in its box
+
+#### Scenario: A second press while one is followed
+
+- **WHEN** a press goes down on one listener and moves, and a second press goes down on another listener with no up
+  between them
+- **THEN** the first listener hears its down, its move and a cancel where the move left it, before the second listener
+  hears its down
 
 ### Requirement: A canvas that follows a drag keeps a finger's drag
 
@@ -95,6 +105,29 @@ scrolls across them.
 
 - **WHEN** a page draws a `Canvas` with only `OnPointerDown`, or with no handler
 - **THEN** its element carries no `touch-action`
+
+### Requirement: A press on Windows ends whatever takes the mouse from it
+
+The Windows shell SHALL end a press whose mouse capture something else takes before the button is released, or whose
+mode the system cancels, by telling the host a cancel, so that the listeners, the pressed control, the drag and the
+recognizers following it hear it end, as a touch the platform takes away ends on iOS and Android. A release in the
+window SHALL end its press with an up and never with a cancel, though giving up the capture itself tells the window the
+capture changed.
+
+#### Scenario: Another window takes the capture mid-press
+
+- **WHEN** the left button goes down over a listener, and another window takes the mouse capture before it is released
+- **THEN** the listener hears the down, then a cancel
+
+#### Scenario: The system cancels the mode
+
+- **WHEN** the left button goes down over a listener, and the window is sent `WM_CANCELMODE` before it is released
+- **THEN** the listener hears the down, then a cancel
+
+#### Scenario: A release in the window
+
+- **WHEN** the left button goes down over a listener and is released in the window
+- **THEN** the listener hears the down, then an up, and no cancel
 
 ### Requirement: Every pointer event says how far the pointer moved
 
@@ -142,3 +175,52 @@ While a listener holds the pointer, Escape, or the system taking the pointer awa
 
 - **WHEN** a mouse drags on a holding listener past the slop, Escape is pressed, and the button is then released
 - **THEN** the listener hears a cancel after its moves and no up, and the cursor shows again where the hold began
+
+### Requirement: A press that ends without its up lets its canvas and its table's scroll go
+
+When a press that Photon follows ends without its up, because a shell cancels it or because another press goes down
+while it is followed, the host SHALL let go the canvas and the table viewport's scroll that press armed. A canvas that
+took it SHALL be told so once, through its cancel (#2491), and SHALL hear nothing more of it, as the web's canvas
+hears the browser's `pointercancel`, so the next press's moves and its up are not that canvas's. A table viewport's
+scroll that took it SHALL be told it was cancelled.
+
+#### Scenario: A press outside a canvas after a canvas press
+
+- **WHEN** a press goes down on a canvas and moves, and a second press goes down on a pressable outside it, moves and
+  lifts, with no up between them
+- **THEN** the canvas hears its down, its moves and a cancel, and nothing of the second press, and the pressable is
+  pressed
+
+#### Scenario: A press after a table's press
+
+- **WHEN** a press goes down on a table viewport's cells, and a second press goes down outside it
+- **THEN** the table's scroll hears the first press's down, then a cancel
+
+#### Scenario: A move after a shell cancels a canvas press
+
+- **WHEN** a shell cancels a press a canvas took, and a mouse then moves over the canvas with no button held
+- **THEN** the canvas hears no drag
+
+### Requirement: A canvas hears a press that ends without its up as a cancel
+
+A `Canvas` SHALL take an `OnPointerCancel` handler, as Flutter's `Listener` takes `onPointerCancel`, and SHALL call it
+once, in place of the up, whenever a press the canvas took ends without one: on Photon when a shell cancels the press,
+which is how both desktop shells report a capture another window took, or when another press goes down while it is
+followed; on the web when the browser fires `pointercancel`, a touch it turned into a scroll among them. The canvas
+SHALL never hear an up for a press it was told was cancelled, nor a cancel for a press that had its up. A canvas that
+listens for the cancel alone SHALL take the press it may cancel, on both targets.
+
+#### Scenario: A shell cancels a canvas press
+
+- **WHEN** a press goes down on a canvas, a shell cancels it, and the pointer then lifts
+- **THEN** the canvas hears the down, then one cancel, and no up
+
+#### Scenario: The browser cancels a canvas press
+
+- **WHEN** a press goes down on a canvas on the web and the browser fires `pointercancel`
+- **THEN** the canvas hears the down, then one cancel
+
+#### Scenario: A press that ends with its up
+
+- **WHEN** a press goes down on a canvas and lifts, and a shell cancel comes after it
+- **THEN** the canvas hears the down and the up, and no cancel
