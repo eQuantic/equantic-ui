@@ -50,16 +50,20 @@ internal static class Focusables
             DynamicElement dynamic => dynamic.CustomAttributes,
             _ => null,
         };
-        if (verbatim is not null && verbatim.TryGetValue("tabindex", out var written))
-            return int.TryParse(written, out var index) && index >= 0;
-        if (element.TabIndex is { } property) return property >= 0;
         var tag = element switch
         {
             RealizedElement realized => realized.Tag,
             DynamicElement dynamic => dynamic.TagName,
             _ => null,
         };
+        var control = tag is "button" or "input" or "select" or "textarea";
+        // A disabled control takes no focus in a browser, whatever its tabindex says, so a scroll view of them needs a
+        // stop of its own (#2433).
+        if (control && (element.Disabled == true || verbatim?.ContainsKey("disabled") == true)) return false;
+        if (verbatim is not null && verbatim.TryGetValue("tabindex", out var written))
+            return int.TryParse(written, out var index) && index >= 0;
+        if (element.TabIndex is { } property) return property >= 0;
         var goes = element.Href is not null || verbatim?.ContainsKey("href") == true;
-        return tag is "button" or "input" or "select" or "textarea" || (tag == "a" && goes) || element.ContentEditable == "true";
+        return control || (tag == "a" && goes) || element.ContentEditable == "true";
     }
 }

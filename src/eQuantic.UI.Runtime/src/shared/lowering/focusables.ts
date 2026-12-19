@@ -9,10 +9,14 @@ const CONTROLS = ['button', 'input', 'select', 'textarea'];
 
 /** Whether `node` itself is a Tab stop. */
 function takesFocus(node: HtmlNode): boolean {
+  const control = CONTROLS.includes(node.tag);
+  // A disabled control takes no focus in a browser, whatever its tabindex says, so a scroll view of them needs a stop
+  // of its own (#2433).
+  if (control && node.attributes['disabled'] !== undefined) return false;
   const index = node.attributes['tabindex'];
   if (index !== undefined) return Number(index) >= 0;
   return (
-    CONTROLS.includes(node.tag) ||
+    control ||
     (node.tag === 'a' && node.attributes['href'] !== undefined) ||
     node.attributes['contenteditable'] === 'true'
   );

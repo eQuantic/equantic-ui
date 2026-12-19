@@ -80,6 +80,23 @@ public class AScrollViewWithNothingToFocusIsAStopTests
             .Which.Scroller.Should().BeNull("the button is the stop, and the scroll view is reached through it");
     }
 
+    /// <summary>A disabled control takes no focus in a browser, so a scroll view holding only that has no way in but
+    /// its own stop, on the web as on Photon.</summary>
+    [Fact]
+    public void AScrollViewHoldingOnlyADisabledControl_IsOneStop_OnEitherTarget()
+    {
+        static ScrollView Disabled() =>
+            new(Stacked(new Text("A form"), new Button(new Text("Send"), onPressed: () => { }) { Disabled = true }))
+            {
+                Width = SizeValue.Fill,
+                Height = 200,
+            };
+
+        WebStops(Disabled()).Should().Be(1, "a disabled <button> is no stop, so the scroller is the one");
+        Host(Disabled()).LastFrame!.FocusStops.Should().ContainSingle()
+            .Which.Scroller.Should().NotBeNull("Photon gives a disabled button no stop either, and the scroll view takes one");
+    }
+
     /// <summary>
     /// The stop is decided from the tree, before layout, as the web decides it: the page is written before anything is
     /// measured, so whether the content overflows cannot be known there. Photon could know it, and decides the same, so a
