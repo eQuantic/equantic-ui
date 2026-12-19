@@ -184,7 +184,8 @@ same pull request. The wiki reads in five languages, English at its root and Por
 French and German at `locale/<culture>/<Page>-<culture>.md`, and a wiki page changes in every one of
 them it is written in, a new page in all five, in one commit on a branch of the wiki repository named
 exactly like the pull request's own branch. CI checks that branch out for the
-docs guards when it exists (`scripts/checkout-wiki.sh`), so the pull request is checked against the
+docs guards when it exists (`scripts/checkout-wiki.sh`), on the pull request's run and on a run
+dispatched on its branch, so the pull request is checked against the
 pages it brings, while every other one still reads master, and so does a pull request from a fork,
 whose branch name can repeat one of this repository's. When the pull request merges, its wiki
 branch is merged into the wiki's master (rebased on master first if master has moved) and deleted.
