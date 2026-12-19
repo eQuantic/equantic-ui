@@ -253,7 +253,12 @@ public static class UIExtensions
         // it stands in front of the pipeline, so what the runtime's endpoint, the static files and a page
         // answer all pass through it (#1002). Once, however many times AddUI is called.
         services.TryAddEnumerable(ServiceDescriptor.Transient<IStartupFilter, ResponseCompressionFirst>());
-        services.Configure<BrotliCompressionProviderOptions>(opts => opts.Level = CompressionLevel.Fastest);
+        // Brotli at Optimal, its quality 4, never Fastest, its quality 1 (#2333): ASP.NET writes a response to its compression
+        // in pieces of about 4 KB, and Brotli's fastest quality compresses each piece nearly afresh. On the benchmark's
+        // documents, `/` left in 21,147 bytes at Fastest, 10,864 at Optimal and 15,759 in gzip, and `/grid` in 209,987 in
+        // 4.8 ms at Fastest and 57,444 in 2.5 ms at Optimal. Gzip, which the pieces do not hurt, stays at its fastest: it
+        // is the encoding of a browser that does not take Brotli. DocumentCompressionTests holds it.
+        services.Configure<BrotliCompressionProviderOptions>(opts => opts.Level = CompressionLevel.Optimal);
         services.Configure<GzipCompressionProviderOptions>(opts => opts.Level = CompressionLevel.Fastest);
 
         // Register explicit asset providers first (WithAssetProvider<T> takes priority)
