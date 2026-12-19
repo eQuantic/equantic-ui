@@ -1,6 +1,7 @@
 using eQuantic.UI.Compiler;
 using eQuantic.UI.Compiler.CodeGen;
 using eQuantic.UI.Compiler.Services;
+using eQuantic.UI.Compiler.Tests.ReferencedProjects;
 using FluentAssertions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -78,6 +79,41 @@ public class AClassThatCrossesAsFunctionsEdgesTests
         var read = app.GetTypeByMetadataName("Demo.Prices").CrossesAsFunctions();
 
         (written, read).Should().Be((crosses, crosses), "the class is one shape where it is written and where an app reads it");
+    }
+
+    /// <summary>
+    /// Through the build an app takes: such a class crossing as functions wrote <c>Prices$Net</c> and <c>Prices$net</c>,
+    /// which the writer refuses as one file (EQ1005), so a class C# accepts failed the build. Whole, it builds, and the
+    /// page reaches the method on the class and the record in its own module.
+    /// </summary>
+    [Fact]
+    public void AClassWithANestedTypeAndAMethodThatDifferInCase_Builds()
+    {
+        using var solution = new ReferencedProjects.Solution()
+            .App("App", globalUsings: SharedLibrary.Factories, files:
+            [
+                ("Model/Prices.cs", "namespace App;\n\npublic static class Prices\n{\n    public sealed record Net(int Value);\n"
+                    + "    public static int net(int value) => value * 2;\n}\n"),
+                ("Screens/Home.cs", """
+                    using eQuantic.UI.Primitives;
+
+                    namespace App.Screens;
+
+                    public sealed class Home : StatelessComponent
+                    {
+                        public override VisualNode Build(ComponentContext context) =>
+                            Text($"{Prices.net(new Prices.Net(2).Value)}", TypeRole.BodyM, context.Theme.TextPrimary, maxLines: 1);
+                    }
+                    """),
+            ]);
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse(built.Errors);
+        built.Module("Prices").Should().Contain("export class Prices").And.Contain("static net(",
+            "the class stays whole, its method one of its own");
+        // Read by the record's name, the one file a disk that ignores case holds for both names: it is the record's.
+        built.Module("Prices$Net").Should().Contain("export class Prices$Net").And.NotContain("export function",
+            "no function module was written over the record's");
     }
 
     [Fact]

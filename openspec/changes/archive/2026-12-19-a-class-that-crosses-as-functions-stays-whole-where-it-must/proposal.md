@@ -10,15 +10,17 @@ camel-cased, beside its nested types, named `Owner$Nested`. Two edges of that we
 either yet.
 
 - **Two modules in one file.** A nested type `Net` beside a method `net`, which C# tells apart, wrote `Prices$Net.ts` and
-  `Prices$net.ts`, one file on the case-insensitive disks of macOS and Windows. Measured in a compiler case, the build
-  wrote both modules.
+  `Prices$net.ts`, one file on the case-insensitive disks of macOS and Windows. Measured through the build an app takes,
+  the writer refuses the pair as one file (EQ1005), so a class C# accepts failed the build.
 - **A type compared with such a class.** `x.GetType() == typeof(Prices)` named the class's twin, which no module writes
   any longer, so the bundle failed on the import.
 
 ## What Changes
 
 - A class two of whose modules would differ only in case stays one class, whose module is its own name and its nested
-  types' theirs. Every other class that qualifies still crosses as functions.
+  types' theirs, and builds. Every other class that qualifies still crosses as functions. The rule reads every member
+  the class declares, the private ones too, from the assembly where an app reads the class from one, so the runtime,
+  which writes the class from source, and the app answer alike (round 1 of the review).
 - A runtime type compared with a class that crosses as functions fails the build with EQ2004, naming the class. No value
   is of a static class, and the browser has no class of it to name.
 
