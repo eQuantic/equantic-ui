@@ -72,7 +72,7 @@ public class TheSharedLibrariesBindWithoutAnAppsUsingsTests
 
     /// <summary>
     /// The framework, and every assembly beside this test but the libraries compiled from source, whose types would
-    /// otherwise be declared twice.
+    /// otherwise be declared twice. Each read once for the process, through the tests' one owner of references.
     /// </summary>
     private static List<MetadataReference> References(IReadOnlyCollection<string> fromSource)
     {
@@ -81,7 +81,7 @@ public class TheSharedLibrariesBindWithoutAnAppsUsingsTests
         return framework.Concat(beside)
             .Where(path => !fromSource.Contains(Path.GetFileNameWithoutExtension(path)) && IsManaged(path))
             .GroupBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
-            .Select(same => (MetadataReference)MetadataReference.CreateFromFile(same.First()))
+            .Select(same => TestReferences.Of(same.First()))
             .ToList();
     }
 
