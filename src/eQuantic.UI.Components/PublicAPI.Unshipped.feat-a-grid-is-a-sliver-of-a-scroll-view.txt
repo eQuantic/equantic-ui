@@ -3,3 +3,55 @@ eQuantic.UI.Components.SliverConstraints.Deconstruct(out float ScrollOffset, out
 eQuantic.UI.Components.SliverConstraints.SliverConstraints(float ScrollOffset, float Overlap, float RemainingPaintExtent, float RemainingCacheExtent, float ViewportExtent, float CacheExtent, float CrossAxisExtent) -> void
 eQuantic.UI.Components.SliverConstraints.CrossAxisExtent.get -> float
 eQuantic.UI.Components.SliverConstraints.CrossAxisExtent.init -> void
+eQuantic.UI.Components.SliverGrid
+eQuantic.UI.Components.SliverGrid.SliverGrid(int count, eQuantic.UI.Components.SliverGridDelegate! gridDelegate, System.Func<int, eQuantic.UI.Primitives.VisualNode!>! itemBuilder) -> void
+eQuantic.UI.Components.SliverGrid.Count.get -> int
+eQuantic.UI.Components.SliverGrid.GridDelegate.get -> eQuantic.UI.Components.SliverGridDelegate!
+eQuantic.UI.Components.SliverGrid.ItemBuilder.get -> System.Func<int, eQuantic.UI.Primitives.VisualNode!>!
+override eQuantic.UI.Components.SliverGrid.Layout(eQuantic.UI.Components.SliverConstraints! constraints, eQuantic.UI.Components.SliverContext! context) -> eQuantic.UI.Components.SliverGeometry!
+override eQuantic.UI.Components.SliverGrid.Build(eQuantic.UI.Components.SliverConstraints! constraints, eQuantic.UI.Components.SliverContext! context) -> eQuantic.UI.Primitives.VisualNode!
+eQuantic.UI.Components.SliverGridDelegate
+eQuantic.UI.Components.SliverGridDelegate.SliverGridDelegate() -> void
+abstract eQuantic.UI.Components.SliverGridDelegate.GetLayout(eQuantic.UI.Components.SliverConstraints! constraints, eQuantic.UI.Components.SliverContext! context) -> eQuantic.UI.Components.SliverGridLayout!
+eQuantic.UI.Components.SliverGridDelegateWithFixedCrossAxisCount.SliverGridDelegateWithFixedCrossAxisCount(int crossAxisCount, float mainAxisSpacing = 0, float crossAxisSpacing = 0, float childAspectRatio = 1, float? mainAxisExtent = null) -> void
+eQuantic.UI.Components.SliverGridDelegateWithFixedCrossAxisCount.CrossAxisCount.get -> int
+eQuantic.UI.Components.SliverGridDelegateWithFixedCrossAxisCount.MainAxisSpacing.get -> float
+eQuantic.UI.Components.SliverGridDelegateWithFixedCrossAxisCount.CrossAxisSpacing.get -> float
+eQuantic.UI.Components.SliverGridDelegateWithFixedCrossAxisCount.ChildAspectRatio.get -> float
+eQuantic.UI.Components.SliverGridDelegateWithFixedCrossAxisCount.MainAxisExtent.get -> float?
+override eQuantic.UI.Components.SliverGridDelegateWithFixedCrossAxisCount.GetLayout(eQuantic.UI.Components.SliverConstraints! constraints, eQuantic.UI.Components.SliverContext! context) -> eQuantic.UI.Components.SliverGridLayout!
+eQuantic.UI.Components.SliverGridDelegateWithFixedCrossAxisCount
+eQuantic.UI.Components.SliverGridDelegateWithMaxCrossAxisExtent
+eQuantic.UI.Components.SliverGridDelegateWithMaxCrossAxisExtent.SliverGridDelegateWithMaxCrossAxisExtent(float maxCrossAxisExtent, float mainAxisSpacing = 0, float crossAxisSpacing = 0, float childAspectRatio = 1, float? mainAxisExtent = null) -> void
+eQuantic.UI.Components.SliverGridDelegateWithMaxCrossAxisExtent.MaxCrossAxisExtent.get -> float
+eQuantic.UI.Components.SliverGridDelegateWithMaxCrossAxisExtent.MainAxisSpacing.get -> float
+eQuantic.UI.Components.SliverGridDelegateWithMaxCrossAxisExtent.CrossAxisSpacing.get -> float
+eQuantic.UI.Components.SliverGridDelegateWithMaxCrossAxisExtent.ChildAspectRatio.get -> float
+eQuantic.UI.Components.SliverGridDelegateWithMaxCrossAxisExtent.MainAxisExtent.get -> float?
+override eQuantic.UI.Components.SliverGridDelegateWithMaxCrossAxisExtent.GetLayout(eQuantic.UI.Components.SliverConstraints! constraints, eQuantic.UI.Components.SliverContext! context) -> eQuantic.UI.Components.SliverGridLayout!
+eQuantic.UI.Components.SliverGridLayout
+eQuantic.UI.Components.SliverGridLayout.<Clone>$() -> eQuantic.UI.Components.SliverGridLayout!
+eQuantic.UI.Components.SliverGridLayout.Deconstruct(out int CrossAxisCount, out float MainAxisStride, out float CrossAxisStride, out float ChildMainAxisExtent, out float ChildCrossAxisExtent) -> void
+eQuantic.UI.Components.SliverGridLayout.Equals(eQuantic.UI.Components.SliverGridLayout? other) -> bool
+eQuantic.UI.Components.SliverGridLayout.SliverGridLayout(int CrossAxisCount, float MainAxisStride, float CrossAxisStride, float ChildMainAxisExtent, float ChildCrossAxisExtent) -> void
+override eQuantic.UI.Components.SliverGridLayout.Equals(object? obj) -> bool
+override eQuantic.UI.Components.SliverGridLayout.GetHashCode() -> int
+override eQuantic.UI.Components.SliverGridLayout.ToString() -> string!
+static eQuantic.UI.Components.SliverGridLayout.operator !=(eQuantic.UI.Components.SliverGridLayout? left, eQuantic.UI.Components.SliverGridLayout? right) -> bool
+static eQuantic.UI.Components.SliverGridLayout.operator ==(eQuantic.UI.Components.SliverGridLayout? left, eQuantic.UI.Components.SliverGridLayout? right) -> bool
+eQuantic.UI.Components.SliverGridLayout.CrossAxisCount.get -> int
+eQuantic.UI.Components.SliverGridLayout.CrossAxisCount.init -> void
+eQuantic.UI.Components.SliverGridLayout.MainAxisStride.get -> float
+eQuantic.UI.Components.SliverGridLayout.MainAxisStride.init -> void
+eQuantic.UI.Components.SliverGridLayout.CrossAxisStride.get -> float
+eQuantic.UI.Components.SliverGridLayout.CrossAxisStride.init -> void
+eQuantic.UI.Components.SliverGridLayout.ChildMainAxisExtent.get -> float
+eQuantic.UI.Components.SliverGridLayout.ChildMainAxisExtent.init -> void
+eQuantic.UI.Components.SliverGridLayout.ChildCrossAxisExtent.get -> float
+eQuantic.UI.Components.SliverGridLayout.ChildCrossAxisExtent.init -> void
+eQuantic.UI.Components.SliverGridLayout.MainAxisSpacing.get -> float
+eQuantic.UI.Components.SliverGridLayout.CrossAxisSpacing.get -> float
+eQuantic.UI.Components.SliverGridLayout.RowAt(float offset) -> int
+eQuantic.UI.Components.SliverGridLayout.FirstIndexOfRow(int row) -> int
+eQuantic.UI.Components.SliverGridLayout.RowsOf(int count) -> int
+eQuantic.UI.Components.SliverGridLayout.ScrollExtentOf(int count) -> float

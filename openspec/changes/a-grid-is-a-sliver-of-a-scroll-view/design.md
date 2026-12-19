@@ -307,6 +307,19 @@ its `clientWidth`:
 Fixed tracks are therefore refused (decision 5). Firefox, and a device pixel ratio of 1, are measured by a permanent
 e2e assertion on CI (task 5.2) rather than once here: no Firefox is installed on this machine.
 
+The same browser, for the flex tracks decision 5 keeps: a grid 400 pixels wide, a gap of 10, four tracks, and a child
+300 pixels wide in the first. Written `1fr` four times, as both web lowerings write `GridTrack.Flex()`, the tracks are
+300, 23, 23 and 23 wide: CSS reads `1fr` as `minmax(auto, 1fr)`, so a track is never narrower than what its child
+needs. Written `minmax(0, 1fr)`, they are 93 each, which is what Photon's `MeasureGrid` gives (each flexible track its
+weighted part of the rest). So on the web a tile is NOT its layout's cross extent when its child is wider: a defect of
+`Grid`'s web lowering, older than this change and filed as #2554. Task 5.2's assertion that a tile holds its width
+goes in with #2554's fix.
+
+Task 3.1, on Photon: under a right-to-left `Directionality`, tile 0 is drawn at x 0, where the web's grid draws it on
+the right. No Photon layout mirrors yet (`MeasureVisitor.MeasureGrid` places columns from the left, and
+`TextDirectionPhotonTests` states it for all of them); #197 brings the text direction through Photon's layout. The case
+pins what Photon draws today and is the test #197 flips. Nothing is filed against `Grid`.
+
 Not measured, each with the task that measures it:
 
 - Whether the grid's flex tracks stay inside a fractional scroller in Firefox and at a device pixel ratio of 1:
@@ -314,9 +327,6 @@ Not measured, each with the task that measures it:
 - Whether Photon presents the first frame, the one built against the cross-axis guess before the viewport report, in
   a window, and how the count's correction looks when the guess was wrong: UNMEASURED, task 5.4 (by eye in the Studio,
   and the host's frame count in the Photon test).
-- Whether Photon's `Grid` mirrors its columns in a right-to-left reading direction as the web's CSS Grid does:
-  UNMEASURED; task 3.1 adds a right-to-left case, and a Photon defect found there is filed as a bug of `Grid`, not
-  fixed in this slice.
 
 ## Risks / Trade-offs
 
