@@ -1,4 +1,4 @@
-- **2026-12-17 · A class that crosses as functions writes no file twice, and is no type a page compares with**: a static
+- **2026-12-19 · A class that crosses as functions writes no file twice, and is no type a page compares with**: a static
   class that holds no state crosses as one module per member, named `Owner$member` camel-cased beside its nested types'
   `Owner$Nested`. A nested type `Net` beside a method `net` wrote two modules into one file on the disks of macOS and
   Windows: such a class now stays one class. And `x.GetType() == typeof(Prices)` named a class no module writes, so the

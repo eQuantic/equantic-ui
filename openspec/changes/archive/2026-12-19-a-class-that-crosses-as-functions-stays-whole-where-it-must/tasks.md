@@ -13,7 +13,7 @@
 ## 3. Proof
 
 - [x] 3.1 `AClassThatCrossesAsFunctionsEdgesTests` both ways: each case fails with main's rule for it
-- [ ] 3.2 The full suites: Compiler, Web, Server and Conformance
+- [x] 3.2 The full suites: Compiler 3243, Web 2576 (+1 skipped), Server 811, Conformance 9004 (+1 skipped)
 
 ## 4. Documentation
 
