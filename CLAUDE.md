@@ -1000,9 +1000,11 @@ builder.Services.AddUI(options => {
 });
 
 app.UseStaticFiles();
-app.UseServerActions();
-app.MapUI();  // SPA routing
+app.MapUI();  // SPA routing, and the endpoints the browser calls: the Server Actions, the uploads, the server events
 ```
+
+`AddUI` may be called again by a library and builds one configuration; `MapUI` maps the Server Actions
+after every middleware the app wrote, wherever it put `UseAuthentication` and `UseAuthorization`.
 
 ## SEO & Metadata
 
