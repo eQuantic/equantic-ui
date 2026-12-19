@@ -67,39 +67,40 @@ it against the real thing.
 
 ## 3. eqc, and the build's refusals
 
-- [ ] 3.1 A strategy in `CodeGen/Strategies/Invocation`, born on the IR, that lowers
+- [x] 3.1 A strategy in `CodeGen/Strategies/Invocation`, born on the IR, that lowers
   `AppThemeExtensions.Value<T>(theme)` and `ThemeValues.Get<T>()` by their symbols to the runtime's
   call with the record's full name and its twin (`design.md` decision 5), and refuses an open type
   argument. It is not on `ir-migration.baseline.txt`
-- [ ] 3.2 eqc refuses a read whose record has no hydration spec, with a new diagnostic naming the
+- [x] 3.2 eqc refuses a read whose record has no hydration spec, with a new diagnostic naming the
   member, documented in `docs/DIAGNOSTICS.md` (`DiagnosticsDocumentedTests`)
-- [ ] 3.3 An analyzer in `src/Shared`, carried by the web SDK's generator and the native one's,
+- [x] 3.3 An analyzer in `src/Shared`, carried by the web SDK's generator and the native one's,
   reports an error on a type given to `ThemeValues.Of` or named by `Value<T>()` that has a public
   member with no form on the wire, with its own diagnostic in `docs/DIAGNOSTICS.md` and its
   requirement in `openspec/specs/build-analyzers`
-- [ ] 3.4 A conformance case, executed on both sides: a component reads two members of a record, and
+- [x] 3.4 A conformance case, executed on both sides: a component reads two members of a record, and
   a subtree reads the record a `With` laid over. And the hydration case: a page whose `Build` reads a
   record is rendered on the server and built again in the browser, and its first build there writes
   the classes the server wrote
-- [ ] 3.5 **Check:** the conformance suite passes on .NET and on the embedded bun; the component pins
+- [x] 3.5 **Check:** the conformance suite passes on .NET and on the embedded bun; the component pins
   move by nothing (`EQ_UPDATE_TRANSPILED` is not needed); the analyzer's test compiles a record with
   a delegate member and reads the diagnostic
 
 ## 4. Material publishes its roles
 
-- [ ] 4.1 `MaterialColorRoles`, a public sealed record of `eQuantic.UI.Material`, with the roles of
+- [x] 4.1 `MaterialColorRoles`, a public sealed record of `eQuantic.UI.Material`, with the roles of
   `design.md` decision 7 under Material's names; `MaterialTheme.Values` answers it for the baseline
   and for a seed. `MaterialColors` keeps deriving; the record is built from it
-- [ ] 4.2 Each published role's baseline value is compared with Google's published baseline scheme,
+- [x] 4.2 Each published role's baseline value is compared with Google's published baseline scheme,
   read online on the day (Material Web's `docs/theming/color.md`), in a test that holds the values and
   cites the page and the date. A value that differs is corrected here
-- [ ] 4.3 The slots of `MaterialTheme` that read `InverseSurface` and `SurfaceContainerHighest` read
+- [x] 4.3 The slots of `MaterialTheme` that read `InverseSurface` and `SurfaceContainerHighest` read
   the record, and those two members leave `MaterialColors`' public-to-the-assembly surface if nothing
   else reads them
 - [ ] 4.4 **Check:** a component that reads `context.Theme.Value<MaterialColorRoles>().InverseSurface`
   draws it under `MaterialTheme.FromSeed(…)` on the web (the served HTML and the hydrated page) and
   on Photon, and under `PhotonTheme` fails with the message naming `MaterialColorRoles` and
-  `PhotonTheme`
+  `PhotonTheme`. The Photon half is `MaterialPublishesItsRolesTests`; the web half waits for eqc's lowering
+  (group 3)
 
 ## 5. The sample, the surface and the documents
 

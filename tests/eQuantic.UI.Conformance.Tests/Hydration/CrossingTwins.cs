@@ -75,6 +75,36 @@ public sealed class CrossingTwins : IDisposable
             : throw new InvalidOperationException($"The twin drew no answer for each payload:\n{string.Join('\n', output)}");
     }
 
+    /// <summary>
+    /// What a page's twin draws on a load under the theme the server sent (#2464): every text and every class its
+    /// first build writes, in order, each class as <c>class …</c>. The theme's script, as the server served it, runs
+    /// first, and the runtime is handed the theme it describes, as the boot hands it before it builds a page.
+    /// </summary>
+    public string[] DrawInTheme(string page, string themeScript)
+    {
+        var runtime = ConformanceRunner.RuntimeJsUrl() ?? throw new InvalidOperationException("No served runtime.js.");
+        var program = $$"""
+            import { {{page}} } from '{{new Uri(Path.Combine(_folder, page + ".ts")).AbsoluteUri}}';
+            import { materializeTheme, setPhotonTheme } from '{{runtime}}';
+            globalThis.window = globalThis;
+            {{themeScript}}
+            setPhotonTheme(materializeTheme(globalThis.__EQ_THEME__));
+            const draw = (node, into) => {
+              if (!node) return into;
+              if (node.tag === '#text') into.push(node.textContent);
+              else if (node.attributes?.class) into.push('class ' + node.attributes.class);
+              for (const child of node.children ?? []) draw(child, into);
+              return into;
+            };
+            for (const line of draw(new {{page}}().render(), [])) console.log('=' + line);
+            """;
+        var output = JsExecutor.Run(program, timeoutMs: 120_000).Split('\n');
+        var drawn = output.Where(line => line.StartsWith('=')).Select(line => line.TrimEnd('\r')[1..]).ToArray();
+        return drawn.Length > 0
+            ? drawn
+            : throw new InvalidOperationException($"The twin drew nothing:\n{string.Join('\n', output)}");
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_folder)) Directory.Delete(_folder, recursive: true);

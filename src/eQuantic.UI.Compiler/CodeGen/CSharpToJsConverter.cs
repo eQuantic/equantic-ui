@@ -371,6 +371,7 @@ public class CSharpToJsConverter
         _strategyRegistry.Register<MathStrategy>();
         _strategyRegistry.Register<ServiceProviderStrategy>();
         _strategyRegistry.Register<InheritedLookupStrategy>(); // context.DependOn<T>() with T's twin (#1395)
+        _strategyRegistry.Register<ThemeValueReadStrategy>(); // theme.Value<T>() with T's full name and twin (#2464)
         _strategyRegistry.Register<ToStringStrategy>();
         _strategyRegistry.Register<CollectionMaterializationStrategy>();
 
