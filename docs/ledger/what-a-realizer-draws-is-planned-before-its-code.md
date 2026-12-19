@@ -7,4 +7,4 @@
   in its own token files, lists twenty gaps with the structural change that closes each, and slices the feature into
   eighteen issues. The first is the instrument the rest are measured by, proposed as the OpenSpec change
   `every-style-member-reaches-every-realizer`: a suite that enumerates the style vocabulary by reflection and fails
-  when a realizer draws a member no differently from its default.
+  when a realizer draws a member no differently from its default ([#2538](https://github.com/eQuantic/equantic-ui/issues/2538)).
