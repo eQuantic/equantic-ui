@@ -13,7 +13,7 @@
 
 - [x] 3.1 `EmittedTypeSurfaceTests` both ways: the nested, `file`, internal and array cases fail with main's rule
 - [x] 3.2 The runtime's `tsc` over a probe class in `eQuantic.UI.Sheet`: TS2305 with main's rule, no error with this one
-- [ ] 3.3 The full suites: Compiler, Web, Server and Conformance
+- [x] 3.3 The full suites: Compiler 3245, Web 2622 (+1 skipped), Server 811, Conformance 9006 (+1 skipped)
 
 ## 4. Documentation
 
