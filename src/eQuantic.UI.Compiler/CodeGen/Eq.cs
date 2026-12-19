@@ -572,8 +572,13 @@ public static class Eq
     /// <c>Enum</c>, the box carrying the type its answers depend on (#552, #768, #954).</summary>
     public const string Box = "$eq.box";
 
-    /// <summary>An unboxing to a primitive value type, which refuses a box of another type.</summary>
+    /// <summary>An unboxing to a primitive value type, which refuses a box of another type and a value that cannot be
+    /// one (#2488).</summary>
     public const string Unbox = "$eq.unbox";
+
+    /// <summary>An unboxing to a struct or a record struct of the app's, which refuses anything but an instance of its
+    /// twin (#2488).</summary>
+    public const string UnboxTo = "$eq.unboxTo";
 
     /// <summary><c>o is Tone</c> and <c>o is float</c> over a value held as <c>object</c>.</summary>
     public const string IsBox = "$eq.isBox";
