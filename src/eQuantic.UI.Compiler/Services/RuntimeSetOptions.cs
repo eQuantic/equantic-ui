@@ -3,10 +3,11 @@ namespace eQuantic.UI.Compiler.Services;
 /// <summary>What <see cref="RuntimeSetBuild"/> builds the runtime's set from, and where it writes it (#2196): the bun that
 /// bundles, the runtime's TypeScript, the core's entry (the boot) and the dev runtime's (the same boot with the dev loop
 /// installed), what the library's twins belong to (<c>modules.generated.json</c>, written by the test that writes the
-/// twins), the folder the set is written into (emptied first), where the entries a build writes for the bundler are kept,
-/// the source tree the maps name their sources from, and, with <c>--twin-maps</c>, the folder the twins' maps are in, the
-/// runtime's project's build output (#2164). Without it a twin's map is read beside the twin, as a set built from a tree
-/// before #2164 has it, which is how a base commit's set is measured.</summary>
+/// twins), the folder the set is written into (file by file, a file of the same bytes left as it was), where the entries
+/// a build writes for the bundler are kept, the source tree the maps name their sources from, and, with
+/// <c>--twin-maps</c>, the folder the twins' maps are in, the runtime's project's build output (#2164). Without it a twin's
+/// map is read beside the twin, as a set built from a tree before #2164 has it, which is how a base commit's set is
+/// measured.</summary>
 public sealed class RuntimeSetOptions
 {
     private RuntimeSetOptions(string bunPath, string runtimeSource, string boot, string bootDev, string modulesFile,

@@ -344,7 +344,8 @@ same pull request. The wiki reads in five languages, English at its root and Por
 French and German at `locale/<culture>/<Page>-<culture>.md`, and a wiki page changes in every one of
 them it is written in, a new page in all five, in one commit on a branch of the wiki repository named
 exactly like the pull request's own branch. CI checks that branch out for the
-docs guards when it exists (`scripts/checkout-wiki.sh`), so the pull request is checked against the
+docs guards when it exists (`scripts/checkout-wiki.sh`), on the pull request's run and on a run
+dispatched on its branch, so the pull request is checked against the
 pages it brings, while every other one still reads master, and so does a pull request from a fork,
 whose branch name can repeat one of this repository's. When the pull request merges, its wiki
 branch is merged into the wiki's master (rebased on master first if master has moved) and deleted.
@@ -780,9 +781,12 @@ translation change must execute identically on both sides.
 - User-defined operators on IN-SOURCE types: binary, unary (named by arity), compound, and
   implicit/explicit conversions — the twin carries them as static methods (`Money.opAdd`,
   `Money.fromInt`) and every site the bound tree shows calls them. A VOCABULARY type's conversion
-  crosses the same way, to the static its runtime twin carries (`IconGlyph.fromIcons`), unless the
-  operator says its twin takes the operand as it is (`[ConversionPassesThrough]`, `SizeValue` from a
-  number); a type from outside the SDK (`Index`) passes its primitive through
+  crosses the same way, to the static its runtime twin carries (`IconGlyph.fromIcons`). One whose
+  hand-written twins take the operand as it is says so (`[ConversionPassesThrough]`, `SizeValue` from a
+  number), and passes it through only into such a twin's construction, an argument of its constructor or
+  a member its initializer or a `with` assigns: anywhere else it is called too (`SizeValue.fromFloat`,
+  #2425). A type
+  from outside the SDK (`Index`) passes its primitive through
 - Resource Management: `using` statements and `using var`
 - Exceptions: `try-catch-finally`
 - LINQ: Direct conversion to JS equivalents

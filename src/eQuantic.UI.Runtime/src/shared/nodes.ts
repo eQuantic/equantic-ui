@@ -177,6 +177,8 @@ export interface PinnedNode {
   offset: number;
   /** Floating chrome: fixed at the viewport edge, above the page (content slides underneath). */
   float?: boolean;
+  /** How much of the header scrolls away before it pins (C# `Pinned.CollapseExtent`, #1558). 0 = none. */
+  collapseExtent?: number;
   /** Scroll-linked diff — applies while <html> carries eq-scrolled (runtime listener). */
   scrolledStyle?: StyleDiffValue | null;
   /** Spec S6: animates the swap into/out of `scrolledStyle` (null = snap). */
@@ -381,6 +383,8 @@ export interface BoxStyleValue {
   pressed?: StyleDiffValue | null;
   /** Style diff while the nearest pinned header around the box is scrolled (C# `BoxStyle.Scrolled`, #1769). */
   scrolled?: StyleDiffValue | null;
+  /** Style diff the box blends into as the nearest collapsing header collapses (C# `BoxStyle.Collapsed`, #1558). */
+  collapsed?: StyleDiffValue | null;
   /** CSS cursor mirror — the C# PointerCursor member name in camelCase ('crosshair', 'colResize'). */
   cursor?: string;
 }
@@ -1492,6 +1496,7 @@ export interface CanvasNodeValue extends VisualNodeValue {
   onPointerMove?: ((pointer: CanvasPointerValue) => void) | null;
   onPointerUp?: ((pointer: CanvasPointerValue) => void) | null;
   onPointerLeave?: (() => void) | null;
+  onPointerCancel?: (() => void) | null;
   label?: string | null;
 }
 
