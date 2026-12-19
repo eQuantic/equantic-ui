@@ -231,7 +231,7 @@ function bezier(easing: CurveValue | undefined): string {
  * to the C# side: SSR emits these declarations and hydration re-derives them, so class identity
  * (and therefore a repaint-free handover) depends on the exact string.
  */
-export function transitionValue(spec: TransitionSpecValue): string {
+export function transitionValue(spec: TransitionSpecValue, left?: ReadonlySet<string>): string {
   const timing =
     `${num(spec.durationMs ?? Motion.baseMs)}ms ${bezier(spec.easing)}` +
     (spec.delayMs && spec.delayMs > 0 ? ` ${num(spec.delayMs)}ms` : '');
@@ -251,7 +251,12 @@ export function transitionValue(spec: TransitionSpecValue): string {
   if (channels & StyleChannels.shadow) properties.push('box-shadow');
   if (channels & StyleChannels.filters) properties.push('filter', 'backdrop-filter');
   if (channels & StyleChannels.size) properties.push('width', 'height', 'max-width', 'max-height');
-  return properties.map((property) => `${property} ${timing}`).join(', ');
+  // Without `left`'s properties (C# `TransitionExcept`): the members a box's collapsed look writes follow the scroll
+  // exactly, so they stay out of its transition or each frame's value would glide behind the finger (#1558).
+  return properties
+    .filter((property) => !left?.has(property))
+    .map((property) => `${property} ${timing}`)
+    .join(', ');
 }
 
 /** The C# MotionTransition twin: the Anchored open/close list. `visibility` always rides along —
@@ -323,7 +328,7 @@ export function appendAtomic(node: HtmlNode, entries: StyleEntries): void {
 }
 
 /** The focus ring's place in a shadow list: the C# `TokenCss.RingSlot` (#508). */
-const RING_SLOT = 'var(--eq-ring, 0 0 #0000)';
+export const RING_SLOT = 'var(--eq-ring, 0 0 #0000)';
 
 /** One shadow in the C# `TokenCss.Shadow` spelling. */
 function shadowValue(spec: ShadowSpecValue): string {
@@ -394,7 +399,12 @@ export function laidOver(under: StyleDiffValue, over: StyleDiffValue): StyleDiff
 
 /** Spec S5 mirror of the C# AppendDiff — identical declaration strings, pseudo-hashed classes. */
 export function appendDiff(node: HtmlNode, pseudo: string, diff: StyleDiffValue, style: BoxStyleValue): void {
-  const classes = atomizePseudo(pseudo, diffEntries(diff, style));
+  appendEntries(node, pseudo, diffEntries(diff, style));
+}
+
+/** The declarations of a family, as the classes it hashes them to, after the element's own. */
+export function appendEntries(node: HtmlNode, pseudo: string, entries: Record<string, string | undefined>): void {
+  const classes = atomizePseudo(pseudo, entries);
   if (classes) {
     const existing = node.attributes['class'];
     node.attributes['class'] = existing ? `${existing} ${classes}` : classes;
@@ -690,6 +700,56 @@ export function textControlOf(node: HtmlNode): HtmlNode | null {
     if (found) return found;
   }
   return null;
+}
+
+/** The class every pressable carries, enabled or not, whose rule in the theme's stylesheet neutralizes the
+ * user agent's button (#2283); the C# twin is `WebLoweringVisitor.PressableReset`. */
+export const PRESSABLE_RESET = 'eq-press';
+
+/**
+ * The one control a pressable's content IS (C# twin: `ControlAtRoot`, #2319): the element another pressable lowers to at
+ * the content's root, through boxes that only hold it, which Photon reads as that pressable. A `<button>`, or the span
+ * of a pressable that yielded to a control of its own, whatever role it states beside the class every pressable
+ * carries; never a tree item, nor a link or a drawing's input shape, which are no pressable: a link would navigate as
+ * well, and a shape's keyboard runs its own press alone. Only an enabled one: a disabled span swallows no click, so a
+ * control a reader hears as disabled would still run the press around it. Null when the content says anything besides
+ * that control, text of its own or a name, or holds more than one thing.
+ */
+export function controlAtRoot(node: HtmlNode): HtmlNode | null {
+  let at: HtmlNode | undefined = node;
+  while (at) {
+    if (at.tag === 'button' || yieldedPressable(at)) return enabled(at) ? at : null;
+    if (at.tag === 'a' || at.textContent || at.attributes['role'] || at.attributes['aria-label'] || at.attributes['aria-labelledby'])
+      return null;
+    if (at.children.length !== 1) return null;
+    at = at.children[0];
+  }
+  return null;
+}
+
+/** The span a pressable lowers to when it yields to a control inside it, whatever role it states but a tree item's
+ * (C# twin: `YieldedPressable`, #2319). */
+function yieldedPressable(node: HtmlNode): boolean {
+  const role = node.attributes['role'];
+  return (
+    node.tag === 'span' &&
+    role !== undefined &&
+    role !== 'treeitem' &&
+    (node.attributes['class'] ?? '').split(' ').includes(PRESSABLE_RESET)
+  );
+}
+
+/** Whether a control takes a press: neither a disabled button nor a span that says it is disabled (C# twin). */
+function enabled(node: HtmlNode): boolean {
+  return !('disabled' in node.attributes) && node.attributes['aria-disabled'] !== 'true';
+}
+
+/** The control a pressable around it lent its name and its state to (#2319): the anchor's own control when the anchor
+ * is a pressable that wraps one and took no role, the element the keyboard is in and a reader hears. */
+export function lentControlOf(anchor: HtmlNode): HtmlNode | null {
+  if (anchor.tag !== 'span' || anchor.attributes['role'] || anchor.children.length !== 1) return null;
+  if (!(anchor.attributes['class'] ?? '').split(' ').includes('eq-pressable')) return null;
+  return controlAtRoot(anchor.children[0]);
 }
 
 /** The element an anchored node's lowering made the combobox, its trigger's (C# twin: `ComboboxIn`, #2061). */

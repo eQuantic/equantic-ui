@@ -17,7 +17,9 @@ namespace eQuantic.UI.Web.Tests;
 /// intersected with interfaces (<c>VisualNodeConfig &amp; { … }</c>), and what a node's wire shape (<c>nodes.ts</c>)
 /// declares it is written ONCE, there: <c>ConfigOf&lt;DraggableNode, 'child'&gt;</c> is the shape's own members, each
 /// optional, less what every node has and what the constructor says in the class's own types, and a config that
-/// names a wire shape (<c>StyleDiffValue</c>) takes all of its members. <c>EqConfig</c>, a record of anything, takes
+/// names a wire shape (<c>StyleDiffValue</c>) takes all of its members. A config written from its own class is read
+/// the same way: <c>Partial&lt;Omit&lt;BoxStyle, 'width' | 'height'&gt;&gt; &amp; { … }</c> holds the class's fields less the
+/// ones named, and what its literal adds, so a member the class declares is declared once. <c>EqConfig</c>, a record of anything, takes
 /// every member and so can lack none: a class that takes it is not read. Each config is read both ways: the C#
 /// class's public settable members (set or init, inherited ones included) against the config's members, those it
 /// extends or intersects included. A member the constructor also takes as a parameter is no exception: eqc writes
@@ -141,9 +143,64 @@ public class VocabularyConfigShapeTests
         return derived;
     }
 
-    /// <summary>Each config interface's own members, the ones it derives from a wire shape included, and the interfaces it extends.</summary>
-    private static Dictionary<string, (HashSet<string> Members, string[] Extends)> Interfaces(string text, Dictionary<string, HashSet<string>> shapes) =>
-        Regex.Matches(text, @"interface (\w+Config)(?:\s+extends\s+([^{]+?))?\s*\{")
+    /// <summary>
+    /// The fields a class of the mirror declares at its own level, typed or not (<c>minWidth = 0</c>): what a config
+    /// written from the class holds. A method, whose name a parameter list follows, is no field, and neither is a
+    /// static. A class the reading cannot find fails, rather than reading as a config with no members.
+    /// </summary>
+    private static HashSet<string> ClassFields(string text, string name)
+    {
+        var declaration = Regex.Match(text, $@"\bclass {name}\b[^{{]*\{{");
+        if (!declaration.Success)
+            throw new InvalidOperationException($"A config is written from {name}, which no class of the mirror declares.");
+        var top = new StringBuilder();
+        var depth = 0;
+        foreach (var character in Body(text, declaration.Index + declaration.Length))
+        {
+            if (character is '{' or '(' or '[')
+            {
+                // A parameter list stays as its opening bracket, so the method it follows never reads as `name: type`.
+                if (depth++ == 0 && character == '(') top.Append('(');
+            }
+            else if (character is '}' or ')' or ']') depth--;
+            else if (depth == 0) top.Append(character);
+        }
+        return Regex.Matches(top.ToString(), @"(?:^|[;\n])\s*(?:readonly\s+)?(\w+)\??\s*[:=]")
+            .Select(field => field.Groups[1].Value).ToHashSet(StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    /// What a config written from its class holds (<c>Partial&lt;Omit&lt;BoxStyle, 'width' | 'height'&gt;&gt; &amp; { … }</c>):
+    /// the class's fields less the ones named, and the members of its literal. Null for an alias written any other way
+    /// (<c>EqConfig</c>), which a class that takes it then reports as no config of the mirror.
+    /// </summary>
+    private static HashSet<string>? FromClass(string text, string expression)
+    {
+        var members = new HashSet<string>(StringComparer.Ordinal);
+        var fromClass = false;
+        foreach (var part in SplitTopLevel(expression, '&'))
+        {
+            var derivation = Regex.Match(part, @"^Partial<\s*(?:Omit<\s*(\w+)\s*,\s*([^>]+?)\s*>|(\w+))\s*>$");
+            if (part.StartsWith('{')) members.UnionWith(TopLevelMembers(part[1..^1]));
+            else if (derivation.Success)
+            {
+                fromClass = true;
+                var fields = ClassFields(text, derivation.Groups[1].Success ? derivation.Groups[1].Value : derivation.Groups[3].Value);
+                fields.ExceptWith(Regex.Matches(derivation.Groups[2].Value, @"'(\w+)'").Select(taken => taken.Groups[1].Value));
+                members.UnionWith(fields);
+            }
+            else return null;
+        }
+        return fromClass ? members : null;
+    }
+
+    /// <summary>
+    /// Each config the mirror names, an interface or a type written from its class, with its own members (the ones it
+    /// derives from a wire shape or a class included) and the interfaces it extends.
+    /// </summary>
+    private static Dictionary<string, (HashSet<string> Members, string[] Extends)> Interfaces(string text, Dictionary<string, HashSet<string>> shapes)
+    {
+        var configs = Regex.Matches(text, @"interface (\w+Config)(?:\s+extends\s+([^{]+?))?\s*\{")
             .ToDictionary(
                 match => match.Groups[1].Value,
                 match =>
@@ -157,6 +214,14 @@ public class VocabularyConfigShapeTests
                     }
                     return (members, extends.ToArray());
                 });
+        foreach (Match alias in Regex.Matches(text, @"\btype (\w+Config)\s*=\s*"))
+        {
+            // The alias runs to the first semicolon at its own level.
+            var expression = SplitTopLevel(text[(alias.Index + alias.Length)..], ';')[0];
+            if (FromClass(text, expression) is { } members) configs.Add(alias.Groups[1].Value, (members, []));
+        }
+        return configs;
+    }
 
     /// <summary>An interface's members with the ones it extends.</summary>
     private static HashSet<string> MembersOf(string name, Dictionary<string, (HashSet<string> Members, string[] Extends)> interfaces)
