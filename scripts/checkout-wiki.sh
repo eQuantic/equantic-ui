@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Clones the wiki the docs guards read (WikiDiagnosticsTests and its siblings in
-# tests/eQuantic.UI.Web.Tests) beside this repository, at the pull request's own wiki branch when
-# the wiki has one (#406).
+# tests/eQuantic.UI.Web.Tests) beside this repository, at the wiki branch named like the branch the
+# run is for when the wiki has one (#406, #2516).
 #
 # The guards compare a pull request's code with the wiki. Reading master for every run tied the two
 # together when they cannot move together: a pull request that added a diagnostic failed its own
@@ -9,7 +9,9 @@
 # failed the same guard from the other side until the first one merged. So a pull request that
 # changes what the wiki must say carries its pages on a wiki branch named like its own branch, and
 # CI reads that branch. Master moves when the pull request merges, and a run with no such branch (a
-# pull request that changes no page, a push to main) reads master.
+# pull request that changes no page, a push to main) reads master. A run dispatched on a branch reads
+# that branch's, as its pull request's run does (#2516): a pull request that changes the Apple track asks
+# for the macOS jobs that way, and they read master and failed the wiki guards its pull request passed.
 #
 #   scripts/checkout-wiki.sh <destination>   clone into <destination>, which must not exist
 #   scripts/checkout-wiki.sh --self-test     prove every path against a local fixture wiki
@@ -23,10 +25,13 @@
 # queue's ref names, or the run fails instead of guessing. A fork's pull request is left out, as on a
 # pull request's run, and two wiki branches that conflict fail the run.
 #
-# EQ_WIKI_BRANCH  the pull request's head ref, empty outside a pull request and for a pull request
-#                 from a fork, whose branch name can repeat one of this repository's (ci.yml). It is
-#                 text someone else wrote, so it is only ever compared and passed as one argument,
-#                 never interpolated into a command.
+# The branch is decided here, from the run's own facts, which each step passes through its
+# environment as GitHub names them (ci.yml), never written into a command: a branch name is text
+# someone else wrote, so it is only ever compared and passed as one argument.
+# EQ_EVENT        the run's event (`github.event_name`)
+# EQ_HEAD_REPO    a pull request's head repository, `owner/name`, compared with GITHUB_REPOSITORY
+# EQ_HEAD_REF     a pull request's head branch (`github.head_ref`)
+# EQ_REF          the run's ref (`github.ref`), whose branch a dispatched run reads
 # EQ_QUEUE_HEAD   a merge group's head commit and its head ref
 # EQ_QUEUE_REF    (`refs/heads/gh-readonly-queue/main/pr-<N>-<sha>`), empty outside a merge group.
 #                 The pull requests behind them are asked of the API with `gh`, for GITHUB_REPOSITORY.
@@ -232,9 +237,31 @@ queue_checkout() {
   echo "Checked out: $(git -C "$destination" rev-parse --abbrev-ref HEAD) at $(git -C "$destination" rev-parse --short HEAD)."
 }
 
-# Clones the wiki into $1, at EQ_WIKI_BRANCH when the wiki has a branch of exactly that name, and at
-# its default branch otherwise, then says which one it read. A merge group reads it as queue_checkout
-# says.
+# The wiki branch a run reads, named like the branch the run is for, or nothing for the default branch:
+# - a pull request's run reads its head branch's, when the pull request is this repository's: a branch
+#   name is unique here, and only here can anyone push a wiki branch, while a fork's branch can repeat
+#   one of ours and would read another pull request's pages;
+# - a run dispatched on a branch reads that branch's, as its pull request's run does (#2516). A dispatch
+#   runs in this repository only, so no fork's branch reaches here; a dispatch on a tag reads none;
+# - anything else, a push or a tag, reads none. A merge group reads as queue_checkout says.
+wiki_branch() {
+  case "${EQ_EVENT:-}" in
+    pull_request)
+      if [ -n "${GITHUB_REPOSITORY:-}" ] && [ "${EQ_HEAD_REPO:-}" = "$GITHUB_REPOSITORY" ]; then
+        printf '%s' "${EQ_HEAD_REF:-}"
+      fi
+      ;;
+    workflow_dispatch)
+      case "${EQ_REF:-}" in
+        refs/heads/?*) printf '%s' "${EQ_REF#refs/heads/}" ;;
+      esac
+      ;;
+  esac
+}
+
+# Clones the wiki into $1, at the branch wiki_branch names when the wiki has a branch of exactly that
+# name, and at its default branch otherwise, then says which one it read. A merge group reads it as
+# queue_checkout says.
 checkout() {
   local destination=$1
   if [ -n "${EQ_QUEUE_HEAD:-}" ]; then
@@ -242,8 +269,8 @@ checkout() {
     return
   fi
   local url=${EQ_WIKI_URL:-$DEFAULT_URL}
-  local branch=${EQ_WIKI_BRANCH:-}
-  local heads
+  local branch heads
+  branch=$(wiki_branch)
 
   # The listing decides which branch is read, so a wiki that cannot be listed fails here rather
   # than falling back: master would be the wrong pages for a pull request that carries its own.
@@ -254,13 +281,13 @@ checkout() {
 
   if has_branch "$heads" "$branch"; then
     git clone --quiet --depth 1 --branch="$branch" -- "$url" "$destination" || return 1
-    echo "The wiki is read at its branch '$branch', named like this pull request's."
+    echo "The wiki is read at its branch '$branch', named like the branch this run is for."
   else
     git clone --quiet --depth 1 -- "$url" "$destination" || return 1
     if [ -n "$branch" ]; then
       echo "The wiki has no branch named '$branch', so it is read at its default branch."
     else
-      echo "Not a pull request, so the wiki is read at its default branch."
+      echo "No branch of this repository's to read for this run (a push, a tag, a fork's pull request), so the wiki is read at its default branch."
     fi
   fi
   echo "Checked out: $(git -C "$destination" rev-parse --abbrev-ref HEAD) at $(git -C "$destination" rev-parse --short HEAD)."
@@ -340,11 +367,18 @@ STUB
   chmod +x "$work/stub/gh"
 
   local failures=0 runs=0
+  # Each run states every fact the branch is decided from, then the case's own: the job that runs this
+  # self-test is itself a run with an event and a ref, which must not leak into the case.
+  facts() {
+    env EQ_WIKI_URL="file://$fixture" GITHUB_REPOSITORY=eQuantic/equantic-ui \
+      EQ_EVENT= EQ_HEAD_REPO= EQ_HEAD_REF= EQ_REF= EQ_QUEUE_HEAD= EQ_QUEUE_REF= "$@"
+  }
   expect() {
-    local name=$1 branch=$2 want=$3 got
+    local name=$1 want=$2 got
+    shift 2
     runs=$((runs + 1))
     rm -rf "$work/out"
-    if ! EQ_WIKI_URL="file://$fixture" EQ_WIKI_BRANCH="$branch" bash "$self" "$work/out" > /dev/null 2>&1; then
+    if ! facts "$@" bash "$self" "$work/out" > /dev/null 2>&1; then
       echo "FAIL: $name: the checkout failed" >&2
       failures=$((failures + 1))
       return
@@ -358,11 +392,27 @@ STUB
     fi
   }
 
-  expect "a pull request with a wiki branch reads it" "fix/some-change" "branch"
-  expect "a pull request without one reads the default branch" "feat/nothing-here" "master"
-  expect "a run outside a pull request reads the default branch" "" "master"
-  expect "a name that is only the tail of a branch is not that branch" "some-change" "master"
-  expect "a name that is not a ref at all reads the default branch" '$(touch pwned) `id` ;x' "master"
+  local ours=(EQ_EVENT=pull_request EQ_HEAD_REPO=eQuantic/equantic-ui)
+  expect "a pull request with a wiki branch reads it" "branch" "${ours[@]}" EQ_HEAD_REF=fix/some-change
+  expect "a pull request without one reads the default branch" "master" "${ours[@]}" EQ_HEAD_REF=feat/nothing-here
+  expect "a name that is only the tail of a branch is not that branch" "master" "${ours[@]}" EQ_HEAD_REF=some-change
+  expect "a name that is not a ref at all reads the default branch" "master" "${ours[@]}" 'EQ_HEAD_REF=$(touch pwned) `id` ;x'
+  expect "a fork's pull request reads the default branch, though its branch is named like a wiki branch" "master" \
+    EQ_EVENT=pull_request EQ_HEAD_REPO=someone/equantic-ui EQ_HEAD_REF=fix/some-change
+  expect "a pull request whose head repository is gone reads the default branch" "master" \
+    EQ_EVENT=pull_request EQ_HEAD_REF=fix/some-change
+  expect "a run that names no repository reads the default branch" "master" \
+    GITHUB_REPOSITORY= EQ_EVENT=pull_request EQ_HEAD_REF=fix/some-change
+  # A run dispatched on a branch, as a pull request that changes the Apple track asks for its macOS jobs (#2516).
+  expect "a run dispatched on a branch reads that branch's wiki branch" "branch" \
+    EQ_EVENT=workflow_dispatch EQ_REF=refs/heads/fix/some-change
+  expect "a run dispatched on a branch the wiki has none of reads the default branch" "master" \
+    EQ_EVENT=workflow_dispatch EQ_REF=refs/heads/feat/nothing-here
+  expect "a run dispatched on a tag reads the default branch, though the tag is named like a wiki branch" "master" \
+    EQ_EVENT=workflow_dispatch EQ_REF=refs/tags/fix/some-change
+  expect "a push reads the default branch, whatever its ref" "master" \
+    EQ_EVENT=push EQ_REF=refs/heads/fix/some-change EQ_HEAD_REF=fix/some-change
+  expect "a run outside any event reads the default branch" "master"
 
   # A merge group (#1308): the pull requests its commits name, each one's head from the API, after the
   # ones already merged whose wiki branch still waits. The pages read are asserted, a fork's branch is
@@ -560,7 +610,7 @@ STUB
 
   # A wiki that cannot be reached fails, and leaves nothing behind that a guard could read as master.
   runs=$((runs + 1))
-  if EQ_WIKI_URL="file://$work/absent" EQ_WIKI_BRANCH="fix/some-change" bash "$self" "$work/none" > /dev/null 2>&1; then
+  if facts "${ours[@]}" EQ_HEAD_REF=fix/some-change EQ_WIKI_URL="file://$work/absent" bash "$self" "$work/none" > /dev/null 2>&1; then
     echo "FAIL: an unreachable wiki was checked out" >&2
     failures=$((failures + 1))
   elif [ -e "$work/none" ]; then
@@ -579,7 +629,7 @@ STUB
   mkdir -p "$work/bin"
   printf '#!/usr/bin/env bash\n[ "$1" = ls-remote ] && exit 128\nexec "%s" "$@"\n' "$real_git" > "$work/bin/git"
   chmod +x "$work/bin/git"
-  if PATH="$work/bin:$PATH" EQ_WIKI_URL="file://$fixture" EQ_WIKI_BRANCH="fix/some-change" bash "$self" "$work/unlisted" > /dev/null 2>&1; then
+  if PATH="$work/bin:$PATH" facts "${ours[@]}" EQ_HEAD_REF=fix/some-change bash "$self" "$work/unlisted" > /dev/null 2>&1; then
     echo "FAIL: a wiki whose branches could not be listed was read at its default branch" >&2
     failures=$((failures + 1))
   elif [ -e "$work/unlisted" ]; then
@@ -587,6 +637,41 @@ STUB
     failures=$((failures + 1))
   else
     echo "ok: a wiki whose branches cannot be listed fails, even when it could be cloned"
+  fi
+
+  # Every step that checks the wiki out for the guards passes each fact the branch is decided from, as
+  # GitHub names it: a step that lost one reads the default branch on the runs that fact decides, as a
+  # dispatched run did before it had any (#2516). Read from the workflow as written.
+  runs=$((runs + 1))
+  local workflow report
+  workflow="$(cd "$(dirname "$self")/.." && pwd)/.github/workflows/ci.yml"
+  report=$(awk '
+    BEGIN {
+      n = split("EQ_EVENT: ${{ github.event_name }}|EQ_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}|EQ_HEAD_REF: ${{ github.head_ref }}|EQ_REF: ${{ github.ref }}", want, "|")
+    }
+    # A step starts at its list item, whatever its first key: a step that does not open with `name:`
+    # must not read the facts of the one before it.
+    /^[[:space:]]*- [A-Za-z_-]+:/ { delete seen; step = $0; sub(/^[[:space:]]*- /, "", step) }
+    { line = $0; sub(/^[[:space:]]+/, "", line); sub(/[[:space:]]+$/, "", line); seen[line] = 1 }
+    # Every line that runs the checkout with a destination, however the step writes it (a `run: |`
+    # block, `bash scripts/...`), and never a comment that names it.
+    !/^[[:space:]]*#/ && /checkout-wiki\.sh[[:space:]]+[^-[:space:]]/ {
+      steps++
+      for (i = 1; i <= n; i++) if (!(want[i] in seen)) print "the step `" step "` (line " NR ") does not pass `" want[i] "`"
+    }
+    END { print "steps " steps + 0 }
+  ' "$workflow")
+  local counted missing
+  counted=$(printf '%s\n' "$report" | tail -n 1)
+  missing=$(printf '%s\n' "$report" | sed '$d')
+  if [ "$counted" = "steps 0" ]; then
+    echo "FAIL: no step of $workflow checks the wiki out" >&2
+    failures=$((failures + 1))
+  elif [ -n "$missing" ]; then
+    printf '%s\n' "$missing" | sed 's/^/FAIL: /' >&2
+    failures=$((failures + 1))
+  else
+    echo "ok: every step that checks the wiki out passes the run's facts (${counted#steps } steps)"
   fi
 
   # The branch name above was never run: nothing it names exists.

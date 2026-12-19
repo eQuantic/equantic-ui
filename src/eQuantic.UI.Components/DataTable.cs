@@ -187,7 +187,7 @@ public sealed class DataTable : StatefulComponent
             return table;
         }
 
-        foreach (var row in _config.Rows) table.Add(Body(theme, tracks, order, row));
+        for (var i = 0; i < _config.Rows.Count; i++) table.Add(Body(theme, tracks, order, _config.Rows[i], i));
         for (var i = 0; i < _config.PendingRows; i++) table.Add(Pending(theme, tracks, order, i));
 
         return table;
@@ -238,6 +238,8 @@ public sealed class DataTable : StatefulComponent
             grid.Add(Cell(new Box(new BoxStyle(), new Checkbox(anySelected, _config.OnToggleAll)
             {
                 Indeterminate = anySelected && _config.Selection.Count < _config.Rows.Count,
+                // Named for what it does: no words are drawn beside it (#2432).
+                Label = SdkStrings.SelectAllRows,
             }), TextAlignment.Center, slot));
         }
 
@@ -469,7 +471,7 @@ public sealed class DataTable : StatefulComponent
 
     // ---- Body ------------------------------------------------------------------------------
 
-    private VisualNode Body(IAppTheme theme, GridTrack[] tracks, List<int> order, DataRow row)
+    private VisualNode Body(IAppTheme theme, GridTrack[] tracks, List<int> order, DataRow row, int rowIndex)
     {
         var selected = _config.Selection?.Contains(row.Key) == true;
         var slot = Slot(theme);
@@ -482,6 +484,8 @@ public sealed class DataTable : StatefulComponent
                 new Checkbox(selected, () => toggle?.Invoke(row))
                 {
                     Disabled = toggle is null,
+                    // Named by the row it selects, its place among the rows: no words are drawn beside it (#2432).
+                    Label = SdkStrings.SelectRow(rowIndex + 1),
                 }), TextAlignment.Center, slot));
         }
 

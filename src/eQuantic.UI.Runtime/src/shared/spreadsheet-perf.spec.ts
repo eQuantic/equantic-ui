@@ -92,7 +92,13 @@ function wheel(view: HTMLElement, deltaX: number, deltaY: number): void {
   view.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaX, deltaY }));
 }
 
-describe('a spreadsheet of 100 000 × 100 on the web', () => {
+/** How long a test here may run before it counts as a hang, and nothing more (#2544). The gates are the counts above, so a
+ * limit on the clock would be the one gate left that a shared runner decides: vitest's default of 5 s failed the typed
+ * entry in a merge queue's run that took 9.3 s over this file's work, about 2 s on a quiet machine, with every count in
+ * bounds. A test that never returns still ends here, named. */
+const HANG_MS = 120_000;
+
+describe('a spreadsheet of 100 000 × 100 on the web', { timeout: HANG_MS }, () => {
   const requestFrame = window.requestAnimationFrame;
 
   beforeEach(() => {
