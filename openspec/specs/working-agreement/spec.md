@@ -106,8 +106,11 @@ when a change or a spec is invalid and also when there is nothing to validate at
 ### Requirement: A pull request's docs guards read its own wiki pages
 
 CI SHALL check out the wiki for the documentation guards at the branch named exactly like the pull
-request's head branch when the wiki has one and the pull request comes from this repository, and at
-the wiki's default branch otherwise. In a merge queue's run, CI SHALL read the wiki's default branch
+request's head branch when the wiki has one and the pull request comes from this repository, at the
+branch named exactly like the one a run was dispatched on when the wiki has one, and at the wiki's
+default branch otherwise, a dispatch on a tag included. Each step that checks the wiki out SHALL pass
+the run's event, its pull request's head repository and head branch, and its ref, and the checkout
+SHALL decide the branch from them, where its self-test proves every case. In a merge queue's run, CI SHALL read the wiki's default branch
 with the wiki branch of every pull request already merged whose branch still waits and whose name no
 open pull request uses, and then of every pull request between the target branch's tip and the run's
 head, the ones queued ahead of it that have not merged yet and then its own group's, merged onto it
@@ -130,8 +133,26 @@ branch.
 
 #### Scenario: A run with no wiki branch of its own
 
-- **WHEN** the wiki has no branch of that name, or the run is not a pull request nor a merge group
+- **WHEN** the wiki has no branch of that name, or the run is not a pull request, a merge group nor a
+  run dispatched on a branch
 - **THEN** the guards read the wiki's default branch
+
+#### Scenario: A run dispatched on a pull request's branch
+
+- **WHEN** a run of the workflow is dispatched on a branch, as a pull request that changes the Apple
+  track asks for its macOS jobs, and the wiki has a branch of that name
+- **THEN** the guards read that branch's pages, as the pull request's own run does
+
+#### Scenario: A run dispatched on a tag
+
+- **WHEN** a run is dispatched on a tag named like one of the wiki's branches
+- **THEN** the guards read the wiki's default branch
+
+#### Scenario: A step that does not pass the run's facts
+
+- **WHEN** a step of the workflow that checks the wiki out does not pass one of the facts the branch is
+  decided from
+- **THEN** the checkout's self-test fails, naming the step and the fact
 
 #### Scenario: A pull request from a fork
 

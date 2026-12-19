@@ -1,0 +1,224 @@
+import { describe, expect, it } from 'vitest';
+import type { HtmlNode } from '../core/types';
+import { effectiveStyle, HEADER_COLLAPSED, stateSelector, stateStyle } from './style-atomizer';
+import { Color, ColorToken, StyleChannels, Transform2D } from './value-types';
+import { Box, BoxStyle, Pinned, Pressable, ShadowSpec, Simulated, StyleDiff, TransitionSpec } from './vocabulary';
+
+/**
+ * A box's `collapsed` diff on the client lowering (C# `BoxStyle.Collapsed`, #1558): each member it names is written
+ * as a declaration that interpolates, from the box's RESTING value, on the one number its collapsing header
+ * publishes (`--eq-collapse`, 0 to 1), so the box follows the scroll with nothing built again. They are ordinary
+ * rules in a family of their own at weight (0,1,2), and the members they name leave the box's `transition`. The C#
+ * `ACollapsedLookRealizerTests` pin the same literals on the realizer, and the parity fixture compares the two
+ * lowerings' class hashes.
+ */
+describe('a box blends into its collapsed look as its header collapses', () => {
+  const F = 'var(--eq-collapse, 0)';
+  const solid = (r: number): ColorToken => new ColorToken(Color.fromRgb(r, 0x40, 0x50));
+  const css = (r: number): string => `#${r.toString(16).padStart(2, '0')}4050`;
+  const mix = (to: number, from: string): string => `color-mix(in srgb, ${css(to)} calc(${F} * 100%), ${from})`;
+
+  /** The collapsing header around a box of `style`, lowered; the box's own element. */
+  const lowered = (style: BoxStyle): HtmlNode =>
+    new Pinned(new Box(style), 0, { collapseExtent: 144 }).render().children[0] as HtmlNode;
+  const collapsed = (style: BoxStyle): string => stateStyle(lowered(style), HEADER_COLLAPSED);
+
+  it('interpolates a number from its resting value', () => {
+    expect(collapsed(new BoxStyle({ collapsed: new StyleDiff({ opacity: 0 }) }))).toBe(`opacity: calc(1 + -1 * ${F})`);
+    expect(collapsed(new BoxStyle({ opacity: 0.8, collapsed: new StyleDiff({ opacity: 0 }) }))).toBe(
+      `opacity: calc(0.8 + -0.8 * ${F})`,
+    );
+  });
+
+  // The wrong base, a scrolled value the web cannot know applies: the blend starts at the RESTING one.
+  it('starts at the resting value, never the scrolled one', () => {
+    const style = new BoxStyle({
+      opacity: 0.8,
+      scrolled: new StyleDiff({ opacity: 0.3 }),
+      collapsed: new StyleDiff({ opacity: 0 }),
+    });
+
+    expect(collapsed(style)).toBe(`opacity: calc(0.8 + -0.8 * ${F})`);
+  });
+
+  it('blends a colour in sRGB from its resting colour', () => {
+    expect(
+      collapsed(new BoxStyle({ background: solid(1), collapsed: new StyleDiff({ background: solid(2) }) })),
+    ).toBe(`background-color: ${mix(2, css(1))}`);
+    // No fill of its own is transparent, which blends premultiplied: the fill fades in.
+    expect(collapsed(new BoxStyle({ collapsed: new StyleDiff({ background: solid(2) }) }))).toBe(
+      `background-color: ${mix(2, 'transparent')}`,
+    );
+    // No foreground of its own is the one it inherits, which only `currentcolor` can name.
+    expect(collapsed(new BoxStyle({ collapsed: new StyleDiff({ foreground: solid(3) }) }))).toBe(
+      `color: ${mix(3, 'currentcolor')}`,
+    );
+    expect(
+      collapsed(
+        new BoxStyle({ borderWidth: 1, borderColor: solid(1), collapsed: new StyleDiff({ borderColor: solid(2) }) }),
+      ),
+    ).toBe(`border-color: ${mix(2, css(1))}`);
+  });
+
+  it('interpolates a length in its unit', () => {
+    const blur = `blur(calc(0px + 12px * ${F}))`;
+
+    expect(collapsed(new BoxStyle({ collapsed: new StyleDiff({ backdropBlur: 12 }) }))).toContain(
+      `-webkit-backdrop-filter: ${blur};backdrop-filter:${blur}`,
+    );
+  });
+
+  it('interpolates a transform component by component, in the order the web lowers them', () => {
+    expect(
+      collapsed(new BoxStyle({ collapsed: new StyleDiff({ transform: new Transform2D(0, -8, 0, 0.5, 0.5) }) })),
+    ).toBe(`transform: translate(0, calc(0px + -8px * ${F})) scale(calc(1 + -0.5 * ${F}), calc(1 + -0.5 * ${F}))`);
+    expect(collapsed(new BoxStyle({ collapsed: new StyleDiff({ transform: Transform2D.rotate(90) }) }))).toBe(
+      `transform: rotate(calc(0deg + 90deg * ${F}))`,
+    );
+    // From a transform of its own, and a translation by a fraction of the box's size.
+    expect(
+      collapsed(
+        new BoxStyle({ transform: Transform2D.scale(2), collapsed: new StyleDiff({ transform: Transform2D.scale(1) }) }),
+      ),
+    ).toBe(`transform: scale(calc(2 + -1 * ${F}), calc(2 + -1 * ${F}))`);
+    expect(
+      collapsed(new BoxStyle({ collapsed: new StyleDiff({ transform: Transform2D.fractionalTranslate(0, -0.5) }) })),
+    ).toBe(`transform: translate(0, calc(0% + -50% * ${F}))`);
+  });
+
+  it('writes none for a transform that is identity on both sides', () => {
+    expect(
+      collapsed(new BoxStyle({ transform: Transform2D.scale(2), collapsed: new StyleDiff({ transform: Transform2D.scale(2) }) })),
+    ).toBe('transform: scale(2)');
+    expect(collapsed(new BoxStyle({ collapsed: new StyleDiff({ transform: Transform2D.scale(1) }) }))).toBe(
+      'transform: none',
+    );
+  });
+
+  // A shadow list pairs its shadows by position, as CSS pairs two it interpolates, and pads the shorter one with a
+  // transparent shadow of no size. The focus ring's slot leads both.
+  it('pads a shadow list as CSS pads it', () => {
+    const style = new BoxStyle({
+      shadows: [new ShadowSpec(2, 4, 0, solid(1))],
+      collapsed: new StyleDiff({ shadows: [new ShadowSpec(4, 8, 0, solid(3)), new ShadowSpec(1, 2, 3, solid(4))] }),
+    });
+
+    expect(collapsed(style)).toBe(
+      `box-shadow: 0 0 #0000, ` +
+        `0 calc(2px + 2px * ${F}) calc(4px + 4px * ${F}) 0 ${mix(3, css(1))}, ` +
+        `0 calc(0px + 1px * ${F}) calc(0px + 2px * ${F}) calc(0px + 3px * ${F}) ${mix(4, 'transparent')}`,
+    );
+  });
+
+  it('fades a shadow that goes to nothing', () => {
+    const style = new BoxStyle({ shadows: [new ShadowSpec(2, 4, 0, solid(1))], collapsed: new StyleDiff({ shadows: [] }) });
+
+    expect(collapsed(style)).toBe(
+      `box-shadow: 0 0 #0000, 0 calc(2px + -2px * ${F}) calc(4px + -4px * ${F}) 0 ` +
+        `color-mix(in srgb, transparent calc(${F} * 100%), ${css(1)})`,
+    );
+  });
+
+  // The collapsed list takes its layers from the same place the resting one does, in the same order.
+  it('writes the resting list for a diff that changes no shadow', () => {
+    const box = lowered(
+      new BoxStyle({
+        elevation: 2,
+        shadow: new ShadowSpec(1, 6, 0, solid(1)),
+        shadows: [new ShadowSpec(3, 9, 0, solid(2))],
+        insetHighlight: solid(9),
+        collapsed: new StyleDiff({ elevation: 2 }),
+      }),
+    );
+    const resting = /box-shadow: ([^;]*)/.exec(effectiveStyle(box))![1];
+
+    expect(stateStyle(box, HEADER_COLLAPSED)).toBe(`box-shadow: ${resting}`);
+    expect(resting).not.toContain('calc');
+  });
+
+  it("weighs (0,1,2): over the scrolled look's (0,1,1), under a hover's (0,2,0), and only under a collapsing header", () => {
+    expect(stateSelector(HEADER_COLLAPSED, 'eq-x')).toBe('html body :where([data-eq-collapse]) .eq-x');
+  });
+
+  it('is made of ordinary rules, which a hover can beat: no animation scrubs it', () => {
+    const box = lowered(
+      new BoxStyle({ opacity: 0.8, collapsed: new StyleDiff({ opacity: 0 }), hover: new StyleDiff({ opacity: 0.7 }) }),
+    );
+
+    expect(stateStyle(box, HEADER_COLLAPSED)).toContain('calc(');
+    expect(stateStyle(box, HEADER_COLLAPSED)).not.toMatch(/animation|keyframes/);
+    expect(stateStyle(box, ':hover')).toBe('opacity: 0.7');
+  });
+
+  describe('the box transition', () => {
+    const transition = new TransitionSpec(StyleChannels.colors | StyleChannels.opacity | StyleChannels.transform);
+    const restingTransition = (collapsedDiff: StyleDiff | null): string | undefined =>
+      /transition: ([^;]*)/.exec(
+        effectiveStyle(
+          new Box(new BoxStyle({ background: solid(1), transition, collapsed: collapsedDiff })).render(),
+        ),
+      )?.[1];
+
+    it('leaves the members the collapse names out of it, so the look follows the scroll', () => {
+      const gliding = restingTransition(null)!;
+      expect(gliding).toContain('opacity ');
+      expect(gliding).toContain('background-color ');
+      expect(gliding).toContain('transform ');
+
+      const following = restingTransition(new StyleDiff({ opacity: 0, background: solid(2) }))!;
+      expect(following).not.toContain('opacity ');
+      expect(following).not.toContain('background-color ');
+      expect(following, 'what the collapse does not name still glides').toContain('transform ');
+      expect(following).toContain('border-color ');
+    });
+
+    it('has none when the collapse names all of it', () => {
+      const only = new Box(
+        new BoxStyle({
+          transition: new TransitionSpec(StyleChannels.opacity),
+          collapsed: new StyleDiff({ opacity: 0 }),
+        }),
+      ).render();
+
+      expect(effectiveStyle(only)).not.toContain('transition');
+    });
+  });
+
+  // A state a picture shows is written into the box's resting declarations, which the collapse outweighs, and a real
+  // hover beats the collapse member by member: so a member the shown state sets is the state's.
+  it("leaves a member a simulated state sets to the state's", () => {
+    const box = new Pinned(
+      new Simulated(
+        1,
+        new Box(
+          new BoxStyle({
+            width: 80,
+            height: 32,
+            collapsed: new StyleDiff({ opacity: 0, background: solid(2) }),
+            hover: new StyleDiff({ opacity: 0.75 }),
+          }),
+        ),
+      ),
+      0,
+      { collapseExtent: 144 },
+    ).render();
+    const surface = box.children[0] as HtmlNode;
+
+    expect(effectiveStyle(surface)).toContain('opacity: 0.75');
+    expect(stateStyle(surface, HEADER_COLLAPSED)).toBe(`background-color: ${mix(2, 'transparent')}`);
+  });
+
+  it("is a control's own box too: the control's states beat it", () => {
+    const control = new Pinned(
+      new Pressable(
+        new Box(new BoxStyle({ collapsed: new StyleDiff({ opacity: 0 }), hover: new StyleDiff({ opacity: 0.7 }) })),
+        () => {},
+      ),
+      0,
+      { collapseExtent: 144 },
+    ).render();
+    const surface = (control.children[0] as HtmlNode).children[0] as HtmlNode;
+
+    expect(stateStyle(surface, HEADER_COLLAPSED)).toBe(`opacity: calc(1 + -1 * ${F})`);
+  });
+});

@@ -6,7 +6,7 @@
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { publishAnchorOffset, resetColdLoadRealignmentForTests } from './sticky-offset';
-import { PINNED_MARKER } from './markers';
+import { COLLAPSE_MARKER, PINNED_MARKER } from './markers';
 import { lowerVisualNode } from './lowering';
 import { photonTheme } from './design-system.generated';
 import type { LoweringContext } from './lowering';
@@ -118,6 +118,81 @@ describe('the anchor offset comes from the sticky, not from a constant', () => {
   it('is zero when the page has no chrome at all', () => {
     publishAnchorOffset();
     expect(offset()).toBe('0px');
+  });
+});
+
+/**
+ * A header that COLLAPSES covers what is left of it once it has collapsed, not its full height (#1558): a bookmark
+ * scrolls to the viewport's start, which collapses the header on the way, so the room it keeps is the collapsed
+ * extent (`height - collapse`). Measured at rest it would keep the whole 200dp of a bar that only ever shows 56.
+ */
+describe('a header that collapses covers its collapsed extent', () => {
+  /** A 200dp bar that collapses by 144, so it pins at -144, drawn `top` from the viewport's start. */
+  const collapsing = (top: number): HTMLElement => {
+    const element = document.createElement('div');
+    element.setAttribute(PINNED_MARKER, '1');
+    element.setAttribute(COLLAPSE_MARKER, '144');
+    element.style.top = '-144px';
+    element.getBoundingClientRect = () => ({
+      top,
+      height: 200,
+      bottom: top + 200,
+      left: 0,
+      right: 0,
+      width: 0,
+      x: 0,
+      y: top,
+      toJSON: () => ({}),
+    });
+    document.body.appendChild(element);
+    return element;
+  };
+
+  beforeEach(() => {
+    document.body.innerHTML = '';
+    document.documentElement.style.removeProperty('--eq-anchor-offset');
+  });
+
+  afterEach(() => document.documentElement.style.removeProperty('--eq-anchor-offset'));
+
+  const offset = (): string => document.documentElement.style.getPropertyValue('--eq-anchor-offset');
+
+  it('at rest, which is where the page loads', () => {
+    collapsing(0);
+    publishAnchorOffset();
+    expect(offset()).toBe('56px');
+  });
+
+  it('half collapsed', () => {
+    collapsing(-72);
+    publishAnchorOffset();
+    expect(offset()).toBe('56px');
+  });
+
+  it('collapsed', () => {
+    collapsing(-144);
+    publishAnchorOffset();
+    expect(offset()).toBe('56px');
+  });
+
+  it('beside a header that collapses nothing, the taller of the two decides', () => {
+    collapsing(0);
+    const bar = document.createElement('div');
+    bar.setAttribute(PINNED_MARKER, '1');
+    bar.getBoundingClientRect = () => ({
+      top: 0,
+      height: 60,
+      bottom: 60,
+      left: 0,
+      right: 0,
+      width: 0,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+    document.body.appendChild(bar);
+    publishAnchorOffset();
+    expect(offset()).toBe('60px');
   });
 });
 

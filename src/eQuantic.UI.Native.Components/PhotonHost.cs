@@ -2759,6 +2759,8 @@ public sealed partial class PhotonHost
         // A press puts back an item the keyboard carries, wherever it lands (#1537).
         if (_sort is { ByKeyboard: true } carried) CancelSort(carried);
         if (_zone is { ByKeyboard: true } zoned) CancelZone(zoned);
+        // A press still followed ends here, its up never having arrived, as its listeners' does (#2447, #2427).
+        EndArmedPress(kind);
         // A canvas under the press takes it alone, before any gesture of the host's is armed (Arm).
         var canvas = CanvasUnder(point) is not null;
         var armed = Arm(x, y, clickCount, modifiers, kind);
@@ -3070,6 +3072,9 @@ public sealed partial class PhotonHost
         _gestureTaken = false;
         // The press is over, released or not: the pointer moving next rests on the code again.
         _held = false;
+        // What the press armed ends first, its canvas's cancel among it (#2491), as the browser fires pointercancel before
+        // the pointerleave of a pointer it cancels.
+        EndArmedPress(kind);
         // The input sequence died with the finger still down — the finger is gone, so nothing
         // rests over anything; a pen too. A mouse keeps its position through a cancel, and its hover with it.
         if (kind != PointerKind.Mouse) PointerLeave();
@@ -3079,11 +3084,6 @@ public sealed partial class PhotonHost
         _contextHold = null;
         CancelPointerSort();
         CancelPointerZone();
-        if (_tablePress is { } table)
-        {
-            _tablePress = null;
-            table.Viewport.Scroll.Pointer(PointerPhase.Cancel, Point.Zero, kind, _lastTimeMs);
-        }
 
         // A press an editing surface owned is told it was taken away: a code surface's drag ends, and
         // a sheet's fill pours nothing.
@@ -3119,6 +3119,26 @@ public sealed partial class PhotonHost
         // control drawn pressed after the system took the finger.
         _pressedAt = null;
         NeedsRender = true;
+    }
+
+    /// <summary>
+    /// Ends what a press that will hear no up armed (#2447): a shell's cancel, or a press that goes down while it is
+    /// still followed. Its canvas is told the press was cancelled, once and in place of the up (#2491), as the web's
+    /// canvas hears the browser's <c>pointercancel</c>, and hears nothing more of it, so the next press's moves and its up
+    /// are not the canvas's; and its table's scroll is told the press was cancelled, so a pan or a scrollbar's drag it
+    /// began ends without a fling.
+    /// </summary>
+    private void EndArmedPress(PointerKind kind)
+    {
+        if (_pressedCanvas is { } canvas)
+        {
+            _pressedCanvas = null;
+            canvas.Node.OnPointerCancel?.Invoke();
+            NeedsRender = true;
+        }
+        if (_tablePress is not { } table) return;
+        _tablePress = null;
+        table.Viewport.Scroll.Pointer(PointerPhase.Cancel, Point.Zero, kind, _lastTimeMs);
     }
 
     /// <summary>
