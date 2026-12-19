@@ -1496,6 +1496,7 @@ export interface CanvasNodeValue extends VisualNodeValue {
   onPointerMove?: ((pointer: CanvasPointerValue) => void) | null;
   onPointerUp?: ((pointer: CanvasPointerValue) => void) | null;
   onPointerLeave?: (() => void) | null;
+  onPointerCancel?: (() => void) | null;
   label?: string | null;
 }
 

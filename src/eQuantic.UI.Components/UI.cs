@@ -99,13 +99,14 @@ public static class UI
     public static Canvas Canvas(Action<ICanvasPainter> draw, SizeValue width = default,
         SizeValue height = default, Action<CanvasPointer>? onPointerDown = null,
         Action<CanvasPointer>? onPointerMove = null, Action<CanvasPointer>? onPointerUp = null,
-        Action? onPointerLeave = null, string? label = null) =>
+        Action? onPointerLeave = null, Action? onPointerCancel = null, string? label = null) =>
         new Canvas(draw, width, height)
         {
             OnPointerDown = onPointerDown,
             OnPointerMove = onPointerMove,
             OnPointerUp = onPointerUp,
             OnPointerLeave = onPointerLeave,
+            OnPointerCancel = onPointerCancel,
             Label = label,
         };
 
