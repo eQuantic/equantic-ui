@@ -1,7 +1,7 @@
 ## Comfortable
 ### web
 <div data-eq-unmeasured="" dir="ltr" class="eq-box eq-12ve49g eq-1o1uad7 eq-5ew4ww eq-akjizx eq-mbtjfn">
-<div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
+<div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5" tabindex="0">
 <div class="eq-box eq-2l5nkt eq-bo3n4y">
 <div class="eq-box eq-5ew4ww eq-akjizx eq-q6da9m">
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
@@ -70,7 +70,7 @@ Mermaid 0 0 480x42
 ## Compact
 ### web
 <div data-eq-unmeasured="" dir="ltr" class="eq-box eq-12ve49g eq-1o1uad7 eq-5ew4ww eq-akjizx eq-mbtjfn">
-<div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5">
+<div class="eq-18plna0 eq-1gudvpj eq-1jjc6f6 eq-372o7v eq-5ew4ww eq-akjizx eq-g7fowl eq-iwaszp eq-jzi5e5" tabindex="0">
 <div class="eq-box eq-2l5nkt eq-bo3n4y">
 <div class="eq-box eq-5ew4ww eq-akjizx eq-q6da9m">
 <div class="eq-box eq-11yg588 eq-5ew4ww eq-aexooi eq-akjizx eq-kngwsg eq-m92pvu eq-mc2xdp">
