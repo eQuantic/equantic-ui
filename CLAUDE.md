@@ -422,6 +422,25 @@ of a page than its prose. So a page is written the way the site reads it (#2181)
   that changes a section which moved conflicts where it rebases on master: its change goes, whole
   and in every language, on the page its section moved to (#2289).
 
+The company's site, [equantic.tech](https://equantic.tech), says what eQuantic.UI is too, and is
+itself an app built on a release of it. Its repository, `eQuantic/equantic-web`, is private and sits
+beside this one at `../equantic-web`. Its `/ui` page, the framework's line in its menu, products and
+search, the frontend section of its install page, its tutorials, its code samples and its Auth
+product's hosted screens describe the framework or show code written against it, in five languages,
+and that code is text nothing compiles: when this was written, the counter on `/code-samples` still
+built its tree with `new`, where an app writes factories. No release here moves that site, and
+nothing here fails when a sentence there stops being true (#2539). So a pull request that changes
+what the framework does or what an app writes to use it, a capability, a target, a public name, a
+setting, a template, a command, searches that site's `src/` on its `origin/main` for what it
+changes, and its body says what it found: the site's pull request that corrects it, opened beside
+this one, or that the site says nothing it changes. A sentence the change makes false is corrected
+at once, so the site never says what the framework no longer does. What the site can show only once
+the change is on nuget.org, an example of a new API or a capability to announce, goes into the
+site's bump to that release, which follows every release in a pull request of the site's own
+(`global.json` and `Directory.Build.props` together). The site's `UiCopyTests` lists the keys that
+describe the framework and holds them to carrying no number: a count, a size or a version is a link
+to ui.equantic.tech, never a copy.
+
 `docs/LEDGER.md` keeps the history, one entry per event, citing the issue. The entry is written as a
 file of its own under `docs/ledger/`, never into `docs/LEDGER.md`: every pull request used to add
 its line at the chronology's end, so any two open ones conflicted there on every merge, and a merge
@@ -1034,6 +1053,8 @@ the tag is what triggers publication to nuget.org. Never bump on your own initia
 release is Edgar's call, and a version number in the tree that nobody released is worse than none.
 (Do not quote the current version here; it changes every release and a stale number in the docs is
 how a reader is misled — read `Directory.Build.props`.)
+Once nuget.org restores the release, the company site, equantic.tech, moves to it in a pull request
+of its own, with what the release lets it show (the Workflow's "Documentation and the ledger").
 
 **A stable major waits for the architecture review (#2355).** Before the tag of a release that opens a
 stable major line (1.0.0, then 2.0.0 and each major after it), the architecture review runs from
