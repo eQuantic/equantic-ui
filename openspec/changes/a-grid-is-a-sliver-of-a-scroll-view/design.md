@@ -358,5 +358,5 @@ The rest, as recommended below:
    guide would move its collapse fixture and its tests, which pin #1558's behaviour.
 3. **A server-rendered page whose grid has no fixed width.** Decided above: it serves the first window against
    `CrossAxisGuess`, and the client corrects the count.
-4. **Keyed tiles.** Recommendation: a follow-up for both slivers, keying each built child by its index so a tile's
+4. **Keyed tiles.** Filed as #2525, a follow-up for both slivers, keying each built child by its index so a tile's
    state follows its index when the window moves, as Flutter's element children do.
