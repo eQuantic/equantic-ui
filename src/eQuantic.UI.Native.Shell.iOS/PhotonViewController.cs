@@ -45,6 +45,8 @@ public sealed class PhotonViewController : UIViewController
 
     private MetalBackend? _backend;
     private PhotonHost? _host;
+    private SystemSettingsFollower? _follower;
+    private NSObject? _reduceMotionObserver;
     private CADisplayLink? _clock;
     private CoreTextService? _text;
     private PhotonKeyboard? _keyboard;
@@ -111,14 +113,10 @@ public sealed class PhotonViewController : UIViewController
         eQuantic.UI.Native.Hosting.PhotonCultureController.ApplyToProcess(uiCulture, formatCulture);
 
         _text = new CoreTextService();
-        // What the person told the system (#499). The type scale is stated as this shell knew it before
-        // #499, which never read it: the shell's own read of the four replaces this record.
-        var settings = new SystemSettings
-        {
-            Mode = Mode(), Contrast = Contrast(), ReducedMotion = UIAccessibility.IsReduceMotionEnabled, TypeScale = 1,
-        };
-        _host = new PhotonHost(_root, _theme, settings, (float)view.Bounds.Width, (float)view.Bounds.Height, _text,
-            boundary: Boundary)
+        // What the person told the system (#499), with the mode the app fixed laid over it, if it fixed one.
+        var system = ReadSettings();
+        _host = new PhotonHost(_root, _theme, system with { Mode = _forcedMode ?? system.Mode },
+            (float)view.Bounds.Width, (float)view.Bounds.Height, _text, boundary: Boundary)
         {
             RecycleFrames = true,   // production owns its frames (LayoutNodePool)
             RenderScale = scale,
@@ -140,13 +138,29 @@ public sealed class PhotonViewController : UIViewController
 
         _keyboard = new PhotonKeyboard(view, _host);
 
-        // The light or dark mode and the contrast, followed while the screen lives (FollowTraits).
-        // iOS 17 asks for the traits by name; 15 and 16 have only the callback it deprecated. The
-        // handler is static and reaches the screen through the environment UIKit hands it: the
+        // Each fresh read of the system goes through the follower, which keeps what the app chose: a mode it
+        // fixed is never replaced by the system's.
+        _follower = new SystemSettingsFollower(_host, system, followsMode: _forcedMode is null);
+        PhotonLog.Write($"[photon] settings at start: {_host.Settings}");
+
+        // The light or dark mode, the contrast and the text size, followed while the screen lives. iOS 17
+        // asks for the traits by name; 15 and 16 have only the callback it deprecated, which answers every
+        // trait. The handler is static and reaches the screen through the environment UIKit hands it: the
         // controller keeps the registration, so a handler holding the controller would keep it alive.
         if (OperatingSystem.IsIOSVersionAtLeast(17))
-            RegisterForTraitChanges<UITraitUserInterfaceStyle, UITraitAccessibilityContrast>(
-                static (environment, _) => (environment as PhotonViewController)?.FollowTraits());
+            RegisterForTraitChanges<UITraitUserInterfaceStyle, UITraitAccessibilityContrast, UITraitPreferredContentSizeCategory>(
+                static (environment, _) => (environment as PhotonViewController)?.FollowSystem("traits"));
+
+        // Reduce Motion is no trait: UIKit announces it on the default centre. The centre keeps the handler
+        // until the observer is removed (Dispose), so the handler holds the screen weakly and does not keep it
+        // alive; the main queue is the thread that draws.
+        var screen = new WeakReference<PhotonViewController>(this);
+        _reduceMotionObserver = NSNotificationCenter.DefaultCenter.AddObserver(
+            UIView.ReduceMotionStatusDidChangeNotification.ToString(), null, NSOperationQueue.MainQueue,
+            _ =>
+            {
+                if (screen.TryGetTarget(out var controller)) controller.FollowSystem("reduce motion");
+            });
 
         _clock = CADisplayLink.Create(OnFrame);
         _clock.AddToRunLoop(NSRunLoop.Main, NSRunLoopMode.Common);
@@ -179,31 +193,55 @@ public sealed class PhotonViewController : UIViewController
 
     /// <summary>
     /// How iOS 15 and 16 tell a screen its traits changed. From 17 the registration in
-    /// <see cref="ViewDidLoad"/> tells it instead, naming the two traits this follows, and this callback
+    /// <see cref="ViewDidLoad"/> tells it instead, naming the three traits this follows, and this callback
     /// is the one 17 deprecated: it returns there before reaching its base, so the two never both answer.
     /// </summary>
     public override void TraitCollectionDidChange(UITraitCollection? previous)
     {
         if (OperatingSystem.IsIOSVersionAtLeast(17)) return;
         base.TraitCollectionDidChange(previous);
-        FollowTraits();
+        FollowSystem("traits");
     }
 
-    /// <summary>Following the system means re-rendering when it changes, not only at launch: the
-    /// mode, unless the app fixed it, and the contrast, which the app never states.</summary>
-    private void FollowTraits()
+    /// <summary>
+    /// Following the system means drawing at what it says when it changes, not only at launch (#499): a
+    /// fresh read goes to the follower, which lays over the host only what the system changed. The log line
+    /// is what a check reads to know the announcement reached the follower.
+    /// </summary>
+    private void FollowSystem(string announced)
     {
-        if (_host is null) return;
-        // An equal record asks for nothing, and another asks for the frame it needs (#499).
-        _host.Settings = _host.Settings with { Mode = Mode(), Contrast = Contrast() };
+        if (_host is null || _follower is null) return;
+        _follower.Follow(ReadSettings());
+        PhotonLog.Write($"[photon] {announced} reached the follower: {_host.Settings}");
     }
 
-    private ThemeMode Mode() => _forcedMode
-        ?? (TraitCollection.UserInterfaceStyle == UIUserInterfaceStyle.Dark ? ThemeMode.Dark : ThemeMode.Light);
+    /// <summary>
+    /// The shell's one read of what the person told the system: the mode and Increase Contrast (#340)
+    /// from the screen's traits, Reduce Motion, and the type scale.
+    /// </summary>
+    private SystemSettings ReadSettings()
+    {
+        var traits = TraitCollection;
+        return new SystemSettings
+        {
+            Mode = traits.UserInterfaceStyle == UIUserInterfaceStyle.Dark ? ThemeMode.Dark : ThemeMode.Light,
+            Contrast = traits.AccessibilityContrast == UIAccessibilityContrast.High
+                ? ContrastLevel.More
+                : ContrastLevel.Standard,
+            ReducedMotion = UIAccessibility.IsReduceMotionEnabled,
+            TypeScale = TypeScale(traits),
+        };
+    }
 
-    /// <summary>Increase Contrast, under Accessibility, Display and Text Size (#340).</summary>
-    private ContrastLevel Contrast() =>
-        TraitCollection.AccessibilityContrast == UIAccessibilityContrast.High ? ContrastLevel.More : ContrastLevel.Standard;
+    /// <summary>
+    /// The factor body text grows by at the person's text size: Body's size at the screen's traits over its
+    /// size at the default text size, both asked of the platform. iOS has no factor of its own, only a size
+    /// per text style at each of its twelve content size categories, so no table of them is written here.
+    /// </summary>
+    private static float TypeScale(UITraitCollection traits) =>
+        (float)(UIFont.GetPreferredFontForTextStyle(UIFontTextStyle.Body, traits).PointSize
+            / UIFont.GetPreferredFontForTextStyle(UIFontTextStyle.Body,
+                UITraitCollection.Create(UIContentSizeCategory.Large)).PointSize);
 
     // ---- Touches --------------------------------------------------------------------------------
 
@@ -409,6 +447,8 @@ public sealed class PhotonViewController : UIViewController
     {
         if (disposing)
         {
+            if (_reduceMotionObserver is not null) NSNotificationCenter.DefaultCenter.RemoveObserver(_reduceMotionObserver);
+            _reduceMotionObserver = null;
             Stop();
             _keyboard?.Dispose();
             _keyboard = null;

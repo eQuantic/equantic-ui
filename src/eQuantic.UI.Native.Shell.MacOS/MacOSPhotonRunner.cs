@@ -71,7 +71,7 @@ public sealed class MacOSPhotonRunner : IPhotonRunner
         // The window's error boundary (#1452), armed with the app's report and read for the summary.
         var boundary = new eQuantic.UI.Primitives.ComponentBoundary();
         app.ArmBoundary(boundary);
-        window.Run(app.Root(), app.Theme, options.Mode ?? SystemMode(), options.MaxFrames,
+        window.Run(app.Root(), app.Theme, options.Mode ?? MacSystemSettings.Read().Mode, options.MaxFrames,
             themeController, cultureController, boundary);
         ReportFrames($"frames presented: {window.FramesPresented}", app, boundary);
     }
@@ -100,10 +100,6 @@ public sealed class MacOSPhotonRunner : IPhotonRunner
         if (app.Options.StrictRender) Environment.ExitCode = contained.Count > 0 ? 1 : 0;
     }
 
-    /// <summary>What the machine is set to, falling back to light when it cannot be read — the
-    /// same fallback this shell used to apply unconditionally.</summary>
-    private static ThemeMode SystemMode() => Shell.Apple.AppleAppearance.Resolve() ?? ThemeMode.Light;
-
     /// <summary>
     /// Headless: the SAME tree, laid out with the SAME CoreText metrics, rasterized by the
     /// reference backend to a PNG — what a CI screenshot step or a fidelity pass against a
@@ -114,7 +110,8 @@ public sealed class MacOSPhotonRunner : IPhotonRunner
         AppKit.LoadFrameworks();
         var options = app.Options;
         var textService = new Shell.Apple.CoreTextService();
-        var mode = options.Mode ?? SystemMode();
+        var system = MacSystemSettings.Read();
+        var mode = options.Mode ?? system.Mode;
         // The theme controller learns the mode here too, exactly as PhotonWindow.Run does when
         // attaching it. Without this the app's OWN theme switch falls back to its default while the
         // frame renders in the resolved mode — a screenshot whose controls misreport the state it
@@ -124,14 +121,10 @@ public sealed class MacOSPhotonRunner : IPhotonRunner
         // seeding is the whole of it.
         (app.Services.GetService(typeof(IThemeController)) as PhotonThemeController)?.Attach(mode, _ => { });
 
-        // A screenshot states the settings as this shell knew them before #499, which read the contrast in
-        // the window alone: the shell's own read of the four replaces this record.
-        var settings = new SystemSettings
-        {
-            Mode = mode, Contrast = ContrastLevel.Standard, ReducedMotion = false, TypeScale = 1,
-        };
+        // The picture is of what this Mac would show (#499): the window's read of the four, with the mode
+        // the frame draws in laid over it, so a Mac at Increase Contrast or Reduce Motion is drawn so.
         var host = new Components.PhotonHost(app.Root(), app.Theme,
-            settings, options.Width, options.Height, textService)
+            system with { Mode = mode }, options.Width, options.Height, textService)
         {
             TextRasterizer = textService,
             ImageLoader = new Shell.Apple.CoreGraphicsImageLoader(),

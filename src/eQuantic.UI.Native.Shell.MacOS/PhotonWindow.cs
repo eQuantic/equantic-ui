@@ -191,14 +191,11 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
         // ONE builder for the loop's lifetime: Reset keeps every buffer's capacity, so a steady
         // 120 Hz stops growing fresh lists per frame.
         var frameBuilder = new DisplayListBuilder();
-        // What the person told the system (#499). Increase Contrast is read like the mode (#340): every
-        // token resolves with it, so the palette steps up where the theme says it does.
-        // Less motion is stated as this shell knew it before #499, which never read it, and the type
-        // scale is the platform's 1: the shell's own read of the four replaces this record.
-        var settings = new SystemSettings
-        {
-            Mode = mode, Contrast = Shell.Apple.AppleAppearance.Contrast(), ReducedMotion = false, TypeScale = 1,
-        };
+        // What the person told the system (#499), with the mode the frame draws in laid over it: the
+        // system's, or the one the app fixed. Every token resolves with the contrast (#340), a transition
+        // under Reduce Motion draws its target at once, and a component reads it from its context.
+        var settings = MacSystemSettings.Read() with { Mode = mode };
+        Console.WriteLine($"[photon] settings at start: {settings}");
         var host = new PhotonHost(root, theme, settings, _width, _height, textService, boundary: boundary)
         {
             // Production owns its frames: nothing retains a RealizeResult past the next render,
