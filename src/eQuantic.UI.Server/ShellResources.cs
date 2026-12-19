@@ -19,9 +19,9 @@ namespace eQuantic.UI.Server;
 /// <para>
 /// Each is linked from the document by the hash of its text and answered from that address compressed and
 /// immutable, as the runtime's set is, so a browser reads it once for every page it visits. Written into
-/// every document, it was read again on every page, uncompressed, since a document is not compressed (it
-/// answers one visitor, and may hold a secret beside text that visitor put there). These hold neither:
-/// they are the same for every visitor.
+/// every document, it was read again on every page, and uncompressed for every visitor whose request carries a
+/// credential, since a document answers one visitor and may hold their secret beside text they put there (#2333).
+/// These hold neither: they are the same for every visitor.
 /// </para>
 /// <para>
 /// The stylesheet is written into every document by default (#2298). A link in the head blocks the first paint until the
