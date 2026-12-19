@@ -235,15 +235,18 @@ conversion from `float`, so `new Grid(columns, gap: crossSpacing, rowGap: mainSp
 
 ### 6. Before the viewport is reported
 
-`CustomScrollView` builds its first frame against a viewport guess (800 points, or `ListView`'s dozen rows) until the
-realized frame reports one. For the cross axis it takes the view's `Width` when it is a fixed size, and 0 otherwise. A
-grid handed 0 answers a stride of 0 and builds nothing; the next frame, after the report, builds the real window.
+`CustomScrollView` builds its first frame against a viewport guess (`ViewportGuess`, 800 points, or `ListView`'s
+dozen rows) until the realized frame reports one, and that is how a `SliverList` serves its first window from the
+server. The grid serves its own the same way: for the cross axis the view takes its `Width` when it is a fixed size,
+and otherwise a guess of its own, `CrossAxisGuess` (800 points, internal and set at construction as `ViewportGuess`
+is). A page rendered on the server therefore holds the first window's tiles, and the client corrects the column count
+on its first frame, once the viewport is reported. A fixed-count delegate never depends on the guess for its count, so
+its served columns are its client's.
 
-Why not a guess of the width, as there is one of the height: a wrong height only builds a few rows too many or too
-few, but a wrong width changes the column count and, with an aspect ratio, every tile's height, so the first frame
-would draw a layout that jumps. An empty grid for one frame is the honest first frame. Its cost is on the server: a
-page rendered there serves no tiles of a grid whose view has no fixed width, and they appear after hydration (open
-question 3).
+Refused: building nothing until the width is reported. It drew an honest first frame with no jump, but a page served
+with an empty grid where the same page's list serves its rows, and a grid is as much a page's content as a list is.
+A wrong guess costs one correction of the count, the same kind of correction a wrong `ViewportGuess` makes to a
+list's window. Decided by the Release 1.0 coordinator, 2026-12-19.
 
 ### 7. Spacing is `float` points, Flutter's `double`
 
@@ -276,8 +279,9 @@ Not measured, each with the task that measures it:
 - Flutter's exact maximum-extent count, its index arithmetic and its defaults: UNMEASURED, task 0.2.
 - What `clientWidth` reports for a fractional width in chromium and firefox, and whether fixed tracks summing to it
   overflow the scroller: UNMEASURED, task 0.3.
-- Whether Photon presents the first frame, the one with no tiles before the viewport report, in a window: UNMEASURED,
-  task 5.3 (by eye in the Studio, and the host's frame count in the Photon test).
+- Whether Photon presents the first frame, the one built against the cross-axis guess before the viewport report, in
+  a window, and how the count's correction looks when the guess was wrong: UNMEASURED, task 5.4 (by eye in the Studio,
+  and the host's frame count in the Photon test).
 - Whether Photon's `Grid` mirrors its columns in a right-to-left reading direction as the web's CSS Grid does:
   UNMEASURED; task 3.1 adds a right-to-left case, and a Photon defect found there is filed as a bug of `Grid`, not
   fixed in this slice.
@@ -301,7 +305,18 @@ Not measured, each with the task that measures it:
 `CrossAxisExtent` it was handed. The Upgrading page and the release notes carry both, from the `*REMOVED*` lines of
 Primitives' and Components' public API files.
 
-## Open Questions
+## Decided Questions
+
+Decided by the Release 1.0 coordinator on 2026-12-19, and put before the maintainer, who can overrule them:
+
+- **The maximum-extent delegate keeps the maximum** (decision 3): `max(1, ceil((W + s) / (M + s)))`. The member is
+  named and documented as a maximum, so a tile of 203.33 under a maximum of 200 breaks the contract its name states.
+  The parity row says DIFFERENT, with that reason and the line of Flutter's source task 0.2 reads, and a test pins the
+  case of a width of 630, a maximum of 200 and a spacing of 10: four columns of 150, where Flutter's count draws three
+  of 203.33.
+- **A served page holds the grid's first window** (decision 6), as it holds a list's.
+
+The rest, as recommended below:
 
 1. **Should the delegates' spacings take a `Space` once #2468 lands?** Recommendation: not in this change. Flutter's
    are numbers, the arithmetic needs one, and `GetLayout` already receives the `SliverContext` that would resolve a
@@ -309,9 +324,7 @@ Primitives' and Components' public API files.
 2. **A new sample page, or the field guide's last section?** Recommendation: a page of its own (a list of recent finds
    followed by a wall of specimen plates), linked into the Studio as `FieldGuide.cs` is. Folding a grid into the field
    guide would move its collapse fixture and its tests, which pin #1558's behaviour.
-3. **A server-rendered page whose grid has no fixed width serves no tiles.** Recommendation: accept it for this slice
-   and say so in the wiki (an app that needs the tiles in the served page gives the view a fixed width); a hint of the
-   width from the request (a client hint, a cookie) is a server feature of its own, against the SDK's rule of setting no
-   cookie by default.
+3. **A server-rendered page whose grid has no fixed width.** Decided above: it serves the first window against
+   `CrossAxisGuess`, and the client corrects the count.
 4. **Keyed tiles.** Recommendation: a follow-up for both slivers, keying each built child by its index so a tile's
    state follows its index when the window moves, as Flutter's element children do.

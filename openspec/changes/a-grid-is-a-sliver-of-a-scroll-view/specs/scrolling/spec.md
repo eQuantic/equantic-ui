@@ -95,12 +95,19 @@ ended before it, or has a main-axis stride of 0. Each tile SHALL be exactly `Chi
 - **WHEN** a `SliverGrid` of 202 tiles of four columns is scrolled to its end
 - **THEN** its last row holds two tiles, it builds no tile past 201, and its scroll extent counts 51 rows
 
-#### Scenario: No width yet builds no tile
+#### Scenario: Before the width is reported, the grid builds its first window against a guess
 
 - **WHEN** a `SliverGrid` of the maximum-extent delegate stands in a `CustomScrollView` whose width is not fixed,
   before the viewport is reported
-- **THEN** the grid answers a scroll extent of 0 and builds no tile, and once a viewport of 630 by 400 points is
-  reported at offset 0 it builds the tiles from 0 to 19
+- **THEN** it is handed the view's cross-axis guess of 800 points and builds its first window against it, so a page
+  rendered on the server holds its first tiles, and once a viewport of 630 by 400 points is reported at offset 0 it
+  builds the tiles from 0 to 19
+
+#### Scenario: A fixed count serves its columns whatever the width
+
+- **WHEN** a `SliverGrid` of `SliverGridDelegateWithFixedCrossAxisCount(3)` is rendered before its view's width is
+  reported
+- **THEN** it builds three columns, as it does once the width is reported
 
 ### Requirement: A grid delegate states its columns as Flutter's do
 

@@ -18,7 +18,7 @@
 
 - [ ] 2.1 A failing test first: a custom sliver in a `CustomScrollView` 630 wide records the `CrossAxisExtent` it is handed; inside a `SliverMainAxisGroup` it is handed the same. The plausible wrong one, the group building its children's constraints without it (a default of 0), cannot be written: the member has no default, so the test is that it compiles and reads 630 at both depths
 - [ ] 2.2 `SliverConstraints` gains `CrossAxisExtent` as its last member, with no default (design, decision 2: the twin's constructor defaults every parameter, so a member in the middle would rebind the hand-written specs' sixth argument); its doc states Flutter's `crossAxisExtent`. Every construction site follows (`SliverSequence`, `CustomScrollView`, the tests in C# and TypeScript)
-- [ ] 2.3 `CustomScrollView` keeps the reported viewport as a `Size`; the cross-axis extent before the first report is the view's `Width` when it is a fixed size and 0 otherwise (design, decision 6); a report that changes either extent by half a point builds again. `SliverSequence` hands `within.CrossAxisExtent` to every sliver
+- [ ] 2.3 `CustomScrollView` keeps the reported viewport as a `Size`; the cross-axis extent before the first report is the view's `Width` when it is a fixed size and `CrossAxisGuess` otherwise (800, internal and set at construction as `ViewportGuess` is; design, decision 6); a report that changes either extent by half a point builds again. `SliverSequence` hands `within.CrossAxisExtent` to every sliver
 - [ ] 2.4 Check: the C# tests of the protocol (`CustomScrollViewTests`, the header and group tests, which construct constraints) and the same scenarios through the transpiled twins in vitest (`custom-scroll-view.spec.ts`, `sliver-headers.spec.ts`)
 
 ## 3. The grid (Components, transpiled; the C# and its regenerated twin in the same commit)
@@ -42,7 +42,8 @@
 
 - [ ] 5.1 A screen written once under `samples/DefaultUIDashboard/Screens/` (a page of its own, design, open question 2): a `CustomScrollView` of a `SliverList` followed by a `SliverGrid` of the maximum-extent delegate with an aspect ratio, enough tiles that the grid is many screens long; `samples/PhotonDesktop` compiles the same file (`<Compile Include … Link>`, as `FieldGuide.cs` is) with an entry in the Studio's gallery
 - [ ] 5.2 A Photon test over the shared file (as `TheFieldGuideCollapseTableTests` reads the field guide) and an e2e over the dashboard's page, chromium and firefox, reading one fixture written once under `tests/e2e/fixtures/`: at the offsets it names, the columns, the first and last tile built and the content's extent, at two widths (one each side of a column threshold). The fixture changed by hand fails both sides
-- [ ] 5.3 Check: the dashboard in a browser and the Studio in its window, scrolled by hand from the list into the grid and to the end, and the window resized across a column threshold; screenshots of both attached to the pull request. What was not done by hand is left unticked and the pull request says so
+- [ ] 5.3 The served document holds the grid's first window: a Server test reads the sample page as the server renders it and finds the tiles built against `CrossAxisGuess`, and the pull request's body says this case held (design, decision 6)
+- [ ] 5.4 Check: the dashboard in a browser and the Studio in its window, scrolled by hand from the list into the grid and to the end, and the window resized across a column threshold; screenshots of both attached to the pull request. What was not done by hand is left unticked and the pull request says so
 
 ## 6. Budgets
 
@@ -51,7 +52,7 @@
 
 ## 7. Documentation
 
-- [ ] 7.1 `docs/FLUTTER-PARITY.md`: a `SliverGrid` row (SAME, run in the build, by rows), a row for `SliverGridDelegateWithFixedCrossAxisCount` and `SliverGridDelegateWithMaxCrossAxisExtent` (SAME, with the maximum kept under spacing stated as the one number apart, or SAME outright if 0.2 found Flutter keeps it), `RenderSliver`'s row naming the cross-axis extent, and the `GridTrack.AutoFill` row (line 76) pointing at the delegate for Flutter's maximum, `AutoFill` staying the minimum a `Grid` takes
+- [ ] 7.1 `docs/FLUTTER-PARITY.md`: a `SliverGrid` row (SAME, run in the build, by rows), a row for `SliverGridDelegateWithFixedCrossAxisCount` and `SliverGridDelegateWithMaxCrossAxisExtent` (DIFFERENT for the maximum-extent delegate, with the reason, the maximum its name states, and the line of Flutter's source 0.2 read; SAME outright only if 0.2 finds Flutter's count keeps the maximum), `RenderSliver`'s row naming the cross-axis extent, and the `GridTrack.AutoFill` row (line 76) pointing at the delegate for Flutter's maximum, `AutoFill` staying the minimum a `Grid` takes
 - [ ] 7.2 The wiki, on a branch named `feat/a-grid-is-a-sliver-of-a-scroll-view`, in English, Portuguese, Spanish, French and German: the Components page (the grid and its delegates, beside `SliverList`), the Layout page where it describes `GridTrack.AutoFill` (when to take the sliver instead), and Upgrading (`ScrollView.OnViewportChanged` takes a `Size`, with the migration line of the proposal), each section under the version mark of the release it ships in
 - [ ] 7.3 `WikiClaimsCompile` gains the wiki's new snippets (the proposal's developer code and the migration line)
 - [ ] 7.4 A ledger entry citing #2066 as a file of its own under `docs/ledger/`
