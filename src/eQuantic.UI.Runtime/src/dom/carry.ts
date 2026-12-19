@@ -17,6 +17,8 @@ import { SortPlacement$pickUpTravel } from '../shared/components/SortPlacement$p
 import { SortPlacement$tilt } from '../shared/components/SortPlacement$tilt';
 import { SortPlacement$tiltMax } from '../shared/components/SortPlacement$tiltMax';
 import { SortPlacement$tiltRestMs } from '../shared/components/SortPlacement$tiltRestMs';
+import { renderPending, scheduleRenderFlush } from '../core/render-scheduler';
+import { afterWrite } from '../shared/after-write';
 import { num, tokenValue } from '../shared/css-values';
 import { FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE } from '../shared/face-stacks';
 import { getPhotonTheme } from '../shared/photon-context';
@@ -500,18 +502,34 @@ export class KeyboardCarry {
 
 /**
  * The app builds the item where it went, perhaps as a new element: the keyboard follows it there. The item is the one
- * marked `mark` with its id, and the first control inside it, or itself, takes the focus.
+ * marked `mark` with its id, and the first control inside it, or itself, takes the focus. It does so after the write
+ * the move asked for, as a focus node's request is applied after the write that follows it (#1829, #2392): read
+ * before it, the document still held the element the write replaces.
+ *
+ * `kept` is a carry the app builds again while the item is carried, or after it is put back (#2123): at every place
+ * a zone reports, an app may build the item anew, as a week that draws where the item would land does, and the
+ * focus fell to the page with the element that held it. Kept, the item takes the focus back only when the focus is
+ * on nothing, and the view stays where it is: a key that ends the carry and moves on (Tab) moves from the item, and
+ * a press that ends it keeps what it pressed.
  */
-export function followItem(mark: string, id: string): void {
-  requestAnimationFrame(() =>
-    requestAnimationFrame(() => {
+export function followItem(mark: string, id: string, kept = false): void {
+  const follow = (): void => {
+    // A render asked for and not yet written: the item is followed once it is.
+    if (renderPending()) {
+      scheduleRenderFlush(follow);
+      return;
+    }
+    afterWrite(() => {
+      const active = document.activeElement;
+      if (kept && active !== null && active !== document.body && active !== document.documentElement) return;
       const moved = Array.from(document.querySelectorAll<HTMLElement>(`[${mark}]`)).find(
         (element) => element.getAttribute(mark) === id,
       );
       const focusable = moved?.matches('[tabindex], button, a, input, select, textarea')
         ? moved
         : moved?.querySelector<HTMLElement>('[tabindex], button, a, input, select, textarea');
-      focusable?.focus({ preventScroll: false });
-    }),
-  );
+      focusable?.focus({ preventScroll: kept });
+    });
+  };
+  queueMicrotask(follow);
 }
