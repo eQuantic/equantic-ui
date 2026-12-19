@@ -1,3 +1,5 @@
+using System;
+
 namespace eQuantic.UI.Charts;
 
 /// <summary>The ticks a value axis shows: clean steps from <see cref="Min"/> to <see cref="Max"/>.</summary>
