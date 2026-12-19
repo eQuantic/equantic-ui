@@ -444,6 +444,10 @@ slice 2 and slice 3 observe, are each that slice's first task to measure on its 
 5. **The text size setting macOS gained.** A search result names a developer forum thread asking
    for a notification of it, which suggests there is none. Unverified: slice 3 reads Apple's
    reference before it states 1.
+   **Seen on 2026-12-19:** the setting exists, System Settings > Accessibility > Display > Text size,
+   "Set your preferred reading size for supported apps and system features". #1382 reads it and follows
+   it through the settings record, instead of stating 1.
+
 6. **Android's "Remove animations". Answered by slice 2's design:** AOSP's Settings writes 0 to the
    window, transition and animator scales, and `ValueAnimator.areAnimatorsEnabled()` (API 26) is false for
    it, for the developer option and for battery saver; its change listener is API 33. Chrome answers
