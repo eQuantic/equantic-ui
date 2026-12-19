@@ -350,8 +350,8 @@ public class ElementHostTests
                 Height = SizeValue.Fixed(120),
                 OnViewportChanged = viewport =>
                 {
-                    if (MathF.Abs(viewport - _viewport) < 0.5f) return;
-                    SetState(() => _viewport = viewport);
+                    if (MathF.Abs(viewport.Height - _viewport) < 0.5f) return;
+                    SetState(() => _viewport = viewport.Height);
                 },
             };
         }

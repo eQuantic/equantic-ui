@@ -1022,8 +1022,9 @@ export interface ScrollViewNode extends VisualNodeValue {
   request?: { readonly version: number; readonly offset: number } | null;
   /** Where it IS, whenever that changes — what a windowed list reads to know what to build. */
   onScrolled?: ((offset: number) => void) | null;
-  /** How tall the viewport turned out to be, reported after the pass mounts it. */
-  onViewportChanged?: ((height: number) => void) | null;
+  /** The viewport's size, both extents of the room inside the scroller, reported after the pass mounts it and
+   * again whenever either changes (C# `ScrollView.OnViewportChanged`, an `Action<Size>`). */
+  onViewportChanged?: ((viewport: { width: number; height: number }) => void) | null;
   /** The content is never smaller than the viewport (C# `ScrollView.FillViewport`). */
   fillViewport?: boolean;
 }

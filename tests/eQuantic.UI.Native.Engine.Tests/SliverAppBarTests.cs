@@ -19,11 +19,14 @@ public class SliverAppBarTests
 {
     private const float Viewport = 600f;
 
+    /// <summary>The view's width, the extent across its axis every sliver is handed.</summary>
+    private const float Width = 600f;
+
     private static readonly IAppTheme Photon = PhotonTheme.Instance;
     private static readonly SliverContext Context = new(Photon);
 
     private static SliverConstraints At(float offset, float overlap = 0, float cache = 250) =>
-        new(offset, overlap, Viewport, Viewport + cache, Viewport, cache);
+        new(offset, overlap, Viewport, Viewport + cache, Viewport, cache, Width);
 
     private static SliverAppBar Bar(bool pinned = true, float expandedHeight = 200, FlexibleSpaceBar? flexibleSpace = null,
         VisualNode? title = null, VisualNode? leading = null, NavigationTheme? style = null) =>

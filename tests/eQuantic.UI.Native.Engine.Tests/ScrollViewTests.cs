@@ -225,6 +225,33 @@ public class ScrollViewTests
         return null;
     }
 
+    /// <summary>
+    /// The viewport is reported as a <see cref="Size"/>, both extents of the room inside the scroller (#2066): a sliver
+    /// that lays tiles across a vertical view needs its width, so a view made wider and no taller reports the new width.
+    /// The web twin of this case is in <c>scroll-viewport.spec.ts</c>.
+    /// </summary>
+    [Fact]
+    public void AVerticalView_ReportsItsSize_AndItsNewWidthWhenOnlyTheWidthChanges()
+    {
+        var seen = new List<Size>();
+        var scroll = new ScrollView(TallContent())
+        {
+            Width = SizeValue.Fill,
+            Height = SizeValue.Fill,
+            OnViewportChanged = seen.Add,
+        };
+        var host = new PhotonHost(scroll, PhotonTheme.Instance, ThemeMode.Light, 300, 400);
+
+        host.RenderFrame(new DisplayListBuilder());
+        seen.Should().NotBeEmpty("the realized frame reports the viewport it laid out");
+        seen[^1].Should().Be(new Size(300, 400));
+
+        host.Resize(500, 400);
+        host.RenderFrame(new DisplayListBuilder(), 16);
+
+        seen[^1].Should().Be(new Size(500, 400), "a wider viewport is a new size, though its height did not move");
+    }
+
     [Fact]
     public void ScrolledViewport_Golden()
     {

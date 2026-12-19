@@ -1,0 +1,5 @@
+#nullable enable
+eQuantic.UI.Components.SliverConstraints.Deconstruct(out float ScrollOffset, out float Overlap, out float RemainingPaintExtent, out float RemainingCacheExtent, out float ViewportExtent, out float CacheExtent, out float CrossAxisExtent) -> void
+eQuantic.UI.Components.SliverConstraints.SliverConstraints(float ScrollOffset, float Overlap, float RemainingPaintExtent, float RemainingCacheExtent, float ViewportExtent, float CacheExtent, float CrossAxisExtent) -> void
+eQuantic.UI.Components.SliverConstraints.CrossAxisExtent.get -> float
+eQuantic.UI.Components.SliverConstraints.CrossAxisExtent.init -> void

@@ -233,7 +233,7 @@ public class WikiClaimsCompile
     {
         var context = new SliverContext(PhotonTheme.Instance);
         var constraints = new SliverConstraints(ScrollOffset: 0, Overlap: 56, RemainingPaintExtent: 600,
-            RemainingCacheExtent: 850, ViewportExtent: 600, CacheExtent: 250);
+            RemainingCacheExtent: 850, ViewportExtent: 600, CacheExtent: 250, CrossAxisExtent: 400);
         var geometry = new Framed(new ThemedBanner()).Layout(constraints, context);
         _ = new SliverGeometry(120, 120, 0, 0, MaxScrollObstructionExtent: 56);
         _ = geometry.Inner;

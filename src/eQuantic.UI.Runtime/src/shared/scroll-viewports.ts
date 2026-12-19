@@ -5,7 +5,7 @@
  * `commitScrollViewports()` runs once the pass has been WRITTEN, finds the real elements, applies the
  * offset ONCE (the browser owns the position after adoption — re-applying every pass would fight the
  * user's own scrolling) and each request the app made since once per version, and
- * reports the measured viewport whenever it changed. A windowed list is (offset, viewport) and
+ * reports the measured viewport's size whenever its width or its height changed. A windowed list is (offset, viewport) and
  * neither is knowable before layout — this is where layout has happened.
  *
  * What it remembers between passes (that the offset was applied, the request honoured, the viewport
@@ -30,6 +30,7 @@
 import type { Element as Position } from './components/Element';
 import { DISPOSABLE, nodeStateFor, type NodeState } from './node-states';
 import { readsRightToLeft } from '../dom/reading-direction';
+import { Size } from './value-types';
 
 export interface ScrollViewportDeclaration {
   horizontal: boolean;
@@ -37,7 +38,8 @@ export interface ScrollViewportDeclaration {
   offset?: number;
   /** Where the app asks it to go after that: applied once per version (C# `ScrollRequest`). */
   request?: { readonly version: number; readonly offset: number };
-  onViewportChanged?: (extent: number) => void;
+  /** The viewport's size, both extents of the room inside the scroller (C# `ScrollView.OnViewportChanged`). */
+  onViewportChanged?: (viewport: Size) => void;
 }
 
 /** The element a scroll view's position adopted, and which position that was. */
@@ -62,7 +64,8 @@ export class ScrollViewportState implements NodeState {
   view: AdoptedScrollElement | null = null;
   /** The version of the last request honoured: the same request built again moves nothing. */
   requested: number | undefined = undefined;
-  viewport: number | undefined = undefined;
+  /** The size last reported, both extents: a change of either reports again. */
+  viewport: Size | undefined = undefined;
   observer: ResizeObserver | undefined = undefined;
 
   /** Adopts `view`: a new element is scrolled to the declared offset, and one another position held
@@ -221,7 +224,11 @@ export function commitScrollViewports(): void {
   declared.clear();
 }
 
-/** Reports the viewport's extent on its axis when it changed since it was last reported. */
+/**
+ * Reports the viewport's size when its width or its height changed since it was last reported: a sliver that lays
+ * tiles across a vertical view needs the width as much as a window of rows needs the height. Reported once the
+ * view has an extent along its axis, which a view the browser has not laid out has not.
+ */
 function reportViewport(state: ScrollViewportState): void {
   // A scroll view that stopped asking lost its marker with its declaration: its old callback is
   // not called for a size nobody wants any more.
@@ -231,11 +238,13 @@ function reportViewport(state: ScrollViewportState): void {
     return;
   }
   const declaration = state.declaration;
-  const extent = declaration?.horizontal ? view.clientWidth : view.clientHeight;
-  if (extent > 0 && extent !== state.viewport) {
-    state.viewport = extent;
-    // A client extent is an integer, exact as a single, but the seam rounds like every other
-    // float-typed one rather than lean on that fact about the DOM.
-    declaration?.onViewportChanged?.(Math.fround(extent));
+  // A client extent is an integer, exact as a single, but the seam rounds like every other
+  // float-typed one rather than lean on that fact about the DOM: the `Size` twin holds each as one.
+  const viewport = new Size(view.clientWidth, view.clientHeight);
+  const extent = declaration?.horizontal ? viewport.width : viewport.height;
+  const last = state.viewport;
+  if (extent > 0 && (last === undefined || viewport.width !== last.width || viewport.height !== last.height)) {
+    state.viewport = viewport;
+    declaration?.onViewportChanged?.(viewport);
   }
 }

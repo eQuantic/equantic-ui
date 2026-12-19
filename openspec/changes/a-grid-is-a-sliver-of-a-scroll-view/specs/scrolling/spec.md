@@ -8,8 +8,8 @@ the viewport and of the overscan beyond its far edge remains from there, the vie
 ACROSS the axis (`CrossAxisExtent`, Flutter's `crossAxisExtent`) and the overscan kept built beyond each edge, and
 SHALL place each after the scroll extents the slivers before it answered in their `SliverGeometry`. A
 `SliverMainAxisGroup` SHALL hand each of its slivers the cross-axis extent it was handed. Before the scroll view's
-viewport is reported, the cross-axis extent SHALL be the view's width when the view states a fixed one, and 0
-otherwise. Each sliver SHALL build only what its constraints show, and the rest of its extent SHALL be a spacer, so
+viewport is reported, the cross-axis extent SHALL be the view's width when the view states a fixed one, and the
+view's cross-axis guess of 800 points otherwise, as its main-axis extent is its viewport guess. Each sliver SHALL build only what its constraints show, and the rest of its extent SHALL be a spacer, so
 the content's extent is the whole of every sliver's. The view SHALL build again only when a sliver's built range
 moves or the viewport's size changes. An app SHALL write a sliver of its own by deriving from `Sliver`, and it SHALL
 run on every target as the catalog's do.

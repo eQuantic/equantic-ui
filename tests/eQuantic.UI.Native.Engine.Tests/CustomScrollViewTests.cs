@@ -120,6 +120,99 @@ public class CustomScrollViewTests
         host.NeedsRender.Should().BeFalse("five points move pixels, and no item crosses the cache's edge");
     }
 
+    // ---- the extent across the axis (#2066) ----------------------------------------------------
+
+    /// <summary>A sliver of the app's own that records the cross-axis extent it is handed, to lay out and to build.</summary>
+    private sealed class Across : Sliver
+    {
+        public List<float> Handed { get; } = [];
+
+        public override SliverGeometry Layout(SliverConstraints constraints, SliverContext context)
+        {
+            Handed.Add(constraints.CrossAxisExtent);
+            return new SliverGeometry(100, Math.Clamp(100 - constraints.ScrollOffset, 0, constraints.RemainingPaintExtent), 0, 0);
+        }
+
+        public override VisualNode Build(SliverConstraints constraints, SliverContext context)
+        {
+            Handed.Add(constraints.CrossAxisExtent);
+            return new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fixed(100) });
+        }
+    }
+
+    /// <summary>A host of <paramref name="width"/> by the viewport, holding a view that fills it unless it states a width
+    /// of its own, rendered until the windows have built against the reported viewport.</summary>
+    private static PhotonHost OpenAcross(float width, SizeValue viewWidth, params Sliver[] slivers)
+    {
+        var view = new CustomScrollView(slivers) { Width = viewWidth, Height = SizeValue.Fixed(Viewport) };
+        var host = new PhotonHost(view, PhotonTheme.Instance, ThemeMode.Light, width, Viewport) { SmoothScroll = false };
+        host.RenderFrame(new DisplayListBuilder());
+        host.RenderFrame(new DisplayListBuilder(), 16);
+        return host;
+    }
+
+    /// <summary>The scroll view the last frame realized.</summary>
+    private static ScrollView RealizedScrollView(PhotonHost host)
+    {
+        ScrollView? found = null;
+        void Walk(LayoutNode node)
+        {
+            if (found is null && node.Source is ScrollView view) found = view;
+            foreach (var child in node.Children) Walk(child);
+        }
+        Walk(host.LastFrame!.Root);
+        return found ?? throw new InvalidOperationException("the frame realized no scroll view");
+    }
+
+    [Fact]
+    public void EverySliver_IsHandedTheViewsWidth_InAGroupToo()
+    {
+        var alone = new Across();
+        var grouped = new Across();
+
+        OpenAcross(630, SizeValue.Fill, alone, new SliverMainAxisGroup([grouped]));
+
+        // Before the viewport is reported, a view that states no width hands its guess; the realized frame reports 630.
+        alone.Handed.First().Should().Be(800, "the first frame builds against the cross-axis guess");
+        alone.Handed.Last().Should().Be(630);
+        grouped.Handed.Last().Should().Be(630, "a group hands its slivers the cross-axis extent it was handed");
+    }
+
+    [Fact]
+    public void BeforeTheViewportIsReported_AViewOfAFixedWidth_HandsThatWidth()
+    {
+        var probe = new Across();
+
+        OpenAcross(1000, SizeValue.Fixed(630), probe);
+
+        probe.Handed.First().Should().Be(630, "a fixed width is the view's own statement, and no guess is needed");
+        probe.Handed.Last().Should().Be(630);
+    }
+
+    [Fact]
+    public void AWiderViewport_BuildsAgain_AndHandsEverySliverTheNewWidth()
+    {
+        var alone = new Across();
+        var grouped = new Across();
+        var host = OpenAcross(630, SizeValue.Fill, alone, new SliverMainAxisGroup([grouped]));
+        host.NeedsRender.Should().BeFalse("the view at rest schedules nothing");
+
+        // The report is what asks for a build: Photon builds every frame and would hide a report that asks for none,
+        // which is the build the web needs. Less than half a point on either extent asks for nothing.
+        var report = RealizedScrollView(host).OnViewportChanged!;
+        report(new Size(630.2f, Viewport + 0.2f));
+        host.NeedsRender.Should().BeFalse("neither extent moved by half a point");
+        report(new Size(850, Viewport));
+        host.NeedsRender.Should().BeTrue("a wider viewport, as tall as it was, builds again");
+
+        host.Resize(850, Viewport);
+        host.RenderFrame(new DisplayListBuilder(), 32);
+        host.RenderFrame(new DisplayListBuilder(), 48);
+
+        alone.Handed.Last().Should().Be(850);
+        grouped.Handed.Last().Should().Be(850);
+    }
+
     // ---- the protocol on its own ---------------------------------------------------------------
 
     [Fact]
@@ -127,10 +220,10 @@ public class CustomScrollViewTests
     {
         var list = new SliverList(1000, _ => new Text("item"), itemExtentBuilder: Extent);
 
-        var geometry = list.Layout(new SliverConstraints(4000, 0, 400, 400, 400, 0), Context);
+        var geometry = list.Layout(new SliverConstraints(4000, 0, 400, 400, 400, 0, 600), Context);
 
         geometry.Should().Be(new SliverGeometry(40_000, 400, 100, 109));
-        list.Layout(new SliverConstraints(50_000, 0, 400, 400, 400, 0), Context).Should().Be(new SliverGeometry(40_000, 0),
+        list.Layout(new SliverConstraints(50_000, 0, 400, 400, 400, 0, 600), Context).Should().Be(new SliverGeometry(40_000, 0),
             "a list scrolled past builds nothing and shows nothing");
     }
 
@@ -140,8 +233,8 @@ public class CustomScrollViewTests
         var list = new SliverList(100, _ => new Text("item"), itemExtent: 20);
 
         // 150 points of cache remain where the list starts: items 0 to 7. None remain: nothing, whatever the cache.
-        list.Layout(new SliverConstraints(0, 0, 0, 150, 400, 250), Context).Should().Be(new SliverGeometry(2000, 0, 0, 7));
-        list.Layout(new SliverConstraints(0, 0, 0, 0, 400, 250), Context).Should().Be(new SliverGeometry(2000, 0),
+        list.Layout(new SliverConstraints(0, 0, 0, 150, 400, 250, 600), Context).Should().Be(new SliverGeometry(2000, 0, 0, 7));
+        list.Layout(new SliverConstraints(0, 0, 0, 0, 400, 250, 600), Context).Should().Be(new SliverGeometry(2000, 0),
             "a list that starts beyond the cache builds nothing");
     }
 
