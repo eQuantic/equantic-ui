@@ -1,5 +1,9 @@
 using eQuantic.UI.Compiler;
+using eQuantic.UI.Compiler.CodeGen;
+using eQuantic.UI.Compiler.Services;
 using FluentAssertions;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
 
 namespace eQuantic.UI.Compiler.Tests;
@@ -34,6 +38,46 @@ public class AClassThatCrossesAsFunctionsEdgesTests
         modules.GroupBy(module => module, StringComparer.OrdinalIgnoreCase).Should().OnlyContain(names => names.Count() == 1,
             $"no two modules share a file on a disk that ignores case: {string.Join(", ", modules)}");
         modules.Contains("Prices").Should().Be(staysWhole, $"the class stays whole only where two names would meet: {string.Join(", ", modules)}");
+    }
+
+    /// <summary>
+    /// The runtime's modules are written from a library's source, where a private member is in sight, and an app reads
+    /// the same class from its assembly, which shows only what is public. A private member that meets a public one in
+    /// case keeps the class whole where it is written, so it must keep it whole where it is read, or the app imports a
+    /// function the runtime does not export.
+    /// </summary>
+    [Theory]
+    [InlineData("public static int Net(int value) => value;\n    private sealed class net { }", false)]
+    [InlineData("public sealed class Net { }\n    private static int net(int value) => value;", false)]
+    [InlineData("public sealed class Gross { }\n    private static int net(int value) => value;", true)]
+    public void AClassAnswersAlikeWhereItIsWrittenAndWhereAnAppReadsIt(string members, bool crosses)
+    {
+        var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
+            .Split(Path.PathSeparator)
+            .Where(path => path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+            .Select(path => (MetadataReference)TestReferences.Of(path))
+            .Append(TestReferences.Of(typeof(eQuantic.UI.Primitives.VisualNode).Assembly.Location))
+            .ToList();
+        var library = CSharpCompilation.Create("Library",
+            [CSharpSyntaxTree.ParseText($$"""
+                namespace Demo;
+
+                [eQuantic.UI.Primitives.TwinIsTranspiled]
+                public static class Prices
+                {
+                    {{members}}
+                }
+                """, ParseDefaults.Options)],
+            references, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        using var image = new MemoryStream();
+        library.Emit(image).Success.Should().BeTrue("the library builds");
+        var app = CSharpCompilation.Create("App", [], references.Append(MetadataReference.CreateFromImage(image.ToArray())),
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+
+        var written = library.GetTypeByMetadataName("Demo.Prices").CrossesAsFunctions();
+        var read = app.GetTypeByMetadataName("Demo.Prices").CrossesAsFunctions();
+
+        (written, read).Should().Be((crosses, crosses), "the class is one shape where it is written and where an app reads it");
     }
 
     [Fact]
