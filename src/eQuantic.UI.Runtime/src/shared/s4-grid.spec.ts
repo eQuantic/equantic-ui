@@ -30,7 +30,7 @@ describe('S4 grid lowering (C# cross-pin)', () => {
   it('auto tracks lower to auto; equal gaps collapse', () => {
     const grid = new Grid([GridTrack.auto, GridTrack.flex()], 8);
     const style = effectiveStyle(lowerVisualNode(grid as unknown as VisualNodeValue, ctx));
-    expect(style).toContain('grid-template-columns: auto 1fr');
+    expect(style).toContain('grid-template-columns: auto minmax(0, 1fr)');
     expect(style).toContain('gap: 8px');
   });
 
