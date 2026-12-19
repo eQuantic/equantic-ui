@@ -77,10 +77,10 @@ Each shell has one method that reads its four settings, called when the host is 
 
 ## 7. Documentation
 
-- [ ] 7.1 The wiki, on a branch named like this one, each page in English, Portuguese, Spanish, French and German: the person's settings and `context.ReducedMotion` where the context is documented; the testers' new parameters; what a Photon app now follows on each platform; and Upgrading's entry under the next release's mark for a host built by hand (the constructor, `Settings`, `PhotonRealizer.Realize`).
-- [ ] 7.2 `docs/FLUTTER-PARITY.md`: a row for `MediaQueryData`'s settings, with the two motion flags Flutter has and the one this SDK has.
-- [ ] 7.3 One entry for the ledger, a file of its own under `docs/ledger/`, citing #499.
-- [ ] 7.4 Check: the docs guards with `EQ_WIKI_DIR` at a worktree of the wiki's branch.
+- [x] 7.1 The wiki, on a branch named like this one, each page in English, Portuguese, Spanish, French and German: the person's settings and `context.ReducedMotion` where the context is documented; the testers' new parameters; what a Photon app now follows on each platform; and Upgrading's entry under the next release's mark for a host built by hand (the constructor, `Settings`, `PhotonRealizer.Realize`).
+- [x] 7.2 `docs/FLUTTER-PARITY.md`: a row for `MediaQueryData`'s settings, with the two motion flags Flutter has and the one this SDK has.
+- [x] 7.3 One entry for the ledger, a file of its own under `docs/ledger/`, citing #499.
+- [x] 7.4 Check: the docs guards with `EQ_WIKI_DIR` at a worktree of the wiki's branch.
 
 ## 8. Before the pull request
 
