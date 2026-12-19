@@ -72,9 +72,11 @@ public static class StaticFunctions
     /// Whether two members the class declares would write modules whose names a disk that ignores case holds as one
     /// (#2243): a function's module is named <c>Owner$member</c> camel-cased and a nested type's <c>Owner$Nested</c>, so a
     /// nested type <c>Net</c> beside a method <c>net</c>, which C# tells apart, wrote <c>Owner$Net.ts</c> and
-    /// <c>Owner$net.ts</c>, one file on the disks of macOS and Windows, and a constant <c>Net</c> beside the same method
-    /// named one module twice. Such a class stays one class, whose module is its own name and its nested types' theirs.
-    /// The overloads of one method share its name, and are one member here.
+    /// <c>Owner$net.ts</c>, one file on the disks of macOS and Windows. Such a class stays one class, whose module is its
+    /// own name and its nested types' theirs. A constant <c>Net</c> beside that method meets no such name: a member that
+    /// meets a method's name already holds one of its own (<c>Owner$net$</c>). The overloads of one method share its name,
+    /// and are one member here. A nested type counts by its twin's name even where it crosses as functions itself and
+    /// writes no module of that name, which keeps such a class whole where it need not be, never the other way.
     /// </summary>
     private static bool NamesOneFileTwice(INamedTypeSymbol type) =>
         type.GetMembers().Where(member => !member.IsImplicitlyDeclared)
