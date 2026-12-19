@@ -240,6 +240,75 @@ public class WikiClaimsCompile
         _ = new Framed(new ThemedBanner()).Build(constraints, context);
     }
 
+    private sealed record Photo(string Name);
+
+    /// <summary>Lists and data, "SliverGrid" (#2066): a delegate of the app's own, as the page writes it.</summary>
+    private sealed class ByBreakpoint : SliverGridDelegate
+    {
+        public override SliverGridLayout GetLayout(SliverConstraints constraints, SliverContext context)
+        {
+            var columns = constraints.CrossAxisExtent < 600 ? 2 : 4;
+            var tile = Math.Max(0, constraints.CrossAxisExtent - 8 * (columns - 1)) / columns;
+            return new SliverGridLayout(columns, MainAxisStride: tile + 8, CrossAxisStride: tile + 8,
+                ChildMainAxisExtent: tile, ChildCrossAxisExtent: tile);
+        }
+    }
+
+    /// <summary>Lists and data, "SliverGrid" (#2066): a list then a grid of the maximum-extent delegate, a grid of a fixed
+    /// count, a delegate of the app's own, the page's 630-point case, and what each refuses where it is written.</summary>
+    [Fact]
+    public void TheGridSliver_Compiles()
+    {
+        IReadOnlyList<Photo> recent = [new("Dunes")];
+        IReadOnlyList<Photo> photos = [new("Dunes"), new("Harbour")];
+        IReadOnlyList<string> icons = ["home", "search"];
+        VisualNode RecentRow(Photo photo) => Text(photo.Name);
+        VisualNode PhotoTile(Photo photo) => Text(photo.Name);
+        VisualNode IconTile(string icon) => Text(icon);
+
+        _ = CustomScrollView(
+            slivers:
+            [
+                new SliverList(count: recent.Count, itemBuilder: i => RecentRow(recent[i]), itemExtent: 56),
+                new SliverGrid(photos.Count,
+                    new SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 200, mainAxisSpacing: 8,
+                        crossAxisSpacing: 8, childAspectRatio: 4f / 3),
+                    i => PhotoTile(photos[i])),
+            ],
+            width: SizeValue.Fill,
+            height: SizeValue.Fill);
+        _ = new SliverGrid(icons.Count,
+            new SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 8, crossAxisSpacing: 8),
+            i => IconTile(icons[i]));
+
+        var context = new SliverContext(PhotonTheme.Instance);
+        SliverConstraints Across(float width) => new(0, 0, 600, 850, 600, 250, CrossAxisExtent: width);
+        Assert.Equal(2, new ByBreakpoint().GetLayout(Across(400), context).CrossAxisCount);
+        var at630 = new SliverGridDelegateWithMaxCrossAxisExtent(200, crossAxisSpacing: 10).GetLayout(Across(630), context);
+        Assert.Equal((4, 150f), (at630.CrossAxisCount, at630.ChildCrossAxisExtent));
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => new SliverGridDelegateWithFixedCrossAxisCount(0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new SliverGridDelegateWithMaxCrossAxisExtent(0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new SliverGridDelegateWithFixedCrossAxisCount(3, mainAxisSpacing: -1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new SliverGridDelegateWithFixedCrossAxisCount(3, childAspectRatio: 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new SliverGrid(-1, new SliverGridDelegateWithFixedCrossAxisCount(3), _ => Text("x")));
+    }
+
+    /// <summary>Upgrading, "ScrollView.OnViewportChanged reports the viewport's Size" and "SliverConstraints takes
+    /// CrossAxisExtent" (#2066): the handler reads an extent of the size, and the constraints take the extent last.</summary>
+    [Fact]
+    public void TheViewportsSizeAndTheCrossAxisExtent_Compile()
+    {
+        var height = 0f;
+        var view = new ScrollView(Text("x")) { OnViewportChanged = viewport => height = viewport.Height };
+        view.OnViewportChanged!(new Size(320, 480));
+        Assert.Equal(480, height);
+
+        float offset = 0, overlap = 0, paint = 600, remainingCache = 850, viewportExtent = 600, cacheExtent = 250, crossAxisExtent = 400;
+        var constraints = new SliverConstraints(offset, overlap, paint, remainingCache, viewportExtent, cacheExtent, crossAxisExtent);
+        Assert.Equal(400, constraints.CrossAxisExtent);
+    }
+
     /// <summary>Styling, "A box that follows its header's collapse" (#1558): a look declared for a collapsed header, the
     /// header that publishes it, and the two members a collapse refuses.</summary>
     [Fact]

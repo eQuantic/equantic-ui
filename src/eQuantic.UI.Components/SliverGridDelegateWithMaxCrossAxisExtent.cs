@@ -9,9 +9,9 @@ namespace eQuantic.UI.Components;
 /// <para>
 /// The maximum is a maximum with spacing too, which is one number apart from Flutter: <c>n</c> tiles and <c>n − 1</c>
 /// spacings fill the width <c>W</c> with tiles of <c>(W − (n − 1)s) / n</c>, which is no wider than <c>M</c> exactly when
-/// <c>n ≥ (W + s) / (M + s)</c>. Flutter counts <c>ceil(W / (M + s))</c>, and within one spacing above a multiple of
-/// <c>M + s</c> draws tiles wider than the maximum its name states: at 630 points, a maximum of 200 and a spacing of 10,
-/// three of 203.33 where this draws four of 150.
+/// <c>n ≥ (W + s) / (M + s)</c>. Flutter counts <c>ceil(W / (M + s))</c>, and in the last spacing below each multiple
+/// of <c>M + s</c>, the multiple included, draws tiles wider than the maximum its name states: at 630 points, a maximum
+/// of 200 and a spacing of 10, three of 203.33 where this draws four of 150.
 /// </para>
 /// </summary>
 public sealed class SliverGridDelegateWithMaxCrossAxisExtent : SliverGridDelegate
