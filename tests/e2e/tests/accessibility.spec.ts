@@ -20,6 +20,7 @@ const reason = {
   railName: "#2437: the sample's rail link is labelled without the badge it shows",
   minimum: "#2437: the sample's Minimum field has no title",
   agreed: "#2437: the sample's /i18n checkbox is unlabelled",
+  receipts: "#2437: the sample's payout receipts switch is drawn beside its words, not named by them",
 } as const;
 
 /** What every page of the console's layout fails, from its layout and its rail. */
@@ -33,7 +34,7 @@ const layout: Record<string, string> = {
 /** What each route still fails, by axe rule, with why. A route not named here fails nothing, and a route is held to
  * exactly its rules: one it no longer fails fails the suite too, so the fix that removes it removes its line. */
 const known: Record<string, Record<string, string>> = {
-  '/': { ...layout, label: reason.minimum, 'label-title-only': reason.minimum },
+  '/': { ...layout, 'button-name': reason.receipts, label: reason.minimum, 'label-title-only': reason.minimum },
   '/404': layout,
   '/azulejo': layout,
   '/board': layout,
@@ -44,7 +45,9 @@ const known: Record<string, Record<string, string>> = {
   '/declarative': layout,
   '/desk': layout,
   '/diff': layout,
+  '/field-guide': { 'landmark-one-main': reason.main, region: reason.region, 'label-content-name-mismatch': reason.railName },
   '/files': layout,
+  '/focus': layout,
   '/form': layout,
   '/frames': layout,
   '/frames/inside': layout,
