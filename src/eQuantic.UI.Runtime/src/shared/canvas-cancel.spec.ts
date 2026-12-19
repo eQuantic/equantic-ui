@@ -26,9 +26,15 @@ const canvas = (heard: string[], cancel = true): CanvasNodeValue => ({
   onPointerCancel: cancel ? () => heard.push('cancel') : null,
 });
 
-/** The pointer event the lowered handler of `type` receives, with what a handler reads. */
+/** The element the canvas lowered to, as its handlers read it: one that takes the press's capture. */
+const svg = {
+  setPointerCapture: () => {},
+  getBoundingClientRect: () => ({ left: 0, top: 0, width: 200, height: 100 }),
+} as unknown as Element;
+
+/** The pointer event the lowered handler of `type` receives on the canvas's element, with what a handler reads. */
 const event = (type: string) =>
-  ({ type, pointerId: 1, buttons: 0, offsetX: 10, offsetY: 10, currentTarget: null }) as unknown as Event;
+  ({ type, pointerId: 1, buttons: 0, offsetX: 10, offsetY: 10, currentTarget: svg }) as unknown as Event;
 
 describe('a canvas press that ends without its up (#2491)', () => {
   it('hears the browser cancel once, in place of the up', () => {
@@ -45,11 +51,16 @@ describe('a canvas press that ends without its up (#2491)', () => {
       onPointerCancel: () => heard.push('cancel') };
     const lowered = lowerVisualNode(only, context);
     expect(lowered.attributes['data-eq-canvas'], 'a canvas that hears a cancel is interactive').toBe('1');
+    lowered.events['pointerdown']!(event('pointerdown'));
     lowered.events['pointercancel']!(event('pointercancel'));
     expect(heard).toEqual(['cancel']);
   });
 
-  it('declares no cancel it does not hear', () => {
-    expect(lowerVisualNode(canvas([], false), context).events['pointercancel']).toBeUndefined();
+  it('calls no cancel it does not hear', () => {
+    const heard: string[] = [];
+    const lowered = lowerVisualNode(canvas(heard, false), context);
+    lowered.events['pointerdown']!(event('pointerdown'));
+    lowered.events['pointercancel']!(event('pointercancel'));
+    expect(heard).toEqual(['down']);
   });
 });

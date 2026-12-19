@@ -24,7 +24,7 @@ namespace eQuantic.UI.Spreadsheets;
 /// Excel's keyboard, TSV clipboard, in-cell editing), the surface's model.
 /// </para>
 /// </summary>
-public sealed class Spreadsheet : StatefulComponent
+public sealed class Spreadsheet : SheetView
 {
     /// <summary>What the row-number column is laid out for before the table has said how tall its window
     /// is.</summary>
@@ -42,17 +42,7 @@ public sealed class Spreadsheet : StatefulComponent
     /// its init-only settings are read from it.</summary>
     private Spreadsheet _config;
 
-    /// <summary>Listens to the controller while the grid is mounted, and builds again at every refresh.</summary>
-    private readonly SheetSubscription _subscription;
-
-    public Spreadsheet(SheetController controller)
-    {
-        Controller = controller;
-        _config = this;
-        _subscription = new SheetSubscription(() => SetState(() => { }));
-    }
-
-    public SheetController Controller { get; private set; }
+    public Spreadsheet(SheetController controller) : base(controller) => _config = this;
 
     public SizeValue Width { get; init; }
     public SizeValue Height { get; init; }
@@ -92,17 +82,12 @@ public sealed class Spreadsheet : StatefulComponent
     /// list and hint, with the list's state across builds.</summary>
     private readonly CodeOffers _offers = new CodeOffers();
 
-    public override void AdoptConfig(UiComponent next)
+    protected override bool Adopts(SheetView fresh)
     {
-        if (next is not Spreadsheet fresh) return;
-        _subscription.Follow(fresh.Controller);
-        Controller = fresh.Controller;
-        _config = fresh;
+        if (fresh is not Spreadsheet sheet) return false;
+        _config = sheet;
+        return true;
     }
-
-    protected override void OnMount() => _subscription.Listen(Controller);
-
-    protected override void OnUnmount() => _subscription.Listen(null);
 
     public override VisualNode Build(ComponentContext context)
     {
@@ -235,11 +220,12 @@ public sealed class Spreadsheet : StatefulComponent
             });
     }
 
-    /// <summary>What a cell of the table is to a reader: the headers' row heads the columns, the corner
-    /// with them as the empty header of the row numbers, which keeps its place in the row (TableCellRole
-    /// says why), and the headers' column heads the rows.</summary>
+    /// <summary>What a cell of the table is to a reader: the headers' row heads the columns, and the headers' column
+    /// heads the rows. The corner between them keeps its place in the row (TableCellRole says why) as a cell, which it
+    /// is: a header with no words heads nothing, and a reader heard an empty header there (#2319).</summary>
     private static TableCellRole CellRoleAt(int row, int column) =>
-        row == 0 ? TableCellRole.ColumnHeader
+        row == 0 && column == 0 ? TableCellRole.Cell
+        : row == 0 ? TableCellRole.ColumnHeader
         : column == 0 ? TableCellRole.RowHeader
         : TableCellRole.Cell;
 

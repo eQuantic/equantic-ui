@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Linq;
 using eQuantic.UI.Components;
 using eQuantic.UI.Native.Components;
@@ -20,8 +19,9 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// The ceilings are REGRESSION rulers, not aspirations: pinned a margin above what the engine does
 /// TODAY, so a change that doubles per-frame allocation or command count fails loudly, while the
 /// ratchet can tighten as pooling/arena work lands. The printed numbers are the baseline record.
-/// Time asserts are deliberately an order of magnitude loose — CI machines are shared, and a flaky
-/// perf test teaches everyone to ignore it.
+/// No ruler is a time: CI machines are shared, a flaky perf test teaches everyone to ignore it, and a
+/// test decides on what happened, never on the clock (#2085). The realize time's alarm went in #2511 for
+/// what a frame measures and walks, counted.
 /// </para>
 /// </summary>
 [Collection(PerfHarnessCollection.Name)]
@@ -202,11 +202,6 @@ public class PerfHarnessTests
     /// dashboard under 30 DRAW CALLS after batching; commands are the pre-batch upper bound).
     /// Baseline 2026-08-07: 146.</summary>
     private const int CommandCeiling = 200;
-
-    /// <summary>An order of magnitude above the 8.33 ms frame budget — a regression alarm that
-    /// survives a noisy CI box, not a benchmark. Baseline 2026-08-07 (M-series): p50 0.23 ms,
-    /// p95 0.32 ms.</summary>
-    private const double RealizeP95CeilingMs = 33.0;
 
     /// <summary>
     /// The same steady state with the SHELLS' configuration (RecycleFrames on): the LayoutNode tree
@@ -551,29 +546,70 @@ public class PerfHarnessTests
             "started emitting per-node work it used to share");
     }
 
+    /// <summary>
+    /// What a steady frame of the dense scene does, counted (#2511): it measures each text it shows at most once, and
+    /// walks the tree the frame before it walked. The p95 of thirty realize times stood here against a 33 ms alarm, an order of
+    /// magnitude over the frame budget, and a test decides on what happened, never on the clock (#2085). A realize that
+    /// measured a text twice, or walked a tree that grew from frame to frame, fails by its count on any machine.
+    /// </summary>
     [Fact]
-    public void DenseScene_RealizeTime_StaysInsideTheAlarm()
+    public void DenseScene_ASteadyFrame_MeasuresEachTextAtMostOnce_AndWalksTheSameTree()
     {
-        var host = Open();
+        var measurer = new CountingMeasurer();
+        var host = new PhotonHost(DenseScene(PhotonTheme.Instance), PhotonTheme.Instance, ThemeMode.Light, 1280, 900, measurer);
         for (var frame = 0; frame < 10; frame++)
             host.RenderFrame(new DisplayListBuilder(), frame * 8f);
+        var tree = Walked(host);
 
         const int measured = 30;
-        var times = new double[measured];
         for (var frame = 0; frame < measured; frame++)
         {
-            var clock = Stopwatch.StartNew();
+            var before = measurer.Count;
             host.RenderFrame(new DisplayListBuilder(), 80f + frame * 8f);
-            times[frame] = clock.Elapsed.TotalMilliseconds;
+            (measurer.Count - before).Should().BeLessThanOrEqualTo(Texts(host), "a frame measures each text it shows at most once");
+            Walked(host).Should().Be(tree, "a steady frame walks the tree the frame before it walked");
         }
-        Array.Sort(times);
-        var p50 = times[measured / 2];
-        var p95 = times[(int)(measured * 0.95)];
 
-        _output.WriteLine($"realize: p50 {p50:F2} ms, p95 {p95:F2} ms " +
-                          $"(budget 8.33 ms; alarm {RealizeP95CeilingMs} ms)");
-        p95.Should().BeLessThan(RealizeP95CeilingMs,
-            "an order of magnitude over the frame budget is a regression whatever the machine");
+        _output.WriteLine($"a steady dense frame: {Texts(host)} texts measured at most once each, {tree} layout nodes walked");
+    }
+
+    /// <summary>The layout nodes a frame walked: every node of the tree it laid out, overlays included.</summary>
+    private static int Walked(PhotonHost host)
+    {
+        var frame = host.LastFrame!;
+        return Count(frame.Root) + frame.OverlayRoots.Sum(Count);
+
+        static int Count(LayoutNode node)
+        {
+            var count = 1;
+            foreach (var child in node.Children) count += Count(child);
+            return count;
+        }
+    }
+
+    /// <summary>The texts a frame shows: the text nodes of the tree it laid out, overlays included.</summary>
+    private static int Texts(PhotonHost host)
+    {
+        var frame = host.LastFrame!;
+        return Count(frame.Root) + frame.OverlayRoots.Sum(Count);
+
+        static int Count(LayoutNode node)
+        {
+            var count = node.Source is Text ? 1 : 0;
+            foreach (var child in node.Children) count += Count(child);
+            return count;
+        }
+    }
+
+    private sealed class CountingMeasurer : ITextMeasurer
+    {
+        public int Count { get; private set; }
+
+        public TextMeasurement Measure(string text, TypeStyle style, float typeScale, float maxWidth, int maxLines)
+        {
+            Count++;
+            return ApproximateTextMeasurer.Instance.Measure(text, style, typeScale, maxWidth, maxLines);
+        }
     }
 
     /// <summary>

@@ -44,6 +44,18 @@ internal sealed partial class SemanticsVisitor
                 node.Disabled, Expanded: node.Expanded, Description: DescriptionOf(laidOut))));
         }
 
+        // A pressable whose content IS one control, a Menu around the icon button that opens it, is that control (web twin:
+        // controlAtRoot, #2319): it announces nothing of its own and lends its name and its state to the control the walk
+        // meets next, so a reader hears one button, named as the control is, that says whether its panel shows.
+        if (node.Role == PressableRole.Button && !node.Disabled && node.CanRequestFocus && ControlAtRoot(laidOut) is not null)
+        {
+            // A label with no words names nothing, and the control keeps its own, as on the web.
+            _lent = (node.Label is { Length: > 0 } words ? words : null, node.Expanded, IdOf(laidOut));
+            return Wraps;
+        }
+        var lent = _lent;
+        _lent = null;
+
         // A check states its state beside the name, never inside it — the exact mirror of the web's
         // aria-checked. Mixed is checkbox-only, ARIA's own rule.
         //
@@ -79,6 +91,7 @@ internal sealed partial class SemanticsVisitor
 #pragma warning restore CS8524
         // PICKED-ness, for the three roles that have it. Before the Selected field existed a Tab and
         // an Option arrived here as plain Buttons whose selection was paint only.
+        var label = lent?.Label ?? node.Label;
         bool? selected = node.Role is PressableRole.Tab or PressableRole.Option or PressableRole.GridCell
             ? node.Selected == true
             // A tree item says whether it is picked only when the tree says so, as the web writes
@@ -88,9 +101,9 @@ internal sealed partial class SemanticsVisitor
         // A checkbox, a radio or a switch is a nameable control: the parts that reach it name and describe it over its
         // label and its content (#1916).
         var nameable = node.Role is PressableRole.Checkbox or PressableRole.Radio or PressableRole.Switch;
-        return Announce(Stop(new(role, IdOf(laidOut), laidOut.Bounds,
-            (nameable ? NameOf(laidOut, node.Label) : node.Label) ?? TextWithin(laidOut), null, node.Disabled, check,
-            node.Expanded,
+        return Announce(Stop(new(role, lent?.Id ?? IdOf(laidOut), laidOut.Bounds,
+            (nameable ? NameOf(laidOut, label) : label) ?? TextWithin(laidOut), null, node.Disabled, check,
+            lent?.Expanded ?? node.Expanded,
             node.Role == PressableRole.Destination && node.Selected == true,
             selected,
             TreePlace: node.Role == PressableRole.TreeItem ? node.TreePlace : null,
@@ -430,6 +443,41 @@ internal sealed partial class SemanticsVisitor
     /// who cannot see it meets (#1938): a point the mask hides still takes its press, and the walk carries on
     /// through it.</summary>
     public bool Visit(OpacityMask node, LayoutNode laidOut) => Wraps;
+
+    /// <summary>What a pressable around a control lent the control it holds (#2319): its label, whether its panel shows,
+    /// and its id, which the control announces as its own. The id is the pressable's because the press is: a reader that
+    /// activates the control activates the pressable that runs it, and the focus the host moves is the pressable's. Set by
+    /// the pressable, taken by the next pressable the walk meets, the control at its root.</summary>
+    private (string? Label, bool? Expanded, int Id)? _lent;
+
+    /// <summary>The one control a pressable's content IS (web twin: <c>controlAtRoot</c>, #2319): the pressable at the
+    /// content's root, through the boxes and the components that only hold it, which the web lowers to the
+    /// <c>&lt;button&gt;</c>, or the span of one that yielded, its twin looks for. A tree item is neither there (a
+    /// <c>div</c>, #1529), a link or a drawing's input shape is no pressable here, and a disabled one would run a press a
+    /// reader hears as disabled, so none of them is lent to on either side. Null when the content holds more than one thing, or anything a reader hears besides that
+    /// control.</summary>
+    private static LayoutNode? ControlAtRoot(LayoutNode laidOut)
+    {
+        var at = laidOut;
+        while (true)
+        {
+            LayoutNode? only = null;
+            var count = 0;
+            foreach (var child in at)
+            {
+                only = child;
+                count++;
+            }
+            if (count != 1 || only is null) return null;
+            // An enabled one only, as on the web: a disabled control lent the press around it would run a press a
+            // reader hears as disabled.
+            if (only.Source is Pressable pressable)
+                return pressable.Role == PressableRole.TreeItem || pressable.Disabled ? null : only;
+            // A component is what it builds, and a box only holds what it holds.
+            if (only.Source is not (Box or UiComponent)) return null;
+            at = only;
+        }
+    }
 
     /// <summary>
     /// What the parts under a node say, joined: the derived accessible name of a control whose author gave it no explicit

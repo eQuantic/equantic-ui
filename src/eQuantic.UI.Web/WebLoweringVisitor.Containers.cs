@@ -324,8 +324,9 @@ internal sealed partial class WebLoweringVisitor
         {
             // What a screen reader reads AFTER the control's name — whether or not the panel is
             // visually revealed. On the anchor's root, which for the ordinary Tooltip(child:
-            // IconButton) IS the focusable button.
-            if (describedBy is not null) anchor.AriaDescribedBy = describedBy;
+            // IconButton) IS the focusable button, or on the control a pressable at the root lent
+            // itself to (#2319): that wrapper is no stop, the control is.
+            if (describedBy is not null) (LentControlOf(anchor) ?? anchor).AriaDescribedBy = describedBy;
 
             // The anchor's half of the menu/listbox pattern, on the element the keyboard is in while
             // the panel shows: the trigger button at the anchor's root, or the text control of a field
@@ -333,7 +334,8 @@ internal sealed partial class WebLoweringVisitor
             // reader follows an aria-activedescendant only on the focused element.
             if (panelId is not null)
             {
-                var keyed = TextControlIn(anchor) ?? anchor;
+                // A trigger a pressable made of a control (a Menu's icon button) is that control, which carries it (#2319).
+                var keyed = TextControlIn(anchor) ?? LentControlOf(anchor) ?? anchor;
                 keyed.AriaHasPopup = anchored.PanelRole switch
                 {
                     AnchorPanelRole.Listbox => "listbox",
@@ -668,8 +670,9 @@ internal sealed partial class WebLoweringVisitor
     /// page is not a trade-off anybody wants to be offered.
     /// </para>
     /// <para>
-    /// Photon needs none of this: paint order IS child order there, so a later sibling is on top and
-    /// the question never comes up. This is the web realizer keeping that promise.
+    /// Photon draws the same planes by paint order instead of a number (#2160): a node's other children
+    /// first, then its pinned ones, then its floating ones (<c>EmitVisitor</c>), so a pinned header is
+    /// above the rows scrolled under it on both targets.
     /// </para>
     /// </summary>
     private const string PinnedLayer = "100";
@@ -681,6 +684,10 @@ internal sealed partial class WebLoweringVisitor
     /// pinned at <c>Offset</c> from the viewport start (CSS <c>position: sticky</c>; v1 vertical).</summary>
     private HtmlElement LowerPinned(Pinned pinned)
     {
+        // A COLLAPSING header scrolls away by its collapse range before it sticks, so it pins that much above its
+        // Offset: a negative `top`, which a sticky box honours (#1558). A floating header is fixed to the viewport and
+        // scrolls nowhere, so it has nothing to give up. The TypeScript twin is `lowerPinned`.
+        var collapses = !pinned.Float && pinned.CollapseExtent > 0;
         var element = new RealizedElement("div")
         {
             Style = new HtmlStyle
@@ -688,7 +695,7 @@ internal sealed partial class WebLoweringVisitor
                 // FLOATING chrome (the fixed header) paints above the page and takes no layout
                 // space; plain pinned stays in flow and pins when scrolling reaches it.
                 Position = pinned.Float ? Position.Fixed : Position.Sticky,
-                Top = TokenCss.Px(pinned.Offset),
+                Top = TokenCss.Px(collapses ? pinned.Offset - pinned.CollapseExtent : pinned.Offset),
                 Left = pinned.Float ? "0" : null,
                 Right = pinned.Float ? "0" : null,
                 // CHROME, above anything the CONTENT can reach. Plain pinned used to sit at 1, one
@@ -719,6 +726,8 @@ internal sealed partial class WebLoweringVisitor
         // chrome that would cover it, and the height of a content-sized bar is not knowable here.
         // Emitted by SSR too, or the hydrated DOM would differ from this one by an attribute.
         (element.DataAttributes ??= new Dictionary<string, string>())["eq-pinned"] = "1";
+        // And how far it collapses, for the runtime to publish the fraction the boxes inside blend by (#1558).
+        if (collapses) element.DataAttributes["eq-collapse"] = TokenCss.Number(pinned.CollapseExtent);
 
         return element;
     }
@@ -950,6 +959,7 @@ internal sealed partial class WebLoweringVisitor
     private HtmlElement LowerBox(Box box)
     {
         var style = box.Style;
+        var collapsed = CollapsedLookOf(style);
         var element = new RealizedElement("div")
         {
             // Photon borders draw INSIDE the bounds, so border-box is the CSS-parity contract, and a box
@@ -1030,7 +1040,10 @@ internal sealed partial class WebLoweringVisitor
                 AspectRatio = style.AspectRatio > 0 ? TokenCss.Number(style.AspectRatio) : null,
                 // Spec S6 — changes to the covered channels GLIDE (hover diffs, the scrolled
                 // variant, re-rendered values). Native fence: the style interpolator (snap).
-                Transition = style.Transition is { } transition ? TokenCss.Transition(transition) : null,
+                // What the box's collapsed look names is left out: it follows the scroll exactly (#1558).
+                Transition = style.Transition is { } transition
+                    ? collapsed is null ? TokenCss.Transition(transition) : TokenCss.TransitionExcept(transition, collapsed.Properties)
+                    : null,
                 // The CSS cursor mirror (Photon twin: a cursor region the host answers from).
                 Cursor = style.Cursor != PointerCursor.Default ? TokenCss.Cursor(style.Cursor) : null,
                 // "Draw nothing" means intercept nothing — see PaintsNothing. And the other
@@ -1104,6 +1117,11 @@ internal sealed partial class WebLoweringVisitor
                 headerScrolled = LaidOver(headerScrolled, shownPress);
             AppendDiff(element, StyleSink.HeaderScrolled, headerScrolled, box.Style);
         }
+        // The HEADER's collapse (#1558), over its scroll and under the states above: ordinary rules that blend the
+        // box into its collapsed look as the header the box is in publishes how far it has collapsed.
+        if (collapsed is not null)
+            foreach (var (property, value) in collapsed.Declarations())
+                element.PseudoDeclarations.Add((StyleSink.HeaderCollapsed, property, value));
 
         if (box.Child is not null && LowerUnderItsLook(box) is { } child)
         {
@@ -1644,6 +1662,15 @@ internal sealed partial class WebLoweringVisitor
     /// </summary>
     private string? Rigid(SizeValue width, SizeValue height) =>
         width.Kind == SizeKind.Fixed || height.Kind == SizeKind.Fixed ? "0" : null;
+
+    /// <summary>The control a pressable around it lent its name and its state to (TS twin: <c>lentControlOf</c>, #2319): the
+    /// anchor's own control when the anchor is a pressable that wraps one and took no role, the element the keyboard is in
+    /// and a reader hears.</summary>
+    private static HtmlElement? LentControlOf(HtmlElement anchor) =>
+        anchor is RealizedElement { Tag: "span", Role: null } span && span.Children.Count == 1
+        && (span.ClassName ?? "").Split(' ').Contains("eq-pressable")
+            ? ControlAtRoot(span.Children[0])
+            : null;
 
     /// <summary>The text control <paramref name="element"/> holds, an <c>input</c> or a <c>textarea</c>, or
     /// null (TS twin: <c>textControlOf</c>).</summary>
