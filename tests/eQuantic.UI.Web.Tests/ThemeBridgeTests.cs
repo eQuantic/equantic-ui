@@ -94,7 +94,7 @@ public class ThemeBridgeTests
     public void Serialization_CarriesTheThemeIdentity_SoTheClientRendersTheSelectedTheme()
     {
         var photon = ThemeBridge.SerializeJson(PhotonTheme.Instance);
-        var material = ThemeBridge.SerializeJson(MaterialTheme.Instance);
+        var material = ThemeBridge.SerializeJson(MaterialTheme.Instance, Record);
 
         // Photon primary base = #0050A0 (0,80,160); Material's M3 baseline primary = #6750A4 (103,80,164).
         photon.Should().Contain("\"primary\":[[[0,80,160,255]");
@@ -113,8 +113,8 @@ public class ThemeBridgeTests
     public void SeededMaterial_SerializesTheDerivedColors()
     {
         // A brand seed flows all the way to the wire: eQuantic blue #0050A0 → a blue-dominant primary.
-        var blue = ThemeBridge.SerializeJson(MaterialTheme.FromSeed(Color.FromRgb(0x00, 0x50, 0xA0)));
-        blue.Should().NotBe(ThemeBridge.SerializeJson(MaterialTheme.Instance),
+        var blue = ThemeBridge.SerializeJson(MaterialTheme.FromSeed(Color.FromRgb(0x00, 0x50, 0xA0)), Record);
+        blue.Should().NotBe(ThemeBridge.SerializeJson(MaterialTheme.Instance, Record),
             "a seeded theme differs from the fixed baseline on the wire");
     }
 
@@ -193,16 +193,33 @@ public class ThemeBridgeTests
 
     private static IAppTheme Cura() => PhotonTheme.Instance.With(values: [new CuraInks(), new CuraType()]);
 
-    /// <summary>A theme that carries no record sends what it always sent: Photon's is the pinned fixture above, and
-    /// neither Photon's nor Material's names a <c>values</c> member, handed a writer or not.</summary>
+    /// <summary>A theme that carries no record sends what it always sent: Photon's is the pinned fixture above, and it
+    /// names no <c>values</c> member, handed a writer or not.</summary>
     [Fact]
     public void AThemeWithNoValues_SendsTheJsonItAlwaysSent()
     {
-        foreach (var theme in new IAppTheme[] { PhotonTheme.Instance, MaterialTheme.Instance })
+        var bare = ThemeBridge.SerializeJson(PhotonTheme.Instance);
+        bare.Should().NotContain("\"values\"", "PhotonTheme carries no record");
+        ThemeBridge.SerializeJson(PhotonTheme.Instance, Record).Should().Be(bare, "the writer writes records, and there are none");
+    }
+
+    /// <summary>Material's theme carries its colour roles, so they cross with it, under the record's full name and as
+    /// the writer writes them; and a caller that hands no writer is refused, naming the record, rather than sending a
+    /// theme the browser's read of a role would fail on.</summary>
+    [Fact]
+    public void MaterialsTheme_CarriesItsRoles()
+    {
+        foreach (var theme in new[] { MaterialTheme.Instance, MaterialTheme.FromSeed(Color.FromRgb(0x00, 0x50, 0xA0)) })
         {
-            var bare = ThemeBridge.SerializeJson(theme);
-            bare.Should().NotContain("\"values\"", $"{theme.GetType().Name} carries no record");
-            ThemeBridge.SerializeJson(theme, Record).Should().Be(bare, "the writer writes records, and there are none");
+            using var json = JsonDocument.Parse(ThemeBridge.SerializeJson(theme, Record));
+
+            var values = json.RootElement.GetProperty("values");
+            values.EnumerateObject().Select(member => member.Name).Should().Equal(typeof(MaterialColorRoles).FullName);
+            values.GetProperty(typeof(MaterialColorRoles).FullName!).GetRawText()
+                .Should().Be(Record(theme.Value<MaterialColorRoles>()));
+
+            var bare = () => ThemeBridge.SerializeJson(theme);
+            bare.Should().Throw<InvalidOperationException>().WithMessage("*MaterialColorRoles*");
         }
     }
 

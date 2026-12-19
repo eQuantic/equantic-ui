@@ -44,6 +44,22 @@ palettes).
 
 `Success` / `Warning` / `Info` are eQuantic extensions toned within the M3 language.
 
+## Material's roles, under Material's names
+
+A role the vocabulary does not name is read from the record the theme carries, `MaterialColorRoles`,
+whose members are Material's own role names:
+
+```csharp
+Box(new BoxStyle { Background = context.Theme.Value<MaterialColorRoles>().InverseSurface })
+```
+
+It holds the roles the theme derives (surface, on-surface, surface-variant, on-surface-variant,
+outline, outline-variant, inverse-surface, inverse-on-surface, surface-container-low,
+surface-container-highest, and each of primary, secondary, tertiary and error with its on-role,
+container and on-container), at Google's baseline values for `MaterialTheme.Instance` and derived from
+the seed for `MaterialTheme.FromSeed`. Under a theme that is not Material's, the read fails, naming the
+record and the theme.
+
 ## Selecting it
 
 The app picks its theme where it configures the UI, and nothing else names it:

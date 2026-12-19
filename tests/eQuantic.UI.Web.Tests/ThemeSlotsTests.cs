@@ -194,7 +194,7 @@ public class ThemeSlotsTests
     {
         IAppTheme theme = material ? MaterialTheme.Instance : Photon;
         theme.Sheet.Should().BeNull("the shipped themes name no spreadsheet slot");
-        using (var bare = JsonDocument.Parse(ThemeBridge.SerializeJson(theme)))
+        using (var bare = JsonDocument.Parse(ThemeBridge.SerializeJson(theme, Record)))
             bare.RootElement.TryGetProperty("sheet", out _).Should().BeFalse("a theme with no slot crosses none");
 
         var named = new ColorToken[]
@@ -202,7 +202,7 @@ public class ThemeSlotsTests
             new(Color.FromRgb(1, 2, 3), Color.FromRgb(4, 5, 6)),
             new ColorToken(Color.FromRgb(7, 8, 9)).WithMore(Color.FromRgb(10, 11, 12), Color.FromRgb(13, 14, 15)),
         };
-        using var json = JsonDocument.Parse(ThemeBridge.SerializeJson(new SheetSlotTheme(theme, new SheetTheme { References = named })));
+        using var json = JsonDocument.Parse(ThemeBridge.SerializeJson(new SheetSlotTheme(theme, new SheetTheme { References = named }), Record));
         var written = json.RootElement.GetProperty("sheet").GetProperty("references").EnumerateArray().ToList();
         written.Should().HaveCount(named.Length);
         for (var i = 0; i < named.Length; i++)
