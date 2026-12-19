@@ -66,7 +66,8 @@ public class SystemSettingsTests
     [InlineData(0f)]
     [InlineData(-1f)]
     [InlineData(float.NaN)]
-    public void ATypeScaleThatIsNotAboveZero_IsRefused_NamingTheMember(float scale)
+    [InlineData(float.PositiveInfinity)]
+    public void ATypeScaleThatIsNotAFiniteNumberAboveZero_IsRefused_NamingTheMember(float scale)
     {
         var build = () => new SystemSettings
         {

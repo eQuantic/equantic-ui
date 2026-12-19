@@ -4,7 +4,7 @@ The order is the vocabulary, then Photon's host, then each shell, then the web w
 
 ## 0. Before any code
 
-- [ ] 0.1 Bring the branch up to `main`: `git fetch origin main && git merge origin/main`. It was cut at `b24615a52`, and #2446, #2472 and #2474 changed `PhotonHost.cs` and the Windows `PhotonWindow.cs` since. Wait for #2505 to be on `main` first: it changes `dom/carry.ts` and `PhotonHost.Zones.cs`, which this change edits too. Build after the merge.
+- [x] 0.1 Bring the branch up to `main`: `git fetch origin main && git merge origin/main`. It was cut at `b24615a52`, and #2446, #2472 and #2474 changed `PhotonHost.cs` and the Windows `PhotonWindow.cs` since. Wait for #2505 to be on `main` first: it changes `dom/carry.ts` and `PhotonHost.Zones.cs`, which this change edits too. Build after the merge. **Done:** merged three times as main moved; the last at bc9f1e083.
 - [x] 0.2 Count the start again on the merged tree, and correct design.md where a number moved: the reads of the media query (`rg "prefers-reduced-motion" src/eQuantic.UI.Runtime/src --glob '!*.spec.ts'`, five in three files), the host's three setters, `rg "new PhotonHost\(" tests src samples` and `rg "PhotonRealizer\.Realize\(" tests src`.
 
 ## 1. Measure each platform, before its shell is written
@@ -26,7 +26,7 @@ What the design read and could not drive. Each answer goes into design.md beside
 - [x] 2.4 The twins, in the same commit: the runtime's `ComponentContext` (`shared/photon-context.ts`) and `RenderContext` (`core/types.ts`, required as `density` is), and the transpiled element engine regenerated (`EQ_UPDATE_TRANSPILED=1`), whose diff is the one comparison in `BuildOwner.ts`.
 - [x] 2.5 Tests: a `SystemSettings` built without a member does not compile (a compilation in the test, asserting CS9035 and the member's name); a frame that hands the other answer builds the reader again, tells a stateful one through `OnDependenciesChanged` first, and leaves a component that read nothing; a reader under a `Theme` and under an `InFlow` reads the frame's answer.
 - [x] 2.6 `PublicAPI.Unshipped.txt` of `eQuantic.UI.Primitives`. Read the diff: it is `SystemSettings`, the property and the constructor's new shape.
-- [ ] 2.7 Check: the element tree's suites on .NET and on the transpiled engine (`dotnet test tests/eQuantic.UI.Web.Tests`, `dotnet build src/eQuantic.UI.Runtime -t:TestRuntime`). The A/B: with `FrameValuesDiffer` left as it was, the reader's test fails on both engines.
+- [x] 2.7 Check: the element tree's suites on .NET and on the transpiled engine (`dotnet test tests/eQuantic.UI.Web.Tests`, `dotnet build src/eQuantic.UI.Runtime -t:TestRuntime`). The A/B: with `FrameValuesDiffer` left as it was, the reader's test fails on both engines. **Done (prover):** with `FrameValuesDiffer` left as it was, and with `|| now.ReducedMotion`, the reader's test fails on .NET and on the transpiled engine; passes with the fix.
 
 ## 3. Photon's host
 
@@ -38,7 +38,7 @@ What the design read and could not drive. Each answer goes into design.md beside
 - [x] 3.6 The tests' call sites, mechanically: the native test project keeps its own named records (light, dark), so a site stays one token where it passed a mode. No such value is added to the vocabulary or to a shipped package.
 - [x] 3.7 Tests, on every machine: the three scenarios of "A host draws at its settings" (a mode change wants a frame and builds no component, counted through the owner; an equal record wants none; less motion builds the reader and not its neighbour) and the three of the follower.
 - [x] 3.8 `PublicAPI.Unshipped.txt` of `eQuantic.UI.Native.Components` and `eQuantic.UI.Native.Framework`, with a `*REMOVED*` line for each member that goes.
-- [ ] 3.9 Check: `python3 scripts/one-build-at-a-time.py -- dotnet test tests/eQuantic.UI.Native.Engine.Tests`, whole. The A/B for 3.1: a setter that calls `Invalidate()` fails the test that counts builds after a mode change; a setter that only stores fails the one that wants a frame.
+- [x] 3.9 Check: `python3 scripts/one-build-at-a-time.py -- dotnet test tests/eQuantic.UI.Native.Engine.Tests`, whole. The A/B for 3.1: a setter that calls `Invalidate()` fails the test that counts builds after a mode change; a setter that only stores fails the one that wants a frame. **Done (prover):** a setter calling `Invalidate()` fails 4 tests, one that only stores fails 4, dropping the equality guard fails `TheSameSettingsAgain_WantNoFrame`.
 
 ## 4. The shells
 
@@ -84,6 +84,6 @@ Each shell has one method that reads its four settings, called when the host is 
 
 ## 8. Before the pull request
 
-- [ ] 8.1 The whole suites through the lock: `python3 scripts/one-build-at-a-time.py -- dotnet test`, and `dotnet build src/eQuantic.UI.Runtime -t:TestRuntime`.
+- [x] 8.1 The whole suites through the lock: `python3 scripts/one-build-at-a-time.py -- dotnet test`, and `dotnet build src/eQuantic.UI.Runtime -t:TestRuntime`. **Done:** `dotnet test` 12 assemblies, 21,918 passed, 0 failed; TestRuntime 4,429 passed; after the last merge the native suite 6,012 passed, 0 failed.
 - [ ] 8.2 `openspec archive the-persons-settings-reach-every-frame --yes`, then `./scripts/check-openspec.sh`.
 - [ ] 8.3 `/code-review high` on the branch, and the pull request with the measurements of group 1 in its body.

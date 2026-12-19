@@ -195,6 +195,8 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
         // system's, or the one the app fixed. Every token resolves with the contrast (#340), a transition
         // under Reduce Motion draws its target at once, and a component reads it from its context.
         var settings = MacSystemSettings.Read() with { Mode = mode };
+        // Beside the shell's other [photon] lines: the settings the first frame draws at, which the check of
+        // #499 reads from a real launch (a constant written in their place would print the same line every time).
         Console.WriteLine($"[photon] settings at start: {settings}");
         var host = new PhotonHost(root, theme, settings, _width, _height, textService, boundary: boundary)
         {

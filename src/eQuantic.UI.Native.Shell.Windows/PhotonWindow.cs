@@ -1181,6 +1181,8 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
         _follower.Follow(_settings.Read());
         var now = _host.Settings;
         if (now == before) return;
+        // Written only when a read changed what the host draws at: the line the settings tests and a run on the
+        // Windows runner read to know the broadcast reached the follower (#499).
         Console.WriteLine($"[photon] the system's settings reached the host: {now}");
         if (now.Mode == before.Mode) return;
         if (_themeController is not null) _themeController.Apply(now.Mode);

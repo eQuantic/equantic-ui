@@ -33,14 +33,14 @@ public sealed record SystemSettings
     /// <summary>
     /// The factor the platform's body text grows by at the person's text size, 1 at the platform's
     /// default. Every role grows by it up to its own ceiling (<see cref="TypeStyle.MaxScale"/>), and a
-    /// component reads it as <see cref="ComponentContext.TypeScale"/>. A value that is not above 0 is
-    /// refused: no text is drawn at no size.
+    /// component reads it as <see cref="ComponentContext.TypeScale"/>. A value that is not a finite
+    /// number above 0 is refused: no text is drawn at no size, nor at an infinite one.
     /// </summary>
     public required float TypeScale
     {
         get;
-        init => field = value > 0
+        init => field = float.IsFinite(value) && value > 0
             ? value
-            : throw new ArgumentOutOfRangeException(nameof(TypeScale), value, "The type scale must be above 0.");
+            : throw new ArgumentOutOfRangeException(nameof(TypeScale), value, "The type scale must be a finite number above 0.");
     }
 }

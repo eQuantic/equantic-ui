@@ -141,6 +141,7 @@ public sealed class PhotonViewController : UIViewController
         // Each fresh read of the system goes through the follower, which keeps what the app chose: a mode it
         // fixed is never replaced by the system's.
         _follower = new SystemSettingsFollower(_host, system, followsMode: _forcedMode is null);
+        // The settings the first frame draws at, read from the unified log by the simulator's check (#499).
         PhotonLog.Write($"[photon] settings at start: {_host.Settings}");
 
         // The light or dark mode, the contrast and the text size, followed while the screen lives. iOS 17
