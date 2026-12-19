@@ -66,7 +66,7 @@ public class ThemeValuesConformanceTests
     [
         ("a component reads two members of the record its theme carries", "return Themes.Read(Themes.Inked());"),
         ("a subtree reads the record a With laid over, and the theme beside it its own",
-            "var theme = Themes.Inked(); var section = theme.With(values: [new Inks { Gap = 4, Paper = new ColorToken(Color.FromRgb(1, 2, 3)).WithMore(Color.FromRgb(4, 5, 6), Color.FromRgb(7, 8, 9)) }]);"
+            "var theme = Themes.Inked(); var section = theme.With(values: [new Inks { Gap = 4, Paper = new ColorToken(Color.FromRgb(1, 2, 3)) }]);"
             + " return Themes.Read(section) + \"/\" + Themes.Read(theme);"),
         ("a record the subtree did not lay over is the same under both",
             "var theme = Themes.Inked(); var section = theme.With(values: [new Inks { Gap = 4 }]);"

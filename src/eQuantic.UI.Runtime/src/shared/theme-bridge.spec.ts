@@ -153,7 +153,7 @@ describe('theme bridge: a distinct theme materializes to distinct values', () =>
 
     const held = slotted.sheet!.cellBackground!;
     expect([held.light, held.dark, held.moreLight, held.moreDark]).toEqual(legs);
-    const whole = (t: ColorToken) => [t.light, t.dark, t.moreLight ?? t.light, t.moreDark ?? t.dark];
+    const whole = (t: ColorToken) => [t.light, t.dark, t.moreLight, t.moreDark];
     const against = ReferenceTones.derive(photonTheme.data.series, new ColorToken(legs[0], legs[1], legs[2], legs[3]));
     const asLight = ReferenceTones.derive(photonTheme.data.series, new ColorToken(legs[0], legs[1]));
     expect(SheetTheme.referencesOf(slotted).map(whole)).toEqual(against.map(whole));
@@ -423,17 +423,25 @@ describe("theme bridge: a theme's own values revive to their twins", () => {
     expect(lead.fluid ? [lead.fluid.min, lead.fluid.percentOfWindow, lead.fluid.max] : null).toEqual(expected.fluid.map(single));
   };
 
-  it('a record revives to its twin, its colours as tokens with their More legs only where they step up', () => {
+  it('a record revives to its twin, its colours as tokens that answer every member as .NET does', () => {
     const inks = AppThemeExtensions.value(cura(), inksName, Inks) as { forest: ColorToken; paper: ColorToken };
+    const answers = (token: ColorToken) => ({
+      light: token.light,
+      dark: token.dark,
+      moreLight: token.moreLight,
+      moreDark: token.moreDark,
+      differsAtMore: token.differsAtMore,
+    });
 
     expect(inks).toBeInstanceOf(Inks as unknown as new () => object);
     expect(inks.forest).toBeInstanceOf(ColorToken);
-    expect({ ...inks.forest }).toEqual(fixture.expected.forest);
-    // A token with no More pair holds none, as the twin built in the browser holds none: a More leg present reads as
-    // a token that switches at More, and the web would write a contrast switch the server did not.
+    expect(answers(inks.forest)).toEqual(fixture.expected.forest);
+    // A token with no More pair answers its Standard legs at More and does not step up, as the twin built in the
+    // browser does: one that stepped up would have the web write a contrast switch the server did not.
     expect(inks.paper).toBeInstanceOf(ColorToken);
-    expect({ ...inks.paper }).toEqual(fixture.expected.paper);
-    expect('moreLight' in inks.paper).toBe(false);
+    expect(answers(inks.paper)).toEqual(fixture.expected.paper);
+    expect(inks.paper.differsAtMore).toBe(false);
+    expect(inks.paper).toEqual(new ColorToken(inks.paper.light, inks.paper.dark));
   });
 
   it('a type style revives with its face, its files, its slant and its fluid size', () => {

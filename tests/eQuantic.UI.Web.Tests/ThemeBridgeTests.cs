@@ -317,17 +317,19 @@ public class ThemeBridgeTests
             "theme-values.fixture.json must be regenerated (EQ_UPDATE_THEME_JSON=1) whenever the bridge or the records change");
     }
 
-    /// <summary>A token's four legs as the browser holds a colour, the More ones only where the token steps up.</summary>
+    /// <summary>What a token answers, each leg as the browser holds a colour: its four legs, the More ones the Standard
+    /// ones where the token states no other, and whether it steps up at More.</summary>
     private static JsonObject Legs(ColorToken token)
     {
         static JsonObject Rgba(Color color) => new() { ["r"] = color.R, ["g"] = color.G, ["b"] = color.B, ["a"] = color.A };
-        var legs = new JsonObject { ["light"] = Rgba(token.Light), ["dark"] = Rgba(token.Dark) };
-        if (token.DiffersAtMore)
+        return new JsonObject
         {
-            legs["moreLight"] = Rgba(token.MoreLight);
-            legs["moreDark"] = Rgba(token.MoreDark);
-        }
-        return legs;
+            ["light"] = Rgba(token.Light),
+            ["dark"] = Rgba(token.Dark),
+            ["moreLight"] = Rgba(token.MoreLight),
+            ["moreDark"] = Rgba(token.MoreDark),
+            ["differsAtMore"] = token.DiffersAtMore,
+        };
     }
 
     /// <summary>The twin eqc writes for <paramref name="record"/>: its name, its <c>$hydration</c> map as the JS

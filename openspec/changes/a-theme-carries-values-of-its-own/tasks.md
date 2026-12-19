@@ -69,7 +69,7 @@ and 2.9, 3.6 and 3.7, then group 5.
 - [x] 2.7 **Check:** `dotnet build src/eQuantic.UI.Runtime -t:TestRuntime` and
   `dotnet test tests/eQuantic.UI.Web.Tests` pass; the served runtime's growth is recorded with
   `EQ_UPDATE_RUNTIME_BUDGET=1` and one sentence on what the bytes bought
-- [ ] 2.8 `ColorToken`'s twin answers each public instance member as C# answers it (`design.md`
+- [x] 2.8 `ColorToken`'s twin answers each public instance member as C# answers it (`design.md`
   decision 11): `moreLight` and `moreDark` fall back to the standard leg, `differsAtMore` says whether
   either was stated, and `resolve(mode, contrast)` picks the leg. What was stated is kept apart from
   what is answered, and the token is revived through its constructor, never by adopting keys over the
@@ -78,7 +78,7 @@ and 2.9, 3.6 and 3.7, then group 5.
   hand. In `theme-bridge.spec.ts`, `'moreLight' in paper` becomes `differsAtMore`. The conformance
   case of 3.4 that lays a record over the theme goes back to a replacement token with no More legs,
   which is the case that found this
-- [ ] 2.9 **Check:** a conformance case enumerates `ColorToken`'s public instance members by
+- [x] 2.9 **Check:** a conformance case enumerates `ColorToken`'s public instance members by
   reflection and reads each on .NET and on the embedded bun, for a token that steps up and for one
   that does not, each built in the browser and revived from the wire. It fails on `MoreLight`,
   `DiffersAtMore` and `Resolve` with the twin as it is. `TestRuntime` passes, the classes a token
@@ -104,13 +104,13 @@ and 2.9, 3.6 and 3.7, then group 5.
 - [x] 3.5 **Check:** the conformance suite passes on .NET and on the embedded bun; the component pins
   move by nothing (`EQ_UPDATE_TRANSPILED` is not needed); the analyzer's test compiles a record with
   a delegate member and reads the diagnostic
-- [ ] 3.6 A group of a method whose call is lowered by its type argument is the delegate its call is
+- [x] 3.6 A group of a method whose call is lowered by its type argument is the delegate its call is
   (`design.md` decision 5): `MethodGroupStrategy` admits it and writes the arrow over the call the
   strategies translate, the receiver read once where the delegate is made (#839's lowering, which it
   has for a member no twin carries by name). `ThemeValueReadStrategy` and `InheritedLookupStrategy`
   say they lower by type argument through one interface the group strategy asks. A refusal of the
   call (EQ2020, an open type argument) is the group's, reported where the group is written
-- [ ] 3.7 **Check:** `AThemeValueReadInTheBrowserTests` gains the three groups measured
+- [x] 3.7 **Check:** `AThemeValueReadInTheBrowserTests` gains the three groups measured
   (`context.Theme.Value<Inks>`, `context.Theme.Values.Get<Inks>` and `context.Find<Theme>`), each
   asserted on the name and the twin its arrow passes, and a group of a record with no twin, refused.
   A conformance case makes each delegate, changes the receiver, and calls it, on both sides. A
@@ -129,7 +129,7 @@ and 2.9, 3.6 and 3.7, then group 5.
 - [x] 4.3 The slots of `MaterialTheme` that read `InverseSurface` and `SurfaceContainerHighest` read
   the record, and those two members leave `MaterialColors`' public-to-the-assembly surface if nothing
   else reads them
-- [ ] 4.4 **Check:** a component that reads `context.Theme.Value<MaterialColorRoles>().InverseSurface`
+- [x] 4.4 **Check:** a component that reads `context.Theme.Value<MaterialColorRoles>().InverseSurface`
   draws it under `MaterialTheme.FromSeed(…)` on the web (the served HTML and the hydrated page) and
   on Photon, and under `PhotonTheme` fails with the message naming `MaterialColorRoles` and
   `PhotonTheme`. The Photon half is `MaterialPublishesItsRolesTests`. The web half is 5.4: eqc's
@@ -137,24 +137,24 @@ and 2.9, 3.6 and 3.7, then group 5.
 
 ## 5. A design language's package carries its sources
 
-- [ ] 5.1 `eQuantic.UI.Material` declares itself a package of write-once C# (`design.md` decision 10):
+- [x] 5.1 `eQuantic.UI.Material` declares itself a package of write-once C# (`design.md` decision 10):
   an `EqSourceLibrary.marker` beside its project file, as `eQuantic.UI.Sheet.Formulas` holds one, and
   nothing else in its project. `TheFormulasPackageCarriesItsSourcesTests` becomes a theory over every
   project under `src/` that holds the marker, found by walking the tree, so the next language is
   packed and read with no new test
-- [ ] 5.2 A record of a package that carries its sources is read as the app's own is. In
+- [x] 5.2 A record of a package that carries its sources is read as the app's own is. In
   `AThemeValueReadInTheBrowserTests`, over a `SourcePackage`: the read is lowered with the record's
   full name and its twin, the twin's module carries `$hydration`, `with` and a computed member, and
   the page lays `roles with { … }` over the theme. `ARecordOfAPackage_IsRefused…` stays for a package
   with no sources, and EQ2020's reason there names the assembly and what makes the record readable,
   in the words of `TwinlessTypeExtensions.PackageReason` ("a package that carries its sources" beside
   "a project it references"). Its row in `docs/DIAGNOSTICS.md` says the same
-- [ ] 5.3 Material is held to what its marker promises. A conformance theory compiles the package's
+- [x] 5.3 Material is held to what its marker promises. A conformance theory compiles the package's
   own files, read from `src/eQuantic.UI.Material` and never copied, and executes on .NET and on the
   embedded bun: the baseline's 26 roles, the 26 of two seeds, a seeded theme's vocabulary colours, and
   its shape, a type role and a slot. Measured the same on both sides on 2026-12-19, with no change to
   eqc. The theory is what keeps it so when #1045 grows the package
-- [ ] 5.4 The web half of 4.4, in the hydration harness of 3.4 (`ThemeValuesCrossingTests`), with
+- [x] 5.4 The web half of 4.4, in the hydration harness of 3.4 (`ThemeValuesCrossingTests`), with
   Material's sources compiled as an app's build compiles them: under `MaterialTheme.FromSeed(seed)` a
   page fills a box with `context.Theme.Value<MaterialColorRoles>().InverseSurface`, the server renders
   it, and the browser builds it again from the theme the page carries. The first build there writes
@@ -163,11 +163,11 @@ and 2.9, 3.6 and 3.7, then group 5.
   `new Theme(MaterialTheme.FromSeed(other), child)`, draws the other seed's roles there as on the
   server: with Material shipped as an assembly this built with no diagnostic and named a class the
   browser never had
-- [ ] 5.5 An app that reads nothing of the package pays nothing. The referenced-projects harness
+- [x] 5.5 An app that reads nothing of the package pays nothing. The referenced-projects harness
   builds an app that references Material and names none of its types, and the build writes no module
   of Material (the count is exact). With one role read it writes one, `MaterialColorRoles`.
   `ServedRuntimeBudgetTests` moves by nothing for this group
-- [ ] 5.6 The consumer's path, as the wiki's BuildFlow page gives it ("Consuming an unreleased SDK
+- [x] 5.6 The consumer's path, as the wiki's BuildFlow page gives it ("Consuming an unreleased SDK
   from local packages"): the SDK and `eQuantic.UI.Material` packed to a local feed, and an app outside
   the tree that restores them, with one `PackageReference` and `UseTheme(MaterialTheme.FromSeed(…))`,
   and a page that reads a role. The package holds `tools/source/EqSourceLibrary.marker`, the app's
@@ -178,7 +178,7 @@ and 2.9, 3.6 and 3.7, then group 5.
   under "A source library" and says the pack step is this repository's own until #1046's slice ships
   it to every author (in every language the page is written in, on the wiki branch of 6.3).
   `./scripts/public-api.sh update` shows nothing for this group
-- [ ] 5.8 **Check:** 5.1 to 5.5 pass, and each fails as it should with the marker taken away: 5.1's
+- [x] 5.8 **Check:** 5.1 to 5.5 pass, and each fails as it should with the marker taken away: 5.1's
   theory no longer finds Material, the read of 5.4 and of 5.5 is refused with EQ2020, 5.4's section
   names a class no module defines, and 5.6's app does not build. With the "no twin" refusal taken out
   of `ThemeValueReadStrategy`, 5.2's package with no sources builds and its test fails

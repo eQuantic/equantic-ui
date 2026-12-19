@@ -588,6 +588,11 @@ public class CSharpToJsConverter
     public string ConvertExpression(ExpressionSyntax expression, string? expectedType = null) =>
         JsExprWriter.Write(ConvertIr(expression, expectedType));
 
+    /// <summary>Whether a strategy lowers a call of <paramref name="method"/> by its type argument
+    /// (<see cref="ILowersByTypeArgument"/>): a group of such a method is the arrow over its call.</summary>
+    internal bool LowersByTypeArgument(IMethodSymbol method, ConversionContext context) =>
+        _strategyRegistry.LowersByTypeArgument(method, context);
+
     /// <summary>
     /// The expression as IR. A strategy that has crossed over
     /// (<see cref="IExpressionIrStrategy"/>) builds a real node; every other one still returns

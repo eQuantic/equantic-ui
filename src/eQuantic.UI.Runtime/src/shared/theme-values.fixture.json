@@ -116,7 +116,8 @@
         "g": 236,
         "b": 210,
         "a": 255
-      }
+      },
+      "differsAtMore": true
     },
     "paper": {
       "light": {
@@ -130,7 +131,20 @@
         "g": 23,
         "b": 21,
         "a": 255
-      }
+      },
+      "moreLight": {
+        "r": 255,
+        "g": 255,
+        "b": 255,
+        "a": 255
+      },
+      "moreDark": {
+        "r": 28,
+        "g": 23,
+        "b": 21,
+        "a": 255
+      },
+      "differsAtMore": false
     },
     "lead": {
       "size": 24,

@@ -18,10 +18,11 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Invocation;
 /// list's <c>Get&lt;T&gt;</c> is another method. A read the browser could not answer is refused (EQ2020): a
 /// type argument JavaScript erases, a type parameter or a generic record; a record with a member that has
 /// no form on the wire, named, by the rule the build's analyzer reads (<see cref="ThemeRecordShape"/>); and a
-/// record the browser has no twin of.
+/// record the browser has no twin of, a package's that carries no sources, named by its assembly
+/// (<see cref="TwinlessTypeExtensions.PackageReason"/>).
 /// </para>
 /// </summary>
-internal sealed class ThemeValueReadStrategy : IExpressionIrStrategy
+internal sealed class ThemeValueReadStrategy : IExpressionIrStrategy, ILowersByTypeArgument
 {
     /// <summary>Before the ordinary invocation, which writes the call with its type argument dropped.</summary>
     public int Priority => 10;
@@ -61,19 +62,25 @@ internal sealed class ThemeValueReadStrategy : IExpressionIrStrategy
             : JsExpr.Call(JsExpr.Member(receiver, read), name, twin);
     }
 
-    /// <summary>
-    /// The read this invocation binds to, or null for any other method. The two reads are resolved from the
-    /// compilation the model answered from, so a method of another type that shares a name is never one; only a
-    /// generic method of one type argument is asked.
-    /// </summary>
+    /// <summary>A group of a read is the arrow over the read (<see cref="Expressions.MethodGroupStrategy"/>), which
+    /// hands on the record's name and twin as this does.</summary>
+    public bool LowersByTypeArgument(IMethodSymbol method, ConversionContext context) => Reads(method, context);
+
+    /// <summary>The read this invocation binds to, or null for any other method.</summary>
     private static IMethodSymbol? Read(InvocationExpressionSyntax invocation, ConversionContext context) =>
-        context.SemanticHelper.GetSymbol(invocation) is IMethodSymbol { TypeArguments.Length: 1 } method
+        context.SemanticHelper.GetSymbol(invocation) is IMethodSymbol method && Reads(method, context) ? method : null;
+
+    /// <summary>
+    /// Whether <paramref name="method"/> is one of the two reads. They are resolved from the compilation the model
+    /// answered from, so a method of another type that shares a name is never one; only a generic method of one type
+    /// argument is asked.
+    /// </summary>
+    private static bool Reads(IMethodSymbol method, ConversionContext context) =>
+        method is { TypeArguments.Length: 1 }
         && context.SemanticModel?.Compilation is { } compilation
         && compilation.GetTypeByMetadataName("eQuantic.UI.Primitives.ThemeValues") is { } values
         && compilation.GetTypeByMetadataName("eQuantic.UI.Primitives.AppThemeExtensions") is { } extensions
-        && new ThemeValueCalls(values, extensions).Reads(method)
-            ? method
-            : null;
+        && new ThemeValueCalls(values, extensions).Reads(method);
 
     /// <summary>Why the browser could not answer a read of <paramref name="record"/>, or null when it can.</summary>
     private static string? Refusal(ITypeSymbol record)
@@ -93,8 +100,9 @@ internal sealed class ThemeValueReadStrategy : IExpressionIrStrategy
                 : $"its member '{refused.Member}' is {refused.Why}, so the server cannot write it into the page and "
                   + "the browser cannot revive it";
         if (!PatternConverter.IsAJsClass(named))
-            return "the browser has no twin to revive it on. A record of a theme's values is declared in the app or in "
-                + "a project it references, whose records the build transpiles";
+            return (named.IsPackages() ? named.PackageReason() : "the browser has no twin to revive it on")
+                + ". A record of a theme's values is read where the build has its source: in the app, in a project it "
+                + "references, or in a package that carries its sources, whose records the build transpiles";
         return null;
     }
 

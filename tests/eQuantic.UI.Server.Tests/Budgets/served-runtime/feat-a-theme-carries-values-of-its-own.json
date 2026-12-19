@@ -1,4 +1,4 @@
 {
-  "deltaBytes": 669,
-  "bought": "A theme carries values of its own (#2464): the ThemeValues twin, which holds a record or the payload the server wrote and revives it once with the record twin, AppThemeExtensions.value with its message, and a slot type style read whole"
+  "deltaBytes": 847,
+  "bought": "A theme carries values of its own (#2464): the ThemeValues twin, which holds a record or the payload the server wrote and revives it once with the record twin, AppThemeExtensions.value with its message, and a slot type style read whole; and a ColorToken that answers MoreLight, MoreDark, DiffersAtMore, Resolve and its record printer as C# does, revived through its constructor and written to the wire as EqJson writes it"
 }
