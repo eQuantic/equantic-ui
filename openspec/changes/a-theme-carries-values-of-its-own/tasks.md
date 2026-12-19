@@ -4,12 +4,13 @@ The order is the dependency: the vocabulary first, then the wire with its twin i
 then eqc, then the language and the sample that prove it. Each group ends with the check that proves
 it against the real thing.
 
-## 0. On #2467
+## 0. Against main, and #2467
 
-- [ ] 0.1 Before the first commit that touches `IAppTheme`, `OverriddenTheme`, `AppThemeExtensions` or the
-  theme bridge, `main` holds #2467 and the branch has merged it. Every conflict in those files is
-  resolved as `design.md` decision 9 says: keep both, #2467's member first
-- [ ] 0.2 **Check:** after the merge, a build, then `OverriddenThemeTests`, `ThemeBridgeTests`,
+- [ ] 0.1 Merge `origin/main` into the branch before the first commit and whenever main moves. #2467
+  (spacing as a theme token, the 1.0 lane's) touches `IAppTheme`, `OverriddenTheme`,
+  `AppThemeExtensions.With` and the theme bridge too. This slice does not wait for it: whichever lands
+  second resolves the conflict, keeping both members as `design.md` decision 9 says, #2467's first
+- [ ] 0.2 **Check:** after each merge, a build, then `OverriddenThemeTests`, `ThemeBridgeTests`,
   `theme-bridge.spec.ts` and the parity spec, before any new code
 
 ## 1. The vocabulary
