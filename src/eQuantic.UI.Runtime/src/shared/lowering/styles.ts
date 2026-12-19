@@ -231,7 +231,7 @@ function bezier(easing: CurveValue | undefined): string {
  * to the C# side: SSR emits these declarations and hydration re-derives them, so class identity
  * (and therefore a repaint-free handover) depends on the exact string.
  */
-export function transitionValue(spec: TransitionSpecValue): string {
+export function transitionValue(spec: TransitionSpecValue, left?: ReadonlySet<string>): string {
   const timing =
     `${num(spec.durationMs ?? Motion.baseMs)}ms ${bezier(spec.easing)}` +
     (spec.delayMs && spec.delayMs > 0 ? ` ${num(spec.delayMs)}ms` : '');
@@ -251,7 +251,12 @@ export function transitionValue(spec: TransitionSpecValue): string {
   if (channels & StyleChannels.shadow) properties.push('box-shadow');
   if (channels & StyleChannels.filters) properties.push('filter', 'backdrop-filter');
   if (channels & StyleChannels.size) properties.push('width', 'height', 'max-width', 'max-height');
-  return properties.map((property) => `${property} ${timing}`).join(', ');
+  // Without `left`'s properties (C# `TransitionExcept`): the members a box's collapsed look writes follow the scroll
+  // exactly, so they stay out of its transition or each frame's value would glide behind the finger (#1558).
+  return properties
+    .filter((property) => !left?.has(property))
+    .map((property) => `${property} ${timing}`)
+    .join(', ');
 }
 
 /** The C# MotionTransition twin: the Anchored open/close list. `visibility` always rides along —
@@ -323,7 +328,7 @@ export function appendAtomic(node: HtmlNode, entries: StyleEntries): void {
 }
 
 /** The focus ring's place in a shadow list: the C# `TokenCss.RingSlot` (#508). */
-const RING_SLOT = 'var(--eq-ring, 0 0 #0000)';
+export const RING_SLOT = 'var(--eq-ring, 0 0 #0000)';
 
 /** One shadow in the C# `TokenCss.Shadow` spelling. */
 function shadowValue(spec: ShadowSpecValue): string {
@@ -394,7 +399,12 @@ export function laidOver(under: StyleDiffValue, over: StyleDiffValue): StyleDiff
 
 /** Spec S5 mirror of the C# AppendDiff — identical declaration strings, pseudo-hashed classes. */
 export function appendDiff(node: HtmlNode, pseudo: string, diff: StyleDiffValue, style: BoxStyleValue): void {
-  const classes = atomizePseudo(pseudo, diffEntries(diff, style));
+  appendEntries(node, pseudo, diffEntries(diff, style));
+}
+
+/** The declarations of a family, as the classes it hashes them to, after the element's own. */
+export function appendEntries(node: HtmlNode, pseudo: string, entries: Record<string, string | undefined>): void {
+  const classes = atomizePseudo(pseudo, entries);
   if (classes) {
     const existing = node.attributes['class'];
     node.attributes['class'] = existing ? `${existing} ${classes}` : classes;
