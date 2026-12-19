@@ -135,6 +135,8 @@ internal static unsafe partial class Win32
     public const uint SPI_SETHIGHCONTRAST = 0x0043;
     public const uint SPI_GETCLIENTAREAANIMATION = 0x1042;
     public const uint SPI_SETCLIENTAREAANIMATION = 0x1043;
+    /// <summary><c>SPIF_UPDATEINIFILE</c>: a setting written is kept in the person's profile, as Settings writes it.</summary>
+    public const uint SPIF_UPDATEINIFILE = 0x0001;
     /// <summary><c>SPIF_SENDCHANGE</c>: a setting written is broadcast to every top-level window as <c>WM_SETTINGCHANGE</c>.</summary>
     public const uint SPIF_SENDCHANGE = 0x0002;
     /// <summary><c>HIGHCONTRASTW.dwFlags</c>: the high contrast feature is on. Its neighbours (<c>HCF_AVAILABLE</c>,

@@ -9,7 +9,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 
 /// <summary>
 /// A real Windows window follows what the person changes in the session's settings while it is open (#499): the
-/// test changes them as Settings does, through <c>SystemParametersInfoW</c> with <c>SPIF_SENDCHANGE</c>, which
+/// test changes them as Settings does, through <c>SystemParametersInfoW</c> with <c>SPIF_UPDATEINIFILE | SPIF_SENDCHANGE</c>, as Settings writes them, which
 /// broadcasts <c>WM_SETTINGCHANGE</c> to every top-level window, and puts each back as it found it. What it asserts
 /// is that the change asked for what it needs: the component that reads <c>context.ReducedMotion</c> BUILT again
 /// with the new answer, since Photon draws every frame and a frame's pixels would come whether or not it followed;
@@ -105,7 +105,7 @@ public unsafe class SystemSettingsWindowTests
     /// <summary>Writes client-area animations and broadcasts the change. The value travels in the pointer itself, as
     /// <c>SPI_SETCLIENTAREAANIMATION</c> takes it.</summary>
     private static void SetClientAreaAnimation(bool on) =>
-        SystemParametersInfoW(SPI_SETCLIENTAREAANIMATION, 0, (void*)(on ? 1 : 0), SPIF_SENDCHANGE)
+        SystemParametersInfoW(SPI_SETCLIENTAREAANIMATION, 0, (void*)(on ? 1 : 0), SPIF_UPDATEINIFILE | SPIF_SENDCHANGE)
             .Should().BeTrue("the session takes the animation setting");
 
     [SettingsDrivenWindowsFact]
@@ -183,7 +183,7 @@ public unsafe class SystemSettingsWindowTests
     {
         var contrast = original;
         contrast.Flags = on ? original.Flags | HCF_HIGHCONTRASTON : original.Flags & ~HCF_HIGHCONTRASTON;
-        SystemParametersInfoW(SPI_SETHIGHCONTRAST, contrast.Size, &contrast, SPIF_SENDCHANGE)
+        SystemParametersInfoW(SPI_SETHIGHCONTRAST, contrast.Size, &contrast, SPIF_UPDATEINIFILE | SPIF_SENDCHANGE)
             .Should().BeTrue("the session takes the contrast setting");
     }
 }
