@@ -58,14 +58,28 @@ For a developer using the SDK:
 - **`eQuantic.UI.Material` publishes the roles it derives** as `MaterialColorRoles`, under Material's
   own names, so an app on Material reads `context.Theme.Value<MaterialColorRoles>().InverseSurface`.
   The record carries the roles the package derives today; Material 3's whole scheme is #1045's.
+- **A design language's package reaches the browser as the app's own code does.**
+  `eQuantic.UI.Material` carries its sources, as the formula package does (#2207), so the app's build
+  writes the twin of what a page reaches of it: `MaterialColorRoles` when a page reads a role, and
+  nothing for an app that reads none. A component may also build a Material theme itself,
+  `Theme(MaterialTheme.FromSeed(seed), child)`, which built with no diagnostic and failed in the
+  browser at the page's first render. A record of a package that carries no sources is a build error
+  that names the package.
+- **A colour token answers its raised-contrast legs in a page's code as it does on .NET.**
+  `token.MoreLight` of a token that states none is its light leg; in the browser it was `undefined`,
+  and `DiffersAtMore` and `Resolve` were missing there.
+- **A read kept as a delegate works.** `Func<Inks> read = context.Theme.Value<Inks>` built with no
+  diagnostic and lost the record's name on the way, and so did `context.Find<T>` written the same
+  way (measured), and `context.DependOn<T>`, which the same strategy lowers.
 - **A type style a component slot holds crosses to the browser whole.** A slot's `TypeStyle` reached
   the browser as five numbers, without its face, its slant, its mono flag and its fluid size.
 - **A record that cannot cross is a build error**, on the web SDK and the native one: a member that
   is a delegate, a node or any type with no form on the wire.
 
-What it reaches: the vocabulary (`eQuantic.UI.Primitives`), `eQuantic.UI.Material`, the web realizer's
-theme bridge, the server's shell, the runtime's theme twins, eqc (one strategy for the read), and the
-SDKs' analyzers. No Photon shell changes: Photon reads the theme directly.
+What it reaches: the vocabulary (`eQuantic.UI.Primitives`), `eQuantic.UI.Material` (its record, and
+the marker by which it carries its sources), the web realizer's theme bridge, the server's shell, the
+runtime's theme twins and its `ColorToken`, eqc (one strategy for the read, and the method group's),
+and the SDKs' analyzers. No Photon shell changes: Photon reads the theme directly.
 
 The public surface moves: `IAppTheme.Values`, `ThemeValues`, `AppThemeExtensions.Value<T>()`,
 `MaterialColorRoles`, and `AppThemeExtensions.With`, which gains a `values` parameter after the
@@ -96,11 +110,18 @@ None is bent.
 
 - `src/eQuantic.UI.Primitives/Theme`: `ThemeValues`, `IAppTheme.Values`, `AppThemeExtensions`,
   `OverriddenTheme`
-- `src/eQuantic.UI.Material`: `MaterialColorRoles`, `MaterialTheme.Values`
+- `src/eQuantic.UI.Material`: `MaterialColorRoles`, `MaterialTheme.Values`, and `EqSourceLibrary.marker`,
+  so its package carries `tools/source`
 - `src/eQuantic.UI.Web/ThemeBridge.cs` and `src/eQuantic.UI.Server` (the shell's theme script)
 - `src/eQuantic.UI.Runtime/src/shared`: `theme-bridge.ts`, `theme-slots.ts`, `interface-defaults.ts`,
   `value-types.ts`
-- `src/eQuantic.UI.Compiler/CodeGen/Strategies/Invocation`: the read's strategy
+- `src/eQuantic.UI.Compiler/CodeGen/Strategies/Invocation`: the read's strategy, and
+  `Strategies/Expressions/MethodGroupStrategy`
 - `src/Shared`: the analyzer both SDKs carry
-- `openspec/specs/theme-values` (new), and `docs/DIAGNOSTICS.md` for the two diagnostics
-- The wiki's DesignSystem page in every language, its Upgrading page, and an entry under `docs/ledger/`
+- `openspec/specs/theme-values` (new), `openspec/specs/transpiler-expressions` (the method group), and
+  `docs/DIAGNOSTICS.md` for the two diagnostics
+- The wiki's DesignSystem and PackageArchitecture pages in every language, its Upgrading page, and an
+  entry under `docs/ledger/`
+
+Not in it, and written as a slice of #1046 in the design pass's report: the step that packs a
+package of write-once C# reaching an author outside this repository (`design.md` decision 10).

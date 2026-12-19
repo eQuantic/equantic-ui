@@ -43,6 +43,12 @@ type, on .NET and in the browser alike. `theme.Values.Get<T>()` SHALL answer nul
 - **WHEN** a component reads `context.Theme.Value<MaterialColorRoles>()` under `PhotonTheme`
 - **THEN** the read throws, and the message names `MaterialColorRoles` and `PhotonTheme`
 
+#### Scenario: A read kept as a delegate
+
+- **WHEN** a component makes `Func<Inks> read = context.Theme.Value<Inks>` and calls it later
+- **THEN** it answers the record the theme carried when the delegate was made, in the browser as on
+  .NET
+
 ### Requirement: A value follows the modes its type carries
 
 A colour of a record SHALL be a `ColorToken`, and SHALL resolve by the mode and the contrast level
@@ -54,6 +60,14 @@ or in the component that names a mode.
 - **WHEN** a record's colour states legs for `ContrastLevel.More` and the person turns their
   system's contrast up
 - **THEN** Photon paints the More leg, and the web paints it under `prefers-contrast: more`
+
+#### Scenario: A token that states no More legs, read by a page's code
+
+- **WHEN** code that crosses to the browser reads `MoreLight`, `MoreDark` and `DiffersAtMore` of a
+  token built with a light and a dark leg, and calls its `Resolve` for the dark mode at
+  `ContrastLevel.More`
+- **THEN** the browser answers the light leg, the dark leg, false and the dark leg, as .NET does,
+  whether the token was built there or arrived with the theme
 
 ### Requirement: A subtree lays values over the theme's
 
@@ -85,6 +99,35 @@ that carries no record SHALL send the JSON it sent before this requirement.
 - **WHEN** `PhotonTheme` is serialized
 - **THEN** its JSON is byte for byte what it was, with no `values` member
 
+### Requirement: A record of a package is read in the browser when the package carries its sources
+
+A record declared by a package that carries its sources, as a package of write-once C# does
+(`spreadsheet-formulas`), SHALL be read, copied with `with`, compared and laid over a theme in the
+browser as a record of the app is, on the twin the app's build writes from those sources, and only
+when a page's code reaches it. A read of a record whose package carries no sources SHALL be refused
+when the app builds (EQ2020), naming the record, the assembly it comes from and what makes it
+readable. An app that references such a package and names no type of it SHALL ship nothing of it.
+
+#### Scenario: A design language's record
+
+- **WHEN** a package that carries its sources declares `record VendorRoles`, a page reads
+  `context.Theme.Value<VendorRoles>()`, and a section is drawn in
+  `context.Theme.With(values: [roles with { Gap = 2 }])`
+- **THEN** the bundle holds a module `VendorRoles` the page imports, the section reads 2, and the
+  page beside it reads the theme's own
+
+#### Scenario: A package with no sources
+
+- **WHEN** the same record comes from a package that carries none
+- **THEN** the build fails with EQ2020 naming `Vendor.Design.VendorRoles` and the assembly
+  `Vendor.Design`
+
+#### Scenario: An app that reads none
+
+- **WHEN** an app references the package and no page names a type of it
+- **THEN** the bundle holds no module of the package, and the served runtime is byte for byte the one
+  an app without the package is served
+
 ### Requirement: A record that cannot cross is refused when the app builds
 
 A record of a theme's values SHALL hold data only: tokens, type styles, families, distances, insets,
@@ -114,7 +157,8 @@ and its fluid size, as a role of the type scale does.
 `eQuantic.UI.Material` SHALL answer, from `MaterialTheme.Values`, a `MaterialColorRoles` record
 whose members carry Material's own role names and, for the baseline theme, the values of the
 baseline scheme Google publishes. The record SHALL hold no role whose value was not read from
-Google's scheme.
+Google's scheme. The package SHALL carry its sources, so that a page reads the record in the browser,
+and a theme a page builds from a seed SHALL derive there the roles it derives on .NET.
 
 #### Scenario: A role read by an app
 
@@ -127,3 +171,16 @@ Google's scheme.
 - **WHEN** the theme is `MaterialTheme.FromSeed(seed)`
 - **THEN** the record's primary, secondary, tertiary and neutral roles are derived from that seed, so
   a seed other than the baseline's answers a `Primary` other than the baseline's
+
+#### Scenario: A role read in a hydrated page
+
+- **WHEN** an app on `MaterialTheme.FromSeed(seed)` serves a page that fills a box with
+  `context.Theme.Value<MaterialColorRoles>().InverseSurface`, and the browser builds the page again
+- **THEN** the browser's first build writes the classes the server wrote, and the fill is that seed's
+  inverse surface in each mode
+
+#### Scenario: A section seeded in the page
+
+- **WHEN** a component builds `new Theme(MaterialTheme.FromSeed(other), child)`
+- **THEN** the section's 26 roles in the browser are the ones .NET derives from that seed, where the
+  build once succeeded and the page named a class the browser did not have
