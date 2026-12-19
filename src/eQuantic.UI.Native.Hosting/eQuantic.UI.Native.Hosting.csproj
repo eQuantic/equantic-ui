@@ -13,7 +13,7 @@
             constructor. Setting it on the app's project leaves that call reflective, the trimmer
             removes the property setters nothing appears to use, and the app comes up with every
             option at its default: a window that opens and ignores every setting, silently.
-            Measured on this repo's desktop sample, where the Photon:MaxFrames argument stopped
+            Measured on this repo's desktop sample, where the Eq:Photon:MaxFrames argument stopped
             being read and the app simply never finished.
         -->
         <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>

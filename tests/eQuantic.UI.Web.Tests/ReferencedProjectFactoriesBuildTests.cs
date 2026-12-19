@@ -38,7 +38,7 @@ public class ReferencedProjectFactoriesBuildTests
             .ToList();
         if (visible.Count > 0) yield return new XElement("ItemGroup", visible);
         var target = XDocument.Load(Path.Combine(sdk, "Sdk.targets")).Root!.Elements("Target")
-            .Single(t => (string?)t.Attribute("Name") == "_EQuanticFactoryReferences");
+            .Single(t => (string?)t.Attribute("Name") == "_EqFactoryReferences");
         yield return new XElement(target);
     }
 

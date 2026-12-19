@@ -144,7 +144,7 @@ and the configuration binder walks nothing a theme holds.
 
 #### Scenario: An app chooses a theme
 
-- **WHEN** an app calls `UseTheme` with a Material theme, and its command line names `Photon:Theme`
+- **WHEN** an app calls `UseTheme` with a Material theme, and its command line names `Eq:Photon:Theme`
 - **THEN** the app's theme is the Material theme
 
 #### Scenario: The bound options

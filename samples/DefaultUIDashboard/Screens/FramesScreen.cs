@@ -10,7 +10,7 @@ namespace eQuantic.Console;
 /// The framed page is this app under the machine's OTHER name: a page of <c>localhost</c> frames the
 /// same app at <c>127.0.0.1</c>, which the browser treats as another site, as an editor and its site
 /// are. The framed page talks only to the origins the app allows
-/// (<c>EQuantic:FrameHost:AllowedOrigins</c>), and this page hears only the origin it framed.
+/// (<c>Eq:FrameHost:AllowedOrigins</c>), and this page hears only the origin it framed.
 /// </para>
 /// </summary>
 [Page("/frames", Title = "Frames — eQuantic Console")]

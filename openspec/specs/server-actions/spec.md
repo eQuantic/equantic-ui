@@ -56,7 +56,7 @@ port standing for the origin scheme's default one, and a raw `X-Forwarded-Host` 
 
 ### Requirement: An app allows the origins its pages are served from
 
-An app SHALL allow named origins in `EQuantic:ServerActions:AllowedOrigins` and with
+An app SHALL allow named origins in `Eq:ServerActions:AllowedOrigins` and with
 `UIOptions.AllowServerActionOrigins`, and an action posted from an allowed origin SHALL run. An
 allowed origin that is not an absolute `http` or `https` URI with a host and nothing else SHALL stop
 the app at start, naming the value.
@@ -168,7 +168,7 @@ at start, naming both.
 ### Requirement: The Server Action endpoint keeps to its contract
 
 The endpoint SHALL refuse with 415 a body that is not JSON, SHALL read every body through the cap
-`EQuantic:ServerActions:MaxRequestBodySize` sets and refuse one past it with 413, SHALL answer a refusal
+`Eq:ServerActions:MaxRequestBodySize` sets and refuse one past it with 413, SHALL answer a refusal
 without the requirements it failed or the id it was given, SHALL log the caller's id without its line
 breaks, SHALL answer malformed arguments with 400, SHALL refuse an `UploadedFile` anywhere but an action's
 own parameter, and SHALL write a result as the type the action declares.

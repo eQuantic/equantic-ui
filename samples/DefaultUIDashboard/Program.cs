@@ -45,7 +45,7 @@ builder.Services.AddUI(options =>
            // e2e suite loads every page under it and fails on a single violation (#1270).
            .UseContentSecurityPolicy()
            // The pages that may frame this app's pages and talk to them, as the frames screen does from
-           // localhost to the same app at 127.0.0.1. EQuantic:FrameHost:AllowedOrigins adds the e2e
+           // localhost to the same app at 127.0.0.1. Eq:FrameHost:AllowedOrigins adds the e2e
            // suite's port, and each one joins the policy's frame-ancestors by itself.
            .AllowFrameHostOrigins("http://localhost:5201")
            // The document (its surface, text, face, selection and scrollbars) is the theme's, so

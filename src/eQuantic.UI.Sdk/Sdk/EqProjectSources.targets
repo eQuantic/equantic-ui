@@ -14,7 +14,7 @@
     DefineConstants (the implicit ones of its target framework among them), and the full path of each C#
     file it compiles, its generated global usings included.
   -->
-  <Target Name="EQuanticProjectSources" DependsOnTargets="AddImplicitDefineConstants;GenerateGlobalUsings"
+  <Target Name="EqProjectSources" DependsOnTargets="AddImplicitDefineConstants;GenerateGlobalUsings"
           Returns="@(_EqProjectSourcesLine)">
     <ItemGroup>
       <_EqProjectCompile Include="@(Compile)" Condition="'%(Compile.Extension)' == '.cs'" />

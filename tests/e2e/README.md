@@ -170,7 +170,7 @@ The keyboard focus moved from code, and one walk for Tab (#1897):
 
 The sample's `/frames` page, at `localhost`, frames the same app at `127.0.0.1`, which the browser treats as
 another site (#2078). The framed page talks through `IFrameHost` to the origins the app allows
-(`EQuantic:FrameHost:AllowedOrigins`, set by the config to the server's own port at `localhost`), and the
+(`Eq:FrameHost:AllowedOrigins`, set by the config to the server's own port at `localhost`), and the
 frame hears only the origin it framed:
 
 1. **The framed page posts select, the frame hears it with its origin, and refresh goes back**: a press in
@@ -179,7 +179,7 @@ frame hears only the origin it framed:
 2. **A message from any other window or origin is dropped on both sides**: what each page posts to its own
    window is heard by neither, while a real message each way still is.
 3. **A framing page of an origin the app does not allow is neither heard nor heard from**: served at
-   `127.0.0.1`, which may frame the pages (`EQuantic:ContentSecurityPolicy:FrameAncestors`) and is no frame
+   `127.0.0.1`, which may frame the pages (`Eq:ContentSecurityPolicy:FrameAncestors`) and is no frame
    host, the page hears nothing, and the framed page hears nothing from it.
 4. **Outside a frame the framed page says so, and its post goes nowhere**: the server renders it unframed,
    and a press sends nothing.

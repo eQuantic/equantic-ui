@@ -43,11 +43,17 @@ internal static class ChildProcess
     /// <item><c>DOTNET_CLI_USE_MSBUILD_SERVER=0</c>, and <c>UseSharedCompilation=false</c>, a property
     /// MSBuild reads from the environment as it reads every variable: no MSBuild server and no compiler
     /// server outlives the build either.</item>
+    /// <item><c>MSBUILDLOGALLENVIRONMENTVARIABLES</c> and <c>MSBUILDLOGPROPERTYTRACKING</c> are taken away: the first
+    /// writes every variable of the environment into the logs of a build, the second every read and reassignment of a
+    /// property, so a case that reads a binary log back for a value that must not be in it would answer for the machine
+    /// it ran on and not for the build.</item>
     /// </list>
     /// </summary>
     private static readonly KeyValuePair<string, string?>[] OwnBuild =
     [
         new("MSBUILDENSURESTDOUTFORTASKPROCESSES", null),
+        new("MSBUILDLOGALLENVIRONMENTVARIABLES", null),
+        new("MSBUILDLOGPROPERTYTRACKING", null),
         new("MSBUILDDISABLENODEREUSE", "1"),
         new("DOTNET_CLI_USE_MSBUILD_SERVER", "0"),
         new("UseSharedCompilation", "false"),
