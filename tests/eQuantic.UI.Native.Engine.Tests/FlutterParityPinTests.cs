@@ -252,10 +252,30 @@ public class FlutterParityPinTests
         ["RenderSliver"] = () => HasMember("Sliver", "Layout") && HasMember("Sliver", "Build")
             && HasMember("SliverConstraints", "ScrollOffset") && HasMember("SliverConstraints", "RemainingCacheExtent")
             && HasMember("SliverConstraints", "CacheExtent")
-            && HasMember("SliverGeometry", "ScrollExtent") && HasMember("SliverGeometry", "FirstBuilt"),
+            && HasMember("SliverGeometry", "ScrollExtent") && HasMember("SliverGeometry", "FirstBuilt")
+            // Flutter's overlap and obstruction, and the context a sliver reads beside its constraints (#1558).
+            && HasMember("SliverConstraints", "Overlap") && HasMember("SliverGeometry", "MaxScrollObstructionExtent")
+            && HasMember("SliverContext", "Theme"),
         ["CustomScrollView"] = () => HasMember("CustomScrollView", "Slivers") && HasMember("CustomScrollView", "CacheExtent"),
         // PARTIAL: an extent the app states, never one a child measures.
         ["SliverList"] = () => HasMember("SliverList", "ItemExtent") && HasMember("SliverList", "ItemExtentBuilder"),
+        // DIFFERENT: the extents are parameters and the look is declared, so there is no delegate and no builder of
+        // the shrink offset to find (#1558).
+        ["SliverPersistentHeader"] = () => Find("SliverPersistentHeader") is { } header && Find("Sliver")!.IsAssignableFrom(header)
+            && HasMember("SliverPersistentHeader", "MaxExtent") && HasMember("SliverPersistentHeader", "MinExtent")
+            && HasMember("SliverPersistentHeader", "Pinned")
+            && HasMember("BoxStyle", "Collapsed") && HasMember("Pinned", "CollapseExtent")
+            && Nothing("SliverPersistentHeaderDelegate"),
+        // PARTIAL: the collapse is there, floating and snap are not (#2158, #2159).
+        ["SliverAppBar"] = () => Find("SliverAppBar") is { } bar && Find("Sliver")!.IsAssignableFrom(bar)
+            && HasMember("SliverAppBar", "ExpandedHeight") && HasMember("SliverAppBar", "Pinned")
+            && HasMember("SliverAppBar", "FlexibleSpace") && HasMember("SliverAppBar", "Title")
+            && HasMember("FlexibleSpaceBar", "Background") && HasMember("FlexibleSpaceBar", "CollapseMode")
+            && HasMember("FlexibleSpaceBar", "ExpandedTitleScale")
+            && Has("CollapseMode") && Enum.GetNames(Find("CollapseMode")!).SequenceEqual(["Parallax", "Pin", "None"])
+            && !HasMember("SliverAppBar", "Floating") && !HasMember("SliverAppBar", "Snap"),
+        ["SliverMainAxisGroup"] = () => Find("SliverMainAxisGroup") is { } group && Find("Sliver")!.IsAssignableFrom(group)
+            && HasMember("SliverMainAxisGroup", "Slivers"),
         // Two axes, one viewport: the pinned bands are its own, and the scroll it carries is written
         // once for both targets.
         ["ReorderableListView"] = () => HasMember("Sortable", "OnDropped") && HasMember("Sortable", "Accepts")
