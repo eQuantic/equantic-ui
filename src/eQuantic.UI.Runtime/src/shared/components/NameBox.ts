@@ -1,37 +1,30 @@
-import { $TypeRoleValue, Box, BoxStyle, BuildContext, EdgeInsets, Point, Size, SizeValue, StatefulComponent, Text, UiComponent } from "../runtime-exports";
+import { $TypeRoleValue, Box, BoxStyle, BuildContext, EdgeInsets, Point, Size, SizeValue, Text } from "../runtime-exports";
 import { CodeGrid } from "./CodeGrid";
 import { EntryDecorator } from "./EntryDecorator";
 import { EntryLines } from "./EntryLines";
 import { SdkStrings } from "./SdkStrings";
 import { SheetController } from "./SheetController";
 import { SheetPalette } from "./SheetPalette";
-import { SheetSubscription } from "./SheetSubscription";
+import { SheetView } from "./SheetView";
 
-export class NameBox extends StatefulComponent {
+export class NameBox extends SheetView {
     static $typeId = 'eQuantic.UI.Spreadsheets.NameBox';
     static defaultWidth: number = 96;
     static boxType: $TypeRoleValue = 'bodyM';
     _config: NameBox;
-    _rebuild: () => void;
-    _subscription: SheetSubscription;
     _decorator: EntryDecorator;
 
     static get padding() {
         return EdgeInsets.symmetric(8, 5);
     }
 
-    declare controller: SheetController;
     declare width: SizeValue;
 
     constructor(controller?: any, props?: any) {
-        super();
-        if (controller !== undefined) this.controller = controller;
+        super(controller, NameBox.place, NameBox.leave);
         if (this.width === undefined) this.width = SizeValue.fixed(NameBox.defaultWidth);
-        this.controller = controller;
         this._config = this;
-        this._rebuild = () => this.setState(() => {});
-        this._subscription = new SheetSubscription(this._rebuild, NameBox.place, NameBox.leave);
-        this._decorator = new EntryDecorator(this._rebuild, () => false);
+        this._decorator = new EntryDecorator(this.rebuild, () => false);
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -49,20 +42,11 @@ export class NameBox extends StatefulComponent {
         return this._decorator.decorate(theme, this.controller, box, text, measure(shown), height, padding, this._config.width, SdkStrings.nameBox, box.invalid ? SdkStrings.invalidReference : null);
     }
 
-    adoptConfig(next: UiComponent) {
-        let fresh: any; 
-        if (!((next instanceof NameBox && (fresh = next, true)))) return;
-        this._subscription.follow(fresh.controller);
-        this.controller = fresh.controller;
-        this._config = fresh;
-    }
-
-    onMount() {
-        return this._subscription.listen(this.controller);
-    }
-
-    onUnmount() {
-        return this._subscription.listen(null);
+    adopts(fresh: SheetView) {
+        let box: any; 
+        if (!((fresh instanceof NameBox && (box = fresh, true)))) return false;
+        this._config = box;
+        return true;
     }
 
     static place(controller: SheetController) {

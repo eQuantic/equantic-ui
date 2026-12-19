@@ -1,29 +1,23 @@
-import { $eq, $TypeRoleValue, Box, BoxStyle, BuildContext, Decimal, EdgeInsets, Row, SizeValue, Spacer, StatefulComponent, Text, UiComponent } from "../runtime-exports";
+import { $eq, $TypeRoleValue, Box, BoxStyle, BuildContext, Decimal, EdgeInsets, Row, SizeValue, Spacer, Text } from "../runtime-exports";
 import { SdkStrings } from "./SdkStrings";
-import { SheetController } from "./SheetController";
 import { SheetPalette } from "./SheetPalette";
-import { SheetSubscription } from "./SheetSubscription";
+import { SheetView } from "./SheetView";
 
-export class StatusBar extends StatefulComponent {
+export class StatusBar extends SheetView {
     static $typeId = 'eQuantic.UI.Spreadsheets.StatusBar';
     static barType: $TypeRoleValue = 'caption';
     _config: StatusBar;
-    _subscription: SheetSubscription;
 
     static get padding() {
         return EdgeInsets.symmetric(8, 4);
     }
 
-    declare controller: SheetController;
     declare width: SizeValue;
 
     constructor(controller?: any, props?: any) {
-        super();
-        if (controller !== undefined) this.controller = controller;
+        super(controller);
         if (this.width === undefined) this.width = SizeValue.fill;
-        this.controller = controller;
         this._config = this;
-        this._subscription = new SheetSubscription(() => this.setState(() => {}));
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -48,20 +42,11 @@ export class StatusBar extends StatefulComponent {
         return new Box(new BoxStyle({ width: this._config.width, height: SizeValue.fixed(Math.fround(Math.fround(Math.fround(type.lineHeight + padding.top) + padding.bottom) + 2)), padding: padding, background: palette.headerBackground, borderColor: palette.gridline, borderWidth: 1 }), line);
     }
 
-    adoptConfig(next: UiComponent) {
-        let fresh: any; 
-        if (!((next instanceof StatusBar && (fresh = next, true)))) return;
-        this._subscription.follow(fresh.controller);
-        this.controller = fresh.controller;
-        this._config = fresh;
-    }
-
-    onMount() {
-        return this._subscription.listen(this.controller);
-    }
-
-    onUnmount() {
-        return this._subscription.listen(null);
+    adopts(fresh: SheetView) {
+        let bar: any; 
+        if (!((fresh instanceof StatusBar && (bar = fresh, true)))) return false;
+        this._config = bar;
+        return true;
     }
 
     static general(value: Decimal) {
