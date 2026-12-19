@@ -34,6 +34,7 @@ import type {
   TableTheme,
 } from './theme-slots';
 import { hashesByValue } from '../utils/hash';
+import { hydrate, type HydratableConstructor } from '../utils/hydrate';
 import {
   FontWeightNumbers,
   type FontWeightValue,
@@ -805,6 +806,107 @@ export interface ShadowSpec {
 }
 
 /**
+ * One record of a theme's values: the record itself, once it is one, and before that the payload the server wrote
+ * for it under its type's full name, which the first read revives with the record's twin. Shared by every set laid
+ * over the one the bridge built, so a payload is revived once whichever layer reads it.
+ */
+interface ThemeValue {
+  readonly name?: string;
+  record?: object;
+  readonly payload?: unknown;
+}
+
+/**
+ * C# `ThemeValues` twin: the records a theme carries beyond the members every theme answers, one of each type, in
+ * the order given (#2464). Built by an app's code with `of` and laid over with `with`, as in C#; and by the theme
+ * bridge from the JSON the server wrote, where a record is a payload under its type's full name until a read names
+ * its twin. `get(name, Twin)` is the read eqc lowers `Values.Get<T>()` to, with the record's full name and its
+ * twin, since a type argument does not reach JavaScript; `AppThemeExtensions.value` is `Value<T>()`.
+ */
+export class ThemeValues {
+  private constructor(private readonly entries: readonly ThemeValue[]) {}
+
+  /** C# `ThemeValues.None`: the set with no record. */
+  static readonly none: ThemeValues = new ThemeValues([]);
+
+  /** C# `ThemeValues.Of`: `params` there, so the records are a rest parameter, as eqc passes them. */
+  static of(...records: object[]): ThemeValues {
+    refuse(records);
+    return records.length === 0 ? ThemeValues.none : new ThemeValues(records.map((record) => ({ record })));
+  }
+
+  /** The set the theme bridge writes: each payload under its type's full name, revived on its first read. */
+  static fromPayloads(payloads: Readonly<Record<string, unknown>>): ThemeValues {
+    const entries = Object.keys(payloads).map((name) => ({ name, payload: payloads[name] }));
+    return entries.length === 0 ? ThemeValues.none : new ThemeValues(entries);
+  }
+
+  /** C# `All`: every record in the order given, a payload no read has revived yet as the server wrote it. */
+  get all(): readonly unknown[] {
+    return this.entries.map((entry) => entry.record ?? entry.payload);
+  }
+
+  /**
+   * C# `Get<T>()`: the record whose twin is `Twin`, or the payload written under `name` revived by it, kept so a
+   * second read answers the same instance; null when the set holds neither. A record found by its own class, as C#
+   * finds it by its own type; the last one answers, which is the one a subtree laid over a payload never read.
+   */
+  get(name: string, Twin: HydratableConstructor): object | null {
+    for (let i = this.entries.length - 1; i >= 0; i--) {
+      const entry = this.entries[i];
+      if (entry.record !== undefined) {
+        if (entry.record.constructor === Twin) return entry.record;
+        continue;
+      }
+      if (entry.name === name) {
+        entry.record = hydrate(entry.payload, Twin) as object;
+        return entry.record;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * C# `With`: this set with `records` laid over it, each replacing the record of its class where that one stood, a
+   * record of a class it does not hold added after the rest. A set never changes: this answers a new one.
+   */
+  with(...records: object[]): ThemeValues {
+    refuse(records);
+    if (records.length === 0) return this;
+    const laid = [...this.entries];
+    for (const record of records) {
+      const at = laid.findIndex((entry) => entry.record !== undefined && entry.record.constructor === record.constructor);
+      if (at >= 0) laid[at] = { record };
+      else laid.push({ record });
+    }
+    return new ThemeValues(laid);
+  }
+}
+
+/** C# `ThemeValues`' refusals, in its words: a null, a value that is no record, and two records of one class. */
+function refuse(records: readonly unknown[]): void {
+  const seen = new Set<unknown>();
+  records.forEach((record, i) => {
+    if (record == null)
+      throw exception('System.ArgumentException', `A theme's value is a record, and the one at position ${i} is null. (Parameter 'records')`);
+    if (typeof record !== 'object')
+      throw exception(
+        'System.ArgumentException',
+        `A theme's value is a record of reference type, and ${typeof record} is a value type: declare it as a record class, so a subtree can lay its own over it. (Parameter 'records')`,
+      );
+    const type = (record as object).constructor;
+    if (seen.has(type)) {
+      const name = (type as { name?: string }).name ?? 'the record';
+      throw exception(
+        'System.ArgumentException',
+        `A theme carries one ${name}, and ${name} was given twice: a record is keyed by its type. (Parameter 'records')`,
+      );
+    }
+    seen.add(type);
+  });
+}
+
+/**
  * The theme contract transpiled components read through `context.theme` — the camelCase mirror of
  * `eQuantic.UI.Primitives.IAppTheme`. Variants/roles arrive as camelCase member-name strings (the
  * enum lowering). The values live in `design-system.generated.ts` — never hand-written.
@@ -835,6 +937,8 @@ export interface AppTheme {
   scrollbarTrack: ColorToken;
   /** The colours a chart draws DATA with (C# `IAppTheme.Data`): series, sequential, diverging, other, status. */
   data: DataPalette;
+  /** The records the theme carries beyond these members (C# `IAppTheme.Values`), `ThemeValues.none` for none. */
+  values: ThemeValues;
   /** The spreadsheet's slot (C# `IAppTheme.Sheet`), absent or null for its own colours. */
   sheet?: SheetTheme | null;
   /** The control ladder (C# `IAppTheme.Controls`), absent or null for `Sizing`'s. */

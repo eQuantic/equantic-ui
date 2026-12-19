@@ -298,6 +298,7 @@
   "TextReading",
   "TextRun",
   "Theme",
+  "ThemeValues",
   "TileLength",
   "Touch",
   "Transform2D",

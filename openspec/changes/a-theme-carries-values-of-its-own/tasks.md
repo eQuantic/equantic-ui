@@ -10,25 +10,25 @@ it against the real thing.
   (spacing as a theme token, the 1.0 lane's) touches `IAppTheme`, `OverriddenTheme`,
   `AppThemeExtensions.With` and the theme bridge too. This slice does not wait for it: whichever lands
   second resolves the conflict, keeping both members as `design.md` decision 9 says, #2467's first
-- [ ] 0.2 **Check:** after each merge, a build, then `OverriddenThemeTests`, `ThemeBridgeTests`,
+- [x] 0.2 **Check:** after each merge, a build, then `OverriddenThemeTests`, `ThemeBridgeTests`,
   `theme-bridge.spec.ts` and the parity spec, before any new code
 
 ## 1. The vocabulary
 
-- [ ] 1.1 `ThemeValues` in `src/eQuantic.UI.Primitives/Theme`, one type in its file: immutable, `None`,
+- [x] 1.1 `ThemeValues` in `src/eQuantic.UI.Primitives/Theme`, one type in its file: immutable, `None`,
   `Of(params object[] records)` refusing a null, a value type and two records of one type (each with
   an `ArgumentException` naming the type), `Get<T>()`, `With(params object[] records)` and `All` in
   the order given. `[RuntimeProvided]`, as `AppThemeExtensions` is. No reflection over a record's
   members: Photon apps are compiled ahead of time
-- [ ] 1.2 `IAppTheme.Values => ThemeValues.None`, with the doc comment that says what a record may hold
-- [ ] 1.3 `AppThemeExtensions.Value<T>(this IAppTheme theme)`, which throws the message of
+- [x] 1.2 `IAppTheme.Values => ThemeValues.None`, with the doc comment that says what a record may hold
+- [x] 1.3 `AppThemeExtensions.Value<T>(this IAppTheme theme)`, which throws the message of
   `design.md` decision 2 when the theme carries no `T`
-- [ ] 1.4 `AppThemeExtensions.With` gains `IReadOnlyList<object>? values = null` as its last parameter,
+- [x] 1.4 `AppThemeExtensions.With` gains `IReadOnlyList<object>? values = null` as its last parameter,
   after #2467's `spacing`, and `OverriddenTheme` forwards `Values` with the given records laid over
   the wrapped theme's, built once. The signature #2467 left goes
-- [ ] 1.5 `OverriddenThemeTests`: `Values` is forwarded; a record given to `With` replaces the one of
+- [x] 1.5 `OverriddenThemeTests`: `Values` is forwarded; a record given to `With` replaces the one of
   its type and leaves every other; a theme wrapped twice keeps both layers
-- [ ] 1.6 A Photon test (`PhotonTester`): a component reads a record's colour and draws it; the frame
+- [x] 1.6 A Photon test (`PhotonTester`): a component reads a record's colour and draws it; the frame
   in dark mode and the frame at `ContrastLevel.More` each paint that token's own leg, asserted on the
   resolved colour and not by a golden alone; a `Theme` whose theme lays another record over draws the
   subtree with it, and a read of a record the theme has not throws naming both
@@ -38,30 +38,30 @@ it against the real thing.
 
 ## 2. The wire, and its twin in the same step
 
-- [ ] 2.1 `ThemeBridge.SerializeJson` takes the function that writes one record and writes
+- [x] 2.1 `ThemeBridge.SerializeJson` takes the function that writes one record and writes
   `"values":{"<type's full name>":<record>}` after the slots, only for a theme that carries a record.
   It throws when a theme carries records and it was handed no writer. The cache per theme instance
   stays
-- [ ] 2.2 The server hands it `EqJson`'s writer where it writes `window.__EQ_THEME__`
+- [x] 2.2 The server hands it `EqJson`'s writer where it writes `window.__EQ_THEME__`
   (`ShellResources`, `UIExtensions`). The payload is written into a script element: a string member
   holding `</script>` is asserted not to close it
-- [ ] 2.3 `ThemeBridge.SlotValue` writes a slot's `TypeStyle` with the type scale's writer, tail
+- [x] 2.3 `ThemeBridge.SlotValue` writes a slot's `TypeStyle` with the type scale's writer, tail
   included, and `slotType` in `theme-slots.ts` reads the tail (`design.md` decision 8). `ThemeSlotsTests`
   and `theme-slots.spec.ts` gain a slot whose type style names a face, a slant and a fluid size
-- [ ] 2.4 The runtime, in the same commit as 2.1: `ThemeData.values` in `theme-bridge.ts`; the twin of
+- [x] 2.4 The runtime, in the same commit as 2.1: `ThemeData.values` in `theme-bridge.ts`; the twin of
   `ThemeValues` (`of`, `get`, `with`, `all`), which holds a record or the payload it will be revived
   from; `AppThemeExtensions.value(theme, name, Twin)`, which revives a payload once with the twin's
   `$hydration` and keeps the record, and throws the C# message when there is neither; `with` taking
   `values` after `spacing`, in the C# order, with a spec that passes both by name; `IAppTheme.values` in `interface-defaults.ts`; the generated `photonTheme` answering
   `ThemeValues.none` (`DesignSystemTsGenerator`)
-- [ ] 2.5 `ThemeBridgeTests`: the pinned JSON of `PhotonTheme` and of `MaterialTheme` before task 4 is
+- [x] 2.5 `ThemeBridgeTests`: the pinned JSON of `PhotonTheme` and of `MaterialTheme` before task 4 is
   byte for byte what it was; a theme with two records writes both under their full names; a record
   with a member that has no form throws naming the member
-- [ ] 2.6 `theme-bridge.spec.ts`: a payload written by the C# test of 2.5 (read from a fixture the C#
+- [x] 2.6 `theme-bridge.spec.ts`: a payload written by the C# test of 2.5 (read from a fixture the C#
   test writes, so neither side reads only its own expectation) revives to the record's twin, a
   `ColorToken` with its More legs and a `TypeStyle` with its face, its slant and its fluid size
   included; a second read answers the same instance
-- [ ] 2.7 **Check:** `dotnet build src/eQuantic.UI.Runtime -t:TestRuntime` and
+- [x] 2.7 **Check:** `dotnet build src/eQuantic.UI.Runtime -t:TestRuntime` and
   `dotnet test tests/eQuantic.UI.Web.Tests` pass; the served runtime's growth is recorded with
   `EQ_UPDATE_RUNTIME_BUDGET=1` and one sentence on what the bytes bought
 

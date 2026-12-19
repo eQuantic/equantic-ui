@@ -56,7 +56,12 @@ public class ThemeSlotsTests
         [nameof(IAppTheme.Calendar)] = "calendar",
         [nameof(IAppTheme.Markdown)] = "markdown",
         [nameof(IAppTheme.Sortable)] = "sortable",
+        [nameof(IAppTheme.Values)] = "values",
     };
+
+    /// <summary>A record of the theme's values as the server writes one, in the wire a Server Action's result uses.</summary>
+    private static string Record(object record) =>
+        JsonSerializer.Serialize(record, record.GetType(), eQuantic.UI.Server.Json.EqJson.Options);
 
     /// <summary>
     /// The theme's JSON names each key once. A slot crosses under its member's camel-cased name beside the
@@ -67,7 +72,7 @@ public class ThemeSlotsTests
     [Fact]
     public void TheThemesJson_NamesEachKeyOnce()
     {
-        var json = System.Text.Encoding.UTF8.GetBytes(ThemeBridge.SerializeJson(new EveryMemberTheme(Photon)));
+        var json = System.Text.Encoding.UTF8.GetBytes(ThemeBridge.SerializeJson(new EveryMemberTheme(Photon), Record));
         var reader = new Utf8JsonReader(json);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var twice = new List<string>();
@@ -86,7 +91,7 @@ public class ThemeSlotsTests
     public void EveryMemberOfTheTheme_CrossesToTheBrowser()
     {
         var theme = new EveryMemberTheme(Photon);
-        using var json = JsonDocument.Parse(ThemeBridge.SerializeJson(theme));
+        using var json = JsonDocument.Parse(ThemeBridge.SerializeJson(theme, Record));
         var root = json.RootElement;
         var surfaces = root.GetProperty("surfaces");
 
@@ -313,8 +318,11 @@ public class ThemeSlotsTests
                 if (IsRecord(Nullable.GetUnderlyingType(member.PropertyType) ?? member.PropertyType))
                     Collect(member.PropertyType);
         }
-        // The slots With takes, and every slot record they hold.
-        foreach (var parameter in typeof(AppThemeExtensions).GetMethod(nameof(AppThemeExtensions.With))!.GetParameters().Skip(1))
+        // The slots With takes (a parameter of a slot's type: the theme's own values are no slot), and every slot
+        // record they hold.
+        var slots = ThemeBridge.SlotProperties().Select(property => property.PropertyType).ToHashSet();
+        foreach (var parameter in typeof(AppThemeExtensions).GetMethod(nameof(AppThemeExtensions.With))!.GetParameters().Skip(1)
+                     .Where(parameter => slots.Contains(Nullable.GetUnderlyingType(parameter.ParameterType) ?? parameter.ParameterType)))
             Collect(Nullable.GetUnderlyingType(parameter.ParameterType) ?? parameter.ParameterType);
         records.Should().Contain([typeof(SizeLadder), typeof(DensityLadder), typeof(ControlsTheme), typeof(ButtonTheme)]);
 
@@ -596,6 +604,9 @@ public class ThemeSlotsTests
 
     // ---- a theme that answers every member ---------------------------------------------------------
 
+    /// <summary>A record of an app's own, carried in a theme's values.</summary>
+    private sealed record BrandInks(ColorToken Forest);
+
     /// <summary>The wrapped theme, with every optional member answered: a face, the selected text's
     /// colour, a spreadsheet slot and a code palette of its own.</summary>
     private sealed class EveryMemberTheme(IAppTheme inner) : IAppTheme
@@ -637,6 +648,8 @@ public class ThemeSlotsTests
         public MarkdownTheme? Markdown => inner.Markdown;
         // PhotonTheme sets no look of a carried item (#1602), so this theme answers one to be carried across.
         public SortableTheme? Sortable => new() { LiftedOpacity = 0.25f, CopyElevation = 5 };
+        // PhotonTheme carries no record of its own (#2464), so this theme carries one to be carried across.
+        public ThemeValues Values { get; } = ThemeValues.Of(new BrandInks(new ColorToken(Color.FromRgb(0x1B, 0x5E, 0x4B))));
         public ColorToken Code(CodeTokenKind kind) => new(Color.FromRgb(0x11, 0x22, (byte)kind));
         public float DisabledOpacity => inner.DisabledOpacity;
         public VariantColors Colors(Variant variant) => inner.Colors(variant);

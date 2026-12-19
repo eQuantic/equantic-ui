@@ -1,15 +1,21 @@
 import { describe, it, expect } from 'vitest';
 import { materializeTheme, type ThemeData } from './theme-bridge';
 import { photonTheme } from './design-system.generated';
-import { ColorToken, FontFile, type AppTheme } from './value-types';
+import * as valueTypes from './value-types';
+import { ColorToken, FontFile, ThemeValues, TypeStyle, type AppTheme } from './value-types';
+import type { HydratableConstructor } from '../utils/hydrate';
+import * as interfaceDefaults from './interface-defaults';
 import { ReferenceTones } from './reference-tones';
-import { AppThemeExtensions, MarkdownTheme, NavigationTheme } from './theme-slots';
+import { AppThemeExtensions, ButtonTheme, MarkdownTheme, NavigationTheme, slotType } from './theme-slots';
 import { SheetTheme } from './sheet-theme';
 import { SheetPalette } from './components/SheetPalette';
 // The SAME fixture the C# ThemeBridgeTests pins (ThemeBridge.SerializeJson(PhotonTheme.Instance)).
 // Round-tripping it back to the generated photonTheme proves the C# serializer and the TS materializer
 // agree byte-for-byte — the guarantee that a client hydrates the exact theme the server rendered.
 import photonData from './theme-bridge.photon.json';
+// What C#'s ThemeBridgeTests writes for a theme that carries two records: the bridge's `values`, the `$hydration` eqc
+// writes into each record's twin, and what .NET holds in each member, written from the records and not the JSON.
+import valuesFixture from './theme-values.fixture.json';
 
 describe('theme bridge: materializeTheme ∘ ThemeBridge.SerializeJson === photonTheme', () => {
   const data = photonData as unknown as ThemeData;
@@ -361,5 +367,139 @@ describe('theme bridge: the navigation and collection slots and the document\'s 
     }
     expect(replaced.button).toBe(theme.button);
     expect(replaced.colors('primary')).toEqual(theme.colors('primary'));
+  });
+});
+
+// ---- a theme's own values (#2464) ----------------------------------------------------------------
+
+interface TwinEntry {
+  name: string;
+  hydration: string;
+  runtime: string[];
+}
+
+/**
+ * The twin eqc writes for a record, by hand: a class of the record's name whose `$hydration` is the map C#'s
+ * `HydrationSpec.Members` wrote into the fixture, its names bound to the runtime's own twins. eqc's lowering of the
+ * read (group 3 of the change) is not exercised here: the read is called as eqc will call it, with the twin passed.
+ */
+function twinOf(entry: TwinEntry): HydratableConstructor {
+  const exports = valueTypes as unknown as Record<string, unknown>;
+  for (const name of entry.runtime) expect(exports[name], `the runtime exports no ${name}`).toBeDefined();
+  const spec = new Function(...entry.runtime, `return (${entry.hydration});`)(...entry.runtime.map((name) => exports[name]));
+  const holder = { [entry.name]: class { static get $hydration() { return spec; } } };
+  return holder[entry.name] as unknown as HydratableConstructor;
+}
+
+describe("theme bridge: a theme's own values revive to their twins", () => {
+  const fixture = valuesFixture as unknown as {
+    values: Record<string, unknown>;
+    twins: Record<string, TwinEntry>;
+    expected: {
+      forest: Record<string, unknown>;
+      paper: Record<string, unknown>;
+      lead: { size: number; lineHeight: number; italic: boolean; family: string; files: string[]; fluid: number[] };
+      motto: string;
+    };
+    slot: { lead: unknown };
+  };
+  const [inksName, typeName] = Object.keys(fixture.values);
+  const Inks = twinOf(fixture.twins[inksName]);
+  const Type = twinOf(fixture.twins[typeName]);
+  const cura = (): AppTheme => materializeTheme({ ...(photonData as unknown as ThemeData), values: fixture.values });
+
+  const files = (style: TypeStyle) =>
+    style.family!.files.map((file) => [file.assembly, file.resource, file.minWeight, file.maxWeight, file.italic ? 'True' : 'False'].join('/'));
+  // A record's floats hydrate to the single C# holds ('single'); the bridge's tuples, a role's and a slot's, hold the
+  // shortest text that names it, as they always have.
+  const expectLead = (lead: TypeStyle, single: (value: number) => number) => {
+    const expected = fixture.expected.lead;
+    expect(lead).toBeInstanceOf(TypeStyle);
+    expect(lead.size).toBe(single(expected.size));
+    expect(lead.lineHeight).toBe(single(expected.lineHeight));
+    expect(lead.italic).toBe(true);
+    expect(lead.family?.name).toBe(expected.family);
+    expect(files(lead)).toEqual(expected.files);
+    expect(lead.fluid ? [lead.fluid.min, lead.fluid.percentOfWindow, lead.fluid.max] : null).toEqual(expected.fluid.map(single));
+  };
+
+  it('a record revives to its twin, its colours as tokens with their More legs only where they step up', () => {
+    const inks = AppThemeExtensions.value(cura(), inksName, Inks) as { forest: ColorToken; paper: ColorToken };
+
+    expect(inks).toBeInstanceOf(Inks as unknown as new () => object);
+    expect(inks.forest).toBeInstanceOf(ColorToken);
+    expect({ ...inks.forest }).toEqual(fixture.expected.forest);
+    // A token with no More pair holds none, as the twin built in the browser holds none: a More leg present reads as
+    // a token that switches at More, and the web would write a contrast switch the server did not.
+    expect(inks.paper).toBeInstanceOf(ColorToken);
+    expect({ ...inks.paper }).toEqual(fixture.expected.paper);
+    expect('moreLight' in inks.paper).toBe(false);
+  });
+
+  it('a type style revives with its face, its files, its slant and its fluid size', () => {
+    const type = AppThemeExtensions.value(cura(), typeName, Type) as { lead: TypeStyle; motto: string };
+
+    expectLead(type.lead, Math.fround);
+    expect(type.motto).toBe(fixture.expected.motto);
+  });
+
+  it("a slot's type style is read as a role's, the tail included", () => {
+    expectLead(slotType(fixture.slot.lead)!, (value) => value);
+  });
+
+  it('a second read answers the same instance, and Get answers what Value does', () => {
+    const theme = cura();
+    const first = AppThemeExtensions.value(theme, inksName, Inks);
+
+    expect(AppThemeExtensions.value(theme, inksName, Inks)).toBe(first);
+    expect(theme.values.get(inksName, Inks)).toBe(first);
+  });
+
+  it('a record a subtree lays over the theme is read in its place, and every other is the theme\'s', () => {
+    const theme = cura();
+    const appType = AppThemeExtensions.value(theme, typeName, Type);
+    const section = Object.assign(Object.create((Inks as unknown as { prototype: object }).prototype) as object, { forest: null });
+
+    const laid = AppThemeExtensions.with(
+      theme, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+      null, [section],
+    );
+
+    expect(AppThemeExtensions.value(laid, inksName, Inks)).toBe(section);
+    expect(AppThemeExtensions.value(laid, typeName, Type)).toBe(appType);
+    expect(laid.values).toBe(laid.values);
+    expect((AppThemeExtensions.value(theme, inksName, Inks) as object)).not.toBe(section);
+  });
+
+  it('a theme without the record throws C#\'s message, and Get answers null', () => {
+    class Unknown {}
+    const read = () => AppThemeExtensions.value(photonTheme, 'Cura.Unknown', Unknown as unknown as HydratableConstructor);
+
+    expect(read).toThrow("carries no Unknown. Add the record to the theme's Values, or choose the theme that carries it.");
+    expect(photonTheme.values.get('Cura.Unknown', Unknown as unknown as HydratableConstructor)).toBeNull();
+  });
+});
+
+describe("theme bridge: a theme with no values of its own answers ThemeValues.none", () => {
+  // #2467's review found a default of IAppTheme whose twin read the theme's own member and recursed forever, and a
+  // theme on which the member was undefined. Each producer of a theme is held here, read as eqc's twin reads it.
+  it('the default theme, the one rebuilt from JSON that sends none, and an override of either', () => {
+    const fromJson = materializeTheme(photonData as unknown as ThemeData);
+
+    expect(photonTheme.values).toBe(ThemeValues.none);
+    expect(fromJson.values).toBe(ThemeValues.none);
+    expect(AppThemeExtensions.with(photonTheme).values).toBe(ThemeValues.none);
+    expect(AppThemeExtensions.with(fromJson, null, new ButtonTheme({ minWidth: 88 })).values).toBe(ThemeValues.none);
+  });
+
+  it("an app's theme that relies on the default delegates to it, and the default reads nothing of the theme", () => {
+    // eqc writes `get values() { return IAppTheme.values(this); }` into the twin of a theme that declares none (#414).
+    const twin = {
+      get values(): ThemeValues {
+        return interfaceDefaults.IAppTheme.values(this as unknown as AppTheme);
+      },
+    };
+
+    expect(twin.values).toBe(ThemeValues.none);
   });
 });

@@ -47,6 +47,63 @@ public static class EqJson
         options.Converters.Add(new CamelCaseEnumConverter());
         options.Converters.Add(new FlagsEnumConverter());
         options.Converters.Add(new DictionaryPairsConverter());
+        options.Converters.Add(new ColorTokenConverter());
+    }
+
+    /// <summary>
+    /// A <see cref="eQuantic.UI.Primitives.ColorToken"/> crosses as its twin holds it: its light and dark legs, and
+    /// its More legs only where it steps up at <see cref="eQuantic.UI.Primitives.ContrastLevel.More"/>. Written as
+    /// its public properties, every token carried both More legs, equal to its Standard ones when it states none, and
+    /// the browser, which reads a More leg's presence as the token switching at More, wrote a contrast switch for a
+    /// token the server wrote without one: a token of a theme's own record hydrated to another class. Read back from
+    /// the same shape, so the More legs a browser sends are kept, where the record's constructor dropped them.
+    /// </summary>
+    private sealed class ColorTokenConverter : JsonConverter<eQuantic.UI.Primitives.ColorToken>
+    {
+        public override void Write(Utf8JsonWriter writer, eQuantic.UI.Primitives.ColorToken value, JsonSerializerOptions options)
+        {
+            writer.WriteStartObject();
+            Leg(writer, options, nameof(value.Light), value.Light);
+            Leg(writer, options, nameof(value.Dark), value.Dark);
+            if (value.DiffersAtMore)
+            {
+                Leg(writer, options, nameof(value.MoreLight), value.MoreLight);
+                Leg(writer, options, nameof(value.MoreDark), value.MoreDark);
+            }
+            writer.WriteEndObject();
+        }
+
+        public override eQuantic.UI.Primitives.ColorToken Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            if (reader.TokenType != JsonTokenType.StartObject)
+                throw new JsonException($"A colour token is read from an object of its legs, not from {reader.TokenType}.");
+            eQuantic.UI.Primitives.Color? light = null, dark = null, moreLight = null, moreDark = null;
+            while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
+            {
+                var name = reader.GetString();
+                reader.Read();
+                // A member of the token's own JSON that is no leg (`differsAtMore`, which it answers from them) is skipped.
+                if (Is(name, nameof(eQuantic.UI.Primitives.ColorToken.Light))) light = Color(ref reader, options);
+                else if (Is(name, nameof(eQuantic.UI.Primitives.ColorToken.Dark))) dark = Color(ref reader, options);
+                else if (Is(name, nameof(eQuantic.UI.Primitives.ColorToken.MoreLight))) moreLight = Color(ref reader, options);
+                else if (Is(name, nameof(eQuantic.UI.Primitives.ColorToken.MoreDark))) moreDark = Color(ref reader, options);
+                else reader.Skip();
+            }
+            var standard = light ?? throw new JsonException("A colour token names its light leg.");
+            var token = new eQuantic.UI.Primitives.ColorToken(standard, dark ?? standard);
+            return moreLight is null && moreDark is null ? token : token.WithMore(moreLight ?? token.Light, moreDark ?? token.Dark);
+        }
+
+        private static void Leg(Utf8JsonWriter writer, JsonSerializerOptions options, string member, eQuantic.UI.Primitives.Color color)
+        {
+            writer.WritePropertyName(options.PropertyNamingPolicy?.ConvertName(member) ?? member);
+            JsonSerializer.Serialize(writer, color, options);
+        }
+
+        private static eQuantic.UI.Primitives.Color Color(ref Utf8JsonReader reader, JsonSerializerOptions options) =>
+            JsonSerializer.Deserialize<eQuantic.UI.Primitives.Color>(ref reader, options);
+
+        private static bool Is(string? name, string member) => string.Equals(name, member, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
