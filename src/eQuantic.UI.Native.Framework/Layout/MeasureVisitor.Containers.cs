@@ -277,10 +277,10 @@ internal sealed partial class MeasureVisitor
             Y = horizontal ? 0 : -offset,
         };
 
-        // Spec S7 — Pinned PINNING (vertical v1): a Pinned at content-y y0 shows at y0 - offset;
-        // once that would pass its own Offset from the viewport start, it pins there instead.
-        if (!horizontal && offset > 0)
-            PinSticky(child, accumulatedY: child.Bounds.Y);
+        // A header's place is the web's sticky, at EVERY offset: one that stands above its Offset (less its
+        // CollapseExtent) at rest is drawn there from the first frame, not from the first scroll.
+        if (!horizontal)
+            PinSticky(child, originY: child.Bounds.Y);
 
         return result;
     }
@@ -344,24 +344,68 @@ internal sealed partial class MeasureVisitor
                 || node.Source is SingleChildNode wrapper && wrapper.IsLayoutTransparent());
     }
 
-    /// <summary>Walks the scrolled content for Pinned wrappers and clamps their viewport-relative Y
-    /// (v1: vertical, no end-of-container release — that fence joins the compositor polish). Nested
-    /// ScrollViews own their own pinning pass.</summary>
-    private void PinSticky(LayoutNode node, float accumulatedY)
+    /// <summary>
+    /// Draws every <see cref="Pinned"/> of the scrolled content where the web's <c>position: sticky</c> draws it
+    /// (vertical): at <c>max(flow, min(Offset - CollapseExtent, end - extent))</c> from the viewport's start, where
+    /// <c>flow</c> is where the header stands in flow, <c>extent</c> its own height and <c>end</c> the end of the
+    /// content box of its containing block: the nearest node above it that draws a box (<see cref="DrawsNoBox"/>).
+    /// That node's padding and border are left out of <c>end</c> because a sticky box stays inside its containing
+    /// block's content box, so a header is let go where the content ends and not where the padding does. The walk goes on INTO a header it moved, with its new
+    /// position, so a header inside a pinned header pins inside it. A nested <see cref="ScrollView"/> owns its own pass, and a
+    /// <see cref="Pinned.Float"/> header is fixed to the window, where <see cref="LayoutEngine"/> places it.
+    /// </summary>
+    /// <param name="parent">The node whose children are placed, its bounds still relative to ITS parent.</param>
+    /// <param name="originY">Where <paramref name="parent"/>'s top stands from the viewport's start.</param>
+    /// <param name="end">The end of the content box that holds <paramref name="parent"/>, from the viewport's start:
+    /// the end its children are released at when <paramref name="parent"/> draws no box of its own.</param>
+    private void PinSticky(LayoutNode parent, float originY, float? end = null)
     {
-        foreach (var child in node)
+        var contentEnd = end is { } holder && DrawsNoBox(parent)
+            ? holder
+            : originY + parent.Bounds.Height - BottomInset(parent.Source);
+        foreach (var child in parent)
         {
             // A floating header is fixed to the window and scrolls with nothing (LayoutEngine places it).
             if (child.Source is ScrollView or Pinned { Float: true }) continue;
-            var viewportY = accumulatedY + child.Bounds.Y;
-            if (child.Source is Pinned pinned && viewportY < pinned.Offset)
+            var top = originY + child.Bounds.Y;
+            if (child.Source is Pinned pinned)
             {
-                child.Bounds = child.Bounds with { Y = child.Bounds.Y + (pinned.Offset - viewportY) };
-                continue; // the pinned subtree moves as one — no need to descend
+                var collapse = pinned.CollapseExtent;
+                // Moved toward its line as far as its containing block lets it, and never against it: a header whose
+                // parent ends before it does stays where it stands in flow, as the web's sticky box does.
+                var shown = MathF.Max(top, MathF.Min(pinned.Offset - collapse, contentEnd - child.Bounds.Height));
+                child.Bounds = child.Bounds with { Y = child.Bounds.Y + (shown - top) };
+                top = shown;
+                // The look of what it holds follows how far it has gone up toward that line, read from where it is DRAWN.
+                child.CollapseFraction = collapse > 0 ? Math.Clamp((pinned.Offset - shown) / collapse, 0f, 1f) : null;
             }
-            PinSticky(child, accumulatedY + child.Bounds.Y);
+            PinSticky(child, top, contentEnd);
         }
     }
+
+    /// <summary>
+    /// Whether <paramref name="node"/> is a containing block a sticky box can be held by. A component and a wrapper
+    /// that takes its child's size (<see cref="LayoutTransparency"/>) are not: the web draws no box for them (a
+    /// component renders what it built, a wrapper like <see cref="InView"/> is <c>display: contents</c>), so a header
+    /// a component builds is released at the end of the section that holds the component. A <see cref="Pinned"/> is
+    /// one: it is the sticky box, and what it holds is released inside it.
+    /// </summary>
+    private static bool DrawsNoBox(LayoutNode node) =>
+        node.Source is Anchored or UiComponent
+        || node.Source is SingleChildNode wrapper and not Pinned && wrapper.IsLayoutTransparent();
+
+    /// <summary>
+    /// What a node keeps between its bottom edge and the content it lays out: the padding of a flex line, a grid
+    /// or a box, and a box's border where it is drawn (<see cref="InsetsOf"/>). Every other node lays its child out
+    /// edge to edge.
+    /// </summary>
+    private static float BottomInset(VisualNode source) => source switch
+    {
+        Box box => InsetsOf(box.Style).Bottom,
+        FlexNode flex => flex.Padding.Bottom,
+        Grid grid => grid.Padding.Bottom,
+        _ => 0,
+    };
 
     /// <summary>
     /// What a box keeps between its edge and its child: its padding, and its border on every side the

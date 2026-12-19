@@ -302,6 +302,14 @@ public sealed class LayoutNode
     public float ScrollRange { get; internal set; }
 
     /// <summary>
+    /// How far the <see cref="Pinned"/> header this node is has collapsed, <c>clamp((Offset - top) / CollapseExtent, 0, 1)</c>
+    /// with <c>top</c> where the pin drew it, or null for a node that is no header, a header that collapses nothing and a
+    /// floating one. Stamped after the scroll view's measure, which is where a header's place is decided; the emit pass hands
+    /// it to the boxes in the header, whose <see cref="BoxStyle.Collapsed"/> look blends in by it (#1558).
+    /// </summary>
+    public float? CollapseFraction { get; internal set; }
+
+    /// <summary>
     /// The position this node was laid out for, or null for a node the layout makes itself (the item
     /// a flex line wraps around a <see cref="Flexible"/>'s child). What the node keeps between frames
     /// lives there (<see cref="NodeStates"/>), and it is how the host finds the node again (#976): a
@@ -325,6 +333,7 @@ public sealed class LayoutNode
         Presence = 1f;
         DragOffset = 0f;
         ScrollRange = 0f;
+        CollapseFraction = null;
         Element = null;
     }
 }

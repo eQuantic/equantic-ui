@@ -238,47 +238,20 @@ type ConfigOf<Wire extends VisualNodeValue, Taken extends keyof Wire = never> = 
   Omit<Wire, keyof VisualNodeValue | Taken>
 >;
 
-interface BoxStyleConfig {
+/**
+ * What a C# initializer hands a `BoxStyle`: every member of the class, each one optional, and the two sizes and the two
+ * caps also as the number C#'s implicit float conversion leaves, which the constructor turns into a fixed size. It is
+ * written from the class, as `ConfigOf` is from a wire shape, so a member is declared ONCE and the two cannot disagree
+ * on it.
+ */
+type BoxStyleConfig = Partial<Omit<BoxStyle, 'width' | 'height' | 'maxWidth' | 'maxHeight'>> & {
   width?: SizeValue | number;
   height?: SizeValue | number;
-  minWidth?: number;
-  minHeight?: number;
   /** A SizeValue in C# (a cap can be the window less an inset), or the number its implicit float
    * conversion leaves, which the constructor makes the fixed size C# made. */
   maxWidth?: SizeValue | number;
   maxHeight?: SizeValue | number;
-  padding?: EdgeInsetsValue;
-  background?: ColorTokenValue | null;
-  /** The content color the box hands its descendants (C# `BoxStyle.Foreground`, #614). */
-  foreground?: ColorTokenValue | null;
-  content?: ContentStyle | null;
-  cornerRadius?: CornerRadii;
-  borderWidth?: number;
-  borderColor?: ColorTokenValue;
-  /** Which edges the border draws on — the C# `BorderSides` flags, as their numeric value. */
-  borderSides?: number;
-  elevation?: number;
-  clip?: boolean;
-  gradient?: LinearGradient | null;
-  patterns?: (GridPattern | DrawingPattern | ImagePattern)[] | null;
-  glow?: RadialGradient | null;
-  opacity?: number | null;
-  transform?: unknown;
-  aspectRatio?: number;
-  backdropBlur?: number;
-  shadow?: ShadowSpec | null;
-  shadows?: ShadowSpec[] | null;
-  insetHighlight?: ColorTokenValue | null;
-  blur?: number;
-  transition?: TransitionSpec | null;
-  hover?: StyleDiff | null;
-  focus?: StyleDiff | null;
-  pressed?: StyleDiff | null;
-  /** While the nearest pinned header around the box is scrolled (C# `BoxStyle.Scrolled`, #1769). */
-  scrolled?: StyleDiff | null;
-  /** CSS cursor mirror — the C# PointerCursor member name in camelCase ('crosshair', 'colResize'). */
-  cursor?: string;
-}
+};
 
 /** Mirror of the C# `BoxStyle` record — constructed from the transpiled initializer config object.
  * Raw numbers normalize to fixed sizes (C#'s implicit float→SizeValue conversion). */
@@ -331,6 +304,9 @@ export class BoxStyle {
   pressed?: StyleDiff | null;
   /** The nearest pinned header's scroll (C# `BoxStyle.Scrolled`, #1769). */
   scrolled?: StyleDiff | null;
+  /** The nearest collapsing header's collapse (C# `BoxStyle.Collapsed`, #1558). */
+  collapsed?: StyleDiff | null;
+  /** CSS cursor mirror — the C# PointerCursor member name in camelCase ('crosshair', 'colResize'). */
   cursor?: string;
 
   constructor(config?: BoxStyleConfig) {
@@ -343,6 +319,19 @@ export class BoxStyle {
     this.height = SizeValue.from(height);
     this.maxWidth = SizeValue.from(maxWidth) ?? SizeValue.hug;
     this.maxHeight = SizeValue.from(maxHeight) ?? SizeValue.hug;
+    // The C# `Collapsed` init accessor's refusals: a gradient does not interpolate, and a border width moves layout.
+    if (this.collapsed?.gradient != null) {
+      throw exception(
+        'System.ArgumentException',
+        "A collapsed look cannot set Gradient: a gradient does not interpolate between two looks. (Parameter 'Collapsed')",
+      );
+    }
+    if (this.collapsed?.borderWidth != null) {
+      throw exception(
+        'System.ArgumentException',
+        "A collapsed look cannot set BorderWidth: a border's width moves layout, and a collapse moves only paint. (Parameter 'Collapsed')",
+      );
+    }
     // The C# `Patterns` init accessor's refusals: a tile's fit is set after its constructor, so a tile
     // sized by neither is refused where it enters a box, the first place both are known.
     for (const pattern of this.patterns ?? []) {
@@ -543,6 +532,8 @@ export class Pinned extends VisualNode {
   static readonly ScrolledBase = { borderSides: 4 } as const;
   readonly nodeKind = 'pinned';
   float = false;
+  /** C# `Pinned.CollapseExtent`: how much of the header scrolls away before it pins (dp). */
+  collapseExtent = 0;
   scrolledStyle: StyleDiff | null = null;
   /** Spec S6: animates the swap into/out of `scrolledStyle` (null = snap). */
   transition: TransitionSpec | null = null;
@@ -554,12 +545,20 @@ export class Pinned extends VisualNode {
       // Also constructor parameters: an initializer that sets one reaches the config (#1823).
       offset?: number;
       float?: boolean;
+      collapseExtent?: number;
       scrolledStyle?: StyleDiff | null;
       transition?: TransitionSpec | null;
     },
   ) {
     super();
     if (config) Object.assign(this, config);
+    // The C# `CollapseExtent` init accessor's refusal: NaN and infinity are no distance either.
+    if (!Number.isFinite(this.collapseExtent) || this.collapseExtent < 0) {
+      throw exception(
+        'System.ArgumentOutOfRangeException',
+        "A header collapses by a distance of zero or more, and never by less than none. (Parameter 'CollapseExtent')",
+      );
+    }
   }
 }
 
