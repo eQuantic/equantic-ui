@@ -423,6 +423,17 @@ public sealed class SheetController : ISheetSurfaceModel
         return false;
     }
 
+    /// <summary>
+    /// How many cells <see cref="Summary"/> has looked at since this controller was made: each cell of the ranges it
+    /// walks, or each cell in use it reads, whichever it chose. It is what the summary costs, counted rather than
+    /// timed, so a reader who takes the difference across a read gets the same answer on a quiet machine and a loaded
+    /// one (#2508; a test decides on what happened, never on the clock, #2085). A whole sheet selected reads its cells
+    /// in use and never its hundred million, and a read the cache answers looks at none. An <see cref="int"/>, as
+    /// <c>BuildOwner.Comparisons</c> is, so the twin counts with an integer; a long-lived sheet wraps it, and a reader
+    /// takes the difference, which the wrap leaves right.
+    /// </summary>
+    public int SummaryReads { get; private set; }
+
     /// <summary>The ranges and the document's version <see cref="Summary"/> was last read at, and what it
     /// answered.</summary>
     private readonly List<SheetRange> _summaryRanges = new();
@@ -474,6 +485,7 @@ public sealed class SheetController : ISheetSurfaceModel
                     {
                         for (var col = range.LeftCol; col <= range.RightCol; col++)
                         {
+                            SummaryReads++;
                             var cell = new CellRef(row, col);
                             if (CoveredBefore(ranges, i, cell)) continue;
                             if (Document.HasValue(cell)) Read(Document.GetValue(cell));
@@ -485,6 +497,7 @@ public sealed class SheetController : ISheetSurfaceModel
             {
                 foreach (var (key, value) in Document.Values)
                 {
+                    SummaryReads++;
                     if (CoveredBefore(ranges, ranges.Count, CellRef.FromKey(key))) Read(value);
                 }
             }

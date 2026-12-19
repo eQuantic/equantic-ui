@@ -300,7 +300,12 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement): void {
 
   // The keyboard's carry dims the item as a carried one looks, and draws no copy.
   const undim = keepDimmed(item, 'data-eq-zone-item', LIFTED, lookOf(source));
-  report(zone, drop);
+  // Every place reported may have the app build the item anew: the carried item keeps the keyboard (#2123).
+  const reported = (at: HTMLElement, place: ZoneDrop | null): void => {
+    report(at, place);
+    followItem('data-eq-zone-item', id, true);
+  };
+  reported(zone, drop);
   announce(say(words?.pickedUp, placeWords(zone, drop)));
 
   /** The next place one key takes the item to from `at` in `within`: a step along the axis inside the zone, or the
@@ -343,10 +348,10 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement): void {
       const found = next(at[0], at[1], across, down);
       if (!found) break;
       if (accepts(found[0], found[1])) {
-        if (found[0] !== zone) report(zone, null);
+        if (found[0] !== zone) reported(zone, null);
         zone = found[0];
         drop = found[1];
-        report(zone, drop);
+        reported(zone, drop);
         announce(say(words?.moved, placeWords(zone, drop)));
         return;
       }
@@ -393,7 +398,7 @@ function carryByKeyboard(item: HTMLElement, source: HTMLElement): void {
 
   new KeyboardCarry(controller, {
     undim,
-    leave: () => report(zone, null),
+    leave: () => reported(zone, null),
     step,
     drop: land,
     putBack: () => say(words?.putBack, ''),

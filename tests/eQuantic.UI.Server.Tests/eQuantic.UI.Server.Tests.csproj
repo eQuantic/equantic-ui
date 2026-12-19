@@ -49,6 +49,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\eQuantic.UI.Server\eQuantic.UI.Server.csproj" />
+    <!-- The lock eqc holds the runtime set's folders by (#2473), which a test holds as another build would. -->
+    <ProjectReference Include="..\..\src\eQuantic.UI.Compiler\eQuantic.UI.Compiler.csproj" />
     <!-- The bun the SDK unpacks (ProgramArchive), which the budget builds a change's base with (#1922). -->
     <ProjectReference Include="..\..\src\eQuantic.UI.Sdk.Tasks\eQuantic.UI.Sdk.Tasks.csproj" />
     <ProjectReference Include="..\..\src\eQuantic.UI.Gtm\eQuantic.UI.Gtm.csproj" />
