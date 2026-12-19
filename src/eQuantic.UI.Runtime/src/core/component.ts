@@ -15,6 +15,7 @@ import { hydrate, type HydrationSpec } from '../utils/hydrate';
 import { adoptMember } from '../utils/adopt-member';
 import { getCurrentRoute } from '../router/current-route';
 import { activeTextDirection } from '../utils/culture';
+import { reducedMotion } from '../utils/reduced-motion';
 import { ElementRoots, enterPass, exitPass, lowerRoot, relowerRoot, type Relowered } from '../shared/element-roots';
 import { partialCommitIsExact } from '../dom/shortcuts';
 import {
@@ -305,8 +306,8 @@ function pageContext(serviceProvider: ServiceProvider): RenderContext {
     // A page builds with no position, so it reads its culture's direction, as the C# frame does.
     textDirection: activeTextDirection(),
     typeScale: getPhotonTypeScale(),
-    // Motion as the server wrote the page until the frame asks the browser (#499).
-    reducedMotion: false,
+    // The frame's answer: motion as the server wrote the page until the page settles (#499).
+    reducedMotion: reducedMotion(),
     // No `Theme` stands above a page, so its faces are the active theme's (#2300).
     measureText: (text, style, faces) => measurePhotonText(text, style, 1, faces ?? getPhotonTheme()),
     monoAdvance: (style) => photonMonoAdvance(style, 1, getPhotonTheme()),

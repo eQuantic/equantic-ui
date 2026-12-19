@@ -11,10 +11,10 @@ The order is the vocabulary, then Photon's host, then each shell, then the web w
 
 What the design read and could not drive. Each answer goes into design.md beside the claim it settles.
 
-- [ ] 1.1 iOS simulator: log the type scale the screen would read at each of the twelve content size categories (`xcrun simctl ui <device> content_size <size>`), and compare with Apple's Body table over 17. Confirm the trait registration is told of the content size from iOS 17, and the callback below it if a 15 or 16 runtime is installed.
-- [ ] 1.2 iOS simulator: turn Reduce Motion on and off in the simulator's Settings while the app is in front, and log the notification. `simctl ui` has no option for it; if a scripted way is found, record it for the check of group 4.
-- [ ] 1.3 Android emulator, API 34 or later: log `ValueAnimator.AreAnimatorsEnabled()` and the duration-scale listener while "Remove animations" is switched, while the developer option's animator scale goes to 0, and while battery saver turns on. Repeat the read on an image below API 33 with the content observer.
-- [ ] 1.4 Android emulator: change the system's font size with the app in the background, with and without `FontScale` among the launcher's declared changes, and record which run rebuilds the activity.
+- [x] 1.1 iOS simulator: log the type scale the screen would read at each of the twelve content size categories (`xcrun simctl ui <device> content_size <size>`), and compare with Apple's Body table over 17. Confirm the trait registration is told of the content size from iOS 17, and the callback below it if a 15 or 16 runtime is installed.
+- [x] 1.2 iOS simulator: turn Reduce Motion on and off in the simulator's Settings while the app is in front, and log the notification. `simctl ui` has no option for it; if a scripted way is found, record it for the check of group 4.
+- [x] 1.3 Android emulator, API 34 or later: log `ValueAnimator.AreAnimatorsEnabled()` and the duration-scale listener while "Remove animations" is switched, while the developer option's animator scale goes to 0, and while battery saver turns on. Repeat the read on an image below API 33 with the content observer.
+- [x] 1.4 Android emulator: change the system's font size with the app in the background, with and without `FontScale` among the launcher's declared changes, and record which run rebuilds the activity.
 - [ ] 1.5 Windows runner, by a throwaway workflow on a branch of its own: a window that logs every `WM_SETTINGCHANGE` and `WM_THEMECHANGED` it receives, while client-area animations and the high contrast feature are switched through `SystemParametersInfoW` with `SPIF_SENDCHANGE`. Record whether a test process's window receives the broadcast there.
 - [ ] 1.6 Windows runner: activate `Windows.UI.ViewManagement.UISettings` through its ABI and read `TextScaleFactor`. Record the value, and whether it follows the registry value Flutter reads when that value is written and restored, which would make the read's own test discriminate a wrong slot.
 
@@ -44,36 +44,36 @@ What the design read and could not drive. Each answer goes into design.md beside
 
 Each shell has one method that reads its four settings, called when the host is built and from each notification, which hands the read to the follower. No shell assigns a member of the host's settings anywhere else, but the app's `IThemeController`.
 
-- [ ] 4.1 `eQuantic.UI.Native.Shell.Apple`: `AppleAppearance.ReducedMotion()` beside `Contrast()`, from `NSWorkspace`.
-- [ ] 4.2 macOS: the window states all four when it builds its host, with a type scale of 1 and the reason beside it. Following is #1382, and the theme controller's hand writes `Settings with { Mode = … }`.
-- [ ] 4.3 iOS: the read (traits, `UIAccessibility.IsReduceMotionEnabled`, Body's two sizes); the registration gains the content size trait from iOS 17; an observer of the Reduce Motion status notification, held so it does not keep the controller alive and removed with it.
-- [ ] 4.4 Android: the read (`AreAnimatorsEnabled`, the configuration's font scale beside the two it has); the duration-scale listener from API 33, the content observer below it, both removed with the contrast listener; a fresh read in `OnResume` and in `OnConfigurationChanged`.
-- [ ] 4.5 `PhotonProgramGenerator`: `FontScale` among the launcher's `ConfigurationChanges`, with the comment's list of what the host follows. The generator's test pins the attribute.
-- [ ] 4.6 Windows: `WindowsSettings` reads the four (the mode's registry read moves in from `WindowsTheme`, which keeps the title bar); `Com` gains the activation of a WinRT class and the two members of `IUISettings2`, each slot spelled beside its call; `WM_SETTINGCHANGE` and `WM_THEMECHANGED` read all four again; the text scale's event posts to the window's thread. The title bar and the app's theme controller stay in step with the mode, as `FollowSystemTheme` kept them. The screenshot path (`WindowsPhotonRunner`) states all four too.
+- [x] 4.1 `eQuantic.UI.Native.Shell.Apple`: `AppleAppearance.ReducedMotion()` beside `Contrast()`, from `NSWorkspace`.
+- [x] 4.2 macOS: the window states all four when it builds its host, with a type scale of 1 and the reason beside it. Following is #1382, and the theme controller's hand writes `Settings with { Mode = … }`.
+- [x] 4.3 iOS: the read (traits, `UIAccessibility.IsReduceMotionEnabled`, Body's two sizes); the registration gains the content size trait from iOS 17; an observer of the Reduce Motion status notification, held so it does not keep the controller alive and removed with it.
+- [x] 4.4 Android: the read (`AreAnimatorsEnabled`, the configuration's font scale beside the two it has); the duration-scale listener from API 33, the content observer below it, both removed with the contrast listener; a fresh read in `OnResume` and in `OnConfigurationChanged`.
+- [x] 4.5 `PhotonProgramGenerator`: `FontScale` among the launcher's `ConfigurationChanges`, with the comment's list of what the host follows. The generator's test pins the attribute.
+- [x] 4.6 Windows: `WindowsSettings` reads the four (the mode's registry read moves in from `WindowsTheme`, which keeps the title bar); `Com` gains the activation of a WinRT class and the two members of `IUISettings2`, each slot spelled beside its call; `WM_SETTINGCHANGE` and `WM_THEMECHANGED` read all four again; the text scale's event posts to the window's thread. The title bar and the app's theme controller stay in step with the mode, as `FollowSystemTheme` kept them. The screenshot path (`WindowsPhotonRunner`) states all four too.
 - [ ] 4.7 Check, macOS: on this Mac, start `samples/PhotonDesktop` with Reduce Motion on and read the first build's answer from the log.
-- [ ] 4.8 Check, iOS simulator: the scenarios of "A shell follows each setting" for the content size (scripted) and Reduce Motion, on the Wallet sample, with a line in the unified log that exists only when the notification reached the follower. The A/B: a build without the observer logs nothing when the switch moves.
-- [ ] 4.9 Check, Android emulator: "Remove animations" switched with the app in front; the font size changed with the app in the background, which now returns on the tab it left. The A/B is 1.4's launcher without `FontScale`.
+- [x] 4.8 Check, iOS simulator: the scenarios of "A shell follows each setting" for the content size (scripted) and Reduce Motion, on the Wallet sample, with a line in the unified log that exists only when the notification reached the follower. The A/B: a build without the observer logs nothing when the switch moves.
+- [x] 4.9 Check, Android emulator: "Remove animations" switched with the app in front; the font size changed with the app in the background, which now returns on the tab it left. The A/B is 1.4's launcher without `FontScale`.
 - [ ] 4.10 Check, Windows runner: a test that opens the real window, switches client-area animations through `SystemParametersInfoW` with `SPIF_SENDCHANGE`, pumps messages, and asserts the component that reads `context.ReducedMotion` built again with true, then restores the setting in a `finally`. It runs on CI's Windows leg if 1.5 showed the broadcast arrives there, and behind `EQ_DRIVE_THE_SETTINGS=1` elsewhere, as the pointer's tests run behind theirs. The same for the high contrast feature, and the read of the text scale as 1.6 allows.
 
 ## 5. The web
 
-- [ ] 5.1 C#: `WebRealizer` states false for the server; `MarkupHost` gains `reducedMotion`; the contexts `WebLoweringVisitor` makes for a subtree and the email realizer's copy the value from the context they stand in.
-- [ ] 5.2 The runtime's frame: one module asks the media query once, keeps the list, follows its `change` event and answers the frame's value, which is false until the page settles. `photonComponentContext`, `themedLoweringContext` and the page's context hand it on.
-- [ ] 5.3 `dom/carry.ts`, `shared/animated-builders.ts` and `shared/table-viewports.ts` call it, and their own reads go.
-- [ ] 5.4 The boot: after the page mounts, settle to the browser's answer in one render when it differs, beside `settleDensity`, and render again on every change after it.
-- [ ] 5.5 A guard that reads the runtime's source and fails when a file other than the frame's module names the query. It fails on today's tree, naming three files.
-- [ ] 5.6 Vitest: flipping the stubbed query's `change` event asks the page for a render and the reader builds with the new answer; a table that glides, an animated builder and a carried row ask the browser once between them; a lean, a glide and an animated value each rest under the frame's answer, driven as the browser drives them.
-- [ ] 5.7 The served runtime's budget (`ServedRuntimeBudgetTests`): one module replaces five reads, so it should not grow. If it does, `EQ_UPDATE_RUNTIME_BUDGET` with the sentence on what the bytes bought.
-- [ ] 5.8 Check, in a real browser: the three scenarios of the `hydration-contract` delta, with the browser reporting `prefers-reduced-motion: reduce`. The A/B: a build of the runtime that reads the browser's answer during hydration reports a difference on the page that composes by the setting.
+- [x] 5.1 C#: `WebRealizer` states false for the server; `MarkupHost` gains `reducedMotion`; the contexts `WebLoweringVisitor` makes for a subtree and the email realizer's copy the value from the context they stand in.
+- [x] 5.2 The runtime's frame: one module asks the media query once, keeps the list, follows its `change` event and answers the frame's value, which is false until the page settles. `photonComponentContext`, `themedLoweringContext` and the page's context hand it on.
+- [x] 5.3 `dom/carry.ts`, `shared/animated-builders.ts` and `shared/table-viewports.ts` call it, and their own reads go.
+- [x] 5.4 The boot: after the page mounts, settle to the browser's answer in one render when it differs, beside `settleDensity`, and render again on every change after it.
+- [x] 5.5 A guard that reads the runtime's source and fails when a file other than the frame's module names the query. It fails on today's tree, naming three files.
+- [x] 5.6 Vitest: flipping the stubbed query's `change` event asks the page for a render and the reader builds with the new answer; a table that glides, an animated builder and a carried row ask the browser once between them; a lean, a glide and an animated value each rest under the frame's answer, driven as the browser drives them.
+- [x] 5.7 The served runtime's budget (`ServedRuntimeBudgetTests`): one module replaces five reads, so it should not grow. If it does, `EQ_UPDATE_RUNTIME_BUDGET` with the sentence on what the bytes bought.
+- [x] 5.8 Check, in a real browser: the three scenarios of the `hydration-contract` delta, with the browser reporting `prefers-reduced-motion: reduce`. The A/B: a build of the runtime that reads the browser's answer during hydration reports a difference on the page that composes by the setting.
 
 ## 6. The testers and the sample
 
-- [ ] 6.1 `PhotonTester`: `contrast` and `reducedMotion` after `typeScale`, with their properties; it builds the record itself.
-- [ ] 6.2 `ComponentTester`: `reducedMotion`. `HydrationOptions`: what the browser reports for the setting.
-- [ ] 6.3 The scenarios the `component-testing` delta adds, in `tests/eQuantic.UI.Testing.Tests` and `tests/eQuantic.UI.Native.Testing.Tests`.
-- [ ] 6.4 `samples/DefaultUIDashboard/Screens/ClockScreen.cs`: reads `context.ReducedMotion` in `Build`, shows its resting step, and its tick does nothing while the last build read less motion. If the screen is in a README capture, `ReadmeCapturesTests` names it: take the picture again before recording the file.
-- [ ] 6.5 `PublicAPI.Unshipped.txt` of both testing packages and of `eQuantic.UI.Web`.
-- [ ] 6.6 Check, both targets: the clock screen in a browser with reduced motion emulated, and on Photon through `PhotonTester` with `reducedMotion: true` (the Photon sample does not show this screen, so the native tests build the same file, linked as `samples/PhotonDesktop` links its screens), each asserted beside its picture (the step shown, and that a second of the clock changes nothing), and again without the setting, where it advances.
+- [x] 6.1 `PhotonTester`: `contrast` and `reducedMotion` after `typeScale`, with their properties; it builds the record itself.
+- [x] 6.2 `ComponentTester`: `reducedMotion`. `HydrationOptions`: what the browser reports for the setting.
+- [x] 6.3 The scenarios the `component-testing` delta adds, in `tests/eQuantic.UI.Testing.Tests` and `tests/eQuantic.UI.Native.Testing.Tests`.
+- [x] 6.4 `samples/DefaultUIDashboard/Screens/ClockScreen.cs`: reads `context.ReducedMotion` in `Build`, shows its resting step, and its tick does nothing while the last build read less motion. If the screen is in a README capture, `ReadmeCapturesTests` names it: take the picture again before recording the file.
+- [x] 6.5 `PublicAPI.Unshipped.txt` of both testing packages and of `eQuantic.UI.Web`.
+- [x] 6.6 Check, both targets: the clock screen in a browser with reduced motion emulated, and on Photon through `PhotonTester` with `reducedMotion: true` (the Photon sample does not show this screen, so the native tests build the same file, linked as `samples/PhotonDesktop` links its screens), each asserted beside its picture (the step shown, and that a second of the clock changes nothing), and again without the setting, where it advances.
 
 ## 7. Documentation
 

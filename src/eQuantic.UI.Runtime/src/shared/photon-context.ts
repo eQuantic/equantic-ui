@@ -19,6 +19,7 @@ import { declareFamily, dependOnFamily } from './face-declarations';
 import { faceVariable, MONO_FALLBACK, SANS_FALLBACK } from './face-stacks';
 import { textElementStarts } from '../utils/text-elements';
 import { activeTextDirection } from '../utils/culture';
+import { reducedMotion } from '../utils/reduced-motion';
 
 /**
  * What a context made for a component's position reads of it: the element engine's
@@ -569,10 +570,12 @@ export function getPhotonTypeScale(): number {
 /**
  * The context handed to shared components' `build(context)` (directly or via lowering expansion): the
  * frame every owner a lowering builds through is handed, with the router's route, which is the one the
- * server drew the page with (#1395).
+ * server drew the page with (#1395), and the frame's answer for less motion, false until the page settles
+ * (#499).
  */
 export function photonComponentContext(): ComponentContext {
-  return new ComponentContext(activeTheme, activeTypeScale, activeDensity, undefined, getCurrentRoute());
+  return new ComponentContext(
+    activeTheme, activeTypeScale, activeDensity, undefined, getCurrentRoute(), false, reducedMotion());
 }
 
 /** The lowering context for the active theme — default Text color + component expansion context. */
@@ -592,6 +595,7 @@ export function ambientLoweringContext(): LoweringContext {
 export function themedLoweringContext(theme: AppTheme, typeScale = 1): LoweringContext {
   return {
     textPrimary: theme.textPrimary,
-    componentContext: new ComponentContext(theme, typeScale, activeDensity, undefined, getCurrentRoute()),
+    componentContext: new ComponentContext(
+      theme, typeScale, activeDensity, undefined, getCurrentRoute(), false, reducedMotion()),
   };
 }

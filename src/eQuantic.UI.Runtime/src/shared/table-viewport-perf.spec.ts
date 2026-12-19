@@ -11,6 +11,7 @@ import { photonTheme } from './design-system.generated';
 import { TableView } from './components/TableView';
 import { UniformTableSpans } from './components/UniformTableSpans';
 import { Text } from './vocabulary';
+import { settledUnder } from '../utils/test-reduced-motion';
 
 const STEP_CEILING_MS = 5;
 const REBUILD_CEILING_MS = 150;
@@ -56,7 +57,7 @@ describe('a table on the web, per scroll, over Excel’s whole sheet', () => {
     frames.length = 0;
     window.requestAnimationFrame = ((callback: FrameRequestCallback) => frames.push(callback)) as never;
     // Reduced motion, so a step lands at once rather than gliding over frames.
-    window.matchMedia = ((query: string) => ({ matches: query.includes('reduce'), media: query })) as never;
+    settledUnder(true);
   });
 
   afterEach(() => {

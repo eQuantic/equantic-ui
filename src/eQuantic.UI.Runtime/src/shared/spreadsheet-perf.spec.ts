@@ -13,6 +13,7 @@ import { Spreadsheet } from './components/Spreadsheet';
 import { SheetController } from './components/SheetController';
 import { CellRef } from './components/CellRef';
 import { SizeValue } from './value-types';
+import { settledUnder } from '../utils/test-reduced-motion';
 
 const KEYSTROKE_CEILING_MS = 150;
 const STEP_CEILING_MS = 5;
@@ -67,7 +68,7 @@ describe('a spreadsheet of 100 000 × 100 on the web', () => {
     document.body.innerHTML = '';
     frames.length = 0;
     window.requestAnimationFrame = ((callback: FrameRequestCallback) => frames.push(callback)) as never;
-    window.matchMedia = ((query: string) => ({ matches: query.includes('reduce'), media: query })) as never;
+    settledUnder(true);
   });
 
   afterEach(() => {
