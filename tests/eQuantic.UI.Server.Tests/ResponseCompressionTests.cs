@@ -99,21 +99,29 @@ public class ResponseCompressionTests
     }
 
     /// <summary>
-    /// What answers one user is not compressed: a page's HTML and a JSON answer may hold a secret beside text
-    /// the request put there, which compressed over HTTPS is the shape BREACH reads through the response's
-    /// length (found by the review of #1002). Only what every user receives alike is.
+    /// What answers one user is compressed only for a request that carries no credential (#2333). A page's HTML and a
+    /// JSON answer may hold a secret beside text the request put there, which compressed over HTTPS is the shape BREACH
+    /// reads through the response's length (found by the review of #1002), and the secret is there only when the request
+    /// carries what makes the answer the visitor's. <see cref="AnonymousCompressionTests"/> holds the rule on pages and
+    /// actions.
     /// </summary>
     [Theory]
     [InlineData("/page.html")]
     [InlineData("/answer.json")]
-    public async Task WhatAnswersOneUser_IsNotCompressed(string path)
+    public async Task WhatAnswersOneUser_IsCompressedOnlyForARequestWithoutACredential(string path)
     {
         var (app, client, _) = await StartAppAsync();
         await using var _1 = app;
 
-        var response = await Get(client, path, "br");
+        var anonymous = await Get(client, path, "br");
+        var visitors = new HttpRequestMessage(HttpMethod.Get, path);
+        visitors.Headers.AcceptEncoding.Add(new StringWithQualityHeaderValue("br"));
+        visitors.Headers.TryAddWithoutValidation("Cookie", "session=abc");
+        var visitor = await client.SendAsync(visitors);
 
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-        response.Content.Headers.ContentEncoding.Should().BeEmpty();
+        anonymous.StatusCode.Should().Be(HttpStatusCode.OK);
+        anonymous.Content.Headers.ContentEncoding.Should().Equal("br");
+        visitor.StatusCode.Should().Be(HttpStatusCode.OK);
+        visitor.Content.Headers.ContentEncoding.Should().BeEmpty();
     }
 }

@@ -225,22 +225,30 @@ public static class UIExtensions
         services.TryAddSingleton<HotReload.HotReloadLifetime>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IFrameTicker, AbsentCapabilities.FrameTicker>();
 
-        // Response compression for what every user receives alike: the runtime, the modules, the styles and
-        // the pictures. A page's HTML and an action's JSON answer one user, and may hold a secret beside text
-        // that user's request put there, which compressed over HTTPS is the shape BREACH reads through the
-        // response's length. They are left as they are, and an app that wants them compressed says so.
+        // Response compression (#1002, #2333). What every visitor receives alike (the runtime, the modules, the styles,
+        // the pictures) is always compressed. What answers one visitor (a page's HTML, an action's JSON) is compressed
+        // only when its request is anonymous: a page's answer may hold a secret beside text another site chose, and
+        // compressed, its length gives the secret away (BREACH), but only to a request that carries the visitor's
+        // credentials, since any other is one the other site could send itself. AnonymousAnswerCompression decides it
+        // per response, over ASP.NET's own provider. The options list the assets alone: the answers are admitted by
+        // that provider, so one that is not it decides by the list and never compresses an answer.
         services.AddResponseCompression(opts =>
         {
             opts.EnableForHttps = true;
-            opts.MimeTypes =
-            [
-                "application/javascript",
-                "text/javascript",
-                "text/css",
-                "image/svg+xml",
-                "application/wasm",
-            ];
+            opts.MimeTypes = AnonymousAnswerCompression.SharedAssets;
         });
+        services.TryAddSingleton(provider => new AmbientCredentials(
+            provider.GetRequiredService<UIOptions>(), provider.GetService<IOptions<CookiePolicyOptions>>()?.Value));
+        // ASP.NET's provider decides by media type alone, so it gives way to ours wherever it was registered, before
+        // AddUI or by the call above; a provider of the app's own type is the app's decision, and stays.
+        for (var i = services.Count - 1; i >= 0; i--)
+        {
+            if (services[i] is { IsKeyedService: false } descriptor
+                && descriptor.ServiceType == typeof(IResponseCompressionProvider)
+                && descriptor.ImplementationType == typeof(ResponseCompressionProvider))
+                services.RemoveAt(i);
+        }
+        services.TryAddSingleton<IResponseCompressionProvider, AnonymousAnswerCompression>();
         // The compression has to be applied as well as registered, and the developer writes nothing for it:
         // it stands in front of the pipeline, so what the runtime's endpoint, the static files and a page
         // answer all pass through it (#1002). Once, however many times AddUI is called.
