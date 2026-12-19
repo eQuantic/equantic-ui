@@ -257,7 +257,7 @@ public class ServerActionEndpointTests
         using var response = await app.GetTestClient().SendAsync(request);
 
         response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
-        response.Content.Headers.ContentType?.MediaType.Should().Be("application/json");
+        (response.Content.Headers.ContentType?.MediaType).Should().Be("application/json");
         JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("success").GetBoolean().Should().BeFalse();
     }
 
