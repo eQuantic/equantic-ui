@@ -2,7 +2,7 @@
 
 Written from what is known of each project's documentation and source, as `docs/PRIOR-ART.md` lists them for
 scrolling ("Scrolling, slivers and virtualization"); nothing was downloaded for this design. Every claim about
-Flutter's exact arithmetic that was not read again here is marked UNMEASURED, and task 0.2 reads it. Only the ideas
+Flutter's exact arithmetic was read in its 3.50.3 source for task 0.2 ("What was measured"). Only the ideas
 are taken, never their code.
 
 ### Flutter
@@ -16,7 +16,8 @@ The question is about two of Flutter's three trees, and which one decides each h
   answers `computeMaxScrollOffset(childCount)` as its scroll extent. `SliverGridRegularTileLayout` is the one concrete
   layout: `crossAxisCount`, `mainAxisStride`, `crossAxisStride`, `childMainAxisExtent`, `childCrossAxisExtent`, and a
   `reverseCrossAxis` for right-to-left. Its indices are by ROW: the first index is `crossAxisCount × floor(offset /
-  mainAxisStride)`, so a window always starts at a row's first tile (UNMEASURED in its exact form, task 0.2).
+  mainAxisStride)`, so a window always starts at a row's first tile (read in Flutter 3.50.3, task 0.2: the first index is
+  `crossAxisCount * (scrollOffset ~/ mainAxisStride)` and the last `crossAxisCount * ceil(scrollOffset / mainAxisStride) - 1`).
 - **The widget tree owns the configuration.** `SliverGrid.builder(gridDelegate:, itemBuilder:, itemCount:)` and its
   two delegates are immutable configuration: `SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount,
   mainAxisSpacing, crossAxisSpacing, childAspectRatio, mainAxisExtent)` and
@@ -33,8 +34,9 @@ The question is about two of Flutter's three trees, and which one decides each h
   hands `crossAxisExtent` to every sliver in its `SliverConstraints`; no callback is involved because the sliver is
   laid out inside the viewport's layout. Here the slivers lay out in a build, so the size has to be REPORTED, and the
   only report the scroll view has today carries one number.
-- **The maximum-extent count.** From memory: `crossAxisCount = max(1, ceil(crossAxisExtent / (maxCrossAxisExtent +
-  crossAxisSpacing)))` (UNMEASURED, task 0.2). Measured below, that count draws tiles WIDER than the maximum whenever
+- **The maximum-extent count.** Read in Flutter 3.50.3 (task 0.2): `crossAxisCount = max(1, ceil(crossAxisExtent /
+  (maxCrossAxisExtent + crossAxisSpacing)))`, with no clamp on the tile, while the member's own documentation says the
+  tile's extent "is at most" the maximum. Measured below, that count draws tiles WIDER than the maximum whenever
   the width lies within one spacing above a multiple of `maximum + spacing`: at 630 points, a maximum of 200 and a
   spacing of 10, three tiles of 203.33 points.
 
@@ -187,10 +189,10 @@ Flutter's delegate; an app that ports a `GridView.extent` expects tiles no wider
 
 The count keeps the promise with spacing: `max(1, ceil((W + s) / (M + s)))` columns, since `n` tiles of width `w`
 and `n − 1` spacings fill `W` when `w = (W − (n − 1)s) / n`, and `w <= M` holds exactly when `n >= (W + s) / (M + s)`.
-Flutter's count (from memory, `ceil(W / (M + s))`, UNMEASURED) is the same except within one spacing above a
+Flutter's count (read in 3.50.3, `ceil(W / (M + s))`) is the same except within one spacing above a
 multiple of `M + s`, where it draws tiles up to `s / n` wider than the maximum. Measured in single precision (below):
-at 630, 200, 10, Flutter's draws 3 tiles of 203.33 and this one 4 of 150. If task 0.2 finds Flutter already counts
-the spacing, this decision becomes SAME and changes nothing else.
+at 630, 200, 10, Flutter's draws 3 tiles of 203.33 and this one 4 of 150. Task 0.2 read that Flutter does not count
+the spacing, so this decision stands and the parity row says DIFFERENT.
 
 How both targets compute the same count: the delegate is C#, it runs on Photon as written and in the browser as its
 transpiled twin, and every `float` is a single on both (`SinglePrecision` rounds each operation in the twin as
@@ -274,9 +276,25 @@ The first row is the case the spec's scenario and the A/B use. `300.3 / 100.1` w
 quotient a hair above 3 would add a column; in `float32` it is exactly 3. The twin must give the same: task 3.5 puts
 these cases in the conformance suite, executed on both sides.
 
+Flutter 3.50.3 (the stable tag of 2026-12-10, commit 493b58a7f), `packages/flutter/lib/src/rendering/sliver_grid.dart`,
+read for task 0.2:
+
+- `SliverGridDelegateWithMaxCrossAxisExtent.getLayout`: `crossAxisCount = max(1, ceil(crossAxisExtent /
+  (maxCrossAxisExtent + crossAxisSpacing)))`, `usableCrossAxisExtent = max(0, crossAxisExtent - crossAxisSpacing *
+  (crossAxisCount - 1))`, `childCrossAxisExtent = usableCrossAxisExtent / crossAxisCount`, and no clamp to the
+  maximum. Its documentation says the tile's extent "is at most" `maxCrossAxisExtent`, which the code does not keep
+  when there is spacing: the case of decision 3.
+- `SliverGridDelegateWithFixedCrossAxisCount.getLayout`: the same usable extent and tile, with the count as given.
+- Both: `childMainAxisExtent = mainAxisExtent ?? childCrossAxisExtent / childAspectRatio`, the strides the extents
+  plus the spacings, and the defaults `mainAxisSpacing = 0`, `crossAxisSpacing = 0`, `childAspectRatio = 1`,
+  `mainAxisExtent = null`, each asserted non-negative (`childAspectRatio` and the maximum positive).
+- `SliverGridRegularTileLayout`: the first index for an offset is `crossAxisCount * (scrollOffset ~/ mainAxisStride)`
+  (0 for a stride under the precision tolerance), the last `max(0, crossAxisCount * ceil(scrollOffset /
+  mainAxisStride) - 1)`, and the scroll extent `mainAxisStride * rows - mainAxisSpacing`, with `rows = (count - 1) ~/
+  crossAxisCount + 1` and 0 for no child. A right-to-left cross axis only mirrors each tile's cross offset.
+
 Not measured, each with the task that measures it:
 
-- Flutter's exact maximum-extent count, its index arithmetic and its defaults: UNMEASURED, task 0.2.
 - What `clientWidth` reports for a fractional width in chromium and firefox, and whether fixed tracks summing to it
   overflow the scroller: UNMEASURED, task 0.3.
 - Whether Photon presents the first frame, the one built against the cross-axis guess before the viewport report, in
