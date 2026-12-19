@@ -90,12 +90,13 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
 
     private bool _trackingLeave;
 
+    /// <summary>Whether the left button's press holds the capture <c>WM_LBUTTONDOWN</c> took for it (#2428): the
+    /// press a lost capture cancels, a held drag's included, and the one a release ends before the window gives the
+    /// capture up itself.</summary>
+    private bool _pressHeld;
+
     /// <summary>The pointer a drag holds while the host says so (#1664), the window being its system.</summary>
     private readonly PointerHold _hold;
-
-    /// <summary>Whether the window is letting go of the capture itself, at a release: the capture's change that
-    /// follows is not the system taking the pointer away.</summary>
-    private bool _releasing;
     private bool _swallowChar;
     private char _highSurrogate;
     private int _clickCount;
@@ -904,6 +905,7 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
                 // Captured so a drag that leaves the window still reports its moves and its release —
                 // the same guarantee AppKit's tracking mode gives the Mac for free.
                 SetCapture(hwnd);
+                _pressHeld = true;
                 var (x, y) = PointOf(lParam);
                 var time = (uint)Environment.TickCount;
                 var near = Math.Abs(x - _lastClickX) <= 4 * _scale && Math.Abs(y - _lastClickY) <= 4 * _scale;
@@ -918,24 +920,16 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
 
             case WM_LBUTTONUP when _host is not null:
             {
-                _releasing = true;
+                // The press ends here, before the capture is given up: giving it up sends WM_CAPTURECHANGED too, and
+                // a release is never a cancel.
+                _pressHeld = false;
                 ReleaseCapture();
-                _releasing = false;
                 _pressedCaption = 0;
                 var (x, y) = PointOf(lParam);
                 // A held pointer lifts where it would be had the screen no edge, and its hold ends with the press.
                 if (_hold.Holding) (x, y) = _hold.At;
                 _host.PressUp(x / _scale, y / _scale);
                 SyncHold(x, y);
-                return 0;
-            }
-
-            // Another window took the mouse in the middle of a held drag (a system dialog, Alt+Tab): the system took
-            // the pointer away, which cancels the press and ends the hold (#1664).
-            case WM_CAPTURECHANGED when _host is not null && _hold.Holding && !_releasing:
-            {
-                _host.PointerCancel();
-                SyncHold(_hold.At.X, _hold.At.Y);
                 return 0;
             }
 
@@ -1118,6 +1112,18 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
             case WM_CLOSE:
                 DestroyWindow(hwnd);
                 return 0;
+
+            // Something else took the mouse while the button was held (Alt+Tab, a system dialog, another window's
+            // SetCapture), or the system cancelled the mode the capture was for: the release goes elsewhere, so the
+            // press ends here with a cancel, as a touch the system takes away does on iOS and Android (#2428). A held
+            // drag is such a press, and its hold ends with it (#1664).
+            case WM_CAPTURECHANGED or WM_CANCELMODE when _pressHeld && _host is not null:
+                _pressHeld = false;
+                if (message == WM_CANCELMODE) ReleaseCapture();
+                _host.PointerCancel();
+                if (_hold.Holding) SyncHold(_hold.At.X, _hold.At.Y);
+                _paintRequested = true;
+                return message == WM_CANCELMODE ? DefWindowProcW(hwnd, message, wParam, lParam) : 0;
 
             case WM_DESTROY:
                 _accessibility?.Dispose();

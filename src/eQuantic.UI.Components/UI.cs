@@ -99,13 +99,14 @@ public static class UI
     public static Canvas Canvas(Action<ICanvasPainter> draw, SizeValue width = default,
         SizeValue height = default, Action<CanvasPointer>? onPointerDown = null,
         Action<CanvasPointer>? onPointerMove = null, Action<CanvasPointer>? onPointerUp = null,
-        Action? onPointerLeave = null, string? label = null) =>
+        Action? onPointerLeave = null, Action? onPointerCancel = null, string? label = null) =>
         new Canvas(draw, width, height)
         {
             OnPointerDown = onPointerDown,
             OnPointerMove = onPointerMove,
             OnPointerUp = onPointerUp,
             OnPointerLeave = onPointerLeave,
+            OnPointerCancel = onPointerCancel,
             Label = label,
         };
 
@@ -432,9 +433,9 @@ public static class UI
     /// <summary>
     /// A part named by its author, on every target: <paramref name="child"/> is heard as one stop, a picture named
     /// <paramref name="label"/>, and nothing it draws is heard besides. For a composite with no words of its own, a
-    /// glyph and a decoration a builder draws, standing outside any control and any <see cref="LabelPart"/> or
-    /// <see cref="DescriptionPart"/> (#2096); wrap no control in it. An empty label names nothing and the part reads as
-    /// its child. It draws nothing and adds no geometry.
+    /// glyph and a decoration a builder draws; inside a control named by what it holds, a <see cref="LabelPart"/> or a
+    /// <see cref="DescriptionPart"/>, its label is the word it gives (#2096). Wrap no control in it. An empty label
+    /// names nothing and the part reads as its child. It draws nothing and adds no geometry.
     /// </summary>
     public static Semantics Semantics(VisualNode child, string label = "") => new Semantics(child) { Label = label };
 

@@ -9,6 +9,7 @@ export class SheetSpans extends TableSpans {
         this._readAt = 0;
         this._indices = null!;
         this._added = null!;
+        this.asked = 0;
         this._document = document;
         this._axis = axis;
         this._readAt = -1;
@@ -21,6 +22,7 @@ export class SheetSpans extends TableSpans {
     _readAt!: number;
     _indices!: number[];
     _added!: number[];
+    asked!: number;
 
     get count(): number {
         return this._axis === 'rows' ? this._document.rows : this._document.cols;
@@ -35,16 +37,19 @@ export class SheetSpans extends TableSpans {
     }
 
     extentOf(index: number) {
+        this.asked = this.asked + 1 | 0;
         return this._axis === 'rows' ? this._document.rowHeight(index) : this._document.colWidth(index);
     }
 
     offsetOf(index: number) {
+        this.asked = this.asked + 1 | 0;
         this.read();
         let clamped = $eq.num.clamp(index, 0, this.count, 'int32');
         return clamped * this.extent + this._added[this.before(clamped)];
     }
 
     indexAt(offset: number) {
+        this.asked = this.asked + 1 | 0;
         let count = this.count;
         if (count === 0) return 0;
         let low = 0;

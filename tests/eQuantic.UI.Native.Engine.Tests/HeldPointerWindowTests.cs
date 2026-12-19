@@ -250,4 +250,30 @@ public unsafe class HeldPointerWindowTests
             PointerPhase.Down, PointerPhase.Move, PointerPhase.Cancel);
         drive.HiddenWhileHeld.Should().BeFalse("the hold ended at Escape, and the cursor shows again");
     }
+
+    /// <summary>
+    /// The system cancels the mode a held drag's capture was for, as it does when a dialog takes the screen (#2428):
+    /// the press ends with a cancel, and its hold ends with it, so the cursor shows again (#1664). The window's own
+    /// release of the capture that follows is no second cancel.
+    /// </summary>
+    [PointerDrivenWindowsFact]
+    public void AHeldDragWhoseModeTheSystemCancels_EndsAsACancel_AndTheCursorShowsAgain()
+    {
+        var drive = Run(_ =>
+        {
+            for (var step = 0; step < 10; step++)
+            {
+                Mouse(MouseMove, dx: -40);
+                Thread.Sleep(12);
+            }
+            // Nothing moves after it: a move syncs the hold on its own, and would show the cursor whoever ended it.
+            PostMessageW(FindWindowW(null, "Hold"), WM_CANCELMODE, 0, 0);
+            Thread.Sleep(300);
+        });
+
+        var phases = drive.Heard.Select(e => e.Phase).ToArray();
+        phases.Distinct().Should().Equal(PointerPhase.Down, PointerPhase.Move, PointerPhase.Cancel);
+        phases.Count(phase => phase == PointerPhase.Cancel).Should().Be(1, "the press ends once");
+        drive.HiddenWhileHeld.Should().BeFalse("the hold ended with the press the system cancelled, and the cursor shows again");
+    }
 }
