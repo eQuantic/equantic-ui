@@ -544,15 +544,11 @@ public sealed class CodeDiff : StatefulComponent
     }
 
     /// <summary>
-    /// The marks of one side on the lines from <paramref name="first"/> to <paramref name="last"/>:
-    /// a wash across every line a change added (or removed), and a stronger one over the words that
-    /// changed inside it. The modified side's also underline an input method's composition.
-    /// </summary>
-    /// <summary>
     /// The marks of one side: a wash under each changed line, and a stronger one under each word that changed in it,
     /// whose text is drawn in <paramref name="wordInk"/>. The syntax colours are chosen to read on the code's own
     /// surface, and on a changed word's wash in every theme only the primary text colour does (#2435): inside a
-    /// changed word the change is what there is to read.
+    /// changed word the change is what there is to read. The modified side's also underline an input method's
+    /// composition.
     /// </summary>
     private static List<CodeDecoration> MarksOf(CodeDiffSource source, bool modifiedSide, int first, int last,
         ColorToken line, ColorToken word, ColorToken wordInk, CodeRange? composition)
