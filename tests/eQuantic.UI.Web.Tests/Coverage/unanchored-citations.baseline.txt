@@ -16,7 +16,7 @@ docs/DESKTOP-PLAN.md PhotonHost.cs 1
 docs/DESKTOP-PLAN.md PhotonWindow.cs 2
 docs/HANDOFF-FIDELITY-AUDIT.md Accordion.cs 9
 docs/HANDOFF-FIDELITY-AUDIT.md AndroidTextService.cs 3
-docs/HANDOFF-FIDELITY-AUDIT.md AppBar.cs 4
+docs/HANDOFF-FIDELITY-AUDIT.md AppBar.cs 3
 docs/HANDOFF-FIDELITY-AUDIT.md Badge.cs 4
 docs/HANDOFF-FIDELITY-AUDIT.md BottomNavigation.cs 8
 docs/HANDOFF-FIDELITY-AUDIT.md BottomSheet.cs 10
