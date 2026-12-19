@@ -81,11 +81,12 @@ None.
 - **The runtime**: the transpiled twins regenerated (`src/eQuantic.UI.Runtime/src/shared/components/`, never
   hand-edited); the hand-written `ScrollView` twin in `vocabulary.ts` and `nodes.ts`; `scroll-viewports.ts` reports
   `clientWidth` and `clientHeight` together, and again when either changes.
-- **The web realizer**: nothing new to lower. A built grid is a `Grid` of fixed tracks whose count and width the
-  transpiled C# computed, so the browser is never asked to count columns (`repeat(auto-fill, …)` is not used).
+- **The web realizer**: nothing new to lower. A built grid is a `Grid` of equal flex tracks whose count the
+  transpiled C# computed, so the browser divides the width but never counts columns (`repeat(auto-fill, …)` is not
+  used).
 - **Photon**: `EmitVisitor.EmitScrollView` reports the viewport's bounds as a `Size`. The `Grid` node's track pass
-  already lays out fixed tracks.
-- **`Grid` and `GridTrack`**: no signature changes. The grid only constructs a `Grid` with `GridTrack.Fixed` tracks and
+  already divides flex tracks.
+- **`Grid` and `GridTrack`**: no signature changes. The grid only constructs a `Grid` with `GridTrack.Flex` tracks and
   a `float` gap, which #2468's implicit `float` to `Space` conversion keeps compiling whichever merges first.
 - **Samples**: a new screen in `samples/DefaultUIDashboard/Screens/`, linked into `samples/PhotonDesktop`'s Studio.
 - **Not touched**: eqc, the SDKs, the templates, `developer-surface.baseline.txt` (no MSBuild property, setting or

@@ -74,7 +74,7 @@ see, and the windowing and the grid disagree the moment the CSS changes the coun
 ### What this design does better or differently
 
 - **The count is computed once, in C#, and both targets draw the answer.** The delegate runs on Photon and, transpiled,
-  in the browser; the web lowers a `Grid` of `CrossAxisCount` fixed tracks, never `repeat(auto-fill, …)`. Blazor's
+  in the browser; the web lowers a `Grid` of `CrossAxisCount` equal tracks, never `repeat(auto-fill, …)`. Blazor's
   and MAUI's apps compute the count in one place and lay out in another; here the window and the grid read the same
   `SliverGridLayout`, so they cannot disagree.
 - **The maximum is a maximum.** Flutter's count can draw tiles wider than `maxCrossAxisExtent` (measured below);
@@ -214,23 +214,24 @@ record one case, a break that is free in preview and that this change does not n
 Tiles are tight, as Flutter's are: each built tile is a `Box` of exactly the two child extents around what the
 builder returned, so a tile with a wide child neither widens its column nor grows its row.
 
-### 5. What the web lowers it to: a `Grid` of fixed tracks the C# counted
+### 5. What the web lowers it to: a `Grid` of the tracks the C# counted
 
 Two designs were weighed for what `Build` writes.
 
-- **A. One `Grid` of `CrossAxisCount` × `GridTrack.Fixed(ChildCrossAxisExtent)` tracks**, `gap` the cross spacing and
-  `rowGap` the main spacing, each tile a fixed `Box`. On the web: `display: grid; grid-template-columns: 150px 150px
-  150px 150px; column-gap: 10px; row-gap: 10px`. On Photon: the grid's track pass over fixed tracks. Cost: one node
-  per built row block, no change to `Grid`; a reported width larger than the true one by a fraction of a pixel would
-  overflow by that fraction (UNMEASURED, task 0.3).
+- **A. One `Grid` of `CrossAxisCount` equal `GridTrack.Flex()` tracks**, `gap` the cross spacing and `rowGap` the main
+  spacing, each tile a `Box` that fills its track's width and is `ChildMainAxisExtent` tall. On the web: `display:
+  grid; grid-template-columns: repeat(4, 1fr); column-gap: 10px; row-gap: 10px`, the count written by the C#. On
+  Photon: the grid's track pass dividing the same width the same way. Cost: one node per built row block, no change
+  to `Grid`. Fixed tracks of `ChildCrossAxisExtent` were the first choice and are refused by task 0.3's measurement:
+  the reported width is rounded, so tracks that sum to it overflow the scroller by the rounding.
 - **B. A `Column` of `Row`s**, each a row of fixed `Box`es with a `Gap` between them. Cost: one more node per row,
   the row spacing spelled as spacers between rows, and the same overflow question.
 
 A is chosen: one node holds the block, it is what the realizers already lower for a grid, and it names what the
 content is. Neither asks the browser to count: `GridTrack.AutoFill`'s `repeat(auto-fill, minmax(…))` is not used,
-because the count must equal the one the window was computed with. If task 0.3 measures an overflow, the tracks
-become `GridTrack.Flex()` with the tile boxes filling their track, and the browser divides its true width; the
-count stays the C#'s.
+because the count must equal the one the window was computed with. The browser divides its true width among the
+C#'s count, so a tile's width can differ from `ChildCrossAxisExtent` by less than the rounding of the reported
+width, and its height, the window and the count are the C#'s.
 
 Neither design changes `Grid`'s or `GridTrack`'s signatures. #2468 makes `Grid`'s gaps a `Space` with an implicit
 conversion from `float`, so `new Grid(columns, gap: crossSpacing, rowGap: mainSpacing)` compiles before and after it.
@@ -293,10 +294,23 @@ read for task 0.2:
   mainAxisStride) - 1)`, and the scroll extent `mainAxisStride * rows - mainAxisSpacing`, with `rows = (count - 1) ~/
   crossAxisCount + 1` and 0 for no child. A right-to-left cross axis only mirrors each tile's cross offset.
 
+Task 0.3, in Chromium 156 (the desktop app's own browser, `Chrome/156.0.8078.129`, a device pixel ratio of 2), on a
+scroller 801.5 CSS pixels wide with `overflow: auto` holding a CSS grid of fixed tracks that, with their gaps, sum to
+its `clientWidth`:
+
+- `clientWidth` reports 802, rounded from the laid-out 801.5 (`getBoundingClientRect().width`).
+- For 4 tracks with a gap of 10 (193 each), 3 with 10 (260.67) and 4 with 0 (200.5), the last track ends 0.49 to
+  0.5 pixels past the scroller's edge, and the scroller scrolls horizontally by 0.5 (`scrollLeft` set to 50 reads 0.5).
+  `scrollWidth > clientWidth` reads false, because both are rounded, so it is the wrong instrument for this overflow.
+  macOS draws overlay scrollbars, so no bar showed there. A system with classic scrollbars would draw one.
+
+Fixed tracks are therefore refused (decision 5). Firefox, and a device pixel ratio of 1, are measured by a permanent
+e2e assertion on CI (task 5.2) rather than once here: no Firefox is installed on this machine.
+
 Not measured, each with the task that measures it:
 
-- What `clientWidth` reports for a fractional width in chromium and firefox, and whether fixed tracks summing to it
-  overflow the scroller: UNMEASURED, task 0.3.
+- Whether the grid's flex tracks stay inside a fractional scroller in Firefox and at a device pixel ratio of 1:
+  UNMEASURED, task 5.2's e2e assertion, in chromium and firefox on CI.
 - Whether Photon presents the first frame, the one built against the cross-axis guess before the viewport report, in
   a window, and how the count's correction looks when the guess was wrong: UNMEASURED, task 5.4 (by eye in the Studio,
   and the host's frame count in the Photon test).
