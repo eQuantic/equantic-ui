@@ -92,6 +92,44 @@ describe('a canvas whose press loses its capture (#2515)', () => {
     expect(other, 'the press was never the neighbour\'s').toEqual([]);
   });
 
+  it('hears no second cancel when the browser cancels a press whose capture it lost', () => {
+    const heard: string[] = [];
+    const svg = element();
+    const lowered = lowerVisualNode(canvas(heard), context);
+    lowered.events['pointerdown']!(event('pointerdown', svg, 27));
+    // Another element took the capture, and released it, so the browser's cancel reaches the canvas under the pointer.
+    lowered.events['lostpointercapture']?.(event('lostpointercapture', svg, 27));
+    lowered.events['pointercancel']!(event('pointercancel', svg, 27));
+    expect(heard).toEqual(['down', 'cancel']);
+  });
+
+  it('hears no cancel for a press another canvas took', () => {
+    const heard: string[] = [];
+    const other: string[] = [];
+    const [svg, beside] = [element(), element()];
+    const lowered = lowerVisualNode(canvas(heard), context);
+    const neighbour = lowerVisualNode(canvas(other), context);
+    lowered.events['pointerdown']!(event('pointerdown', svg, 28));
+    neighbour.events['pointercancel']!(event('pointercancel', beside, 28));
+    expect(other, "the press was never the neighbour's").toEqual([]);
+    lowered.events['pointerup']!(event('pointerup', svg, 28));
+    expect(heard).toEqual(['down', 'up']);
+  });
+
+  it('cancels a press still followed when the same pointer goes down again, as Photon does', () => {
+    const heard: string[] = [];
+    const other: string[] = [];
+    const [svg, beside] = [element(), element()];
+    const lowered = lowerVisualNode(canvas(heard), context);
+    const neighbour = lowerVisualNode(canvas(other), context);
+    lowered.events['pointerdown']!(event('pointerdown', svg, 29));
+    // Its up never came: the next press of the pointer ends it.
+    neighbour.events['pointerdown']!(event('pointerdown', beside, 29));
+    neighbour.events['pointerup']!(event('pointerup', beside, 29));
+    expect(heard).toEqual(['down', 'cancel']);
+    expect(other).toEqual(['down', 'up']);
+  });
+
   it('leaves a press whose element is still on the page to the element', () => {
     const heard: string[] = [];
     const svg = element();

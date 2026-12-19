@@ -17,8 +17,10 @@ reaches the canvas's cancel (#2491).
   `pointerup`, its `pointercancel`, or its capture lost first. A capture lost before either calls `OnPointerCancel`
   once: through the canvas's own `lostpointercapture`, or, when its element left the page, through the document's,
   where the browser fires it then.
-- **The up is the press's.** A canvas hears an up only for a press it took and has not seen end, as Photon gives the up
-  to the canvas that took the press: never after its cancel, and never for a press another canvas took.
+- **The up and the cancel are the press's.** A canvas hears an up or a cancel only for a press it took and has not seen
+  end, as Photon gives them to the canvas that took the press: never after its cancel, never a second cancel, and never
+  for a press another canvas took. A second press of the same pointer while one is followed ends the first, which hears
+  its cancel, as on Photon when another press goes down.
 - The browser fires `lostpointercapture` after an up and after a cancel as well, and neither is a second end.
 
 ## Capabilities

@@ -138,6 +138,13 @@ export function lowerCanvas(node: CanvasNodeValue, context: LoweringContext): Ht
       const pointer = event as PointerEvent;
       const element = pointer.currentTarget as Element | null;
       element?.setPointerCapture?.(pointer.pointerId);
+      // A press of the same pointer still followed never saw its end: it is over now, as on Photon when another
+      // press goes down while one is followed, and its canvas hears its cancel before this press begins (#2515).
+      const earlier = pressing.get(pointer.pointerId);
+      if (earlier) {
+        pressing.delete(pointer.pointerId);
+        earlier.cancel();
+      }
       // The press is the canvas's until its up or its cancel, which lets a capture it loses first end it (#2515).
       if (element) {
         pressing.set(pointer.pointerId, { element, cancel: () => node.onPointerCancel?.() });
@@ -173,9 +180,13 @@ export function lowerCanvas(node: CanvasNodeValue, context: LoweringContext): Ht
   }
   // The browser ending a press without its up, a touch it turned into a scroll among them: the press the canvas took is
   // over, and no up follows (C# twin: Photon's host calls it where a press ends without its up, #2491).
+  // Only for the press this canvas took and has not seen end, as its up: a press another element took, or one whose
+  // capture it lost and heard cancelled already, is not its to cancel (#2515).
   if (listens) {
     events['pointercancel'] = (event) => {
-      pressing.delete((event as PointerEvent).pointerId);
+      const pointer = event as PointerEvent;
+      if (pressing.get(pointer.pointerId)?.element !== pointer.currentTarget) return;
+      pressing.delete(pointer.pointerId);
       node.onPointerCancel?.();
     };
   }
