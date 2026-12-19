@@ -5,6 +5,6 @@
   `Math` and `CultureInfo` did not bind there. 101 files of Components, Charts and Spreadsheets leaned on their own
   project's implicit usings. Each now states its usings, and the three projects and the twelve icon packs, whose
   catalogs also join the compilation, turn implicit usings off, so their own build fails on a file that forgets one.
-  `TheSharedLibrariesBindWithoutAnAppsUsingsTests` compiles every such source together with no global using, as eqc does:
-  it fails on main's sources and passes, and the app with implicit usings off builds through the SDK. Proposed and
+  `TheSharedLibrariesBindWithoutAnAppsUsingsTests` compiles every such source together with no global using, as eqc
+  does: it fails on main's sources and passes, and the app with implicit usings off builds through the SDK. Proposed and
   archived through OpenSpec (`openspec/specs/referenced-projects`).
