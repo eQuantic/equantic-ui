@@ -298,6 +298,9 @@ public class AnonymousCompressionTests
     [InlineData("__Host-*")]
     [InlineData("__Secure-*")]
     [InlineData("__Sec*")]
+    [InlineData("__Host-a*")]
+    [InlineData("__Secure-n*")]
+    [InlineData("__Secure-ne*")]
     public void ACookieThatMayHoldACredential_CannotBeDeclared(string name)
     {
         var declare = () => new CompressionBuilder().AllowCookies(name);

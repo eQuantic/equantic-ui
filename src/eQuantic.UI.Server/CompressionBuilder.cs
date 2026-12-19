@@ -105,8 +105,14 @@ public sealed class CompressionBuilder
         // A family as broad as "_*", "__Host-*" or "s*" covers the session cookies of every other stack on the site
         // ("_app_session", "__Host-session", "__Secure-next-auth.session-token") as surely as "*" does.
         var stem = star >= 0 ? name[..^1] : null;
+        // The prefix says nothing of whose the cookie is, so what follows it is the stem that counts.
+        var owned = stem is null ? null
+            : BroadPrefixes.FirstOrDefault(prefix => stem.StartsWith(prefix, StringComparison.Ordinal)) is { } prefix
+                ? stem[prefix.Length..]
+                : stem;
         if (stem is not null
-            && (stem.Length < MinimumStem || BroadPrefixes.Any(prefix => prefix.StartsWith(stem, StringComparison.Ordinal))))
+            && (owned!.Length < MinimumStem
+                || BroadPrefixes.Any(prefix => prefix.StartsWith(stem, StringComparison.Ordinal))))
             throw new ArgumentException(
                 $"'{name}' is a family as broad as '*': it covers other stacks' session cookies (\"__Host-session\", "
                 + $"\"_app_session\"). Give a family at least {MinimumStem} characters before its '*', past any "
