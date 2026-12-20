@@ -1,0 +1,181 @@
+using System.Collections;
+using System.Globalization;
+using System.Reflection;
+using eQuantic.UI.Primitives;
+using eQuantic.UI.Tests;
+
+namespace eQuantic.UI.Native.Engine.Tests;
+
+/// <summary>
+/// WHAT A BUILT NODE SAYS, as (path, value) pairs (#2567). One reader, written once, for every node of the vocabulary:
+/// <list type="bullet">
+/// <item>a node with no child (<see cref="StyleSurface.Nodes"/>) says every member the style surface enumerates for it,
+/// its optional constructor parameters and its init-only members;</item>
+/// <item>a node that holds children says its style values (a <see cref="Box"/>'s <see cref="BoxStyle"/>, whole) and the
+/// colours, corners, insets, distances and fixed sizes it carries, which that surface leaves out because a realizer cannot
+/// fail to draw them;</item>
+/// <item>every style value is descended into by reflection, member by member, a list's elements by position.</item>
+/// </list>
+/// What is <see cref="Anatomy"/> is not read; a size that fills or hugs is not a look; a word is content and a glyph or a
+/// drawing is content. A member at its type's default, and a value the probe theme names, are told as they are. A node or
+/// a value with no reader fails naming the type, which is the question to answer when the vocabulary grows.
+/// </summary>
+internal sealed class LookReader(ProbeColors colors, ReadScope scope = ReadScope.Looks)
+{
+    private static readonly Anatomy Anatomy = new();
+    private static readonly Assembly Vocabulary = typeof(VisualNode).Assembly;
+    private static readonly HashSet<Type> Content = [typeof(string), typeof(IconGlyph), typeof(VectorDrawing)];
+
+    private bool Looks => scope == ReadScope.Looks;
+
+    /// <summary>The looks of one node, without its children's.</summary>
+    public IReadOnlyList<Look> Read(VisualNode node)
+    {
+        var looks = new List<Look>();
+        var type = node.GetType();
+        var name = type.Name;
+        if (node is UiComponent or InheritedComponent)
+        {
+            if (!Looks) looks.Add(new Look(name, type.FullName!));
+            return looks;
+        }
+
+        var childless = StyleSurface.Instance.Nodes.Contains(type);
+        foreach (var member in Members(type))
+        {
+            if (member.GetValue(node) is not { } value) continue;
+            var core = Nullable.GetUnderlyingType(member.PropertyType) ?? member.PropertyType;
+            if (IsStructural(core)) continue;
+            if (Looks && (Anatomy.Is(member.Name, core) || core.IsEnum && core != typeof(TypeRole))) continue;
+            // A box's style is the box: its members are read as the node's own.
+            var path = core == typeof(BoxStyle) ? name : $"{name}.{member.Name}";
+            if (Looks && !childless && !IsLookKind(core)) continue;
+            Describe(path, value, core, member.Name, looks);
+        }
+        return looks;
+    }
+
+    /// <summary>The members of a node type to read: the surface's for a node with no child, every public property its own
+    /// type declares for the rest.</summary>
+    private static IEnumerable<PropertyInfo> Members(Type type)
+    {
+        var properties = type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Where(property => property.DeclaringType != typeof(VisualNode) && property.GetIndexParameters().Length == 0
+                && property.GetMethod is { IsPublic: true })
+            .OrderBy(property => property.MetadataToken);
+        return properties;
+    }
+
+    /// <summary>A member a node holds as a child or answers by a handler: read through the tree, not here.</summary>
+    private static bool IsStructural(Type type) => StyleSurface.IsStructural(type)
+        || typeof(IEnumerable).IsAssignableFrom(type) && type != typeof(string) && StyleSurface.ElementOf(type) is null
+        || (type.IsInterface && type.Assembly == Vocabulary);
+
+    /// <summary>The kinds a node that holds children is read for: a colour, a corner, an inset, a size, a distance, a type,
+    /// and the style values the vocabulary's roots reach.</summary>
+    private static bool IsLookKind(Type type) =>
+        type == typeof(ColorToken) || type == typeof(Color) || type == typeof(float) || type == typeof(double)
+        || type == typeof(int) || type == typeof(TypeRole) || type == typeof(EdgeInsets) || type == typeof(SizeValue)
+        || StyleValues.Contains(type);
+
+    /// <summary>Every value of the vocabulary the style roots reach, to any depth: the values a node's style is made of.</summary>
+    private static readonly HashSet<Type> StyleValues = Reach();
+
+    private static HashSet<Type> Reach()
+    {
+        var reached = new HashSet<Type>();
+        void Visit(Type type)
+        {
+            var core = Nullable.GetUnderlyingType(type) ?? type;
+            if (StyleSurface.ElementOf(core) is { } element) core = Nullable.GetUnderlyingType(element) ?? element;
+            if (core.Assembly != Vocabulary || core.IsEnum || typeof(VisualNode).IsAssignableFrom(core)
+                || typeof(Delegate).IsAssignableFrom(core) || !reached.Add(core)) return;
+            foreach (var member in StyleSurface.MembersOf(core)) Visit(member.PropertyType);
+        }
+        foreach (var root in StyleSurface.Roots) Visit(root);
+        return reached;
+    }
+
+    private void Describe(string path, object value, Type type, string member, List<Look> into)
+    {
+        type = Nullable.GetUnderlyingType(type) is { } underlying ? underlying : type;
+        if (value is null) return;
+        if (value is ColorToken token) { into.Add(new Look(path, colors.Name(token))); return; }
+        if (value is Color color) { into.Add(new Look(path, colors.Name(new ColorToken(color)))); return; }
+        if (value is SizeValue size) { DescribeSize(path, size, into); return; }
+        if (Content.Contains(type)) { if (!Looks && value is string words) into.Add(new Look(path, words)); return; }
+        if (type == typeof(bool)) { if (!Looks || (bool)value) into.Add(new Look(path, value.ToString()!)); return; }
+        if (value is float f) { if (f != 0 || !Looks) into.Add(new Look(path, Number(f))); return; }
+        if (value is double d) { if (d != 0 || !Looks) into.Add(new Look(path, Number(d))); return; }
+        if (type.IsPrimitive && value is IConvertible integer)
+        {
+            var number = Convert.ToDouble(integer, CultureInfo.InvariantCulture);
+            if (number != 0 || !Looks) into.Add(new Look(path, Number(number)));
+            return;
+        }
+        if (type.IsEnum)
+        {
+            if (Looks && Equals(value, Enum.ToObject(type, 0)) && type != typeof(TypeRole)) return;
+            into.Add(new Look(path, value.ToString()!));
+            return;
+        }
+        if (value is EdgeInsets insets)
+        {
+            if (insets != default || !Looks)
+                into.Add(new Look(path, $"{Number(insets.Start)},{Number(insets.Top)},{Number(insets.End)},{Number(insets.Bottom)}"));
+            return;
+        }
+        if (value is IEnumerable and not string && StyleSurface.ElementOf(type) is { } element)
+        {
+            var index = 0;
+            foreach (var item in (IEnumerable)value)
+            {
+                if (item is not null) Describe($"{path}[{index}]", item, element, member, into);
+                index++;
+            }
+            return;
+        }
+        if (type.Assembly == Vocabulary && !typeof(VisualNode).IsAssignableFrom(type) && !typeof(Delegate).IsAssignableFrom(type))
+        {
+            DescribeValue(path, value, type, into);
+            return;
+        }
+        if (!Looks) { into.Add(new Look(path, value.GetType().Name)); return; }
+        throw new InvalidOperationException(
+            $"{path}: the look reader has no form for a {type.FullName} (member {member}). Say whether it is a look, anatomy or content.");
+    }
+
+    /// <summary>A value of the vocabulary, member by member, the ones it holds at their defaults left out.</summary>
+    private void DescribeValue(string path, object value, Type type, List<Look> into)
+    {
+        var fresh = Fresh(type);
+        foreach (var member in StyleSurface.MembersOf(type))
+        {
+            if (member.GetValue(value) is not { } held) continue;
+            var core = Nullable.GetUnderlyingType(member.PropertyType) ?? member.PropertyType;
+            if (IsStructural(core)) continue;
+            if (Looks && Anatomy.Is(member.Name, core)) continue;
+            if (Looks && fresh is not null && Equals(held, member.GetValue(fresh))) continue;
+            Describe($"{path}.{member.Name}", held, core, member.Name, into);
+        }
+    }
+
+    private void DescribeSize(string path, SizeValue size, List<Look> into)
+    {
+        if (size.Kind is SizeKind.Hug or SizeKind.Fill)
+        {
+            if (!Looks) into.Add(new Look(path, size.Kind.ToString()));
+            return;
+        }
+        into.Add(new Look(path, size.Kind == SizeKind.Fixed ? Number(size.Value) : $"{size.Kind}({Number(size.Value)})"));
+    }
+
+    /// <summary>A new value of the type with its own defaults, or null when it cannot be made with none.</summary>
+    private static object? Fresh(Type type)
+    {
+        try { return type.GetConstructor(Type.EmptyTypes) is not null || type.IsValueType ? Activator.CreateInstance(type) : null; }
+        catch (Exception) { return null; }
+    }
+
+    private static string Number(double value) => Math.Round(value, 3).ToString("0.###", CultureInfo.InvariantCulture);
+}
