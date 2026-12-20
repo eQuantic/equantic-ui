@@ -44,7 +44,7 @@ public class ContextTargetHostTests
     private static (PhotonHost Host, Rows Page) Open(Rows? page = null)
     {
         page ??= new Rows();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 400);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 400);
         host.RenderFrame(new DisplayListBuilder(), 0);
         host.RenderFrame(new DisplayListBuilder(), 16);
         return (host, page);
@@ -163,7 +163,7 @@ public class ContextTargetHostTests
     public void AFieldInsideATarget_KeepsItsOwnMenu()
     {
         var page = new FieldInATarget();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 400);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 400);
         host.RenderFrame(new DisplayListBuilder(), 0);
         host.RenderFrame(new DisplayListBuilder(), 16);
         var field = host.LastFrame!.TextRegions.Single().Bounds;
@@ -196,7 +196,7 @@ public class ContextTargetHostTests
     public void AHoldThatLiftsASortableItem_IsTheLifts_AndAsksForNoMenu()
     {
         var page = new CardInAMenu();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 400);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 400);
         host.RenderFrame(new DisplayListBuilder(), 0);
         host.RenderFrame(new DisplayListBuilder(), 16);
         var card = Walk(host.LastFrame!.Root).First(n => n.Source is SortableItem).Bounds;

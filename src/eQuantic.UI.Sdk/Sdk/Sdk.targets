@@ -1059,6 +1059,11 @@
     <Target Name="EqGoogleFonts" BeforeTargets="AssignTargetPaths" DependsOnTargets="AddImplicitDefineConstants">
         <ItemGroup>
             <_EqGoogleFontCandidate Include="@(Compile)" Condition="Exists('%(Compile.FullPath)')" />
+        </ItemGroup>
+        <!-- Read only when there is a candidate: a condition batched over an empty list still runs once, with
+             empty metadata, and the read then named no file and stopped a project with no source on MSB4184
+             (#2519). -->
+        <ItemGroup Condition="'@(_EqGoogleFontCandidate)' != ''">
             <_EqGoogleFontSource Include="@(_EqGoogleFontCandidate)"
                 Condition="$([System.IO.File]::ReadAllText('%(_EqGoogleFontCandidate.FullPath)').Contains('GoogleFont'))" />
         </ItemGroup>

@@ -136,6 +136,22 @@ public interface IAppTheme
     SheetTheme? Sheet => null;
 
     /// <summary>
+    /// The values this theme carries beyond the members every theme answers (<see cref="ThemeValues"/>):
+    /// records of its design language's own, such as Material's named colour roles, or of the app's, such as
+    /// its brand's inks and type styles, one of each type. <see cref="ThemeValues.None"/> by default, so every
+    /// theme an app wrote keeps compiling and drawing as it did. A component reads one with
+    /// <c>context.Theme.Value&lt;T&gt;()</c> (<see cref="AppThemeExtensions.Value{T}"/>), and a subtree lays
+    /// its own over it with <c>theme.With(values: [...])</c>.
+    /// <para>
+    /// A record holds data only: colours as <see cref="ColorToken"/>, type styles, families, distances,
+    /// insets, shadows, motion, numbers, flags, strings, enums, and lists and records of them. It crosses to
+    /// the browser with the theme, and a colour of it follows the modes and the contrast level on every
+    /// target, as a colour of the theme's own members does. A delegate or a node has no form there.
+    /// </para>
+    /// </summary>
+    ThemeValues Values => ThemeValues.None;
+
+    /// <summary>
     /// The control ladder every sized control reads (<see cref="ControlsTheme"/>), NULL by default, which
     /// a control reads as <see cref="Sizing"/>. A theme that changes how tall a medium control is answers
     /// a slot naming that rung, and every medium control follows (<c>docs/ELEMENT-TREE-PLAN.md</c> §3.10).

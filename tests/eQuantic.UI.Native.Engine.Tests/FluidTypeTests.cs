@@ -98,7 +98,7 @@ public class FluidTypeTests
     public void Photon_PaintsAtTheSameSizeItMeasured()
     {
         var echo = new SizeEcho();
-        var host = new PhotonHost(new Heading(), PhotonTheme.Instance, ThemeMode.Light, 1000, 400, measurer: echo)
+        var host = new PhotonHost(new Heading(), PhotonTheme.Instance, TestSettings.Light, 1000, 400, measurer: echo)
         {
             TextRasterizer = echo,
         };

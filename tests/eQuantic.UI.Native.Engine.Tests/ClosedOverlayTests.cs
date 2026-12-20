@@ -39,7 +39,7 @@ public class ClosedOverlayTests
 
     private static (PhotonHost Host, RealizeResult Frame, int Commands) Render(VisualNode page)
     {
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 400);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 400);
         var builder = new DisplayListBuilder();
         var frame = host.RenderFrame(builder);
         return (host, frame, builder.Build().Commands.Length);
@@ -103,7 +103,7 @@ public class ClosedOverlayTests
     public void ClosingTheLayerAboveAnotherDoesNotRenameIt()
     {
         var page = new TwoLayers();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 400);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 400);
         var both = host.RenderFrame(new DisplayListBuilder());
         both.OverlayRoots.Should().HaveCount(2);
         var dialogLayer = both.OverlayRoots[1].Element;

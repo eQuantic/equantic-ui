@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Components;
@@ -671,11 +674,12 @@ public static class UI
         Action? onDismiss = null) =>
         new Banner(status, title, content, style, primaryAction, secondaryAction, onDismiss);
 
-    /// <summary>A check, with the tail a form row needs: the title beside the box, which names it, and the
-    /// disabled bit a batch operation turns on across a whole list.</summary>
+    /// <summary>A check, with the tail a form row needs: the title beside the box, which names it, the disabled bit
+    /// a batch operation turns on across a whole list, and the label a reader hears where no words are drawn beside
+    /// the box (#2432).</summary>
     public static Checkbox Checkbox(bool @checked, Action? onChanged = null, VisualNode? title = null,
-        SelectionControlsTheme? style = null, bool disabled = false) =>
-        new Checkbox(@checked, onChanged, title, style) { Disabled = disabled };
+        SelectionControlsTheme? style = null, bool disabled = false, string? label = null) =>
+        new Checkbox(@checked, onChanged, title, style) { Disabled = disabled, Label = label };
 
     /// <summary>One choice of several, every option a radio named by its entry in
     /// <paramref name="options"/>; <paramref name="optionBuilder"/> draws what an option shows, by its

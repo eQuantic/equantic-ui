@@ -36,7 +36,7 @@ public class PinnedHeaderLayoutTests
     {
         var host = new PhotonHost(
             new ScrollView(content) { Width = SizeValue.Fill, Height = Viewport, Offset = offset },
-            PhotonTheme.Instance, ThemeMode.Light, 300, Viewport)
+            PhotonTheme.Instance, TestSettings.Light, 300, Viewport)
         {
             SmoothScroll = false,
         };

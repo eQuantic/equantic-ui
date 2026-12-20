@@ -52,7 +52,7 @@ public class TheFieldGuideCollapseTableTests
     /// <summary>The guide in its host, scrolled to <paramref name="offset"/> and drawn: the tree and the commands of that frame.</summary>
     private static (LayoutNode Root, DrawCommand[] Commands, Rect View) Draw(float offset)
     {
-        var host = new PhotonHost(new FieldGuide(), Theme, ThemeMode.Light, Width, Height) { SmoothScroll = false };
+        var host = new PhotonHost(new FieldGuide(), Theme, TestSettings.Light, Width, Height) { SmoothScroll = false };
         host.RenderFrame(new DisplayListBuilder());
         // The realized frame reports the true viewport, and the windows build against it.
         host.RenderFrame(new DisplayListBuilder(), 16);
@@ -209,7 +209,7 @@ public class TheFieldGuideCollapseTableTests
                 new SliverList(100, i => new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fixed(50) }, new Text($"Item {i}")),
                     itemExtent: 50),
             ]) { Height = SizeValue.Fixed(FieldGuide.ViewHeight) },
-            Theme, ThemeMode.Light, 600, FieldGuide.ViewHeight)
+            Theme, TestSettings.Light, 600, FieldGuide.ViewHeight)
         {
             SmoothScroll = false,
         };

@@ -2,7 +2,10 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Off, and on purpose (#2520): the SDK hands these sources to eqc beside an app's own, and eqc binds them in the
+         app's compilation, whose global usings are the app's. Each file states the usings it reads, so it binds the same
+         in an app with implicit usings off, and this build fails on a file that forgets one. -->
+    <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <PackageId>eQuantic.UI.Components</PackageId>
     <Description>The eQuantic.UI component library — components authored ONCE against the abstract vocabulary and tokens (eQuantic.UI.Primitives), realized per target: DOM/CSS on web, Photon pixels on native (docs/SHARED-COMPONENTS-PLAN.md).</Description>

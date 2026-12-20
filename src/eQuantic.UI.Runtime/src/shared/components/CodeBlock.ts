@@ -383,16 +383,16 @@ export class CodeBlock extends StatelessComponent {
         let code = new Row(0, 'start', 'center', false, null, null, { height: SizeValue.fill, cross: 'center' });
         let text = document.line(index);
         let tokens = highlighter.tokensFor(document, index);
-        let [selected, selectedInk] = this.selectedOn(selectable, index, text.length, ink, theme);
+        let [inkAt, inks] = this.inksOn(selectable ? this.decorations : this.fillerDecorations, selectable, index, text.length, ink, theme);
         let at = 0;
         for (const token of $eq.collections.sequenceWalk(tokens)) {
             let start = $eq.num.clamp(token.start, at, text.length, 'int32');
             let end = $eq.num.clamp(token.end, start, text.length, 'int32');
-            if (start > at) CodeBlock.addSpans(code, cells, at, start, ink, style, columnWidth, selected, selectedInk);
-            CodeBlock.addSpans(code, cells, start, end, this.inverse ? CodeBlock.inverseCode(token.kind, theme) : theme.code(token.kind), style, columnWidth, selected, selectedInk);
+            if (start > at) CodeBlock.addSpans(code, cells, at, start, ink, style, columnWidth, inkAt, inks);
+            CodeBlock.addSpans(code, cells, start, end, this.inverse ? CodeBlock.inverseCode(token.kind, theme) : theme.code(token.kind), style, columnWidth, inkAt, inks);
             at = end;
         }
-        if (at < text.length) CodeBlock.addSpans(code, cells, at, text.length, ink, style, columnWidth, selected, selectedInk);
+        if (at < text.length) CodeBlock.addSpans(code, cells, at, text.length, ink, style, columnWidth, inkAt, inks);
         if (text.length === 0) code.add(CodeBlock.run(' ', ink, style));
         let fold: any; 
         if (selectable && this.isFolded(index) && (fold = this.foldAt(index)) != null) code.add(this.foldMarker(fold, metrics, theme));
@@ -554,17 +554,43 @@ export class CodeBlock extends StatelessComponent {
         return [stretches, this.inverse ? new ColorToken(on.dark, on.dark) : on];
     }
 
-    static addSpans(code: Row, cells: CodeLineCells, from: number, to: number, color: ColorToken, style: TypeStyle, columnWidth: number, selected: any[], selectedInk: ColorToken) {
-        let at = from;
-        for (const stretch of $eq.collections.listWalk(selected)) {
-            let inFrom = $eq.num.clamp(stretch[0], at, to, 'int32');
-            let inTo = $eq.num.clamp(stretch[1], inFrom, to, 'int32');
-            if (inTo <= inFrom) continue;
-            CodeBlock.addSpan(code, cells, at, inFrom, color, style, columnWidth);
-            CodeBlock.addSpan(code, cells, inFrom, inTo, selectedInk, style, columnWidth);
-            at = inTo;
+    inksOn(decorations: CodeDecoration[], selectable: boolean, line: number, length: number, ink: ColorToken, theme: any): [number[] | null, ColorToken[]] {
+        let inks = [ink];
+        let covered: [number, number, ColorToken][] = [];
+        for (const decoration of $eq.collections.sequenceWalk(decorations)) {
+            let own: any; 
+            if (!((own = decoration.ink) != null)) continue;
+            let start = decoration.range.start;
+            let end = decoration.range.end;
+            if (line < start.line || line > end.line) continue;
+            $eq.collections.listAdd(covered, [line === start.line ? start.column : 0, line === end.line ? end.column : length, this.inverse ? new ColorToken(own.dark, own.dark) : own]);
         }
-        CodeBlock.addSpan(code, cells, at, to, color, style, columnWidth);
+        let [selected, selectedInk] = this.selectedOn(selectable, line, length, ink, theme);
+        for (const stretch of $eq.collections.listWalk(selected)) $eq.collections.listAdd(covered, [stretch[0], stretch[1], selectedInk]);
+        if (covered.length === 0) return [null, inks];
+        let at = new Array(length).fill(0);
+        for (const stretch of $eq.collections.listWalk(covered)) {
+            $eq.collections.listAdd(inks, stretch[2]);
+            let from = $eq.num.clamp(stretch[0], 0, length, 'int32');
+            let to = $eq.num.clamp(stretch[1], from, length, 'int32');
+            for (let i = from; i < to; i = i + 1 | 0) at[i] = inks.length - 1 | 0;
+        }
+        return [at, inks];
+    }
+
+    static addSpans(code: Row, cells: CodeLineCells, from: number, to: number, color: ColorToken, style: TypeStyle, columnWidth: number, inkAt: any, inks: ColorToken[]) {
+        if (inkAt == null) {
+            CodeBlock.addSpan(code, cells, from, to, color, style, columnWidth);
+            return;
+        }
+        let at = from;
+        while (at < to) {
+            let index = inkAt[at];
+            let end = at + 1 | 0;
+            while (end < to && inkAt[end] === index) end = end + 1 | 0;
+            CodeBlock.addSpan(code, cells, at, end, index === 0 ? color : inks[index], style, columnWidth);
+            at = end;
+        }
     }
 
     static run(content: string, color: ColorToken, style: TypeStyle) {

@@ -70,7 +70,7 @@ public class OverhangTests
 
     private static byte[] Render(VisualNode root)
     {
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, Width, Height) { SmoothScroll = false };
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, Width, Height) { SmoothScroll = false };
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         using var backend = new ReferenceBackend();

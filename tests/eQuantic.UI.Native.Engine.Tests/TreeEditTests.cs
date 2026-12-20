@@ -116,7 +116,7 @@ public class TreeEditTests : IDisposable
     private static Harness Open(Page? page = null)
     {
         page ??= new Page();
-        var harness = new Harness(new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 360, 480), page);
+        var harness = new Harness(new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 360, 480), page);
         harness.Frame();
         harness.Key("Tab");
         return harness;

@@ -9,7 +9,9 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// <summary>
 /// The native SDK's generator hands a Photon app the analyzers the web SDK's hands a web app, for the
 /// pitfalls a Photon app meets the same way (#1776): an <c>Icon</c> refuses a size off the scale when it
-/// is built (EQ3106), and a static keeps the language it was first read in (EQ3107). The files are linked
+/// is built (EQ3106), a static keeps the language it was first read in (EQ3107), and a theme's record that cannot
+/// cross to a browser is refused although Photon never sends it, so a record written for one target works on the other
+/// (EQ3108). The files are linked
 /// into both generators; this reads what the native one ships, so an unlinked file fails here.
 /// </summary>
 public class NativeAnalyzersTests
@@ -23,6 +25,6 @@ public class NativeAnalyzersTests
             .SelectMany(analyzer => analyzer.SupportedDiagnostics)
             .Select(descriptor => descriptor.Id);
 
-        shipped.Should().Contain(["EQ3106", "EQ3107"]);
+        shipped.Should().Contain(["EQ3106", "EQ3107", "EQ3108"]);
     }
 }

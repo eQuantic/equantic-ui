@@ -18,21 +18,28 @@ public sealed partial class PhotonHost
     private readonly VisualNode _root;
     private readonly IAppTheme _theme;
     private readonly ITextMeasurer? _measurer;
-    private readonly float _typeScale;
     private RealizeResult? _lastFrame;
     private readonly LiveRegionAnnouncer _announcer = new();
 
-    public PhotonHost(VisualNode root, IAppTheme theme, ThemeMode mode, float width, float height,
-        ITextMeasurer? measurer = null, float typeScale = 1f, ComponentBoundary? boundary = null)
+    /// <param name="root">The tree the host draws.</param>
+    /// <param name="theme">The theme every token resolves in.</param>
+    /// <param name="settings">What the person told their system, which the first frame draws at: the
+    /// shell reads it from its platform, and a tool with no person's system behind it states it.</param>
+    /// <param name="width">The surface's width, in dp.</param>
+    /// <param name="height">The surface's height, in dp.</param>
+    /// <param name="measurer">The platform's text measurer; null lays text out with approximate metrics.</param>
+    /// <param name="boundary">Where the host's tree keeps its instances; null makes its own.</param>
+    public PhotonHost(VisualNode root, IAppTheme theme, SystemSettings settings, float width, float height,
+        ITextMeasurer? measurer = null, ComponentBoundary? boundary = null)
     {
+        ArgumentNullException.ThrowIfNull(settings);
         Boundary = boundary ?? new ComponentBoundary();
         _root = root;
         _theme = theme;
-        Mode = mode;
+        _settings = settings;
         Width = width;
         Height = height;
         _measurer = measurer;
-        _typeScale = typeScale;
         _owner = Boundary.Owner();
 
         // ONCE, for the whole tree: a SetState marks its position in the owner, and the owner asks
@@ -52,11 +59,32 @@ public sealed partial class PhotonHost
     /// thread, which is the only place the caches may be touched.</summary>
     private int _hotReloadGeneration;
 
-    public ThemeMode Mode { get; set; }
+    /// <summary>
+    /// What every frame draws at: the mode and the contrast every token resolves with, whether the
+    /// person asked for less motion, and the factor their text grows by (#499). A shell assigns the
+    /// record its platform reads, through a <see cref="SystemSettingsFollower"/>, and the app's theme
+    /// controller assigns it with another mode.
+    /// <para>
+    /// Assigning a record equal to the one the host holds asks for nothing. Assigning another asks for a
+    /// frame and nothing more: the frame hands its builds the new values, and the owner builds again the
+    /// components that read one that changed (less motion and the type scale). A change of the mode or
+    /// the contrast builds no component, since no build can read either: a colour is a token, resolved
+    /// when the frame paints.
+    /// </para>
+    /// </summary>
+    public SystemSettings Settings
+    {
+        get => _settings;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            if (_settings == value) return;
+            _settings = value;
+            NeedsRender = true;
+        }
+    }
 
-    /// <summary>The contrast level the system asks for, beside <see cref="Mode"/>: the shell reads it
-    /// from the operating system and sets it here, and every token resolves with both.</summary>
-    public ContrastLevel Contrast { get; set; }
+    private SystemSettings _settings;
 
     /// <summary>
     /// How tight this host wants its controls. A window driven by a MOUSE is Compact — the
@@ -161,9 +189,10 @@ public sealed partial class PhotonHost
     public bool IsFrameDue(float nowMs) => _nextFrameDueMs is { } due && nowMs >= due;
 
     /// <summary>
-    /// Something OUTSIDE the tree changed and the next frame will differ — the system switched to
-    /// dark, reduce-motion came on, a font finished loading. The tree is the same; what it paints
-    /// is not, and nothing inside it would know to say so.
+    /// Something OUTSIDE the tree changed and the next frame will differ — a font finished loading,
+    /// the surface was recreated. The tree is the same; what it paints is not, and nothing inside it would
+    /// know to say so. A change of the person's settings is not one: assigning <see cref="Settings"/>
+    /// asks for the frame it needs.
     /// </summary>
     public void Invalidate() => RebuildAll();
 
@@ -178,10 +207,6 @@ public sealed partial class PhotonHost
     /// and changes neither of the first two (#1239): what it marks asks for its own frame.
     /// </summary>
     public bool WantsFrame(float nowMs) => NeedsRender || IsFrameDue(nowMs) || PhotonDispatcher.Shared.HasWork;
-
-    /// <summary>The OS "Reduce Motion" accessibility setting (spec §06): loop movement renders at
-    /// rest and stops requesting frames. Platform shells (W5) feed the real setting.</summary>
-    public bool ReducedMotion { get; set; }
 
     /// <summary>
     /// W5 resize: adopts a new viewport WITHOUT recreating the host — component instances,
@@ -357,7 +382,8 @@ public sealed partial class PhotonHost
         var caretIndex = CaretIndex;
         var selection = Selection;
 
-        builder.Clear(Backdrop ?? _theme.Background.Resolve(Mode, Contrast));
+        var settings = _settings;
+        builder.Clear(Backdrop ?? _theme.Background.Resolve(settings.Mode, settings.Contrast));
         if (RenderScale != 1f) builder.PushTransform(Matrix2D.Scale(RenderScale, RenderScale));
         if (_lift != 0) builder.PushTransform(Matrix2D.Translation(0, -_lift));
         _lastTimeMs = timeMs;
@@ -381,9 +407,9 @@ public sealed partial class PhotonHost
             : SafeAreaInsets;
         // A gliding scroll advances BEFORE the frame is realized, so this frame paints where it
         // moved to; while anything is still gliding the host keeps asking for frames.
-        // Resolved HERE, not when it was set: ReducedMotion can arrive from the system at any
+        // Resolved HERE, not when it was set: less motion can arrive from the system at any
         // point, and it always wins.
-        _scrolls.Smooth = SmoothScroll && !ReducedMotion;
+        _scrolls.Smooth = SmoothScroll && !settings.ReducedMotion;
         var gliding = _scrolls.Advance(timeMs);
         // A table's glide and fling move on the same clock: its scroll is the table's own.
         if (AdvanceTables(timeMs)) gliding = true;
@@ -391,7 +417,7 @@ public sealed partial class PhotonHost
         // Taken and cleared as late as possible: whatever the drain, the frame ticker or an edit
         // asked for before this point is in this frame, and anything after it is in the next.
         var rebuildAll = Interlocked.Exchange(ref _rebuildAll, 0) == 1;
-        _lastFrame = PhotonRealizer.Realize(_root, Width, height, _theme, Mode, Contrast, builder, _measurer, _typeScale, _pressed, _focusVisible ? _focused : null, _hovered, _owner, timeMs, ReducedMotion, _transitions, _presences, _drags, TextRasterizer, _textCache, RenderScale, IconRasterizer, _iconCache, ImageLoader, _imageCache, _patternCache, _opacityStopCache, safeArea, _pressedAt,
+        _lastFrame = PhotonRealizer.Realize(_root, Width, height, _theme, settings, builder, _measurer, _pressed, _focusVisible ? _focused : null, _hovered, _owner, timeMs, _transitions, _presences, _drags, TextRasterizer, _textCache, RenderScale, IconRasterizer, _iconCache, ImageLoader, _imageCache, _patternCache, _opacityStopCache, safeArea, _pressedAt,
             _focusVisible ? _focusedId : 0, _textAt, caretIndex, CaretVisible,
             selection.Start, selection.End, density: Density,
             markedText: _marked, composing: _composing,
@@ -1104,7 +1130,7 @@ public sealed partial class PhotonHost
         var style = entry.Resolve(_theme, field.Element.ThemeAbove() ?? _theme).AtWindow(this.Width);
 
         float Width(int count) => count <= 0 ? 0
-            : measurer.Measure(Shown(entry, value[..count]), style, _typeScale, float.PositiveInfinity, 1)
+            : measurer.Measure(Shown(entry, value[..count]), style, _settings.TypeScale, float.PositiveInfinity, 1)
                 .Lines is { Count: > 0 } lines ? lines[0].Width : 0;
 
         if (localX >= Width(value.Length)) return value.Length;
@@ -1730,7 +1756,7 @@ public sealed partial class PhotonHost
             if (upTo > 0 && TextRasterizer is { } rasterizer)
             {
                 var raster = (_textCache ?? TextRasterCache.Shared).Get(
-                    rasterizer, composed[..upTo], style, _typeScale, float.MaxValue, 1, RenderScale,
+                    rasterizer, composed[..upTo], style, _settings.TypeScale, float.MaxValue, 1, RenderScale,
                     TextAlignment.Start);   // a PREFIX's width: padding it would move the caret
                 if (raster is not null) advance = raster.Texture.Width / RenderScale;
             }
@@ -2500,6 +2526,35 @@ public sealed partial class PhotonHost
 
         if (moved) NeedsRender = true;
         return moved;
+    }
+
+    /// <summary>The distance an arrow key scrolls a focused scroll view, a browser's line (#2433).</summary>
+    private const float KeyLineStep = 40f;
+
+    /// <summary>
+    /// Scrolls a focused scroll view by a key, as a browser scrolls a focused scroller (#2433): a line with the arrows
+    /// along its axis, a page with Page Up and Page Down and the space bar (Shift going back), and the ends with Home and
+    /// End, which jump. A line and a page glide as a wheel's notch does. Answers whether the key was one of these and the
+    /// view moved; any other key, or a held modifier but Shift on the space bar, is left to the rest of the host.
+    /// </summary>
+    private bool ScrollByKey(ScrollRegion region, string key, KeyModifiers modifiers)
+    {
+        var space = key is " " or "Space";
+        if (modifiers != KeyModifiers.None && !(space && modifiers == KeyModifiers.Shift)) return false;
+        var horizontal = region.Axis == ScrollAxis.Horizontal;
+        if (key is "Home" or "End")
+            return _scrolls.ScrollTo(region.Element, key == "End" ? region.MaxOffset : 0, region.MaxOffset);
+        var page = MathF.Max(KeyLineStep, (horizontal ? region.Bounds.Width : region.Bounds.Height) * 0.875f);
+        float? delta = (key, horizontal) switch
+        {
+            ("ArrowDown", false) or ("ArrowRight", true) => KeyLineStep,
+            ("ArrowUp", false) or ("ArrowLeft", true) => -KeyLineStep,
+            ("PageDown", false) => page,
+            ("PageUp", false) => -page,
+            (_, false) when space => modifiers == KeyModifiers.Shift ? -page : page,
+            _ => null,
+        };
+        return delta is { } by && _scrolls.ScrollBy(region.Element, by, region.MaxOffset, region.Fallback);
     }
 
     /// <summary>Moves on every table viewport's glide or fling the last frame drew. Answers whether one
@@ -3980,6 +4035,19 @@ public sealed partial class PhotonHost
             {
                 if (tableStops[i].Id != _focusedId || tableStops[i].Table is not { } table) continue;
                 if (!table.Scroll.Key(key, modifiers)) break;
+                NeedsRender = true;
+                return true;
+            }
+        }
+
+        // A scroll view under focus, one nothing inside of which takes the keyboard (#2433), scrolls with the keys a
+        // focused scroller takes on the web. Tab is never one of them, so the focus still moves on.
+        if (_focusedId != 0 && _lastFrame?.FocusStops is { } scrollStops)
+        {
+            for (var i = 0; i < scrollStops.Count; i++)
+            {
+                if (scrollStops[i].Id != _focusedId || scrollStops[i].Scroller is not { } scroller) continue;
+                if (!ScrollByKey(scroller, key, modifiers)) break;
                 NeedsRender = true;
                 return true;
             }

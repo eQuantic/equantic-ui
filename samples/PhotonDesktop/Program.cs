@@ -26,7 +26,9 @@ public partial class Program
                .Category(AppCategory.DeveloperTools)
                .UrlScheme("equantic-studio");
 
-        builder.UseTheme(PhotonTheme.Instance);
+        // Photon's theme, carrying the samples' brand: a record of the app's own that the layout section reads with
+        // context.Theme.Value<BrandInks>(), as the web dashboard's /colors does (#2464).
+        builder.UseTheme(PhotonTheme.Instance.With(values: [new eQuantic.Samples.BrandInks()]));
 
         builder.Configure(photon =>
         {

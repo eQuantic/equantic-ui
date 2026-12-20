@@ -463,7 +463,13 @@ return 0;
 byte[] Rasterize(VisualNode root, int pixels, bool transparent = false)
 {
     const float canvas = 64f;
-    var host = new PhotonHost(root, theme, ThemeMode.Light, canvas, canvas, measurer)
+    // No person's system stands behind an icon, so it states all four itself (#499): light, as designed,
+    // at the type's own size, and with its motion at rest, which is the one picture an icon is.
+    var settings = new SystemSettings
+    {
+        Mode = ThemeMode.Light, Contrast = ContrastLevel.Standard, ReducedMotion = true, TypeScale = 1,
+    };
+    var host = new PhotonHost(root, theme, settings, canvas, canvas, measurer)
     {
         TextRasterizer = measurer as ITextRasterizer,
         // Vectors in plain C#, on every machine (#1240): with no rasterizer a Drawing or an Icon is
@@ -472,7 +478,6 @@ byte[] Rasterize(VisualNode root, int pixels, bool transparent = false)
         // same bytes on the machine that builds a release as on the one it was drawn on.
         IconRasterizer = new PortableIconRasterizer(),
         RenderScale = pixels / canvas,
-        ReducedMotion = true,
         Backdrop = transparent ? Color.Transparent : null,
     };
 

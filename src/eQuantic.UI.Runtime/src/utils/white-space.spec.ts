@@ -63,10 +63,13 @@ describe('white space is .NET\'s', () => {
     expect(trimEnd('a\u3000', null)).toBe('a');
   });
 
-  it('trims a long line of white space in linear time', () => {
-    const text = ' '.repeat(200_000) + 'x' + ' '.repeat(200_000);
-    const started = performance.now();
-    expect(trim(text)).toBe('x');
-    expect(performance.now() - started, 'a pattern anchored at the end would backtrack for seconds').toBeLessThan(500);
+  // The one clock here is vitest's limit, and it stands far from both answers (#2545). A loop trims these runs in about
+  // a millisecond, and a pattern that backtracks over a run of white space followed by something else takes minutes:
+  // measured under the runtime the suite runs on, `/^\s+|\s+$/g` takes 2.7 s over 50,000 spaces before a character, and
+  // 117 s over this line. A quadratic trim fails on the limit by an order of magnitude, and a loaded runner cannot make
+  // the loop meet it, so the test asserts no time of its own.
+  it('trims a long line of white space in linear time', { timeout: 10_000 }, () => {
+    const run = ' '.repeat(400_000);
+    expect(trim(run + 'x' + run + 'y' + run)).toBe('x' + run + 'y');
   });
 });

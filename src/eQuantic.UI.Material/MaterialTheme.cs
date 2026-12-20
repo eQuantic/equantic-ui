@@ -11,13 +11,18 @@ namespace eQuantic.UI.Material;
 ///   <item><see cref="FromSeed"/> — DYNAMIC COLOR: a full theme DERIVED from any seed color via HCT
 ///   tonal palettes (the real M3 algorithm — CAM16 hue/chroma + CIE L* tone).</item>
 /// </list>
-/// Color comes from <see cref="MaterialColors"/>; type/shape/elevation (seed-independent) live here.
+/// Color comes from <see cref="MaterialColors"/>, and Material's roles under Material's names are published in
+/// <see cref="Values"/> (<see cref="MaterialColorRoles"/>); type/shape/elevation (seed-independent) live here.
 /// </summary>
 public sealed class MaterialTheme : IAppTheme
 {
     private readonly MaterialColors _colors;
 
-    private MaterialTheme(MaterialColors colors) => _colors = colors;
+    private MaterialTheme(MaterialColors colors)
+    {
+        _colors = colors;
+        Values = ThemeValues.Of(colors.Roles);
+    }
 
     /// <summary>The fixed M3 baseline theme (seed #6750A4).</summary>
     public static readonly MaterialTheme Instance = new(MaterialColors.Baseline);
@@ -45,6 +50,13 @@ public sealed class MaterialTheme : IAppTheme
     public ColorToken Scrim => _colors.Scrim;
 
     public float DisabledOpacity => 0.38f;
+
+    /// <summary>
+    /// Material's colour roles under Material's names (<see cref="MaterialColorRoles"/>), for a component that
+    /// needs a role the vocabulary does not name: <c>context.Theme.Value&lt;MaterialColorRoles&gt;().InverseSurface</c>.
+    /// The baseline's, or the ones derived from the seed.
+    /// </summary>
+    public ThemeValues Values { get; }
 
     public VariantColors Colors(Variant variant)
     {
@@ -354,7 +366,7 @@ public sealed class MaterialTheme : IAppTheme
         BottomSheetElevation = 1,
         HandleWidth = 32,
         HandleHeight = 4,
-        HandleColor = _colors.TextSecondary.WithOpacity(0.4f),
+        HandleColor = _colors.Roles.OnSurfaceVariant.WithOpacity(0.4f),
         DrawerElevation = 1,
         DrawerPadding = EdgeInsets.All(12),
     };
@@ -375,7 +387,7 @@ public sealed class MaterialTheme : IAppTheme
         ItemGap = 12,
         TooltipShape = ShapeScale.ExtraSmall,
         TooltipPadding = EdgeInsets.Symmetric(8, 4),
-        TooltipFill = _colors.InverseSurface,
+        TooltipFill = _colors.Roles.InverseSurface,
     };
 
     /// <summary>
@@ -385,7 +397,7 @@ public sealed class MaterialTheme : IAppTheme
     /// </summary>
     public NoticeTheme? Notice => field ??= new()
     {
-        ToastFill = _colors.InverseSurface,
+        ToastFill = _colors.Roles.InverseSurface,
         ToastShape = ShapeScale.ExtraSmall,
         ToastElevation = 3,
         ToastPadding = EdgeInsets.Symmetric(16, 14),
@@ -405,7 +417,7 @@ public sealed class MaterialTheme : IAppTheme
         BarHeight = 4,
         ProminentBarHeight = 8,
         BarShape = ShapeScale.Full,
-        TrackColor = _colors.Secondary.Subtle,
+        TrackColor = _colors.Roles.SecondaryContainer,
     };
 
     /// <summary>
@@ -418,7 +430,7 @@ public sealed class MaterialTheme : IAppTheme
         Shape = ShapeScale.Medium,
         BorderWidth = 1,
         Elevation = 1,
-        FilledColor = _colors.SurfaceContainerHighest,
+        FilledColor = _colors.Roles.SurfaceContainerHighest,
         ElevatedBorderColor = new ColorToken(Color.Transparent),
     };
 

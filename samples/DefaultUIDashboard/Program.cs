@@ -23,8 +23,9 @@ builder.Services.AddUI(options =>
            // Select the write-once design-system theme for the whole app (SSR + client). The server now
            // emits the NORMATIVE token stylesheet AND bridges the theme to the client (boot calls
            // setPhotonTheme) — swap this for MaterialTheme.Instance / MaterialTheme.FromSeed(seed) to
-           // rebrand every shared component with nothing else changed.
-           .UseTheme(PhotonTheme.Instance)
+           // rebrand every shared component with nothing else changed. The theme carries the samples' brand
+           // too, a record of the app's own that /colors reads with context.Theme.Value<BrandInks>() (#2464).
+           .UseTheme(PhotonTheme.Instance.With(values: [new eQuantic.Samples.BrandInks()]))
            // Google Tag Manager, the whole install: the container in the shell, SPA page views
            // wired to the router, and IAnalytics armed for every page. One container per APP —
            // per-route variation is what the container's own triggers are for.

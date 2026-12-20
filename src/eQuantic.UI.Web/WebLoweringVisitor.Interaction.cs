@@ -56,7 +56,8 @@ internal sealed partial class WebLoweringVisitor
     {
         if (_frame is not null || _context.InFlow) return Lower(inFlow.Child, horizontalAxis, LoweringPath.Child);
         var outer = _context;
-        _context = new ComponentContext(outer.Theme, outer.TypeScale, outer.Density, _measurer.Measure, outer.Route, inFlow: true);
+        _context = new ComponentContext(outer.Theme, outer.TypeScale, outer.Density, _measurer.Measure, outer.Route, inFlow: true,
+            reducedMotion: outer.ReducedMotion);
         try
         {
             return Lower(inFlow.Child, horizontalAxis, LoweringPath.Child);

@@ -22,7 +22,7 @@ public class S5StateNativeTests
             Hover = new StyleDiff { Background = hoverFill },
         });
 
-        var host = new PhotonHost(box, PhotonTheme.Instance, ThemeMode.Light, 40, 40);
+        var host = new PhotonHost(box, PhotonTheme.Instance, TestSettings.Light, 40, 40);
 
         var rest = new DisplayListBuilder();
         host.RenderFrame(rest);
@@ -44,7 +44,7 @@ public class S5StateNativeTests
     /// <summary>One frame at rest, then one with the pointer on the box: the host's own tracking.</summary>
     private static (DisplayList AtRest, DisplayList Hovered) RestAndHovered(Box box)
     {
-        var host = new PhotonHost(box, PhotonTheme.Instance, ThemeMode.Light, 40, 40);
+        var host = new PhotonHost(box, PhotonTheme.Instance, TestSettings.Light, 40, 40);
         var rest = new DisplayListBuilder();
         host.RenderFrame(rest);
         host.SetHovered(box);
@@ -105,7 +105,7 @@ public class S5StateNativeTests
             Transition = new TransitionSpec(StyleChannels.Transform, 100),
             Hover = new StyleDiff { Transform = Transform2D.Translate(0, -2) },
         });
-        var host = new PhotonHost(box, PhotonTheme.Instance, ThemeMode.Light, 40, 40);
+        var host = new PhotonHost(box, PhotonTheme.Instance, TestSettings.Light, 40, 40);
         float LiftAt(float timeMs)
         {
             var builder = new DisplayListBuilder();
@@ -132,7 +132,7 @@ public class S5StateNativeTests
             Transition = new TransitionSpec(StyleChannels.Shadow, 100),
             Hover = new StyleDiff { Shadows = [new ShadowSpec(0, 48, 0, Glow)] },
         });
-        var host = new PhotonHost(box, PhotonTheme.Instance, ThemeMode.Light, 40, 40);
+        var host = new PhotonHost(box, PhotonTheme.Instance, TestSettings.Light, 40, 40);
         List<float> BlursAt(float timeMs)
         {
             var builder = new DisplayListBuilder();
@@ -159,7 +159,7 @@ public class S5StateNativeTests
             Transition = new TransitionSpec(StyleChannels.Shadow, 100),
             Hover = new StyleDiff { Shadows = [new ShadowSpec(0, 24, 0, Glow), new ShadowSpec(4, 40, 0, Glow)] },
         });
-        var host = new PhotonHost(box, PhotonTheme.Instance, ThemeMode.Light, 40, 40);
+        var host = new PhotonHost(box, PhotonTheme.Instance, TestSettings.Light, 40, 40);
         List<float> BlursAt(float timeMs)
         {
             var builder = new DisplayListBuilder();
@@ -194,7 +194,7 @@ public class S5StateNativeTests
             Transition = new TransitionSpec(StyleChannels.Shadow, 100),
             Hover = new StyleDiff { Shadows = [new ShadowSpec(0, 8, 0, Glow)] },
         });
-        var host = new PhotonHost(box, PhotonTheme.Instance, ThemeMode.Light, 40, 40);
+        var host = new PhotonHost(box, PhotonTheme.Instance, TestSettings.Light, 40, 40);
         List<float> BlursAt(float timeMs)
         {
             var builder = new DisplayListBuilder();

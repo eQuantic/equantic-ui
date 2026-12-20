@@ -45,7 +45,7 @@ public class OverlayDialogTests
     public void Overlay_PaintsAboveThePage_AndCoversTheViewport()
     {
         var builder = new DisplayListBuilder();
-        PhotonRealizer.Realize(PageWithDialog(), 360, 480, Theme, ThemeMode.Light, ContrastLevel.Standard, builder);
+        PhotonRealizer.Realize(PageWithDialog(), 360, 480, Theme, TestSettings.Light, builder);
         var commands = builder.Build().Commands.ToArray();
 
         // The scrim fill covers the viewport and paints AFTER every page command.
@@ -65,7 +65,7 @@ public class OverlayDialogTests
     {
         // Wide viewport: the card caps at 480 and centers.
         var wide = new DisplayListBuilder();
-        PhotonRealizer.Realize(PageWithDialog(), 800, 600, Theme, ThemeMode.Light, ContrastLevel.Standard, wide);
+        PhotonRealizer.Realize(PageWithDialog(), 800, 600, Theme, TestSettings.Light, wide);
         var card = wide.Build().Commands.ToArray()
             .First(c => c.Kind == DrawCommandKind.FillRRect
                         && c.Paint.Color == Theme.Surface.Resolve(ThemeMode.Light, ContrastLevel.Standard)
@@ -75,7 +75,7 @@ public class OverlayDialogTests
 
         // Narrow viewport: screen − 48 gutters.
         var narrow = new DisplayListBuilder();
-        PhotonRealizer.Realize(PageWithDialog(), 360, 600, Theme, ThemeMode.Light, ContrastLevel.Standard, narrow);
+        PhotonRealizer.Realize(PageWithDialog(), 360, 600, Theme, TestSettings.Light, narrow);
         var narrowCard = narrow.Build().Commands.ToArray()
             .First(c => c.Kind == DrawCommandKind.FillRRect
                         && c.Paint.Color == Theme.Surface.Resolve(ThemeMode.Light, ContrastLevel.Standard)
@@ -88,7 +88,7 @@ public class OverlayDialogTests
     {
         var pageTapped = false;
         var host = new PhotonHost(PageWithDialog(pageTap: () => pageTapped = true),
-            Theme, ThemeMode.Light, 360, 480);
+            Theme, TestSettings.Light, 360, 480);
         var frame = host.RenderFrame(new DisplayListBuilder());
 
         // Tap where the page button sits — the scrim is on top and NOT dismissible: swallowed.
@@ -107,7 +107,7 @@ public class OverlayDialogTests
             [new DialogAction("Stay", () => kept = true, Variant.Ghost), new DialogAction("Sign out")],
             dismissible: true, onDismiss: () => dismissed = true));
 
-        var host = new PhotonHost(column, Theme, ThemeMode.Light, 360, 480);
+        var host = new PhotonHost(column, Theme, TestSettings.Light, 360, 480);
         host.RenderFrame(new DisplayListBuilder());
 
         host.Tap(4, 4); // far corner: scrim, outside the card
@@ -138,7 +138,7 @@ public class OverlayDialogTests
     {
         using var backend = new ReferenceBackend();
         using var surface = backend.CreateSurface(360, 300);
-        var host = new PhotonHost(PageWithDialog(), PhotonTheme.Instance, mode, 360, 300);
+        var host = new PhotonHost(PageWithDialog(), PhotonTheme.Instance, TestSettings.In(mode), 360, 300);
         // Frame 1 starts the enter motion; the golden pins the SETTLED state (byte-identical to
         // the pre-motion golden — the entrance leaves no residue at rest).
         host.RenderFrame(new DisplayListBuilder());

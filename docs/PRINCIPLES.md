@@ -52,6 +52,15 @@ the web lowering of the code surface was written before it ever ran in a browser
 defects, all absent on Photon, which had been driven from its first key. See
 [docs/SHARED-COMPONENTS-PLAN.md](SHARED-COMPONENTS-PLAN.md).
 
+A node no realizer has heard of does not compile, since `IVisualNodeVisitor` has a method per node. A
+style member had nothing like it: `BoxStyle.InsetHighlight` was drawn by the web and never by Photon
+until someone noticed (#1036). `StyleCoverageTests` holds the rule for style (#2527): it enumerates
+the style vocabulary from the assembly, draws every member twice on one stage, as the stage has it and
+at a sample, and fails when a realizer (the web's server lowering and its twin, Photon's Reference
+backend, an email) hands its target the same for both. A member a realizer does not draw stands in that
+realizer's baseline, which only shrinks, as a `fence` with the issue that closes it, a `ladder` with
+the evidence that the target cannot, or `unprobed`.
+
 ### 5. The vocabulary speaks no target's language
 
 A name in the vocabulary is asked one question: would this word exist if the web did not? If not,
