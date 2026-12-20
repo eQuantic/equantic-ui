@@ -129,16 +129,17 @@ internal static class FactorySurface
     /// <summary>
     /// Where the factory's <c>key</c> sits among <see cref="Parameters"/> (#2500): the node's
     /// <c>VisualNode.Key</c>, every factory's last tail, as the SDK's own factories take it. It comes before a
-    /// trailing <c>children</c> that has a default, or a <c>params</c> array, which stay last, and after every
-    /// other parameter otherwise. -1 where the constructor takes a <c>key</c> of its own, which is the one the
-    /// factory mirrors. One rule for the factory the surface writes and for the analysis that reads a call to it.
+    /// trailing <c>children</c> that has a default, which stays last, and after every other parameter otherwise: a
+    /// <c>params</c> array included, which the factory writes as a plain array, so an optional key before it would be
+    /// an optional parameter before a required one (CS1737). -1 where the constructor takes a <c>key</c> of its own,
+    /// which is the one the factory mirrors. One rule for the factory the surface writes and for the analysis that
+    /// reads a call to it.
     /// </summary>
     public static int KeyAt(IMethodSymbol constructor)
     {
         var parameters = Parameters(constructor);
         if (parameters.Any(p => p.Name == "key")) return -1;
-        if (parameters.Count > 0 && parameters[parameters.Count - 1] is var last
-            && (last.IsParams || last is { Name: "children", HasExplicitDefaultValue: true }))
+        if (parameters.Count > 0 && parameters[parameters.Count - 1] is { Name: "children", HasExplicitDefaultValue: true })
             return parameters.Count - 1;
         return parameters.Count;
     }
