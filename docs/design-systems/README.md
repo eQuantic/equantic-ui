@@ -71,7 +71,7 @@ window, and #2467 carries the four points.
 | Feature | Plan | State |
 |---|---|---|
 | #2450 | [2450-the-theme-holds-every-value-a-design-system-varies.md](2450-the-theme-holds-every-value-a-design-system-varies.md) | planned on 2026-12-16; eleven slices, none delivered, slice 2 (#499) designed as its own change. Its spacing gap is closed by #2448 |
-| #2451 | [2451-the-style-primitives-a-design-system-needs.md](2451-the-style-primitives-a-design-system-needs.md) | planned on 2026-12-19; eighteen slices, none delivered. Slice 1, the suite that holds every realizer to every style member, has its change, `every-style-member-reaches-every-realizer`. #498 was already delivered by #614, so #2450's G12 is closed |
+| #2451 | [2451-the-style-primitives-a-design-system-needs.md](2451-the-style-primitives-a-design-system-needs.md) | planned on 2026-12-19; eighteen slices. Slice 1 (#2527) delivered: the suite that holds every realizer to every style member, whose first baselines held the web drawing 383 of 402 staged paths, Photon 356 and an email 101, each gap a fence citing its issue. #498 was already delivered by #614, so #2450's G12 is closed |
 | #2452 | not written | |
 | #2453 | not written | |
 | #2454 | not written | |

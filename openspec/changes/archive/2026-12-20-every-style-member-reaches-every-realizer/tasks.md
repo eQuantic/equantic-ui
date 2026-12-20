@@ -79,7 +79,7 @@ only once every leg has run. Each group ends with the check that proves it again
 - [x] 8.2 `docs/PROVING.md`: how a new style member is proved on every realizer (the probe, then its own golden).
 - [x] 8.3 `.github/instructions/vocabulary.instructions.md`: a style member arrives with every realizer drawing it, or
       with its baseline line and issue.
-- [ ] 8.4 `docs/design-systems/README.md`: slice 1 delivered, and what the first baselines held.
+- [x] 8.4 `docs/design-systems/README.md`: slice 1 delivered, and what the first baselines held.
 - [x] 8.5 One ledger entry under `docs/ledger/`, citing the issue.
 - [x] 8.6 Check: `dotnet test tests/eQuantic.UI.Web.Tests`, `tests/eQuantic.UI.Native.Engine.Tests` and
       `tests/eQuantic.UI.Email.Tests` whole, `dotnet build src/eQuantic.UI.Runtime -t:TestRuntime`, and
