@@ -31,7 +31,7 @@ public class SpreadsheetBarsTests
         page.Add(new Flexible(new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill }, 1));
         page.Add(new StatusBar(sheet));
         var host = new PhotonHost(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }, page),
-            PhotonTheme.Instance, ThemeMode.Light, 700, 400)
+            PhotonTheme.Instance, TestSettings.Light, 700, 400)
         {
             SmoothScroll = false,
         };
@@ -475,7 +475,7 @@ public class SpreadsheetBarsTests
         var log = new List<string>();
         var field = new TextInput("", _ => { }, "Name");
         var host = new PhotonHost(new Shortcut(field, new KeyChord("/"), () => log.Add("search")),
-            PhotonTheme.Instance, ThemeMode.Light, 500, 300);
+            PhotonTheme.Instance, TestSettings.Light, 500, 300);
         var region = host.RenderFrame(new DisplayListBuilder()).TextRegions.Single();
         host.PressDown(region.Bounds.X + 4, region.Bounds.Y + 4);
         host.PressUp(region.Bounds.X + 4, region.Bounds.Y + 4);

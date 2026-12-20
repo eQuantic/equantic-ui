@@ -28,7 +28,7 @@ public class ComboBoxAndDialogSemanticsTests
 
     private static PhotonHost Render(VisualNode root)
     {
-        var host = new PhotonHost(root, Theme, ThemeMode.Light, 400, 600);
+        var host = new PhotonHost(root, Theme, TestSettings.Light, 400, 600);
         host.RenderFrame(new DisplayListBuilder());
         return host;
     }

@@ -267,10 +267,6 @@ public class WindowsShellTests
     }
 
     [WindowsFact]
-    public void TheSystemModeIsOneOfTheTwo() =>
-        WindowsTheme.SystemMode().Should().BeOneOf(ThemeMode.Light, ThemeMode.Dark);
-
-    [WindowsFact]
     public void TheWorkspaceRefusesRelativePaths_AndAnswersFalseForWhatIsGone()
     {
         var workspace = new WindowsWorkspace();

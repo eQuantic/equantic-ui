@@ -14,6 +14,7 @@ import { photonTheme } from './design-system.generated';
 import { TableView } from './components/TableView';
 import { UniformTableSpans } from './components/UniformTableSpans';
 import { Text } from './vocabulary';
+import { settledUnder } from '../utils/test-reduced-motion';
 
 /** How long a test here may run before it counts as a hang, and nothing more: the gates are counts, and vitest's
  * default of 5 s is a clock a loaded runner fails (#2544). */
@@ -105,7 +106,7 @@ describe('a table on the web, per scroll, over Excel’s whole sheet', { timeout
     frames.length = 0;
     window.requestAnimationFrame = ((callback: FrameRequestCallback) => frames.push(callback)) as never;
     // Reduced motion, so a step lands at once rather than gliding over frames.
-    window.matchMedia = ((query: string) => ({ matches: query.includes('reduce'), media: query })) as never;
+    settledUnder(true);
   });
 
   afterEach(() => {

@@ -33,7 +33,7 @@ public class GlyphSlotsTakeTheDevelopersNodeTests
 
     private static DrawCommand[] Drawn(VisualNode root)
     {
-        var host = new PhotonHost(root, Theme, ThemeMode.Light, 400, 300);
+        var host = new PhotonHost(root, Theme, TestSettings.Light, 400, 300);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         return builder.Build().Commands.ToArray();

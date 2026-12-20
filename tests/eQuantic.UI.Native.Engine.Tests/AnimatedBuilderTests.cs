@@ -53,7 +53,7 @@ public class AnimatedBuilderTests
 
     private static PhotonHost OpenPage(Page page, bool reduced = false)
     {
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 300) { ReducedMotion = reduced };
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light with { ReducedMotion = reduced }, 400, 300);
         return host;
     }
 
@@ -241,7 +241,7 @@ public class AnimatedBuilderTests
         Frame(host, page, 0);
         Frame(host, page, 50).Should().BeLessThan(1);
 
-        host.ReducedMotion = true;
+        host.Settings = host.Settings with { ReducedMotion = true };
         Frame(host, page, 60).Should().Be(1, "the reader asked for less motion while the value moved");
         Frame(host, page, 70);
         host.NeedsRender.Should().BeFalse("nothing moves any more");
@@ -260,7 +260,7 @@ public class AnimatedBuilderTests
         Frame(host, page, 0);
         Frame(host, page, 50);
 
-        host.ReducedMotion = true;
+        host.Settings = host.Settings with { ReducedMotion = true };
         Frame(host, page, 60).Should().Be(1);
         Frame(host, page, 160).Should().Be(1, "a repeat holds where Reduce Motion put it");
         host.NeedsRender.Should().BeFalse();
@@ -361,7 +361,7 @@ public class AnimatedBuilderTests
 
     private static PhotonHost Open(VisualNode root, float width = 400, float height = 300)
     {
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, width, height);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, width, height);
         host.RenderFrame(new DisplayListBuilder());
         return host;
     }

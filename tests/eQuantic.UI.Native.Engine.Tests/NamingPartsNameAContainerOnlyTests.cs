@@ -34,7 +34,7 @@ public class NamingPartsNameAContainerOnlyTests
 
     private static (string? Dialog, string?[] Entries) Photon(VisualNode tree)
     {
-        var host = new PhotonHost(tree, Theme, ThemeMode.Light, 800, 600);
+        var host = new PhotonHost(tree, Theme, TestSettings.Light, 800, 600);
         host.RenderFrame(new DisplayListBuilder());
         var stops = host.Semantics();
         return (NullIfEmpty(stops.Single(stop => stop.Role == SemanticRole.Dialog).Label),

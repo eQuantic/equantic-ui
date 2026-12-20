@@ -139,7 +139,7 @@ public class AnchoredPanelGesturesTests
     /// <summary>A host over <paramref name="root"/>, two frames in.</summary>
     private static PhotonHost Realized(VisualNode root)
     {
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 400, 500, new FixedWidthMeasurer())
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 400, 500, new FixedWidthMeasurer())
         {
             TextRasterizer = new FixedWidthRasterizer(),
             SmoothScroll = false,

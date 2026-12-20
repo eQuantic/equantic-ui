@@ -22,7 +22,7 @@ public class AbstractNodeGoldenTests
         using var surface = backend.CreateSurface(w, h);
         var builder = new DisplayListBuilder();
         builder.Clear(Theme.Background.Resolve(mode, ContrastLevel.Standard));
-        PhotonRealizer.Realize(root, w, h, Theme, mode, ContrastLevel.Standard, builder);
+        PhotonRealizer.Realize(root, w, h, Theme, TestSettings.In(mode), builder);
         backend.Render(builder.Build(), surface);
         GoldenImage.Match(surface, name);
     }

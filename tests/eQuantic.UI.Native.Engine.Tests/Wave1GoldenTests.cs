@@ -50,7 +50,7 @@ public class Wave1GoldenTests
         using var backend = new ReferenceBackend();
         using var surface = backend.CreateSurface(360, 300);
 
-        var host = new PhotonHost(Gallery(), PhotonTheme.Instance, mode, 360, 300);
+        var host = new PhotonHost(Gallery(), PhotonTheme.Instance, TestSettings.In(mode), 360, 300);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         backend.Render(builder.Build(), surface);

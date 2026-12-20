@@ -62,7 +62,7 @@ public class WhatACodeSurfaceDrawsTakesNoTabStopTests
     [Fact]
     public void OnPhoton_TheStopsAreTheTwoSidesAndTheirControls_NoFoldOfTheDrawing()
     {
-        var host = new PhotonHost(Diff(), Theme, ThemeMode.Light, 900, 700);
+        var host = new PhotonHost(Diff(), Theme, TestSettings.Light, 900, 700);
         host.RenderFrame(new DisplayListBuilder());
         var frame = host.RenderFrame(new DisplayListBuilder());
 

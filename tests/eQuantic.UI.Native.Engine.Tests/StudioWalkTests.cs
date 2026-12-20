@@ -38,7 +38,7 @@ public class StudioWalkTests(ITestOutputHelper output)
             .AddInMemoryCollection(new Dictionary<string, string?> { ["section"] = section.ToString() })
             .Build();
         var host = new PhotonHost(new StudioShell(configuration), PhotonTheme.Instance,
-            ThemeMode.Light, Width, Height);
+            TestSettings.Light, Width, Height);
         host.RenderFrame(new DisplayListBuilder());
         return host;
     }

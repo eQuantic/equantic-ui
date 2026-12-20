@@ -32,7 +32,7 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
     /// <inheritdoc/>
     private protected override EmailWalk Under(IAppTheme theme) =>
         new EmailVisitor(new ComponentContext(theme, context.TypeScale, context.Density,
-            route: context.Route, inFlow: context.InFlow), html) { _content = _content };
+            route: context.Route, inFlow: context.InFlow, reducedMotion: context.ReducedMotion), html) { _content = _content };
 
     /// <summary>
     /// A Column is a table with one row per child. Its gap — which no email engine implements as a

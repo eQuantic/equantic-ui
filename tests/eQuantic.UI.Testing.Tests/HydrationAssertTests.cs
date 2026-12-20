@@ -280,4 +280,30 @@ public class HydrationAssertTests(HydrationSiteFactory site) : IClassFixture<Hyd
         failure.Report.RoutedPage.Should().Be("PromoPage");
         failure.Message.Should().Contain("the browser's router chose PromoPage");
     }
+
+    /// <summary>
+    /// A page that composes by the person's request for less motion, under a browser that asks for it (#499): the
+    /// server drew it moving, hydration adopts that markup as it is, and the page then rests, its animated value at
+    /// its target.
+    /// </summary>
+    [Fact]
+    public async Task UnderABrowserThatAsksForLessMotion_APageHydratesAsServed_ThenRests()
+    {
+        var report = await HydrationAssert.PageAsync(site, "/motion", new HydrationOptions { ReducedMotion = true });
+
+        report.Passed.Should().BeTrue(report.ToString());
+        report.Hydrated.Should().BeTrue();
+        report.Differences.Should().BeEmpty();
+        report.Html.Should().Contain("Resting").And.Contain("value 1.00").And.NotContain("Moving");
+    }
+
+    /// <summary>The same page under a browser with no preference keeps moving as the server drew it.</summary>
+    [Fact]
+    public async Task UnderABrowserWithNoPreference_APageKeepsMoving()
+    {
+        var report = await HydrationAssert.PageAsync(site, "/motion");
+
+        report.Passed.Should().BeTrue(report.ToString());
+        report.Html.Should().Contain("Moving").And.NotContain("Resting").And.NotContain("value 1.00");
+    }
 }

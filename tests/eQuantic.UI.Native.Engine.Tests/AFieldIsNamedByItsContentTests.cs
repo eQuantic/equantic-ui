@@ -42,7 +42,7 @@ public class AFieldIsNamedByItsContentTests
     private static IReadOnlyList<(string? Name, string? Description)> Photon(VisualNode tree,
         SemanticRole role = SemanticRole.TextField)
     {
-        var host = new PhotonHost(tree, Theme, ThemeMode.Light, 800, 600);
+        var host = new PhotonHost(tree, Theme, TestSettings.Light, 800, 600);
         host.RenderFrame(new DisplayListBuilder());
         return [.. host.Semantics().Where(stop => stop.Role == role)
             .Select(stop => (NullIfEmpty(stop.Label), NullIfEmpty(stop.Description)))];
@@ -105,9 +105,9 @@ public class AFieldIsNamedByItsContentTests
         plainOnTheWeb.Pump(bare());
         tester.Html.Should().Be(plainOnTheWeb.Html, "the web writes nothing for an empty title or error either");
 
-        var drawn = new PhotonHost(empty(), Theme, ThemeMode.Light, 800, 600);
+        var drawn = new PhotonHost(empty(), Theme, TestSettings.Light, 800, 600);
         drawn.RenderFrame(new DisplayListBuilder());
-        var plain = new PhotonHost(bare(), Theme, ThemeMode.Light, 800, 600);
+        var plain = new PhotonHost(bare(), Theme, TestSettings.Light, 800, 600);
         plain.RenderFrame(new DisplayListBuilder());
         var entry = drawn.Semantics().Single(stop => stop.Role == SemanticRole.TextField);
         entry.Invalid.Should().BeFalse();
@@ -192,7 +192,7 @@ public class AFieldIsNamedByItsContentTests
         using var spaces = new ComponentTester(Theme);
         spaces.Pump(blank());
         spaces.Boundary.Contained.Should().Equal(["TextInput"], "a semantic label of nothing but spaces is no name");
-        var host = new PhotonHost(hidden(), Theme, ThemeMode.Light, 800, 600);
+        var host = new PhotonHost(hidden(), Theme, TestSettings.Light, 800, 600);
         host.RenderFrame(new DisplayListBuilder());
 
         tester.Boundary.Contained.Should().Equal(["TextInput"]);

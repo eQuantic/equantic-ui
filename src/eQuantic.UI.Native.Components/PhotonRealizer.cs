@@ -345,11 +345,12 @@ public static class PhotonRealizer
         float viewportWidth,
         float viewportHeight,
         IAppTheme theme,
-        ThemeMode mode,
-        ContrastLevel contrast,
+        // What the person told their system: the mode and the contrast every token resolves with, less
+        // motion, and the factor the type grows by. One record and no default, so a frame drawn without
+        // stating one does not compile (#499).
+        SystemSettings settings,
         DisplayListBuilder builder,
         ITextMeasurer? measurer = null,
-        float typeScale = 1f,
         Pressable? pressed = null,
         Pressable? focused = null,
         VisualNode? hovered = null,
@@ -357,7 +358,6 @@ public static class PhotonRealizer
         // lifecycle hook — what a test or a tool laying a tree out once wants).
         BuildOwner? owner = null,
         float timeMs = 0,
-        bool reducedMotion = false,
         // The host's motion clocks (null = values snap, presences are settled, drags rest). What a
         // node keeps between frames lives on its position in the owner's tree, so a frame realized
         // without an owner starts every node fresh.
@@ -422,8 +422,11 @@ public static class PhotonRealizer
         // Where layout says what it decided that the developer did not write (LayoutContext.Log).
         Action<string>? log = null)
     {
+        ArgumentNullException.ThrowIfNull(settings);
+        var (mode, contrast, reducedMotion, typeScale) =
+            (settings.Mode, settings.Contrast, settings.ReducedMotion, settings.TypeScale);
         var context = new LayoutContext(theme, measurer ?? ApproximateTextMeasurer.Instance, typeScale,
-            density)
+            density, reducedMotion)
         {
             Pool = nodePool,
             // The HOST's cutouts. Zero on a desktop window, and the shell's real numbers on a phone
@@ -433,7 +436,6 @@ public static class PhotonRealizer
             Transitions = transitions,
             Presences = presences,
             TimeMs = timeMs,
-            ReducedMotion = reducedMotion,
             Drags = drags,
             Log = log,
         };

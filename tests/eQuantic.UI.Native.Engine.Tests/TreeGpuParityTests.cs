@@ -54,7 +54,7 @@ public class TreeGpuParityTests : IClassFixture<MetalFixture>
     /// <summary>A tree through the real host — the same call the shells make every frame.</summary>
     private static DisplayList Realize(string name)
     {
-        var host = new PhotonHost(Tree(name), PhotonTheme.Instance, ThemeMode.Light, Width, Height);
+        var host = new PhotonHost(Tree(name), PhotonTheme.Instance, TestSettings.Light, Width, Height);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         return builder.Build();

@@ -49,7 +49,7 @@ public class AScrollViewWithNothingToFocusIsAStopTests
 
     private static PhotonHost Host(VisualNode tree, float height = 200)
     {
-        var host = new PhotonHost(tree, Theme, ThemeMode.Light, 300, height) { SmoothScroll = false };
+        var host = new PhotonHost(tree, Theme, TestSettings.Light, 300, height) { SmoothScroll = false };
         host.RenderFrame(new DisplayListBuilder());
         return host;
     }

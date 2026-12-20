@@ -29,7 +29,7 @@ public class NamingPartsNameAComboboxTests
 
     private static IReadOnlyList<Stop> Photon(VisualNode tree)
     {
-        var host = new PhotonHost(tree, Theme, ThemeMode.Light, 800, 600);
+        var host = new PhotonHost(tree, Theme, TestSettings.Light, 800, 600);
         host.RenderFrame(new DisplayListBuilder());
         return [.. host.Semantics().Where(stop => stop.Role is SemanticRole.ComboBox or SemanticRole.Dialog)
             .Select(stop => new Stop(stop.Role, NullIfEmpty(stop.Label)))];
@@ -97,7 +97,7 @@ public class NamingPartsNameAComboboxTests
         using var tester = new ComponentTester(Theme);
         var pump = () => tester.Pump(tree());
         pump.Should().Throw<InvalidOperationException>().Which.Message.Should().Be(refusal);
-        var host = new PhotonHost(tree(), Theme, ThemeMode.Light, 800, 600);
+        var host = new PhotonHost(tree(), Theme, TestSettings.Light, 800, 600);
         host.RenderFrame(new DisplayListBuilder());
         var read = () => host.Semantics();
         read.Should().Throw<InvalidOperationException>().Which.Message.Should().Be(refusal);
@@ -141,7 +141,7 @@ public class NamingPartsNameAComboboxTests
 
         tester.Pump(new Select(["Lisbon"], 0, _ => { }, title: "City") { TitleHidden = true });
         var host = new PhotonHost(new Select(["Lisbon"], 0, _ => { }, title: "City") { TitleHidden = true }, Theme,
-            ThemeMode.Light, 800, 600);
+            TestSettings.Light, 800, 600);
         host.RenderFrame(new DisplayListBuilder());
 
         tester.Boundary.Contained.Should().Equal(["Select"]);

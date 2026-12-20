@@ -48,7 +48,7 @@ public class ACollapsedLookOnPhotonTests
         };
 
     private static PhotonHost Host(VisualNode root) =>
-        new(root, Theme, ThemeMode.Light, 300, Viewport) { SmoothScroll = false };
+        new(root, Theme, TestSettings.Light, 300, Viewport) { SmoothScroll = false };
 
     private static DrawCommand[] Frame(PhotonHost host, float timeMs = 0)
     {
@@ -504,7 +504,7 @@ public class ACollapsedLookOnPhotonTests
                     }, new Text($"Item {i}")),
                     itemExtent: 50),
             ]) { Height = SizeValue.Fixed(Viewport) },
-            Theme, ThemeMode.Light, 600, Viewport)
+            Theme, TestSettings.Light, 600, Viewport)
         {
             SmoothScroll = false,
         };
@@ -545,7 +545,7 @@ public class ACollapsedLookOnPhotonTests
                 new SliverList(100, i => new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fixed(50) }, new Text($"Item {i}")),
                     itemExtent: 50),
             ]) { Height = SizeValue.Fixed(Viewport) },
-            Theme, ThemeMode.Light, 600, Viewport)
+            Theme, TestSettings.Light, 600, Viewport)
         {
             SmoothScroll = false,
         };

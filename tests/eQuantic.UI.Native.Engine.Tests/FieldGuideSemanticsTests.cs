@@ -44,7 +44,7 @@ public class FieldGuideSemanticsTests
 
     private static PhotonHost Open(float offset = 0)
     {
-        var host = new PhotonHost(new FieldGuide(), Theme, ThemeMode.Light, Width, Height) { SmoothScroll = false };
+        var host = new PhotonHost(new FieldGuide(), Theme, TestSettings.Light, Width, Height) { SmoothScroll = false };
         host.RenderFrame(new DisplayListBuilder());
         // The realized frame reports the true viewport, and the windows build against it.
         host.RenderFrame(new DisplayListBuilder(), 16);
