@@ -1,0 +1,69 @@
+# What an email does not draw of the style vocabulary (#2527), measured by StyleCoverageTests the day the suite arrived.
+# The list may ONLY SHRINK: a member that is not here fails EveryMember_IsDrawn_OrStandsInTheBaseline when an email
+# draws the stage with it at a sample no differently from the stage without it, and a line whose member an email draws
+# now fails until it is removed. A line is written by hand; the update (EQ_UPDATE_STYLE_COVERAGE=1) only drops the
+# lines that no longer occur.
+#
+# An entry is a member's path, or a path ending in .* for everything under it. Its reason opens with its kind:
+#   fence #N:   the SDK does not draw it yet, and issue N closes it
+#   ladder:     the target's platform cannot, and the evidence is in the line
+#   unprobed:   a node with no child the suite has no stage for yet
+#
+# path  reason
+BoxStyle.AspectRatio  fence #2556: an email writes no size on the box's cell (EmailVisitor.Visit(Box)), which a table cell takes
+BoxStyle.BackdropBlur  fence #2529: slice 4's frosted brush gives a message its opaque leg
+BoxStyle.Blur  fence #2556: an email writes no blur; whether a mail client draws one is #2556's to decide from the clients' documentation or a measured render
+BoxStyle.Clip  fence #2556: an email writes nothing for it on the box's cell (EmailVisitor.Visit(Box))
+BoxStyle.Content.IconSize  ladder: an email refuses Icon, the node this size is for (EmailRefusalParityTests)
+BoxStyle.Content.MaxLines  ladder: no mail client clamps lines, and an email refuses a line limit (EmailVisitor.Visit(Text))
+BoxStyle.Content.Type.Fluid.*  ladder: a message knows no window; a fluid style's size holds its ceiling, "which is what a target that knows no window (an email) sets" (TypeStyle.Fluid)
+BoxStyle.Content.Type.MaxScale  fence #2556: an email writes text at no text scale, so a style's cap on that scale is never written
+BoxStyle.Cursor.*  ladder: a message holds no control a cursor would announce, and an email refuses Pressable (EmailRefusalParityTests)
+BoxStyle.Elevation  fence #2556: an email writes no shadow; whether a mail client draws one is #2556's to decide from the clients' documentation or a measured render
+BoxStyle.Collapsed.*  ladder: a message has no pointer, no focus and no scroll, so no header collapses in it, and an email refuses Simulated, Pressable and Pinned (EmailRefusalParityTests)
+BoxStyle.Focus.*  ladder: a message has no pointer, no focus and no scroll, and an email refuses Simulated, Pressable and Pinned (EmailRefusalParityTests)
+BoxStyle.Foreground  fence #2556: an email draws a text that names no colour in the theme's TextPrimary, never in the box's foreground (EmailVisitor.Visit(Text))
+BoxStyle.Glow.*  fence #2528: slice 3's brushes give a message a solid colour and a gradient's first stop
+BoxStyle.Gradient.*  fence #2528: slice 3's brushes give a message a solid colour and a gradient's first stop
+BoxStyle.Height  fence #2556: an email writes no size on the box's cell (EmailVisitor.Visit(Box)), which a table cell takes
+BoxStyle.Hover.*  ladder: a message has no pointer, no focus and no scroll, and an email refuses Simulated, Pressable and Pinned (EmailRefusalParityTests)
+BoxStyle.InsetHighlight  fence #2556: an email writes no shadow; whether a mail client draws one is #2556's to decide from the clients' documentation or a measured render
+BoxStyle.MaxHeight  fence #2556: an email writes no size on the box's cell (EmailVisitor.Visit(Box)), which a table cell takes
+BoxStyle.MaxWidth  fence #2556: an email writes no size on the box's cell (EmailVisitor.Visit(Box)), which a table cell takes
+BoxStyle.MinHeight  fence #2556: an email writes no size on the box's cell (EmailVisitor.Visit(Box)), which a table cell takes
+BoxStyle.MinWidth  fence #2556: an email writes no size on the box's cell (EmailVisitor.Visit(Box)), which a table cell takes
+BoxStyle.Opacity  fence #2556: an email writes nothing for it on the box's cell (EmailVisitor.Visit(Box))
+BoxStyle.Patterns.*  fence #2528: slice 3's brushes give a message a solid colour and a gradient's first stop
+BoxStyle.Pressed.*  ladder: a message has no pointer, no focus and no scroll, and an email refuses Simulated, Pressable and Pinned (EmailRefusalParityTests)
+BoxStyle.Scrolled.*  ladder: a message has no pointer, no focus and no scroll, and an email refuses Simulated, Pressable and Pinned (EmailRefusalParityTests)
+BoxStyle.Shadow.*  fence #2556: an email writes no shadow; whether a mail client draws one is #2556's to decide from the clients' documentation or a measured render
+BoxStyle.Shadows.*  fence #2556: an email writes no shadow; whether a mail client draws one is #2556's to decide from the clients' documentation or a measured render
+BoxStyle.Transform.*  fence #2556: an email writes nothing for it on the box's cell (EmailVisitor.Visit(Box))
+BoxStyle.Transition.*  ladder: a message is drawn once (EmailRefusalParityTests: an AnimatedBuilder reaches it as the child built for the value it appears at)
+BoxStyle.Width  fence #2556: an email writes no size on the box's cell (EmailVisitor.Visit(Box)), which a table cell takes
+Drawing.*  ladder: an email refuses the node (EmailRefusalParityTests)
+Icon.*  ladder: an email refuses the node (EmailRefusalParityTests)
+Image.darkSource  fence #2556: an email takes the light source in every mode (EmailVisitor.Visit(Image): "one mode, decided once")
+Image.fit=Stretch  ladder: an email cannot crop: Cover and Stretch write the same markup, and no focal point or zoom has anything to move (EmailVisitor.Visit(Image))
+Image.focalPoint.*  ladder: an email cannot crop: Cover and Stretch write the same markup, and no focal point or zoom has anything to move (EmailVisitor.Visit(Image))
+Image.zoom  ladder: an email cannot crop: Cover and Stretch write the same markup, and no focal point or zoom has anything to move (EmailVisitor.Visit(Image))
+Spinner.*  ladder: an email refuses the node (EmailRefusalParityTests)
+Text.excludeFromSemantics  ladder: what a reader makes of a message is its mail client's (EmailRefusalParityTests, #1567)
+Text.gradient.*  ladder: no mail client paints gradient text, and an email refuses it (EmailVisitor.Visit(Text))
+Text.maxLines  ladder: no mail client clamps lines, and an email refuses a line limit (EmailVisitor.Visit(Text))
+Text.spans[].StyleOverride.Family  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
+Text.spans[].StyleOverride.Fluid.*  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
+Text.spans[].StyleOverride.Italic  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
+Text.spans[].StyleOverride.MaxScale  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
+Text.spans[].StyleOverride.Mono  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
+Text.spans[].StyleOverride.Tracking  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
+Text.spans[].StyleOverride.Weight.*  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
+Text.styleOverride.Fluid.*  ladder: a message knows no window; a fluid style's size holds its ceiling, "which is what a target that knows no window (an email) sets" (TypeStyle.Fluid)
+Text.styleOverride.MaxScale  fence #2556: an email writes text at no text scale, so a style's cap on that scale is never written
+Text.transition.*  ladder: a message is drawn once (EmailRefusalParityTests: an AnimatedBuilder reaches it as the child built for the value it appears at)
+Vector.*  ladder: an email refuses the node (EmailRefusalParityTests)
+CameraPreview.*  unprobed: not looked at yet
+Canvas.*  unprobed: not looked at yet
+Spacer.*  unprobed: not looked at yet
+TextEntry.*  unprobed: not looked at yet
+WebFrame.*  unprobed: not looked at yet

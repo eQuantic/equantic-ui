@@ -99,6 +99,12 @@ public static class GtmExtensions
         options.ContentSecurity.AllowConnectionsTo(
             "https://*.googletagmanager.com", "https://*.google-analytics.com", "https://*.analytics.google.com");
 
+        // What the container's Google tags write on the app's site, which a returning visitor then sends with every
+        // request: ids for Analytics and for the conversion linker, no secret of the visitor's. Declared, so a page
+        // answers such a visitor compressed, as it answers one who never came (#2333). A tag of another vendor the
+        // container loads writes cookies of its own, which the app declares the same way.
+        options.Compression.AllowCookies("_ga", "_ga_*", "_gid", "_gat*", "_dc_gtm_*", "_gcl_*");
+
         options.ConfigureHtmlShell(shell =>
         {
             // The runtime's IAnalytics realization stays a no-op until an installer declares

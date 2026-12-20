@@ -20,8 +20,9 @@
  * run, this prints one JSON object: the address, that record (null when the boot never wrote one), and
  * everything the page said in its console. It judges nothing: the .NET side does.
  *
- * Arguments: the page's address, the time to wait for the boot in milliseconds, the window's width, and the
- * cookies the browser holds for the page's origin as one JSON object of names and values.
+ * Arguments: the page's address, the time to wait for the boot in milliseconds, the window's width, the
+ * cookies the browser holds for the page's origin as one JSON object of names and values, and what the browser
+ * reports for `prefers-reduced-motion` (`reduce` or `no-preference`, #499).
  */
 import { CookieSameSiteEnum, GlobalWindow } from 'happy-dom';
 import WindowBrowserContext from 'happy-dom/lib/window/WindowBrowserContext.js';
@@ -32,9 +33,10 @@ import { pathToFileURL } from 'node:url';
 
 type Level = 'log' | 'info' | 'warn' | 'error';
 
-const [address, timeoutText = '30000', widthText = '1280', cookiesText = '{}'] = process.argv.slice(2);
+const [address, timeoutText = '30000', widthText = '1280', cookiesText = '{}', motionText = 'no-preference'] =
+  process.argv.slice(2);
 if (!address) {
-  process.stderr.write('usage: harness <address> [timeout ms] [width] [cookies as JSON]\n');
+  process.stderr.write('usage: harness <address> [timeout ms] [width] [cookies as JSON] [reduce|no-preference]\n');
   process.exit(2);
 }
 
@@ -85,9 +87,9 @@ process.on('unhandledRejection', (reason) => say('error', [reason]));
 let page = address;
 
 /** Prints the report and exits once it is written: a pipe's write may still be pending when it returns. */
-function report(record: unknown): Promise<never> {
+function report(record: unknown, html: string | null = null): Promise<never> {
   return new Promise<never>(() => {
-    process.stdout.write(JSON.stringify({ address: page, record, console: said }), () => process.exit(0));
+    process.stdout.write(JSON.stringify({ address: page, record, html, console: said }), () => process.exit(0));
   });
 }
 
@@ -255,6 +257,8 @@ const window = new GlobalWindow({
     enableIframePageLoading: true,
     suppressInsecureJavaScriptEnvironmentWarning: true,
     navigation: { disableChildFrameNavigation: true, disableChildPageNavigation: true, disableFallbackToSetURL: false },
+    // What the browser reports of the person's request for less motion, which the page's media query reads.
+    device: { prefersReducedMotion: motionText === 'reduce' ? 'reduce' : 'no-preference' },
   },
 });
 
@@ -430,4 +434,7 @@ while (global.__EQ_HYDRATION__ === undefined && Date.now() < deadline) {
 await new Promise((resolve) => setTimeout(resolve, 300));
 await Promise.race([window.happyDOM.waitUntilComplete(), new Promise((resolve) => setTimeout(resolve, 5000))]);
 
-await report(global.__EQ_HYDRATION__ === undefined ? null : JSON.parse(JSON.stringify(global.__EQ_HYDRATION__)));
+await report(
+  global.__EQ_HYDRATION__ === undefined ? null : JSON.parse(JSON.stringify(global.__EQ_HYDRATION__)),
+  global.__EQ_HYDRATION__ === undefined ? null : window.document.body.innerHTML,
+);

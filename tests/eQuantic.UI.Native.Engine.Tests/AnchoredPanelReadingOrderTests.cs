@@ -15,7 +15,7 @@ public class AnchoredPanelReadingOrderTests
 {
     private static List<(SemanticRole Role, string Label)> Read(VisualNode page)
     {
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 600);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 600);
         host.RenderFrame(new DisplayListBuilder());
         return host.Semantics().Select(node => (node.Role, node.Label)).ToList();
     }

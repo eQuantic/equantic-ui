@@ -33,7 +33,7 @@ public class VectorGradientPhotonTests
 
     private static DisplayList Frame(VisualNode root, float width, float height)
     {
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, width, height)
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, width, height)
         {
             IconRasterizer = new SquareRasterizer(),
         };

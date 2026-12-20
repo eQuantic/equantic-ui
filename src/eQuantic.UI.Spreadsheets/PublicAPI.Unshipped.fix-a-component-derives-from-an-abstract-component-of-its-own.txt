@@ -1,0 +1,17 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Spreadsheets.FormulaBar.Controller.get -> eQuantic.UI.Sheet.SheetController!
+*REMOVED*eQuantic.UI.Spreadsheets.NameBox.Controller.get -> eQuantic.UI.Sheet.SheetController!
+*REMOVED*eQuantic.UI.Spreadsheets.Spreadsheet.Controller.get -> eQuantic.UI.Sheet.SheetController!
+*REMOVED*eQuantic.UI.Spreadsheets.StatusBar.Controller.get -> eQuantic.UI.Sheet.SheetController!
+*REMOVED*override eQuantic.UI.Spreadsheets.FormulaBar.AdoptConfig(eQuantic.UI.Primitives.UiComponent! next) -> void
+*REMOVED*override eQuantic.UI.Spreadsheets.NameBox.AdoptConfig(eQuantic.UI.Primitives.UiComponent! next) -> void
+*REMOVED*override eQuantic.UI.Spreadsheets.Spreadsheet.AdoptConfig(eQuantic.UI.Primitives.UiComponent! next) -> void
+*REMOVED*override eQuantic.UI.Spreadsheets.StatusBar.AdoptConfig(eQuantic.UI.Primitives.UiComponent! next) -> void
+eQuantic.UI.Spreadsheets.SheetView
+eQuantic.UI.Spreadsheets.SheetView.SheetView(eQuantic.UI.Sheet.SheetController! controller, System.Action<eQuantic.UI.Sheet.SheetController!>? joined = null, System.Action<eQuantic.UI.Sheet.SheetController!>? left = null) -> void
+eQuantic.UI.Spreadsheets.SheetView.Controller.get -> eQuantic.UI.Sheet.SheetController!
+eQuantic.UI.Spreadsheets.SheetView.Rebuild.get -> System.Action!
+override eQuantic.UI.Spreadsheets.SheetView.AdoptConfig(eQuantic.UI.Primitives.UiComponent! next) -> void
+abstract eQuantic.UI.Spreadsheets.SheetView.Adopts(eQuantic.UI.Spreadsheets.SheetView! fresh) -> bool
+override eQuantic.UI.Spreadsheets.SheetView.OnMount() -> void
+override eQuantic.UI.Spreadsheets.SheetView.OnUnmount() -> void

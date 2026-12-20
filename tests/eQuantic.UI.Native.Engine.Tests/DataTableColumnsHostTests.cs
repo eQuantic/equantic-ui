@@ -54,7 +54,7 @@ public class DataTableColumnsHostTests
     private static (PhotonHost Host, Page Page) Open()
     {
         var page = new Page();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 600, 400);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 600, 400);
         host.RenderFrame(new DisplayListBuilder(), 0);
         host.RenderFrame(new DisplayListBuilder(), 16);
         return (host, page);

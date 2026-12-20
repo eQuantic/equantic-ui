@@ -40,7 +40,9 @@ public static class WebRealizer
         // The boundary it is handed, or a silent one of its own: a render's bridge draws through a
         // host that holds the render's (MarkupHost.DrawOnce).
         var measurer = new FontlessMeasurer(boundary ?? new ComponentBoundary());
-        var context = new ComponentContext(theme, typeScale, density, measurer.Measure);
+        // Motion as written: a lowering of the server's cannot know the browser's answer for less motion, and the
+        // browser's page settles to it once it hydrates (#499).
+        var context = new ComponentContext(theme, typeScale, density, measurer.Measure, reducedMotion: false);
         var root = LowerRoot(node, context, measurer)
                ?? new RealizedElement("span"); // layout-only nodes outside a flex row lower to nothing
         if (styles != null)

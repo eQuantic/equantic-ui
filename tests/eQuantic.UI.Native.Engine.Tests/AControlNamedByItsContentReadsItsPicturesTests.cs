@@ -31,7 +31,7 @@ public class AControlNamedByItsContentReadsItsPicturesTests
 
     private static IReadOnlyList<(string? Name, string? Description)> Photon(VisualNode tree, SemanticRole role)
     {
-        var host = new PhotonHost(tree, Theme, ThemeMode.Light, 800, 600);
+        var host = new PhotonHost(tree, Theme, TestSettings.Light, 800, 600);
         host.RenderFrame(new DisplayListBuilder());
         return [.. host.Semantics().Where(stop => stop.Role == role)
             .Select(stop => (NullIfEmpty(stop.Label), NullIfEmpty(stop.Description)))];

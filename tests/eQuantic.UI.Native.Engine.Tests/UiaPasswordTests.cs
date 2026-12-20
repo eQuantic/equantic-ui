@@ -22,7 +22,7 @@ public class UiaPasswordTests
         var page = new Column(gap: 8);
         page.Add(new TextEntry("Ada", _ => { }, label: "Name"));
         page.Add(new TextEntry("1234", _ => { }, label: "PIN", obscure: true));
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 300);
         host.RenderFrame(new DisplayListBuilder());
         var nodes = host.Semantics();
 
@@ -39,7 +39,7 @@ public class UiaPasswordTests
     public void AFieldWhoseDotsAreShown_TellsAReaderItIsNoLongerAPasswords_AsTheSameElement()
     {
         var page = new Revealing();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 300);
         host.RenderFrame(new DisplayListBuilder());
         var tree = new UiaTree(host, () => new UiaScreen(0, 0, 1));
         tree.Read();

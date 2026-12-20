@@ -521,6 +521,25 @@ public class UIOptions
         return this;
     }
 
+    /// <summary>
+    /// What the app's responses leave compressed (#2333): what every visitor receives alike always, and what answers one
+    /// visitor (a page, a JSON answer) when its request carries no credential. An integration declares here the cookies
+    /// it writes that hold no secret, as <c>UseGtm</c> does for Google Analytics'. See <see cref="CompressionBuilder"/>.
+    /// </summary>
+    public CompressionBuilder Compression { get; } = new();
+
+    /// <summary>
+    /// States what the SDK cannot know about the app's responses, for <see cref="Compression"/>: the cookies that hold
+    /// no secret of the visitor's (<c>compression.AllowCookies("ab-variant")</c>), or that answers are never
+    /// compressed (<c>compression.AssetsOnly()</c>). The default needs neither.
+    /// </summary>
+    public UIOptions ConfigureCompression(Action<CompressionBuilder> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        configure(Compression);
+        return this;
+    }
+
     /// <summary>Whether a page links the shell's stylesheet once the browser has it, rather than carrying it (#2298).</summary>
     internal bool LinksShellStylesheet { get; private set; }
 
@@ -537,7 +556,8 @@ public class UIOptions
     /// </para>
     /// <list type="bullet">
     /// <item>It saves the sheet's bytes, about 15 KB with Photon's theme, on every document after the first. A document is
-    /// never compressed.</item>
+    /// compressed only for a request that carries no credential (<see cref="Compression"/>), so a signed-in visitor's
+    /// crosses as it is.</item>
     /// <item>It sets a functional cookie, which an app may have to declare in its privacy notice. Under a cookie consent
     /// policy (<c>UseCookiePolicy</c>) that has not been given, nothing is written and every page carries the sheet, as by
     /// default.</item>

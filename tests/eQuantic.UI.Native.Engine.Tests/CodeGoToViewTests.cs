@@ -146,7 +146,7 @@ public class CodeGoToViewTests : IDisposable
             Autofocus = true,
             SymbolProviders = [Symbols],
         };
-        var host = new PhotonHost(editor, PhotonTheme.Instance, ThemeMode.Light, 640, 300) { SmoothScroll = false };
+        var host = new PhotonHost(editor, PhotonTheme.Instance, TestSettings.Light, 640, 300) { SmoothScroll = false };
         host.RenderFrame(new DisplayListBuilder());
         host.RenderFrame(new DisplayListBuilder());
 
@@ -184,7 +184,7 @@ public class CodeGoToViewTests : IDisposable
             Autofocus = true,
             SymbolProviders = [Symbols],
         };
-        var host = new PhotonHost(editor, PhotonTheme.Instance, ThemeMode.Light, 640, 300) { SmoothScroll = false };
+        var host = new PhotonHost(editor, PhotonTheme.Instance, TestSettings.Light, 640, 300) { SmoothScroll = false };
         host.RenderFrame(new DisplayListBuilder(), 0);
         host.RenderFrame(new DisplayListBuilder(), 100);
         host.TakeAnnouncements();
@@ -216,7 +216,7 @@ public class CodeGoToViewTests : IDisposable
             Autofocus = true,
             SymbolProviders = [Symbols],
         };
-        var host = new PhotonHost(editor, PhotonTheme.Instance, ThemeMode.Light, 640, 300) { SmoothScroll = false };
+        var host = new PhotonHost(editor, PhotonTheme.Instance, TestSettings.Light, 640, 300) { SmoothScroll = false };
         host.RenderFrame(new DisplayListBuilder());
         host.RenderFrame(new DisplayListBuilder());
         var view = editor.Editor.View;

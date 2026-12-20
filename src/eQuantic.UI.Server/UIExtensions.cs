@@ -261,27 +261,40 @@ public static class UIExtensions
         services.TryAddSingleton<HotReload.HotReloadLifetime>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IFrameTicker, AbsentCapabilities.FrameTicker>();
 
-        // Response compression for what every user receives alike: the runtime, the modules, the styles and
-        // the pictures. A page's HTML and an action's JSON answer one user, and may hold a secret beside text
-        // that user's request put there, which compressed over HTTPS is the shape BREACH reads through the
-        // response's length. They are left as they are, and an app that wants them compressed says so.
+        // Response compression (#1002, #2333). What every visitor receives alike (the runtime, the modules, the styles,
+        // the pictures) is always compressed. What answers one visitor (a page's HTML, an action's JSON) is compressed
+        // only when its request is anonymous: a page's answer may hold a secret beside text another site chose, and
+        // compressed, its length gives the secret away (BREACH), but only to a request that carries the visitor's
+        // credentials, since any other is one the other site could send itself. AnonymousAnswerCompression decides it
+        // per response, over ASP.NET's own provider. The options list the assets alone: the answers are admitted by
+        // that provider, so one that is not it decides by the list and never compresses an answer.
         services.AddResponseCompression(opts =>
         {
             opts.EnableForHttps = true;
-            opts.MimeTypes =
-            [
-                "application/javascript",
-                "text/javascript",
-                "text/css",
-                "image/svg+xml",
-                "application/wasm",
-            ];
+            opts.MimeTypes = AnonymousAnswerCompression.SharedAssets;
         });
+        services.TryAddSingleton(provider => new AmbientCredentials(
+            provider.GetRequiredService<UIOptions>(), provider.GetService<IOptions<CookiePolicyOptions>>()?.Value));
+        // ASP.NET's provider decides by media type alone, so it gives way to ours wherever it was registered, before
+        // AddUI or by the call above; a provider of the app's own type is the app's decision, and stays.
+        for (var i = services.Count - 1; i >= 0; i--)
+        {
+            if (services[i] is { IsKeyedService: false } descriptor
+                && descriptor.ServiceType == typeof(IResponseCompressionProvider)
+                && descriptor.ImplementationType == typeof(ResponseCompressionProvider))
+                services.RemoveAt(i);
+        }
+        services.TryAddSingleton<IResponseCompressionProvider, AnonymousAnswerCompression>();
         // The compression has to be applied as well as registered, and the developer writes nothing for it:
         // it stands in front of the pipeline, so what the runtime's endpoint, the static files and a page
         // answer all pass through it (#1002). TryAddEnumerable, so a second AddUI adds nothing.
         services.TryAddEnumerable(ServiceDescriptor.Transient<IStartupFilter, ResponseCompressionFirst>());
-        services.Configure<BrotliCompressionProviderOptions>(opts => opts.Level = CompressionLevel.Fastest);
+        // Brotli at Optimal, its quality 4, never Fastest, its quality 1 (#2333): ASP.NET writes a response to its compression
+        // in pieces of about 4 KB, and Brotli's fastest quality compresses each piece nearly afresh. On the benchmark's
+        // documents, `/` left in 21,147 bytes at Fastest, 10,864 at Optimal and 15,759 in gzip, and `/grid` in 209,987 in
+        // 4.8 ms at Fastest and 57,444 in 2.5 ms at Optimal. Gzip, which the pieces do not hurt, stays at its fastest: it
+        // is the encoding of a browser that does not take Brotli. DocumentCompressionTests holds it.
+        services.Configure<BrotliCompressionProviderOptions>(opts => opts.Level = CompressionLevel.Optimal);
         services.Configure<GzipCompressionProviderOptions>(opts => opts.Level = CompressionLevel.Fastest);
     }
 

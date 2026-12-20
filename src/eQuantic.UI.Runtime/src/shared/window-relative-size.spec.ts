@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ColorToken } from './value-types';
 import { lowerVisualNode } from './lowering';
 import { effectiveStyle } from './style-atomizer';
 import type { ColorTokenValue, VisualNodeValue } from './nodes';
@@ -10,10 +11,7 @@ import type { ColorTokenValue, VisualNodeValue } from './nodes';
  * it was handed. Neither side has a viewport UNIT in the vocabulary, because `vh` is the web's
  * word and means nothing to a Photon window.
  */
-const textPrimary: ColorTokenValue = {
-  light: { r: 0x17, g: 0x1b, b: 0x21, a: 255 },
-  dark: { r: 0xf2, g: 0xf4, b: 0xf7, a: 255 },
-};
+const textPrimary: ColorTokenValue = new ColorToken({ r: 0x17, g: 0x1b, b: 0x21, a: 255 }, { r: 0xf2, g: 0xf4, b: 0xf7, a: 255 });
 const ctx = { textPrimary };
 
 const styleOf = (node: unknown): string =>

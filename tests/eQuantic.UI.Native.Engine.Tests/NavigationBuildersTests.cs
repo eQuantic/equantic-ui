@@ -33,7 +33,7 @@ public class NavigationBuildersTests
 
     private static (PhotonHost Host, DisplayList Frame) Render(VisualNode root)
     {
-        var host = new PhotonHost(root, Theme, ThemeMode.Light, 400, 600);
+        var host = new PhotonHost(root, Theme, TestSettings.Light, 400, 600);
         host.RenderFrame(new DisplayListBuilder());
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder, 16);
@@ -73,7 +73,7 @@ public class NavigationBuildersTests
     /// <summary>How many icons the layout holds: the destinations' glyphs, the breadcrumb's separators.</summary>
     private static int IconsIn(VisualNode node)
     {
-        var result = PhotonRealizer.Realize(node, 400, 600, Theme, ThemeMode.Light, ContrastLevel.Standard, new DisplayListBuilder());
+        var result = PhotonRealizer.Realize(node, 400, 600, Theme, TestSettings.Light, new DisplayListBuilder());
         return Count(result.Root);
 
         static int Count(eQuantic.UI.Native.Framework.LayoutNode layout) =>

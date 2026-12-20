@@ -39,20 +39,22 @@ public sealed class MarkupHost
     /// <param name="route">The route the tree is drawn for, which its components read from their context.</param>
     /// <param name="boundary">The tree's error boundary, which a host arms with its report; a silent one
     /// when null.</param>
+    /// <param name="reducedMotion">Whether the person asked for less motion, which the tree's components read
+    /// from their context (#499).</param>
     public MarkupHost(IAppTheme theme, float typeScale = 1f, Density density = Density.Comfortable, RouteValues? route = null,
-        ComponentBoundary? boundary = null)
-        : this(theme, typeScale, density, route, boundary, live: true)
+        ComponentBoundary? boundary = null, bool reducedMotion = false)
+        : this(theme, typeScale, density, route, boundary, reducedMotion, live: true)
     {
     }
 
     private MarkupHost(IAppTheme theme, float typeScale, Density density, RouteValues? route, ComponentBoundary? boundary,
-        bool live)
+        bool reducedMotion, bool live)
     {
         ArgumentNullException.ThrowIfNull(theme);
         Theme = theme;
         Boundary = boundary ?? new ComponentBoundary();
         _measurer = new FontlessMeasurer(Boundary);
-        _context = new ComponentContext(theme, typeScale, density, _measurer.Measure, route);
+        _context = new ComponentContext(theme, typeScale, density, _measurer.Measure, route, reducedMotion: reducedMotion);
         // The web draws every arm of an adaptive node behind its own media rule, so each is a position.
         Owner = live
             ? new BuildOwner(BuildAt, holdsEveryArm: true)
@@ -67,9 +69,11 @@ public sealed class MarkupHost
     /// <param name="route">The route the tree is drawn for.</param>
     /// <param name="boundary">The tree's error boundary, which a host arms with its report; a silent one
     /// when null.</param>
+    /// <remarks>It builds with motion as written: the server cannot know the browser's answer for less motion
+    /// before the browser asks for the page, and the page settles to it once it hydrates (#499).</remarks>
     public static MarkupHost Structural(IAppTheme theme, float typeScale = 1f, Density density = Density.Comfortable,
         RouteValues? route = null, ComponentBoundary? boundary = null) =>
-        new(theme, typeScale, density, route, boundary, live: false);
+        new(theme, typeScale, density, route, boundary, reducedMotion: false, live: false);
 
     /// <summary>The tree's error boundary (#1452): what its components build through, and where a failure
     /// of one is reported, described and counted.</summary>
@@ -85,9 +89,10 @@ public sealed class MarkupHost
     /// <param name="density">The density the tree builds and lowers at.</param>
     /// <param name="route">The route the page is drawn for: the request's.</param>
     /// <param name="boundary">The request's error boundary, which the server arms with its report.</param>
+    /// <remarks>It builds with motion as written, as <see cref="Structural"/> does (#499).</remarks>
     public static MarkupHost ForPage(IAppTheme theme, float typeScale = 1f, Density density = Density.Comfortable,
         RouteValues? route = null, ComponentBoundary? boundary = null) =>
-        new(theme, typeScale, density, route, boundary, live: false) { KeyDepth = 1 };
+        new(theme, typeScale, density, route, boundary, reducedMotion: false, live: false) { KeyDepth = 1 };
 
     /// <summary>
     /// A tree drawn ONCE inside a render (#1404): an escape-hatch page's bridge, through a structural
@@ -101,7 +106,8 @@ public sealed class MarkupHost
     internal static HtmlElement DrawOnce(VisualNode node, IAppTheme theme, float typeScale, RenderChannels channels,
         IAppTheme? standsIn = null)
     {
-        var host = new MarkupHost(theme, typeScale, channels.Density, channels.Route, channels.Boundary, live: false)
+        var host = new MarkupHost(theme, typeScale, channels.Density, channels.Route, channels.Boundary, channels.ReducedMotion,
+            live: false)
         {
             Tree = channels.NextTree(),
             PutBackFrom = channels.Expansion,

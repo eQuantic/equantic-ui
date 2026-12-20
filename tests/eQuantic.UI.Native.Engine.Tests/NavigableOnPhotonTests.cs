@@ -25,7 +25,7 @@ public class NavigableOnPhotonTests
     private static (PhotonHost Host, RealizeResult Frame, int Commands) Open()
     {
         var host = new PhotonHost(new Calendar(selected: new DateOnly(2026, 7, 14)),
-            PhotonTheme.Instance, ThemeMode.Light, 420, 520);
+            PhotonTheme.Instance, TestSettings.Light, 420, 520);
         var builder = new DisplayListBuilder();
         var frame = host.RenderFrame(builder);
         return (host, frame, builder.Build().Commands.Length);
@@ -135,7 +135,7 @@ public class NavigableOnPhotonTests
         var weeks = new Reorder(
             new Navigable(_ => { }, [Row("b", "second"), Row("a", "first")]) { Label = "Weeks" },
             new Navigable(_ => { }, [Row("a", "first"), Row("b", "second")]) { Label = "Weeks" });
-        var host = new PhotonHost(weeks, PhotonTheme.Instance, ThemeMode.Light, 400, 400);
+        var host = new PhotonHost(weeks, PhotonTheme.Instance, TestSettings.Light, 400, 400);
         var before = RowsOf(host.RenderFrame(new DisplayListBuilder()).Root);
         weeks.Next();
         var after = RowsOf(host.RenderFrame(new DisplayListBuilder()).Root);

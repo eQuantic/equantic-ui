@@ -158,7 +158,7 @@ public class ClockTests
 
     private static PhotonHost Open(VisualNode root)
     {
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 200, 60);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 200, 60);
         host.RenderFrame(new DisplayListBuilder());
         return host;
     }

@@ -133,7 +133,7 @@ public class DocumentShellTests
         response.Headers.CacheControl!.ToString().Should().Be("public, max-age=31536000, immutable",
             "its address is the hash of its text");
         (await response.Content.ReadAsStringAsync()).Should().Be(
-            $"window.__EQ_THEME__ = {ThemeBridge.SerializeJson(theme)};\n");
+            $"window.__EQ_THEME__ = {ThemeBridge.SerializeJson(theme, record => System.Text.Json.JsonSerializer.Serialize(record, record.GetType(), Json.EqJson.Options))};\n");
     }
 
     [Fact]
