@@ -324,7 +324,10 @@ public static class UI
             Columns = columns,
             Role = role,
             Selected = selected,
-            Current = current, Key = key,
+            Current = current,
+            // A cell keys itself by its place unless it is a mark (TableViewCell's constructor), and a key handed in
+            // replaces that one: omitted, the cell keeps the key `new` gives it (#2500).
+            Key = key ?? (mark ? null : row + ":" + column),
         };
 
     /// <summary>Keeps the child clear of system-owned display regions (notch, home indicator).</summary>

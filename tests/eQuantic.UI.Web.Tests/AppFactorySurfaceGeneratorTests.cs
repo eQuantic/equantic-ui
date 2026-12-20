@@ -241,7 +241,7 @@ public class AppFactorySurfaceGeneratorTests
         diagnostics.Should().BeEmpty();
         errors.Should().BeEmpty();
         source.Should().Contain(
-            "Tile([global::System.ComponentModel.DataAnnotations.AllowedValues(1, 2, ErrorMessage = \"A tile spans one column or two.\")] int span)");
+            "Tile([global::System.ComponentModel.DataAnnotations.AllowedValues(1, 2, ErrorMessage = \"A tile spans one column or two.\")] int span, string? key = null)");
 
         var tree = CSharpSyntaxTree.ParseText(app, path: "App.cs");
         var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
@@ -361,7 +361,7 @@ public class AppFactorySurfaceGeneratorTests
             """);
 
         diagnostics.Should().BeEmpty();
-        source.Should().Contain("Ticker(string label)", "the caller composes it, and has no clock to give");
+        source.Should().Contain("Ticker(string label, string? key = null)", "the caller composes it, and has no clock to give");
         source.Should().Contain("CapabilityScope.Require<global::eQuantic.UI.Primitives.IClock>(\"Ticker\")");
         source.Should().Contain("CapabilityScope.Resolve<global::eQuantic.UI.Primitives.IClock>()",
             "a component that declared it copes is left to cope");
@@ -415,7 +415,7 @@ public class AppFactorySurfaceGeneratorTests
             """);
 
         diagnostics.Should().BeEmpty();
-        source.Should().Contain("Badge(string label)");
+        source.Should().Contain("Badge(string label, string? key = null)");
         source.Should().NotContain("bool dot", "the election beats the arity rule");
     }
 
@@ -574,7 +574,7 @@ public class AppFactorySurfaceGeneratorTests
             }
             """);
 
-        source.Should().Contain("public static global::Demo.Vault.Door Door(string label)");
+        source.Should().Contain("public static global::Demo.Vault.Door Door(string label, string? key = null)");
         errors.Should().BeEmpty();
     }
 
@@ -603,7 +603,7 @@ public class AppFactorySurfaceGeneratorTests
             }
             """);
 
-        source.Should().Contain("public static global::Demo.Door Door(string label)");
+        source.Should().Contain("public static global::Demo.Door Door(string label, string? key = null)");
         errors.Should().BeEmpty();
     }
 }
