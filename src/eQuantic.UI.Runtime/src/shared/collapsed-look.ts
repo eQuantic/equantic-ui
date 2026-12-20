@@ -26,6 +26,7 @@ import { num, tokenValue } from './css-values';
 import { px, RING_SLOT, transformValue } from './lowering/styles';
 import type { BoxStyleValue, ShadowSpecValue, StyleDiffValue, TransformValue } from './nodes';
 import { getPhotonTheme } from './photon-context';
+import { ColorToken } from './value-types';
 
 /** The header's published fraction; 0 where no collapsing header publishes one, which is the resting look. */
 const FRACTION = 'var(--eq-collapse, 0)';
@@ -124,7 +125,7 @@ export function collapsedDeclarations(
 }
 
 /** C# `default(ColorToken)`: transparent black in both modes. */
-const TRANSPARENT_BLACK = { light: { r: 0, g: 0, b: 0, a: 0 }, dark: { r: 0, g: 0, b: 0, a: 0 } } as Parameters<typeof tokenValue>[0];
+const TRANSPARENT_BLACK = new ColorToken({ r: 0, g: 0, b: 0, a: 0 });
 
 /** `from + (to - from) * fraction`: one calc, or the value itself where the two agree and nothing moves. */
 function blend(from: number, to: number, unit: string, constant: (value: number) => string): string {

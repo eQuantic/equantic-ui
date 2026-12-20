@@ -210,12 +210,17 @@ internal sealed class ShellResources
 
     private static Resource? ThemeData(IAppTheme theme)
     {
-        var json = ThemeBridge.SerializeJson(theme);
+        // A record of the theme's own values is written as a Server Action's result is, which the browser revives
+        // with the record's hydration spec; its encoder escapes `<` there too.
+        var json = ThemeBridge.SerializeJson(theme, ThemeRecord);
         return json == ThemeBridge.SerializeJson(PhotonTheme.Instance)
             ? null
             // The serializer's encoder escapes every code unit a script cannot carry, `<` among them.
             : Resource.Of($"window.__EQ_THEME__ = {json};\n", "js", "text/javascript; charset=utf-8");
     }
+
+    /// <summary>One record of a theme's values, in the wire a Server Action's result crosses in (<see cref="Json.EqJson"/>).</summary>
+    private static string ThemeRecord(object record) => JsonSerializer.Serialize(record, record.GetType(), Json.EqJson.Options);
 
     /// <summary>How a page's format culture travels: the address of its file, or its data written into the document.</summary>
     /// <param name="Url">The script the shell links, for a culture whose data is .NET's own.</param>

@@ -5,7 +5,7 @@
  * visualization written once looking the same on both.
  */
 
-import { Point, Rect } from './value-types';
+import { ColorToken, Point, Rect } from './value-types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { commitCanvasSurfaces, declareCanvas } from './canvas-surface';
 import type { ICanvasPainter } from './nodes';
@@ -14,7 +14,7 @@ import type { Element as Position } from './components/Element';
 import { positionsOf } from './test-positions';
 import { Text } from './vocabulary';
 
-const INK = { light: { r: 1, g: 2, b: 3, a: 255 }, dark: { r: 1, g: 2, b: 3, a: 255 } };
+const INK = new ColorToken({ r: 1, g: 2, b: 3, a: 255 }, { r: 1, g: 2, b: 3, a: 255 });
 
 describe('canvas surfaces measure before they draw', () => {
   let svg: SVGElement;

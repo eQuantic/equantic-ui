@@ -8,7 +8,7 @@ import type { HtmlNode } from '../../core/types';
 import { floatText, hex, num, tokenValue } from '../css-values';
 import { cssUrl, drawingInherits, svgDataUrl, tileArtwork } from '../tile-artwork';
 import { getPhotonTheme } from '../photon-context';
-import { StyleChannels } from '../value-types';
+import { ColorToken, StyleChannels } from '../value-types';
 import { atomizeEntries, atomizePseudo } from '../style-atomizer';
 import type { BoxStyleValue, ColorTokenValue, ColorValue, CornerRadiiValue, CurveValue, DrawingPatternValue, EdgeInsetsValue, ImagePatternValue, KeyChordValue, LinearGradientValue, PatternValue, RadialGradientValue, ShadowSpecValue, SizeValueValue, StyleDiffValue, TileLengthValue, TransformValue, TransitionSpecValue } from '../nodes';
 import type { BoxAreaValue, TileRepeatValue } from '../enums.generated';
@@ -412,10 +412,7 @@ export function appendEntries(node: HtmlNode, pseudo: string, entries: Record<st
 }
 
 /** C# `default(ColorToken)`: transparent black in both modes. */
-const NO_COLOR: ColorTokenValue = {
-  light: { r: 0, g: 0, b: 0, a: 0 },
-  dark: { r: 0, g: 0, b: 0, a: 0 },
-} as ColorTokenValue;
+const NO_COLOR: ColorTokenValue = new ColorToken({ r: 0, g: 0, b: 0, a: 0 });
 
 /** The C# `DiffDeclarations`: the declarations a state's diff carries over the base it changes, in
  * the same order — one builder, so the pseudo path and the simulated path cannot drift apart. */
@@ -486,9 +483,9 @@ const LEGS: readonly (readonly [dark: boolean, more: boolean])[] = [
   [true, true],
 ];
 
-/** A token's leg, as the C# `ColorToken.Resolve` picks it: More falls back to the Standard leg. */
+/** A token's leg, as the C# `ColorToken.Resolve` picks it. */
 function tokenLeg(token: ColorTokenValue, dark: boolean, more: boolean): ColorValue {
-  return dark ? (more ? token.moreDark ?? token.dark : token.dark) : more ? token.moreLight ?? token.light : token.light;
+  return dark ? (more ? token.moreDark : token.dark) : more ? token.moreLight : token.light;
 }
 
 /** A fraction as the C# `TokenCss.Percent` writes it from a float: `(fraction * 100).ToString("0.##")`. */

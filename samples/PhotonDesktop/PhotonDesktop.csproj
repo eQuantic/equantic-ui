@@ -29,6 +29,10 @@
         <!-- The field guide (#1558), written once the same way: the dashboard serves it at /field-guide and the Studio's
              gallery draws the same component, an app bar that collapses into its toolbar over sections whose headers pin. -->
         <Compile Include="../DefaultUIDashboard/Screens/FieldGuide.cs" Link="Studio/FieldGuide.cs" />
+        <!-- The samples' brand (#2464), written once the same way: the record both apps' themes carry, and the specimen that
+             reads it, which the dashboard draws on /colors and the Studio's layout section draws here. -->
+        <Compile Include="../DefaultUIDashboard/Screens/BrandInks.cs" Link="Studio/BrandInks.cs" />
+        <Compile Include="../DefaultUIDashboard/Screens/BrandSpecimen.cs" Link="Studio/BrandSpecimen.cs" />
     </ItemGroup>
 
     <Import Project="../../src/eQuantic.UI.Sdk.Native/Sdk/Sdk.targets" />
