@@ -1,7 +1,7 @@
 # catalog-look Specification
 
 ## Purpose
-TBD - created by archiving change every-look-the-catalog-writes-is-moved-by-a-slot. Update Purpose after archive.
+Every look a component of the catalog draws is moved by its theme slot, or is listed with the issue that makes it moved. A test draws the catalog under two themes that differ only in their slot values, and names each look that stays the same, each slot member that moves nothing, and each component that draws no look. The lists only shrink, so a design language's recipe, which is a slot filled from its author's specification, reaches every look the component draws (#2452).
 
 ## Requirements
 
