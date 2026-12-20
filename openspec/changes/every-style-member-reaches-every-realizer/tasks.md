@@ -81,6 +81,6 @@ only once every leg has run. Each group ends with the check that proves it again
       with its baseline line and issue.
 - [ ] 8.4 `docs/design-systems/README.md`: slice 1 delivered, and what the first baselines held.
 - [x] 8.5 One ledger entry under `docs/ledger/`, citing the issue.
-- [ ] 8.6 Check: `dotnet test tests/eQuantic.UI.Web.Tests`, `tests/eQuantic.UI.Native.Engine.Tests` and
+- [x] 8.6 Check: `dotnet test tests/eQuantic.UI.Web.Tests`, `tests/eQuantic.UI.Native.Engine.Tests` and
       `tests/eQuantic.UI.Email.Tests` whole, `dotnet build src/eQuantic.UI.Runtime -t:TestRuntime`, and
       `./scripts/check-openspec.sh`, each through `python3 scripts/one-build-at-a-time.py --`.

@@ -11,7 +11,8 @@ namespace eQuantic.UI.Tests;
 /// nothing behind it, a hover with no pointer. So the stage is a box of a stated width (its height hugging what it holds),
 /// with padding, a border of a width, a radius, a translucent background and an elevation, holding a text that
 /// overflows it and an icon that name nothing of their own; drawn over a backdrop of stripes, in each state it can be
-/// told it is in, and under a scrolled pinned header; and beside it, one of each node of rule 3 it stages.
+/// told it is in, under a scrolled pinned header and half way through a collapsing one; and beside it, one of each node
+/// of rule 3 it stages.
 /// </para>
 /// <para>
 /// A member whose value the stage leaves null (a gradient, a hover, a run's override) is SEEDED when a path goes
@@ -192,6 +193,16 @@ internal sealed class StyleStage
                 Height = 200,
                 Offset = 40,
             }),
+            // Half collapsed: a header that collapses by 80, scrolled by 40, publishes 0.5 to the boxes in it (#2426).
+            ("collapsed", new ScrollView(new Column(gap: 0)
+            {
+                new Pinned(OverStripes(Staged(medium))) { CollapseExtent = 80 },
+                new Box(new BoxStyle { Width = 200, Height = 600 }),
+            })
+            {
+                Height = 200,
+                Offset = 40,
+            }),
         ];
     }
 
@@ -264,7 +275,8 @@ internal sealed class StyleStage
         var first = steps[0];
         var held = recipe.Get(first.Member);
         var nodes = _nodes.ToDictionary(pair => pair.Key, pair => pair.Value);
-        nodes[root] = recipe.With(first.Member, Into(held, first, steps, 0, value, each));
+        var into = Into(held, first, steps, 0, value, each);
+        nodes[root] = steps.Count > 1 ? Refusing(first.Member, () => recipe.With(first.Member, into)) : recipe.With(first.Member, into);
         return new StyleStage(_box, nodes);
     }
 
@@ -273,7 +285,24 @@ internal sealed class StyleStage
         if (index == steps.Count) return value;
         var step = steps[index];
         var held = Member(owner!, step.Member).GetValue(owner);
-        return WithMember(owner!, step.Member, Into(held, step, steps, index, value, each));
+        var into = Into(held, step, steps, index, value, each);
+        // Above the member the path asks about, a refusal is the owner's, of a value the member took.
+        return index < steps.Count - 1
+            ? Refusing(step.Member, () => WithMember(owner!, step.Member, into))
+            : WithMember(owner!, step.Member, into);
+    }
+
+    /// <summary><paramref name="set"/>, its refusal turned into the refusal of the member <paramref name="owner"/> above.</summary>
+    private static T Refusing<T>(string owner, Func<T> set)
+    {
+        try
+        {
+            return set();
+        }
+        catch (ArgumentException refused) when (refused is not OwnerRefusedException)
+        {
+            throw new OwnerRefusedException(owner, refused);
+        }
     }
 
     /// <summary>The new value of the member <paramref name="step"/> names, which holds <paramref name="held"/>.</summary>

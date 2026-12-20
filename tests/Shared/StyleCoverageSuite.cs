@@ -125,6 +125,8 @@ public abstract class StyleCoverageSuite
                 unprobed.Add(path);
                 continue;
             }
+            // A member a value above it refuses at every sample is one no app can write there.
+            if (OwnerRefuses(path)) continue;
             staged.Add(path);
             if (!Drawn(path) || UndrawnElsewhere(path)) undrawn.Add(path);
         }
@@ -166,7 +168,7 @@ public abstract class StyleCoverageSuite
     /// </summary>
     internal static IEnumerable<(StylePath Path, StyleStage Reference, object? Sample)> Probes()
     {
-        foreach (var path in StyleSurface.Instance.Paths.Where(path => StyleStage.Default.Stages(path.Root)))
+        foreach (var path in StyleSurface.Instance.Paths.Where(path => StyleStage.Default.Stages(path.Root) && !OwnerRefuses(path)))
         {
             var (reference, sample) = FirstProbe(path);
             yield return (path, reference, sample);
@@ -228,6 +230,40 @@ public abstract class StyleCoverageSuite
             if (TryWith(reference, path, other) is { } elsewhere)
                 return (elsewhere, [path.Value]);
         throw new InvalidOperationException($"{path.Name}: the stage accepts no other value to compare it with.");
+    }
+
+    /// <summary>
+    /// True when a value above <paramref name="path"/>'s member refuses every sample the member takes
+    /// (<see cref="OwnerRefusedException"/>): <c>BoxStyle.Collapsed</c> refuses a diff that sets a border width or a
+    /// gradient. No app can write the member there, so no realizer is asked about it.
+    /// </summary>
+    internal static bool OwnerRefuses(StylePath path)
+    {
+        try
+        {
+            var (reference, candidates) = Ask(path);
+            var refused = false;
+            foreach (var candidate in candidates)
+                try
+                {
+                    reference.With(path, candidate);
+                    return false;
+                }
+                catch (OwnerRefusedException)
+                {
+                    refused = true;
+                }
+                catch (ArgumentException)
+                {
+                    // Its own refusal of this sample: another may be taken.
+                }
+            return refused;
+        }
+        catch (OwnerRefusedException)
+        {
+            // Refused where the stage seeds the value above it: the seed itself is refused there.
+            return true;
+        }
     }
 
     private static StyleStage? TryWith(StyleStage stage, StylePath path, object? value)

@@ -128,6 +128,7 @@
     <Compile Include="..\Shared\StageMedium.cs" Link="Shared\StageMedium.cs" />
     <Compile Include="..\Shared\NodeRecipe.cs" Link="Shared\NodeRecipe.cs" />
     <Compile Include="..\Shared\StyleStage.cs" Link="Shared\StyleStage.cs" />
+    <Compile Include="..\Shared\OwnerRefusedException.cs" Link="Shared\OwnerRefusedException.cs" />
     <Compile Include="..\Shared\StyleCoverageBaseline.cs" Link="Shared\StyleCoverageBaseline.cs" />
     <Compile Include="..\Shared\StyleCoverageSuite.cs" Link="Shared\StyleCoverageSuite.cs" />
     <!-- A TrueType font built in code: a face no machine has installed, with no file to licence. -->

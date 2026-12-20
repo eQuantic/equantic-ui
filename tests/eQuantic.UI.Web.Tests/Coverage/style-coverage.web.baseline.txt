@@ -10,7 +10,7 @@
 #   unprobed:   a node with no child the suite has no stage for yet
 #
 # path  reason
-BoxStyle.Patterns.*  fence #2528: a pattern does not reach the browser whole: the wire writes a list of patterns as the base Pattern, its kind and placement and none of the kind's members (TwinForm), so the twin has nothing to lower; slice 3's brushes replace the patterns
+BoxStyle.Patterns.*  fence #2558: a pattern does not reach the browser whole: the wire writes a list of patterns as the base Pattern, its kind and placement and none of the kind's members (TwinForm), so the twin has nothing to lower
 BoxStyle.Content.Type.MaxScale  fence #343: the server lowers text at no text scale (WebRealizer.Lower's typeScale reaches the components alone), so a style's cap on that scale is never written
 Text.spans[].StyleOverride.Family  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
 Text.spans[].StyleOverride.Fluid.*  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
