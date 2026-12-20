@@ -54,7 +54,7 @@ public class ATablesSelectionCheckboxesAreNamedTests
 
     private static IReadOnlyList<string> Photon() => InEnglish(() =>
     {
-        var host = new PhotonHost(Table(), Theme, ThemeMode.Light, 800, 600);
+        var host = new PhotonHost(Table(), Theme, TestSettings.Light, 800, 600);
         host.RenderFrame(new DisplayListBuilder());
         return (IReadOnlyList<string>)[.. host.Semantics().Where(stop => stop.Role == SemanticRole.Checkbox).Select(stop => stop.Label)];
     });
@@ -78,7 +78,7 @@ public class ATablesSelectionCheckboxesAreNamedTests
         CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("pt-BR");
         try
         {
-            var host = new PhotonHost(Table(), Theme, ThemeMode.Light, 800, 600);
+            var host = new PhotonHost(Table(), Theme, TestSettings.Light, 800, 600);
             host.RenderFrame(new DisplayListBuilder());
             host.Semantics().Where(stop => stop.Role == SemanticRole.Checkbox).Select(stop => stop.Label)
                 .Should().Equal(["Selecionar todas as linhas", "Selecionar a linha 1", "Selecionar a linha 2"]);
@@ -99,7 +99,7 @@ public class ATablesSelectionCheckboxesAreNamedTests
         tester.Semantics.Where(stop => stop.Role == SemanticRole.Checkbox).Select(stop => stop.Name)
             .Should().Equal(["Accept the terms"]);
 
-        var host = new PhotonHost(Box(), Theme, ThemeMode.Light, 400, 200);
+        var host = new PhotonHost(Box(), Theme, TestSettings.Light, 400, 200);
         host.RenderFrame(new DisplayListBuilder());
         host.Semantics().Where(stop => stop.Role == SemanticRole.Checkbox).Select(stop => stop.Label)
             .Should().Equal(["Accept the terms"]);
