@@ -38,7 +38,7 @@ rules:
   tasks:
     - "End every task group with the check that proves it against the real thing (the conformance suite executed on both sides, a sample in a browser, a shell in a simulator), not only a unit test"
     - "Prove each fix as docs/PROVING.md says: the test fails without the fix and with the most plausible wrong one, and a claim about what .NET does is measured"
-    - "Include the documentation in the same pull request: the wiki page in every language it is written in, a section the change brings under the version mark of the release it ships in, and one entry for the ledger citing the issue, as a file of its own under docs/ledger/"
+    - "Include the documentation in the same pull request: the wiki page in every language it is written in, a section the change brings under the version mark of the release it ships in, and one entry for the ledger citing the issue, as a file of its own under docs/ledger/, and the company site, equantic.tech (../equantic-web), searched for what the change alters, with the site's own pull request where a sentence there no longer holds"
 
 operations:
   apply:
