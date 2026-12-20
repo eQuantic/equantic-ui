@@ -23,7 +23,7 @@ public class SpreadsheetReadAloudTests
         var sheet = new SheetController(50, 8);
         sheet.Document.SetCell(new CellRef(2, 1), "14,02");
         var host = new PhotonHost(new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill },
-            PhotonTheme.Instance, ThemeMode.Light, 900, 500)
+            PhotonTheme.Instance, TestSettings.Light, 900, 500)
         {
             SmoothScroll = false,
         };

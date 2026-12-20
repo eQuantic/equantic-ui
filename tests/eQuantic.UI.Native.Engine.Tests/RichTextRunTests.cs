@@ -114,7 +114,7 @@ public class RichTextRunTests
     public void TheRasterizerIsAskedForEachRunSeparately()
     {
         var service = new WidthByStyle();
-        var host = new PhotonHost(new Paragraph(), PhotonTheme.Instance, ThemeMode.Light, 400, 200,
+        var host = new PhotonHost(new Paragraph(), PhotonTheme.Instance, TestSettings.Light, 400, 200,
             measurer: service)
         {
             TextRasterizer = service,
@@ -132,7 +132,7 @@ public class RichTextRunTests
     public void TappingALinkedRunNavigates()
     {
         var service = new WidthByStyle();
-        var host = new PhotonHost(new Paragraph(), PhotonTheme.Instance, ThemeMode.Light, 400, 200,
+        var host = new PhotonHost(new Paragraph(), PhotonTheme.Instance, TestSettings.Light, 400, 200,
             measurer: service)
         {
             TextRasterizer = service,
@@ -220,7 +220,7 @@ public class RichTextRunTests
     public void ALinkedRunIsATabStopAndIsAnnounced()
     {
         var service = new WidthByStyle();
-        var host = new PhotonHost(new Paragraph(), PhotonTheme.Instance, ThemeMode.Light, 400, 200,
+        var host = new PhotonHost(new Paragraph(), PhotonTheme.Instance, TestSettings.Light, 400, 200,
             measurer: service)
         {
             TextRasterizer = service,
@@ -256,7 +256,7 @@ public class RichTextRunTests
         var service = new WidthByStyle();
         var wrapped = new Text("", TypeRole.BodyM, spans: [new TextRun("alpha beta") { Destination = "/wrapped" }]);
 
-        var host = new PhotonHost(new Rich(wrapped), PhotonTheme.Instance, ThemeMode.Light, 60, 200,
+        var host = new PhotonHost(new Rich(wrapped), PhotonTheme.Instance, TestSettings.Light, 60, 200,
             measurer: service)
         {
             TextRasterizer = service,
@@ -288,7 +288,7 @@ public class RichTextRunTests
                 new TextRun("privacy") { Destination = "/privacy" },
             ]);
 
-        var host = new PhotonHost(new Rich(sentence), PhotonTheme.Instance, ThemeMode.Light, 400, 200,
+        var host = new PhotonHost(new Rich(sentence), PhotonTheme.Instance, TestSettings.Light, 400, 200,
             measurer: service)
         {
             TextRasterizer = service,
@@ -318,7 +318,7 @@ public class RichTextRunTests
                 new TextRun("guide") { Weight = FontWeight.Bold, Destination = "/docs" },
             ]);
 
-        var host = new PhotonHost(new Rich(styled), PhotonTheme.Instance, ThemeMode.Light, 400, 200,
+        var host = new PhotonHost(new Rich(styled), PhotonTheme.Instance, TestSettings.Light, 400, 200,
             measurer: service)
         {
             TextRasterizer = service,

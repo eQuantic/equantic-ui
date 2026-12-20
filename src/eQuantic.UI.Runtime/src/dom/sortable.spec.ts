@@ -22,6 +22,8 @@ import { AppThemeExtensions, SortableTheme } from '../shared/theme-slots';
 import { num, tokenValue } from '../shared/css-values';
 import { keepDimmed } from './carry';
 import { resetSortableController } from './sortable';
+import { settledUnder } from '../utils/test-reduced-motion';
+import { forgetReducedMotion } from '../utils/reduced-motion';
 
 setPhotonTheme(photonTheme);
 
@@ -408,6 +410,27 @@ describe('lists a pointer sorts', () => {
       pointer(document, 'pointerup', 30, 20);
     } finally {
       clock.mockRestore();
+    }
+  });
+
+  it("keeps the copy upright under the frame's answer for less motion, and asks the browser nothing more (#499)", () => {
+    const motion = settledUnder(true);
+    let now = 1000;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    try {
+      const container = mount(new Board());
+      pointer(item(container, 'a'), 'pointerdown', 10, 20);
+      now += 16;
+      pointer(document, 'pointermove', 20, 20);
+      const copy = document.body.lastElementChild as HTMLElement;
+      now += 10;
+      pointer(document, 'pointermove', 30, 20);
+      expect(copy.style.getPropertyValue('rotate')).toBe('');
+      expect(motion.asked).toBe(1);
+      pointer(document, 'pointerup', 30, 20);
+    } finally {
+      clock.mockRestore();
+      forgetReducedMotion();
     }
   });
 

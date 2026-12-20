@@ -191,11 +191,15 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
         // ONE builder for the loop's lifetime: Reset keeps every buffer's capacity, so a steady
         // 120 Hz stops growing fresh lists per frame.
         var frameBuilder = new DisplayListBuilder();
-        var host = new PhotonHost(root, theme, mode, _width, _height, textService, boundary: boundary)
+        // What the person told the system (#499), with the mode the frame draws in laid over it: the
+        // system's, or the one the app fixed. Every token resolves with the contrast (#340), a transition
+        // under Reduce Motion draws its target at once, and a component reads it from its context.
+        var settings = MacSystemSettings.Read() with { Mode = mode };
+        // Beside the shell's other [photon] lines: the settings the first frame draws at, which the check of
+        // #499 reads from a real launch (a constant written in their place would print the same line every time).
+        Console.WriteLine($"[photon] settings at start: {settings}");
+        var host = new PhotonHost(root, theme, settings, _width, _height, textService, boundary: boundary)
         {
-            // Increase Contrast, read from the system like the mode (#340): every token resolves
-            // with it, so the palette steps up where the theme says it does.
-            Contrast = Shell.Apple.AppleAppearance.Contrast(),
             // Production owns its frames: nothing retains a RealizeResult past the next render,
             // so each replaced tree feeds the next (LayoutNodePool).
             RecycleFrames = true,
@@ -226,8 +230,7 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
         // the mode re-realizes the SAME tree against the other palette on the next frame.
         themeController?.Attach(mode, next =>
         {
-            host.Mode = next;
-            host.Invalidate();
+            host.Settings = host.Settings with { Mode = next };
         });
         // The culture hand's repaint: the statics are already the controller's job — the window
         // only lends the hand that makes a switch visible on the next frame.

@@ -32,7 +32,7 @@ public class MenuItemBuilderTests
 
     private static PhotonHost Opened(VisualNode menu, Action<PhotonHost> open)
     {
-        var host = new PhotonHost(menu, Theme, ThemeMode.Light, 500, 500);
+        var host = new PhotonHost(menu, Theme, TestSettings.Light, 500, 500);
         host.RenderFrame(new DisplayListBuilder(), 0);
         open(host);
         host.RenderFrame(new DisplayListBuilder(), 16);

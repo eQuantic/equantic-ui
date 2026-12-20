@@ -23,7 +23,7 @@ public class AnAnchoredPanelStaysInTheViewportTests
     {
         var page = new Box(new BoxStyle { Width = SizeValue.Fill, Padding = EdgeInsets.All(16) },
             new DatePicker(new DateOnly(2026, 11, 27), _ => { }, title: "Delivery"));
-        var host = new PhotonHost(page, Theme, ThemeMode.Light, width, 900);
+        var host = new PhotonHost(page, Theme, TestSettings.Light, width, 900);
         host.RenderFrame(new DisplayListBuilder());
         var opener = host.Semantics().Single(node => node.Expanded is not null);
         host.Activate(opener.Id).Should().BeTrue();
@@ -69,7 +69,7 @@ public class AnAnchoredPanelStaysInTheViewportTests
             open: true,
             placement: AnchorPlacement.BottomEnd);
         var host = new PhotonHost(new Box(new BoxStyle { Width = SizeValue.Fill, Padding = EdgeInsets.All(16) }, anchored),
-            Theme, ThemeMode.Light, viewport, 600);
+            Theme, TestSettings.Light, viewport, 600);
         host.RenderFrame(new DisplayListBuilder());
         host.RenderFrame(new DisplayListBuilder(), 16);
 
@@ -88,7 +88,7 @@ public class AnAnchoredPanelStaysInTheViewportTests
             open: true,
             placement: AnchorPlacement.BottomStart));
         var host = new PhotonHost(new Box(new BoxStyle { Width = SizeValue.Fill, Padding = EdgeInsets.All(16) }, row),
-            Theme, ThemeMode.Light, viewport, 600);
+            Theme, TestSettings.Light, viewport, 600);
         host.RenderFrame(new DisplayListBuilder());
         host.RenderFrame(new DisplayListBuilder(), 16);
 

@@ -139,6 +139,8 @@ public static class HydrationAssert
         start.ArgumentList.Add(options.Width.ToString(System.Globalization.CultureInfo.InvariantCulture));
         // The cookies the browser holds, as one JSON object of names and values: an argument, never a shell's word.
         start.ArgumentList.Add(JsonSerializer.Serialize(options.Cookies));
+        // What the browser reports for the person's request for less motion, in the media feature's own words.
+        start.ArgumentList.Add(options.ReducedMotion ? "reduce" : "no-preference");
 
         using var process = Process.Start(start) ?? throw new InvalidOperationException($"The bun at '{start.FileName}' did not start.");
         var output = process.StandardOutput.ReadToEndAsync(cancellationToken);
@@ -195,6 +197,7 @@ public static class HydrationAssert
             Page = record.GetProperty("page").GetString(),
             RoutedPage = record.TryGetProperty("routed", out var routed) ? routed.GetString() : null,
             Hydrated = record.GetProperty("hydrated").GetBoolean(),
+            Html = root.TryGetProperty("html", out var html) ? html.GetString() : null,
             DrewOver = Strings(record, "drewOver"),
             Warnings = Strings(record, "warnings"),
             Differences = record.GetProperty("differences").EnumerateArray()

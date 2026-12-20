@@ -8,7 +8,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 
 /// <summary>
 /// Photon's half of contrast levels (#340): the shell reads the system's setting into
-/// <see cref="PhotonHost.Contrast"/>, and every token the frame paints resolves with it beside the
+/// <see cref="PhotonHost.Settings"/>, and every token the frame paints resolves with it beside the
 /// mode. The same tree, the same mode, two levels: the fill a theme steps up changes, and one it
 /// leaves where it is does not.
 /// </summary>
@@ -24,7 +24,7 @@ public class TheHostPaintsTheContrastLevelTests
 
     private static Color[] PaintedFills(ContrastLevel contrast)
     {
-        var host = new PhotonHost(Fills(), Theme, ThemeMode.Dark, 300, 200) { Contrast = contrast };
+        var host = new PhotonHost(Fills(), Theme, TestSettings.Dark with { Contrast = contrast }, 300, 200);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         return builder.Build().Commands.ToArray().Where(command => command.Kind == DrawCommandKind.FillRRect)
@@ -51,11 +51,11 @@ public class TheHostPaintsTheContrastLevelTests
     [Fact]
     public void AChangeOfLevel_RepaintsTheSameHost()
     {
-        var host = new PhotonHost(Fills(), Theme, ThemeMode.Dark, 300, 200);
+        var host = new PhotonHost(Fills(), Theme, TestSettings.Dark, 300, 200);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
 
-        host.Contrast = ContrastLevel.More;
+        host.Settings = host.Settings with { Contrast = ContrastLevel.More };
         host.Invalidate();
         builder = new DisplayListBuilder();
         host.RenderFrame(builder);
@@ -83,10 +83,7 @@ public class TheHostPaintsTheContrastLevelTests
             new Text("Muted", TypeRole.BodyM, ink),
             new Box(new BoxStyle { Width = 64, Height = 64, Patterns = [new GridPattern(16, ink)] }),
         };
-        var host = new PhotonHost(page, Material.MaterialTheme.FromSeed(Color.FromRgb(0x67, 0x50, 0xA4)), ThemeMode.Light, 300, 200)
-        {
-            Contrast = contrast,
-        };
+        var host = new PhotonHost(page, Material.MaterialTheme.FromSeed(Color.FromRgb(0x67, 0x50, 0xA4)), TestSettings.Light with { Contrast = contrast }, 300, 200);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         var painted = builder.Build().Commands.ToArray().Select(command => command.Paint.Color).ToHashSet();

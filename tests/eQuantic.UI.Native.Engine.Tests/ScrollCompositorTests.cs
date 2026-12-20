@@ -23,7 +23,7 @@ public class ScrollCompositorTests
         scroll = new ScrollView(content) { Width = SizeValue.Fill, Height = 200 };
         // The MECHANICS, not the glide: these pin where a wheel puts the content and where the
         // extent stops it. The gliding is its own feature, with its own tests.
-        return new PhotonHost(scroll, PhotonTheme.Instance, ThemeMode.Light, 300, 200)
+        return new PhotonHost(scroll, PhotonTheme.Instance, TestSettings.Light, 300, 200)
         {
             SmoothScroll = false,
         };

@@ -76,7 +76,7 @@ public class AChangedWordReadsInEveryThemeTests
     {
         IAppTheme theme = PhotonTheme.Instance;
         // Digits the gutter does not show: a one-line diff numbers its line 1 on both sides.
-        var host = new PhotonHost(new CodeDiff("var total = 7;", "var total = 9;", "csharp"), theme, ThemeMode.Light, 900, 300)
+        var host = new PhotonHost(new CodeDiff("var total = 7;", "var total = 9;", "csharp"), theme, TestSettings.Light, 900, 300)
         {
             TextRasterizer = new FixedWidthRasterizer(),
         };

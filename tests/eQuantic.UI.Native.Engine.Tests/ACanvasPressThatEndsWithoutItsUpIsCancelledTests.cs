@@ -32,7 +32,7 @@ public class ACanvasPressThatEndsWithoutItsUpIsCancelledTests
         var column = new Column(gap: 0);
         column.Add(canvas);
         column.Add(new Box(new BoxStyle { Width = 200, Height = 100, Background = Theme.Surface }));
-        var host = new PhotonHost(column, Theme, ThemeMode.Light, 200, 400);
+        var host = new PhotonHost(column, Theme, TestSettings.Light, 200, 400);
         host.RenderFrame(new DisplayListBuilder(), 0);
         return host;
     }
