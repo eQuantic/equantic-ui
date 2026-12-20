@@ -1,0 +1,48 @@
+Every build and test runs through the host's lock, exactly as `python3 scripts/one-build-at-a-time.py -- <command>`, with the `EQ_WIKI_DIR` of this delivery; a wait for another delivery's build is not a failure.
+
+## 1. The measurement that could overturn D4, before any code
+
+- [ ] 1.1 With the owner at the Mac: move System Settings > Accessibility > Display > Text size to its largest, then, in a process that is not one of the apps the setting lists (a Swift probe compiled with `swiftc`, as design.md D1's), log `NSFont.preferredFont(forTextStyle: .body).pointSize`, Large Title's and Caption 2's, `FontSizeCategory` from `com.apple.universalaccess`, what AppKit's undeclared `NSApp.preferredContentSizeCategory` answers, and whether `NSApplicationPreferredContentSizeCategoryDidChangeNotification` reached an observer of the default centre while the slider moved; put the slider back. This is a measurement for the record: no code of the SDK calls the undeclared members (D4). Write the numbers into design.md, D4, with the date and the macOS build.
+- [ ] 1.2 Check: Body still answers 13 at the largest setting. If it answers more, stop: D4 is revisited with the owner before group 3 (the read would be Body's preferred size over the HIG's 13), and nothing ships on a guess.
+
+## 2. One observation of a notification by block, two centres
+
+- [ ] 2.1 Move `MacLifecycleObserver.Observe`, its token list, its `Notified` entry point and its disposal into one internal type of `eQuantic.UI.Native.Shell.MacOS` that is built with the notification center it observes, keeps the names AppKit exports (`AppKitNotifications.Symbol`) and throws on a name AppKit does not export.
+- [ ] 2.2 `MacLifecycleObserver` holds one on the default centre; its behaviour does not change.
+- [ ] 2.3 Check: `MacWindowLifecycleTests` and `MacRealWindowLifecycleTests` pass unchanged (`dotnet test tests/eQuantic.UI.Native.Engine.Tests --filter "FullyQualifiedName~MacWindowLifecycle|FullyQualifiedName~MacRealWindowLifecycle"`), on this Mac.
+
+## 3. The macOS window follows the system
+
+- [ ] 3.1 `PhotonContentView` overrides `viewDidChangeEffectiveAppearance` (`v@:`) and calls an internal static callback, as `setFrameSize:` calls `OnResized`.
+- [ ] 3.2 `MacSettingsObserver` (internal, `IDisposable`): built with the action to run, it observes `NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification` on `NSWorkspace.sharedWorkspace.notificationCenter`, delivered on `NSOperationQueue.mainQueue`, through the type of 2.1, and sets the content view's appearance callback; `Dispose` removes both.
+- [ ] 3.3 `PhotonWindow.Run` takes `ThemeMode? mode` with no default (null follows the system), reads the system once through an internal read that defaults to `MacSystemSettings.Read` (the seam a test replaces, since no process can switch Increase Contrast or Reduce Motion), lays the app's mode over it, builds the host, a `SystemSettingsFollower` with `followsMode: mode is null`, and a `MacSettingsObserver` whose action is `follower.Follow(read())`, disposed with the run. The theme controller attaches with the mode the host drew first.
+- [ ] 3.4 When a read changed the host's settings, the window writes `[photon] the system's settings reached the host (<appearance | display options>): <settings>`, and nothing when it did not.
+- [ ] 3.5 `MacOSPhotonRunner` passes `options.Mode` as it is. `MacSystemSettings.Read`'s comment and summary state D4's reason for the type scale of 1, and its "#1382 will" paragraph goes.
+- [ ] 3.6 `PublicAPI.Unshipped.feat-the-macos-window-follows-the-system.txt` in the macOS shell: the old `Run` as `*REMOVED*`, the new one. Fix every caller (`MacLifecycleWindowHost` passes `ThemeMode.Light`).
+- [ ] 3.7 A real-window test, `MacSettingsWindowTests`, on the model of `MacRealWindowLifecycleTests`: a child process, `MacSettingsWindowHost`, runs a real `PhotonWindow` over a component that records each build's `context.ReducedMotion`, and prints what it saw. Cases, one run each:
+  - the window follows the mode; the child assigns `NSApp.appearance` to the other of aqua and dark aqua: the host's settings read that mode, the host asked for a frame, and the reader did not build again (the real read, no seam);
+  - the app fixed `ThemeMode.Light`, the child assigns dark aqua: the host's settings still read light;
+  - the read is replaced to answer less motion, and the child posts the notification on the workspace's centre: the reader builds again and reads true, and the line of 3.4 names `display options`;
+  - the same post on the DEFAULT centre: the reader did not build again and no line was written.
+- [ ] 3.8 Prove it as `docs/PROVING.md` says: each case fails with the observer removed, and the workspace cases fail with the most plausible wrong observer, one registered on the default centre (where `MacLifecycleObserver` observes). Write both results here.
+- [ ] 3.9 Check: `dotnet test tests/eQuantic.UI.Native.Engine.Tests`, whole, on this Mac; then `dotnet build samples/PhotonDesktop` and a run with `--Photon:MaxFrames 30`, which still logs `settings at start` with the system's mode.
+
+## 4. The person's check, against the real System Settings
+
+- [ ] 4.1 Run `samples/PhotonDesktop` from a terminal and leave it on a screen of the Studio.
+- [ ] 4.2 The owner switches, one at a time and back, System Settings > Appearance (Light, Dark), Accessibility > Display > Increase contrast, and Reduce motion. Each switch must write one `the system's settings reached the host` line naming the new value (`Mode`, `Contrast = More`, `ReducedMotion = True`), and the screen and its state stay as they were.
+- [ ] 4.3 The owner moves Text size: no line is written and the type scale stays 1 (D4).
+- [ ] 4.4 Check: the lines, the macOS build and the date are written into design.md beside D1 and D2; a switch that wrote no line is a defect of group 3, not a note.
+
+## 5. Documentation
+
+- [ ] 5.1 The wiki, on a branch named `feat/the-macos-window-follows-the-system`, in English, Portuguese, Spanish, French and German: `Photon.md`'s table row for macOS (the type scale's reason, D4) and its line "Following them while the app runs is #1382" (now: the window follows all four, through the content view's appearance and the workspace's notification); `Upgrading.md`'s entry under the next release's mark for `PhotonWindow.Run`'s `ThemeMode? mode`.
+- [ ] 5.2 `docs/design-systems/2450-the-theme-holds-every-value-a-design-system-varies.md`: section 5's line on the text size on macOS and open question 5, answered by D4 with its sources.
+- [ ] 5.3 `docs/FLUTTER-PARITY.md`, the `MediaQueryData` row: macOS follows all four, where Flutter's macOS embedder hands a constant text scale and no contrast or motion.
+- [ ] 5.4 One entry for the ledger, a file of its own under `docs/ledger/`, citing #1382.
+- [ ] 5.5 Check: the docs guards with `EQ_WIKI_DIR` at a worktree of the wiki's branch (`dotnet test tests/eQuantic.UI.Web.Tests --filter "FullyQualifiedName~Wiki|FullyQualifiedName~Ledger|FullyQualifiedName~Docs"`), and `./scripts/check-openspec.sh`.
+
+## 6. Before the pull request
+
+- [ ] 6.1 `openspec archive the-macos-window-follows-the-system --yes`, so `openspec/specs/system-settings` says what the code does.
+- [ ] 6.2 Check: `dotnet test tests/eQuantic.UI.Native.Engine.Tests` whole after the last merge from `main`, and `./scripts/check-openspec.sh`.
