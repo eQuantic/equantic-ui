@@ -58,6 +58,8 @@ internal static class PhotonContentView
     private static PerformKeyEquivalent? _performKeyEquivalent;
     private static IntPtr _superSetFrameSize;
     private static IntPtr _superKeyDown;
+    private static VoidDelegate? _appearanceChanged;
+    private static IntPtr _superAppearanceChanged;
     private static Action<float, float>? _onResized;
 
     /// <summary>What runs for a key press: the key's name in DOM spelling, its modifiers, and the
@@ -104,6 +106,11 @@ internal static class PhotonContentView
         set => _onResized = value;
     }
 
+    /// <summary>What runs when AppKit tells the view its effective appearance changed (#1382): the system's light or
+    /// dark, or the app's own appearance assigned. AppKit tells it once more when the window attaches the view, before
+    /// anything is set here. Set by <see cref="MacSettingsObserver"/> for as long as a window follows the system.</summary>
+    internal static Action? OnAppearanceChanged { get; set; }
+
     /// <summary>The class, created once.</summary>
     internal static IntPtr Register()
     {
@@ -117,6 +124,14 @@ internal static class PhotonContentView
         _override = OnSetFrameSize;
         // v@:{CGSize=dd} — returns void, takes self, the selector, and a struct of two doubles.
         class_addMethod(_cls, selector, Marshal.GetFunctionPointerForDelegate(_override), "v@:{CGSize=dd}");
+
+        // The appearance (#1382): Apple's documented hook for a view, called on a real change of the effective
+        // appearance and once at the window's attach. Key-value observing NSApp.effectiveAppearance was measured to
+        // fire on every assignment, the same value included, and once with no change at all (the change's design, D1).
+        var appearanceSelector = sel_registerName("viewDidChangeEffectiveAppearance");
+        _superAppearanceChanged = method_getImplementation(class_getInstanceMethod(super, appearanceSelector));
+        _appearanceChanged = OnViewDidChangeEffectiveAppearance;
+        class_addMethod(_cls, appearanceSelector, Marshal.GetFunctionPointerForDelegate(_appearanceChanged), "v@:");
 
         // A view that does not say YES here is never asked for a key press at all — this one line is
         // the difference between a window with a keyboard and a window without one.
@@ -348,6 +363,13 @@ internal static class PhotonContentView
     }
 
     private static IntPtr _cls;
+
+    private static void OnViewDidChangeEffectiveAppearance(IntPtr self, IntPtr selector)
+    {
+        if (_superAppearanceChanged != IntPtr.Zero)
+            Marshal.GetDelegateForFunctionPointer<VoidDelegate>(_superAppearanceChanged)(self, selector);
+        OnAppearanceChanged?.Invoke();
+    }
 
     private static void OnSetFrameSize(IntPtr self, IntPtr selector, CGSize size)
     {
