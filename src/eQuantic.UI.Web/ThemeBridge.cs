@@ -39,7 +39,9 @@ public static class ThemeBridge
     /// <summary>
     /// The JSON once per theme instance: the shell writes it on every page request, and a theme is the
     /// design system's data, which does not change under a running app (<see cref="ThemeVarMap"/> keeps
-    /// its own map per instance for the same reason).
+    /// its own map per instance for the same reason). A theme that carries records is written with the writer the
+    /// first call handed: every caller in a process hands the same one, the wire's (<c>EqJson</c>), and a writer
+    /// in the key would miss on every call, since a delegate is a new instance at each conversion.
     /// </summary>
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IAppTheme, string> Serialized = new();
 

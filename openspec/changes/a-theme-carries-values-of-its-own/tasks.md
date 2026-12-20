@@ -189,6 +189,7 @@ and 2.9, 3.6 and 3.7, then group 5.
   style with a face) and one screen reads it: `samples/DefaultUIDashboard` on the web and
   `samples/PhotonDesktop` on Photon. If the screen is one `assets/readme/captures.json` names, its
   picture is taken again
+  **The README pictures:** `captures.json` names both samples' `Program.cs`, so its hashes moved. Every picture those files reach was taken again with `./scripts/capture-readme.sh web desktop` and looked at: each is pixel-identical to the committed one (the record is drawn on `/colors` and in the Custom layout section, which no picture shows), so no PNG changed and only the two hashes were recorded.
 - [x] 6.2 `./scripts/public-api.sh update`, and the diff read: `ThemeValues`, `IAppTheme.Values`,
   `Value<T>`, `MaterialColorRoles`, and the one `*REMOVED*` line of `With`'s old signature
 - [x] 6.3 The wiki's DesignSystem page in every language it is written in, on a wiki branch named as

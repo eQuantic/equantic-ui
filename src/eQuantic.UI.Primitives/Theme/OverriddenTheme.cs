@@ -15,7 +15,6 @@ internal sealed class OverriddenTheme(IAppTheme inner, ControlsTheme? controls, 
     /// <summary>The theme this one lays its slots and values over.</summary>
     internal IAppTheme Inner => inner;
 
-
     public ColorToken Background => inner.Background;
     public ColorToken Surface => inner.Surface;
     public ColorToken SurfaceSubtle => inner.SurfaceSubtle;
