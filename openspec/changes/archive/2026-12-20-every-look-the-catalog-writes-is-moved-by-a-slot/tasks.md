@@ -52,7 +52,7 @@ Each answer goes into design.md beside the claim it settles.
 ## 6. The documents
 
 - [x] 6.1 `docs/PRINCIPLES.md`, under "What a ready-made component owes the developer": the rule, the case it came from (#813 and #815, found one component at a time) and the test that holds it. Where another page states principle 15 (`rg "CatalogCustomizationTests" CLAUDE.md AGENTS.md .github`), it gains the same sentence in the same commit.
-- [ ] 6.2 `docs/design-systems/README.md`: the plan's row says slice 1 is delivered, with the count of entries the first baselines hold, per family. NOT DONE HERE: the row and the plan it links exist only on the plan's branch (`docs/plan-every-component-takes-its-look-from-the-theme`), where this branch reads `#2452  not written`; it is written there, or after that branch merges, with the counts of design.md's 4.4.
+- [x] 6.2 `docs/design-systems/README.md`: the plan's row says slice 1 is delivered, with the count of entries the first baselines hold, per family. Written after the plan's branch merged (#2579).
 - [x] 6.3 The ledger: one entry, a file of its own under `docs/ledger/`, citing the issue.
 - [x] 6.4 No wiki page: nothing a developer writes or sees changes. Say so in the pull request's body.
 - [ ] 6.5 Check: `dotnet test tests/eQuantic.UI.Web.Tests --filter "FullyQualifiedName~DocsIndexTests|FullyQualifiedName~LedgerTests|FullyQualifiedName~WorkflowSectionTests"`, and `./scripts/check-openspec.sh`.
