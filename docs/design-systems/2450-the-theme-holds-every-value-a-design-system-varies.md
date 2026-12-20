@@ -255,7 +255,7 @@ Each row is a limit of ours, never of a target. None is answered by a narrower d
 | G9 | Hover is derived in the type, focus and dragged have no fill, and there is no dragged state | `VariantColors.Hover`; Material's state layers | M8 | 11 |
 | G10 | A motion role is a duration and a curve; Material's motion schemes are specs that may overshoot | `MotionSpec(int, Curve)`; Compose's `MotionScheme` | a motion role that may be a spring, run by both transition engines. The spring itself is #341's; slice 4 leaves the role ready for it and #341 lands before Material 3 complete (#1045) | 4, #341 |
 | G11 | An elevation level is one shadow; Fluent states two layers for every shadow token | `ShadowSpec`; Fluent's `shadows.ts` | `Elevation(level)` answers a list of shadows and Photon draws each. A paint primitive, filed under feature #2451 as #2482, ahead of #2456 and #1045 | #2482 |
-| G12 | A state diff cannot recolour what a box holds | #498 | #498, in feature #2451, ahead of slice 11's Material proof | #2451 |
+| G12 | A state diff cannot recolour what a box holds | #498 | already closed: #614 delivered `StyleDiff.Foreground` and `BoxStyle.Foreground` on both targets (`AForegroundDescendsTests`), found by #2451's plan | — |
 | G13 | Less transparency is read nowhere | epic #1035, done when 4 | a fifth member of `SystemSettings`, added by the slice that gives it a reader: materials, #1041 | #2451 |
 | G14 | The motion roles are static, their durations are constants copied into the caller, and a realizer's own animations read them where no component is | `Motion`, and `TransitionSpec`'s default duration; Photon's `PresenceClock` and `DragClock`; the web's presence rules | a motion role is a token the target resolves against the subtree's theme (M5) | 4 |
 | G15 | A type size that follows the window cannot state an intercept: `FluidSize` is a line through the origin | Utopia's example, 18px at a window of 360 to 20px at 1240, is `17.18px + 0.2273vw`; a line through the origin that starts at 18px reaches 20px at a window of 400 | `FluidSize` gains the form of two ends that a `Space` takes, as an init-only member, additive at any version, written by the one writer | 6 |
@@ -333,7 +333,7 @@ slices 1 and 4 and of #2448, which is the 1.0 lane's and is counted there (35 po
 | 8 | A row that cannot fit at a large text size stacks | User Story | 3 | #2479, split from #343 | 7 |
 | 9 | A token steps up at each contrast level its language defines | User Story | 5 | #2480 | 2 |
 | 10 | A surface's tone follows its level, as the theme states it | User Story | 5 | #344, narrowed to this | 1 |
-| 11 | Dragged is a state a box declares, and each state's look is the theme's to state | User Story | 8 | #2481, split from #344 | 10, #498 |
+| 11 | Dragged is a state a box declares, and each state's look is the theme's to state | User Story | 8 | #2481, split from #344 | 10 |
 
 72 points by this estimate (slice 2's own design put it at 13, against the 8 first planned), beside #2448's 35. The six children carried 37 before the split: the
 difference is what section 1 measured that the issues had not (no shell reads the text size, three
@@ -444,6 +444,10 @@ slice 2 and slice 3 observe, are each that slice's first task to measure on its 
 5. **The text size setting macOS gained.** A search result names a developer forum thread asking
    for a notification of it, which suggests there is none. Unverified: slice 3 reads Apple's
    reference before it states 1.
+   **Seen on 2026-12-19:** the setting exists, System Settings > Accessibility > Display > Text size,
+   "Set your preferred reading size for supported apps and system features". #1382 reads it and follows
+   it through the settings record, instead of stating 1.
+
 6. **Android's "Remove animations". Answered by slice 2's design:** AOSP's Settings writes 0 to the
    window, transition and animator scales, and `ValueAnimator.areAnimatorsEnabled()` (API 26) is false for
    it, for the developer option and for battery saver; its change listener is API 33. Chrome answers
