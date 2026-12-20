@@ -15,7 +15,7 @@ public class S8ShortcutNativeTests
 {
     private static PhotonHost Host(VisualNode root)
     {
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 400, 300);
         host.RenderFrame(new DisplayListBuilder());
         return host;
     }

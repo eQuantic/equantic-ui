@@ -329,7 +329,7 @@ rejected.)
    to the rrect; chrome never clips — engine PushClip / CSS overflow:hidden). NATIVE: frames are a
    PURE function of the injected clock — `PhotonHost.RenderFrame(builder, timeMs)` samples the
    offset (baked command transform), `RealizeResult.HasActiveMotion` keeps `NeedsRender` hot while
-   a loop runs, and `PhotonHost.ReducedMotion` renders at rest AND stops requesting frames;
+   a loop runs, and `PhotonHost.Settings.ReducedMotion` renders at rest AND stops requesting frames;
    deterministic goldens pin t=600ms. WEB: generated `@keyframes eq-slide-x` reads per-element
    endpoints from `--eq-loop-from/to` custom properties at the style tail; duration rides the
    animation shorthand on the `.eq-loop` div; `prefers-reduced-motion` statically disables it in

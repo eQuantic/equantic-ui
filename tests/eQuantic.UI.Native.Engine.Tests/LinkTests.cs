@@ -29,7 +29,7 @@ public class LinkTests
     [Fact]
     public void Links_RegisterRegions_InPaintOrder()
     {
-        var host = new PhotonHost(Page(), PhotonTheme.Instance, ThemeMode.Light, 360, 300);
+        var host = new PhotonHost(Page(), PhotonTheme.Instance, TestSettings.Light, 360, 300);
         var frame = host.RenderFrame(new DisplayListBuilder());
 
         frame.LinkRegions.Should().HaveCount(2);
@@ -40,7 +40,7 @@ public class LinkTests
     [Fact]
     public void Tap_OnALink_ResolvesThroughTheNavigationSeam()
     {
-        var host = new PhotonHost(Page(), PhotonTheme.Instance, ThemeMode.Light, 360, 300);
+        var host = new PhotonHost(Page(), PhotonTheme.Instance, TestSettings.Light, 360, 300);
         var frame = host.RenderFrame(new DisplayListBuilder());
         string? navigated = null;
         host.NavigationRequested = href => navigated = href;
@@ -55,7 +55,7 @@ public class LinkTests
     [Fact]
     public void PressableInsideALink_WinsTheTap()
     {
-        var host = new PhotonHost(Page(), PhotonTheme.Instance, ThemeMode.Light, 360, 300);
+        var host = new PhotonHost(Page(), PhotonTheme.Instance, TestSettings.Light, 360, 300);
         var frame = host.RenderFrame(new DisplayListBuilder());
         string? navigated = null;
         host.NavigationRequested = href => navigated = href;
@@ -72,7 +72,7 @@ public class LinkTests
     [Fact]
     public void WithoutTheSeam_LinksAreInert()
     {
-        var host = new PhotonHost(Page(), PhotonTheme.Instance, ThemeMode.Light, 360, 300);
+        var host = new PhotonHost(Page(), PhotonTheme.Instance, TestSettings.Light, 360, 300);
         var frame = host.RenderFrame(new DisplayListBuilder());
 
         var region = frame.LinkRegions[0];
@@ -102,7 +102,7 @@ public class LinkTests
     {
         var column = new Column(gap: 0) { Width = SizeValue.Fill };
         column.Add(new Link(destination, new Text("Terms", TypeRole.Label)) { OpensBeside = true });
-        var host = new PhotonHost(column, PhotonTheme.Instance, ThemeMode.Light, 360, 300);
+        var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.Light, 360, 300);
         var frame = host.RenderFrame(new DisplayListBuilder());
         string? navigated = null;
         host.NavigationRequested = href => navigated = href;

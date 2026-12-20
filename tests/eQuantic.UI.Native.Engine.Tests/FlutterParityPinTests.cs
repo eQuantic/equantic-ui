@@ -488,6 +488,10 @@ public class FlutterParityPinTests
             && HasMember("ThemeValues", "Of") && HasMember("AppThemeExtensions", "Value"),
         ["ThemeData"] = () => Has("IAppTheme") && Has("Density") && Nothing("CupertinoThemeData"),
         ["MediaQuery"] = () => Has("SafeArea") && Nothing("MediaQuery"),
+        // One record states the person's settings, every member required, and one flag stands for the two Flutter has (#499).
+        ["MediaQueryData"] = () => HasMember("SystemSettings", "Mode") && HasMember("SystemSettings", "Contrast")
+            && HasMember("SystemSettings", "ReducedMotion") && HasMember("SystemSettings", "TypeScale")
+            && HasMember("ComponentContext", "ReducedMotion") && Nothing("MediaQueryData"),
         ["MediaQuery.viewInsets"] = () => HasMember("PhotonHost", "ViewInsets"),
         ["TextField.keyboardType"] = () => HasMember("TextEntry", "Kind") && Has("TextEntryKind")
             && HasMember("TextEntryKind", "SignedNumber") && HasMember("TextEntryKind", "SignedDecimal"),

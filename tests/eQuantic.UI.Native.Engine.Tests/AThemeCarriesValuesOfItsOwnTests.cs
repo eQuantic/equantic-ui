@@ -52,7 +52,7 @@ public class AThemeCarriesValuesOfItsOwnTests
 
     private static Color[] Fills(VisualNode root, ThemeMode mode, ContrastLevel contrast, ComponentBoundary? boundary = null)
     {
-        var host = new PhotonHost(root, App(), mode, 300, 200, boundary: boundary) { Contrast = contrast };
+        var host = new PhotonHost(root, App(), TestSettings.In(mode) with { Contrast = contrast }, 300, 200, boundary: boundary);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         return builder.Build().Commands.ToArray().Where(command => command.Kind == DrawCommandKind.FillRRect)

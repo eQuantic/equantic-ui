@@ -58,7 +58,7 @@ public class PatternPhotonTests
     }
 
     private static PhotonHost Host(VisualNode root, int width, int height, float scale = 1, bool images = false) =>
-        new(root, Theme, ThemeMode.Light, width, height)
+        new(root, Theme, TestSettings.Light, width, height)
         {
             IconRasterizer = new PortableIconRasterizer(),
             ImageLoader = images ? new Images() : null,
@@ -293,7 +293,7 @@ public class PatternPhotonTests
             Height = 300,
             Patterns = [new ImagePattern("img/linen.png", 120) { DarkSource = "img/linen-dark.png" }],
         });
-        var host = new PhotonHost(root, Theme, ThemeMode.Dark, 400, 300) { ImageLoader = new Images() };
+        var host = new PhotonHost(root, Theme, TestSettings.Dark, 400, 300) { ImageLoader = new Images() };
         var list = Frame(host);
         var texture = list.Textures[Tiled(list).Single().TextureId];
         texture.Alpha[2].Should().Be(255, "the dark image's blue channel");
@@ -307,7 +307,7 @@ public class PatternPhotonTests
             Width = 200,
             Height = 100,
             Patterns = [new DrawingPattern(Desk, 50), new ImagePattern("img/linen.png", 50)],
-        }), Theme, ThemeMode.Light, 200, 100);
+        }), Theme, TestSettings.Light, 200, 100);
 
         Tiled(Frame(host)).Should().BeEmpty();
     }

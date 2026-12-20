@@ -17,7 +17,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 public class ModalFocusTrapTests
 {
     private static PhotonHost Host(VisualNode root) =>
-        new(root, PhotonTheme.Instance, ThemeMode.Light, 600, 400)
+        new(root, PhotonTheme.Instance, TestSettings.Light, 600, 400)
         {
             TextRasterizer = new FixedWidthRasterizer(),
             Density = Density.Compact,

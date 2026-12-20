@@ -89,7 +89,7 @@ public class DropZoneHostTests
     private static (PhotonHost Host, Week Week) Open(Week? week = null)
     {
         week ??= new Week();
-        var host = new PhotonHost(week, PhotonTheme.Instance, ThemeMode.Light, 500, 600);
+        var host = new PhotonHost(week, PhotonTheme.Instance, TestSettings.Light, 500, 600);
         host.RenderFrame(new DisplayListBuilder(), 0);
         host.RenderFrame(new DisplayListBuilder(), 16);
         return (host, week);

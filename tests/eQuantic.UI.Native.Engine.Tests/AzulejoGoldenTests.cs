@@ -56,7 +56,7 @@ public class AzulejoGoldenTests(ITestOutputHelper output)
     private static DisplayList Realize(VisualNode root, float width, float height, float scale, Color? backdrop = null,
         IIconRasterizer? rasterizer = null)
     {
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, width, height)
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, width, height)
         {
             IconRasterizer = rasterizer ?? new PortableIconRasterizer(),
             RenderScale = scale,

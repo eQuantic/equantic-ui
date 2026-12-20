@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace eQuantic.UI.Charts;
 
 /// <summary>The category axis: the names the bars are grouped by, in order.</summary>

@@ -27,7 +27,7 @@ public class MaterialPublishesItsRolesTests
 
     private static Color[] Fills(IAppTheme theme, ThemeMode mode, ComponentBoundary? boundary = null)
     {
-        var host = new PhotonHost(new InverseSwatch(), theme, mode, 300, 200, boundary: boundary);
+        var host = new PhotonHost(new InverseSwatch(), theme, TestSettings.In(mode), 300, 200, boundary: boundary);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         return builder.Build().Commands.ToArray().Where(command => command.Kind == DrawCommandKind.FillRRect)

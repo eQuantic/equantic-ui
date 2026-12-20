@@ -70,7 +70,7 @@ public class MaterialThemeGoldenTests
     {
         using var backend = new ReferenceBackend();
         using var surface = backend.CreateSurface(360, 320);
-        var host = new PhotonHost(Gallery(), theme, mode, 360, 320);
+        var host = new PhotonHost(Gallery(), theme, TestSettings.In(mode), 360, 320);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         backend.Render(builder.Build(), surface);

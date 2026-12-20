@@ -24,7 +24,7 @@ public class ListsTakeTheDevelopersContentTests
 
     private static IReadOnlyList<SemanticNode> OnPhoton(VisualNode root)
     {
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 800, 600);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 800, 600);
         host.RenderFrame(new DisplayListBuilder());
         return host.Semantics();
     }

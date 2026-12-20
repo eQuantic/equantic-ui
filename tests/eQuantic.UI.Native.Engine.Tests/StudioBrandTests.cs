@@ -29,7 +29,7 @@ public class StudioBrandTests
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["section"] = GallerySection.Layout.ToString() })
             .Build();
-        var host = new PhotonHost(new StudioShell(configuration), AppTheme, mode, Width, Height) { Contrast = contrast };
+        var host = new PhotonHost(new StudioShell(configuration), AppTheme, TestSettings.In(mode) with { Contrast = contrast }, Width, Height);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         return builder.Build();

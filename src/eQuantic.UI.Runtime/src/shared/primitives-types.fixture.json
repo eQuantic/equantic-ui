@@ -284,6 +284,7 @@
   "StatusScale",
   "StyleDiff",
   "SvgDocument",
+  "SystemSettings",
   "TableOffset",
   "TableRange",
   "TableScrollRequest",

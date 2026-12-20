@@ -145,7 +145,7 @@ public class ListsAndTablesStyleTests
     {
         var theme = Photon.With(table: new TableTheme { DataRowHeight = 55 });
         var page = new Page();
-        var host = new PhotonHost(page, theme, ThemeMode.Light, 400, 400);
+        var host = new PhotonHost(page, theme, TestSettings.Light, 400, 400);
         host.RenderFrame(new DisplayListBuilder(), 0);
         Walk(host.LastFrame!.Root).Select(n => n.Bounds).Should().Contain(r => Near(r.Height, 55), "the slot's row height");
 
@@ -159,7 +159,7 @@ public class ListsAndTablesStyleTests
     private static DisplayList Draw(VisualNode node, IAppTheme theme)
     {
         var builder = new DisplayListBuilder();
-        PhotonRealizer.Realize(node, 400, 400, theme, ThemeMode.Light, ContrastLevel.Standard, builder,
+        PhotonRealizer.Realize(node, 400, 400, theme, TestSettings.Light, builder,
             density: Density.Comfortable);
         return builder.Build();
     }
@@ -177,7 +177,7 @@ public class ListsAndTablesStyleTests
     /// <summary>Every box the layout placed, in the tree and in its overlays.</summary>
     private static List<Rect> Boxes(VisualNode node, IAppTheme theme)
     {
-        var result = PhotonRealizer.Realize(node, 400, 400, theme, ThemeMode.Light, ContrastLevel.Standard,
+        var result = PhotonRealizer.Realize(node, 400, 400, theme, TestSettings.Light,
             new DisplayListBuilder(), density: Density.Comfortable);
         return Walk(result.Root).Concat(result.OverlayRoots.SelectMany(Walk)).Select(n => n.Bounds).ToList();
     }

@@ -42,7 +42,7 @@ public class CodeEditorSignatureTests : IDisposable
     }
 
     private static PhotonHost Host(VisualNode root, float width = 600, float height = 400) =>
-        new(root, PhotonTheme.Instance, ThemeMode.Light, width, height)
+        new(root, PhotonTheme.Instance, TestSettings.Light, width, height)
         {
             TextRasterizer = new FixedWidthRasterizer(),
             Density = Density.Compact,
@@ -274,7 +274,7 @@ public class CodeEditorSignatureTests : IDisposable
     {
         var editor = Editor(Lines(), new LongLabel());
         Controller(editor);
-        var host = new PhotonHost(editor, PhotonTheme.Instance, ThemeMode.Light, 600, 400, ApproximateTextMeasurer.Instance)
+        var host = new PhotonHost(editor, PhotonTheme.Instance, TestSettings.Light, 600, 400, ApproximateTextMeasurer.Instance)
         {
             TextRasterizer = new FixedWidthRasterizer(),
             Density = Density.Compact,
@@ -316,7 +316,7 @@ public class CodeEditorSignatureTests : IDisposable
         Controller(editor);
         using var backend = new ReferenceBackend();
         using var surface = backend.CreateSurface(360, 240);
-        var host = new PhotonHost(editor, PhotonTheme.Instance, mode, 360, 240) { Density = Density.Compact };
+        var host = new PhotonHost(editor, PhotonTheme.Instance, TestSettings.In(mode), 360, 240) { Density = Density.Compact };
         Settle(host);
         ClickAtEndOf(host, editor, 4);
         foreach (var c in " Add(1, ") host.TextInput(c.ToString());

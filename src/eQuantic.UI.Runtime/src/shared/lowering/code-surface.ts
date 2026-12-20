@@ -3,6 +3,7 @@
  */
 
 import type { EventHandler, HtmlNode } from '../../core/types';
+import { untabbable } from './focusables';
 import { CodeSurfaceClipboard } from '../code-surface-clipboard';
 import { tokenValue } from '../css-values';
 import { MOUNTED_HOOK } from '../../dom/reconciler';
@@ -78,6 +79,10 @@ export function lowerCodeSurface(node: CodeSurfaceNode, context: LoweringContext
   const child = lowerNode(node.child, context, null, path + '/0');
   if (child) {
     child.attributes['aria-hidden'] = 'true';
+    // What a reader is told is not there takes no Tab stop either (#2434): a fold's placeholder or a line's number drawn
+    // in the code stays a target for a pointer, and the keyboard reaches what they reveal through the door, as the caret
+    // opens a fold it moves into (C# twin: Focusables.Untabbable).
+    untabbable(child);
     // The child keeps its layers (the mark layer under the lines among them) inside a stacking
     // context of its OWN. A code block that carries a decoration draws it on a Stack whose layers
     // take a z-index, and those climbed over the caret painted after the child: the caret vanished
