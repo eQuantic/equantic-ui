@@ -55,8 +55,11 @@ public static class EqJson
     /// its More legs only where it steps up at <see cref="eQuantic.UI.Primitives.ContrastLevel.More"/>. Written as
     /// its public properties, every token carried both More legs, equal to its Standard ones when it states none, and
     /// the browser, which reads a More leg's presence as the token switching at More, wrote a contrast switch for a
-    /// token the server wrote without one: a token of a theme's own record hydrated to another class. Read back from
-    /// the same shape, so the More legs a browser sends are kept, where the record's constructor dropped them.
+    /// token the server wrote without one: a token of a theme's own record hydrated to another class. The browser's
+    /// twin now also drops a More leg equal to its Standard one when it revives a token, so that symptom has two
+    /// guards; this converter is still the wire's shape (`ThemeValuesShellTests`) and what keeps a token whole when
+    /// it is read back. Read back from the same shape, so the More legs a browser sends are kept, where the record's
+    /// constructor dropped them.
     /// </summary>
     private sealed class ColorTokenConverter : JsonConverter<eQuantic.UI.Primitives.ColorToken>
     {

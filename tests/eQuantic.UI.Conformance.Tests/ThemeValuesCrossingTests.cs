@@ -33,7 +33,7 @@ public class ThemeValuesCrossingTests(CrossingTwins twins) : IClassFixture<Cross
 
         var drawn = twins.DrawInTheme(nameof(CrossingInksPage), theme);
 
-        var texts = new[] { "label ink visits 9007199254740994 shade leaf 0.1", "accent sky 3", "same True", "forest" };
+        var texts = new[] { "label ink visits 9007199254740994 shade leaf 0.1", "accent sky 3", "same True", "forest", "paper" };
         foreach (var text in texts) html.Should().Contain(text, "the server reads the records it renders with");
         drawn.Where(line => !line.StartsWith("class ", StringComparison.Ordinal)).Should().Equal(texts,
             "the browser revives each record from what the server wrote: the long as the long it is, the nested record on "

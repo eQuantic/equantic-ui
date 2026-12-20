@@ -444,6 +444,31 @@ describe("theme bridge: a theme's own values revive to their twins", () => {
     expect(inks.paper).toEqual(new ColorToken(inks.paper.light, inks.paper.dark));
   });
 
+  // A token whose More legs differ in one mode only steps up at More, as C#'s DiffersAtMore answers: the server writes
+  // its More legs, the unchanged one equal to its Standard leg, and the twin drops that one as unstated. Read as both
+  // legs stated, the token stepped up in neither case, and the web wrote no contrast switch the server wrote.
+  it('a token that steps up at More in one mode only steps up, its unchanged leg its Standard one', () => {
+    type Legs = { light: unknown; dark: unknown; moreLight: unknown; moreDark: unknown };
+    const inks = fixture.values[inksName] as { forest: Legs };
+    const { light, dark, moreLight, moreDark } = inks.forest;
+    const cases: [string, Legs][] = [
+      ['the light leg only', { light, dark, moreLight, moreDark: dark }],
+      ['the dark leg only', { light, dark, moreLight: light, moreDark }],
+    ];
+    for (const [steps, forest] of cases) {
+      const theme = materializeTheme({
+        ...(photonData as unknown as ThemeData),
+        values: { ...fixture.values, [inksName]: { ...inks, forest } },
+      });
+      const token = (AppThemeExtensions.value(theme, inksName, Inks) as { forest: ColorToken })
+        .forest;
+
+      expect(token.differsAtMore, steps).toBe(true);
+      expect([token.moreLight, token.moreDark], steps).toEqual([forest.moreLight, forest.moreDark]);
+      expect(token.toJSON(), `${steps}: it crosses back as the server wrote it`).toEqual(forest);
+    }
+  });
+
   it('a type style revives with its face, its files, its slant and its fluid size', () => {
     const type = AppThemeExtensions.value(cura(), typeName, Type) as { lead: TypeStyle; motto: string };
 

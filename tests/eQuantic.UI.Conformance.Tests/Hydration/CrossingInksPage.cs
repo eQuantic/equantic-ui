@@ -22,6 +22,7 @@ public sealed class CrossingInksPage : StatelessComponent
         page.Add(new Text($"accent {accent.Name} {accent.Weight}", TypeRole.BodyM));
         page.Add(new Text($"same {ReferenceEquals(inks, context.Theme.Value<CrossingInks>())}", TypeRole.BodyM));
         page.Add(new Box(new BoxStyle { Background = inks.Forest }, new Text("forest", TypeRole.BodyM)));
+        page.Add(new Box(new BoxStyle { Background = inks.Paper }, new Text("paper", TypeRole.BodyM)));
         return page;
     }
 }
