@@ -150,9 +150,9 @@ Not measured, and each is a task: the Android emulator at 0.5 and at 1 (group 4)
 
 **A reduced level.** Material's curves have a value at -1 [M1] and CSS has `prefers-contrast: less` [C1]. No target selects either apart from a palette the person forces (see "What each author defines", 2), so a pair for it would be a value nothing paints. It is additive when one does: an appended member and one more optional pair, by the mechanism of this change, at any version.
 
-**Material's own medium and high schemes.** With this change a token can hold them and Android selects them. `MaterialTheme` still states neither: its tones are fixed per mode, and the values of the two schemes come from each role's contrast curve, tone-delta pairs and background [M3], which the package does not have. That port, pinned against values Google's utilities compute, is a slice of its own, proposed in the report. Until it lands no shipped theme has a Medium pair that is not its More pair, and Photon's never will: its language defines two levels.
+**Material's own medium and high schemes.** With this change a token can hold them and Android selects them. `MaterialTheme` still states neither: its tones are fixed per mode, and the values of the two schemes come from each role's contrast curve, tone-delta pairs and background [M3], which the package does not have. That port, pinned against values Google's utilities compute, is a slice of its own, #2582. Until it lands no shipped theme has a Medium pair that is not its More pair, and Photon's never will: its language defines two levels.
 
-**The person's own palette.** On Windows this change keeps what #499 delivered: a contrast theme selects `More`, and the frame is drawn in the theme's More pairs in the mode Windows reports for apps. That is not what Microsoft specifies, which is the person's eight colours in place of the theme's, whatever the mode [W1]. On the web the browser forces those colours itself, and what a page owes is the rest: a boundary where a fill was the only one, a focus ring that is not a shadow (`box-shadow` computes to `none` there [C2]), and system colours where a fill carries meaning. Both need the palette as a setting of its own, a theme's answer to it and a pass over the catalog, and neither is a pair on a token. The plan's open question 4 left it to #2456; this design proposes it as a slice of #2450, since it holds for every theme on Windows and every page under forced colours, with or without Fluent. Not measured here: our pages under `forced-colors: active`. It is that slice's first task.
+**The person's own palette.** On Windows this change keeps what #499 delivered: a contrast theme selects `More`, and the frame is drawn in the theme's More pairs in the mode Windows reports for apps. That is not what Microsoft specifies, which is the person's eight colours in place of the theme's, whatever the mode [W1]. On the web the browser forces those colours itself, and what a page owes is the rest: a boundary where a fill was the only one, a focus ring that is not a shadow (`box-shadow` computes to `none` there [C2]), and system colours where a fill carries meaning. Both need the palette as a setting of its own, a theme's answer to it and a pass over the catalog, and neither is a pair on a token. The plan's open question 4 left it to #2456; it is a slice of #2450, #2583, since it holds for every theme on Windows and every page under forced colours, with or without Fluent. Not measured here: our pages under `forced-colors: active`. It is that slice's first task.
 
 **A canvas's inks on the web** stay at their Standard pair at every level (`SvgCanvasPainter.Ink`: presentation attributes take no `var()`). That fence predates this change and is not widened by it.
 
@@ -165,9 +165,11 @@ Not measured, and each is a task: the Android emulator at 0.5 and at 1 (group 4)
 
 ## Open
 
-1. **Where Material's medium and high schemes land**: a new slice under #2450 after this one, or under #1045 with the rest of Material 3. The owner's call; this change is whole without it and has no shipped theme that shows a Medium of its own until it lands.
-2. **The person's own palette as a slice of #2450**, or left with #2456 as the plan's open question 4 had it.
-3. **The estimate.** The plan gave 5 points. With the token's statement model, three writers and their twins, it is 8.
+Settled on 2026-12-20 by the epic's session:
+
+1. **Material's medium and high schemes** are [#2582](https://github.com/eQuantic/equantic-ui/issues/2582), under #1045 with the rest of Material 3. This change merges first.
+2. **The person's own palette** is [#2583](https://github.com/eQuantic/equantic-ui/issues/2583), a slice of #2450, since it holds for every theme on Windows and every page under forced colours. Fluent's own nuances stay with #2456.
+3. **The estimate** is 8 points on the board.
 
 ## Sources
 
