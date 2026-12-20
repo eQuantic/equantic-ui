@@ -11,7 +11,7 @@ and 2.9, 3.6 and 3.7, then group 5.
 
 ## 0. Against main, and #2467
 
-- [ ] 0.1 Merge `origin/main` into the branch before the first commit and whenever main moves. #2467
+- [x] 0.1 Merge `origin/main` into the branch before the first commit and whenever main moves. #2467 **Done:** main merged as it moved; the last at 58cfacb37.
   (spacing as a theme token, the 1.0 lane's) touches `IAppTheme`, `OverriddenTheme`,
   `AppThemeExtensions.With` and the theme bridge too. This slice does not wait for it: whichever lands
   second resolves the conflict, keeping both members as `design.md` decision 9 says, #2467's first
@@ -37,7 +37,7 @@ and 2.9, 3.6 and 3.7, then group 5.
   in dark mode and the frame at `ContrastLevel.More` each paint that token's own leg, asserted on the
   resolved colour and not by a golden alone; a `Theme` whose theme lays another record over draws the
   subtree with it, and a read of a record the theme has not throws naming both
-- [ ] 1.7 **Check:** `python3 scripts/one-build-at-a-time.py -- dotnet test tests/eQuantic.UI.Native.Engine.Tests`
+- [x] 1.7 **Check:** `python3 scripts/one-build-at-a-time.py -- dotnet test tests/eQuantic.UI.Native.Engine.Tests` **Done (prover):** with `Values` left out of `OverriddenTheme`, Web 3 of 4 and Native 5 of 6 fail; a `Values` that ignores the records fails Web 2 of 4 and Native 5 of 6.
   and the vocabulary's own tests pass, and each new test fails with `Values` left out of
   `OverriddenTheme` (the most plausible wrong fix)
 
@@ -203,5 +203,5 @@ and 2.9, 3.6 and 3.7, then group 5.
 
 ## 7. Proof and archive
 
-- [ ] 7.1 The full local suites and `TestRuntime` pass through `scripts/one-build-at-a-time.py`
-- [ ] 7.2 `./scripts/check-openspec.sh`, then `openspec archive a-theme-carries-values-of-its-own --yes`
+- [x] 7.1 The full local suites and `TestRuntime` pass through `scripts/one-build-at-a-time.py` **Done (prover):** Compiler 3,254, Web 2,713, Conformance 9,019, Server 813, Design 108, Native.Engine 6,002 (three Mac real-window tests time out with the screen locked, on code this branch does not touch), TestRuntime 4,560; then Compiler 3,255, Conformance 9,019 and TestRuntime 4,561 after the gap tests.
+- [x] 7.2 `./scripts/check-openspec.sh`, then `openspec archive a-theme-carries-values-of-its-own --yes`
