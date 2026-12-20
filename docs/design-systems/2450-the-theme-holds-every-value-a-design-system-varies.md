@@ -323,7 +323,7 @@ slices 1 and 4 and of #2448, which is the 1.0 lane's and is counted there (35 po
 
 | # | What holds | Type | Points | Issue | Depends on |
 |---|---|---|---|---|---|
-| 1 | A theme carries a design language's own values and an app's, typed, on the web and on Photon | Task | 8 | #2464, as filed | #2467 merges first: the two touch the same four files |
+| 1 | A theme carries a design language's own values and an app's, typed, on the web and on Photon | Task | 8 | #2464, as filed, **delivered** | #2467 merges first: the two touch the same four files |
 | 2 | The person's settings reach every frame, and a component can ask for less motion | User Story | 13 | #499, retitled and widened | none |
 | 3 | The macOS window follows the system's appearance, contrast and motion setting while it runs | Task | 3 | #1382, as it is, plus the motion setting | 2 |
 | 4 | The motion roles come from the theme, and a role is resolved where its subtree's theme is known | Task | 8, filed at 5 | #2465, as filed | #2467 (the scope it imitates), 1 (the same files) |
