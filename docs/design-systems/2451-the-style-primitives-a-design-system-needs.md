@@ -453,7 +453,7 @@ slice's first task is the measurement its design rests on.
    leaves an app writing C# and nothing else, and because the same method then runs unchanged on the
    Reference backend, which is how a golden holds it. It costs a generator and a toolchain the SDK
    ships per operating system, as it ships bun. The alternative is a `.slang` file the app adds,
-   which costs a second language. The owner's call, before slice 17.
+   which costs a second language. **Decided by the owner on 2026-12-20: in C#.**
 2. **Glass on Apple's platforms.** Whether the iOS and macOS shells host the system's own glass
    behind Photon's layer, or Photon draws glass itself there as everywhere. What would settle it: a
    spike that puts a system glass view under a transparent Metal layer and measures the frame, and
