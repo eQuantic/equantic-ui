@@ -30,7 +30,7 @@ internal static class TwinlessTypeExtensions
     /// <summary>What a refusal of a package's type offers instead.</summary>
     internal const string PackageRemedy =
         "Use it in a [ServerAction] and hand the browser what it answers, or reference the project it is written "
-        + "in, whose types the build compiles.";
+        + "in, or a package of it that carries its sources, whose types the build compiles.";
 
     /// <summary>
     /// Whether the SDK ships <paramref name="type"/>'s twin: a type of one of its own assemblies, the

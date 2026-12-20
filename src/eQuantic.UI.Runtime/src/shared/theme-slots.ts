@@ -9,7 +9,9 @@
  */
 
 import { hashesByValue } from '../utils/hash';
-import { ColorToken, EdgeInsets, TypeStyle, type AppTheme } from './value-types';
+import { ColorToken, EdgeInsets, FluidSize, FontFamily, FontFile, ThemeValues, TypeStyle, type AppTheme } from './value-types';
+import type { HydratableConstructor } from '../utils/hydrate';
+import { exception } from '../utils/exceptions';
 import type { ColorValue } from './nodes';
 import { SheetTheme } from './sheet-theme';
 import type { FontWeightValue, ShapeScaleValue, TypeRoleValue } from './enums.generated';
@@ -729,8 +731,61 @@ type RgbaTuple = readonly [number, number, number, number];
 export type TokenTuple = readonly [RgbaTuple, RgbaTuple];
 /** Insets on the wire: `[start, top, end, bottom]`. */
 export type InsetsTuple = readonly [number, number, number, number];
-/** A type style on the wire: `[size, lineHeight, weight, tracking, maxScale]`. */
-export type TypeTuple = readonly [number, number, string, number, number];
+/** A face file on the wire: `[assembly, resource, minWeight, maxWeight, italic]`. */
+type FontFileData = readonly [string, string, number, number, boolean];
+/** A family on the wire: its name where it ships no file, else its name and each of its files. */
+export type FontFamilyData = string | readonly [string, ...FontFileData[]];
+/**
+ * A type style on the wire, a role of the scale and a slot's member alike (C# `ThemeBridge.TypeStyleJson`):
+ * `[size, lineHeight, weight, tracking, maxScale]`, then `mono, italic, family, fluid` when it carries any of them —
+ * the tail rides only when it says something.
+ */
+export type TypeTuple = readonly [
+  number,
+  number,
+  string,
+  number,
+  number,
+  boolean?,
+  boolean?,
+  (FontFamilyData | null)?,
+  (readonly [number, number, number])?,
+];
+
+/**
+ * The family `data` names, with its files when it ships them (C# `ThemeBridge.Family`): the family a
+ * component reads after hydration is the one it read on the server, its files and its equality too.
+ */
+export function fontFamily(data: FontFamilyData): FontFamily {
+  if (typeof data === 'string') return new FontFamily(data);
+  const [name, ...files] = data;
+  return new FontFamily(
+    name,
+    ...files.map(([assembly, resource, minWeight, maxWeight, italic]) => new FontFile(assembly, resource, minWeight, maxWeight, italic)),
+  );
+}
+
+/**
+ * The type style a tuple writes, its face, slant, mono flag and fluid size included. The tail is OPTIONAL on the
+ * wire — a style that is proportional, upright and unnamed sends five values, which is every role of every theme
+ * shipped with the SDK. Reading it is what lets a branded theme keep its face through hydration, a role's and a
+ * slot's alike; without it the server rendered the brand and the client re-rendered the system font.
+ */
+export function typeStyle(tuple: TypeTuple): TypeStyle {
+  const [size, lineHeight, weight, tracking, maxScale, mono, italic, family, fluid] = tuple;
+  const style = new TypeStyle(
+    size,
+    lineHeight,
+    weight,
+    tracking,
+    maxScale,
+    mono ?? false,
+    italic ?? false,
+    family ? fontFamily(family) : undefined,
+  );
+  // A size that follows the window (C# ThemeBridge): the clamp rides last.
+  return fluid ? Object.assign(style, { fluid: new FluidSize(fluid[0], fluid[1], fluid[2]) }) : style;
+}
 /** A slot record on the wire: its members by name. */
 export type SlotData = Record<string, unknown>;
 
@@ -745,11 +800,8 @@ export const slotInsets = (t: unknown): EdgeInsets | null => {
   return new EdgeInsets(start, top, end, bottom);
 };
 
-export const slotType = (t: unknown): TypeStyle | null => {
-  if (!t) return null;
-  const [size, lineHeight, weight, tracking, maxScale] = t as TypeTuple;
-  return new TypeStyle(size, lineHeight, weight, tracking, maxScale);
-};
+/** A slot's type style, read as a role of the scale is, its face, slant, mono flag and fluid size included. */
+export const slotType = (t: unknown): TypeStyle | null => (t ? typeStyle(t as TypeTuple) : null);
 
 /** A number, a flag or an enum's name crosses as itself; absent is null, as a C# member left unset. */
 export const slotValue = <T>(v: unknown): T | null => (v === undefined || v === null ? null : (v as T));
@@ -1106,6 +1158,7 @@ export class AppThemeExtensions {
     calendar: CalendarTheme | null = null,
     markdown: MarkdownTheme | null = null,
     sortable: SortableTheme | null = null,
+    values: readonly object[] | null = null,
   ): AppTheme {
     // A map, so a slot's name is never confused with a member every object inherits; each merge once.
     const given = new Map<PropertyKey, object | null>([
@@ -1130,8 +1183,14 @@ export class AppThemeExtensions {
       ['sortable', sortable],
     ]);
     const merged = new Map<PropertyKey, unknown>();
+    // The records it is given laid over the theme's, each replacing the one of its class, once (C# OverriddenTheme.Values).
+    let laid: ThemeValues | undefined;
     return new Proxy(theme, {
       get(target, key) {
+        if (key === 'values' && values !== null) {
+          laid ??= (Reflect.get(target, key, target) as ThemeValues).with(...values);
+          return laid;
+        }
         if (given.has(key)) {
           if (!merged.has(key)) merged.set(key, mergeSlot(Reflect.get(target, key, target) as object | null, given.get(key)));
           return merged.get(key);
@@ -1141,4 +1200,29 @@ export class AppThemeExtensions {
       },
     });
   }
+
+  /**
+   * C# `AppThemeExtensions.Value<T>()`, which eqc lowers with the record's full name and its twin, since a type
+   * argument does not reach JavaScript: the record the theme carries, a payload the server wrote revived by the twin
+   * on the first read and the same instance on every read after it. A theme that carries none throws C#'s message.
+   */
+  static value(theme: AppTheme, name: string, Twin: HydratableConstructor): object {
+    const record = theme.values.get(name, Twin);
+    if (record !== null) return record;
+    throw exception(
+      'System.InvalidOperationException',
+      `The theme ${themeName(theme)} carries no ${(Twin as { name?: string }).name ?? name}. Add the record to the theme's Values, `
+        + 'or choose the theme that carries it.',
+    );
+  }
+}
+
+/**
+ * The theme's type, as C# names it in the read's message: the class of a theme an app's code built in the browser.
+ * A theme rebuilt from the server's JSON is data with no class, and the wire carries no name for it (a theme that
+ * carries no record sends the JSON it always sent), so it is the theme in effect.
+ */
+function themeName(theme: AppTheme): string {
+  const type = (theme as { constructor?: { name?: string } }).constructor;
+  return type !== undefined && type !== Object && type.name ? type.name : 'in effect';
 }

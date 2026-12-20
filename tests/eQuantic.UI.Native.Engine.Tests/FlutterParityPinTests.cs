@@ -483,6 +483,9 @@ public class FlutterParityPinTests
             && HasMember("ComponentContext", "TextDirection"),
         // The glyph's flag, which the web turns under right to left (#1569); Photon draws it unmirrored.
         ["IconData.matchTextDirection"] = () => HasMember("IconGlyph", "MatchTextDirection"),
+        // DIFFERENT: the records a theme answers, keyed by type, read typed (#2464).
+        ["ThemeExtension<T>"] = () => HasMember("IAppTheme", "Values") && HasMember("ThemeValues", "Get")
+            && HasMember("ThemeValues", "Of") && HasMember("AppThemeExtensions", "Value"),
         ["ThemeData"] = () => Has("IAppTheme") && Has("Density") && Nothing("CupertinoThemeData"),
         ["MediaQuery"] = () => Has("SafeArea") && Nothing("MediaQuery"),
         // One record states the person's settings, every member required, and one flag stands for the two Flutter has (#499).

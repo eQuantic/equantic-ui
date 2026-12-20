@@ -10,11 +10,11 @@ namespace eQuantic.UI.Server.Tests;
 /// The document a page is served in is a BUDGET, per route of the dashboard sample (#2283): recorded in the tree,
 /// compared on every run, and moved only by a change that says it moved it.
 /// <para>
-/// A document is not compressed, since it answers one visitor and may hold a secret beside text that visitor put
-/// there, so every byte of it crosses as it is. It had grown to four to seven times Blazor's for the same page
-/// without anything noticing: the theme's stylesheet, the theme's data and the template's comments rode in every
-/// document, and every button named seven classes for one reset. The served runtime has its budget; this is the
-/// document's.
+/// A document is not compressed for a visitor whose request carries a credential, since it answers that visitor and may
+/// hold their secret beside text they put there (#2333), so for them every byte of it crosses as it is. It had grown
+/// to four to seven times Blazor's for the same page without anything noticing: the theme's stylesheet, the theme's
+/// data and the template's comments rode in every document, and every button named seven classes for one reset. The
+/// served runtime has its budget; this is the document's.
 /// </para>
 /// <para>
 /// One file per route (<c>Budgets/documents/&lt;route&gt;.json</c>), so two changes to two pages never conflict on
