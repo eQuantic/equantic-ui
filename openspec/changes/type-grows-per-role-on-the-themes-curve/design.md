@@ -383,7 +383,7 @@ TitleSmall 0.8/1.6, BodyL, BodyM, Label, Caption and LabelSmall 1/2, Overline 0.
 6. **G16 is its own slice.** The plan gave this slice a first task, "the test G16 asks for". The
    `typography` spec already states it (the table above), so nothing is left to show, and the change
    that closes it, a role cut by the nearest `Theme` on Photon and scoped on the web, rewrites a
-   shipped requirement and both lowerings. It is proposed as its own issue under #2450, to land after
+   shipped requirement and both lowerings. It is #2585, under #2450, to land after
    this one, on the writer this change builds: a role's class reads its expressions through
    variables a `Theme` sets on its child, as its faces are.
 7. **The estimate.** The plan gave 8 points. With the type of the text size, two shells' functions,
@@ -392,7 +392,7 @@ TitleSmall 0.8/1.6, BodyL, BodyM, Label, Caption and LabelSmall 1/2, Overline 0.
 ## What this change leaves, named
 
 - **Rows that stack from a factor of 1.5**: #2479.
-- **A role under a `Theme`** (G16): the issue proposed above.
+- **A role under a `Theme`** (G16): #2585.
 - **Tracking on Photon.** No shell's text service draws `TypeStyle.Tracking`. Found here, not this
   slice's: `ScaledTracking` is what a shell reads when it does.
 - **Fluent's and Apple's themes.** This change makes them expressible and ships neither: #2456 states
@@ -445,14 +445,12 @@ TitleSmall 0.8/1.6, BodyL, BodyM, Label, Caption and LabelSmall 1/2, Overline 0.
 
 ## Open
 
-1. **Whether Photon's own theme should go past a factor of 2.** The handoff stops reading roles at 2
-   "until the atlas is larger", and there is no atlas. iOS reports up to 3.12. The owner's and the
-   handoff's call; nothing here depends on it.
-2. **The iOS route's side effect** (D5): if the keyword must sit on the root, an app's own `rem`
-   reads 17px at the default there. Task 5.1 says whether another element can carry it.
-3. **A table keyed by the factor is Apple's on Apple's platforms.** On Android or the web a factor
-   between two of Apple's is drawn on the line between them, which Apple states nowhere. It is the
-   only continuous reading of a table; the Apple language's own plan may prefer another.
+Settled on 2026-12-20 by the epic's session:
+
+1. **Photon's own theme goes past a factor of 2.** The handoff stopped at 2 "until the atlas is larger", and there is no atlas, so its reason no longer holds: a role follows the factor the platform reports, up to iOS's 3.12.
+2. **The iOS route's side effect** (D5) is accepted if task 5.1 finds no element but the root can carry the keyword: an escape hatch's own `rem` then follows the person's text size, which is what `rem` is for. If another element can carry it, that one is used.
+3. **A table keyed by the factor** is read on the line between two of Apple's stops on Android and the web. It is the only continuous reading; the Apple language's package (#2454) may choose another.
+4. **The estimate** is 13 points, and G16 is [#2585](https://github.com/eQuantic/equantic-ui/issues/2585). Tracking on Photon is [#2584](https://github.com/eQuantic/equantic-ui/issues/2584), with the Bug Hunter.
 
 ## Sources
 
