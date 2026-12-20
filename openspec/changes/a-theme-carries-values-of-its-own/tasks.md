@@ -195,9 +195,10 @@ and 2.9, 3.6 and 3.7, then group 5.
   this pull request's, under the version mark of the release it ships in; its Upgrading page; one
   entry under `docs/ledger/` citing #2464; the first row of section 6 of the plan marked delivered
 - [x] 6.4 `docs/FLUTTER-PARITY.md` gains the `ThemeExtension` row (`FlutterParityPinTests`)
-- [ ] 6.5 **Check:** both samples built and driven: the dashboard in a browser, in light and in dark
+- [x] 6.5 **Check:** both samples built and driven: the dashboard in a browser, in light and in dark
   and with the system's contrast raised, reading the record's colours from the page's computed style;
   the desktop sample in a window, the same three
+  **Done (2026-12-19/20):** in Chrome after hydration with no difference, `BrandInks`' ink and wash are #9A3A12/#FBECE2 light, #F4A278/#3B2115 dark, #5E1F04/#FFFAF6 light at more contrast, #FFD2BA/#1C0C05 dark at more contrast. In a desktop window photographed by its id, each swatch is nearest its own leg within 14 per channel: light and dark from `--Photon:Mode`, and with the system's Increase Contrast switched on by a person, the light window draws the ink's More leg #5E1F04 (12,612 px) and no pixel of the standard #9A3A12, and the dark window draws #FFD2BA and #1C0C05 and no pixel of #F4A278.
 
 ## 7. Proof and archive
 
