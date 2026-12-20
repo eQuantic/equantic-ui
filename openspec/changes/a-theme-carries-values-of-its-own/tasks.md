@@ -173,7 +173,7 @@ and 2.9, 3.6 and 3.7, then group 5.
   and a page that reads a role. The package holds `tools/source/EqSourceLibrary.marker`, the app's
   `obj/…/equantic.projects.txt` lists it, and the page is driven in a browser in light, in dark and
   with the system's contrast raised, the fill read from the computed style after hydration
-- [ ] 5.7 The documents this group moves: `src/eQuantic.UI.Material/README.md` says the package
+- [x] 5.7 The documents this group moves: `src/eQuantic.UI.Material/README.md` says the package
   carries its sources and why; the wiki's PackageArchitecture page names Material beside the formulas
   under "A source library" and says the pack step is this repository's own until #1046's slice ships
   it to every author (in every language the page is written in, on the wiki branch of 6.3).
@@ -185,16 +185,16 @@ and 2.9, 3.6 and 3.7, then group 5.
 
 ## 6. The sample, the surface and the documents
 
-- [ ] 6.1 A sample's theme carries a record of its own (two colours with dark and More legs, one type
+- [x] 6.1 A sample's theme carries a record of its own (two colours with dark and More legs, one type
   style with a face) and one screen reads it: `samples/DefaultUIDashboard` on the web and
   `samples/PhotonDesktop` on Photon. If the screen is one `assets/readme/captures.json` names, its
   picture is taken again
-- [ ] 6.2 `./scripts/public-api.sh update`, and the diff read: `ThemeValues`, `IAppTheme.Values`,
+- [x] 6.2 `./scripts/public-api.sh update`, and the diff read: `ThemeValues`, `IAppTheme.Values`,
   `Value<T>`, `MaterialColorRoles`, and the one `*REMOVED*` line of `With`'s old signature
-- [ ] 6.3 The wiki's DesignSystem page in every language it is written in, on a wiki branch named as
+- [x] 6.3 The wiki's DesignSystem page in every language it is written in, on a wiki branch named as
   this pull request's, under the version mark of the release it ships in; its Upgrading page; one
   entry under `docs/ledger/` citing #2464; the first row of section 6 of the plan marked delivered
-- [ ] 6.4 `docs/FLUTTER-PARITY.md` gains the `ThemeExtension` row (`FlutterParityPinTests`)
+- [x] 6.4 `docs/FLUTTER-PARITY.md` gains the `ThemeExtension` row (`FlutterParityPinTests`)
 - [ ] 6.5 **Check:** both samples built and driven: the dashboard in a browser, in light and in dark
   and with the system's contrast raised, reading the record's colours from the page's computed style;
   the desktop sample in a window, the same three

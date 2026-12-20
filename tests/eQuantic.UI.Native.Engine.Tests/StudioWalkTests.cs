@@ -32,12 +32,16 @@ public class StudioWalkTests(ITestOutputHelper output)
         return data;
     }
 
+    /// <summary>The theme the app declares in its <c>Program.cs</c>, which carries the samples' brand its layout section
+    /// reads (#2464): a person meets the app's theme, never a bare one.</summary>
+    private static readonly IAppTheme AppTheme = Program.CreateApp([]).Theme;
+
     private static PhotonHost Open(GallerySection section)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["section"] = section.ToString() })
             .Build();
-        var host = new PhotonHost(new StudioShell(configuration), PhotonTheme.Instance,
+        var host = new PhotonHost(new StudioShell(configuration), AppTheme,
             ThemeMode.Light, Width, Height);
         host.RenderFrame(new DisplayListBuilder());
         return host;
