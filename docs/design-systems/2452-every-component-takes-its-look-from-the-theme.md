@@ -2,7 +2,7 @@
 
 The plan of feature [#2452](https://github.com/eQuantic/equantic-ui/issues/2452) of epic
 [#1035](https://github.com/eQuantic/equantic-ui/issues/1035), written on 2026-12-20 against the tree
-this branch was cut from (`cc8d74b9e`). The epic's frame is [README.md](README.md), and the plans
+this branch was cut from (`cc8d74b9e`), and every claim about the tree re-read on `b760e2941`, with #2464 and #2527 merged. The epic's frame is [README.md](README.md), and the plans
 before this one are [#2450's](2450-the-theme-holds-every-value-a-design-system-varies.md) and
 [#2451's](2451-the-style-primitives-a-design-system-needs.md). Nothing here is implemented yet:
 section 6 is the order the slices land in. Two slices of those plans merged while this one was
@@ -48,13 +48,14 @@ What else the catalog keeps out of the theme's reach, which is the feature's don
   gradient, backdrop blur, transform, shadows).
 - **A control has four sizes** (`SizeVariant`: Small, Medium, Large, XLarge), and the ladder states
   six numbers per size (`ControlsTheme`: height, padding, label size, gap, icon, radius).
-- **An icon is one of four sizes or it throws** (`Icon.cs`: "is not on the §07 whitelist
+- **An icon is one of four sizes or it throws** (`src/eQuantic.UI.Primitives/Nodes/Icon.cs`: "is not on the §07 whitelist
   (16/20/24/32)"), and `eQuantic.UI.Material` says three times that it draws Material's 18dp icon
   at 20 for that reason (`MaterialTheme.cs`: the button, the segmented button and the chip).
 - **Some components have no slot at all.** `CatalogCustomizationTests` lists sixteen components
-  without a style of their own, and five of them for the reason that no record exists: the three
-  code surfaces ("a code surface's look is the theme's code palette, which no slot record
-  carries"), the diagram and the chart.
+  without a style of their own (the spreadsheet among them, whose slot `SheetTheme` #1545 names). Four
+  have no record at all: the three code surfaces ("a code surface's look is the theme's code palette,
+  which no slot record carries") and the diagram; the chart's line gives another reason, its data
+  palette has no `Merge`.
 - **By a count of the sources**, an estimate the census of slice 1 replaces: in the 78 files of
   `eQuantic.UI.Components` and `eQuantic.UI.Charts` that build a tree, 117 `TypeRole.X` are written
   and 7 of them behind a slot's role; 274 reads of a foundation colour (`theme.TextMuted`,
@@ -286,7 +287,7 @@ Each row is a limit of ours, never of a target. None is answered by a narrower d
 | R5 | What a kind draws is a switch in the component, and a language cannot state a kind | `Button.Build`; Material's five, Fluent's five, SwiftUI's twelve | a table of part looks per variant, and named styles (C4) | 2, 6 |
 | R6 | A state cannot change a box's shape or its size | `StyleDiff`'s ten members; `ButtonShapes(shape, pressedShape)`; `PressedHandleWidth = 28.0.dp` | `StyleDiff` gains both (C6) | 3 |
 | R7 | A size states six numbers, and there are four | `ControlsTheme`, `SizeVariant`; Material's five button sizes, each with a type role, an outline and three shapes; SwiftUI's five control sizes | the rung widens, `XSmall` (C5) | 4 |
-| R8 | An icon is 16, 20, 24 or 32, or it throws | `Icon.cs`; `MaterialTheme.cs`, three times; Material's 18dp, 20dp and 40dp | the vocabulary takes any size; Photon rasterizes a glyph at the size asked, as it does a `Drawing` (C10) | 5 |
+| R8 | An icon is 16, 20, 24 or 32, or it throws | `src/eQuantic.UI.Primitives/Nodes/Icon.cs`; `MaterialTheme.cs`, three times; Material's 18dp, 20dp and 40dp | the vocabulary takes any size; Photon rasterizes a glyph at the size asked, as it does a `Drawing` (C10) | 5 |
 | R9 | A field's label is above it, and nowhere else | `TextInput.Build`; Compose's three label positions; Material's filled field, whose label is inside and whose container has two round corners and an indicator | the label's placement, a closed set (C7) | 7 |
 | R10 | Segments that do not fit are cut, and segments are a thumb over a track and nothing else | `SegmentedControl.Build`; Material's joined segments, each shaped by its index; #814 | the control's overflow and its selection mark, closed sets (C7) | 8 |
 | R11 | A subtree cannot be drawn in another mode, so a surface that is dark in both builds half tokens that lose their contrast legs | `CodeBlock.cs`, six places; #1383 | a subtree's mode (C8) | 13 |
