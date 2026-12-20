@@ -23,6 +23,52 @@ On the tree at `cc8d74b9e`, and on `main` at `b760e2941` for what merged since.
 - **A component's own style leads its slot.** Every component resolves `XTheme.Merge(theme.X, Style)`, so what the theme's slot moves an instance's `style` moves too, and the census needs one of the two.
 - **`PhotonTheme` states the slots with today's constants**, and each component carries the same value as its fallback (128 `slot?.X ?? <number>` and 103 `slot?.X ?? theme.Y` in `src/eQuantic.UI.Components`). So a second value must differ from the one `PhotonTheme` states, or a slot that IS read would look unread.
 
+## Measured while building it
+
+Each answer is beside the task that asked, on the tree at `57afddcb8` (today's `main` merged) on the laptop, 2026-12-20.
+
+**1.1 The seam.** `ComponentTester` and `PhotonTester` keep their `BuildOwner` private (`MarkupHost`, `PhotonHost`), so a test cannot take the tree from them. It does not need to: `BuildOwner.Structural((component, context, _) => component.Build(context))`, then `Build(root, new ComponentContext(theme, 1f, density), width, rebuildAll: true)`, are the vocabulary's own public API, and the `Element` tree it answers says, for every position, which component's build it stands in (`ComponentElement.Component`, up the `Parent` chain) and what it holds (`Configuration`). No `IVisualNodeVisitor` of the test project was written. What the tree lacks after that build are the layers a realizer shows (`NodeElement.ShowDeferred`): the census shows an overlay's child and an anchored node's panel the way both realizers do (`BuiltTree`), and not a layout builder's or an animated builder's child, which need a room and a clock. The decision overturned here is the contained boundary: `ComponentBoundary` draws a failure surface where a component throws, and that tree compared as every look moved (see decision 1).
+
+**1.2 The time.** One pass over every form's cells, with no realizer and no pin, is 1,449 builds in 52 ms (510 plain cells in 21 ms). Eleven ranks and the reverse direction's single-member themes bring the whole of `CatalogLookTests` to 16 to 18 s, the forward direction 3.5 to 5.5 s of it and the reverse 3 to 11 s. It is under the 60 s the task allowed, so the reverse direction draws both densities. Not measured on CI's runner.
+
+**1.3 The switches.** The catalog's components hold 74 public settable `bool` members (a constructor parameter, a property, or both), and their constructors take 13 enum types besides `Variant` and `SizeVariant` (`IconButtonKind`, `DrawerEdge`, `TextEntryKind`…). The first run showed why bools alone are not enough: `IconButtonTheme.OutlineWidth` was read only when `Kind == IconButtonKind.Outline`, an enum no cell of the matrix varies, and was called dead. The forms are in decision 8: 69 plain, 40 filled, 118 flags, 433 enum values, 60 states and 20 builders, 740 forms, drawn in 1,449 cells. Nine switch forms draw in no cell (`TitleHidden` and its field `_titleHidden` on `DatePicker`, `DateTimePicker`, `Select` and `TextInput` from the plain form, where there is no title to hide, and `Dialog.Dismissible`, whose override wraps the dialog in a page where a property of it cannot be set); each is drawn from the filled form but `Dialog`'s. None needed a line of the variant matrix's baseline: a switch that cannot be thrown draws in no cell and says nothing, and the cells the probe theme cannot draw (`MoneyInput`, `NumberInput` and `TextInput` at `Small`) are the matrix's own lines, which the census's test requires to exist.
+
+**1.4 The handed nodes.** Of the 109 plain and filled forms, 88 nodes are handed in all; 72 are found by reference in the built tree, `Button` (1 of 1, 2 of 2 filled), `ListItem` (1 and 2) and `Dialog` (4 of 4) among them. The 16 not found are not placed: a closed layer's content (`Drawer`, `Popover`, `Tooltip`), a component that draws nothing (`CookieConsent`, `FormInput`) and a part another part replaces (a helper beside an error: `TextInput`, `MoneyInput`, `NumberInput`, `Select`, `CultureSwitcher`). No component was found to copy a handed node; two forms (`CultureSwitcher`, `MoneyInput`, filled) show a `Text` of the same words outside the handed set, and the filler gives every string `x`, so the words cannot tell a copy from a coincidence there. A copied node would be read as the component's look.
+
+**2.5 The rule that a value differs from the probe theme's.** With it removed (the candidates asked with no stage, and the last filter gone) the test of 2.4 fails on 75 leaves, 94 (leaf, rank) pairs, 12 of them at rank 0: the first number `StyleSample` offers for a member the probe theme does not state is 4, and Photon states 4 for `ModalTheme.BottomSheetElevation`, `ModalTheme.HandleHeight`, `NoticeTheme.BannerGap`, `ProgressTheme.BarHeight`, `NavigationTheme.AppBarPaddingX`, `.CrumbGap`, `.DotGap`, `TableTheme.HeaderIconGap`, `BadgeTheme.CountPaddingX`, `CalendarTheme.HeaderGap`, `SelectionControlsTheme.CheckboxRadius` and `.SliderTrackHeight`. Such a member would have looked unread under a component that falls back to the same 4.
+
+**3.5 The wrong walks.** Each is written in its test's comment and was tried once: attributing a node to the outermost component of the catalog fails `ALook_IsNamedForTheInnermostComponentThatWroteIt`; reading what the developer handed fails `TheDevelopersNode_IsNotTheComponentsLook`; asking with one candidate (one rank) fails `AValueTheComponentClampsAway_DoesNotHideThatTheSlotIsRead`; charging a refused value to the first leaves, and dropping a refused rank whole, fail `AValueAComponentRefuses_IsFoundAndDropped_ForThatMemberAlone`. Each fails exactly that one test of 22. The census over the real catalog also fails with a refused rank dropped whole.
+
+**4.4 The first baselines**, written once from a run that printed what it found, each entry given its family's slice. 759 entries, 555 looks no slot moves, 197 slot members that move nothing (of 591 leaves of 20 records) and 7 components that draw no look:
+
+| Family | Entries | Looks | Moves nothing | Draws no look | Slice |
+|---|---|---|---|---|---|
+| buttons-selection-and-progress | 188 | 122 | 66 | 0 | #2568 for `Button`, #2570 for `ControlsTheme`, #2572 |
+| charts | 19 | 19 | 0 | 0 | #2577 |
+| code-and-documents | 120 | 94 | 26 | 0 | #2576 |
+| dialogs-menus-and-notices | 136 | 116 | 19 | 1 | #2575 |
+| inputs-and-pickers | 141 | 93 | 47 | 1 | #815, #814 for the segmented controls, #2573 for the pickers |
+| layout | 1 | 0 | 0 | 1 | `kept:` |
+| lists-and-tables | 70 | 53 | 13 | 4 | #813 |
+| navigation | 40 | 32 | 8 | 0 | #2574 |
+| spreadsheet | 38 | 20 | 18 | 0 | #2577 |
+| tree | 6 | 6 | 0 | 0 | #813 |
+
+The slices are the table of section 6 of the plan: #2568 (slice 2, a part's look and a button's kinds), #2570 (slice 4, a control's size), #2572 (6, icon buttons, selection controls, chips and progress), #815 (7, fields), #814 (8, segmented control), #2573 (9, pickers, the calendar, the file upload), #2574 (10, navigation), #2575 (11, dialogs, sheets, menus, notices, badges), #813 (12, tables, lists, cards, trees), #2576 (14, code surfaces and documents) and #2577 (15, charts, and the spreadsheet's slot). Slices 3 (#2569, a state's shape), 5 (#2571, icon sizes) and 13 (#1383, a subtree's mode) are no family's: no entry cites them, though slice 5 will move the icon whitelist's refusals and slice 13 the code slab's literal colours. `kept:` is slice by slice's work, not this one's: this change keeps six lines, the ones no slice moves: `ConstrainedBox`, which writes no look, `List` and `ListDetail`, which place the developer's items, and `TableView`, which places the developer's cells.
+
+**4.5 Against the plan's section 1.** Every expected entry is there, and none the plan calls delivered:
+
+- `DataTable  Text.Role  Caption` and the content look's role, `DataTable  Box.Content.Role  Caption` (the developer's header builder: it needs the builder-given form), both #813.
+- `TextInput`: the label's colour (`Box.Foreground  TextSecondary`), the focused border (`Box.BorderColor  Colors(Primary).Base`, from the `_focused` state), the error's border and caption (`Colors(Destructive).Base`), the leading glyph and placeholder (`TextMuted`, `Text.Role  BodyL`, `TextEntry.Role  BodyL`). The field's fill is NOT an entry: it is `slot?.Fill ?? theme.Surface`, which a slot moves. #815.
+- `Button`: the label's role (`Box.Content.Role  Label`) and the fill and ink of every variant (`Box.Background  Colors(Primary).Base`, one per variant: the switch in `Build`), and the disabled copy of each at `@0.38` (one opacity for the whole control). The outline's width is NOT an entry: `slot?.OutlineWidth ?? 1f` moved it. #2568.
+- The plan's `SegmentedControl` and the CodeBlock slab's four literal colours (`CodeBlock  Box.Background  #101418`, `#1B222B`, `Text.Color  #7C8A99`, `#C9D4DE`) are there too.
+
+The walk had to be wrong before the baselines could be right four times, and each is in decision 1, 3 or 8: the boundary's failure surface, a refused icon size, the plain arguments' empty collections, and the focus state a component holds privately.
+
+**4.6 Stale and unlisted.** On the tree as it is the census passes. With `DataTable`'s header role read from another slot's member (`theme.Markdown?.Body ?? TypeRole.Caption`, in both places) it fails naming `lists-and-tables.baseline.txt:10  DataTable  Box.Content.Role  Caption` and `:15  DataTable  Text.Role  Caption` as lines it no longer finds. With `TextInput`'s placeholder in a literal colour it fails naming `inputs-and-pickers.baseline.txt: TextInput  Text.Color  #123456  <reason>`. Neither change was kept.
+
+**5.4 The reverse direction.** 197 of the 591 leaves move nothing in any form and cell at any of their second values. 36 of `ChipTheme`'s 50 leaves, 28 of `IconButtonTheme`'s 46 (its ladder's rungs: the button reads the ladder's height and nothing else of it), 30 of `InputTheme`'s 56 and 26 of `MarkdownTheme`'s 29 (a paragraph is the one block the plausible source draws) are among them. The A/B of the task is in 3.5's list: reading `Clamped` where a component read `OutlineWidth` makes `LookProbeSlot.OutlineWidth` named dead and fails `AMemberNoComponentReads_IsNamed_AndOneReadInOneVariantAloneIsNot`. The suite's time is 1.2's.
+
 ## Decisions
 
 ### 1. The census is a differential over the built tree
@@ -31,6 +77,8 @@ For each component, each cell and each switch, the suite builds the component tw
 
 A look is MOVED when its value differs between the two builds, or when its node exists in one build alone (a border that a width of zero removes has been reached). A look is UNMOVED when every build draws it the same.
 
+Measured while building it (task 1.1, below): the tree is reachable through the vocabulary's own public `BuildOwner`, so no `IVisualNodeVisitor` of the test project was needed. A component that throws is built WITHOUT the contained boundary every host builds through, because the failure surface the boundary puts in its place is a tree of its own that a comparison reads as every look moved: the first run of the census said `Button` moved every look at once, and the tree it compared was the boundary's error banner.
+
 Rejected: reading the source (a Roslyn pass that counts `TypeRole.X` and `theme.Y` outside a `slot?.… ??`). It is what section "Why" of the proposal counts with, and it is an estimate: it cannot follow a value through a helper (`ControlMetrics.Height`), it reads a derived value (`height / 2`) as a literal, and it cannot ask the reverse question at all. `docs/PRINCIPLES.md` 9 prefers the instrument that measures the thing.
 
 ### 2. The two themes differ in slot values alone
@@ -38,6 +86,7 @@ Rejected: reading the source (a Roslyn pass that counts `TypeRole.X` and `theme.
 - **The probe theme** forwards to `PhotonTheme` and replaces its foundation with values that name themselves: every colour role and every colour of every variant a distinct colour, so a colour found in a tree is named by the role it was read from (`TextMuted`, `Colors(Primary).Base`, with its opacity when one was laid over it), or as a literal when it is none of them. Its slots are `PhotonTheme`'s, so every component takes the path it takes in an app.
 - **The moved themes** are the probe theme with every leaf member of every slot record set to another value, a ladder's every rung and a nested slot's every member included: `StyleSample`'s candidates for the types it holds, the next value of an enum, the other value of a `bool`. A value must differ from the one the probe theme states. There is one moved theme per candidate (the suite asks until one moves the look, as `StyleCoverageSuite` does), so a candidate that a component clamps away cannot report a look as unmoved.
 - A slot member whose type has no second value fails naming the record and the member. That is the question to answer when a slot gains a kind of member, and it is asked here once.
+- **As built: one moved theme per RANK, and a refused value is dropped for the one member that was refused.** A moved theme moves every leaf to the rank-th of its second values (the last when it has fewer; eleven ranks, the most any leaf has), and a look is unmoved only when no rank moved it. Moving every leaf at once is what makes one build answer for the whole record, and what makes one refused value spoil it: an `Icon` is on a whitelist of four sizes, so a rank that moves any icon size to 4 or 48 makes every component that draws an icon throw, and a throw is no verdict on any look. The census finds the one leaf whose value was refused by halving the set of leaves moved at that rank until one is left (a handful of builds), refuses that value for that leaf alone, and draws the rank again. A cell no rank could draw is reported as unmeasured, and the census's test fails on it. Without the halving, the census over the real catalog fails (measured, 5.4's table).
 
 The foundation is the same under every theme. That is the point: a look read from `theme.TextMuted` directly is reachable only by changing every muted text in the app, which is #815's complaint, so it must count as unmoved.
 
@@ -53,6 +102,8 @@ Not read, because it is anatomy or behaviour, which `docs/ELEMENT-TREE-PLAN.md` 
 Not read, because it is the developer's: a node handed to the component. Before the build, the suite collects every node reachable from the instance's constructor arguments and properties, by reference, and the walk skips each and what it holds. A `Text` the developer built keeps the role they gave it under both themes, and it is not the component's look.
 
 A member at its type's default under every theme says nothing and is not an entry.
+
+As built: a node that holds children is read for the colours, corners and insets it carries as well as the distances and fixed sizes, because a `Row` with a `Background` is a surface the theme can no more reach than a `Box`'s. What is anatomy is one table, `Anatomy`: the alignments, the cursor and the hit behaviour by type, and by name the clip, the line limit, the heading level, the flex factor, the grid cell, an index, the bounds a drag moves between, a breakpoint and the flags a field behaves by. A member the vocabulary gains is a look until it is listed there, which is the safe side: it appears as an entry.
 
 ### 4. An entry names who wrote the look
 
@@ -76,9 +127,20 @@ The first baselines are written once, from a run that prints what it finds, each
 
 A probe assembly holds four components and one slot record, as `CatalogCustomizationTests` has its `Probe`: one that writes `TypeRole.Caption` beside its slot, one that reads its slot for the same text, one that is handed a `Text` with a role of its own, and one whose slot has a member it never reads. The suite must list exactly the first and the fourth's member, and nothing for the other two.
 
+### 8. A control is drawn in FORMS, because plausible arguments draw almost nothing
+
+Measured at the first run: with the arguments the variant matrix builds with (an empty collection, a zero count, a flag at rest, a builder that answers nothing), 11 of the 69 controls draw no look at all and many draw a fraction of theirs. A `DataTable` with no column draws no header, so `DataTable  Text.Role  Caption`, the first entry the plan expects, was not there: "an expected entry that is missing is a defect of the walk before it is a finding". So `ControlForm` draws each control in forms, all derived:
+
+- **plain**, every cell: the matrix's own arguments;
+- **filled**, every cell: each collection parameter holds one element, each integer is one more, each builder the control requires answers a word, and each word or node the control may go without (a title, a helper, an error) holds one. The machinery is `FactoryArguments.TryVary`, which the factories' conformance suite varies arguments with. A builder the control may go without is left alone: filling `DataTable.headerBuilder` would replace the very header the census exists to read;
+- **a switch thrown**, in the first cell that draws, from the plain form and from the filled one (a filled control that shows an error draws no focus border, and a plain one draws no error): each `bool` flipped, each enum (but `Variant` and `SizeVariant`, which the cells are) set to each other value, and each optional builder given;
+- **a state flipped**, the same way: each `bool` field a component declares (`_focused`, `_titleHidden`), turned on before the first build. A stateful component's state is its fields, and a focus border is drawn only then.
+
+The overlays a tree holds are shown as a realizer shows them (an overlay's child unless its motion says it is closed, an anchored node's panel while it is open), which is what draws a dialog, a drawer, a toast and a popover. A layout builder's and an animated builder's child need a room and a clock and are not shown: none of the 109 plain and filled forms measured holds one.
+
 ## Risks
 
-- **Time.** The matrix is drawn once today, and this draws it once per moved theme, then once per slot member over that member's components. No realizer runs, and no pin is written. Task 1.2 measures it before the design is built on; if the reverse direction is slow, it draws one density.
+- **Time.** Measured (task 1.2): one pass over every form's cells is 1,449 builds in 52 ms, and the whole of `CatalogLookTests` is 16 to 18 s on the laptop, both directions included. The reverse direction does not need to draw one density.
 - **A look moved for another reason.** Only slot values differ between the themes, so a difference has no other cause.
 - **A slot that is read and looks unread.** Guarded by decision 2 (a value differs from `PhotonTheme`'s, and several candidates are tried), and proved by decision 7's second component.
 - **The first baselines are long.** The source count suggests hundreds of entries. They are the measured start the feature's plan asks for, and each family's slice shrinks its own file.

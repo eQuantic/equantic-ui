@@ -4,7 +4,9 @@
 
 The SDK's tests SHALL hold a census of the catalog's looks. For every component of the catalog,
 derived from the build output and never listed, in every cell of its variant matrix (variant, size
-and density) and with each of its public `bool` switches flipped alone, the census SHALL build the
+and density), filled with something to show (a collection of one element, a word where it may go
+without one), and with each of its public switches (a `bool`, an enum, a builder it may go without)
+thrown alone and each `bool` state it holds as a field turned on, the census SHALL build the
 component under a probe theme and under the same theme with every member of every slot record set to
 another value, and SHALL compare the two built trees node by node before any realizer runs. A look
 whose value is the same in every build SHALL be an entry of the component's family, named by the
@@ -30,6 +32,17 @@ entry. An entry no baseline lists SHALL fail the census, naming it.
   border width of its own
 - **THEN** the entry names the inner component, once, and the outer component has none for it
 
+#### Scenario: A look drawn only with something to show is found
+
+- **WHEN** a component draws a header only for a column it is given
+- **THEN** the census draws it with one column, and names the header's role
+
+#### Scenario: A value a component refuses is no verdict on any look
+
+- **WHEN** moving a slot member to one of its second values makes a component throw
+- **THEN** the census drops that value for that member alone, draws the cell again, and names no look as
+  moved or unmoved from the failed build
+
 ### Requirement: The census's themes differ in slot values alone
 
 The probe theme and every moved theme SHALL answer the same foundation: the same colour for every
@@ -37,8 +50,10 @@ role and every variant, the same type scale, shape scale and elevations. The pro
 SHALL be the SDK's own theme's (`PhotonTheme`). A moved theme SHALL set every leaf member of every
 slot record, a ladder's every rung and a nested slot's every member included, to a value that
 differs from the probe theme's, and the census SHALL try each candidate value in turn before it
-calls a look unmoved. A slot member whose type has no second value SHALL fail the census, naming the
-record and the member.
+calls a look unmoved. A value a component refuses SHALL be found and dropped for the one member it
+was moved to, and a cell no candidate could draw SHALL fail the census, so that a refusal is never
+read as a look no slot moves. A slot member whose type has no second value SHALL fail the census,
+naming the record and the member.
 
 #### Scenario: A foundation colour read directly is unmoved
 
@@ -100,6 +115,18 @@ in any cell SHALL be an entry of the family's baseline, `<Record>.<Member>  move
 
 - **WHEN** a member is read only by the outline variant of a control
 - **THEN** the census finds the cell whose tree it changes, and reports nothing for it
+
+### Requirement: A component that draws no look is named
+
+For every component of the catalog whose built trees hold no look at all, in any cell and form, the
+census SHALL name it as an entry of its family's baseline, `<Component>  draws no look`, so that a
+component the census cannot reach, or that owns no look, is a line with its reason and never a silent
+pass.
+
+#### Scenario: A component nobody can draw a look of is a line
+
+- **WHEN** a component builds nothing but a constraint around the developer's child
+- **THEN** the census reports `<Component>  draws no look`, and fails while no baseline lists it
 
 ### Requirement: The looks no slot moves are a list per family that only shrinks
 
