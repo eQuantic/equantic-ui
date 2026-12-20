@@ -9,8 +9,8 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// <summary>
 /// WHAT A BUILT NODE SAYS, as (path, value) pairs (#2567). One reader, written once, for every node of the vocabulary:
 /// <list type="bullet">
-/// <item>a node with no child (<see cref="StyleSurface.Nodes"/>) says every member the style surface enumerates for it,
-/// its optional constructor parameters and its init-only members;</item>
+/// <item>a node with no child (<see cref="StyleSurface.Nodes"/>) says every member it declares that is not anatomy, a
+/// word or a glyph: the members the style surface enumerates for it, a size, a colour, a type and the typographic flags;</item>
 /// <item>a node that holds children says its style values (a <see cref="Box"/>'s <see cref="BoxStyle"/>, whole) and the
 /// colours, corners, insets, distances and fixed sizes it carries, which that surface leaves out because a realizer cannot
 /// fail to draw them;</item>
@@ -55,15 +55,14 @@ internal sealed class LookReader(ProbeColors colors, ReadScope scope = ReadScope
         return looks;
     }
 
-    /// <summary>The members of a node type to read: the surface's for a node with no child, every public property its own
-    /// type declares for the rest.</summary>
+    /// <summary>The members of a node type to read: every public property its own type declares, which <see cref="Read"/> then
+    /// keeps or leaves by what the member is.</summary>
     private static IEnumerable<PropertyInfo> Members(Type type)
     {
-        var properties = type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+        return type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Where(property => property.DeclaringType != typeof(VisualNode) && property.GetIndexParameters().Length == 0
                 && property.GetMethod is { IsPublic: true })
             .OrderBy(property => property.MetadataToken);
-        return properties;
     }
 
     /// <summary>A member a node holds as a child or answers by a handler: read through the tree, not here.</summary>
