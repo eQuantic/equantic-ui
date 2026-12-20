@@ -107,7 +107,8 @@ public class StyleCoverageTests : StyleCoverageSuite
 
     /// <summary>A host at a text scale above 1, as an OS that enlarges text sets it, so a style's cap on that scale
     /// (<see cref="TypeStyle.MaxScale"/>) has something to cap.</summary>
-    private static PhotonHost Host(VisualNode root, ThemeMode mode) => new(root, Theme, mode, Width, Height, typeScale: 1.5f)
+    private static PhotonHost Host(VisualNode root, ThemeMode mode) =>
+        new(root, Theme, TestSettings.In(mode) with { TypeScale = 1.5f }, Width, Height)
     {
         TextRasterizer = new StyleEncodingRasterizer(),
         IconRasterizer = new PortableIconRasterizer(),
