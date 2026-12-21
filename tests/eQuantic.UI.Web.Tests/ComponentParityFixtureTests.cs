@@ -479,6 +479,14 @@ public class ComponentParityFixtureTests
         // The element each row of a grid is lowered inside carries the row's key, and none where the row has none (#2566).
         ("navigable-keyed-rows", new Navigable(_ => { }, [GridRow(null, "Name"), GridRow("a", "Ada"), GridRow("b", "Bo")])
             { Label = "People", HasHeaderRow = true }, NoPresses),
+        // So does the cell a stack lowers a layer in, and the wrapper a custom layout lowers a LayoutId in (#2566).
+        ("stack-keyed-layers", Stacked(
+            new Text("Under", TypeRole.BodyM, Theme.TextPrimary) { Key = "a" },
+            new Text("Between", TypeRole.BodyM, Theme.TextPrimary),
+            new Positioned(new Text("Over", TypeRole.BodyM, Theme.TextPrimary), top: 0) { Key = "b" }), NoPresses),
+        ("custom-layout-keyed-children", Placed(
+            new LayoutId("first", new Text("First", TypeRole.BodyM, Theme.TextPrimary)) { Key = "a" },
+            new LayoutId("second", new Text("Second", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
         ("exclude-a-subtree", Line(false,
             new ExcludeSemantics(new Text("Decoration", TypeRole.BodyM, Theme.TextPrimary)),
             new Text("Shown", TypeRole.BodyM, Theme.TextPrimary)), NoPresses),
@@ -994,6 +1002,23 @@ public class ComponentParityFixtureTests
         foreach (var child in children) row.Add(child);
         return row;
     }
+
+    private static Stack Stacked(params VisualNode[] layers)
+    {
+        var stack = new Stack();
+        foreach (var layer in layers) stack.Add(layer);
+        return stack;
+    }
+
+    /// <summary>The children in the wrappers a custom layout writes: the server never runs its delegate.</summary>
+    private static CustomMultiChildLayout Placed(params LayoutId[] children)
+    {
+        var layout = new CustomMultiChildLayout(new Unplaced());
+        foreach (var child in children) layout.Add(child);
+        return layout;
+    }
+
+    private sealed class Unplaced : MultiChildLayoutDelegate;
 
     /// <summary>A row of one cell, under <paramref name="key"/>.</summary>
     private static Row GridRow(string? key, string cell)

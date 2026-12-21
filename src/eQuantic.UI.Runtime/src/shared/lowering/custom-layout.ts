@@ -5,11 +5,11 @@
 import type { HtmlNode } from '../../core/types';
 import { declareCustomLayout } from '../custom-layouts';
 import type { MultiChildLayoutDelegate } from '../layout-delegates';
-import type { BoxStyleValue, LayoutIdValue } from '../nodes';
+import type { BoxStyleValue, LayoutIdValue, VisualNodeValue } from '../nodes';
 import { positionOf } from '../node-states';
 import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
 import { element } from './styles';
-import { frameOf } from './walk';
+import { decorate, frameOf } from './walk';
 import { BUILDER_BOX_STYLE, lowerBox } from './containers';
 
 /**
@@ -39,21 +39,22 @@ export function lowerCustomLayout(
     const content = lowerBox({ nodeKind: 'box', style: {} as BoxStyleValue, child: child.child }, context, at, {
       'pointer-events': 'auto',
     });
-    box.children.push(
-      element(
-        'div',
-        {
-          position: 'absolute',
-          top: '0',
-          left: '0',
-          display: 'flex',
-          'flex-direction': 'column',
-          'align-items': 'flex-start',
-          'pointer-events': 'none',
-        },
-        [content],
-      ),
+    const wrapper = element(
+      'div',
+      {
+        position: 'absolute',
+        top: '0',
+        left: '0',
+        display: 'flex',
+        'flex-direction': 'column',
+        'align-items': 'flex-start',
+        'pointer-events': 'none',
+      },
+      [content],
     );
+    // The wrapper is the LayoutId's element, which nothing dispatches, so it carries what every node's element does:
+    // its key, which a reorder of the children matches, its bookmark and its origin (C# twin, #2566).
+    box.children.push(decorate(child as unknown as VisualNodeValue, wrapper)!);
   });
   box.attributes['data-eq-custom-layout'] = id;
   return box;

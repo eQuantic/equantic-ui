@@ -331,7 +331,7 @@ function lowerResolvedLayer(
   const caps = cappedByTheStack(child);
   // The cell IS the stack's available space (native MeasureStack contract): stretched to the grid
   // cell, aligning its child via flex — Fill children cover, hug children anchor.
-  return element(
+  const cell = element(
     'div',
     {
       'grid-area': '1 / 1',
@@ -362,6 +362,9 @@ function lowerResolvedLayer(
     },
     [lowered],
   );
+  // The cell is the sibling a reorder of the layers matches, so it carries the layer's key (C# twin, #2566).
+  if (lowered.key) cell.key = lowered.key;
+  return cell;
 }
 
 /**

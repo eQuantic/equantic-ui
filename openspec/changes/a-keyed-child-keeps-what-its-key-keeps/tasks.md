@@ -4,9 +4,9 @@
 
 - [ ] 1.1 The keyed diff maps a matched key to the element at its index after the patch. Verify: four cases of `reconciler.spec.ts` fail on main's reconciler, and with a move pass that only skips a detached element
 
-## 2. A grid's rows (#2566)
+## 2. The children a container wraps (#2566)
 
-- [ ] 2.1 The row's wrapper carries the row's key on both producers. Verify: `keyed-grid-rows.spec.ts` fails on main's lowering, and the parity case `navigable-keyed-rows` fails with either producer alone changed
+- [ ] 2.1 A grid's row, a stack's cell and a custom layout's wrapper carry their child's key on both producers. Verify: four cases of `keyed-wrapped-children.spec.ts` fail on main's lowerings, and the parity cases `navigable-keyed-rows`, `stack-keyed-layers` and `custom-layout-keyed-children` fail with either producer alone changed
 
 ## 3. Proof
 

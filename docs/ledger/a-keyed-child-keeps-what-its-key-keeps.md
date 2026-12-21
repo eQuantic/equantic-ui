@@ -3,5 +3,6 @@
   many, and an insertion before it threw. The reconciler mapped the key to its element before the patch that replaces
   it, and maps it after now ([#2565](https://github.com/eQuantic/equantic-ui/issues/2565)). The rows of a navigable grid
   are lowered inside a `role="row"` element that carried no key, so a reorder rebuilt every row with the focus and the
-  state in it, and both producers write the row's key on that element now
+  state in it. A stack's layers and a custom layout's children had the same defect, in the elements those containers
+  lower them inside, and both producers write the child's key on that element now
   ([#2566](https://github.com/eQuantic/equantic-ui/issues/2566)).
