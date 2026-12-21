@@ -28,7 +28,7 @@ public class NeighbourSlopTests
                 () => pressed.Add(index)));
         }
         var page = new Box(new BoxStyle { Padding = EdgeInsets.All(60) }, column);
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 400) { Density = density };
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 400) { Density = density };
         host.RenderFrame(new DisplayListBuilder());
         return (host, pressed);
     }
@@ -85,7 +85,7 @@ public class NeighbourSlopTests
         column.Add(new Pressable(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 20 }),
             () => pressed.Add("disabled")) { Disabled = true });
         var host = new PhotonHost(new Box(new BoxStyle { Padding = EdgeInsets.All(60) }, column),
-            PhotonTheme.Instance, ThemeMode.Light, 400, 400);
+            PhotonTheme.Instance, TestSettings.Light, 400, 400);
         var rows = host.RenderFrame(new DisplayListBuilder()).HitRegions;
 
         var y = rows[0].Drawn.Bottom - 0.5f;
@@ -106,7 +106,7 @@ public class NeighbourSlopTests
         var card = new Pressable(new Box(new BoxStyle { Width = 200, Height = 120, Padding = EdgeInsets.All(50) }, control),
             () => pressed.Add("card"));
         var host = new PhotonHost(new Box(new BoxStyle { Padding = EdgeInsets.All(40) }, card),
-            PhotonTheme.Instance, ThemeMode.Light, 400, 400);
+            PhotonTheme.Instance, TestSettings.Light, 400, 400);
         var regions = host.RenderFrame(new DisplayListBuilder()).HitRegions;
         var inner = regions[1].Drawn;
 
@@ -137,7 +137,7 @@ public class NeighbourSlopTests
         // A viewport 100dp tall: rows 0 to 4 fill it, and row 5 starts on its bottom edge.
         var page = new Box(new BoxStyle { Padding = EdgeInsets.All(60) },
             new ScrollView(column) { Width = SizeValue.Fixed(200), Height = SizeValue.Fixed(100) });
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 400) { Density = Density.Comfortable };
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 400) { Density = Density.Comfortable };
         var rows = host.RenderFrame(new DisplayListBuilder()).HitRegions;
         rows.Should().HaveCount(6, "row 5's slop still reaches into the viewport, so it is registered");
         rows[5].Drawn.Height.Should().Be(0, "and nothing of its box is on screen");
@@ -163,7 +163,7 @@ public class NeighbourSlopTests
         // from 240 to 260 across and 170 to 190 down, both turned 45° about the box's centre, (250, 170).
         var turned = new Box(new BoxStyle { Width = 200, Height = 40, Transform = Transform2D.Rotate(45) }, column);
         var host = new PhotonHost(new Box(new BoxStyle { Padding = EdgeInsets.All(150) }, turned),
-            PhotonTheme.Instance, ThemeMode.Light, 500, 400) { Density = Density.Comfortable };
+            PhotonTheme.Instance, TestSettings.Light, 500, 400) { Density = Density.Comfortable };
         host.RenderFrame(new DisplayListBuilder());
 
         // 2dp above the wide row's foot, at its middle: inside the wide row as drawn, and inside the
@@ -188,7 +188,7 @@ public class NeighbourSlopTests
         var view = new Box(new BoxStyle { Width = 200, Height = 100, Clip = true }, card);
         VisualNode subtree = moved is { } transform ? new Box(new BoxStyle { Transform = transform }, view) : view;
         var host = new PhotonHost(new Box(new BoxStyle { Padding = EdgeInsets.All(100) }, subtree),
-            PhotonTheme.Instance, ThemeMode.Light, 500, 400) { Density = Density.Comfortable };
+            PhotonTheme.Instance, TestSettings.Light, 500, 400) { Density = Density.Comfortable };
         host.RenderFrame(new DisplayListBuilder());
 
         var shift = moved is { } by ? new Point(by.TranslateX, by.TranslateY) : new Point(0, 0);

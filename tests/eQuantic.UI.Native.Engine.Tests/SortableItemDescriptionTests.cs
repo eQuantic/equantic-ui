@@ -73,7 +73,7 @@ public class SortableItemDescriptionTests
 
     private static Dictionary<string, SemanticNode> Read(SortAnnouncements? words)
     {
-        var host = new PhotonHost(new Page(words), PhotonTheme.Instance, ThemeMode.Light, 400, 600);
+        var host = new PhotonHost(new Page(words), PhotonTheme.Instance, TestSettings.Light, 400, 600);
         host.RenderFrame(new DisplayListBuilder(), 0);
         return host.Semantics().Where(node => node.Label.Length > 0).GroupBy(node => node.Label)
             .ToDictionary(group => group.Key, group => group.First());

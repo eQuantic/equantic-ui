@@ -9,7 +9,9 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Expressions;
 
 /// <summary>
 /// A method GROUP of a member no twin carries by name, the platform's or a package's
-/// (<see cref="TwinlessTypeExtensions.IsTwinless"/>): the delegate its call is, an arrow over the
+/// (<see cref="TwinlessTypeExtensions.IsTwinless"/>), or of a method whose call a strategy lowers by what its type
+/// argument names (<see cref="ILowersByTypeArgument"/>: a read of a theme's value, a lookup of an inherited value,
+/// #2464): the delegate its call is, an arrow over the
 /// method's own parameters, which are the delegate's, whose body is the call those parameters make as
 /// the strategies translate it (#839). So the group answers as the call answers: <c>Select(DateTime.Parse)</c>
 /// reads each text in the page's culture, and the index <c>Select</c> hands its callback never reaches the
@@ -28,6 +30,12 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Expressions;
 /// hands a value back through an <c>out</c> or a <c>ref</c> has no delegate the browser can call.
 /// </para>
 /// <para>
+/// A type argument does not reach JavaScript, so a group of a method lowered by it, written as the method bound to
+/// its receiver, lost it: <c>Func&lt;Theme?&gt; scope = context.Find&lt;Theme&gt;</c> built with no diagnostic and
+/// answered nothing in the browser, and <c>context.Theme.Value&lt;Inks&gt;</c> called the read with no name and no
+/// twin. The arrow over the call hands them on, as the call does.
+/// </para>
+/// <para>
 /// Every strategy that claims a member access, a name or a generic name is passed by first, so no one of
 /// them can write a group as a name of its own: this is the one lowering of a group of a member no twin
 /// carries. A group of the app's own members, and of the framework's, whose twins carry them, is the
@@ -42,8 +50,9 @@ public class MethodGroupStrategy : IExpressionIrStrategy
 
     public bool CanConvert(SyntaxNode node, ConversionContext context) => Group(node, context) is not null;
 
-    /// <summary>The method <paramref name="node"/> names without calling it, when no twin carries it; null
-    /// for anything else, a call and the name part of a member access included.</summary>
+    /// <summary>The method <paramref name="node"/> names without calling it, when no twin carries it or a strategy
+    /// lowers its call by its type argument; null for anything else, a call and the name part of a member access
+    /// included.</summary>
     private static IMethodSymbol? Group(SyntaxNode node, ConversionContext context)
     {
         if (node is not (MemberAccessExpressionSyntax or IdentifierNameSyntax or GenericNameSyntax)) return null;
@@ -54,7 +63,7 @@ public class MethodGroupStrategy : IExpressionIrStrategy
         // `base.M` is the base's method on this object, which the member-access path binds.
         if (node is MemberAccessExpressionSyntax { Expression: BaseExpressionSyntax }) return null;
         if (context.SemanticHelper.GetSymbol(node) is not IMethodSymbol { ContainingType: { } declaring } method
-            || !declaring.IsTwinless())
+            || !(declaring.IsTwinless() || context.Converter.LowersByTypeArgument(method, context)))
             return null;
         // A receiver of a type no source can name, an anonymous object's, keeps the lowering its members
         // have (MemberAccessStrategy): its call cannot be written where the group is.

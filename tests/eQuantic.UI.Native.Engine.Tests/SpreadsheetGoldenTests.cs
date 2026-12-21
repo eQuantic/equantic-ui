@@ -45,14 +45,13 @@ public class SpreadsheetGoldenTests
         {
             CultureInfo.CurrentCulture = culture;
         }
+        // A golden is the resting picture: the cell cursor's glide is pinned frame by frame elsewhere
+        // (SpreadsheetComponentTests, TableViewportGlideTests).
         var host = new PhotonHost(
             new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill },
-            PhotonTheme.Instance, mode, 460, 260)
+            PhotonTheme.Instance, TestSettings.In(mode) with { ReducedMotion = true }, 460, 260)
         {
             SmoothScroll = false,
-            // A golden is the resting picture: the cell cursor's glide is pinned frame by frame elsewhere
-            // (SpreadsheetComponentTests, TableViewportGlideTests).
-            ReducedMotion = true,
         };
         host.RenderFrame(new DisplayListBuilder());
         host.RenderFrame(new DisplayListBuilder(), 16);
@@ -418,10 +417,9 @@ public class SpreadsheetGoldenTests
     private static PhotonHost OpenScene(SheetController sheet, ThemeMode mode = ThemeMode.Light)
     {
         var window = new Box(new BoxStyle { Padding = EdgeInsets.All(Room) }, SheetGoldens.Scene(sheet));
-        var host = new PhotonHost(window, PhotonTheme.Instance, mode, SheetGoldens.Width + 2 * Room, SheetGoldens.Height + 2 * Room)
+        var host = new PhotonHost(window, PhotonTheme.Instance, TestSettings.In(mode) with { ReducedMotion = true }, SheetGoldens.Width + 2 * Room, SheetGoldens.Height + 2 * Room)
         {
             SmoothScroll = false,
-            ReducedMotion = true,
             RenderScale = SceneScale,
             // A desktop browser is compact (a fine pointer), and sets the offers' text from the compact rung of the
             // ladder; a host is comfortable until it is told, and would draw the list at another size.

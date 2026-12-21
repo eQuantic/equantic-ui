@@ -400,7 +400,8 @@ public sealed class BuildOwner
     }
 
     private static bool FrameValuesDiffer(ComponentContext before, ComponentContext now) =>
-        !ReferenceEquals(before.Theme, now.Theme) || before.Density != now.Density || before.TypeScale != now.TypeScale;
+        !ReferenceEquals(before.Theme, now.Theme) || before.Density != now.Density || before.TypeScale != now.TypeScale
+        || before.ReducedMotion != now.ReducedMotion;
 
     /// <summary>A position read what the frame hands every build, and builds again when it changes.</summary>
     internal void ReadFrame(ComponentElement reader)

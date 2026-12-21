@@ -25,6 +25,7 @@ import { ElementFrame } from './element-frame';
 import { DISPOSABLE, type NodeState } from './node-states';
 import type { AnimatedBuilderValue, VisualNodeValue } from './nodes';
 import type { VisualNode } from './vocabulary';
+import { reducedMotion } from '../utils/reduced-motion';
 
 /** The attribute the runtime finds a node's wrapper by: the id of its position. */
 export const ANIMATED_BUILDER_MARK = 'data-eq-animated-builder';
@@ -67,7 +68,7 @@ export class AnimatedBuilderState implements NodeState {
    */
   take(node: AnimatedBuilderValue, position: Position): number {
     const now = frameTicker().now();
-    const reduced = prefersReducedMotion();
+    const reduced = reducedMotion();
     this.position = position;
     this.node = node;
     if (this.animation === null) {
@@ -120,7 +121,7 @@ export class AnimatedBuilderState implements NodeState {
     try {
       // The reader may ask for less motion while the value moves, with no build to hand the run the setting: the
       // frame hands it, so the value is at its target from this frame, as Photon's measure does on its own frame.
-      if (prefersReducedMotion()) node.update(animation, true, now);
+      if (reducedMotion()) node.update(animation, true, now);
       const value = animation.valueAt(now);
       if (value !== this.drawn && this.redraw(node, value)) this.drawn = value;
       // After the frame that drew the resting value, so a SetState in the node's onEnd builds normally.
@@ -184,9 +185,4 @@ function frameTicker(): WebFrameTicker {
   const made = new WebFrameTicker();
   services.registerInstance('IFrameTicker', made);
   return made;
-}
-
-/** Whether the reader asked for less motion: the browser's own setting, read as it is now. */
-function prefersReducedMotion(): boolean {
-  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }

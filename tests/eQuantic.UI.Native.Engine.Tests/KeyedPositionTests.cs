@@ -39,7 +39,7 @@ public class KeyedPositionTests
     private static (Element Before, Element After) PositionsOf(VisualNode before, VisualNode after, string label)
     {
         var slide = new Slide(before, after);
-        var host = new PhotonHost(slide, Theme, ThemeMode.Light, 400, 400);
+        var host = new PhotonHost(slide, Theme, TestSettings.Light, 400, 400);
         var first = host.RenderFrame(new DisplayListBuilder()).HitRegions.Single(r => r.Node.Label == label).Element;
         slide.Next();
         var second = host.RenderFrame(new DisplayListBuilder()).HitRegions.Single(r => r.Node.Label == label).Element;

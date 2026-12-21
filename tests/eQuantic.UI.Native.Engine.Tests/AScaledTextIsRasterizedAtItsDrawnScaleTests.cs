@@ -45,7 +45,7 @@ public class AScaledTextIsRasterizedAtItsDrawnScaleTests(ITestOutputHelper outpu
     {
         Skip.IfNot(OperatingSystem.IsMacOS(), "Core Text sets the words.");
         if (target == Target.Metal) Skip.IfNot(MetalBackend.IsSupported, "No Metal device on this host.");
-        var host = new PhotonHost(tree, PhotonTheme.Instance, ThemeMode.Light, Width / DeviceScale, Height / DeviceScale,
+        var host = new PhotonHost(tree, PhotonTheme.Instance, TestSettings.Light, Width / DeviceScale, Height / DeviceScale,
             new CoreTextService())
         {
             TextRasterizer = new CoreTextService(),

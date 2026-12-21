@@ -60,7 +60,7 @@ public class ASecondPressEndsWhatTheFirstArmedTests
     {
         var column = new Column(gap: 0);
         foreach (var child in children) column.Add(child);
-        var host = new PhotonHost(column, Theme, ThemeMode.Light, 200, 400);
+        var host = new PhotonHost(column, Theme, TestSettings.Light, 200, 400);
         host.RenderFrame(new DisplayListBuilder(), 0);
         return host;
     }

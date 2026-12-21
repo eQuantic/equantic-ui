@@ -49,7 +49,7 @@ public class ListenerHostTests
     private static (PhotonHost Host, Page Page) Open(Func<Page, VisualNode> build)
     {
         var page = new Page(build);
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 600, 600);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 600, 600);
         host.RenderFrame(new DisplayListBuilder(), 0);
         host.RenderFrame(new DisplayListBuilder(), 16);
         return (host, page);

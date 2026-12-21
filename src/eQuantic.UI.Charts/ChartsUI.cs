@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace eQuantic.UI.Charts;
 
 /// <summary>

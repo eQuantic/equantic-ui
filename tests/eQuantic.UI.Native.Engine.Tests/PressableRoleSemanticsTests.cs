@@ -43,7 +43,7 @@ public class PressableRoleSemanticsTests
         var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
         page.Add(new Pressable(new Text("x", TypeRole.Label), () => { })
             { Label = "Choice", Role = role, Selected = selected });
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 300);
         host.RenderFrame(new DisplayListBuilder());
         return host.Semantics().Single(node => node.Label == "Choice");
     }

@@ -36,7 +36,7 @@ public class ACollapsingHeaderPublishesItsFractionTests
     {
         var host = new PhotonHost(
             new ScrollView(content) { Width = SizeValue.Fill, Height = Viewport, Offset = offset },
-            PhotonTheme.Instance, ThemeMode.Light, 300, Viewport)
+            PhotonTheme.Instance, TestSettings.Light, 300, Viewport)
         {
             SmoothScroll = false,
         };
@@ -117,7 +117,7 @@ public class ACollapsingHeaderPublishesItsFractionTests
         FractionsAt(content, 72).Should().Equal((float?)null);
 
         var host = new PhotonHost(new ScrollView(content) { Width = SizeValue.Fill, Height = Viewport, Offset = 72 },
-            PhotonTheme.Instance, ThemeMode.Light, 300, Viewport) { SmoothScroll = false };
+            PhotonTheme.Instance, TestSettings.Light, 300, Viewport) { SmoothScroll = false };
         var tops = new List<float>();
         void Walk(LayoutNode node)
         {

@@ -1,0 +1,532 @@
+# #2452: every component takes its look from the theme
+
+The plan of feature [#2452](https://github.com/eQuantic/equantic-ui/issues/2452) of epic
+[#1035](https://github.com/eQuantic/equantic-ui/issues/1035), written on 2026-12-20 against the tree
+this branch was cut from (`cc8d74b9e`), and every claim about the tree re-read on `b760e2941`, with #2464 and #2527 merged. The epic's frame is [README.md](README.md), and the plans
+before this one are [#2450's](2450-the-theme-holds-every-value-a-design-system-varies.md) and
+[#2451's](2451-the-style-primitives-a-design-system-needs.md). Nothing here is implemented yet:
+section 6 is the order the slices land in. Two slices of those plans merged while this one was
+written, and were read on `main` at `b760e2941` (section 1.3).
+
+Every claim about the tree names the file or the command that shows it. Every claim about a design
+system, a framework or a platform names the page it was read on, in section 9, with the date.
+`m3.material.io` answered a fetch with its title and no content again (tried on the segmented
+button's page), so Material 3 was read from the token files Compose's Material 3 is generated from,
+at their version 41.1.19, and from Compose's reference. Apple publishes guidance and no component
+values: the two pages of the Human Interface Guidelines read here (segmented controls, text fields)
+state behaviour and no number. Carbon, Primer, Polaris, the Atlassian Design System and Lightning
+were not read for this plan, and it makes no claim about them.
+
+## 1. The start, measured
+
+| Child | What the issue says | What the tree has on 2026-12-20 |
+|---|---|---|
+| #813 a DataTable's header takes its text style from the theme | the header is written in `TypeRole.Caption`, muted, in capitals | Half delivered by E6d. The slot states the header's fill, its two colours and whether it is set in capitals (`TableTheme.HeaderFill`, `.DataHeaderColor`, `.SortedHeaderColor`, `.HeaderUppercase`). Its type is still the component's: `TypeRole.Caption` is written twice in `DataTable.cs` (`Role = TypeRole.Caption` for a heading the developer builds, and the `Text` of a heading it writes). The `HeaderRole` the issue asks for would pick among the vocabulary's ten roles, and Cura's header (11.5 over 14, weight 800, tracking 0.6) is none of them. |
+| #815 text inputs take their surface and their label's style from the theme | the field is painted with `theme.Surface`, the label in the Label role and `TextSecondary` | The surface is delivered: `Background = … slot?.Fill ?? theme.Surface` (`TextInput.cs`, since E6b, #1242), and `InputTheme.LabelRole` picks the label's role. What is left: the label's colour is `theme.TextSecondary`, written in the component, and its type is a role of ten or nothing. The same file writes five more looks no slot reaches: the focused border (`theme.Colors(Variant.Primary).Base`), the error's border and caption (`Colors(Variant.Destructive).Base`), the leading glyph (`theme.TextMuted`), and the placeholder (`TypeRole.BodyL` in `theme.TextMuted`, although `IAppTheme.Placeholder` exists). |
+| #814 a SegmentedControl that does not fit wraps | the segments are one row | Confirmed: `new Row(gap: 0)` inside a box of one fixed height (`SegmentedControl.cs`), and nothing states what happens when the segments are wider than the box. A row can wrap already (`FlexNode.Wrap`). |
+| #1383 a code block's inverse slab keeps its colours' More legs | the slab builds half tokens, and the fix waits for the runtime's `ColorToken` twin | Unblocked, not done. The twin carries `moreLight`, `moreDark` and `withMore` now (`shared/css-values.ts`, `design-system.generated.ts`). `CodeBlock.cs` still builds a token from another's dark leg in six places (`new ColorToken(x.Dark, x.Dark)`), and the slab itself is four colours written in the component (`CodeSlab`, `CodeInk`, `CodeInkMuted`, `CodeSlabActive`), one leg each. |
+
+What else the catalog keeps out of the theme's reach, which is the feature's done-when:
+
+- **The slots hold loose numbers and single colours.** Twenty slot records hold 368 members (counted
+  from `src/eQuantic.UI.Primitives/Theme/*Theme.cs`, the members with `{ get; init; }`): 185
+  `float?`, 99 `ColorToken?`, 14 `int?`, 13 `FontWeight?`, 11 `ShapeScale?`, 11 `EdgeInsets?`, 10
+  `TypeRole?`, 21 ladders and nested slots, 3 `bool?` and one list of colours. None is a type style,
+  a corner per side, a shadow, a state or a motion. A text's type is spread over as many as four
+  members (`TabLabelSize`, `TabLabelLineHeight`, `TabLabelWeight`, `TabLabelTracking`), a state is a
+  member of its own where it exists at all (`TableTheme.HoverFill`, `ButtonTheme.QuietFill`), and a
+  radius is one number for the four corners.
+- **What a kind draws is a switch in the component.** `Button.Build` decides by `Variant` whether
+  there is a fill (`Variant is Variant.Outline or Variant.Ghost or Variant.Link ? null :
+  colors.Base`), whether there is a border (`Variant == Variant.Outline`), and what a hover and a
+  press paint. No slot states a kind, so a theme cannot draw a kind another way, and a language
+  cannot add one.
+- **Disabled is one opacity for the whole control**: `IAppTheme.DisabledOpacity`, read by 11
+  components, each dimming the control or its colours by it.
+- **A state can change ten things of a box, and neither its shape nor its size**
+  (`Nodes/StyleDiff.cs`: background, foreground, border colour and width, elevation, opacity,
+  gradient, backdrop blur, transform, shadows).
+- **A control has four sizes** (`SizeVariant`: Small, Medium, Large, XLarge), and the ladder states
+  six numbers per size (`ControlsTheme`: height, padding, label size, gap, icon, radius).
+- **An icon is one of four sizes or it throws** (`src/eQuantic.UI.Primitives/Nodes/Icon.cs`: "is not on the §07 whitelist
+  (16/20/24/32)"), and `eQuantic.UI.Material` says three times that it draws Material's 18dp icon
+  at 20 for that reason (`MaterialTheme.cs`: the button, the segmented button and the chip).
+- **Some components have no slot at all.** `CatalogCustomizationTests` lists sixteen components
+  without a style of their own (the spreadsheet among them, whose slot `SheetTheme` #1545 names). Four
+  have no record at all: the three code surfaces ("a code surface's look is the theme's code palette,
+  which no slot record carries") and the diagram; the chart's line gives another reason, its data
+  palette has no `Merge`.
+- **By a count of the sources**, an estimate the census of slice 1 replaces: in the 78 files of
+  `eQuantic.UI.Components` and `eQuantic.UI.Charts` that build a tree, 117 `TypeRole.X` are written
+  and 7 of them behind a slot's role; 274 reads of a foundation colour (`theme.TextMuted`,
+  `theme.Surface`…) and 102 of them as the fallback of a slot's member; 166 `Space.S*`, 53
+  `ShapeScale.X`, 17 `FontWeight.X`, 79 `Colors(variant)`, and 60 constants of the component's own.
+
+The consumers. #813, #814 and #815 come from Cura's backoffice, and each says what an app does today
+instead: "Nothing". No CSS is removed by this feature, because CSS cannot reach these looks: they are
+written by the component. Cura is on `0.2.0-preview.67` and fills no slot (`rg "new \w+Theme\b" src`
+finds none), so the field's surface it asked for is adoption once it moves, and the header's type and
+the label's style are gaps.
+
+### 1.1 What #938 and #1545 settled, and this plan keeps
+
+`docs/ELEMENT-TREE-PLAN.md` 3.10 is the slots' design, and all of it stands: one record per family,
+every member optional and data, on `IAppTheme` as a default member that answers null; the order a
+value is resolved in (the instance's own `style`, the family's slot in the nearest `Theme`, the
+`Controls` ladder for a sized control, the component's default); `theme.With(…)` for a subtree; and
+every member crossing to the browser, held by `ThemeSlotsTests`. #1545 gave every component its
+`style` and the developer's own content and builders, held by `CatalogCustomizationTests` and a
+baseline per family that only shrinks.
+
+What 3.10 measured is what this plan measures again one level down. It found that "what makes each
+one look like itself is written in the component, as constants and literals", and moved the numbers
+into slots. The numbers moved; the SHAPE of a look did not: a slot can change how thick an outline
+is and cannot say that a kind has none.
+
+### 1.2 What this plan adds to the plans before it, and contradicts in neither
+
+- **#2450's M8** (slice 11, #2481) lets a theme state a variant's hover, focus and dragged fills in
+  `VariantColors`. That stays as written: it is the palette. This plan's part look (C1) is where a
+  component's part states its own colours per state, and a part that states none reads the palette,
+  as today.
+- **#2451's P12** makes the focus indicator and the press effect the theme's (#2531, #2532). A part
+  that needs its own (Fluent's primary button adds an inner ring in the colour of its label) gains
+  the member on the part look when those slices land. Additive.
+- **#2451's P8** gives a corner its profile and leaves `StyleDiff` without a corner. C6 adds it.
+- **The icon's four sizes** are a paint primitive this plan found, as #2450's found the single
+  shadow. It is proposed as a child of #2451 (slice 5 here), as #2482 was.
+
+### 1.3 What merged while this was written
+
+- **#2464, a theme carries typed records (#2564).** `IAppTheme.Values` answers a `ThemeValues`, a
+  component reads a record with `context.Theme.Value<T>()` (which fails naming the record) or
+  `Values.Get<T>()` (which answers null), a subtree lays its own with `theme.With(values: […])`, and
+  `eQuantic.UI.Material` carries its sources, so a page that reaches `MaterialColorRoles` has its
+  twin. C2 and C9 are written on it.
+- **#2527, every style member is drawn by every realizer (#2562).** `tests/Shared/StyleSurface.cs`
+  enumerates the style vocabulary by reflection, and `StyleSample` holds a second value for each type
+  a member is set to whole. The census of C0 reads both, so what "a look" is has one definition, and
+  a member C6 adds to `StyleDiff` fails that suite until both realizers draw it.
+
+## 2. The model
+
+### 2.1 What the authors state for a component
+
+Read from each author's own files and pages (section 9).
+
+| Author | What a component's specification is made of |
+|---|---|
+| Material 3 (the token files of Compose's Material 3, version 41.1.19) | One generated file per component, kind or scale, 132 of them. A filled button states a colour per PART and per STATE (`HoveredLabelTextColor`, `PressedIconColor`, `SelectedFocusedLabelTextColor`), an elevation per state (`HoveredContainerElevation = Level1` over a rest of `Level0`; the elevated button rests at `Level1` and hovers at `Level2`), and disabled PER PART: the container at 0.1, the label and the icon at 0.38. A filled text field states eleven parts (container, active indicator, label, input, supporting text, two icons, caret, placeholder, prefix, suffix) across rest, hover, focus, error, error with hover, error with focus and disabled; its container's shape is `CornerExtraSmallTop`, two corners of four; its indicator is 1dp and 2dp while focused; its disabled container is at 0.04. A button has FIVE sizes, each a file: the extra small is 32dp with a 20dp icon and a label in `LabelLarge`, the extra large 136dp with a 40dp icon, a label in `HeadlineLarge` and a 3dp outline. Each size states three shapes: at rest (round or square), pressed and selected. A switch's handle is 16dp unselected, 24dp selected and 28dp pressed. A segmented button's icon is 18dp. A type is always a ROLE of the scale (`LabelTextFont = TypographyKeyTokens.LabelLarge`). The state layer is hover 0.08, focus 0.1, pressed 0.1, dragged 0.16. Motion is one of six scheme tokens (default, fast and slow, each spatial or effects). |
+| Compose's Material 3 | `ButtonShapes(shape, pressedShape)`: "Button will morph between these shapes depending on the interaction of the button". `TextFieldLabelPosition`: `Above` ("positioned above and outside the text field container"), `Inside`, and `Cutout` ("cuts into the border when minimized"). A segmented button's multi-select form "lets users choose between two and five items. For more complex choices, or more than five items, use chips", and each segment takes its shape from its index and the count. |
+| Fluent 2 (the styles of Fluent UI React v9) | A button has five appearances (`secondary`, `primary`, `outline`, `subtle`, `transparent`), three shapes (`rounded`, `circular`, `square`) and three sizes, each size with its own type tokens (small in `fontWeightRegular`, medium and large in `fontWeightSemibold`), minimum width (64, 96, 96) and icon (20, 20, 24). A state is a token of its own (`colorBrandBackgroundHover`, `colorBrandBackgroundPressed`), and a hover can recolour the icon apart from the label (`colorNeutralForeground2BrandHover`). Disabled is three tokens (`colorNeutralBackgroundDisabled`, `colorNeutralStrokeDisabled`, `colorNeutralForegroundDisabled`), not an opacity. The transition is two tokens (`durationFaster`, `curveEasyEase`). A field's label sits above or beside its control, by orientation, and its message is in `caption1`. A table's header cell is `fontWeightRegular` with a hover and a pressed fill when it sorts. |
+| Apple (SwiftUI's reference, the HIG) | A control's look is CODE: a `ButtonStyle` "applies standard interaction behavior and a custom appearance to all buttons within a view hierarchy" through `makeBody(configuration:)`, and a toggle's style is handed its label and whether it is on. Twelve button styles are listed (`automatic`, `bordered`, `borderedProminent`, `borderless`, `plain`, `glass` and a configurable form of it, `glassProminent`, `link`, `card` and two for accessory bars), nine picker styles (`segmented`, `menu`, `wheel`, `inline`, `palette`…), and five control sizes (`mini`, `small`, `regular`, `large`, `extraLarge`). A segmented control: "aim for no more than about five to seven segments in a wide interface and no more than about five segments on iPhone", and "all segments are usually equal in width". |
+| Ant Design | Tokens per component: a table has 37 (`headerBg`, `headerColor`, `headerSortActiveBg`, `rowHoverBg`, `cellPaddingBlock` at three sizes, `cellFontSize` at three sizes), a segmented control eight (`trackBg`, `trackPadding`, `itemSelectedBg`…). Its segmented control never wraps: a label that does not fit is cut with an ellipsis, and there is a `block` and a `vertical` form. A button is `color` (default, primary, danger, presets) by `variant` (outlined, dashed, solid, filled, text, link), two axes since 5.21; `type` is "syntactic sugar for colors and variants". |
+
+What the table shows, and what decides this feature:
+
+1. **A component is parts, and each part has a whole look.** A container, a label, an icon, an
+   outline, an indicator, a handle, a track. Each has a fill, an ink, a border, a shape, an
+   elevation and a type, the kinds of value the two plans before this one settle.
+2. **Every part's look varies by state, and states combine.** Hover, focus, pressed and dragged
+   come and go under the pointer and the keyboard. Selected, error and disabled are what the
+   component IS when it builds. Material states error with focus apart from error with hover.
+3. **Disabled is a look, never one opacity.** Material dims the container to 0.1 (0.04 for a field)
+   and the label to 0.38. Fluent names three colours.
+4. **A kind is a recipe, and every author has another set**: five in Material, five in Fluent,
+   twelve in SwiftUI, six variants by a colour in Ant Design, ten values of one enum here.
+5. **A size is a recipe too**: its own type role, icon, outline and shapes, and Material and Apple
+   have five.
+6. **A type is a role of the author's scale**, and no author's scale has the vocabulary's ten.
+7. **Some anatomy is the language's.** Where a field's label sits, whether segments are joined or
+   slide under a thumb, whether a handle grows.
+
+### 2.2 How the frameworks carry a component's look
+
+- **Flutter.** A `…ThemeData` per component on `ThemeData`, every member nullable.
+  `DataTableThemeData` has `headingTextStyle` (a whole `TextStyle`), `headingRowColor` and
+  `dataRowColor` (each a `WidgetStateProperty<Color?>`), and the heights. `InputDecorationThemeData`
+  has `fillColor`, `labelStyle`, `floatingLabelStyle` and a border per state (`enabledBorder`,
+  `focusedBorder`, `errorBorder`, `focusedErrorBorder`, `disabledBorder`). `ButtonStyle` makes most
+  members state properties: "Many of the ButtonStyle properties are WidgetStateProperty objects which
+  resolve to different values depending on the button's state", and "All of the ButtonStyle
+  properties are null by default". A `WidgetStateMapper` resolves a map from combinations of states
+  (`WidgetState.hovered & WidgetState.focused`) to one value. It got there property by property, and
+  it costs two shapes for one idea: a member per state in the input theme, a function of the states
+  in the button's. Its `DataTable` "follows the Material 2 design specification", and its adaptation
+  of a component to a platform reaches one widget ("Currently, only Switch.adaptive supports this
+  class"): a second language is a second widget library.
+- **Jetpack Compose.** Material's components read generated token objects that are internal, and
+  offer `ButtonDefaults` functions for colours, elevation and shapes. Another design system keeps
+  the components by wrapping each: "wrap them in your own composable functions… You would then
+  replace usages of `Button` with `ExtendedButton`", and past a point "it may be better to implement
+  components from scratch instead of wrapping them". It costs a wrapper per component per system,
+  and every call site names the wrapper.
+- **SwiftUI.** The component states what it is and a style draws it, chosen for a hierarchy by the
+  environment (`buttonStyle(_:)`). It is the one model here where one call site is drawn by another
+  recipe with no edit. It costs a recipe that is code: nothing can read it, lay one value over it,
+  or check it.
+- **.NET MAUI.** A style holds visual states, each a list of setters: "A .NET MAUI view such as a
+  Button can have several different visual appearances depending on its underlying state", the
+  common ones being `Normal`, `Disabled`, `Focused`, `Selected` and `PointerOver`, with `Pressed` on
+  a button. The states of a group "are mutually exclusive", so a look for two states at once is a
+  state someone names.
+- **Blazor** styles with CSS and has no model of its own to read here.
+
+Flutter's per-component theme data is what the slots already are. Two things do better than it
+here: one shape for a state everywhere (a diff the realizer applies, which is what `BoxStyle`
+already has, where Flutter has a member per state in one place and a function in another), and a
+census, which none of the pages read describes: nothing in them fails when a widget writes a colour
+its theme cannot reach.
+
+SwiftUI's styles are the alternative this plan weighs and does not take (section 8, question 3). A
+recipe that is data crosses to the browser in the theme's JSON, is laid over member by member for a
+subtree or one instance, is what a token import writes (#1047) and what a contrast check walks
+(#1048), and is shown and edited by the Studio (#1038). A recipe that is code is none of those. The
+frame already says it: "Each language's component recipes are slots filled from the author's
+specification."
+
+### 2.3 The rule that decides every mechanism here
+
+**A component keeps its anatomy and its behaviour, and writes no look. Every look is read from its
+slot, part by part and state by state, as values of the kinds the two plans before this one settle.
+A language's recipe for a component is that slot, filled from its author's specification. What a
+slot cannot say is a gap of the vocabulary and is closed there, never a constant in the component.
+A census holds the rule: the catalog is drawn under two themes that differ in every slot value, and
+whatever is drawn the same under both is listed, in a baseline that only shrinks.**
+
+The rule of #2450's section 2.3 holds unchanged: a slot is read at build, where the component has
+its context, and what it answers is made of tokens the target resolves. The rule of #2451's section
+2.3 holds too, and this is its twin one level up. There, a member no realizer draws fails. Here, a
+look no slot moves fails.
+
+Anatomy and behaviour stay the component's, as 3.10 says: thresholds, counts, windows, which part
+is pressed. Where an author's anatomy is a choice among a few (where a label sits), the choice is a
+closed set in the slot, drawn by the one component on every target (C7).
+
+### 2.4 The decisions
+
+**C0. The census.** A suite draws every component of the catalog, in every cell of the variant
+matrix and with each of its switches flipped, under a probe theme and under the same theme with
+every member of every slot record set to another value. It walks the two built trees, before any
+realizer, and collects every look a node carries: the members #2527's `StyleSurface` enumerates (a
+colour, a type, a shape, an elevation, an opacity, a motion), and the distances and sizes of the
+nodes that hold children (a row's gap, a box's padding), which that surface leaves out. A look that is the same under both is one no slot reaches, and is
+a line of its family's baseline, with the slice that moves it or `kept:` and why. The same suite
+asks the other way round: a slot member that changes no component is dead. The baselines as first
+written ARE the measured start of this feature.
+
+**C1. A part's look is one value.** `PartStyle` states what a part of a component is drawn with,
+every member optional: its fill, the ink of what it holds, its border, its shape, its elevation,
+its opacity, the look of its content (the type and the icon's size, which `ContentStyle` already
+is), its transition, and what each interaction state changes (`Hover`, `Focus`, `Pressed`, and
+`Dragged` when #2481 lands), each a `StyleDiff`. It mirrors the paint members of `BoxStyle` by name
+and by type, held by a test, so when #2528 makes a fill a brush or #712 a border one value the part
+look follows in the same pull request. `Merge` lays one over another member by member, as every
+slot does. A slot states a part by one member (`TableTheme.Header`) where it has five loose ones
+today.
+
+**C2. A text states its type whole: a role of the theme's scale, or a style of its own.** The
+part's content look carries both, as `ContentStyle.Role` and `.Type` already do for a box. The
+loose members go (`…Size`, `…LineHeight`, `…Weight`, `…Tracking`, `…Role`: 13 weights and 10 roles
+among them). A language whose scale has other roles hands the style from its own record of #2450's
+M1 (`Type = material.Type.TitleMedium`), and an app hands its own.
+
+**C3. A condition is a look laid over, and disabled is one of them.** What a component IS when it
+builds (selected, checked, in error, disabled, expanded) is a member of its slot whose type is the
+part's own, laid over the part's look by the component: `Selected`, `Error`, `Disabled`. Inside
+each, the interaction states are the diffs of C1, so "error with focus" is the focus diff of the
+error look. `IAppTheme.DisabledOpacity` stays, as what a recipe that states no disabled look falls
+back to, which is Photon's own rule ("a 38% opacity group").
+
+**C4. A kind is a recipe in the slot.** What a button draws for each `Variant` is a table of part
+looks in `ButtonTheme`, filled by `PhotonTheme` with what the switch draws today, and the switch
+leaves `Button`. So with the icon button, the chip's kinds, the card's and the badge's. A language
+maps each variant to its own kind (Material: Primary to filled, Secondary to filled tonal, Outline
+to outlined, Ghost to text), and a kind it has beyond those is a named style of its package, a slot
+record an app hands as `style:` (`style: MaterialButtons.Elevated`), which #1545 already carries.
+`IAppTheme.Colors(variant)` stays the palette a recipe reads.
+
+**C5. The ladder states everything a size varies, and there is a fifth size.** A rung of
+`ControlsTheme` gains the label's type as a style (where it has a size alone), the outline's width
+and the shapes. `SizeVariant` gains `XSmall`, appended.
+
+**C6. A state changes a box's shape and its own size.** `StyleDiff` gains the corner radii and the
+box's width and height. The shape glides (Material's button morphs to its pressed shape), and the
+size changes the box about its centre without moving its siblings (Material's switch handle).
+
+**C7. An anatomy a language chooses is a closed set in the slot.** Where a field's label sits
+(`Above`, `Inside`, `Cutout`, the three Compose names), and what a segmented control does when its
+segments do not fit (`Clip`, today's; `Wrap`, which #814 asks for) and how it marks the selected
+one (a thumb that slides under it, or the segment itself filled, joined to its neighbours). Each
+is drawn by the one component, so on every target. A set gains a member when a language's
+specification needs one, in that language's slice of #2454.
+
+**C8. A subtree states its mode.** A node draws what it holds in light or in dark whatever the app
+is in, and every token below resolves that leg at the contrast the person set. The code block's
+inverse slab is one, and so is any surface a language keeps dark in both modes. It replaces the six
+half tokens of `CodeBlock`.
+
+**C9. Every component has a slot.** The code surfaces get theirs (`Code`, beside the palette
+`IAppTheme.Code(kind)`, which stays). A component of a package beside the catalog (a chart, a
+diagram's own, a language's own component, an app's) states its look in a record of its package,
+read from the theme's `Values` (#2450's M1), and the census reads both.
+
+**C10. An icon is drawn at the size its language states.** The four sizes are Photon's own design
+system's, and stay its values. They stop being the vocabulary's limit.
+
+## 3. Where the SDK keeps a language from its author's components, and the change that closes each
+
+Each row is a limit of ours, never of a target. None is answered by a narrower design.
+
+| # | The gap | Evidence | The structural change | Slice |
+|---|---|---|---|---|
+| R1 | Nothing fails when a component writes a look no slot reaches | section 1; 3.10's own measurement, a level up | the census and its baselines (C0) | 1 |
+| R2 | A part's look is loose members, one colour each, and its states are members of their own where they exist | 368 members and no state among their kinds; Material's per part, per state tokens; Fluent's state tokens; Flutter's `WidgetStateProperty` | `PartStyle` (C1) | 2 |
+| R3 | A text's type is up to four numbers, or a role of ten | `NavigationTheme`'s four tab label members; Material's `LabelTextFont = LabelLarge` and an extra large button in `HeadlineLarge`; Flutter's `headingTextStyle`; #813, #815 | the part's content look (C2) | 2, then each family |
+| R4 | Disabled is one opacity over the whole control | `IAppTheme.DisabledOpacity` in 11 components; Material's 0.1 and 0.38 (0.04 for a field's container); Fluent's three tokens | a condition laid over (C3) | 2, then each family |
+| R5 | What a kind draws is a switch in the component, and a language cannot state a kind | `Button.Build`; Material's five, Fluent's five, SwiftUI's twelve | a table of part looks per variant, and named styles (C4) | 2, 6 |
+| R6 | A state cannot change a box's shape or its size | `StyleDiff`'s ten members; `ButtonShapes(shape, pressedShape)`; `PressedHandleWidth = 28.0.dp` | `StyleDiff` gains both (C6) | 3 |
+| R7 | A size states six numbers, and there are four | `ControlsTheme`, `SizeVariant`; Material's five button sizes, each with a type role, an outline and three shapes; SwiftUI's five control sizes | the rung widens, `XSmall` (C5) | 4 |
+| R8 | An icon is 16, 20, 24 or 32, or it throws | `src/eQuantic.UI.Primitives/Nodes/Icon.cs`; `MaterialTheme.cs`, three times; Material's 18dp, 20dp and 40dp | the vocabulary takes any size; Photon rasterizes a glyph at the size asked, as it does a `Drawing` (C10) | 5 |
+| R9 | A field's label is above it, and nowhere else | `TextInput.Build`; Compose's three label positions; Material's filled field, whose label is inside and whose container has two round corners and an indicator | the label's placement, a closed set (C7) | 7 |
+| R10 | Segments that do not fit are cut, and segments are a thumb over a track and nothing else | `SegmentedControl.Build`; Material's joined segments, each shaped by its index; #814 | the control's overflow and its selection mark, closed sets (C7) | 8 |
+| R11 | A subtree cannot be drawn in another mode, so a surface that is dark in both builds half tokens that lose their contrast legs | `CodeBlock.cs`, six places; #1383 | a subtree's mode (C8) | 13 |
+| R12 | The code surfaces, the diagram and the chart have a palette and no slot | `CatalogCustomizationTests`' baselines; 18, 14 and 11 `Space.S*` in `CodeBlock`, `CodeCompletionView` and `CodeGoToView` | the `Code` slot, and a package's record in `Values` (C9) | 14, 15 |
+| R13 | A foundation colour, a type role, a spacing step, a shape and a constant written in a component reach no slot | the source count of section 1 | each family's slice moves its own, and its baseline goes to its kept entries | 6 to 12, 14, 15 |
+
+## 4. The surface that moves
+
+In preview a signature widens and the old one goes. Each slice's own OpenSpec change states its
+lines; this is the whole feature's.
+
+| Slice | Arrives | Goes | The line an app meets |
+|---|---|---|---|
+| 1 | nothing public: a suite and a baseline per family | nothing | none |
+| 2 | `PartStyle`; `ButtonTheme`'s part looks, per variant and for the disabled button | `ButtonTheme.LabelWeight`, `.LabelTracking`, `.OutlineWidth`, `.OutlineColor`, `.QuietFill`, `.LinkPaddingX` | `new ButtonTheme { OutlineWidth = 2 }` is the outline kind's border in its part look; an app that set none writes nothing |
+| 3 | `StyleDiff.CornerRadius`, `.Width`, `.Height` | nothing | none |
+| 4 | `SizeVariant.XSmall` (appended, value 4); the ladder's label style, outline and shapes per size | `ControlsTheme.LabelSize` as a number | `LabelSize = …` is the label's style at that size |
+| 5 | an `Icon` and a `Spinner` of any size | the exception for a size off the four | none: a size that threw is drawn |
+| 6 to 12 | each family's slot states its parts as part looks, its conditions and its anatomy sets (`InputTheme.LabelPlacement`, `SegmentedTheme.Overflow` and `.Selection`) | each family's loose members: the `…Size`, `…LineHeight`, `…Weight`, `…Tracking` and `…Role` of a text, and the colour, border and radius members a part look now carries | per member, in each slice's change: `TableTheme { HeaderFill = c }` is `Header = new PartStyle { Fill = c }` |
+| 13 | the node that states a subtree's mode | nothing public (`CodeBlock`'s private tokens) | none |
+| 14 | `IAppTheme.Code`'s sibling slot for the code surfaces, `With(…, code:)`; the theme's JSON gains it | nothing | none |
+| 15 | the chart's and the diagram's records, read from `Values` | nothing | none |
+
+Beside the C#: the runtime's twins (`shared/theme-slots.ts`, `shared/theme-bridge.ts`,
+`shared/nodes.ts`, the generated design system), the bridge's pinned JSON (`ThemeBridgeTests`,
+`ThemeSlotsTests`), the variant matrix's pins and the transpiled pins (both regenerated, their
+diffs read: under `PhotonTheme` a recipe as data must lower to the markup the switch lowered to, so
+a pin that moves is a defect of the slice), `docs/design/tokens.json` where Photon's own recipes
+become values, and the served runtime's budget. The developer surface outside C# does not move.
+
+**The tag decides one thing here** (section 8, question 1): slices 2, 4 and 6 to 12 REMOVE members
+of slot records, which are in a contract assembly. After 1.0 a member leaves only in a major.
+
+## 5. Each target, and what holds it
+
+| Mechanism | The web | Photon | Email | The guard |
+|---|---|---|---|---|
+| C0 the census | none of its own: it reads the tree a component builds, before any realizer, so one run holds every target | the same tree | the same tree | the suite: its enumeration is asserted first (every component of the derived catalog, every slot record), and each baseline only shrinks |
+| C1 to C5 the part look, conditions, kinds, sizes | nothing new to draw: a part look becomes a `BoxStyle`, which the realizer lowers as today; the slot's JSON gains a form for each new kind of member, and the runtime's twin reads it | read directly | read directly; an email has no state | the mirror test (`PartStyle` against `BoxStyle`); `ThemeSlotsTests` (every member of every slot crosses, and `Merge` lays every member); the variant matrix unchanged under `PhotonTheme`; the family's baseline of the census |
+| C6 a state's shape and size | `border-radius`, `width` and `height` in the state's rule, with the box's transition | the corner radii interpolated in the SDF; the box's own rectangle resized about its centre and its children laid out in it, its siblings untouched | none | #2527's suite (`StyleCoverageSuite`), which enumerates every member of `StyleDiff`; a golden of Material's button pressed and of its switch pressed, with an assertion beside each |
+| C7 a label's placement | the label is a box of its own that rests in one of two places and glides between them; a cutout is the border's top side drawn as two runs around the label | the same boxes | above the field | goldens against the token values; the field's accessible name and description unchanged (`openspec/specs/catalog-customization`, "A field's title names it and its helper describes it") |
+| C7 segments that wrap | the row wraps, which it can already | the same | one row | the arrows reach every segment on every line, on both |
+| C8 a subtree's mode | `color-scheme` on the subtree's box: every `light-dark()` below resolves that leg, the contrast pair included (measured, section 7) | the mode of the emit state for the subtree, which every `Resolve(mode, contrast)` already reads | the stated leg, written inline | a cross-pin of the slab on both targets, in light and dark, at Standard and More: #1383's done-when |
+| C9 a slot for every component | the slot crosses as the others do; a package's record as #2464's values do | read directly | read directly | `CatalogCustomizationTests`' five `kept:` lines go; the census reads the package's record |
+| C10 an icon's size | the SVG at the size asked, as today | the glyph rasterized at the size asked, cached by size, as a `Drawing`'s path is | the image at that size | a golden of 18dp beside 20dp; #2527's suite for `Icon`'s size, whose sample no longer has to be one of four |
+
+**What a target itself cannot do.** Nothing new. An email draws no state, which #2451's plan
+already writes as a line of its ladder. Every mechanism here is drawn by both realizers.
+
+## 6. The slices
+
+Vocabulary before components, and `main` whole after each. The points are this plan's estimate, for
+the orchestrator to set against what the board delivered before.
+
+| # | What holds | Type | Points | Issue | Depends on |
+|---|---|---|---|---|---|
+| 1 | Every look the catalog writes is moved by its theme slot, or is listed with the slice that moves it | Task | 5 | #2567, under #2452 | none |
+| 2 | A part of a component takes its whole look from one value, at rest and in each state, and a button's kinds are recipes | User Story | 8 | #2568, under #2452 | 1; #2469 (it retypes the same records: whichever lands second resolves the conflict) |
+| 3 | A state changes a box's shape and its own size | User Story | 5 | #2569, under #2452 | none (#2527's suite, on `main`, fails on the new members until both realizers draw them) |
+| 4 | A control's size states its type, its outline and its shapes, and there is a fifth size | User Story | 5 | #2570, under #2452 | 2 |
+| 5 | An icon is drawn at the size its language states | User Story | 5 | #2571, under #2451 | none |
+| 6 | Icon buttons, selection controls, chips and progress take every part's look from the theme | User Story | 8 | #2572, under #2452 | 2, 3; 5 for Material's proof |
+| 7 | A text field's every part takes its look from the theme, and its label sits where its language puts it | User Story | 8 | #815, retitled and widened | 2 |
+| 8 | A segmented control states what it does when its segments do not fit, and marks the selected one as its language does | User Story | 5 | #814, retitled and widened | 2 |
+| 9 | Pickers, the calendar and the file upload take every part's look from the theme | User Story | 5 | #2573, under #2452 | 7 |
+| 10 | Navigation takes every part's look from the theme | User Story | 8 | #2574, under #2452 | 2, 3 |
+| 11 | Dialogs, sheets, menus, notices and badges take every part's look from the theme | User Story | 8 | #2575, under #2452 | 2 |
+| 12 | A table's header and every part of a list, a card and a tree take their look from the theme | User Story | 8 | #813, retitled and widened | 2 |
+| 13 | A subtree is drawn in the mode it states, at the contrast the person set | User Story | 5 | #1383, retitled and widened | none |
+| 14 | The code surfaces and the rendered document take every part's look from the theme | User Story | 8 | #2576, under #2452 | 2, 13 |
+| 15 | A chart and a diagram state their look in a record of their own package, which the theme carries | User Story | 5 | #2577, under #2452 | 2 (#2464 is on `main`) |
+
+96 points by this estimate. The four children carried none of the census, the part look or the
+families: they named four symptoms of one cause.
+
+**Slice 1** closes R1 and is this plan's OpenSpec change,
+`every-look-the-catalog-writes-is-moved-by-a-slot`. Done when the suite derives the catalog and the
+slot records by reflection and checks its own enumeration; a look no slot moves fails naming the
+component, the kind of look and its value; a slot member that moves nothing fails naming it; and
+each family's baseline lists every exception with its reason. It writes no product code.
+
+**Slice 2** closes R2 and starts R3, R4 and R5. Done when `PartStyle` exists with its `Merge`, its
+form in the theme's JSON and its twin; `Button` reads a part look per variant and for its disabled
+state, and decides nothing by `Variant` itself; `PhotonTheme` states the ten recipes and the variant
+matrix's pins do not move; and `MaterialTheme` states Material's five buttons from
+`FilledButtonTokens`, `FilledTonalButtonTokens`, `ElevatedButtonTokens`, `OutlinedButtonTokens` and
+`TextButtonTokens` (the elevated one as a named style), with the disabled container at 0.1 and the
+label at 0.38, and the elevated button's hover one level up. Proof: the census's button entries go;
+a golden per kind and state on both targets with an assertion beside each.
+
+**Slice 3** closes R6. Its first task measures what Compose draws while a switch is pressed and
+while a button morphs, since this plan read the tokens and not the motion.
+
+**Slice 4** closes R7: Material's five button sizes from `ButtonXSmallTokens` to
+`ButtonXLargeTokens`, each with its label's role, its outline and its three shapes.
+
+**Slice 5** closes R8. It is a paint primitive, proposed under #2451 as #2450's plan proposed
+#2482. Done when an icon of 18dp and one of 40dp are drawn on both targets, `MaterialTheme`'s three
+notes go with their 20s, and Photon's own theme still states its four sizes.
+
+**Slices 6 to 12** each take one family of `CatalogCustomizationTests` (the same files, the same
+owners), restate its slot as parts, conditions and anatomy sets, fill `PhotonTheme` with what the
+components draw today and `MaterialTheme` from the family's token files, and take the family's
+census baseline to its `kept:` entries. They run beside each other once slice 2 is on `main`: a
+family's slot record and its baseline are its own files.
+
+- **Slice 7** is #815. Material's filled and outlined fields from `FilledTextFieldTokens` and
+  `OutlinedTextFieldTokens`: the label inside or cut into the border, the indicator, the two round
+  corners, every part in rest, hover, focus, error and disabled. Cura's field is the brand's
+  measure: a white field in a cream card, its label above in 16 over 22, bold, in the text colour.
+- **Slice 8** is #814. No author read here wraps a segmented control: Compose's page sends more
+  than five options to chips, Apple caps the count, Ant Design cuts the label. Wrapping is a brand's
+  choice, which the slot states (`Overflow = Wrap`), and Material's package states `Clip`. The
+  slice also gives the control Material's own anatomy (joined segments, the selected one filled,
+  from `OutlinedSegmentedButtonTokens`), which the thumb over a track cannot draw.
+- **Slice 12** is #813. Cura's header is the brand's measure, and Fluent's header cell and Ant
+  Design's table tokens the two authors'. No data table was found in Material 3: Compose's token
+  directory has no file for one, Material Web lists none, and Flutter's follows Material 2.
+
+**Slice 13** closes R11 and #1383, as the general capability the issue reveals.
+
+**Slices 14 and 15** close R12. Slice 15 also gives the spreadsheet's slot, which is colours
+alone, its parts, and is the feature's last: the census's baselines hold
+only `kept:` entries, and #938's and #2452's done-when are read against them.
+
+**What this feature leaves to #2454**, found while reading: the components Material specifies and
+the catalog has none of (Compose's token directory names a floating action button and its menu, a
+bottom app bar, button groups and a split button, among others), a toggle button, and the numbers of Apple's controls,
+which Apple does not publish and #2454 measures from a SwiftUI twin. Each language's slice there
+fills the slots this feature shapes, and adds a member to an anatomy set where its author needs one.
+
+## 7. Measured for this plan
+
+In Chrome 159 (headless, 2026-12-20), from one page written for it:
+
+- **A subtree's mode is one declaration, and keeps the contrast legs.** Under a root of
+  `color-scheme: light`, a box with `color-scheme: dark` computes the dark leg of
+  `light-dark(rgb(255,255,255), rgb(10,10,10))` for what it holds, and a `color-scheme: light`
+  inside it the light leg again. A colour read through the shipped pair of contrast toggles
+  (`var(--eq-on-more, …) var(--eq-on-std, …)`) computes its standard dark leg inside the dark box,
+  and its More dark leg when the toggles are flipped above it.
+- **Five segments wrap in a box 390 wide**: Cura's five labels in a row that wraps sit at tops 0,
+  0, 0, 34 and 34, and the box is 68 tall.
+
+In the tree, by the commands section 1 names, and by counting: 247 `Variant.X` under `src/` and
+`samples/`, 43 of them `Outline`, `Ghost` or `Link`; 128 `slot?.X ?? <number>` and 103
+`slot?.X ?? theme.Y` in the components.
+
+Not measured: anything on Photon or on a device, and no build was run. Each slice's first task is
+the measurement its design rests on.
+
+## 8. Open
+
+1. **The slots' shape and the tag.** Slices 2, 4 and 6 to 12 fold loose members into part looks,
+   which removes them. The slot records are in a contract assembly, and #938 and #1545 are in the
+   1.0 milestone. Folded before the tag, the slots ship in the shape a language needs. Folded
+   after, each removed member waits a minor as `[Obsolete]` and leaves in 2.0, and two shapes of one
+   look live side by side until then. It is the question #2448 answered for spacing. The owner's
+   call, and the reason slice 2 is ordered first after the census.
+2. **A control's emphasis and its tone as two axes.** `Variant` is one enum of ten: seven tones
+   (Primary to Tertiary) and three emphases (Outline, Ghost, Link). A destructive outline cannot be
+   asked for. Ant Design split the two in 5.21, and SwiftUI has a style and a role. With C4 every
+   kind an author states can be drawn (by the variant's recipe, or a named style), so no fidelity
+   waits on this; what it would buy is the call site. It changes `Button`'s signature, so the tag
+   decides it too. Not sliced. What would settle it: the owner's call, and the kinds each language
+   of #2454 turns out to need.
+3. **A recipe that is code.** SwiftUI's styles draw another anatomy from the same call site. #2464
+   opens the route a language's code takes to the browser, so a recipe could be a class of the
+   language's package. This plan keeps recipes data, for the reasons of section 2.2, and anatomy a
+   closed set. If #1045 meets an anatomy no closed set can name, that is where a recipe of code is
+   weighed, with the component that needs it as the evidence.
+4. **A condition as a member, or as a set of states.** C3 names each condition as a member of the
+   slot. Flutter's `WidgetStateMapper` is the other shape: one ordered list of state combinations
+   per value. It says "error and hovered" in one line, and costs a resolver in every component and a
+   second shape beside `StyleDiff`. Slice 2's change settles it on the button, and slice 7's field
+   is the test: its tokens have the most combinations of any file read.
+5. **A state's size on Photon.** C6 resizes a box about its centre without moving its siblings.
+   Whether a box whose size changes with a state may hold flexible children is slice 3's to settle,
+   against Compose's switch.
+6. **The names.** `PartStyle`, the placement's three (Compose's `Above`, `Inside`, `Cutout`), the
+   node of C8 (a parameter of `Theme`, or a node of its own). The owner's ear.
+7. **Capitals.** `TableTheme.HeaderUppercase` is a look written as a `bool`, and the component
+   upper-cases the string. SwiftUI makes it a case of the text. Whether a text's case belongs to the
+   content look, drawn by the realizers so that a screen reader hears the words as written, is
+   slice 12's to settle. Not read: what a screen reader announces for a transformed text.
+8. **The token version.** Compose's files read today are at 41.1.19, and they differ from what
+   `MaterialTheme` holds (its navigation bar is 80dp; the tokens state 64, and 80 for the tall one).
+   #1045 pins one version and takes every value from it; the slices here state the files they read.
+
+## 9. Sources, each read on 2026-12-20
+
+Read as the page itself:
+
+- Compose Material 3's token files, version 41.1.19, each under
+  <https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/>:
+  `FilledButtonTokens.kt`, `ElevatedButtonTokens.kt`, `ButtonXSmallTokens.kt`,
+  `ButtonXLargeTokens.kt`, `FilledTextFieldTokens.kt`, `OutlinedSegmentedButtonTokens.kt`,
+  `SwitchTokens.kt`, `NavigationBarTokens.kt`, `StateLayerTokens.kt`, `MotionSchemeKeyTokens.kt`;
+  and the directory's listing, through GitHub's API (`StateTokens.kt` answered 404)
+- Compose, `ButtonShapes`: <https://developer.android.com/reference/kotlin/androidx/compose/material3/ButtonShapes>
+- Compose, `TextFieldLabelPosition`: <https://developer.android.com/reference/kotlin/androidx/compose/material3/TextFieldLabelPosition>
+- Compose, segmented buttons: <https://developer.android.com/develop/ui/compose/components/segmented-button>
+- Compose, custom design systems: <https://developer.android.com/develop/ui/compose/designsystems/custom>
+- Material Web's component folders, through GitHub's API (`docs/components`, `labs`): the segmented
+  button is under `labs`, and neither lists a data table
+- Flutter, `ButtonStyle`, `WidgetStateMapper`, `DataTableThemeData`, `InputDecorationThemeData`,
+  `DataTable`, `SegmentedButton`, `Adaptation`: <https://api.flutter.dev/flutter/material/ButtonStyle-class.html>,
+  <https://api.flutter.dev/flutter/widgets/WidgetStateMapper-class.html>,
+  <https://api.flutter.dev/flutter/material/DataTableThemeData-class.html>,
+  <https://api.flutter.dev/flutter/material/InputDecorationThemeData-class.html>,
+  <https://api.flutter.dev/flutter/material/DataTable-class.html>,
+  <https://api.flutter.dev/flutter/material/SegmentedButton-class.html>,
+  <https://api.flutter.dev/flutter/material/Adaptation-class.html>
+- SwiftUI, `ButtonStyle`, `PrimitiveButtonStyle`, `ToggleStyleConfiguration`, `PickerStyle`,
+  `ControlSize`, from each page's data: <https://developer.apple.com/tutorials/data/documentation/swiftui/buttonstyle.json>,
+  <https://developer.apple.com/tutorials/data/documentation/swiftui/primitivebuttonstyle.json>,
+  <https://developer.apple.com/tutorials/data/documentation/swiftui/togglestyleconfiguration.json>,
+  <https://developer.apple.com/tutorials/data/documentation/swiftui/pickerstyle.json>,
+  <https://developer.apple.com/tutorials/data/documentation/swiftui/controlsize.json>
+- Apple, Human Interface Guidelines, segmented controls and text fields, from each page's data:
+  <https://developer.apple.com/tutorials/data/design/human-interface-guidelines/segmented-controls.json>,
+  <https://developer.apple.com/tutorials/data/design/human-interface-guidelines/text-fields.json>
+- Fluent UI React v9, the button's, the table header cell's and the field's styles:
+  <https://raw.githubusercontent.com/microsoft/fluentui/master/packages/react-components/react-button/library/src/components/Button/useButtonStyles.styles.ts>,
+  <https://raw.githubusercontent.com/microsoft/fluentui/master/packages/react-components/react-table/library/src/components/TableHeaderCell/useTableHeaderCellStyles.styles.ts>,
+  <https://raw.githubusercontent.com/microsoft/fluentui/master/packages/react-components/react-field/library/src/components/Field/useFieldStyles.styles.ts>
+- Ant Design, the table's and the segmented control's tokens and the button's page:
+  <https://raw.githubusercontent.com/ant-design/ant-design/master/components/table/style/index.ts>,
+  <https://raw.githubusercontent.com/ant-design/ant-design/master/components/segmented/style/index.ts>,
+  <https://raw.githubusercontent.com/ant-design/ant-design/master/components/button/index.en-US.md>
+- .NET MAUI, visual states: <https://learn.microsoft.com/en-us/dotnet/maui/user-interface/visual-states>
+
+What those pages did not say, so this plan does not claim it: how `WidgetStateMapper` orders its
+entries (its page shows the more specific combination first and does not state a rule); the
+members of SwiftUI's `ButtonStyleConfiguration`; a style or a number for any Apple control; how
+Compose animates a shape's morph or a handle's growth; and Material's guidance for a segmented
+button's count, which is on `m3.material.io`.
+
+Not reached: <https://m3.material.io> (the segmented button's guidelines page answered its title
+alone), and
+<https://raw.githubusercontent.com/material-components/material-web/main/docs/components/README.md>
+(404).

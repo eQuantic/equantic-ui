@@ -49,7 +49,7 @@ public class InsetHighlightParityTests
     {
         using var backend = new ReferenceBackend();
         using var surface = backend.CreateSurface(Width, Height);
-        var host = new PhotonHost(Scene(), PhotonTheme.Instance, ThemeMode.Light, Width, Height);
+        var host = new PhotonHost(Scene(), PhotonTheme.Instance, TestSettings.Light, Width, Height);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         backend.Render(builder.Build(), surface);
@@ -99,7 +99,7 @@ public class InsetHighlightParityTests
     {
         using var backend = new ReferenceBackend();
         using var surface = backend.CreateSurface(Width, Height);
-        var host = new PhotonHost(Scene(), PhotonTheme.Instance, ThemeMode.Light, Width, Height);
+        var host = new PhotonHost(Scene(), PhotonTheme.Instance, TestSettings.Light, Width, Height);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         backend.Render(builder.Build(), surface);

@@ -38,7 +38,7 @@ public class NamingPartsRefusalTests
     [Fact]
     public void Photon_RefusesAPartBesideTwoFields_InTheWebsWords()
     {
-        var host = new PhotonHost(TwoFieldsOneLabel(), PhotonTheme.Instance, ThemeMode.Light, 800, 600);
+        var host = new PhotonHost(TwoFieldsOneLabel(), PhotonTheme.Instance, TestSettings.Light, 800, 600);
         host.RenderFrame(new DisplayListBuilder());
         var read = () => host.Semantics();
         read.Should().Throw<InvalidOperationException>().Which.Message.Should().Be(Refusal);
@@ -52,7 +52,7 @@ public class NamingPartsRefusalTests
         column.Add(new TextEntry("", _ => { }));
         column.Add(new TextEntry("", _ => { }, label: "Phone"));
 
-        var host = new PhotonHost(column, PhotonTheme.Instance, ThemeMode.Light, 800, 600);
+        var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.Light, 800, 600);
         host.RenderFrame(new DisplayListBuilder());
         host.Semantics().Where(stop => stop.Role == SemanticRole.TextField).Select(stop => stop.Label)
             .Should().Equal("Email", "Phone");

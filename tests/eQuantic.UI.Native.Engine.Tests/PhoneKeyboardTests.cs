@@ -42,7 +42,7 @@ public class PhoneKeyboardTests
     private static (PhotonHost Host, Form Form) Open(string initial = "", bool readOnly = false)
     {
         var form = new Form { Value = initial, ReadOnly = readOnly };
-        var host = new PhotonHost(form, PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        var host = new PhotonHost(form, PhotonTheme.Instance, TestSettings.Light, 400, 300);
         var frame = host.RenderFrame(new DisplayListBuilder());
         Tap(host, frame.TextRegions[0].Bounds.Center);
         host.RenderFrame(new DisplayListBuilder(), 16);
@@ -203,7 +203,7 @@ public class PhoneKeyboardTests
     private static (PhotonHost Host, Rect Bounds, Form Form) OpenMeasured(string initial)
     {
         var form = new Form { Value = initial };
-        var host = new PhotonHost(form, PhotonTheme.Instance, ThemeMode.Light, 400, 300)
+        var host = new PhotonHost(form, PhotonTheme.Instance, TestSettings.Light, 400, 300)
         {
             TextRasterizer = new FixedWidthRasterizer(),
         };
@@ -241,7 +241,7 @@ public class PhoneKeyboardTests
     public void NoFieldBeingEdited_HasNoEditingValue_AndTakesNoEdit()
     {
         var form = new Form();
-        var host = new PhotonHost(form, PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        var host = new PhotonHost(form, PhotonTheme.Instance, TestSettings.Light, 400, 300);
         host.RenderFrame(new DisplayListBuilder());
 
         host.EditingValue.Should().BeNull();
@@ -255,7 +255,7 @@ public class PhoneKeyboardTests
     public void TheSession_OpensOnAField_AndClosesWhenTheEditEnds()
     {
         var form = new Form { Value = "hi" };
-        var host = new PhotonHost(form, PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        var host = new PhotonHost(form, PhotonTheme.Instance, TestSettings.Light, 400, 300);
         var session = new TextInputSession(host);
         var frame = host.RenderFrame(new DisplayListBuilder());
         session.Poll().Should().Be(TextInputChange.None);
@@ -394,7 +394,7 @@ public class PhoneKeyboardTests
     public void ACodeSurface_TakesTheKeyboardsKeys_NotADocument()
     {
         var editor = new Editor();
-        var host = new PhotonHost(editor, PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        var host = new PhotonHost(editor, PhotonTheme.Instance, TestSettings.Light, 400, 300);
         host.RenderFrame(new DisplayListBuilder());
         var session = new TextInputSession(host);
 
@@ -438,7 +438,7 @@ public class PhoneKeyboardTests
     public void AFieldTheAppTakesAway_PutsTheKeyboardAway(bool removed)
     {
         var form = new Vanishing();
-        var host = new PhotonHost(form, PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        var host = new PhotonHost(form, PhotonTheme.Instance, TestSettings.Light, 400, 300);
         var session = new TextInputSession(host);
         var frame = host.RenderFrame(new DisplayListBuilder());
         Tap(host, frame.TextRegions[0].Bounds.Center);
@@ -473,7 +473,7 @@ public class PhoneKeyboardTests
     [Fact]
     public void ACodeSurfaceTheKeyboardCovers_StillTakesTheKeys()
     {
-        var host = new PhotonHost(new LongEditor(), PhotonTheme.Instance, ThemeMode.Light, 390, 600);
+        var host = new PhotonHost(new LongEditor(), PhotonTheme.Instance, TestSettings.Light, 390, 600);
         var session = new TextInputSession(host);
         var frame = host.RenderFrame(new DisplayListBuilder());
         var code = frame.CodeRegions.Single();
@@ -510,7 +510,7 @@ public class PhoneKeyboardTests
     [Fact]
     public void TheKeyboardRising_LaysTheTreeOutAboveIt_AndRevealsTheField()
     {
-        var host = new PhotonHost(new LongForm(), PhotonTheme.Instance, ThemeMode.Light, 390, 600);
+        var host = new PhotonHost(new LongForm(), PhotonTheme.Instance, TestSettings.Light, 390, 600);
         var frame = host.RenderFrame(new DisplayListBuilder());
         var low = frame.TextRegions.Last(region => region.Bounds.Bottom <= 600);
         Tap(host, low.Bounds.Center);
@@ -535,7 +535,7 @@ public class PhoneKeyboardTests
     [Fact]
     public void AWindowThatShrinks_RevealsTheFieldBeingEdited()
     {
-        var host = new PhotonHost(new LongForm(), PhotonTheme.Instance, ThemeMode.Light, 390, 600);
+        var host = new PhotonHost(new LongForm(), PhotonTheme.Instance, TestSettings.Light, 390, 600);
         var frame = host.RenderFrame(new DisplayListBuilder());
         var low = frame.TextRegions.Last(region => region.Bounds.Bottom <= 600);
         Tap(host, low.Bounds.Center);
@@ -558,7 +558,7 @@ public class PhoneKeyboardTests
     [Fact]
     public void AFieldTheKeyboardCovers_IsStillTheOneBeingEdited()
     {
-        var host = new PhotonHost(new LongForm(), PhotonTheme.Instance, ThemeMode.Light, 390, 600);
+        var host = new PhotonHost(new LongForm(), PhotonTheme.Instance, TestSettings.Light, 390, 600);
         var session = new TextInputSession(host);
         var frame = host.RenderFrame(new DisplayListBuilder());
         var low = frame.TextRegions.Last(region => region.Bounds.Bottom <= 600);
@@ -600,7 +600,7 @@ public class PhoneKeyboardTests
     [Fact]
     public void AFieldNothingScrolls_IsLiftedAboveTheKeyboard()
     {
-        var host = new PhotonHost(new FixedForm(), PhotonTheme.Instance, ThemeMode.Light, 390, 600)
+        var host = new PhotonHost(new FixedForm(), PhotonTheme.Instance, TestSettings.Light, 390, 600)
         {
             TextRasterizer = new FixedWidthRasterizer(),
         };
@@ -635,7 +635,7 @@ public class PhoneKeyboardTests
     [Fact]
     public void AFieldAShorterWindowCovers_IsLiftedToo()
     {
-        var host = new PhotonHost(new FixedForm(), PhotonTheme.Instance, ThemeMode.Light, 390, 600);
+        var host = new PhotonHost(new FixedForm(), PhotonTheme.Instance, TestSettings.Light, 390, 600);
         var laid = host.RenderFrame(new DisplayListBuilder()).TextRegions.Single().Bounds;
         Tap(host, laid.Center);
         host.RenderFrame(new DisplayListBuilder(), 16);
@@ -658,7 +658,7 @@ public class PhoneKeyboardTests
     [Fact]
     public void AWindowThatWasAlwaysTooShort_IsNotLifted()
     {
-        var host = new PhotonHost(new FixedForm(), PhotonTheme.Instance, ThemeMode.Light, 390, 300);
+        var host = new PhotonHost(new FixedForm(), PhotonTheme.Instance, TestSettings.Light, 390, 300);
         var frame = host.RenderFrame(new DisplayListBuilder());
         host.KeyDown("Tab").Should().BeTrue();
         host.RenderFrame(new DisplayListBuilder(), 16);
@@ -679,7 +679,7 @@ public class PhoneKeyboardTests
     [Fact]
     public void AFieldScrolledUnderTheKeyboard_IsNotLifted()
     {
-        var host = new PhotonHost(new LongForm(), PhotonTheme.Instance, ThemeMode.Light, 390, 600)
+        var host = new PhotonHost(new LongForm(), PhotonTheme.Instance, TestSettings.Light, 390, 600)
         {
             SmoothScroll = false,
         };
@@ -707,7 +707,7 @@ public class PhoneKeyboardTests
     [Fact]
     public void AFieldAScrollViewReveals_IsNotLifted()
     {
-        var host = new PhotonHost(new LongForm(), PhotonTheme.Instance, ThemeMode.Light, 390, 600);
+        var host = new PhotonHost(new LongForm(), PhotonTheme.Instance, TestSettings.Light, 390, 600);
         var frame = host.RenderFrame(new DisplayListBuilder());
         var low = frame.TextRegions.Last(region => region.Bounds.Bottom <= 600);
         Tap(host, low.Bounds.Center);
@@ -735,7 +735,7 @@ public class PhoneKeyboardTests
     [Fact]
     public void TheSafeAreaBelowTheKeyboard_CountsOnce()
     {
-        var host = new PhotonHost(new Padded(), PhotonTheme.Instance, ThemeMode.Light, 390, 600)
+        var host = new PhotonHost(new Padded(), PhotonTheme.Instance, TestSettings.Light, 390, 600)
         {
             SafeAreaInsets = new EdgeInsets(0, 47, 0, 34),
         };
@@ -778,7 +778,7 @@ public class PhoneKeyboardTests
     private static (PhotonHost Host, KindsForm Form, TextInputSession Session) OpenKinds()
     {
         var form = new KindsForm();
-        var host = new PhotonHost(form, PhotonTheme.Instance, ThemeMode.Light, 400, 400);
+        var host = new PhotonHost(form, PhotonTheme.Instance, TestSettings.Light, 400, 400);
         var frame = host.RenderFrame(new DisplayListBuilder());
         Tap(host, frame.TextRegions[0].Bounds.Center);
         host.RenderFrame(new DisplayListBuilder(), 16);
@@ -870,7 +870,7 @@ public class PhoneKeyboardTests
     [Fact]
     public void TheSession_SaysTheAutofillAFieldAsks_AndNoneIsAnAnswer()
     {
-        var host = new PhotonHost(new AutofillForm(), PhotonTheme.Instance, ThemeMode.Light, 400, 800);
+        var host = new PhotonHost(new AutofillForm(), PhotonTheme.Instance, TestSettings.Light, 400, 800);
         var frame = host.RenderFrame(new DisplayListBuilder());
         Tap(host, frame.TextRegions[0].Bounds.Center);
         host.RenderFrame(new DisplayListBuilder(), 16);
@@ -909,7 +909,7 @@ public class PhoneKeyboardTests
         {
             var handed = new List<long?>();
             var field = new MoneyInput(null, handed.Add, null, Currency.Euro, min: 0, semanticLabel: "Price");
-            var host = new PhotonHost(field, PhotonTheme.Instance, ThemeMode.Light, 400, 200);
+            var host = new PhotonHost(field, PhotonTheme.Instance, TestSettings.Light, 400, 200);
             var frame = host.RenderFrame(new DisplayListBuilder());
             Tap(host, frame.TextRegions[0].Bounds.Center);
             host.RenderFrame(new DisplayListBuilder(), 16);
@@ -967,7 +967,7 @@ public class PhoneKeyboardTests
         try
         {
             var form = new SignedForm();
-            var host = new PhotonHost(form, PhotonTheme.Instance, ThemeMode.Light, 400, 600);
+            var host = new PhotonHost(form, PhotonTheme.Instance, TestSettings.Light, 400, 600);
             var frame = host.RenderFrame(new DisplayListBuilder());
             Tap(host, frame.TextRegions[0].Bounds.Center);
             host.RenderFrame(new DisplayListBuilder(), 16);
