@@ -394,10 +394,21 @@ Nothing here is a target's limit, so there is no ladder.
 - `eQuantic.UI.Material`: `MaterialButtons` arrives.
 - `eQuantic.UI.Components`: nothing. `Button`'s constructor and its factory are as they are.
 - The developer surface outside C#: nothing.
-- The migration line: `new ButtonTheme { OutlineWidth = 2 }` is
-  `new ButtonTheme { Container = new() { Outline = new() { BorderWidth = 2 } } }`, and a label's weight is
-  `Container = new() { All = new() { Type = … } }`. An app that set none of the six writes nothing: none of the
-  three consumers does.
+- The migration lines, one for each of the six members (`PublicAPI.Unshipped.feat-a-part-takes-its-whole-look-from-one-value.txt`
+  carries a `*REMOVED*` pair for each, 12 lines):
+
+  | Removed | Write instead |
+  |---|---|
+  | `OutlineWidth = 2` | `Container = new() { Outline = new() { BorderWidth = 2 } }` |
+  | `OutlineColor = c` | `Container = new() { Outline = new() { BorderColor = c } }` |
+  | `QuietFill = c` | `Container = new() { Outline = new() { Hover = new() { Background = c }, Pressed = new() { Background = c } }, Ghost = new() { Hover = new() { Background = c }, Pressed = new() { Background = c } } }` |
+  | `LinkPaddingX = 12` | `Container = new() { Link = new() { Padding = EdgeInsets.Symmetric(12, 0) } }` |
+  | `LabelWeight = w` | `Container = new() { All = new() { Type = TypeStyle.OfSize(13, w, 0.1f) } }` (the size is the ladder's) |
+  | `LabelTracking = t` | the same `Type`, its tracking |
+
+  An app that set none of the six writes nothing: none of the three consumers does. The wiki quotes one of them,
+  `DesignSystem.md` ("A component's own style", `new ButtonTheme { OutlineWidth = 2, MinWidth = 120 }`), and
+  `WikiClaimsCompile.OwnStylesAndOptionBuilder` now holds the migrated form for the docs writer to copy.
 
 ## Gaps this found, each for another slice
 
