@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import type { ColorTokenValue, VisualNodeValue } from './nodes';
+import type { VisualNodeValue } from './nodes';
 import { lowerVisualNode } from './lowering';
 import { effectiveStyle } from './style-atomizer';
-import { TypeStyle } from './value-types';
+import { ColorToken, TypeStyle } from './value-types';
 
 // The C# FluidTypeRealizerTests twin (#652): a size that follows the window lowers to a clamp and
 // a unitless line height, a size in dp stays px — the same strings, so SSR and hydration agree.
 // Text needs an ink to lower; which one does not matter here.
-const ink = { light: { r: 23, g: 27, b: 33, a: 255 }, dark: { r: 242, g: 244, b: 247, a: 255 } } as unknown as ColorTokenValue;
+const ink = new ColorToken({ r: 23, g: 27, b: 33, a: 255 }, { r: 242, g: 244, b: 247, a: 255 });
 const ctx = { textPrimary: ink };
 
 const display = TypeStyle.ofSize(40, 'bold').withFluidSize(34, 4.2, 54);

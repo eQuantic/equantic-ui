@@ -149,8 +149,8 @@ function sameToken(a: ColorToken, b: ColorToken): boolean {
   return (
     sameColor(a.light, b.light) &&
     sameColor(a.dark, b.dark) &&
-    sameColor(a.moreLight ?? a.light, b.moreLight ?? b.light) &&
-    sameColor(a.moreDark ?? a.dark, b.moreDark ?? b.dark)
+    sameColor(a.moreLight, b.moreLight) &&
+    sameColor(a.moreDark, b.moreDark)
   );
 }
 
@@ -177,8 +177,8 @@ export class ReferenceTones {
       }
     const tones = hues.map((hue) =>
       new ColorToken(tone(hue.light, surface.light), tone(hue.dark, surface.dark)).withMore(
-        tone(hue.moreLight ?? hue.light, surface.moreLight ?? surface.light),
-        tone(hue.moreDark ?? hue.dark, surface.moreDark ?? surface.dark),
+        tone(hue.moreLight, surface.moreLight),
+        tone(hue.moreDark, surface.moreDark),
       ),
     );
     const derived: Derived = { hues: [...hues], surface, tones, used: ++clock };
