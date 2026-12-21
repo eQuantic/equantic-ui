@@ -64,6 +64,27 @@ public class APressableAroundAControlIsThatControlTests
         Photon(Tree()).Should().Equal([("Help", (bool?)null)], "Photon keeps it as well");
     }
 
+    /// <summary>What the pressable says of being selected is the button's to say too, over the button's own state, and a
+    /// pressable that says nothing leaves the button's (#2624).</summary>
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, false)]
+    [InlineData(null, true, true)]
+    [InlineData(null, null, null)]
+    public void WhetherItIsSelected_IsTheButtonsToSay_OnEitherTarget(bool? around, bool? button, bool? said)
+    {
+        VisualNode Tree() => new Pressable(
+            new Pressable(new Text("Income"), () => { }) { Selected = button }, () => { }) { Selected = around };
+
+        using var tester = new ComponentTester(Theme);
+        tester.Pump(Tree());
+        tester.Semantics.Should().ContainSingle().Which.Selected.Should().Be(said, "the web writes it on the button");
+
+        var host = new PhotonHost(Tree(), Theme, TestSettings.Light, 800, 600);
+        host.RenderFrame(new DisplayListBuilder());
+        host.Semantics().Should().ContainSingle().Which.Selected.Should().Be(said, "Photon says it as the web does");
+    }
+
     /// <summary>A pressable around a link yields to it, a span that says it is a button, and a pressable around THAT
     /// lends itself to it on the web as Photon lends itself to the pressable: one button, named by the outer one.</summary>
     [Fact]

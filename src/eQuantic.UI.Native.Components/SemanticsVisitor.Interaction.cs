@@ -50,7 +50,7 @@ internal sealed partial class SemanticsVisitor
         if (node.Role == PressableRole.Button && !node.Disabled && node.CanRequestFocus && ControlAtRoot(laidOut) is not null)
         {
             // A label with no words names nothing, and the control keeps its own, as on the web.
-            _lent = (node.Label is { Length: > 0 } words ? words : null, node.Expanded, IdOf(laidOut));
+            _lent = (node.Label is { Length: > 0 } words ? words : null, node.Expanded, node.Selected, IdOf(laidOut));
             return Wraps;
         }
         var lent = _lent;
@@ -89,14 +89,17 @@ internal sealed partial class SemanticsVisitor
             PressableRole.TreeItem => (SemanticRole.TreeItem, (SemanticCheck?)null),
         };
 #pragma warning restore CS8524
-        // PICKED-ness, for the three roles that have it. Before the Selected field existed a Tab and
+        // PICKED-ness, for the roles that have it. Before the Selected field existed a Tab and
         // an Option arrived here as plain Buttons whose selection was paint only.
         var label = lent?.Label ?? node.Label;
         bool? selected = node.Role is PressableRole.Tab or PressableRole.Option or PressableRole.GridCell
             ? node.Selected == true
             // A tree item says whether it is picked only when the tree says so, as the web writes
-            // aria-selected only then: a tree with no selection announces none.
+            // aria-selected only then: a tree with no selection announces none. A button that toggles says it the same
+            // way (the web's aria-pressed), and one that toggles nothing says neither (#2624): a filter chip or a
+            // toggled icon button was a plain button here, its state paint only.
             : node.Role == PressableRole.TreeItem ? node.Selected
+            : node.Role == PressableRole.Button ? lent?.Selected ?? node.Selected
             : null;
         // A checkbox, a radio or a switch is a nameable control: the parts that reach it name and describe it over its
         // label and its content (#1916).
@@ -448,7 +451,7 @@ internal sealed partial class SemanticsVisitor
     /// and its id, which the control announces as its own. The id is the pressable's because the press is: a reader that
     /// activates the control activates the pressable that runs it, and the focus the host moves is the pressable's. Set by
     /// the pressable, taken by the next pressable the walk meets, the control at its root.</summary>
-    private (string? Label, bool? Expanded, int Id)? _lent;
+    private (string? Label, bool? Expanded, bool? Selected, int Id)? _lent;
 
     /// <summary>The one control a pressable's content IS (web twin: <c>controlAtRoot</c>, #2319): the pressable at the
     /// content's root, through the boxes and the components that only hold it, which the web lowers to the
