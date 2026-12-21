@@ -48,7 +48,7 @@ function sizeOf(style: TypeStyleValue, size: number): string {
   const fixedPart = f(size * f(1 - growth));
   const slope = f(f(size * growth) / 16);
   const grown = fixedPart === 0 ? `calc(${six(slope)} * ${REM})` : `calc(${length(fixedPart)} + ${six(slope)} * ${REM})`;
-  return scaling.ceiling === Number.POSITIVE_INFINITY
+  return scaling.ceiling == null
     ? `max(${length(floor)}, ${grown})`
     : `clamp(${length(floor)}, ${grown}, ${length(f(size * scaling.ceiling))})`;
 }

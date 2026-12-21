@@ -81,9 +81,9 @@ internal readonly struct TypeCss(TypeStyle style)
                 var grown = fixedPart == 0f
                     ? $"calc({Number(slope)} * {Rem})"
                     : $"calc({Length(fixedPart)} + {Number(slope)} * {Rem})";
-                return float.IsPositiveInfinity(scaling.Ceiling)
-                    ? $"max({Length(floor)}, {grown})"
-                    : $"clamp({Length(floor)}, {grown}, {Length(size * scaling.Ceiling)})";
+                return scaling.Ceiling is { } ceiling
+                    ? $"clamp({Length(floor)}, {grown}, {Length(size * ceiling)})"
+                    : $"max({Length(floor)}, {grown})";
             }
             case TypeScalingKind.Stops:
                 return Ramps(scaling.Table.Select(stop => (stop.Scale, stop.Size)).ToList());

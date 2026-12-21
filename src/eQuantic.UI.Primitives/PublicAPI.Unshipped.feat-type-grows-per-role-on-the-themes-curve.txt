@@ -26,7 +26,7 @@ eQuantic.UI.Primitives.TypeScale.Factor.get -> float
 eQuantic.UI.Primitives.TypeScale.SizeOf(float size) -> float
 eQuantic.UI.Primitives.TypeScaling.Kind.get -> eQuantic.UI.Primitives.TypeScalingKind
 eQuantic.UI.Primitives.TypeScaling.Growth.get -> float
-eQuantic.UI.Primitives.TypeScaling.Ceiling.get -> float
+eQuantic.UI.Primitives.TypeScaling.Ceiling.get -> float?
 eQuantic.UI.Primitives.TypeScaling.Table.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.TypeStop>!
 eQuantic.UI.Primitives.TypeScaling.Equals(eQuantic.UI.Primitives.TypeScaling other) -> bool
 override eQuantic.UI.Primitives.TypeScaling.GetHashCode() -> int

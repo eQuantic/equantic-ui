@@ -107,9 +107,13 @@ public readonly record struct TypeScaling
     /// <summary>A <see cref="Linear"/> scaling's growth; 0 for the other kinds.</summary>
     public float Growth => _growth;
 
-    /// <summary>A <see cref="Linear"/> scaling's ceiling, <see cref="float.PositiveInfinity"/> when it
-    /// states none and for the other kinds.</summary>
-    public float Ceiling => _kind == TypeScalingKind.Linear ? _ceiling : float.PositiveInfinity;
+    /// <summary>A <see cref="Linear"/> scaling's ceiling, and null when it states none and for the other kinds. Null
+    /// and not infinity: a value that crosses to the browser as data, a theme's record holding a style, is JSON, which
+    /// holds no infinity.</summary>
+    public float? Ceiling => _kind == TypeScalingKind.Linear && !float.IsPositiveInfinity(_ceiling) ? _ceiling : null;
+
+    /// <summary>The most a <see cref="Linear"/> scaling grows to, infinity when it states none: the resolution's own.</summary>
+    internal float Limit => _kind == TypeScalingKind.Linear ? _ceiling : float.PositiveInfinity;
 
     /// <summary>The stops of a <see cref="Stops"/> scaling, empty for the other kinds.</summary>
     public IReadOnlyList<TypeStop> Table => _table ?? EmptyTable;

@@ -743,12 +743,12 @@ export class TypeScaling {
   private constructor(
     readonly kind: TypeScalingKindValue,
     readonly growth: number,
-    readonly ceiling: number,
+    readonly ceiling: number | null,
     readonly table: readonly TypeStop[],
   ) {}
 
   /** The platform's own curve: C# `TypeScaling.Platform`, which is also `default(TypeScaling)`. */
-  static readonly platform = new TypeScaling('platform', 0, Number.POSITIVE_INFINITY, []);
+  static readonly platform = new TypeScaling('platform', 0, null, []);
 
   /** A growth of 0: the style is set at its own size at every text size (C# `TypeScaling.Fixed`). */
   static get fixed(): TypeScaling {
@@ -756,10 +756,11 @@ export class TypeScaling {
   }
 
   /** `min(ceiling, 1 + growth × (s − 1))` of the factor `s`, which is never read under 0.5 (C# `TypeScaling.Linear`). */
-  static linear(growth: number, ceiling: number = Number.POSITIVE_INFINITY): TypeScaling {
+  static linear(growth: number, ceiling: number | null = null): TypeScaling {
     if (!(growth >= 0) || !Number.isFinite(growth)) throw new RangeError('A growth must be a finite number, not negative.');
-    if (!(ceiling >= 1)) throw new RangeError('A ceiling must be at least 1.');
-    return new TypeScaling('linear', f(growth), Number.isFinite(ceiling) ? f(ceiling) : ceiling, []);
+    if (ceiling !== null && !(ceiling >= 1)) throw new RangeError('A ceiling must be at least 1.');
+    // No ceiling is null, as in C#: infinity is no JSON, and a theme's record that crossed holds null for it.
+    return new TypeScaling('linear', f(growth), ceiling === null || ceiling === Number.POSITIVE_INFINITY ? null : f(ceiling), []);
   }
 
   /** A size and a line box at each of a table's factors (C# `TypeScaling.Stops`, a `params` list). */
@@ -783,7 +784,7 @@ export class TypeScaling {
       if (stop.scale === 1) stated = true;
     }
     if (!stated) throw new Error('The table states no size at a factor of 1.');
-    return new TypeScaling('stops', 0, Number.POSITIVE_INFINITY, stops.slice());
+    return new TypeScaling('stops', 0, null, stops.slice());
   }
 
   equals(other: unknown): boolean {
@@ -793,7 +794,8 @@ export class TypeScaling {
       other.growth === this.growth &&
       other.ceiling === this.ceiling &&
       other.table.length === this.table.length &&
-      this.table.every((stop, i) => stop.equals(other.table[i]))
+      // By members, not by the stop's own `equals`: a scaling that crossed as data holds its stops as plain objects.
+      this.table.every((stop, i) => stop.scale === other.table[i].scale && stop.size === other.table[i].size && stop.lineHeight === other.table[i].lineHeight)
     );
   }
 }
@@ -1005,7 +1007,7 @@ export function typeStyleAt(style: TypeStyleValue, scale: TypeScale): { size: nu
   const scaling = style.scaling ?? TypeScaling.platform;
   if (size <= 0) return { size, lineHeight, tracking };
   if (scaling.kind === 'linear') {
-    const k = Math.min(scaling.ceiling, f(1 + f(scaling.growth * f(Math.max(scale.factor, 0.5) - 1))));
+    const k = Math.min(scaling.ceiling ?? Number.POSITIVE_INFINITY, f(1 + f(scaling.growth * f(Math.max(scale.factor, 0.5) - 1))));
     return { size: f(size * k), lineHeight: f(lineHeight * k), tracking: f(tracking) };
   }
   if (scaling.kind === 'stops') {

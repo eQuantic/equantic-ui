@@ -767,7 +767,7 @@ export function typeScaling(data: ScalingData): TypeScaling {
       ...(data as readonly (readonly [number, number, number])[]).map(([scale, size, lineHeight]) => new TypeStop(scale, size, lineHeight)),
     );
   const [growth, ceiling] = data as readonly [number, number | null];
-  return TypeScaling.linear(growth, ceiling ?? Number.POSITIVE_INFINITY);
+  return TypeScaling.linear(growth, ceiling);
 }
 
 /**

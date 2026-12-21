@@ -255,6 +255,7 @@ describe('what the scaling types refuse', () => {
     expect(one.equals(TypeScaling.stops(new TypeStop(1, 17, 22), new TypeStop(2, 30, 36)))).toBe(true);
     expect(one.equals(TypeScaling.stops(new TypeStop(1, 17, 22), new TypeStop(2, 31, 36)))).toBe(false);
     expect(TypeScaling.linear(1).equals(TypeScaling.linear(1, Number.POSITIVE_INFINITY))).toBe(true);
+    expect(TypeScaling.linear(1).ceiling).toBeNull();
     const platform = (size: number) => size * 2;
     expect(TypeScale.ofPlatform(1.3, platform).equals(TypeScale.ofPlatform(1.3, platform))).toBe(true);
     expect(TypeScale.ofPlatform(1.3, platform).equals(TypeScale.proportional(1.3))).toBe(false);

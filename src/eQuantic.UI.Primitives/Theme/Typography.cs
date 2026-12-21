@@ -146,7 +146,7 @@ public readonly record struct TypeStyle(float Size, float LineHeight, FontWeight
             case TypeScalingKind.Linear:
             {
                 // The factor is never read under 0.5, nor over the ceiling.
-                var k = MathF.Min(Scaling.Ceiling, 1f + Scaling.Growth * (MathF.Max(scale.Factor, 0.5f) - 1f));
+                var k = MathF.Min(Scaling.Limit, 1f + Scaling.Growth * (MathF.Max(scale.Factor, 0.5f) - 1f));
                 return (Size * k, LineHeight * k, Tracking);
             }
             case TypeScalingKind.Stops:

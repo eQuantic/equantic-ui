@@ -246,9 +246,9 @@ public static class DesignSystemTsGenerator
     /// ceiling when it has one, or a table whose every stop is written with every digit its single holds.</summary>
     private static string Scaling(TypeScaling scaling) => scaling.Kind switch
     {
-        TypeScalingKind.Linear => float.IsPositiveInfinity(scaling.Ceiling)
-            ? $"TypeScaling.linear({Num(scaling.Growth)})"
-            : $"TypeScaling.linear({Num(scaling.Growth)}, {Num(scaling.Ceiling)})",
+        TypeScalingKind.Linear => scaling.Ceiling is { } ceiling
+            ? $"TypeScaling.linear({Num(scaling.Growth)}, {Num(ceiling)})"
+            : $"TypeScaling.linear({Num(scaling.Growth)})",
         TypeScalingKind.Stops => "TypeScaling.stops(" + string.Join(", ", scaling.Table.Select(stop =>
             $"new TypeStop({Single(stop.Scale)}, {Single(stop.Size)}, {Single(stop.LineHeight)})")) + ")",
         _ => "TypeScaling.platform",

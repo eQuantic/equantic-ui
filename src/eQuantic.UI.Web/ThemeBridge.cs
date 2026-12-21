@@ -261,7 +261,7 @@ public static class ThemeBridge
         {
             case TypeScalingKind.Linear:
                 sb.Append('[').Append(Exact(scaling.Growth)).Append(',')
-                  .Append(float.IsPositiveInfinity(scaling.Ceiling) ? "null" : Exact(scaling.Ceiling)).Append(']');
+                  .Append(scaling.Ceiling is { } ceiling ? Exact(ceiling) : "null").Append(']');
                 break;
             case TypeScalingKind.Stops:
                 sb.Append('[');
