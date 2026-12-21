@@ -95,6 +95,19 @@ describe('the groups, numbered as .NET numbers them', () => {
     expect([failed.success, failed.index, failed.length, failed.value, failed.groups.count]).toEqual([false, 0, 0, '', 1]);
   });
 
+  it('reads a name as a number where .NET keeps no names: every group unnamed, and no gap', () => {
+    const asked = (pattern: string) => {
+      const regex = new Regex(pattern);
+      const { groups } = regex.match('ab');
+      return ['0', '1', '01', '2', '3', '03', 'x', ' 1', '4294967296'].map(
+        (name) => `${regex.groupNumberFromName(name)}${groups.containsKey(name) ? groups.item(name).value : '-'}`,
+      );
+    };
+    expect(asked('(a)(b)')).toEqual(['0ab', '1a', '1a', '2b', '-1-', '-1-', '-1-', '-1-', '-1-']);
+    expect(asked('(?<x>a)(b)')).toEqual(['0ab', '1b', '-1-', '-1-', '-1-', '-1-', '2a', '-1-', '-1-']);
+    expect(asked('(?<3>a)(b)')).toEqual(['0ab', '1b', '-1-', '-1-', '3a', '-1-', '-1-', '-1-', '-1-']);
+  });
+
   it('reads an atomic group as a whole', () => {
     expect(Regex.isMatch('aaa', '^(?>a+)a$')).toBe(false);
     expect(Regex.isMatch('aaa', '^(?:a+)a$')).toBe(true);
@@ -139,6 +152,11 @@ describe('a replacement read by .NET’s rules', () => {
 
   it('reads the longest group number under ECMAScript', () => {
     expect(Regex.replace('ab', '(a)', '[$10]', ECMASCRIPT)).toBe('[a0]b');
+  });
+
+  it('reads another replacement for the same pattern', () => {
+    const pattern = new Regex('(a)');
+    expect(['$1!', '[$&]', '$1!'].map((replacement) => pattern.replace('ab', replacement))).toEqual(['a!b', '[a]b', 'a!b']);
   });
 
   it('counts and starts where it is told', () => {

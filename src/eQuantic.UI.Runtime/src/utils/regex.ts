@@ -1305,6 +1305,7 @@ export class RegexGroupCollection {
   constructor(
     private readonly all: readonly RegexGroup[],
     private readonly numbers: readonly number[],
+    private readonly regex: Regex | null,
   ) {}
 
   get count(): number {
@@ -1312,17 +1313,18 @@ export class RegexGroupCollection {
   }
 
   item(key: number | string): RegexGroup {
-    if (typeof key === 'number') {
-      const at = this.numbers.indexOf(key);
-      return at < 0 ? MISSING : this.all[at];
-    }
     if (key == null) throw argumentNull('name');
-    return this.all.find((group) => group.name === key) ?? MISSING;
+    const at = this.numbers.indexOf(typeof key === 'number' ? key : this.numberOf(key));
+    return at < 0 ? MISSING : this.all[at];
   }
 
   containsKey(key: string): boolean {
     if (key == null) throw argumentNull('key');
-    return this.all.some((group) => group.name === key);
+    return this.numberOf(key) >= 0;
+  }
+
+  private numberOf(name: string): number {
+    return this.regex?.groupNumberFromName(name) ?? -1;
   }
 
   get keys(): string[] {
@@ -1368,7 +1370,7 @@ export class RegexMatch extends RegexGroup {
     private readonly end: number,
   ) {
     super(text, index, length, success, '0');
-    this.groups = new RegexGroupCollection([this, ...groups.map(([, group]) => group)], [0, ...groups.map(([number]) => number)]);
+    this.groups = new RegexGroupCollection([this, ...groups.map(([, group]) => group)], [0, ...groups.map(([number]) => number)], regex);
   }
 
   /** The text the match was found in, which a replacement's `$_`, `` $` `` and `$'` read. */
@@ -1509,7 +1511,9 @@ class Substitution extends Reader {
 /** `System.Text.RegularExpressions.Regex`. */
 export class Regex {
   private readonly compiled: Compiled;
-  private readonly substitutions = new Map<string, Substitution>();
+  /** The replacement read last, which is all .NET keeps: a loop reads its replacement once, and a text made anew for
+   * each call is not held. */
+  private replacement: { readonly text: string; readonly read: Substitution } | null = null;
 
   // ---- the statics: each builds its regex through the cache, as .NET's do ----
 
@@ -1640,12 +1644,15 @@ export class Regex {
     return this.compiled.names.get(number) ?? '';
   }
 
+  /** The number a name has: .NET looks it up among its names, and over groups that are all unnamed and leave no gap it
+   * keeps no names and reads the text as a number, so `01` is the group 1 of `(a)` and none of `(?<x>a)(b)`. */
   groupNumberFromName(name: string): number {
     if (name == null) throw argumentNull('name');
-    const known = this.compiled.numberByName.get(name);
+    const { numberByName, numbers, names } = this.compiled;
+    const known = numberByName.get(name);
     if (known !== undefined) return known;
-    if (/^\d+$/.test(name) && this.compiled.names.has(Number(name))) return Number(name);
-    return -1;
+    if (!/^\d+$/.test(name) || numbers.some((number, i) => number !== i || names.get(number) !== String(i))) return -1;
+    return Number(name) < numbers.length ? Number(name) : -1;
   }
 
   // ---- matching ----
@@ -1712,12 +1719,10 @@ export class Regex {
   }
 
   substitution(replacement: string): Substitution {
-    let known = this.substitutions.get(replacement);
-    if (known === undefined) {
-      known = new Substitution(replacement, this, (this.options & ECMASCRIPT) !== 0);
-      this.substitutions.set(replacement, known);
+    if (this.replacement?.text !== replacement) {
+      this.replacement = { text: replacement, read: new Substitution(replacement, this, (this.options & ECMASCRIPT) !== 0) };
     }
-    return known;
+    return this.replacement.read;
   }
 
   /** `Replace` with a replacement pattern. */

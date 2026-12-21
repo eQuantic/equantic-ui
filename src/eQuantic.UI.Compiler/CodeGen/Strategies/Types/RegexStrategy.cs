@@ -124,8 +124,13 @@ public class RegexStrategy : ConversionStrategyBase
     private static bool IsOwn(INamedTypeSymbol type) =>
         type.ContainingNamespace?.ToDisplayString() == Namespace && Types.Contains(type.Name);
 
-    private static bool IsRegex(ITypeSymbol? type) =>
-        type is INamedTypeSymbol { Name: "Regex" } named && named.ContainingNamespace?.ToDisplayString() == Namespace;
+    private static bool IsRegex(ITypeSymbol? type) => TwinOf(type) == Twin;
+
+    /// <summary>The runtime's class one of the types crosses as, by the name the runtime exports, which an annotation and
+    /// a type test write; null for any other type. The names a page imports are one namespace and <c>Group</c> is the
+    /// vocabulary's, so every twin but <c>Regex</c> itself is named after it: <c>RegexMatch</c>, <c>RegexGroup</c>.</summary>
+    internal static string? TwinOf(ITypeSymbol? type) =>
+        type is INamedTypeSymbol named && IsOwn(named) ? named.Name == Twin ? Twin : Twin + named.Name : null;
 
     /// <summary>Whether an indexer is a collection's of matches or of groups, which the twin carries as
     /// <c>item</c>.</summary>

@@ -60,7 +60,8 @@ public class RegexConformanceTests
             return match.Groups[1].Value + match.Groups[3].Value + match.Groups["y"].Value + match.Groups.Count
                 + "|" + string.Join(",", named.GetGroupNames()) + "|" + string.Join(",", named.GetGroupNumbers())
                 + "|" + named.GroupNumberFromName("y") + named.GroupNameFromNumber(2)
-                + "|" + match.Groups["nope"].Success + match.Groups[9].Value.Length;
+                + "|" + match.Groups["nope"].Success + match.Groups[9].Value.Length
+                + "|" + match.Groups["01"].Success + Regex.Match("ab", "(a)(b)").Groups["02"].Value;
             """);
 
     [SkippableFact]
@@ -84,6 +85,42 @@ public class RegexConformanceTests
             return walked + "|" + matches.Count + "|" + matches[1].Value + "|" + matches.Last().Index
                 + "|" + string.Join(",", matches.Where(m => m.Length > 3).Select(m => m.Value))
                 + "|" + Regex.Count("aaa", "a*");
+            """);
+
+    /// <summary>A match is asked for by its type: the runtime's class carries a name of its own, since <c>Group</c> is the
+    /// vocabulary's, and a type test writes that one.</summary>
+    [SkippableFact]
+    public void AMatchHeldAsAnObject_IsToldByItsType() =>
+        Same("""
+            var match = Regex.Match("a1", @"(\d)");
+            var held = new object[] { match, match.Groups[1], "text", new Regex("b"), Regex.Matches("aa", "a") };
+            var told = "";
+            foreach (var one in held)
+                told += one switch
+                {
+                    Match found => "match " + found.Value,
+                    Group group => "group " + group.Value,
+                    Regex pattern => "regex " + pattern,
+                    MatchCollection all => "matches " + all.Count,
+                    _ => "other",
+                } + ",";
+            return told + "|" + (held[2] is Match) + (held[0] is Group) + "|" + ((held[1] as Match) == null)
+                + "|" + ((Match)held[0]).Index
+                + "|" + string.Join(",", Regex.Matches("a1b2", @"\d").OfType<Match>().Select(m => m.Value))
+                + "|" + string.Join(",", Regex.Matches("a1b2", @"\d").Cast<Match>().Select(m => m.Index))
+                + "|" + held.OfType<Group>().Count() + held.OfType<Regex>().Count();
+            """);
+
+    [SkippableFact]
+    public void AMethodGroupAndAGuardedRead_AnswerAsTheCallDoes() =>
+        Same("""
+            var digits = new Regex(@"\d");
+            Regex none = null;
+            Match missing = null;
+            var words = new[] { "a1", "b.", "2" };
+            return string.Join(",", words.Where(digits.IsMatch)) + "|" + string.Join(",", words.Select(Regex.Escape))
+                + "|" + digits?.Replace("a1", m => m.Value + "!") + "|" + (none?.IsMatch("1") ?? false)
+                + "|" + digits.Match("a1")?.Groups[0].Value + "|" + (missing?.Groups["x"].Value ?? "none");
             """);
 
     [SkippableFact]

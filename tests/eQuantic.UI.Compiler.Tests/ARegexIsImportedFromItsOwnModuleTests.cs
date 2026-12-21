@@ -21,11 +21,17 @@ public class ARegexIsImportedFromItsOwnModuleTests
 
         public sealed class Matching : StatelessComponent
         {
+            private static readonly Regex Letters = new("[a-z]+");
+
+            private static string Value(Match match) => match.Value;
+
+            private static string Told(object found) => found is Group group ? group.Value : "none";
+
             public override VisualNode Build(ComponentContext context)
             {
                 var digits = new Regex(@"\d+");
                 var found = digits.Match("a12") == Match.Empty ? "none" : Regex.Replace("a12", @"\d", "#");
-                return new Text(found + new Slug("a b").Text + Codes.Of("x1"), TypeRole.BodyM);
+                return new Text(found + Value(Letters.Match(found)) + Told(found) + new Slug("a b").Text + Codes.Of("x1"), TypeRole.BodyM);
             }
         }
         """;
@@ -59,7 +65,7 @@ public class ARegexIsImportedFromItsOwnModuleTests
         {
           "set": "0123456789abcdef",
           "core": ["$eq", "Text", "StatelessComponent", "VisualNode", "BuildContext"],
-          "entries": { "Regex": "regex", "RegexMatch": "regex" },
+          "entries": { "Regex": "regex", "RegexMatch": "regex", "RegexGroup": "regex" },
           "closure": ["runtime.js"],
           "devClosure": ["runtime.dev.js"],
           "imports": {}
@@ -93,15 +99,28 @@ public class ARegexIsImportedFromItsOwnModuleTests
     {
         var module = Built(Manifest, name).Single();
 
-        module.Should().MatchRegex(@"import \{ Regex \} from ""@equantic/runtime/regex\.js"";");
+        module.Should().MatchRegex(@"import \{[^}]*\bRegex\b[^}]*\} from ""@equantic/runtime/regex\.js"";");
         module.Should().NotMatchRegex(@"import \{[^}]*\bRegex\b[^}]*\} from ""@equantic/runtime"";", "the core carries no regex");
         module.Should().NotContain("RegExp(", "the pattern is read as .NET reads it");
+        module.Should().NotMatchRegex(@"import[^;]*""\./(Regex|Match|Group)""", "a type of .NET's is no module of the app's");
     }
 
     [Fact]
     public void EveryUse_NamesTheOneTwin() =>
         Built(Manifest, "Matching").Single()
             .Should().Contain("new Regex(").And.Contain("Regex.replace(").And.Contain("Regex.emptyMatch()");
+
+    /// <summary>.NET's types carry names of the runtime's own, since <c>Group</c> is the vocabulary's: an annotation and a
+    /// type test write the runtime's, and the module imports it.</summary>
+    [Fact]
+    public void AMatchAndAGroup_AreNamedAsTheRuntimeNamesThem()
+    {
+        var module = Built(Manifest, "Matching").Single();
+
+        module.Should().Contain("instanceof RegexGroup").And.Contain("match: RegexMatch");
+        module.Should().MatchRegex(@"import \{[^}]*\bRegexGroup\b[^}]*\} from ""@equantic/runtime/regex\.js"";");
+        module.Should().NotMatchRegex(@"\b(instanceof|:) (Group|Match)\b");
+    }
 
     [Fact]
     public void ABuildHandedNoManifest_StillImportsTheTwin() =>
