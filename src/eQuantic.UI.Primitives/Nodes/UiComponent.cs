@@ -1,8 +1,8 @@
 namespace eQuantic.UI.Primitives;
 
 /// <summary>
-/// What a component's <see cref="UiComponent.Build"/> pass may read: the active theme and the OS
-/// Dynamic Type factor. Deliberately MODE-FREE — components author with <see cref="ColorToken"/>s,
+/// What a component's <see cref="UiComponent.Build"/> pass may read: the active theme and the person's
+/// text size (<see cref="TypeScale"/>). Deliberately MODE-FREE — components author with <see cref="ColorToken"/>s,
 /// never resolved colors, so one built tree realizes in light or dark (realizers resolve). Services
 /// and route data join here as the shared model grows toward the web `RenderContext`.
 /// <para>
@@ -19,7 +19,8 @@ public sealed class ComponentContext
 {
     /// <summary>A frame's context: what its owner hands every component it builds.</summary>
     /// <param name="theme">The theme of the frame.</param>
-    /// <param name="typeScale">The OS text scale.</param>
+    /// <param name="typeScale">The person's text size as the frame states it; null is
+    /// <see cref="Primitives.TypeScale.None"/>.</param>
     /// <param name="density">How tight the target wants its controls.</param>
     /// <param name="measureText">The host's text measurer, when it has one.</param>
     /// <param name="route">The route the tree is drawn for; <see cref="RouteValues.Empty"/> when none is handed.</param>
@@ -28,12 +29,12 @@ public sealed class ComponentContext
     /// <param name="reducedMotion">Whether the person asked their system for less motion. False is the
     /// answer of a context no host draws at a person's settings (an icon built once, a message), and a
     /// host that draws one states it (#499).</param>
-    public ComponentContext(IAppTheme theme, float typeScale = 1f,
+    public ComponentContext(IAppTheme theme, TypeScale? typeScale = null,
         Density density = Density.Comfortable, Func<string, TypeStyle, float>? measureText = null,
         RouteValues? route = null, bool inFlow = false, bool reducedMotion = false)
     {
         _theme = theme;
-        _typeScale = typeScale;
+        _typeScale = typeScale ?? Primitives.TypeScale.None;
         _density = density;
         _measureText = measureText;
         _route = route ?? RouteValues.Empty;
@@ -46,12 +47,13 @@ public sealed class ComponentContext
     {
         _position = position;
         _theme = null!;
+        _typeScale = Primitives.TypeScale.None;
         _route = RouteValues.Empty;
     }
 
     private readonly ComponentElement? _position;
     private readonly IAppTheme _theme;
-    private readonly float _typeScale;
+    private readonly TypeScale _typeScale;
     private readonly Density _density;
     private readonly Func<string, TypeStyle, float>? _measureText;
     private readonly RouteValues _route;
@@ -88,7 +90,14 @@ public sealed class ComponentContext
             ? TextDirection.RightToLeft
             : TextDirection.LeftToRight);
 
-    public float TypeScale => _position is { } at ? ReadFrame(at).TypeScale : _typeScale;
+    /// <summary>
+    /// The person's text size as the frame states it: the system's on Photon, <see cref="Primitives.TypeScale.None"/>
+    /// on the server and in an email, and in the browser <c>None</c> while a served page hydrates and the
+    /// browser's own answer after it. A size a component computes from a style comes from
+    /// <see cref="TypeStyle.ScaledSize(Primitives.TypeScale)"/> or <see cref="TypeStyle.ScaledLineHeight(Primitives.TypeScale)"/>
+    /// at this, so it is the size the text is drawn at.
+    /// </summary>
+    public TypeScale TypeScale => _position is { } at ? ReadFrame(at).TypeScale : _typeScale;
 
     /// <summary>
     /// What the ROUTE said — <c>context.Route.Param("slug")</c>, <c>context.Route.Query("page")</c>.

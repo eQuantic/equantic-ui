@@ -87,7 +87,7 @@ public sealed class Badge : StatelessComponent
         var text = new Text(label, TypeRole.Caption, textColor, maxLines: 1)
         {
             StyleOverride = new TypeStyle(slot?.CountLabelSize ?? 10, slot?.CountLabelLineHeight ?? 12,
-                slot?.CountLabelWeight ?? FontWeight.Bold, 0, 1.3f),
+                slot?.CountLabelWeight ?? FontWeight.Bold, 0, TypeScaling.Linear(1, 1.3f)),
         };
 
         var content = text.Centered();

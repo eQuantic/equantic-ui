@@ -47,7 +47,7 @@ internal sealed class NavigationToolbar
         {
             Role = TypeRole.Title,
             Type = new TypeStyle(_slot?.TitleSize ?? 20, _slot?.TitleLineHeight ?? 26,
-                _slot?.TitleWeight ?? FontWeight.SemiBold, 0, 1.3f),
+                _slot?.TitleWeight ?? FontWeight.SemiBold, 0, TypeScaling.Linear(1, 1.3f)),
             MaxLines = 1,
         };
 

@@ -40,14 +40,23 @@ public enum TypeRole : byte
 }
 
 /// <summary>
-/// One row of the type scale: dp size, line height, weight, letter tracking, and the Dynamic Type
-/// clamp (spec §02: reading roles scale fully to ×1.3; Display/Heading clamp ×1.15, Title ×1.25).
+/// One row of the type scale: dp size, line height, weight, letter tracking, and how it grows with the
+/// person's text size (<see cref="Scaling"/>, which the handoff states per role as a growth and a
+/// ceiling, spec §02).
 /// </summary>
 /// <param name="Size">The face's size in dp.</param>
 /// <param name="LineHeight">The distance between baselines in dp, which is what a column of text measures by.</param>
 /// <param name="Weight">The face's weight.</param>
 /// <param name="Tracking">Letter spacing in dp — negative tightens, which is what the display sizes want.</param>
-/// <param name="MaxScale">How far Dynamic Type may grow this role before it stops (spec §02).</param>
+/// <param name="Scaling">
+/// How this style grows with the person's text size: by the platform's own curve
+/// (<see cref="TypeScaling.Platform"/>, what a style that states nothing has), by a growth up to a
+/// ceiling (<see cref="TypeScaling.Linear"/>), or by a table of sizes and line boxes
+/// (<see cref="TypeScaling.Stops"/>). <see cref="ScaledSize(TypeScale)"/>, <see cref="ScaledLineHeight(TypeScale)"/>
+/// and <see cref="ScaledTracking(TypeScale)"/> are the one resolution every target sets type by. A
+/// table's stop at a factor of 1 is the style's own size and line box, and a style refuses a table
+/// that says otherwise: change such a style's size with <see cref="WithSize"/>, which scales the table.
+/// </param>
 /// <param name="Mono">
 /// The MONOSPACED face instead of the proportional one — code, keys, versions, anything read
 /// column by column. It lives on the STYLE rather than on the node because it changes the glyphs:
@@ -84,28 +93,124 @@ public enum TypeRole : byte
 /// own rather than a value in the weight enum.
 /// </para>
 /// </param>
-public readonly record struct TypeStyle(float Size, float LineHeight, FontWeight Weight, float Tracking, float MaxScale, bool Mono = false, bool Italic = false, FontFamily? Family = null)
+public readonly record struct TypeStyle(float Size, float LineHeight, FontWeight Weight, float Tracking, TypeScaling Scaling, bool Mono = false, bool Italic = false, FontFamily? Family = null)
 {
     /// <summary>
-    /// The effective size under an OS Dynamic Type factor: <c>Size × min(factor, MaxScale)</c>, snapped
-    /// to the atlas whitelist step (0.5dp) to bound glyph memory (spec §02 engine notes).
+    /// How this style grows with the person's text size. A table of stops states this style's own size
+    /// and line box at a factor of 1: a style that says otherwise is refused, naming both.
     /// </summary>
-    public float ScaledSize(float osFactor)
+    public TypeScaling Scaling { get; init => field = Checked(value, Size, LineHeight); } = Checked(Scaling, Size, LineHeight);
+
+    private static TypeScaling Checked(TypeScaling scaling, float size, float lineHeight)
     {
-        var scaled = Size * MathF.Min(MathF.Max(osFactor, 0.5f), MaxScale);
-        return MathF.Round(scaled * 2f) / 2f;
+        if (scaling.Kind != TypeScalingKind.Stops) return scaling;
+        foreach (var stop in scaling.Table)
+        {
+            if (stop.Scale != 1f) continue;
+            if (stop.Size != size || stop.LineHeight != lineHeight)
+                throw new ArgumentException(
+                    $"The table's stop at a factor of 1 is {stop.Size} on {stop.LineHeight}, and the style is {size} on {lineHeight}: a style's own size is its size at the platform's default text size.",
+                    nameof(Scaling));
+        }
+        return scaling;
+    }
+
+    /// <summary>
+    /// The size the style is set at under the person's text size, in dp: the platform's own size for
+    /// <see cref="TypeScaling.Platform"/>, <c>Size × min(ceiling, 1 + growth × (s − 1))</c> for
+    /// <see cref="TypeScaling.Linear"/>, and the straight line between two stops for
+    /// <see cref="TypeScaling.Stops"/>. In single precision, and rounded to no step: the web computes
+    /// 36.55 where a half-dp step would have drawn 36.5, and the two targets must agree.
+    /// </summary>
+    public float ScaledSize(TypeScale scale) => Resolve(scale).Size;
+
+    /// <summary>
+    /// The line box under the person's text size: at the style's ratio to the size for
+    /// <see cref="TypeScaling.Platform"/> (Android's own rule, and what <c>rem</c> does), grown with the
+    /// size for <see cref="TypeScaling.Linear"/>, and the stops' own line boxes for
+    /// <see cref="TypeScaling.Stops"/>, since Apple's leading is not the size's ratio.
+    /// </summary>
+    public float ScaledLineHeight(TypeScale scale) => Resolve(scale).LineHeight;
+
+    /// <summary>
+    /// The letter spacing under the person's text size: unchanged for <see cref="TypeScaling.Linear"/>,
+    /// as the handoff says, and at the style's ratio to the size otherwise, as <c>em</c> does.
+    /// </summary>
+    public float ScaledTracking(TypeScale scale) => Resolve(scale).Tracking;
+
+    private (float Size, float LineHeight, float Tracking) Resolve(TypeScale scale)
+    {
+        if (Size <= 0) return (Size, LineHeight, Tracking);
+        switch (Scaling.Kind)
+        {
+            case TypeScalingKind.Linear:
+            {
+                // The factor is never read under 0.5, nor over the ceiling.
+                var k = MathF.Min(Scaling.Ceiling, 1f + Scaling.Growth * (MathF.Max(scale.Factor, 0.5f) - 1f));
+                return (Size * k, LineHeight * k, Tracking);
+            }
+            case TypeScalingKind.Stops:
+            {
+                var (size, lineHeight) = Between(Scaling.Table, scale.Factor);
+                return (size, lineHeight, Tracking * size / Size);
+            }
+            default:
+            {
+                var size = scale.SizeOf(Size);
+                return (size, LineHeight * size / Size, Tracking * size / Size);
+            }
+        }
+    }
+
+    /// <summary>A stop's size and line box exactly at its factor, the straight line between two stops
+    /// between them, the first stop's below the first and the last's above the last.</summary>
+    private static (float Size, float LineHeight) Between(IReadOnlyList<TypeStop> stops, float factor)
+    {
+        var first = stops[0];
+        if (factor <= first.Scale) return (first.Size, first.LineHeight);
+        var last = stops[^1];
+        if (factor >= last.Scale) return (last.Size, last.LineHeight);
+        var i = 0;
+        while (stops[i + 1].Scale <= factor) i++;
+        var from = stops[i];
+        if (factor == from.Scale) return (from.Size, from.LineHeight);
+        var to = stops[i + 1];
+        var t = (factor - from.Scale) / (to.Scale - from.Scale);
+        return (from.Size + (to.Size - from.Size) * t, from.LineHeight + (to.LineHeight - from.LineHeight) * t);
     }
 
     /// <summary>
     /// The same style at another SIZE, with the line box following the ratio — what CSS's unitless
     /// `line-height` does. Patching only the size leaves a bigger glyph in the old box: a 17dp
     /// label in a 16dp line has its descender outside the line, and whoever rasterizes it has to
-    /// decide whether to clip the 'g'. Nobody should have to decide that.
+    /// decide whether to clip the 'g'. Nobody should have to decide that. A table of stops grows with
+    /// the size: each stop's size and line box scale by the same ratio, and the stop at a factor of 1
+    /// is the new size and line box.
     /// <para>A size given here is a size in dp: a <see cref="Fluid"/> size the style carried gives way to it.</para>
     /// </summary>
-    public TypeStyle WithSize(float size) => Size <= 0
-        ? this with { Size = size, Fluid = null }
-        : this with { Size = size, LineHeight = MathF.Round(LineHeight * size / Size * 2f) / 2f, Fluid = null };
+    public TypeStyle WithSize(float size)
+    {
+        if (Size <= 0) return this with { Size = size, Fluid = null };
+        var lineHeight = MathF.Round(LineHeight * size / Size * 2f) / 2f;
+        if (Scaling.Kind != TypeScalingKind.Stops) return this with { Size = size, LineHeight = lineHeight, Fluid = null };
+        var ratio = size / Size;
+        var table = Scaling.Table.Select(stop => stop.Scale == 1f
+            ? new TypeStop(1f, size, lineHeight)
+            : new TypeStop(stop.Scale, stop.Size * ratio, stop.LineHeight * ratio)).ToArray();
+        return this with { Size = size, LineHeight = lineHeight, Scaling = TypeScaling.Stops(table), Fluid = null };
+    }
+
+    /// <summary>
+    /// The same style with the size and the line box of its table's stop at a factor of 1, whose stops
+    /// are <paramref name="stops"/>: how a style that grows by a table, as Apple's do, is built from
+    /// the table, with no size stated twice. Weight, tracking and face stay the style's own.
+    /// </summary>
+    public TypeStyle WithStops(params IReadOnlyList<TypeStop> stops)
+    {
+        var scaling = TypeScaling.Stops(stops);
+        var own = scaling.Table.First(stop => stop.Scale == 1f);
+        return this with { Size = own.Size, LineHeight = own.LineHeight, Scaling = scaling, Fluid = null };
+    }
 
     /// <summary>
     /// A size that follows the window, when the style has one: <see cref="FluidSize.At"/> the window's
@@ -119,15 +224,21 @@ public readonly record struct TypeStyle(float Size, float LineHeight, FontWeight
     /// The same style at a size that follows the window: <paramref name="percentOfWindow"/> percent
     /// of its width between <paramref name="min"/> and <paramref name="max"/> dp, CSS's
     /// <c>clamp(min, Nvw, max)</c>. The line box and the tracking keep the style's ratio at every
-    /// size.
+    /// size. At the person's text size the two ends grow as the style's scaling grows a size of that
+    /// many dp, and the middle follows the window (<see cref="AtWindow"/>).
     /// <para>
     /// For a paragraph or a role, not a run: a <see cref="TextRun"/> inside a paragraph takes only a
     /// size from its override, so a fluid run override is set at its ceiling. A run that should grow
     /// with the window grows with its paragraph.
     /// </para>
+    /// <para>
+    /// Refused for a style that grows by stops: a table states its sizes, and a window cannot state others.
+    /// </para>
     /// </summary>
     public TypeStyle WithFluidSize(float min, float percentOfWindow, float max)
     {
+        if (Scaling.Kind == TypeScalingKind.Stops)
+            throw new InvalidOperationException("A style that grows by stops states its own sizes, and a size that follows the window cannot state others.");
         // Finite as well: an infinite one is `Infinityvw` or `Infinitypx` in CSS and in the theme's JSON.
         if (!(min > 0) || !float.IsFinite(min))
             throw new ArgumentOutOfRangeException(nameof(min), "A fluid size needs a positive, finite floor.");
@@ -144,31 +255,39 @@ public readonly record struct TypeStyle(float Size, float LineHeight, FontWeight
     }
 
     /// <summary>
-    /// The style a window <paramref name="windowWidth"/> dp wide sets: a fluid size resolved to dp,
-    /// the line box and the tracking following it at the style's own ratio (the web's unitless
-    /// <c>line-height</c> and <c>em</c> letter-spacing), or this style unchanged when its size is
-    /// already in dp. What a target that lays out against a known window (Photon) measures and
-    /// paints with.
+    /// The style a window <paramref name="windowWidth"/> dp wide sets at the person's text size: a
+    /// fluid size resolved to dp, between its floor and its ceiling each grown as the style's scaling
+    /// grows a size of that many dp, with the line box and the tracking following it at the style's
+    /// own ratio (the web's unitless <c>line-height</c> and <c>em</c> letter-spacing). The answer is a
+    /// style whose scaling is <see cref="TypeScaling.Fixed"/>, already grown, so the text service that
+    /// sets it does not grow it a second time. A style whose size is already in dp is returned
+    /// unchanged, and the text service grows it. What a target that lays out against a known window
+    /// (Photon) measures and paints with.
     /// </summary>
-    public TypeStyle AtWindow(float windowWidth)
+    public TypeStyle AtWindow(float windowWidth, TypeScale scale)
     {
         if (Fluid is not { } fluid || Size <= 0) return this;
-        var size = fluid.At(windowWidth);
-        return WithSize(size) with { Tracking = Tracking * size / Size };
+        var floor = Grown(fluid.Min, scale);
+        var ceiling = Grown(fluid.Max, scale);
+        var size = Math.Clamp(windowWidth * fluid.PercentOfWindow / 100f, floor, ceiling);
+        // The line box and the tracking keep their ratio to the size, whatever the scaling: the window sets the
+        // size and they follow it, as the web's unitless line height and em letter-spacing do.
+        return this with
+        {
+            Size = size, LineHeight = LineHeight * size / Size, Tracking = Tracking * size / Size,
+            Scaling = TypeScaling.Fixed, Fluid = null,
+        };
     }
+
+    /// <summary>The size this style sets a text of <paramref name="size"/> dp at, in the person's text size.</summary>
+    private float Grown(float size, TypeScale scale) => (this with { Size = size, Fluid = null }).ScaledSize(scale);
 
     /// <summary>
     /// A style from a SIZE alone, with the typographic default line box (1.25×) — the ratio that
-    /// holds an ascender and a descender without either leaving the line.
+    /// holds an ascender and a descender without either leaving the line. It grows as the platform grows
+    /// type unless <paramref name="scaling"/> says otherwise.
     /// </summary>
     public static TypeStyle OfSize(float size, FontWeight weight, float tracking = 0f,
-        float maxScale = 1.3f) =>
-        new(size, MathF.Round(size * 1.25f * 2f) / 2f, weight, tracking, maxScale);
-
-    /// <summary>Line height under the same factor (same clamp, same snap — the line box grows with the glyphs).</summary>
-    public float ScaledLineHeight(float osFactor)
-    {
-        var scaled = LineHeight * MathF.Min(MathF.Max(osFactor, 0.5f), MaxScale);
-        return MathF.Round(scaled * 2f) / 2f;
-    }
+        TypeScaling scaling = default) =>
+        new(size, MathF.Round(size * 1.25f * 2f) / 2f, weight, tracking, scaling);
 }

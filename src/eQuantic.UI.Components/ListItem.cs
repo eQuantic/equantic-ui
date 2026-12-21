@@ -132,7 +132,7 @@ public sealed class ListItem : StatelessComponent
             {
                 Role = TypeRole.BodyM,
                 Type = new TypeStyle(slot?.TitleSize ?? 15, slot?.TitleLineHeight ?? 20,
-                    slot?.TitleWeight ?? FontWeight.Medium, 0, 1.3f),
+                    slot?.TitleWeight ?? FontWeight.Medium, 0, TypeScaling.Linear(1, 1.3f)),
                 MaxLines = 1,
             },
         }, Title));

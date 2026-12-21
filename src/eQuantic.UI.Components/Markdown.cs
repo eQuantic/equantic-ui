@@ -133,7 +133,7 @@ public sealed class Markdown : StatelessComponent
         // the smaller run does not reopen the leading — the documented TextRun.StyleOverride case.
         var codeMax = style.InlineCodeMaxSize ?? 13.5f;
         var codeSize = prose.Size < codeMax ? prose.Size : codeMax;
-        var code = new TypeStyle(codeSize, prose.LineHeight, prose.Weight, 0f, prose.MaxScale, true);
+        var code = prose.WithSize(codeSize) with { Mono = true, Tracking = 0f };
 
         var spans = new List<TextRun>();
         foreach (var run in runs)
