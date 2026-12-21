@@ -14,13 +14,13 @@ reason: one node instance cannot live in both shapes of the `AdaptiveNode`.
 - `ListDetail` builds BOTH shapes (compact and wide) under one `AdaptiveNode`, and the web mounts both.
 - `ListTitle` is drawn in both shapes (compact with nothing chosen, and the wide list pane), and `Title` in both
   (the compact detail, and the wide detail pane).
-- So each title is `Func<VisualNode>?`, called once per shape that shows it, each call returning a new tree, and
+- So each title is `Func<VisualNode?>?`, called once per shape that shows it, each call returning a new tree, and
   `ListDetailTests.NoNodeIsReachableByTwoPaths` stays as it is.
-- They are constructor parameters, `listTitle` and `title` after `detail`, so the factory, which mirrors the
+- They are constructor parameters, `listTitle` and `title` after `onBack`, so the factory, which mirrors the
   constructor, reaches them: content is a constructor parameter in every component of the catalog.
 - A string still reads, through the lambda: `title: () => "Inbox"` converts on the lambda's return, and the
   conversion crosses to the twin's `VisualNode.fromString` as every other string node does.
-- The break: `Title = "Inbox"` no longer compiles, and an `onBack` or a `style` passed by position is passed by
+- The break: `Title = "Inbox"` no longer compiles, and neither does a `style` passed by position, which is passed by
   name. One migration section on Upgrading carries it.
 
 **Considered and rejected: nodes, as #2086 was first written** (`VisualNode?`, a string converting at the
@@ -31,7 +31,7 @@ defect #366 measured. Passing would mean narrowing the guard, and a guard does n
 
 ## What Changes
 
-- **`ListDetail`**: `Title` and `ListTitle` become `Func<VisualNode>?`. Each shape calls the builder for the pane it
+- **`ListDetail`**: `Title` and `ListTitle` become `Func<VisualNode?>?`. Each shape calls the builder for the pane it
   draws and hands the result to that pane's `AppBar` as its title, so the bar's own work (the title type, one line,
   the title colour, the screen's one level-1 heading through `MergeSemantics`) applies to whatever the app built.
   Null still draws no bar.
@@ -43,8 +43,8 @@ defect #366 measured. Passing would mean narrowing the guard, and a guard does n
 - **The `equantic-native` template's list-detail shell** sets its titles through builders, in the same pull request.
 - **Documentation**: the wiki's Components page (five languages) shows the builder form, and Upgrading (English and
   Portuguese) carries the migration under "To 0.3.0-preview.2", the release after the one this change missed:
-  `ListDetail(list, detail, back) { ListTitle = "Inbox" }` becoming `ListDetail(list, detail, listTitle: () => "Inbox",
-  onBack: back)`.
+  `ListDetail(list, detail, back) { ListTitle = "Inbox" }` becoming `ListDetail(list, detail, back,
+  listTitle: () => "Inbox")`.
 
 ## Proof
 

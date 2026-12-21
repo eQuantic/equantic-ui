@@ -50,14 +50,14 @@ namespace eQuantic.UI.Components;
 /// </summary>
 public sealed class ListDetail : StatelessComponent
 {
-    public ListDetail(Func<VisualNode> list, Func<VisualNode>? detail = null, Func<VisualNode>? listTitle = null,
-        Func<VisualNode>? title = null, Action? onBack = null, ListTheme? style = null)
+    public ListDetail(Func<VisualNode> list, Func<VisualNode>? detail = null, Action? onBack = null,
+        Func<VisualNode?>? listTitle = null, Func<VisualNode?>? title = null, ListTheme? style = null)
     {
         List = list;
         Detail = detail;
+        OnBack = onBack;
         ListTitle = listTitle;
         Title = title;
-        OnBack = onBack;
         Style = style;
     }
 
@@ -83,17 +83,19 @@ public sealed class ListDetail : StatelessComponent
     /// affordance on a phone, above the detail on a wide window. Any node, so a string reads as it did
     /// (<c>title: () =&gt; "Message"</c>) and a glyph beside the words, a count or a logo is the title
     /// too, drawn in the bar's title type and heard as the screen's heading. Called once per shape that
-    /// shows the detail, like <see cref="Detail"/>, and each call must return a NEW tree. Null, or a
-    /// builder that returns nothing, draws no bar, for a detail that carries its own header.
+    /// shows the detail's PANE, and each call must return a NEW tree. The wide shape always shows that pane,
+    /// so the builder also runs while nothing is chosen, over the <see cref="Placeholder"/>, and answers for
+    /// it: <c>title: () =&gt; open?.Title</c>. Null, or a builder that returns nothing, draws no bar, for a
+    /// detail that carries its own header.
     /// </summary>
-    public Func<VisualNode>? Title { get; init; }
+    public Func<VisualNode?>? Title { get; init; }
 
     /// <summary>
     /// Builds the list's own title, handed to the bar above the list in both shapes. Any node, like
     /// <see cref="Title"/>, and called once per shape that shows the list, each call returning a NEW
     /// tree. Null, or a builder that returns nothing, draws no bar.
     /// </summary>
-    public Func<VisualNode>? ListTitle { get; init; }
+    public Func<VisualNode?>? ListTitle { get; init; }
 
     /// <summary>The list pane's width on a wide window (dp). 360 is the Material two-pane figure and
     /// fits a two-line row without truncating the subtitle.</summary>
@@ -124,7 +126,7 @@ public sealed class ListDetail : StatelessComponent
         // Built per variant, never shared — the app's panes included, which is why they arrive as
         // builders: a node belongs to one tree, and both of these are real trees (the web emits
         // both, Photon lays out one). The titles too: each pane calls its title's builder itself.
-        static VisualNode Pane(Func<VisualNode>? title, VisualNode body, IconButton? leading = null)
+        static VisualNode Pane(Func<VisualNode?>? title, VisualNode body, IconButton? leading = null)
         {
             var column = new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
             // A builder that returns nothing draws no bar, as a null title did (`() => open?.Subject` for an item

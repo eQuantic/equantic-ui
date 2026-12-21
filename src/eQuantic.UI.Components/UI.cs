@@ -967,9 +967,9 @@ public static class UI
     /// The panes and their titles arrive as BUILDERS, one call per shape that shows them; the wide
     /// placeholder and the threshold are init slots.</summary>
     public static ListDetail ListDetail(Func<VisualNode> list, Func<VisualNode>? detail = null,
-        Func<VisualNode>? listTitle = null, Func<VisualNode>? title = null, Action? onBack = null,
+        Action? onBack = null, Func<VisualNode?>? listTitle = null, Func<VisualNode?>? title = null,
         ListTheme? style = null) =>
-        new ListDetail(list, detail, listTitle, title, onBack, style);
+        new ListDetail(list, detail, onBack, listTitle, title, style);
 
     /// <summary>Modal dialog with its action row.</summary>
     public static Dialog Dialog(VisualNode title, VisualNode content, DialogAction[] actions,

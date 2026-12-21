@@ -790,11 +790,13 @@ of plain text SHALL keep the id it has today.
 
 ### Requirement: A list-detail's titles are the developer's content, built per shape
 
-`ListDetail` SHALL take `Title` and `ListTitle` as builders (`Func<VisualNode>?`), passed to its constructor as
-`listTitle` and `title` after `detail`, which the factory mirrors. It SHALL call each builder once
+`ListDetail` SHALL take `Title` and `ListTitle` as builders that may return no node (`Func<VisualNode?>?`), passed to
+its constructor as `listTitle` and `title` after `onBack`, which the factory mirrors. It SHALL call each builder once
 for every shape that shows its pane, the compact and the wide, and hand each call's tree to that pane's `AppBar` as
-its title, so the bar's title type, one line, colour and level-1 heading apply to whatever the app built. A null
-builder, or a builder that returns no node, SHALL draw no bar, as a null string did. No node of the built tree SHALL be reachable by two paths.
+its title, so the bar's title type, one line, colour and level-1 heading apply to whatever the app built. The wide
+shape shows the detail's pane with nothing chosen too, so the detail's title is built then as well, over the
+placeholder. A null builder, or a builder that returns no node, SHALL draw no bar, as a null string did. No node of
+the built tree SHALL be reachable by two paths.
 
 #### Scenario: A string title, through the builder
 
@@ -817,7 +819,13 @@ builder, or a builder that returns no node, SHALL draw no bar, as a null string 
 #### Scenario: A builder that returns no title
 
 - **WHEN** an app writes `ListDetail(list, listTitle: () => open?.Subject)` and the string is null
-- **THEN** neither shape draws the list's bar, on either target, as a null `ListTitle` drew none
+- **THEN** neither shape draws the list's bar, on either target, as a null `ListTitle` drew none, and the lambda
+  compiles with no nullable warning
+
+#### Scenario: An onBack passed by position
+
+- **WHEN** an app writes `ListDetail(list, detail, () => _openId = null)` over a `string?` field
+- **THEN** the lambda is the way back, never a title, and building the list-detail does not run it
 
 ### Requirement: A glyph slot takes the developer's node
 

@@ -183,7 +183,8 @@ public class ListDetailTests
     [InlineData(1100)]
     public void ATitleBuilderThatReturnsNothing_DrawsNoBar(int width)
     {
-        var host = new PhotonHost(new ListDetail(Inbox, listTitle: () => null!),
+        string? subject = null;
+        var host = new PhotonHost(new ListDetail(Inbox, listTitle: () => subject),
             PhotonTheme.Instance, ThemeMode.Light, width, 700);
         host.RenderFrame(new DisplayListBuilder());
 

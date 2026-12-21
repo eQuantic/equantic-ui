@@ -1,9 +1,9 @@
 ## 1. The component
 
-- [x] 1.1 `ListDetail.Title` and `ListDetail.ListTitle` become `Func<VisualNode>?`; `Pane` takes the builder and calls
+- [x] 1.1 `ListDetail.Title` and `ListDetail.ListTitle` become `Func<VisualNode?>?`; `Pane` takes the builder and calls
       it once per shape, handing the tree to `AppBar` as its title
 - [x] 1.2 The doc comments say why they are builders (#366's reason); the constructor takes `listTitle` and
-      `title` after `detail`, and the factory in `UI` mirrors it
+      `title` after `onBack`, and the factory in `UI` mirrors it
 - [x] 1.3 `PublicAPI.Unshipped` of Components declares the change (`*REMOVED*` the string properties)
 - [x] 1.4 The `equantic-native` template's list-detail shell writes its titles as builders
 

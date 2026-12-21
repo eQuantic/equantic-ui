@@ -237,10 +237,29 @@ public class ListDetailTests
     [Fact]
     public void ATitleBuilderThatReturnsNothing_DrawsNoBar_InEitherShape()
     {
-        var html = Render(new ListDetail(Inbox, listTitle: () => null!));
+        string? subject = null;
+
+        var html = Render(new ListDetail(Inbox, listTitle: () => subject));
 
         Walk(html).Where(node => node.Tag == "h1").Should().BeEmpty("no shape has a title to head it with");
         TextsIn(html).Should().Contain("First message", "the list itself is still drawn");
+    }
+
+    /// <summary>An <c>onBack</c> passed by position stays the way back. A lambda whose value is a string, such as
+    /// <c>() =&gt; _openId = null</c>, also converts to a title's builder, so with the titles before <c>onBack</c> it
+    /// became the list's title without an error, and un-chose the item while the list was being built.</summary>
+    [Fact]
+    public void AnOnBackPassedByPosition_IsTheWayBack_AndNeverATitle()
+    {
+        string? openId = "first";
+        var pane = new ListDetail(Inbox, () => new Text("The message body"), () => openId = null);
+
+        Render(pane);
+
+        pane.ListTitle.Should().BeNull("the lambda is the way back");
+        openId.Should().Be("first", "building the shapes chooses nothing and un-chooses nothing");
+        pane.OnBack!();
+        openId.Should().BeNull();
     }
 
     /// <summary>Nothing chosen on a phone means the LIST is the screen: no detail bar, and no back

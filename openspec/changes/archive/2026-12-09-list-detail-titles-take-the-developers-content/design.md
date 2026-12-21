@@ -55,9 +55,11 @@ that on the built tree, in both states. Each pane draws its title through an `Ap
 
 ## Decisions
 
-**The titles are `Func<VisualNode>?`, called by each pane.** The component instance holds its state and the web retains
+**The titles are `Func<VisualNode?>?`, called by each pane.** The component instance holds its state and the web retains
 it by path, so what is placed in both shapes must be built once per position (see Prior art for why Flutter does not
-meet the question). The title takes the panes' door rather than a new one.
+meet the question). The title takes the panes' door rather than a new one. It may return no node, as
+`TableView.CellBuilder` may: an item can have no subject, and the wide shape builds the detail's title with nothing
+chosen, so `() => open?.Title` is the ordinary title, and it compiles with no nullable warning.
 
 - Considered: `VisualNode?`, as #2086 was first written. Rejected because the one node is handed to both shapes, which
   `NoNodeIsReachableByTwoPaths` refuses on `Title = "Inbox"` alone (proposal.md).
@@ -72,10 +74,11 @@ overload or conversion is added for the bare string: one shape, as the preview r
 
 - [A call site that wrote `Title = "Inbox"` stops compiling] → CS0029 names the line, and the Upgrading page carries
   the migration under 0.3.0-preview.2.
-- [The constructor takes the titles after `detail`, so an `onBack` passed by position now lands on `listTitle`] → a
-  lambda that returns nothing does not convert to `Func<VisualNode>`, so most such calls stop compiling. One does not:
-  an expression lambda whose value is a string, such as `() => _openId = null` over a `string?` field, converts
-  through the string's implicit conversion, with only a nullable warning. So the migration says to pass `onBack` and
-  `style` by name, and a title builder that returns nothing draws no bar rather than a bar around nothing.
+- [A lambda whose value is a string, such as `() => _openId = null` over a `string?` field, converts to a title's
+  builder] → the titles come after `onBack` in the constructor, so an `onBack` passed by position is still the way
+  back. A `style` passed by position lands on `listTitle` and does not compile, since a `ListTheme` is no builder. With
+  the titles before `onBack`, which this change first had, that `onBack` became the list's title in silence.
+- [The detail's title is built with nothing chosen, for the wide shape's pane] → a constant title over the placeholder
+  is drawn as it was. The doc comment and the migration say so, with `() => open?.Title` as the example.
 - [A builder that returns the same instance each call defeats the rule] → the doc comments say each call must return
   a new tree, as `List` and `Detail` already do, and `NoNodeIsReachableByTwoPaths` fails on it in a test.
