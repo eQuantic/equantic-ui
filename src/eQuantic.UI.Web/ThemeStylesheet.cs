@@ -504,7 +504,7 @@ public static class ThemeStylesheet
         // curve, phase and direction ride the animation shorthand. A scale is about the wrapper's own
         // centre (transform-origin's default), and a fade composites the wrapper's subtree as one
         // group. `prefers-reduced-motion` statically replaces movement — the browser twin of
-        // PhotonHost.ReducedMotion (native renders at rest and stops requesting frames).
+        // PhotonHost.Settings.ReducedMotion (native renders at rest and stops requesting frames).
         css.AppendLine("@keyframes eq-slide-x { 0% { transform: translateX(var(--eq-loop-from)); } 100% { transform: translateX(var(--eq-loop-to)); } }");
         css.AppendLine("@keyframes eq-scale { 0% { transform: scale(var(--eq-loop-from)); } 100% { transform: scale(var(--eq-loop-to)); } }");
         css.AppendLine("@keyframes eq-fade { 0% { opacity: var(--eq-loop-from); } 100% { opacity: var(--eq-loop-to); } }");

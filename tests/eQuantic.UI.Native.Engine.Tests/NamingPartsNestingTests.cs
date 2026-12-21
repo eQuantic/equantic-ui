@@ -36,7 +36,7 @@ public class NamingPartsNestingTests
     [Fact]
     public void Photon_ReadsAPartInsideAPartOnce()
     {
-        var host = new PhotonHost(FieldNamedByAPartInsideAPart(), PhotonTheme.Instance, ThemeMode.Light, 800, 600);
+        var host = new PhotonHost(FieldNamedByAPartInsideAPart(), PhotonTheme.Instance, TestSettings.Light, 800, 600);
         host.RenderFrame(new DisplayListBuilder());
         host.Semantics().Where(stop => stop.Role == SemanticRole.TextField).Select(stop => stop.Label)
             .Should().Equal("Rename file");

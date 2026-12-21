@@ -28,7 +28,7 @@ public class NamingPartsDescribeASelfNamedControlTests
 
     private static IReadOnlyList<Stop> Photon(VisualNode tree)
     {
-        var host = new PhotonHost(tree, Theme, ThemeMode.Light, 800, 600);
+        var host = new PhotonHost(tree, Theme, TestSettings.Light, 800, 600);
         host.RenderFrame(new DisplayListBuilder());
         return [.. host.Semantics().Where(stop => stop.Role is SemanticRole.TextField or SemanticRole.Dialog)
             .Select(stop => new Stop(stop.Role, NullIfEmpty(stop.Label), NullIfEmpty(stop.Description)))];
@@ -40,7 +40,7 @@ public class NamingPartsDescribeASelfNamedControlTests
     {
         var column = new Column(gap: 8);
         foreach (var child in children) column.Add(child);
-        return new Overlay(column) { Modal = true, Open = true };
+        return new Overlay(column, modal: true, open: true);
     }
 
     [Fact]

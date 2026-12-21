@@ -47,7 +47,7 @@ public class SubtreeThemeFacesTests
     private static (PhotonHost Host, Recorder Recorder) Draw(VisualNode root, IAppTheme? app = null)
     {
         var recorder = new Recorder();
-        var host = new PhotonHost(root, app ?? PhotonTheme.Instance, ThemeMode.Light, 480, 320, recorder)
+        var host = new PhotonHost(root, app ?? PhotonTheme.Instance, TestSettings.Light, 480, 320, recorder)
         {
             TextRasterizer = recorder,
         };
@@ -75,7 +75,7 @@ public class SubtreeThemeFacesTests
     [Fact]
     public void ARunOfCode_InAParagraphUnderASection_IsMeasuredInItsCodeFace()
     {
-        var paragraph = new Text("", TypeRole.BodyM) { Spans = [new TextRun("run "), new TextRun("it", Mono: true)] };
+        var paragraph = new Text("", TypeRole.BodyM, spans: [new TextRun("run "), new TextRun("it", Mono: true)]);
 
         var (_, recorder) = Draw(new Theme(SubtreeFacesTheme.Section(PhotonTheme.Instance), paragraph));
 
@@ -138,7 +138,7 @@ public class SubtreeThemeFacesTests
     public void ALayerShownFromASection_IsMeasuredAndPaintedInItsFaces()
     {
         var (_, recorder) = Draw(new Theme(SubtreeFacesTheme.Section(PhotonTheme.Instance),
-            Column(new Text("Page", TypeRole.BodyM), new Overlay(new Text("Layer", TypeRole.BodyM)) { Modal = false })));
+            Column(new Text("Page", TypeRole.BodyM), new Overlay(new Text("Layer", TypeRole.BodyM), modal: false))));
 
         recorder.FamiliesOf("Layer").Should().NotBeEmpty().And.OnlyContain(family => family == "Fraunces");
         recorder.FamiliesOf("Page").Should().NotBeEmpty().And.OnlyContain(family => family == "Fraunces");

@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using eQuantic.UI.Components;
 using eQuantic.UI.Primitives;
 

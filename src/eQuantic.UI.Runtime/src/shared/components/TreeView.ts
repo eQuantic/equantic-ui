@@ -1,5 +1,6 @@
 import { $eq, $NavigableMoveValue, Anchored, Box, BoxStyle, BuildContext, Color, ColorToken, ContextRequest, ContextTarget, CornerRadii, DateTime, EdgeInsets, Flexible, Icon, IconGlyph, KeyChord, ListTheme, Navigable, Positioned, Pressable, Row, ScrollRequest, ScrollView, Shortcut, SizeValue, SortDrop, Stack, StatefulComponent, StyleDiff, Text, TextEntry, TreePlace, UiComponent, VisualNode } from "../runtime-exports";
 import { ControlMetrics$height } from "./ControlMetrics$height";
+import { FocusNode } from "./FocusNode";
 import { MenuItem } from "./MenuItem";
 import { MenuPanel$build } from "./MenuPanel$build";
 import { MenuPanel$firstEnabled } from "./MenuPanel$firstEnabled";
@@ -11,6 +12,7 @@ import { TreeMove } from "./TreeMove";
 import { TreeNode } from "./TreeNode";
 import { TreeRowState } from "./TreeRowState";
 import { TreeViewRow } from "./TreeViewRow";
+import { Focus } from "../focus-nodes";
 import { Sortable } from "../sortable-nodes";
 import { SortableItem } from "../sortable-nodes";
 
@@ -47,7 +49,7 @@ export class TreeView extends StatefulComponent {
     _reloadSeen: any = null;
     _working: any = $eq.collections.hashSet<string>();
     _busy: any = $eq.collections.hashSet<string>();
-    _focusVersion: number = 0;
+    _focus: FocusNode = new FocusNode();
     _menuKey: any = null;
     _menuAt: any = null;
     _menuItems: MenuItem[] = [];
@@ -300,11 +302,12 @@ export class TreeView extends StatefulComponent {
         }
         let items: VisualNode[] = [];
         for (let i = 0; i < this._rows.length; i = i + 1 | 0) $eq.collections.listAdd(items, this.buildRow(context, slot, this._rows[i], i === active && this._keyboard));
-        let tree: VisualNode = new Navigable($eq.delegates.bound(this, this.move), items, { role: 'tree', label: this.label, activeCell: active >= 0 ? [active, 0] : null, onTextSearch: $eq.delegates.bound(this, this.search).bind(this), focusVersion: this._focusVersion });
+        let tree: VisualNode = new Navigable($eq.delegates.bound(this, this.move), items, { role: 'tree', label: this.label, activeCell: active >= 0 ? [active, 0] : null, onTextSearch: $eq.delegates.bound(this, this.search).bind(this) });
         let editing = !(this._editKey == null);
         if (!(this.onMoved == null)) {
             tree = new Sortable(tree, 'tree', $eq.delegates.bound(this, this.dropped), SdkStrings.sorting, null, { axis: 'vertical', nests: true, indent: this._indent, label: this.label, accepts: $eq.delegates.bound(this, this.accepts).bind(this), onHovered: $eq.delegates.bound(this, this.hovered).bind(this), enabled: !editing });
         }
+        tree = new Focus(tree, this._focus);
         let menuOpen = !(this._menuKey == null);
         let activeNode = active >= 0 ? this._rows[active].node : null;
         let activeFree = !(activeNode == null) && !this._busy.has(activeNode.key);
@@ -399,7 +402,7 @@ export class TreeView extends StatefulComponent {
         if (!(this.onMoved == null)) item = new SortableItem(item, node.key, { key: key, enabled: !busy && this._editKey == null, depth: row.level - 1 | 0 });
         if (!(this.menuBuilder == null)) item = new ContextTarget(item, (request) => this.requestMenu(node, request), { key: key, enabled: !busy && !renaming });
         if (this._menuKey === node.key) {
-            item = new Anchored(item, MenuPanel$build(context, this._menuItems, true, this._menuHighlight, $eq.delegates.bound(this, this.chooseMenu), null, null), { key: key, at: this._menuAt, placement: 'bottomStart', open: true, onDismiss: $eq.delegates.bound(this, this.closeMenu).bind(this), panelRole: 'menu', activeIndex: this._menuHighlight });
+            item = new Anchored(item, MenuPanel$build(context, this._menuItems, true, this._menuHighlight, $eq.delegates.bound(this, this.chooseMenu), null, null), 'bottomStart', this._menuAt, 4, true, $eq.delegates.bound(this, this.closeMenu), false, false, 'menu', this._menuHighlight, false, null, null, { key: key });
         }
         return item;
     }
@@ -678,7 +681,7 @@ export class TreeView extends StatefulComponent {
         this._editKey = null;
         this._editSerial = this._editSerial + 1 | 0;
         if (!giveBack) return;
-        this._focusVersion = this._focusVersion + 1 | 0;
+        this._focus.requestFocus();
         this._keyboard = true;
     }
 

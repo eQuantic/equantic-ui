@@ -900,7 +900,9 @@ A vocabulary enum's union SHALL be named, in every module eqc writes, with a cha
 (`$DensityValue` for `Density`), so a type of any name an app or the vocabulary declares beside the enum
 SHALL be that type, imported from its own module, and never taken for the union. Every top-level non-flags enum
 of the vocabulary's assemblies SHALL have its union, an internal one included, since a twin imports the union of
-whatever enum its C# names. A `file` enum, whose metadata name no code can say, SHALL have none.
+whatever enum its C# names. A `file` enum, whose metadata name no code can say, SHALL have none. A twin SHALL name
+a union only for an enum that has one: a nested enum, which is its owner's, and a `file` enum SHALL cross as the
+member string they are.
 
 #### Scenario: An app's record named like the union
 
@@ -913,6 +915,13 @@ whatever enum its C# names. A `file` enum, whose metadata name no code can say, 
 
 - **WHEN** an assembly holds an internal top-level enum, a `file` enum and a public class with a nested enum
 - **THEN** the generator's list of unions holds the internal enum, and neither the `file` one nor the nested one
+
+#### Scenario: A twin names no union the runtime does not write
+
+- **WHEN** a class of the vocabulary holds a field of a private nested enum, one of a `file` enum, one of an internal
+  top-level enum, and a static array of a public top-level enum
+- **THEN** the nested and the `file` fields are annotated `string`, the internal one `$HeldValue`, the array
+  `$ProbeErrorValue[]`, and the module imports no union but those two
 
 ### Requirement: A named argument and an initializer both reach the twin
 
@@ -1080,3 +1089,25 @@ A class's or a struct's primary-constructor parameter that a method, an accessor
 
 - **WHEN** `class Sized2(int side) { public int Size { get; } = side; public int Twice() { var t = side * 2; return t; } }` is built with 7
 - **THEN** `Size` is 7 and `Twice()` is 14, as .NET answers
+
+### Requirement: A component may derive from an abstract component of its own
+
+The build SHALL write a component that derives from an abstract component of the app's or the library's own as C# runs
+it: the derived component's constructor SHALL hand its base's constructor the arguments of its `: base(…)`, and the
+abstract component SHALL be an abstract class whose `Build`, when it declares none, stays abstract for the subclass to
+implement.
+
+#### Scenario: The base's constructor receives its arguments
+
+- **WHEN** `NameBox : SheetView` declares `public NameBox(Controller controller) : base(controller)`
+- **THEN** its twin's constructor hands `super` the controller, and the base holds it
+
+#### Scenario: The base stays abstract
+
+- **WHEN** `SheetView : StatefulComponent` is abstract and declares no `Build`
+- **THEN** its twin is an abstract class with no `build` of its own, and `NameBox`'s twin implements it
+
+#### Scenario: The runtime's views share it
+
+- **WHEN** the spreadsheet's grid and bars derive from `SheetView`
+- **THEN** the runtime's strict `tsc` accepts their twins

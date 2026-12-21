@@ -27,6 +27,7 @@ IAppTheme.sheet
 IAppTheme.sortable
 IAppTheme.table
 IAppTheme.textFamily
+IAppTheme.values
 ICodeCompletionProvider.resolveAsync
 ICodeCompletionProvider.triggerCharacters
 ICodeLanguage.keywords

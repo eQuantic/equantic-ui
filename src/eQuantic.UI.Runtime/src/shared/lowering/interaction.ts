@@ -22,10 +22,10 @@ import { readsRightToLeft } from '../../dom/reading-direction';
 import { declareShortcut, shortcutMark } from '../../dom/shortcuts';
 import { Motion } from '../design-system.generated';
 import { writtenDestination } from '../../utils/link-scheme';
-import { DISPOSABLE, nodeStateFor, positionOf, type NodeState } from '../node-states';
+import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, atomicAttrs, bezier, chordId, element, pct, prependClass, px, sizeValue, towardEnd } from './styles';
+import { PRESSABLE_RESET, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, atomicAttrs, bezier, chordId, controlAtRoot, element, pct, prependClass, px, sizeValue, towardEnd } from './styles';
 import { liveInEnclosingArms, lowerNode, pathScope, walkState } from './walk';
 import { containerSettle, semanticsHost } from './semantics';
 import { capsAt, drawsNoBox, fills } from './containers';
@@ -345,6 +345,14 @@ export function lowerPressable(
   // the child keeps being the real control, and the markup stays legal. The C# realizer decides
   // this the same way, from the same lowered subtree, or hydration disagrees about the whole thing.
   const wrapping = child != null && wrapsAnInteractive(child);
+  // A pressable whose content IS one control, a Menu around the icon button that opens it, is that control (C# twin,
+  // #2319): the control keeps its role and its place in the Tab order and takes the pressable's name and state, and the
+  // pressable keeps the press, which the control's own click reaches as it bubbles. A span that is a button holding a
+  // button is two controls nested, which axe calls nested-interactive and a reader meets as two stops for one thing.
+  const lent =
+    wrapping && child && (pressable.role ?? 'button') === 'button' && !disabled && pressable.canRequestFocus !== false
+      ? controlAtRoot(child)
+      : null;
   // A tree item is a div (#1529): ARIA in HTML refuses role="treeitem" on a button, and its keyboard
   // is the tree's (the C# twin decides the same).
   const treeItem = pressable.role === 'treeItem';
@@ -359,16 +367,18 @@ export function lowerPressable(
   // alignment and pointer-events, the same on every control.
   prependClass(node, PRESSABLE_RESET);
 
-  if (wrapping) {
+  if (wrapping && !lent) {
     node.attributes['role'] = 'button';
     if (!disabled) node.attributes['tabindex'] = '0';
   }
-  if (pressable.label) node.attributes['aria-label'] = pressable.label;
+  // What a reader hears of the control: on the control the pressable lent itself to, or on the pressable.
+  const said = lent ?? node;
+  if (pressable.label) said.attributes['aria-label'] = pressable.label;
   // Disclosure stated, not merely painted — the C# realizer emits the same attribute.
   if (pressable.expanded !== undefined && pressable.expanded !== null)
-    node.attributes['aria-expanded'] = pressable.expanded ? 'true' : 'false';
+    said.attributes['aria-expanded'] = pressable.expanded ? 'true' : 'false';
   // §10 initial focus — the marker the trap controller prefers (C# twin emits it identically).
-  if (pressable.initialFocus === true) node.attributes['data-eq-initial-focus'] = '';
+  if (pressable.initialFocus === true) said.attributes['data-eq-initial-focus'] = '';
   // Selection stated, not merely painted — a fill colour says nothing to a screen reader.
   if (pressable.role === 'radio') {
     // One choice of an exclusive set: the wrapping Adjustable is the one Tab stop, so the item
@@ -436,7 +446,7 @@ export function lowerPressable(
     // announcing "not current" is worse than silence.
     if (pressable.selected === true) node.attributes['aria-current'] = 'page';
   } else if (pressable.selected !== undefined && pressable.selected !== null) {
-    node.attributes['aria-pressed'] = pressable.selected ? 'true' : 'false';
+    said.attributes['aria-pressed'] = pressable.selected ? 'true' : 'false';
   }
   if (disabled && !wrapping && !treeItem) node.attributes['disabled'] = '';
   if (disabled && (wrapping || treeItem)) node.attributes['aria-disabled'] = 'true';
@@ -516,10 +526,6 @@ export function lowerShortcut(
 }
 
 /** The attribute a focus-scoped shortcut's subtree carries, whose value names the scope. */
-/** The class every pressable carries, enabled or not, whose rule in the theme's stylesheet neutralizes the
- * user agent's button (#2283); the C# twin is `WebLoweringVisitor.PressableReset`. */
-export const PRESSABLE_RESET = 'eq-press';
-
 const FOCUS_SCOPE = 'data-eq-focus-scope';
 
 /** Whether the keyboard focus is inside the element stamped with this scope: the focused element's
@@ -670,30 +676,6 @@ export function lowerAdjustable(node: AdjustableNode, context: LoweringContext, 
   return host;
 }
 
-/** What a composite keeps between renders: the focus version it was last built with, and its host. */
-class CompositeFocusState implements NodeState {
-  /** Disposed when its position leaves the tree (`node-states.ts`). */
-  static readonly $interfaces = DISPOSABLE;
-
-  built: number | null = null;
-  host: HTMLElement | null = null;
-
-  dispose(): void {
-    this.host = null;
-  }
-}
-
-/** Gives a composite's host the keyboard once the render that asked for it is in the page: the field it
- * replaces must be gone first, or its blur would answer after the focus moved. */
-function focusCompositeAfterRender(state: CompositeFocusState): void {
-  const focus = () => {
-    const host = state.host;
-    if (host?.isConnected && document.activeElement !== host) host.focus({ preventScroll: true });
-  };
-  if (typeof queueMicrotask === 'function') queueMicrotask(focus);
-  else setTimeout(focus, 0);
-}
-
 /** The id a cell answers to for aria-activedescendant — the C# twin builds the same string. */
 function navigableCellId(scope: string, row: number, item: number): string {
   return `eq-cell-${scope}-${row}-${item}`;
@@ -755,20 +737,6 @@ export function lowerNavigable(node: NavigableNode, context: LoweringContext, pa
       node.activeCell[0],
       node.activeCell[1],
     );
-
-  // The keyboard back to the composite's stop when a version higher than the one it was last built with
-  // arrives: a field inside it closed (C# twin: PhotonHost's focus versions). The first build only records
-  // the version, so a composite mounted with any version takes nothing.
-  if (typeof document !== 'undefined') {
-    const state = nodeStateFor(positionOf(context.frame, node), CompositeFocusState);
-    const version = node.focusVersion ?? 0;
-    const built = state.built;
-    state.built = version;
-    host.events['eq:mounted'] = ((element: HTMLElement) => {
-      state.host = element;
-    }) as unknown as EventHandler;
-    if (built !== null && version > built) focusCompositeAfterRender(state);
-  }
 
   if (node.onMove) {
     const move = node.onMove;

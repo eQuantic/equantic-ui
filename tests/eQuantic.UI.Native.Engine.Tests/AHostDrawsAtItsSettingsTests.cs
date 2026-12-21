@@ -1,0 +1,157 @@
+using eQuantic.UI.Native.Components;
+using eQuantic.UI.Native.Engine;
+using eQuantic.UI.Primitives;
+using FluentAssertions;
+using Xunit;
+
+namespace eQuantic.UI.Native.Engine.Tests;
+
+/// <summary>
+/// A host draws at its <see cref="PhotonHost.Settings"/>, and a change asks for what it needs (#499):
+/// a frame always, and in it a build of the components that read a value of the frame that changed and
+/// of no other. Photon draws every frame it is asked for, so each test asserts the ASK (the host wants a
+/// frame, or does not) and counts the builds, never only the picture, which would come anyway.
+/// </summary>
+public class AHostDrawsAtItsSettingsTests
+{
+    private static readonly PhotonTheme Theme = PhotonTheme.Instance;
+
+    private sealed class Log
+    {
+        public List<string> Entries { get; } = new();
+    }
+
+    /// <summary>Reads nothing of the frame.</summary>
+    private sealed class Bystander(Log log) : StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context)
+        {
+            log.Entries.Add("bystander");
+            return new Text("bystander", TypeRole.BodyM);
+        }
+    }
+
+    /// <summary>Reads the request for less motion.</summary>
+    private sealed class MotionReader(Log log) : StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context)
+        {
+            log.Entries.Add($"motion {context.ReducedMotion}");
+            return new Text("motion", TypeRole.BodyM);
+        }
+    }
+
+    /// <summary>Reads what a build can read of the person's settings.</summary>
+    private sealed class SettingsReader(Log log) : StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context)
+        {
+            log.Entries.Add(FormattableString.Invariant($"motion {context.ReducedMotion} scale {context.TypeScale}"));
+            return new Text("settings", TypeRole.BodyM);
+        }
+    }
+
+    private static Box Fill() => new(new BoxStyle { Width = 60, Height = 30, Background = Theme.Colors(Variant.Primary).Base });
+
+    private static Color[] Fills(DisplayListBuilder builder) =>
+        builder.Build().Commands.ToArray().Where(command => command.Kind == DrawCommandKind.FillRRect)
+            .Select(command => command.Paint.Color).ToArray();
+
+    [Fact]
+    public void AChangeOfMode_WantsAFrame_PaintsTheOtherLegs_AndBuildsNoComponent()
+    {
+        var log = new Log();
+        var host = new PhotonHost(new Column { new Bystander(log), Fill() }, Theme, TestSettings.Light, 300, 200);
+        host.RenderFrame(new DisplayListBuilder());
+        host.NeedsRender.Should().BeFalse("nothing asked for a frame after the first");
+        log.Entries.Clear();
+
+        host.Settings = host.Settings with { Mode = ThemeMode.Dark };
+
+        host.NeedsRender.Should().BeTrue("the next frame paints in the other mode, and the shell draws only when asked");
+        var builder = new DisplayListBuilder();
+        host.RenderFrame(builder);
+        Fills(builder).Should().Contain(Theme.Colors(Variant.Primary).Base.Dark).And
+            .NotContain(Theme.Colors(Variant.Primary).Base.Light);
+        log.Entries.Should().BeEmpty("no build can read the mode: a colour is a token the frame resolves when it paints");
+    }
+
+    [Fact]
+    public void AChangeOfContrast_WantsAFrame_AndBuildsNoComponent()
+    {
+        var log = new Log();
+        var host = new PhotonHost(new Column { new Bystander(log), Fill() }, Theme, TestSettings.Dark, 300, 200);
+        host.RenderFrame(new DisplayListBuilder());
+        log.Entries.Clear();
+
+        host.Settings = host.Settings with { Contrast = ContrastLevel.More };
+
+        host.NeedsRender.Should().BeTrue();
+        var builder = new DisplayListBuilder();
+        host.RenderFrame(builder);
+        Fills(builder).Should().Contain(Theme.Colors(Variant.Primary).Base.MoreDark);
+        log.Entries.Should().BeEmpty("no build can read the contrast");
+    }
+
+    [Fact]
+    public void TheSameSettingsAgain_WantNoFrame()
+    {
+        var host = new PhotonHost(new Column { Fill() }, Theme, TestSettings.Light, 300, 200);
+        host.RenderFrame(new DisplayListBuilder());
+
+        host.Settings = new SystemSettings
+        {
+            Mode = ThemeMode.Light, Contrast = ContrastLevel.Standard, ReducedMotion = false, TypeScale = 1,
+        };
+
+        host.NeedsRender.Should().BeFalse("a record equal to the one the host holds changes nothing a frame draws");
+    }
+
+    [Fact]
+    public void LessMotion_BuildsTheReaderAgain_AndNotItsNeighbour()
+    {
+        var log = new Log();
+        var host = new PhotonHost(new Column { new MotionReader(log), new Bystander(log) }, Theme, TestSettings.Light, 300, 200);
+        host.RenderFrame(new DisplayListBuilder());
+        log.Entries.Should().Equal("motion False", "bystander");
+        log.Entries.Clear();
+
+        host.Settings = host.Settings with { ReducedMotion = true };
+
+        host.NeedsRender.Should().BeTrue();
+        host.RenderFrame(new DisplayListBuilder());
+        log.Entries.Should().Equal(["motion True"], "the reader builds with the new answer, and the bystander read nothing");
+    }
+
+    [Fact]
+    public void ALargerTypeScale_BuildsTheReaderAgain_AndNotItsNeighbour()
+    {
+        var log = new Log();
+        var host = new PhotonHost(new Column { new SettingsReader(log), new Bystander(log) }, Theme, TestSettings.Light, 300, 200);
+        host.RenderFrame(new DisplayListBuilder());
+        log.Entries.Clear();
+
+        host.Settings = host.Settings with { TypeScale = 1.3f };
+
+        host.NeedsRender.Should().BeTrue();
+        host.RenderFrame(new DisplayListBuilder());
+        log.Entries.Should().Equal(["motion False scale 1.3"]);
+    }
+
+    /// <summary>The record a host is built with is what its first frame draws at, every member of it.</summary>
+    [Fact]
+    public void AHostBuiltByHand_DrawsItsFirstFrameAtEveryMember()
+    {
+        var log = new Log();
+        var settings = new SystemSettings
+        {
+            Mode = ThemeMode.Dark, Contrast = ContrastLevel.More, ReducedMotion = true, TypeScale = 1.3f,
+        };
+        var host = new PhotonHost(new Column { new SettingsReader(log), Fill() }, Theme, settings, 400, 300);
+        var builder = new DisplayListBuilder();
+        host.RenderFrame(builder);
+
+        log.Entries.Should().Equal("motion True scale 1.3");
+        Fills(builder).Should().Contain(Theme.Colors(Variant.Primary).Base.MoreDark, "the dark leg at More");
+    }
+}

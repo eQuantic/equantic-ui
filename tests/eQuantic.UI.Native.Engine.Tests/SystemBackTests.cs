@@ -23,7 +23,7 @@ public class SystemBackTests
 {
     private static PhotonHost Open(VisualNode root, float width = 390, float height = 700)
     {
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, width, height);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, width, height);
         host.RenderFrame(new DisplayListBuilder());
         return host;
     }
@@ -91,11 +91,7 @@ public class SystemBackTests
     public void BackClosesAnOpenMenu()
     {
         var closed = 0;
-        var host = Open(new Anchored(new Button("Menu"), new Text("Item"))
-        {
-            Open = true,
-            OnDismiss = () => closed++,
-        });
+        var host = Open(new Anchored(new Button("Menu"), new Text("Item"), open: true, onDismiss: () => closed++));
 
         host.Back().Should().BeTrue();
         closed.Should().Be(1);

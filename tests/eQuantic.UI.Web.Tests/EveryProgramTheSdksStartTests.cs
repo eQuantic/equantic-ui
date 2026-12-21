@@ -315,6 +315,8 @@ public class EveryProgramTheSdksStartTests
         File.WriteAllText(Path.Combine(bin, "osx-arm64", "Cash$Flow.dll"), "");
         Directory.CreateDirectory(Path.Combine(directory, "obj", "eQuantic"));
         File.WriteAllText(Path.Combine(directory, "obj", "eQuantic", "Cash$Flow.entitlements"), "<plist/>");
+        // The app's vector catalog, as the build wrote it, beside an icon written in C# (#2010).
+        File.WriteAllText(Path.Combine(directory, "obj", "Vectors.g.cs"), "");
         try
         {
             var probe = Path.Combine(directory, "probe.proj");
@@ -328,7 +330,8 @@ public class EveryProgramTheSdksStartTests
                     ("EQuanticBundleId", "com.example.cash"),
                     ("Version", "1.2.3"),
                     ("EQuanticSigningIdentity", identity),
-                    ("EQuanticAppIconSource", "$(MSBuildProjectDirectory)/icon.png"),
+                    ("EQuanticAppIconSource", "$(MSBuildProjectDirectory)/AppIcon.cs"),
+                    ("EQuanticVectorsFile", "$(MSBuildProjectDirectory)/obj/Vectors.g.cs"),
                     ("_EqIconToolDir", "$(MSBuildProjectDirectory)/tools $x/"),
                     ("_EqIconDir", "$(MSBuildProjectDirectory)/obj/eQuantic"),
                     ("TargetDir", "$(MSBuildProjectDirectory)/bin/"),
@@ -339,6 +342,8 @@ public class EveryProgramTheSdksStartTests
                     ("EQuanticNotaryPassword", password),
                     ("EQuanticPackageFormat", "Dmg")),
                 UsingTasks(shipped),
+                Target(shipped, "_EQuanticVectorInputs"),
+                Target(shipped, "EQuanticVectors"),
                 Target(shipped, "_EQuanticAppIconInputs"),
                 Target(shipped, "EQuanticResolveMacPackaging"),
                 Target(shipped, "EQuanticMacAppBundle"),
@@ -358,7 +363,7 @@ public class EveryProgramTheSdksStartTests
                 Call("dotnet", tool, "entitlements", "--assembly", bin + "/Cash$Flow.dll", "--plist", entitlements,
                     "--also", "com.apple.security.cs.disable-library-validation;com.apple.security.cs.allow-jit",
                     "--hardened", "true"),
-                Call("dotnet", tool, "--source", directory + "/icon.png", "--macos", icns),
+                Call("dotnet", tool, "--source", directory + "/AppIcon.cs;" + directory + "/obj/Vectors.g.cs", "--macos", icns),
                 Call("dotnet", tool, "bundle", "--app", bundle, "--exec", "Cash$Flow", "--name", AppName,
                     "--id", "com.example.cash", "--version", "1.2.3", "--icns", icns,
                     "--capabilities", bin + "/Cash$Flow.dll", "--payload", bin + "/",
@@ -366,7 +371,7 @@ public class EveryProgramTheSdksStartTests
                 Call("chmod", "+x", bundle + "/Contents/MacOS/Cash$Flow"),
                 Call("codesign", "--force", "--deep", "--sign", identity, "--options", "runtime",
                     "--entitlements", entitlements, "--identifier", "com.example.cash", bundle),
-                Call("dotnet", tool, "--source", directory + "/icon.png", "--macos", icns),
+                Call("dotnet", tool, "--source", directory + "/AppIcon.cs;" + directory + "/obj/Vectors.g.cs", "--macos", icns),
                 Call("dotnet", tool, "bundle", "--app", ship, "--exec", "Cash$Flow", "--name", AppName,
                     "--id", "com.example.cash", "--version", "1.2.3", "--icns", icns,
                     "--capabilities", bin + "/Cash$Flow.dll", "--payload", bin + "/publish/", "--exclude", dmg),
@@ -467,6 +472,8 @@ public class EveryProgramTheSdksStartTests
                     new XAttribute("Include", $"$(_EqAssetsGenerated)/android/res/mipmap-{bucket}/ic_launcher.png"),
                     new XAttribute("EqAppIcon", "true")))),
                 UsingTasks(shipped),
+                Target(shipped, "_EQuanticVectorInputs"),
+                Target(shipped, "EQuanticVectors"),
                 Target(shipped, "_EQuanticAppIconInputs"),
                 Target(shipped, "_EQuanticAndroidIconArguments"),
                 Target(shipped, "EQuanticAndroidIcon"),

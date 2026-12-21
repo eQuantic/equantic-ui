@@ -21,8 +21,8 @@ public class GradientShimmerTests
     private static DrawCommand[] Render(VisualNode root, float timeMs = 0, bool reducedMotion = false)
     {
         var builder = new DisplayListBuilder();
-        PhotonRealizer.Realize(root, 200, 40, Theme, ThemeMode.Light, ContrastLevel.Standard, builder,
-            timeMs: timeMs, reducedMotion: reducedMotion);
+        PhotonRealizer.Realize(root, 200, 40, Theme, TestSettings.Light with { ReducedMotion = reducedMotion }, builder,
+            timeMs: timeMs);
         return builder.Build().Commands.ToArray();
     }
 
@@ -214,7 +214,7 @@ public class GradientShimmerTests
     {
         var builder = new DisplayListBuilder();
         var frame = PhotonRealizer.Realize(new Skeleton(SkeletonShape.Line, 160), 200, 40, Theme,
-            ThemeMode.Light, ContrastLevel.Standard, builder, timeMs: 700, reducedMotion: true);
+            TestSettings.Light with { ReducedMotion = true }, builder, timeMs: 700);
 
         frame.HasActiveMotion.Should().BeFalse("a hidden decorative loop must not keep frames hot");
         var fills = builder.Build().Commands.ToArray().Where(c => c.Kind == DrawCommandKind.FillRRect).ToList();
@@ -236,7 +236,7 @@ public class GradientShimmerTests
 
         using var backend = new ReferenceBackend();
         using var surface = backend.CreateSurface(240, 76);
-        var host = new PhotonHost(column, PhotonTheme.Instance, mode, 240, 76);
+        var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.In(mode), 240, 76);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder, timeMs: 700);
         backend.Render(builder.Build(), surface);

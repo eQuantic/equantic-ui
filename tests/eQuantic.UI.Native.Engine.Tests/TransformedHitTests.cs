@@ -34,7 +34,7 @@ public class TransformedHitTests
         }), () => pressed.Add("square"));
         var page = new Box(new BoxStyle { Padding = EdgeInsets.All(inset) }, square);
         // A pointer's density, where a 40-square keeps its own box as its target.
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 100, 100) { Density = Density.Compact };
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 100, 100) { Density = Density.Compact };
         host.RenderFrame(new DisplayListBuilder());
         return (host, pressed);
     }
@@ -85,7 +85,7 @@ public class TransformedHitTests
             Background = BaseFill,
             Hover = new StyleDiff { Transform = Transform2D.Translate(0, 20) },
         }), () => pressed.Add("square"));
-        var host = new PhotonHost(square, PhotonTheme.Instance, ThemeMode.Light, 100, 100) { Density = Density.Compact };
+        var host = new PhotonHost(square, PhotonTheme.Instance, TestSettings.Light, 100, 100) { Density = Density.Compact };
         host.RenderFrame(new DisplayListBuilder());
 
         // Over the square at rest, from 0 to 40: the hover draws it from 20 to 60.

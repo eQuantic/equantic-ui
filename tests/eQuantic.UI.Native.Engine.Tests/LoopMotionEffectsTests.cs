@@ -23,8 +23,8 @@ public class LoopMotionEffectsTests
     private static (DisplayList List, bool Active) RenderAt(VisualNode root, float timeMs, bool reducedMotion = false)
     {
         var builder = new DisplayListBuilder();
-        var frame = PhotonRealizer.Realize(root, 200, 40, PhotonTheme.Instance, ThemeMode.Light, ContrastLevel.Standard,
-            builder, timeMs: timeMs, reducedMotion: reducedMotion);
+        var frame = PhotonRealizer.Realize(root, 200, 40, PhotonTheme.Instance,
+            TestSettings.Light with { ReducedMotion = reducedMotion }, builder, timeMs: timeMs);
         return (builder.Build(), frame.HasActiveMotion);
     }
 
@@ -158,7 +158,7 @@ public class LoopMotionEffectsTests
     public void AHostSteppedInTime_FollowsTheLoop_AndStillsItTheFrameReduceMotionTurnsOn()
     {
         var host = new PhotonHost(new LoopMotion(Dot(), LoopEffect.Fade, 0.2f, 1, 800), PhotonTheme.Instance,
-            ThemeMode.Light, 200, 40);
+            TestSettings.Light, 200, 40);
 
         float? AlphaAt(float timeMs)
         {
@@ -173,11 +173,11 @@ public class LoopMotionEffectsTests
         AlphaAt(600).Should().BeApproximately(0.8f, 1e-5f);
         host.NeedsRender.Should().BeTrue();
 
-        host.ReducedMotion = true;
+        host.Settings = TestSettings.Light with { ReducedMotion = true };
         AlphaAt(616).Should().BeNull("the frame on which the setting changes draws the child opaque");
         host.NeedsRender.Should().BeFalse();
 
-        host.ReducedMotion = false;
+        host.Settings = TestSettings.Light;
         AlphaAt(1000).Should().BeApproximately(0.4f, 1e-5f, "the loop runs on the host's clock again");
     }
 

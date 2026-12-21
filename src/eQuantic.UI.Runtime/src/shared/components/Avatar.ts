@@ -35,14 +35,18 @@ export class Avatar extends StatelessComponent {
         Avatar.$init().tintPalette = value;
     }
 
-    constructor(child: any = null, size: any = 'medium', name: any = null, style: any = null, props?: any) {
+    constructor(child: any = null, size: any = 'medium', name: any = null, style: any = null, imageSource: any = null, status: any = 'none', props?: any) {
         super();
         if (child !== undefined) this.child = child;
         if (size !== undefined) this.size = size;
         if (name !== undefined) this.name = name;
         if (style !== undefined) this.style = style;
+        if (imageSource !== undefined) this.imageSource = imageSource;
+        if (status !== undefined) this.status = status;
         if (this.size === undefined) this.size = 'small';
         if (this.status === undefined) this.status = 'none';
+        this.imageSource = imageSource;
+        this.status = status;
         this.child = child;
         this.size = size;
         this.name = name;
@@ -57,7 +61,7 @@ export class Avatar extends StatelessComponent {
         let labelSize = ControlMetrics$atSize((slot?.avatarLabelSize ?? null), this.size) ?? Sizing.avatarInitials(this.size);
         let source: any; 
         if ((source = this.imageSource) != null) {
-            let photo = new Image(source, side, side, 'cover', this.name ?? '', { cornerRadius: new CornerRadii(theme.shape('full')) });
+            let photo = new Image(source, side, side, 'cover', this.name ?? '', null, new CornerRadii(theme.shape('full')));
             return this.status === 'none' ? photo : this.withStatusDot(photo, side, theme);
         }
         let text: any; 

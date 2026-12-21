@@ -44,6 +44,38 @@ palettes).
 
 `Success` / `Warning` / `Info` are eQuantic extensions toned within the M3 language.
 
+## Material's roles, under Material's names
+
+A role the vocabulary does not name is read from the record the theme carries, `MaterialColorRoles`,
+whose members are Material's own role names:
+
+```csharp
+Box(new BoxStyle { Background = context.Theme.Value<MaterialColorRoles>().InverseSurface })
+```
+
+It holds the roles the theme derives (surface, on-surface, surface-variant, on-surface-variant,
+outline, outline-variant, inverse-surface, inverse-on-surface, surface-container-low,
+surface-container-highest, and each of primary, secondary, tertiary and error with its on-role,
+container and on-container), at Google's baseline values for `MaterialTheme.Instance` and derived from
+the seed for `MaterialTheme.FromSeed`. Under a theme that is not Material's, the read fails, naming the
+record and the theme.
+
+## It carries its sources
+
+The package is a package of write-once C#, as the spreadsheet's formulas are: beside its assembly it
+carries its C# under `tools/source`, with the marker that lists what its compiler compiled. Photon
+takes the assembly. A web app's build compiles, for the browser, what its pages reach of the sources,
+as it compiles a project the app references, so `context.Theme.Value<MaterialColorRoles>()` and a
+section a page seeds itself (`new Theme(MaterialTheme.FromSeed(seed), child)`) draw in the browser what
+they draw on the server. An app that names no type of the package ships nothing of it to the browser;
+one that reads a role ships that record alone.
+
+Why sources and not JavaScript built when the package is packed: the JavaScript eqc writes is bound to
+the compiler and the runtime of the day it was written, which no release promises, and the C# surface
+is the contract the SDK keeps. The pack step is this repository's own for now (`Directory.Build.targets`,
+a project that holds `EqSourceLibrary.marker` beside its project file); a package written outside it
+gets the same step when #1046's slice ships it.
+
 ## Selecting it
 
 The app picks its theme where it configures the UI, and nothing else names it:

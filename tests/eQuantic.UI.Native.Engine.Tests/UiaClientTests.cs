@@ -99,7 +99,7 @@ public unsafe class UiaClientTests
         windowFailure.Should().BeNull();
 
         // What the same page tells every bridge, read from a host of its own: the client must meet exactly these.
-        var host = new PhotonHost(new UiaSettingsPage(), PhotonTheme.Instance, ThemeMode.Light, 420, 560);
+        var host = new PhotonHost(new UiaSettingsPage(), PhotonTheme.Instance, TestSettings.Light, 420, 560);
         host.RenderFrame(new DisplayListBuilder());
         var expected = host.Semantics();
 

@@ -1,6 +1,8 @@
 # What the catalog still takes as text or as a glyph, and the components without a style of their own
 
-`CatalogCustomizationTests` reads every component of the catalog and every item type a component takes,
+`CatalogCustomizationTests` reads every component of the catalog, every `Sliver` beside them (the public,
+non-abstract ones, derived by reflection: a sliver takes a title, a leading slot and a style as a component
+does) and every item type either takes,
 and fails on a member that carries text, a member that carries only a glyph, or a component that takes no
 style of its own, unless this folder lists it. The rule it holds is CLAUDE.md's product principle: every ready-made component takes the
 developer's content as a node, a builder for what it repeats, and its family's slot record as `style`.

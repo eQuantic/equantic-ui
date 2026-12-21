@@ -34,6 +34,10 @@
         <Compile Include="../Shared/TwinName.cs" Link="Shared/TwinName.cs" />
         <Compile Include="../Shared/JsNames.cs" Link="Shared/JsNames.cs" />
         <Compile Include="../Shared/ResourceShape.cs" Link="Shared/ResourceShape.cs" />
+        <!-- What a theme's record may hold and which calls read one (#2464): the analyzer both SDKs carry asks the
+             same, so a record eqc lowers a read of is refused for the reason the build gave. -->
+        <Compile Include="../Shared/ThemeRecordShape.cs" Link="Shared/ThemeRecordShape.cs" />
+        <Compile Include="../Shared/ThemeValueCalls.cs" Link="Shared/ThemeValueCalls.cs" />
     </ItemGroup>
 
   <ItemGroup>

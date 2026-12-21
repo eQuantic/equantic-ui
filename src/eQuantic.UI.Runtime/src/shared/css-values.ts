@@ -58,8 +58,8 @@ export function hex(color: ColorValue): string {
  */
 export function tokenValue(token: ColorTokenValue): string {
   const standard = pairValue(token.light, token.dark);
-  return token.moreLight || token.moreDark
-    ? `var(--eq-on-more, ${standard}) var(--eq-on-std, ${pairValue(token.moreLight ?? token.light, token.moreDark ?? token.dark)})`
+  return token.differsAtMore
+    ? `var(--eq-on-more, ${standard}) var(--eq-on-std, ${pairValue(token.moreLight, token.moreDark)})`
     : standard;
 }
 

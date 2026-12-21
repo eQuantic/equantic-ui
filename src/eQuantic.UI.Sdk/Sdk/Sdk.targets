@@ -956,6 +956,11 @@
     <Target Name="EQuanticGoogleFonts" BeforeTargets="AssignTargetPaths" DependsOnTargets="AddImplicitDefineConstants">
         <ItemGroup>
             <_EqGoogleFontCandidate Include="@(Compile)" Condition="Exists('%(Compile.FullPath)')" />
+        </ItemGroup>
+        <!-- Read only when there is a candidate: a condition batched over an empty list still runs once, with
+             empty metadata, and the read then named no file and stopped a project with no source on MSB4184
+             (#2519). -->
+        <ItemGroup Condition="'@(_EqGoogleFontCandidate)' != ''">
             <_EqGoogleFontSource Include="@(_EqGoogleFontCandidate)"
                 Condition="$([System.IO.File]::ReadAllText('%(_EqGoogleFontCandidate.FullPath)').Contains('GoogleFont'))" />
         </ItemGroup>
@@ -1037,8 +1042,8 @@
         it is everywhere else, and the app's vector catalog, so the icon draws the brand from the SVG
         under Assets. eqicon keeps the usings the vocabulary resolves and drops the rest (a web host's
         ASP.NET namespaces), so the whole list goes over. Each using is spelled as a directive is after
-        its keyword. The same target lives in eQuantic.UI.Sdk.Native, which writes the catalog for the
-        app's screens and does not hand it to the icon yet.
+        its keyword. The same target lives in eQuantic.UI.Sdk.Native, which hands the catalog to the icon
+        of every head too (#2010) and asks for it first, since a head draws its icon before the compile.
     -->
     <Target Name="_EQuanticAppIconInputs">
         <ItemGroup>

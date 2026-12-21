@@ -43,6 +43,12 @@
     <ProjectReference Include="..\eQuantic.Build\eQuantic.Build.csproj"
       ReferenceOutputAssembly="false" Private="false" PrivateAssets="All" SkipGetTargetFrameworkProperties="true"
       GlobalPropertiesToRemove="TargetFramework;RuntimeIdentifier;RuntimeIdentifiers;SelfContained;PublishAot;PublishTrimmed" />
+    <!-- The runtime's project writes the twins' maps the set is composed with (#2164), so a cold build has to restore and
+         order it before this project: the edge does both. Nothing links against it and it ships nothing, so it is no
+         dependency of the package. Asked for its maps through the MSBuild task alone, a clean checkout had never
+         restored it, and the Server's build failed with NETSDK1004. -->
+    <ProjectReference Include="..\eQuantic.UI.Runtime\eQuantic.UI.Runtime.csproj"
+      ReferenceOutputAssembly="false" Private="false" PrivateAssets="All" />
   </ItemGroup>
 
   <ItemGroup>
@@ -84,6 +90,22 @@
        them; an IDE's design-time build builds none, embeds nothing and writes no set. -->
   <Target Name="BundleRuntime" BeforeTargets="BeforeBuild" DependsOnTargets="ResolveEmbeddedBun" Condition="'$(DesignTimeBuild)' != 'true'">
     <Message Text="Bundling eQuantic UI Runtime..." Importance="high" />
+    <!-- The twins' maps are the runtime's project's build output (#2164), written before the set is composed with them,
+         by the instance of that project its reference has just built: asked with the reference's own global properties,
+         as ResolveProjectReferences asks. Asked with a Configuration of its own, a build without -c, where Configuration
+         is no global property, made a second instance of the project, which walked eqc and the six libraries again. -->
+    <ItemGroup>
+      <_EqTwinMapsProject Remove="@(_EqTwinMapsProject)" />
+      <_EqTwinMapsProject Include="@(_MSBuildProjectReferenceExistent)"
+        Condition="'%(_MSBuildProjectReferenceExistent.Filename)%(_MSBuildProjectReferenceExistent.Extension)' == 'eQuantic.UI.Runtime.csproj'" />
+    </ItemGroup>
+    <Error Condition="'@(_EqTwinMapsProject)' == ''"
+      Text="eQuantic.UI.Server: the runtime's project is not among the references built, and the twins' maps cannot be written. The ProjectReference to eQuantic.UI.Runtime orders it; a build that skipped it is a broken graph." />
+    <MSBuild Projects="@(_EqTwinMapsProject)" Targets="WriteTwinMaps" BuildInParallel="$(BuildInParallel)"
+      Properties="%(_EqTwinMapsProject.SetConfiguration); %(_EqTwinMapsProject.SetPlatform); %(_EqTwinMapsProject.SetTargetFramework)"
+      RemoveProperties="%(_EqTwinMapsProject.GlobalPropertiesToRemove)$(_GlobalPropertiesToRemoveFromProjectReferences)">
+      <Output TaskParameter="TargetOutputs" PropertyName="_EqTwinMaps" />
+    </MSBuild>
     <PropertyGroup>
       <_EqcForRuntimeSet>$(MSBuildThisFileDirectory)../eQuantic.Build/bin/$(Configuration)/net10.0/eqc.dll</_EqcForRuntimeSet>
     </PropertyGroup>
@@ -102,6 +124,7 @@
       <!-- The entries are written beside the runtime's source, whatever the configuration is: bun names a chunk by a hash of its modules' paths from the folder it runs in, and a scratch folder that moves with the configuration or the checkout names every chunk otherwise, which the budget's measurement of a commit built elsewhere would read as growth. -->
       <_EqRuntimeSetArgument Include="scratch" Option="--scratch" Value="$(MSBuildProjectDirectory)/../eQuantic.UI.Runtime/obj/runtime-set" />
       <_EqRuntimeSetArgument Include="names" Option="--names-from" Value="$(MSBuildThisFileDirectory).." />
+      <_EqRuntimeSetArgument Include="twin maps" Option="--twin-maps" Value="$(_EqTwinMaps)" />
     </ItemGroup>
     <RunProgram Program="dotnet" Arguments="@(_EqRuntimeSetArgument)" WorkingDirectory="$(MSBuildProjectDirectory)" />
     <ItemGroup>

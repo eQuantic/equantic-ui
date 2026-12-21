@@ -6,6 +6,7 @@ export class Checkbox extends StatelessComponent {
     declare checked: boolean;
     declare onChanged: (() => void) | null;
     declare title: any;
+    declare label: any;
     declare disabled: boolean;
     declare error: boolean;
     declare indeterminate: boolean;
@@ -46,7 +47,7 @@ export class Checkbox extends StatelessComponent {
             row.add(new LabelPart(title));
             content = new Box(new BoxStyle({ foreground: this.disabled ? theme.textMuted : theme.textPrimary, content: new ContentStyle({ role: 'bodyM', maxLines: 2 }) }), row);
         }
-        return new Pressable(content, this.disabled ? null : this.onChanged, { disabled: this.disabled, role: 'checkbox', selected: this.checked, mixed: this.indeterminate });
+        return new Pressable(content, this.disabled ? null : this.onChanged, { disabled: this.disabled, role: 'checkbox', selected: this.checked, mixed: this.indeterminate, label: this.label });
     }
 }
 

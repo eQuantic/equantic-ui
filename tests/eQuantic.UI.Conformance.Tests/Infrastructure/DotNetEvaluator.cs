@@ -33,7 +33,10 @@ public static class DotNetEvaluator
             // brings no name into scope: a case that wants it says `using eQuantic.UI.Primitives;`.
             typeof(eQuantic.UI.Primitives.VisualNode).Assembly,
             // And the mask engine the SDK hands every app, on the same terms.
-            typeof(eQuantic.UI.Masking.MaskFormatter).Assembly)
+            typeof(eQuantic.UI.Masking.MaskFormatter).Assembly,
+            // And the component library, which the SDK hands every app too: a case that says
+            // `using eQuantic.UI.Components;` builds a component its twin transpiles (#2425).
+            typeof(eQuantic.UI.Components.Card).Assembly)
         // System.Threading.Tasks so an async case can NAME a Task: without it the .NET side fails
         // to compile while the JS side runs fine, which compares a compiler error to a value.
         .AddImports("System", "System.Linq", "System.Collections.Generic", "System.Text",

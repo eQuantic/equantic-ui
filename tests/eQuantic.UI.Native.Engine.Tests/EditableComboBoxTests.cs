@@ -15,7 +15,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 public class EditableComboBoxTests
 {
     private static PhotonHost Host(VisualNode root) =>
-        new(root, PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        new(root, PhotonTheme.Instance, TestSettings.Light, 400, 300);
 
     /// <summary>The code editor's go-to field in small: a field in a box, its list of places under it, the row
     /// the keyboard is on its active one, and marked selected.</summary>
@@ -47,12 +47,10 @@ public class EditableComboBoxTests
                 });
             }
 
-            return new Anchored(new Box(new BoxStyle { Width = 240 }, field), list)
-            {
-                Open = _open,
-                PanelRole = role,
-                ActiveIndex = _active,
-            };
+            return new Anchored(new Box(new BoxStyle { Width = 240 }, field), list,
+                open: _open,
+                panelRole: role,
+                activeIndex: _active);
         }
     }
 
@@ -178,7 +176,7 @@ public class EditableComboBoxTests
             anchor.Add(new Text("Find", TypeRole.BodyM));
             anchor.Add(new TextEntry("al", _ => { }, label: "Place"));
             anchor.Add(new TextEntry("", _ => { }, label: "Note"));
-            return new Anchored(anchor, list) { Open = true, PanelRole = AnchorPanelRole.Listbox, ActiveIndex = _active };
+            return new Anchored(anchor, list, open: true, panelRole: AnchorPanelRole.Listbox, activeIndex: _active);
         }
     }
 
