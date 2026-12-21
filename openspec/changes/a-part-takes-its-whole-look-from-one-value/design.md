@@ -403,7 +403,7 @@ Nothing here is a target's limit, so there is no ladder.
 
 | The gap | Evidence | Where it closes |
 |---|---|---|
-| A hover reaches the hovered box alone, so a part inside a control cannot follow the control's hover | `openspec/specs/interaction-states`; Fluent's `subtle` button recolours its icon apart from its label on hover | a new slice under #2451, before #2572: a control's hover shows on every box inside it, as its press does. Then `ButtonTheme.Icon` |
+| A hover reaches the hovered box alone, so a part inside a control cannot follow the control's hover | `openspec/specs/interaction-states`; Fluent's `subtle` button recolours its icon apart from its label on hover | #2602, under #2451, before #2572: a control's hover shows on every box inside it, as its press does. Then `ButtonTheme.Icon` |
 | A brush's colours cannot name a role | #2451's P2 types a fill as a `Brush` of tokens; Apple's prominent glass is tinted with the accent | #2528: the part look's fill is a brush whose colours are `ThemeColor`s. Named here so that slice designs it |
 | A focus drawn inside the box, as rings | Fluent's `boxShadow: 0 0 0 strokeWidthThin colorStrokeFocus2 inset`, and a second ring for `primary` | #2531 (the theme's focus indicator) and #2482 (inner shadows); the part look gains the member then |
 | Material's press spreads from the pointer | `StateLayerTokens.PressedOpacity`; #2451's P12 | #2532. Until then a press is the layer at 0.1, whole |
@@ -422,13 +422,13 @@ of the theme's JSON; the colour Compose draws a state layer in. No build was run
 
 ## Open
 
-1. **The names**: `ThemeColor`, `ColorRole`, `PartDiff`, `VariantStyles` with `All` and `Every`,
-   `ApplyTo`, `ButtonTheme.Container` and `.Default`. The owner's ear, before the tag.
-2. **#2451's slices that reshape `BoxStyle`** (#2482, #2528, #712) reshape the part look in the same pull
-   request, because the mirror test fails until they do. Each is a removal from a contract record, as it already
-   is on `BoxStyle`. Whether they land before the tag is the question #2451 already carries; this slice adds
-   `BorderWidth` and `BorderColor` to what #712 folds.
+Settled on 2026-12-21 by the epic's session, unless the owner objects:
+
+1. **The names** stand: `ThemeColor`, `ColorRole`, `PartDiff`, `VariantStyles` with `All` and `Every`, `ApplyTo`, `ButtonTheme.Container` and `.Default`. Each names what it is in no target's language.
+2. **#2451's slices that reshape `BoxStyle`** (#2482, #2528, #712) reshape the part look in the same pull request. Whether they land before the tag is asked of the owner, as the slot slices of #2452 were.
 3. **A variant's emphasis and its tone as two axes** stays the plan's open question 2. Nothing here waits on it.
+4. **A part that follows its control's state** is [#2602](https://github.com/eQuantic/equantic-ui/issues/2602), under #2451, before #2572.
+5. **The estimate** is 13 points on the board.
 
 ## Sources, each read on 2026-12-21
 
