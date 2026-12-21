@@ -1,0 +1,60 @@
+using eQuantic.UI.Sheet;
+
+namespace eQuantic.UI.Sheet.Formulas;
+
+/// <summary>
+/// One recalculation as an evaluation sees it (#989): the clock, read once so two <c>=NOW()</c> of a step agree, the dice,
+/// and which cells the walk still owes a value. A formula whose references are computed (<c>OFFSET</c>, <c>INDIRECT</c>)
+/// reads cells no edge of the graph names, so before it reads any it asks whether the walk is still to compute them
+/// (<see cref="Awaits"/>); where it is, the evaluation's answer is worth nothing, the walk settles those cells
+/// (<see cref="Awaited"/>) and evaluates the formula again.
+/// </summary>
+internal sealed class FormulaStep
+{
+    private readonly Func<DateTime> _clock;
+    private readonly Func<double> _dice;
+    private readonly List<CellRef> _awaited = new();
+    private bool _read;
+    private DateTime _now;
+
+    public FormulaStep(Func<DateTime> clock, Func<double> dice)
+    {
+        _clock = clock;
+        _dice = dice;
+    }
+
+    /// <summary>The cells of a range the walk still owes a value, asked while it evaluates a formula whose references are
+    /// computed; null while it evaluates any other, whose cells the graph has already put before it.</summary>
+    public Func<SheetRange, IReadOnlyList<CellRef>>? Owed { get; set; }
+
+    /// <summary>The clock, read the first time a formula of the step asks and kept.</summary>
+    public DateTime Now
+    {
+        get
+        {
+            if (_read) return _now;
+            _now = _clock();
+            _read = true;
+            return _now;
+        }
+    }
+
+    /// <summary>The next number of the dice, from 0 up to and without 1.</summary>
+    public double NextRandom() => _dice();
+
+    /// <summary>The cells the evaluation in hand found the walk still owes, empty when its answer stands.</summary>
+    public IReadOnlyList<CellRef> Awaited => _awaited;
+
+    /// <summary>An evaluation begins: it awaits nothing yet.</summary>
+    public void Begin() => _awaited.Clear();
+
+    /// <summary>Whether a cell of <paramref name="cells"/> is still owed its value, asked before any of them is read. Those
+    /// that are join <see cref="Awaited"/>, and the reader answers nothing for them: the evaluation is thrown away.</summary>
+    public bool Awaits(SheetRange cells)
+    {
+        if (Owed is not { } owed) return false;
+        var found = owed(cells);
+        foreach (var cell in found) _awaited.Add(cell);
+        return found.Count > 0;
+    }
+}
