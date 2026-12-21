@@ -366,7 +366,8 @@ public sealed class AppBuild
         _projectSources = previous._projectSources;
         var files = CollectSourceFiles(TextWriter.Null).Where(File.Exists).ToList();
         if (!files.SequenceEqual(before, StringComparer.Ordinal)) return false;
-        if (previous._built is { } built && built.Any(pair => !IsAsWritten(pair.Value, pair.Key)))
+        var built = previous._built;
+        if (built is not null && built.Any(pair => !IsAsWritten(pair.Value, pair.Key, warm)))
             return false;
 
         // A file the compilation holds twice is one a tree replaced by path would leave half stale.
@@ -381,6 +382,9 @@ public sealed class AppBuild
             if (!trees.TryGetValue(file, out var tree)) return false;
             var text = File.ReadAllText(file);
             if (tree.GetText().ToString() == text) continue;
+            // A reference-only source the projects' compilations hold too (an icon pack's): replaced in the app's alone, a
+            // library would go on reading it as it was.
+            if (built is not null && built.Values.Any(project => project.ContainsSyntaxTree(tree))) return false;
             // Parsed as the tree it replaces was: with the symbols and the language version csc compiled
             // the file with (#1401).
             var replacement = CSharpSyntaxTree.ParseText(text, (CSharpParseOptions)tree.Options, path: file);
@@ -429,12 +433,14 @@ public sealed class AppBuild
 
     /// <summary>Whether a referenced project's compilation holds its files as they are on disk: every
     /// tree but its declarations is one of its files, with the same text, and no file is
-    /// missing. A tree whose file was deleted is not among the files, and must not be passed over.</summary>
-    private static bool IsAsWritten(Compilation compilation, ReferencedProject project)
+    /// missing. A tree whose file was deleted is not among the files, and must not be passed over. A tree
+    /// <paramref name="app"/>'s compilation holds as well is a reference-only source's (#2594), which the
+    /// app's own files are compared with.</summary>
+    private static bool IsAsWritten(Compilation compilation, ReferencedProject project, Compilation app)
     {
         var files = project.SourceFiles().Where(File.Exists).ToHashSet(StringComparer.Ordinal);
         var declarations = ProjectCompilations.DeclarationsPath(project);
-        var trees = compilation.SyntaxTrees.Where(tree => tree.FilePath != declarations).ToList();
+        var trees = compilation.SyntaxTrees.Where(tree => tree.FilePath != declarations && !app.ContainsSyntaxTree(tree)).ToList();
         return trees.Count == files.Count
             && trees.All(tree => files.Contains(tree.FilePath) && tree.GetText().ToString() == File.ReadAllText(tree.FilePath));
     }

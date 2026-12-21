@@ -36,8 +36,8 @@ internal static class ProjectCompilations
     /// <param name="read">How an assembly is read; null reads each file anew.</param>
     /// <param name="appOptions">What the app's files are parsed with; each project's are its own
     /// (<see cref="ReferencedProject.ParseOptions"/>).</param>
-    /// <param name="referenceSources">The reference-only sources the app's compilation holds, an icon pack's above all:
-    /// each project's compilation holds them too, so a glyph a library names is read from its initializer and inlined
+    /// <param name="referenceSources">The reference-only sources among <paramref name="sourceFiles"/>, an icon pack's above
+    /// all: each project's compilation holds them too, so a glyph a library names is read from its initializer and inlined
     /// as the app's pages inline it, where the pack's assembly alone left a name no module declares (#2594).</param>
     /// <param name="built">Each project a compilation was built for, with that compilation. A project
     /// with no C# source (another language's) keeps its assembly and is not here.</param>
@@ -47,7 +47,9 @@ internal static class ProjectCompilations
         CSharpParseOptions appOptions, IReadOnlyList<string> referenceSources,
         out IReadOnlyDictionary<ReferencedProject, Compilation> built)
     {
-        // Parsed once and shared: a tree may belong to every compilation that holds it.
+        // Parsed once and shared by the app's compilation and every project's: a tree may belong to each compilation that
+        // holds it, a pack is thousands of glyphs, and a warm build knows by the tree itself that it is no project's file
+        // (AppBuild.IsAsWritten).
         var packTrees = Parse(referenceSources, appOptions);
         var sources = projects.ToDictionary(project => project, project => project.SourceFiles());
         var compiled = projects.Where(project => project.Sources is { } listed
@@ -115,7 +117,10 @@ internal static class ProjectCompilations
         foreach (var project in compiled) appReferences.Add(Build(project).ToMetadataReference());
 
         built = compilations;
-        return CSharpCompilation.Create(assemblyName, Parse(sourceFiles, appOptions), appReferences, ProjectCompilationHelper.Options);
+        var packFiles = referenceSources.ToHashSet(StringComparer.Ordinal);
+        var appTrees = Parse(sourceFiles.Where(file => !packFiles.Contains(file)), appOptions);
+        appTrees.AddRange(packTrees);
+        return CSharpCompilation.Create(assemblyName, appTrees, appReferences, ProjectCompilationHelper.Options);
     }
 
     /// <summary>A file the project's own directory holds, as against the global usings its build

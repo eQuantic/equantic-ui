@@ -49,9 +49,7 @@ public sealed class AGlyphALibraryNamesTests
     [InlineData("only the library names one", "Text(\"x\")")]
     public void ALibrarysGlyph_IsInlinedAsTheAppsAre(string what, string glyph)
     {
-        using var solution = new Solution()
-            .Library("Common", globalUsings: SharedLibrary.Factories, files: [("Seal.cs", Seal)])
-            .App("App", references: ["Common"], globalUsings: SharedLibrary.Factories, files: [("Screens/Home.cs", Home(glyph))]);
+        using var solution = Solution(Home(glyph));
         var built = solution.Build(iconPacks: [Lucide]);
 
         built.Failed.Should().BeFalse(built.Errors);
@@ -59,5 +57,51 @@ public sealed class AGlyphALibraryNamesTests
         seal.Should().NotBeNull(what);
         seal.Should().NotContain("LucideIcons", $"{what}: a glyph is its data, never a name no module declares");
         seal.Should().Contain("'hand'", $"{what}: the glyph is inlined from its initializer");
+        built.Modules.Should().NotContain("LucideIcons", $"{what}: the pack is read for its glyphs and is no module of the bundle");
     }
+
+    /// <summary>
+    /// A save of the page keeps the compilation the build before it loaded, with an icon pack among what a library's
+    /// compilation holds: the pack's file is none of the library's own, and read as one it had every save load cold.
+    /// </summary>
+    [Fact]
+    public void ASaveOfThePage_StaysWarm_WhenALibrarysCompilationHoldsAPack()
+    {
+        using var solution = Solution(Home("Text(\"x\")"));
+        var cold = solution.Build(iconPacks: [Lucide]);
+        cold.Failed.Should().BeFalse(cold.Errors);
+
+        solution.Write("App", "Screens/Home.cs", Home("Text(\"y\")"));
+        var (saved, warm) = solution.Rebuild(cold);
+
+        warm.Should().BeTrue("only the text of the page changed");
+        saved.Failed.Should().BeFalse(saved.Errors);
+        saved.Module("Home").Should().Contain("'y'");
+        saved.AppBuild.ReferencedTypesCompiled.Should().Be(0, "no file of the library changed");
+        saved.Module("Seal").Should().Contain("'hand'");
+    }
+
+    /// <summary>A pack edited between two builds is read again by the library that names its glyph, as by the app.</summary>
+    [Fact]
+    public void AnEditToAPack_ReachesTheLibraryThatNamesItsGlyph()
+    {
+        using var solution = Solution(Home("Text(\"x\")"));
+        var pack = Directory.CreateDirectory(Path.Combine(solution.Root, "pack")).FullName;
+        var catalog = File.ReadAllText(Path.Combine(Lucide, "LucideIcons.cs"));
+        File.WriteAllText(Path.Combine(pack, "LucideIcons.cs"), catalog);
+        var before = solution.Build(iconPacks: [pack]);
+        before.Module("Seal").Should().Contain("'hand'");
+
+        catalog.Should().Contain("new(\"hand\",");
+        File.WriteAllText(Path.Combine(pack, "LucideIcons.cs"), catalog.Replace("new(\"hand\",", "new(\"palm\","));
+        var (after, warm) = solution.Rebuild(before);
+
+        warm.Should().BeFalse("the library's compilation holds the pack as it was");
+        after.Failed.Should().BeFalse(after.Errors);
+        after.Module("Seal").Should().Contain("'palm'").And.NotContain("'hand'");
+    }
+
+    private static Solution Solution(string home) => new Solution()
+        .Library("Common", globalUsings: SharedLibrary.Factories, files: [("Seal.cs", Seal)])
+        .App("App", references: ["Common"], globalUsings: SharedLibrary.Factories, files: [("Screens/Home.cs", home)]);
 }

@@ -45,6 +45,9 @@
     <!-- Material, a package of write-once C# (#2464): the server renders a page under its theme, and the crossing
          compiles its sources for the browser as an app's build does (ThemeValuesCrossingTests). -->
     <ProjectReference Include="..\..\src\eQuantic.UI.Material\eQuantic.UI.Material.csproj" />
+    <!-- An icon pack, whose glyphs a referenced project names and the build inlines (#2594): the solution fixture
+         compiles its projects against it. -->
+    <ProjectReference Include="..\..\src\eQuantic.UI.Lucide\eQuantic.UI.Lucide.csproj" />
     <!-- As the SDK adds it to an app: the generator writes the hydration manifest of the crossing's
          fixture pages (Hydration/), which both halves read. -->
     <ProjectReference Include="..\..\src\eQuantic.UI.Generators\eQuantic.UI.Generators.csproj"
