@@ -757,6 +757,9 @@ export function lowerNavigable(node: NavigableNode, context: LoweringContext, pa
     const isHeader = node.hasHeaderRow === true && index === 0;
     if (lowered) {
       row.children.push(lowered);
+      // The wrapper is the sibling the reconciler matches, so it is the wrapper that carries the row's key: one level
+      // down, the key matched nothing, and a reorder rebuilt every row with the focus and the state in it (#2566).
+      if (lowered.key) row.key = lowered.key;
       if (isHeader) markColumnHeaders(lowered);
     }
     // The cells are IDENTIFIED — an aria-activedescendant pointing at an id nothing carries is a

@@ -52,6 +52,7 @@ import {
   OpacityMask,
   OpacityStop,
   MergeSemantics,
+  Navigable,
   Semantics,
   ExcludeSemantics,
   VisualNode,
@@ -271,6 +272,17 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     const node = new Row(0, 'start', 'center', wrap);
     for (const child of children) node.add(child as never);
     return node;
+  };
+  // A row of one cell, under a key (C# GridRow).
+  const gridRow = (key: string | null, cell: string) => {
+    const row = new Row(0, undefined, undefined, undefined, undefined, undefined, (key ? { key } : {}) as never);
+    row.add(
+      new Pressable(new Text(cell, 'bodyM', photonTheme.textPrimary) as never, () => undefined, {
+        role: 'gridCell',
+        label: cell,
+      }) as never,
+    );
+    return row;
   };
   const still = (node: unknown) => ({ node, presses: [] });
   // The C# CollapsedBoxes: a collapsing header over a box that names every member a collapsed look can, over a resting
@@ -1013,6 +1025,13 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
           new ExcludeSemantics(new Text('JD', 'bodyM', photonTheme.textPrimary)),
           new Text('42 EUR', 'bodyM', photonTheme.textPrimary),
         ),
+      ),
+    ),
+    'navigable-keyed-rows': still(
+      new Navigable(
+        () => undefined,
+        [gridRow(null, 'Name'), gridRow('a', 'Ada'), gridRow('b', 'Bo')] as never,
+        { label: 'People', hasHeaderRow: true },
       ),
     ),
     'exclude-a-subtree': still(

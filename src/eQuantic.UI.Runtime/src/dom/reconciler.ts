@@ -704,11 +704,12 @@ export class Reconciler {
             moved = true;
           }
           // Patch using the current DOM index (i)
-          // Store DOM node for logic later (i corresponds to childNodes index before removals)
-          const domNode = childNodes[i];
-          newIndexToNodeMap.set(newIndex, domNode);
-
           this.reconcile(parentElement, oldNode, newCh[newIndex], i);
+
+          // The node now at that index, for the moves below (nothing is removed until this loop ends). Read AFTER the
+          // patch: a key that comes back with another tag REPLACES the element, and the one read before it is out of
+          // the parent, so a move put it back beside its replacement, and an insertion anchored on it threw (#2565).
+          newIndexToNodeMap.set(newIndex, childNodes[i]);
         } else {
           // No match, mark for removal
           const node = childNodes[i];

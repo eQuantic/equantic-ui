@@ -476,6 +476,9 @@ public class ComponentParityFixtureTests
             new(new Icon(new IconGlyph("pack", "M1 1h3v3H1z")), "Pack"),
             new(new Icon(Icons.Mail, color: Theme.TextPrimary), "Mail"),
         ], 0), NoPresses),
+        // The element each row of a grid is lowered inside carries the row's key, and none where the row has none (#2566).
+        ("navigable-keyed-rows", new Navigable(_ => { }, [GridRow(null, "Name"), GridRow("a", "Ada"), GridRow("b", "Bo")])
+            { Label = "People", HasHeaderRow = true }, NoPresses),
         ("exclude-a-subtree", Line(false,
             new ExcludeSemantics(new Text("Decoration", TypeRole.BodyM, Theme.TextPrimary)),
             new Text("Shown", TypeRole.BodyM, Theme.TextPrimary)), NoPresses),
@@ -989,6 +992,14 @@ public class ComponentParityFixtureTests
     {
         var row = new Row(gap: 0) { Wrap = wrap };
         foreach (var child in children) row.Add(child);
+        return row;
+    }
+
+    /// <summary>A row of one cell, under <paramref name="key"/>.</summary>
+    private static Row GridRow(string? key, string cell)
+    {
+        var row = new Row(gap: 0) { Key = key };
+        row.Add(new Pressable(new Text(cell, TypeRole.BodyM, Theme.TextPrimary), () => { }) { Role = PressableRole.GridCell, Label = cell });
         return row;
     }
 

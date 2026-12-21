@@ -140,6 +140,43 @@ describe('Reconciler Keyed Diffing', () => {
     // Third node should be a different instance (replaced)
     expect(rootEl.childNodes[2]).not.toBe(originalThird);
   });
+
+  /** What the root holds, each child as its tag. */
+  const tagsOf = (root: HTMLElement): string[] =>
+    Array.from(root.childNodes).map((node) => (node as HTMLElement).tagName.toLowerCase());
+
+  // #2565: the element is replaced once, and the move pass places the NEW one. It read the element before the patch
+  // replaced it, so the old one went back beside its replacement: six children for five, in the wrong order.
+  for (const order of ['ACBDE', 'ABDCE', 'ADCBE']) {
+    it(`replaces a key that comes back with another tag, and no more, when the list reorders to ${order}`, () => {
+      const oldV = h('div', 'root', [...'ABCDE'].map((key) => h('span', key)));
+      reconciler.reconcile(parent, null, oldV);
+      const rootEl = parent.childNodes[0] as HTMLElement;
+      const before = new Map([...'ABCDE'].map((key, index) => [key, rootEl.childNodes[index]]));
+
+      const newV = h('div', 'root', [...order].map((key) => h(key === 'C' ? 'section' : 'span', key)));
+      reconciler.reconcile(parent, oldV, newV, 0);
+
+      expect(tagsOf(rootEl)).toEqual([...order].map((key) => (key === 'C' ? 'section' : 'span')));
+      [...order].forEach((key, index) => {
+        if (key === 'C') expect(rootEl.childNodes[index]).not.toBe(before.get('C'));
+        else expect(rootEl.childNodes[index], `${key} keeps its element`).toBe(before.get(key));
+      });
+    });
+  }
+
+  it('inserts before a key that comes back with another tag', () => {
+    // Nothing moves here, so the insertions anchor on the element of the key: the one it replaced is out of the
+    // parent, and inserting before it throws.
+    const oldV = h('div', 'root', [h('span', 'A'), h('span', 'C'), h('span', 'E')]);
+    reconciler.reconcile(parent, null, oldV);
+    const rootEl = parent.childNodes[0] as HTMLElement;
+
+    const newV = h('div', 'root', [h('b', 'N'), h('section', 'C'), h('i', 'M')]);
+    reconciler.reconcile(parent, oldV, newV, 0);
+
+    expect(tagsOf(rootEl)).toEqual(['b', 'section', 'i']);
+  });
 });
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
