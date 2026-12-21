@@ -425,7 +425,7 @@ of the theme's JSON; the colour Compose draws a state layer in. No build was run
 Settled on 2026-12-21 by the epic's session, unless the owner objects:
 
 1. **The names** stand: `ThemeColor`, `ColorRole`, `PartDiff`, `VariantStyles` with `All` and `Every`, `ApplyTo`, `ButtonTheme.Container` and `.Default`. Each names what it is in no target's language.
-2. **#2451's slices that reshape `BoxStyle`** (#2482, #2528, #712) reshape the part look in the same pull request. Whether they land before the tag is asked of the owner, as the slot slices of #2452 were.
+2. **#2451's slices that reshape `BoxStyle`** (#2482, #2528, #712) reshape the part look in the same pull request. They land before the tag: the owner decided so on 2026-12-21, as for the slot slices of #2452.
 3. **A variant's emphasis and its tone as two axes** stays the plan's open question 2. Nothing here waits on it.
 4. **A part that follows its control's state** is [#2602](https://github.com/eQuantic/equantic-ui/issues/2602), under #2451, before #2572.
 5. **The estimate** is 13 points on the board.
