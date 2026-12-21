@@ -40,10 +40,19 @@ internal sealed class SlotLeaf(ThemeSlot slot, string path, IReadOnlyList<Proper
         }
         else throw new InvalidOperationException(
             $"{path}: a slot member of type {type.Name} has no second value in the census. Add one to SlotLeaf, or make the type a record of the slot.");
-        found = [.. found.Where(value => !Equals(value, stated))];
+        found = [.. found.Where(value => !SameValue(value, stated))];
         if (found.Count == 0)
             throw new InvalidOperationException($"{path}: a slot member of type {type.Name} has no value that differs from the theme's ({stated ?? "null"}).");
         return found;
+    }
+
+    /// <summary>Whether two values of a leaf are the same value: a list of colours is the same when its elements are, where
+    /// <see cref="object.Equals(object?)"/> compares two lists by reference.</summary>
+    public static bool SameValue(object? first, object? second)
+    {
+        if (first is System.Collections.IEnumerable and not string && second is System.Collections.IEnumerable and not string)
+            return ((System.Collections.IEnumerable)first).Cast<object?>().SequenceEqual(((System.Collections.IEnumerable)second).Cast<object?>());
+        return Equals(first, second);
     }
 
     /// <summary>The leaf's value on <paramref name="record"/>, or null when the record or the member is.</summary>

@@ -25,20 +25,40 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// declares below the base component (focus, hover, open, expanded: a stateful component's state IS its fields) turned
 /// on before the first build, alone. A look written for a state the component holds privately is drawn only then.</item>
 /// </list>
+/// Each form also carries a <see cref="Twin"/>, itself drawn with another data set, which says what the data decides.
 /// A form a control refuses in every cell is dropped from the census and named in the census's list of dropped forms.
 /// </summary>
 internal sealed record ControlForm(Control Control, string Name, bool FirstCellOnly, Func<Cell, VisualNode> Build)
 {
+    /// <summary>
+    /// The same form drawn with ANOTHER DATA SET: every collection's elements and every required decimal number varied, the
+    /// shape kept. A value that differs between the two is computed from the data (a bar's height, a marker's offset), and is
+    /// layout, not a look: the census reads it as moved. Null when the form holds no such data.
+    /// </summary>
+    public ControlForm? Twin { get; init; }
+
+    private static ControlForm Make(Control control, string name, bool firstCellOnly, Func<Control, Cell, VisualNode> build)
+    {
+        var twin = DataTwin(control);
+        return new ControlForm(control, name, firstCellOnly, cell => build(control, cell))
+        {
+            Twin = twin is null ? null : new ControlForm(twin, $"{name} (other data)", firstCellOnly, cell => build(twin, cell)),
+        };
+    }
+
     /// <summary>The control's name and the form's, which tell one form's looks from another's.</summary>
     public string Label => $"{Control.Name} [{Name}]";
+
+    /// <summary>How many elements a filled collection holds.</summary>
+    private const int Elements = 3;
 
     /// <summary>The forms of a control.</summary>
     public static IEnumerable<ControlForm> Of(Control control, List<string> dropped)
     {
-        yield return new ControlForm(control, "plain", false, cell => ControlMatrix.Build(control, cell));
+        yield return Make(control, "plain", false, ControlMatrix.Build);
         // A control the catalog builds its own way (an override) has no arguments to vary: its switches are its properties.
         var filled = control.Constructor is null || control.Override is not null ? null : Filled(control, dropped);
-        if (filled is not null) yield return new ControlForm(filled, "filled", false, cell => ControlMatrix.Build(filled, cell));
+        if (filled is not null) yield return Make(filled, "filled", false, ControlMatrix.Build);
         foreach (var form in Switches(control, "plain")) yield return form;
         if (filled is not null)
             foreach (var form in Switches(filled, "filled")) yield return form;
@@ -59,27 +79,27 @@ internal sealed record ControlForm(Control Control, string Name, bool FirstCellO
                 var thrown = (object?[])basis.Arguments.Clone();
                 thrown[parameter.Position] = value;
                 var form = basis with { Arguments = thrown };
-                yield return new ControlForm(form, $"{from} {Named(parameter.Name!, value)}", true, cell => ControlMatrix.Build(form, cell));
+                yield return Make(form, $"{from} {Named(parameter.Name!, value)}", true, ControlMatrix.Build);
             }
         }
-        // A builder the control may go without, given: what the control draws for the developer's own content, which the
-        // default it replaces hides.
+        // A builder or a handler the control may go without, given: what the control draws for the developer's own content (the
+        // default it replaces hides it), and what it adds when it can be acted on (a remove glyph for a handler that removes).
         foreach (var parameter in parameters.Where(parameter => parameter.HasDefaultValue && parameter.ParameterType.IsAssignableTo(typeof(Delegate))
                      && basis.Arguments[parameter.Position] is null))
-            if (AnswersANode(parameter.ParameterType) is { } builder)
+            if (Answering(parameter.ParameterType) is { } given)
             {
-                var given = (object?[])basis.Arguments.Clone();
-                given[parameter.Position] = builder;
-                var form = basis with { Arguments = given };
-                yield return new ControlForm(form, $"{from} {parameter.Name} given", true, cell => ControlMatrix.Build(form, cell));
+                var arguments = (object?[])basis.Arguments.Clone();
+                arguments[parameter.Position] = given;
+                var form = basis with { Arguments = arguments };
+                yield return Make(form, $"{from} {parameter.Name} given", true, ControlMatrix.Build);
             }
         foreach (var property in basis.Type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
                      .Where(property => IsSwitch(property.PropertyType) && property.SetMethod is { IsPublic: true }
                          && !carried.Contains(property.Name)))
             foreach (var value in ThrowsOnAProperty(basis, property))
-                yield return new ControlForm(basis, $"{from} {Named(property.Name, value)}", true, cell =>
+                yield return Make(basis, $"{from} {Named(property.Name, value)}", true, (control, cell) =>
                 {
-                    var node = ControlMatrix.Build(basis, cell);
+                    var node = ControlMatrix.Build(control, cell);
                     property.SetValue(node, value);
                     return node;
                 });
@@ -93,9 +113,9 @@ internal sealed record ControlForm(Control Control, string Name, bool FirstCellO
              && type != typeof(UiComponent); type = type.BaseType)
             foreach (var field in type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
                          .Where(field => field.FieldType == typeof(bool) && !field.IsInitOnly && !field.Name.Contains('<')))
-                yield return new ControlForm(basis, $"{from} state {field.Name}", true, cell =>
+                yield return Make(basis, $"{from} state {field.Name}", true, (control, cell) =>
                 {
-                    var node = ControlMatrix.Build(basis, cell);
+                    var node = ControlMatrix.Build(control, cell);
                     field.SetValue(node, !(bool)field.GetValue(node)!);
                     return node;
                 });
@@ -144,9 +164,16 @@ internal sealed record ControlForm(Control Control, string Name, bool FirstCellO
                 var type = parameter.ParameterType;
                 if (Element(type) is { } element)
                 {
-                    if (!eQuantic.UI.Web.Tests.FactoryArguments.TryVary(element, null, 1, out var item) || item is null) continue;
-                    var items = Array.CreateInstance(element, 1);
-                    items.SetValue(item, 0);
+                    // Three, distinct, so that the first, the middle and the last differ: a component that draws the first one
+                    // as a title, the last as the current one or puts a separator between two reads each of them.
+                    var items = Array.CreateInstance(element, Elements);
+                    var made = 0;
+                    for (; made < Elements; made++)
+                    {
+                        if (!eQuantic.UI.Web.Tests.FactoryArguments.TryVary(element, null, 1, out var item) || item is null) break;
+                        items.SetValue(Populate(item), made);
+                    }
+                    if (made < Elements) continue;
                     arguments[parameter.Position] = items;
                     changed = true;
                 }
@@ -187,7 +214,113 @@ internal sealed record ControlForm(Control Control, string Name, bool FirstCellO
         return System.Linq.Expressions.Expression.Lambda(delegateType, System.Linq.Expressions.Expression.Convert(word, invoke.ReturnType), parameters).Compile();
     }
 
+    /// <summary>A delegate of this type that does something plausible: a node builder answers a word, anything else answers nothing.</summary>
+    private static Delegate? Answering(Type delegateType)
+    {
+        if (AnswersANode(delegateType) is { } builder) return builder;
+        var invoke = delegateType.GetMethod("Invoke");
+        if (invoke is null) return null;
+        var parameters = invoke.GetParameters().Select(parameter => System.Linq.Expressions.Expression.Parameter(parameter.ParameterType)).ToArray();
+        System.Linq.Expressions.Expression body = invoke.ReturnType == typeof(void)
+            ? System.Linq.Expressions.Expression.Empty()
+            : System.Linq.Expressions.Expression.Default(invoke.ReturnType);
+        return System.Linq.Expressions.Expression.Lambda(delegateType, body, parameters).Compile();
+    }
+
     private static VisualNode Word() => new Text("x");
+
+    /// <summary>An element with the numbers it holds as a list given three values (a series with no point draws no bar): the same
+    /// element otherwise.</summary>
+    private static object Populate(object item)
+    {
+        var type = item.GetType();
+        if (type.Assembly.GetName().Name?.StartsWith("eQuantic.", StringComparison.Ordinal) != true) return item;
+        var constructor = type.GetConstructors().OrderByDescending(candidate => candidate.GetParameters().Length).FirstOrDefault();
+        if (constructor is null) return item;
+        var arguments = new object?[constructor.GetParameters().Length];
+        var changed = false;
+        for (var i = 0; i < arguments.Length; i++)
+        {
+            var parameter = constructor.GetParameters()[i];
+            var property = type.GetProperties().FirstOrDefault(candidate => string.Equals(candidate.Name, parameter.Name, StringComparison.OrdinalIgnoreCase));
+            if (property is null) return item;
+            arguments[i] = property.GetValue(item);
+            if (Element(parameter.ParameterType) is { } element && (element == typeof(double) || element == typeof(float) || element == typeof(int))
+                && arguments[i] is System.Collections.IEnumerable current && !current.Cast<object?>().Any())
+            {
+                var numbers = Array.CreateInstance(element, Elements);
+                for (var n = 0; n < Elements; n++) numbers.SetValue(Convert.ChangeType(n + 1, element), n);
+                arguments[i] = numbers;
+                changed = true;
+            }
+        }
+        if (!changed) return item;
+        try { return constructor.Invoke(arguments); }
+        catch (Exception) { return item; }
+    }
+
+    /// <summary>
+    /// The control drawn with another data set: each collection's elements and each required <c>float</c> or <c>double</c> varied,
+    /// the number of elements and every other argument kept (an index or a count is no data: it decides which part is drawn).
+    /// Null when the control has no such data.
+    /// </summary>
+    private static Control? DataTwin(Control control)
+    {
+        if (control.Constructor is null || control.Override is not null) return null;
+        var arguments = (object?[])control.Arguments.Clone();
+        var changed = false;
+        foreach (var parameter in control.Constructor.GetParameters())
+        {
+            var held = arguments[parameter.Position];
+            if (held is float or double && !parameter.HasDefaultValue || Element(parameter.ParameterType) is not null && held is not null)
+            {
+                var varied = Vary(held, ref changed);
+                arguments[parameter.Position] = varied;
+            }
+        }
+        return changed ? control with { Arguments = arguments } : null;
+    }
+
+    private static object? Vary(object? value, ref bool changed)
+    {
+        switch (value)
+        {
+            case float number: changed = true; return number * 2 + 1;
+            case double number: changed = true; return number * 2 + 1;
+            case decimal number: changed = true; return number * 2 + 1;
+            case null or string or bool or Delegate or VisualNode or Type: return value;
+        }
+        var type = value.GetType();
+        if (type.IsPrimitive || type.IsEnum) return value;
+        if (value is System.Collections.IEnumerable items)
+        {
+            var element = Element(type) ?? type.GetInterfaces().Select(Element).FirstOrDefault(found => found is not null);
+            if (element is null) return value;
+            var copies = new List<object?>();
+            foreach (var item in items) copies.Add(Vary(item, ref changed));
+            var array = Array.CreateInstance(element, copies.Count);
+            for (var i = 0; i < copies.Count; i++) array.SetValue(copies[i], i);
+            return array;
+        }
+        if (type.Assembly.GetName().Name?.StartsWith("eQuantic.", StringComparison.Ordinal) != true) return value;
+        // A record or a class of the SDK: its widest constructor, each argument read from the member of its name and varied.
+        var constructor = type.GetConstructors().OrderByDescending(candidate => candidate.GetParameters().Length).FirstOrDefault();
+        if (constructor is null) return value;
+        var arguments = new object?[constructor.GetParameters().Length];
+        var any = false;
+        for (var i = 0; i < arguments.Length; i++)
+        {
+            var parameter = constructor.GetParameters()[i];
+            var property = type.GetProperties().FirstOrDefault(candidate => string.Equals(candidate.Name, parameter.Name, StringComparison.OrdinalIgnoreCase));
+            if (property is null) return value;
+            var inner = false;
+            arguments[i] = Vary(property.GetValue(value), ref inner);
+            any |= inner;
+        }
+        if (!any) return value;
+        try { var made = constructor.Invoke(arguments); changed = true; return made; }
+        catch (Exception) { return value; }
+    }
 
     private static bool Draws(Control control, Cell cell)
     {

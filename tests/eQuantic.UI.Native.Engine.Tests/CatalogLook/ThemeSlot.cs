@@ -7,7 +7,8 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// ONE SLOT RECORD of the theme (#2567): a record a family of components takes its look from, answered by a property of
 /// <see cref="IAppTheme"/> (<c>Button</c>) or carried in the theme's <see cref="IAppTheme.Values"/>. The theme's own
 /// are DERIVED, by the definition <c>ThemeBridge.SlotProperties()</c> states and <c>ThemeSlotsTests</c> holds, never
-/// listed: a slot the theme gains is moved by the census with no edit to it.
+/// listed. The one place a slot is written by hand is <see cref="ProbeTheme"/>, which answers each by its property: a slot the theme
+/// gains fails <c>TheCensus_ReachesEveryComponentAndEverySlot</c> by name until the probe theme answers it too.
 /// <para>
 /// A slot knows its leaves (every member that is no record, a ladder's rung and a nested slot's member included) and
 /// builds the record a moved theme answers: every leaf, or one, set to another value.

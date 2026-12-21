@@ -74,6 +74,24 @@ internal sealed class LookCensus
     /// <summary>The second values a component refused, as <c>Record.Member at index</c> and the refusal's first line.</summary>
     public IReadOnlyDictionary<(string Leaf, int Index), string> Refused => _refused;
 
+    /// <summary>Slot members whose every second value a component refused: no verdict, so no "moves nothing".</summary>
+    public List<string> UnmeasuredLeaves { get; } = [];
+
+    /// <summary>
+    /// What the census could not see, each with why: a form a control refused whole (its looks are not read, and a baseline line for
+    /// one would read as no longer found), a cell no theme could draw, a slot member every value of which was refused, and a cell the
+    /// probe theme could not draw that no line of the variant matrix's baseline (<paramref name="cannotExist"/>) says cannot exist.
+    /// While any is listed the census is blind to something, and neither its test nor the regenerator may go on.
+    /// </summary>
+    public IReadOnlyList<string> Blind(IReadOnlyCollection<string> cannotExist) =>
+    [
+        .. Dropped.Select(line => $"a form refused whole: {line}"),
+        .. Unmeasured.Select(line => $"no theme could draw: {line}"),
+        .. UnmeasuredLeaves.Select(line => $"every second value refused: {line}"),
+        .. Undrawn.Where(line => !cannotExist.Any(listed => listed.StartsWith($"{line[..line.IndexOf(" [", StringComparison.Ordinal)]} · ", StringComparison.Ordinal)))
+            .Select(line => $"a cell the matrix does not list: {line}"),
+    ];
+
     /// <summary>The probe theme the census draws with.</summary>
     public ProbeTheme Probe => _probe;
 
@@ -114,6 +132,14 @@ internal sealed class LookCensus
                     continue;
                 }
                 Built.Add(form.Control.Type);
+                // What the data decides is layout: a look that differs when only the data does is moved by nothing the theme holds.
+                if (form.Twin is { } twin)
+                {
+                    if (TryBuild(twin, cell, _probe, out var other, out var refusedData))
+                        foreach (var occurrence in _walk.Compare(probe!, other!).Where(occurrence => occurrence.Moved))
+                            MarkMoved(looks, form, cell, occurrence);
+                    else Unmeasured.Add($"{twin.Label} · {cell}: {refusedData!.Split('\n')[0]}");
+                }
                 var measured = false;
                 for (var rank = 0; rank < _ranks; rank++)
                 {
@@ -122,10 +148,7 @@ internal sealed class LookCensus
                     foreach (var occurrence in _walk.Compare(probe!, moved!))
                     {
                         drawn.Add(form.Control.Type);
-                        var key = $"{form.Label}|{cell}|{occurrence.Key}";
-                        looks[key] = looks.TryGetValue(key, out var held)
-                            ? (held.Entry, held.Moved || occurrence.Moved)
-                            : (occurrence.Entry, occurrence.Moved);
+                        MarkMoved(looks, form, cell, occurrence);
                     }
                 }
                 if (!measured) Unmeasured.Add($"{form.Label} · {cell}");
@@ -133,6 +156,14 @@ internal sealed class LookCensus
         }
         Silent.UnionWith(Built.Where(type => !drawn.Contains(type)));
         return new SortedSet<string>(looks.Values.Where(look => !look.Moved).Select(look => look.Entry), StringComparer.Ordinal);
+    }
+
+    private static void MarkMoved(Dictionary<string, (string Entry, bool Moved)> looks, ControlForm form, Cell cell, LookOccurrence occurrence)
+    {
+        var key = $"{form.Label}|{cell}|{occurrence.Key}";
+        looks[key] = looks.TryGetValue(key, out var held)
+            ? (held.Entry, held.Moved || occurrence.Moved)
+            : (occurrence.Entry, occurrence.Moved);
     }
 
     /// <summary>The cell under the theme moved at <paramref name="rank"/>; when a component refuses it, the value it refused is
@@ -211,37 +242,43 @@ internal sealed class LookCensus
         foreach (var slot in _slots)
         {
             var styled = StyledBy(slot).Select(control => control.Type).ToHashSet();
-            var forms = _forms.Where(form => styled.Contains(form.Control.Type)).ToList();
+            // A record no component names as its style (the control ladder's is every sized control, the spreadsheet's and the
+            // sortable's are read from the theme) is asked of every component there is: "moves nothing" must be true of all of them.
+            var forms = styled.Count == 0 ? _forms.ToList() : _forms.Where(form => styled.Contains(form.Control.Type)).ToList();
             foreach (var leaf in slot.Leaves)
-                if (!Changes(slot, leaf, forms, probes)) dead.Add((slot, leaf.Path));
+                if (Changes(slot, leaf, forms, probes) is { } verdict && !verdict) dead.Add((slot, leaf.Path));
         }
         return dead;
     }
 
-    private bool Changes(ThemeSlot slot, SlotLeaf leaf, IReadOnlyList<ControlForm> forms, Dictionary<string, string> probes)
+    /// <summary>True when a second value changes a built tree, false when every one that could be drawn changes none, and null when
+    /// none of them could be drawn (a refusal is no verdict, so the member is listed as unmeasured, and never as dead).</summary>
+    private bool? Changes(ThemeSlot slot, SlotLeaf leaf, IReadOnlyList<ControlForm> forms, Dictionary<string, string> probes)
     {
         var stated = slot.StatedBy(_probe);
         var candidates = _candidates[leaf.Path];
+        var drawn = 0;
         for (var index = 0; index < candidates.Count; index++)
         {
             var moved = new MovedTheme([(slot, slot.Moved(stated, other => other == leaf, (_, _) => candidates[index]))], _values);
+            var refused = false;
             foreach (var form in forms)
-            foreach (var cell in CellsOf(form))
             {
-                var key = $"{form.Label}|{cell}";
-                if (!probes.TryGetValue(key, out var before)) probes[key] = before = Fingerprint(form, cell, _probe, out _) ?? "";
-                if (before.Length == 0) continue;
-                var after = Fingerprint(form, cell, moved, out var why);
-                if (after is null)
+                foreach (var cell in CellsOf(form))
                 {
-                    _refused[(leaf.Path, index)] = why!.Split('\n')[0];
-                    _themes.Clear();
-                    break;
+                    var key = $"{form.Label}|{cell}";
+                    if (!probes.TryGetValue(key, out var before)) probes[key] = before = Fingerprint(form, cell, _probe, out _) ?? "";
+                    if (before.Length == 0) continue;
+                    var after = Fingerprint(form, cell, moved, out _);
+                    if (after is null) { refused = true; continue; }
+                    if (after != before) return true;
                 }
-                if (after != before) return true;
             }
+            if (!refused) drawn++;
         }
-        return false;
+        if (drawn > 0) return false;
+        UnmeasuredLeaves.Add($"{leaf.Path}: every one of its {candidates.Count} second values was refused by a component it styles");
+        return null;
     }
 
     private static string? Fingerprint(ControlForm form, Cell cell, IAppTheme theme, out string? why)
