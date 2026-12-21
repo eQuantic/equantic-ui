@@ -70,13 +70,11 @@ public class CastExpressionStrategy : IExpressionIrStrategy
             var operandIr = Operand();
             // An object holding the enum (`(Status)Enum.Parse(typeof(Status), text)`) is unboxed, as the
             // runtime unboxes it: the member it holds, a boxed number's member, and a refusal for anything
-            // else, where the value→key table answered undefined and a boxed string passed through.
+            // else, where the value→key table answered undefined and a boxed string passed through. The one
+            // unboxing a conversion writes (Boxing.Unbox), so a nullable target lets null through: `(Tone?)o`
+            // over a null threw a NullReferenceException where .NET gives null (#2488).
             if (enumTarget is not null && operandType is not null && !IsNumeric(operandType) && !enumSource)
-            {
-                context.UsedHelpers.Add(Eq.Import);
-                return JsExpr.Call(JsExpr.Identifier(Eq.EnumUnbox), operandIr,
-                    JsExpr.Literal(Types.EnumShape.Of(enumTarget)), JsExpr.Literal(JsStringLiteral.Quote(Boxing.NameOf(enumTarget))));
-            }
+                return Boxing.Unbox(targetType, operandIr, context)!;
             // A value that is not null converts on its own; a nullable one kept nullable lets null pass.
             var from = unwraps ? operandType : context.SemanticHelper.GetType(cast.Expression);
             return Types.EnumConversion.Convert(from, targetType, null, operandIr,
@@ -92,8 +90,8 @@ public class CastExpressionStrategy : IExpressionIrStrategy
             return TypedForTheChecker(ValueFlow.Apply(operation.GetConversion(), operation.Operand.Type, operation.Type,
                 operation.ConstantValue.HasValue ? operation.ConstantValue.Value : null,
                 operation.Operand.ConstantValue.HasValue ? operation.Operand.ConstantValue.Value : null,
-                operand, context, operation.IsChecked || (operation.GetConversion().IsTupleConversion && ArithmeticContext.ChecksOverflow(cast, context))),
-                operation, context);
+                operand, context, operation.IsChecked || (operation.GetConversion().IsTupleConversion && ArithmeticContext.ChecksOverflow(cast, context)),
+                operation), operation, context);
         }
 
         // A cast through a user-defined operator with a standard conversion beside it is no operation of

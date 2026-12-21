@@ -32,9 +32,13 @@ public sealed class RenderChannels
     /// <param name="linkPolicy">The policy an in-app destination is written through.</param>
     /// <param name="route">The route of the request.</param>
     /// <param name="boundary">The error boundary of the render's tree.</param>
+    /// <param name="reducedMotion">Whether the person asked for less motion: false for a server's render, which
+    /// cannot know the browser's answer before the browser asks for the page (#499).</param>
     public RenderChannels(IAppTheme? theme, ComponentExpansionScope? expansion = null, Density density = Density.Comfortable,
-        Func<string, string>? linkPolicy = null, RouteValues? route = null, ComponentBoundary? boundary = null)
+        Func<string, string>? linkPolicy = null, RouteValues? route = null, ComponentBoundary? boundary = null,
+        bool reducedMotion = false)
     {
+        ReducedMotion = reducedMotion;
         Theme = theme;
         Expansion = expansion;
         Density = density;
@@ -81,6 +85,10 @@ public sealed class RenderChannels
 
     /// <summary>The density the browser reported, which every bridge of the render is built at.</summary>
     public Density Density { get; }
+
+    /// <summary>Whether the person asked for less motion, which every bridge of the render is built with: false on
+    /// the server, which builds a page with motion as written and lets the browser settle it (#499).</summary>
+    public bool ReducedMotion { get; }
 
     /// <summary>
     /// What an in-app destination becomes on the way into an href in this render.

@@ -20,7 +20,7 @@ public class SimulatedStateTests
     private static DisplayList Draw(VisualNode node)
     {
         var builder = new DisplayListBuilder();
-        PhotonRealizer.Realize(node, 200, 100, Theme, ThemeMode.Light, ContrastLevel.Standard, builder);
+        PhotonRealizer.Realize(node, 200, 100, Theme, TestSettings.Light, builder);
         return builder.Build();
     }
 

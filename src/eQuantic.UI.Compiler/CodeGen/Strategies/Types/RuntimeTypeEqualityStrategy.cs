@@ -91,6 +91,11 @@ internal sealed class RuntimeTypeEqualityStrategy : IExpressionIrStrategy
         if (ExceptionTypes.Is(named)) return JsExpr.Literal(JsStringLiteral.Quote(ExceptionTypes.NameOf(named)));
         if (!PatternConverter.IsAJsClass(named))
             return Refused(typeOf, named, "no value the browser holds is told apart as one of it", context);
+        // A static class that crosses as functions has no class in the browser to name (#2243), and no value in .NET either:
+        // the comparison named a module nothing writes, and the bundle failed on its import.
+        if (named.CrossesAsFunctions())
+            return Refused(typeOf, named, "it is a static class, which no value is one of, and it crosses as one function per member, "
+                + "so the browser has no class of it to name", context);
         if (named.ReportIfKeptOut(typeOf, context)) return null;
         var twin = JsExpr.Identifier(named.IntroduceTwin(context));
         context.UsedHelpers.Add(Eq.Import);

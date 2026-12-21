@@ -30,12 +30,21 @@ public class DropZoneHostTests
         public ZoneAnnouncements? Words { get; set; }
         public bool Describes { get; set; } = true;
 
+        /// <summary>Whether the week draws where the carried event would land, before the events, from each report, as
+        /// the dashboard's week does (#2123): every report builds the events again, one place further along.</summary>
+        public bool Lands { get; set; }
+
+        private ZoneDrop? _landing;
+
         public override VisualNode Build(ComponentContext context)
         {
             var row = new Row(gap: 0) { Cross = CrossAlign.Start };
             foreach (var (day, group) in new[] { ("mon", "week"), ("tue", "week"), ("wed", "week"), ("other", "else") })
             {
                 var grid = new Stack { Width = DayWidth, Height = DayHeight };
+                if (_landing is { } landing && landing.To == day)
+                    grid.Add(new Positioned(new Box(new BoxStyle { Width = DayWidth, Height = 48, BorderWidth = 2 }),
+                        top: landing.Position.Y, start: 0));
                 foreach (var (id, (at, top)) in Events)
                 {
                     if (at != day) continue;
@@ -54,7 +63,11 @@ public class DropZoneHostTests
                     Group = group,
                     Step = new Size(0, HalfHour),
                     Label = day,
-                    OnHovered = drop => Hovered.Add((zone, drop)),
+                    OnHovered = drop =>
+                    {
+                        Hovered.Add((zone, drop));
+                        if (Lands) SetState(() => _landing = drop);
+                    },
                     Accepts = guard is null ? null : drop =>
                     {
                         Asked++;
@@ -76,7 +89,7 @@ public class DropZoneHostTests
     private static (PhotonHost Host, Week Week) Open(Week? week = null)
     {
         week ??= new Week();
-        var host = new PhotonHost(week, PhotonTheme.Instance, ThemeMode.Light, 500, 600);
+        var host = new PhotonHost(week, PhotonTheme.Instance, TestSettings.Light, 500, 600);
         host.RenderFrame(new DisplayListBuilder(), 0);
         host.RenderFrame(new DisplayListBuilder(), 16);
         return (host, week);
@@ -306,6 +319,66 @@ public class DropZoneHostTests
         Step(host, " ", ref time).Should().Be("Picked up dentist, mon.");
         Step(host, "ArrowLeft", ref time).Should().Be("dentist, mon.");
         Step(host, "Escape", ref time).Should().Be("Put dentist back where it was.");
+    }
+
+    /// <summary>The name of the stop the focus is on, as the bridges read it: the semantic node of the focused id.</summary>
+    private static string? FocusedName(PhotonHost host) =>
+        host.FocusedId is { } id ? host.Semantics().Where(node => node.Id == id).Select(node => node.Label).FirstOrDefault() : null;
+
+    /// <summary>
+    /// The carried event keeps the keyboard while it is carried, though the week builds it again, one place further
+    /// along, at every place the zone reports (#2123), and Escape puts it back with the keyboard still on it.
+    /// </summary>
+    [Fact]
+    public void TheCarriedEvent_KeepsTheKeyboard_WhileTheWeekBuildsItAgainAtEveryReport()
+    {
+        var week = new Week { Lands = true };
+        week.Events["gym"] = ("mon", 192);
+        var (host, _) = Open(week);
+        host.KeyDown("Tab").Should().BeTrue();
+        var time = 32f;
+        host.RenderFrame(new DisplayListBuilder(), time);
+        FocusedName(host).Should().Be("dentist");
+
+        foreach (var key in new[] { " ", "ArrowDown", "ArrowDown", "Escape" })
+        {
+            host.KeyDown(key).Should().BeTrue();
+            host.RenderFrame(new DisplayListBuilder(), time += 16);
+            host.RenderFrame(new DisplayListBuilder(), time += 16);
+            FocusedName(host).Should().Be("dentist", $"the carried event keeps the keyboard after {key}");
+        }
+    }
+
+    /// <summary>Tab ends a carry the week builds again at every report, and goes on to the event after the carried one,
+    /// as it does when nothing is carried (#2123).</summary>
+    [Fact]
+    public void Tab_EndsACarryTheWeekBuildsAgain_AndGoesOnFromTheCarriedEvent()
+    {
+        var week = new Week { Lands = true };
+        week.Events["gym"] = ("mon", 192);
+        var (host, _) = Open(week);
+        host.KeyDown("Tab");
+        var time = 32f;
+        host.RenderFrame(new DisplayListBuilder(), time);
+        host.KeyDown("Tab");
+        host.RenderFrame(new DisplayListBuilder(), time += 16);
+        var after = FocusedName(host);
+        after.Should().Be("gym", "with nothing carried, Tab goes from the dentist to the gym");
+        host.KeyDown("Tab", KeyModifiers.Shift);
+        host.RenderFrame(new DisplayListBuilder(), time += 16);
+        FocusedName(host).Should().Be("dentist");
+
+        host.KeyDown(" ");
+        host.RenderFrame(new DisplayListBuilder(), time += 16);
+        host.KeyDown("ArrowDown");
+        host.RenderFrame(new DisplayListBuilder(), time += 16);
+        host.KeyDown("Tab").Should().BeTrue();
+        var probe = $"right after Tab: {FocusedName(host) ?? "nothing"}";
+        host.RenderFrame(new DisplayListBuilder(), time += 16);
+        probe += $", one frame later: {FocusedName(host) ?? "nothing"}";
+        host.RenderFrame(new DisplayListBuilder(), time += 16);
+
+        FocusedName(host).Should().Be(after, $"Tab went on from the event it put back ({probe})");
     }
 
     [Fact]

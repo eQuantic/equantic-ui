@@ -1,0 +1,27 @@
+# What the web does not draw of the style vocabulary (#2527), measured by StyleCoverageTests the day the suite arrived.
+# The list may ONLY SHRINK: a member that is not here fails EveryMember_IsDrawn_OrStandsInTheBaseline when the web
+# draws the stage with it at a sample no differently from the stage without it, and a line whose member the web draws
+# now fails until it is removed. A line is written by hand; the update (EQ_UPDATE_STYLE_COVERAGE=1) only drops the
+# lines that no longer occur.
+#
+# An entry is a member's path, or a path ending in .* for everything under it. Its reason opens with its kind:
+#   fence #N:   the SDK does not draw it yet, and issue N closes it
+#   ladder:     the target's platform cannot, and the evidence is in the line
+#   unprobed:   a node with no child the suite has no stage for yet
+#
+# path  reason
+BoxStyle.Patterns.*  fence #2558: a pattern does not reach the browser whole: the wire writes a list of patterns as the base Pattern, its kind and placement and none of the kind's members (TwinForm), so the twin has nothing to lower
+BoxStyle.Content.Type.MaxScale  fence #343: the server lowers text at no text scale (WebRealizer.Lower's typeScale reaches the components alone), so a style's cap on that scale is never written
+Text.spans[].StyleOverride.Family  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
+Text.spans[].StyleOverride.Fluid.*  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
+Text.spans[].StyleOverride.Italic  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
+Text.spans[].StyleOverride.LineHeight  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
+Text.spans[].StyleOverride.Mono  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
+Text.spans[].StyleOverride.Tracking  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
+Text.spans[].StyleOverride.Weight.*  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
+Text.styleOverride.MaxScale  fence #343: the server lowers text at no text scale (WebRealizer.Lower's typeScale reaches the components alone), so a style's cap on that scale is never written
+CameraPreview.*  unprobed: not looked at yet
+Canvas.*  unprobed: not looked at yet
+Spacer.*  unprobed: not looked at yet
+TextEntry.*  unprobed: not looked at yet
+WebFrame.*  unprobed: not looked at yet

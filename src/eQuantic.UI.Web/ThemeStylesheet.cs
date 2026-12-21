@@ -502,7 +502,7 @@ public static class ThemeStylesheet
         // Loop motion (spec §06, transform-only): ONE keyframe pair per effect reads its per-element
         // endpoints from custom properties the realizers set at the style tail; duration rides the
         // animation shorthand. `prefers-reduced-motion` statically replaces movement — the browser
-        // twin of PhotonHost.ReducedMotion (native renders at rest and stops requesting frames).
+        // twin of PhotonHost.Settings.ReducedMotion (native renders at rest and stops requesting frames).
         css.AppendLine("@keyframes eq-slide-x { 0% { transform: translateX(var(--eq-loop-from)); } 100% { transform: translateX(var(--eq-loop-to)); } }");
         css.AppendLine("@media (prefers-reduced-motion: reduce) { .eq-loop { animation: none; } .eq-loop-rest-hidden { visibility: hidden; } }");
 

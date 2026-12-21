@@ -43,7 +43,7 @@ public class DraggableTests
     private static (PhotonHost Host, Surface Page, RealizeResult Frame) Settled(Surface? page = null)
     {
         page ??= new Surface();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 360, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 360, 200);
         host.RenderFrame(new DisplayListBuilder());
         return (host, page, host.RenderFrame(new DisplayListBuilder(), 1000));
     }
@@ -168,7 +168,7 @@ public class DraggableTests
     {
         // The component cannot know a fluid track's pixel width; the host can, so it converts.
         var page = new Fraction();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 360, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 360, 200);
         host.RenderFrame(new DisplayListBuilder());
         var frame = host.RenderFrame(new DisplayListBuilder(), 1000);
         var region = frame.DragRegions[0];
@@ -184,7 +184,7 @@ public class DraggableTests
     public void AGestureTheCallerPaints_DoesNotAlsoTranslate()
     {
         var page = new Fraction();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 360, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 360, 200);
         host.RenderFrame(new DisplayListBuilder());
         var frame = host.RenderFrame(new DisplayListBuilder(), 1000);
         var region = frame.DragRegions[0];

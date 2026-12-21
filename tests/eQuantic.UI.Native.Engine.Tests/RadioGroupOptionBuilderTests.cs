@@ -29,7 +29,7 @@ public class RadioGroupOptionBuilderTests
     [Fact]
     public void TheBuilderDrawsTheContent_AndTheNamesStayTheRadiosNames()
     {
-        var host = new PhotonHost(Group(), Theme, ThemeMode.Light, 400, 400);
+        var host = new PhotonHost(Group(), Theme, TestSettings.Light, 400, 400);
         var frame = host.RenderFrame(new DisplayListBuilder());
 
         host.Semantics().Where(node => node.Role == SemanticRole.Radio).Select(node => node.Label)
@@ -78,7 +78,7 @@ public class RadioGroupOptionBuilderTests
     private static DisplayList Draw(VisualNode node)
     {
         var builder = new DisplayListBuilder();
-        PhotonRealizer.Realize(node, 400, 400, Theme, ThemeMode.Light, ContrastLevel.Standard, builder);
+        PhotonRealizer.Realize(node, 400, 400, Theme, TestSettings.Light, builder);
         return builder.Build();
     }
 }

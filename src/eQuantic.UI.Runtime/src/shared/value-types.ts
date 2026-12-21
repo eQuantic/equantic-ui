@@ -34,12 +34,15 @@ import type {
   TableTheme,
 } from './theme-slots';
 import { hashesByValue } from '../utils/hash';
+import { hydrate, type HydratableConstructor } from '../utils/hydrate';
 import {
   FontWeightNumbers,
+  type ContrastLevelValue,
   type FontWeightValue,
   type PointerKindValue,
   type PointerPhaseValue,
   type TextEditKindValue,
+  type ThemeModeValue,
 } from './enums.generated';
 
 /**
@@ -96,18 +99,48 @@ export class ColorToken {
   readonly light: ColorValue;
   readonly dark: ColorValue;
   /**
-   * The legs at `ContrastLevel.More` (C# `MoreLight` and `MoreDark`), present only where one differs
-   * from its Standard leg, as the C# token keeps them: a token with no More pair is the same value as
-   * one stated with More equal to Standard. A tile reads them to write its contrast variants (#1937).
+   * The legs the token STATES at `ContrastLevel.More` (C#'s `_moreLight` and `_moreDark`): null while the leg is
+   * the Standard one, so a token stated with More equal to Standard and one stated without it are the same value,
+   * and equality reads the token, never how it was written. A reader asks {@link moreLight}, {@link moreDark} and
+   * {@link differsAtMore}, which answer as C# does, and never these.
    */
-  readonly moreLight?: ColorValue;
-  readonly moreDark?: ColorValue;
+  private readonly statedMoreLight: ColorValue | null;
+  private readonly statedMoreDark: ColorValue | null;
 
-  constructor(light: ColorValue, dark: ColorValue = light, moreLight?: ColorValue, moreDark?: ColorValue) {
+  /**
+   * The members a token revived from the wire is built from, through this constructor (`utils/hydrate.ts`): the
+   * server writes the More legs only where the token steps up, and adopting them as keys would land on the
+   * accessors that answer them, which take nothing.
+   */
+  static readonly $primary: readonly string[] = ['light', 'dark', 'moreLight', 'moreDark'];
+
+  constructor(light: ColorValue, dark: ColorValue = light, moreLight?: ColorValue | null, moreDark?: ColorValue | null) {
     this.light = light;
     this.dark = dark;
-    if (moreLight && !sameColor(moreLight, light)) this.moreLight = moreLight;
-    if (moreDark && !sameColor(moreDark, dark)) this.moreDark = moreDark;
+    this.statedMoreLight = moreLight && !sameColor(moreLight, light) ? moreLight : null;
+    this.statedMoreDark = moreDark && !sameColor(moreDark, dark) ? moreDark : null;
+  }
+
+  /** C# `MoreLight`: the light leg at `ContrastLevel.More`, {@link light} unless the token states another. */
+  get moreLight(): ColorValue {
+    return this.statedMoreLight ?? this.light;
+  }
+
+  /** C# `MoreDark`: the dark leg at `ContrastLevel.More`, {@link dark} unless the token states another. */
+  get moreDark(): ColorValue {
+    return this.statedMoreDark ?? this.dark;
+  }
+
+  /** C# `DiffersAtMore`: whether either More leg differs from its Standard one, the tokens the web switches under
+   * `prefers-contrast: more`. */
+  get differsAtMore(): boolean {
+    return this.statedMoreLight !== null || this.statedMoreDark !== null;
+  }
+
+  /** C# `Resolve(mode, contrast)`: the leg of that mode at that contrast level. */
+  resolve(mode: ThemeModeValue, contrast: ContrastLevelValue): ColorValue {
+    if (mode === 'dark') return contrast === 'more' ? this.moreDark : this.dark;
+    return contrast === 'more' ? this.moreLight : this.light;
   }
 
   /** C# twin: this token with its legs at `ContrastLevel.More`. */
@@ -118,8 +151,7 @@ export class ColorToken {
   /** Both modes with alpha scaled — the C# token-level disabled 38% group, byte-rounded like `Color.WithOpacity`. */
   withOpacity(opacity: number): ColorToken {
     const scale = (c: ColorValue): ColorValue => ({ ...c, a: dotnetRound(c.a * opacity) });
-    return new ColorToken(scale(this.light), scale(this.dark),
-      scale(this.moreLight ?? this.light), scale(this.moreDark ?? this.dark));
+    return new ColorToken(scale(this.light), scale(this.dark), scale(this.moreLight), scale(this.moreDark));
   }
 
   /** Per-leg channel midpoint — the §10 hover derivation, byte-exact with C# `ColorToken.MidpointWith`. */
@@ -127,9 +159,28 @@ export class ColorToken {
     return new ColorToken(
       Color.midpointWith(this.light, other.light),
       Color.midpointWith(this.dark, other.dark),
-      Color.midpointWith(this.moreLight ?? this.light, other.moreLight ?? other.light),
-      Color.midpointWith(this.moreDark ?? this.dark, other.moreDark ?? other.dark),
+      Color.midpointWith(this.moreLight, other.moreLight),
+      Color.midpointWith(this.moreDark, other.moreDark),
     );
+  }
+
+  /** C#'s record printer, what the token is written as in a string: every public member, `True` or `False` for the flag. */
+  toString(): string {
+    const color = (c: ColorValue) => `Color { R = ${c.r}, G = ${c.g}, B = ${c.b}, A = ${c.a} }`;
+    return (
+      `ColorToken { Light = ${color(this.light)}, Dark = ${color(this.dark)}, MoreLight = ${color(this.moreLight)}, ` +
+      `MoreDark = ${color(this.moreDark)}, DiffersAtMore = ${this.differsAtMore ? 'True' : 'False'} }`
+    );
+  }
+
+  /**
+   * What `EqJson` writes for the token, and so what the server reads back from an argument: its two legs, and its
+   * More legs only where it steps up. Its own keys are how it is kept, which no reader on either side knows.
+   */
+  toJSON(): { light: ColorValue; dark: ColorValue; moreLight?: ColorValue; moreDark?: ColorValue } {
+    return this.differsAtMore
+      ? { light: this.light, dark: this.dark, moreLight: this.moreLight, moreDark: this.moreDark }
+      : { light: this.light, dark: this.dark };
   }
 }
 
@@ -167,7 +218,16 @@ export class SizeValue {
     return new SizeValue('windowMinus', inset);
   }
 
-  /** C#'s implicit float→SizeValue: numbers appearing where a size is expected become Fixed. */
+  /**
+   * C#'s `implicit operator SizeValue(float dp)`, which eqc calls wherever a number lands in code it writes: a
+   * component it transpiles holds what it is handed, and normalizes nothing (#2425). A number handed straight to a
+   * node twin passes through instead, and the twin normalizes it with `from`.
+   */
+  static fromFloat(dp: number): SizeValue {
+    return SizeValue.fixed(dp);
+  }
+
+  /** A size as a node twin receives it: a number (C#'s implicit float→SizeValue), a size, or nothing. */
   static from(value: SizeValue | number | undefined | null): SizeValue | undefined {
     if (value === undefined || value === null) return undefined;
     return typeof value === 'number' ? SizeValue.fixed(value) : value;
@@ -796,6 +856,107 @@ export interface ShadowSpec {
 }
 
 /**
+ * One record of a theme's values: the record itself, once it is one, and before that the payload the server wrote
+ * for it under its type's full name, which the first read revives with the record's twin. Shared by every set laid
+ * over the one the bridge built, so a payload is revived once whichever layer reads it.
+ */
+interface ThemeValue {
+  readonly name?: string;
+  record?: object;
+  readonly payload?: unknown;
+}
+
+/**
+ * C# `ThemeValues` twin: the records a theme carries beyond the members every theme answers, one of each type, in
+ * the order given (#2464). Built by an app's code with `of` and laid over with `with`, as in C#; and by the theme
+ * bridge from the JSON the server wrote, where a record is a payload under its type's full name until a read names
+ * its twin. `get(name, Twin)` is the read eqc lowers `Values.Get<T>()` to, with the record's full name and its
+ * twin, since a type argument does not reach JavaScript; `AppThemeExtensions.value` is `Value<T>()`.
+ */
+export class ThemeValues {
+  private constructor(private readonly entries: readonly ThemeValue[]) {}
+
+  /** C# `ThemeValues.None`: the set with no record. */
+  static readonly none: ThemeValues = new ThemeValues([]);
+
+  /** C# `ThemeValues.Of`: `params` there, so the records are a rest parameter, as eqc passes them. */
+  static of(...records: object[]): ThemeValues {
+    refuse(records);
+    return records.length === 0 ? ThemeValues.none : new ThemeValues(records.map((record) => ({ record })));
+  }
+
+  /** The set the theme bridge writes: each payload under its type's full name, revived on its first read. */
+  static fromPayloads(payloads: Readonly<Record<string, unknown>>): ThemeValues {
+    const entries = Object.keys(payloads).map((name) => ({ name, payload: payloads[name] }));
+    return entries.length === 0 ? ThemeValues.none : new ThemeValues(entries);
+  }
+
+  /** C# `All`: every record in the order given, a payload no read has revived yet as the server wrote it. */
+  get all(): readonly unknown[] {
+    return this.entries.map((entry) => entry.record ?? entry.payload);
+  }
+
+  /**
+   * C# `Get<T>()`: the record whose twin is `Twin`, or the payload written under `name` revived by it, kept so a
+   * second read answers the same instance; null when the set holds neither. A record found by its own class, as C#
+   * finds it by its own type; the last one answers, which is the one a subtree laid over a payload never read.
+   */
+  get(name: string, Twin: HydratableConstructor): object | null {
+    for (let i = this.entries.length - 1; i >= 0; i--) {
+      const entry = this.entries[i];
+      if (entry.record !== undefined) {
+        if (entry.record.constructor === Twin) return entry.record;
+        continue;
+      }
+      if (entry.name === name) {
+        entry.record = hydrate(entry.payload, Twin) as object;
+        return entry.record;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * C# `With`: this set with `records` laid over it, each replacing the record of its class where that one stood, a
+   * record of a class it does not hold added after the rest. A set never changes: this answers a new one.
+   */
+  with(...records: object[]): ThemeValues {
+    refuse(records);
+    if (records.length === 0) return this;
+    const laid = [...this.entries];
+    for (const record of records) {
+      const at = laid.findIndex((entry) => entry.record !== undefined && entry.record.constructor === record.constructor);
+      if (at >= 0) laid[at] = { record };
+      else laid.push({ record });
+    }
+    return new ThemeValues(laid);
+  }
+}
+
+/** C# `ThemeValues`' refusals, in its words: a null, a value that is no record, and two records of one class. */
+function refuse(records: readonly unknown[]): void {
+  const seen = new Set<unknown>();
+  records.forEach((record, i) => {
+    if (record == null)
+      throw exception('System.ArgumentException', `A theme's value is a record, and the one at position ${i} is null. (Parameter 'records')`);
+    if (typeof record !== 'object')
+      throw exception(
+        'System.ArgumentException',
+        `A theme's value is a record of reference type, and ${typeof record} is a value type: declare it as a record class, so a subtree can lay its own over it. (Parameter 'records')`,
+      );
+    const type = (record as object).constructor;
+    if (seen.has(type)) {
+      const name = (type as { name?: string }).name ?? 'the record';
+      throw exception(
+        'System.ArgumentException',
+        `A theme carries one ${name}, and ${name} was given twice: a record is keyed by its type. (Parameter 'records')`,
+      );
+    }
+    seen.add(type);
+  });
+}
+
+/**
  * The theme contract transpiled components read through `context.theme` — the camelCase mirror of
  * `eQuantic.UI.Primitives.IAppTheme`. Variants/roles arrive as camelCase member-name strings (the
  * enum lowering). The values live in `design-system.generated.ts` — never hand-written.
@@ -826,6 +987,8 @@ export interface AppTheme {
   scrollbarTrack: ColorToken;
   /** The colours a chart draws DATA with (C# `IAppTheme.Data`): series, sequential, diverging, other, status. */
   data: DataPalette;
+  /** The records the theme carries beyond these members (C# `IAppTheme.Values`), `ThemeValues.none` for none. */
+  values: ThemeValues;
   /** The spreadsheet's slot (C# `IAppTheme.Sheet`), absent or null for its own colours. */
   sheet?: SheetTheme | null;
   /** The control ladder (C# `IAppTheme.Controls`), absent or null for `Sizing`'s. */

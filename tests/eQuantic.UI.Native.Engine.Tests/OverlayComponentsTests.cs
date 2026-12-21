@@ -52,7 +52,7 @@ public class OverlayComponentsTests
         var undone = false;
         var toast = new Toast("Draft saved", Variant.Success, "Undo", () => undone = true);
         var host = new PhotonHost(Page(toast, () => pagePressed = true),
-            PhotonTheme.Instance, ThemeMode.Light, 360, 400);
+            PhotonTheme.Instance, TestSettings.Light, 360, 400);
         var frame = host.RenderFrame(new DisplayListBuilder());
 
         // The page button region is reachable THROUGH the toast layer (non-modal).
@@ -75,7 +75,7 @@ public class OverlayComponentsTests
         var dismissed = false;
         var sheet = new BottomSheet(new Text("body", TypeRole.BodyM), onDismiss: () => dismissed = true);
         var host = new PhotonHost(Page(sheet, () => pagePressed = true),
-            PhotonTheme.Instance, ThemeMode.Light, 360, 400);
+            PhotonTheme.Instance, TestSettings.Light, 360, 400);
         var frame = host.RenderFrame(new DisplayListBuilder());
 
         // Pressing where the page button sits hits the SCRIM (topmost) — dismiss fires, page never does.
@@ -90,7 +90,7 @@ public class OverlayComponentsTests
     {
         using var backend = new ReferenceBackend();
         using var surface = backend.CreateSurface(360, 400);
-        var host = new PhotonHost(root, PhotonTheme.Instance, mode, 360, 400);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.In(mode), 360, 400);
         // Two frames: the first (t=0) starts the enter motion; the golden pins the SETTLED state
         // (t past Motion.Base) — byte-identical to the pre-motion goldens, proving the entrance
         // leaves no residue at rest.

@@ -61,7 +61,7 @@ public class InputBuildsWhatItReachedTests
 
     private static PhotonHost Open(VisualNode root)
     {
-        var host = new PhotonHost(root, Theme, ThemeMode.Light, 500, 600);
+        var host = new PhotonHost(root, Theme, TestSettings.Light, 500, 600);
         host.RenderFrame(new DisplayListBuilder());
         host.RenderFrame(new DisplayListBuilder());
         return host;

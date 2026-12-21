@@ -32,7 +32,7 @@ public class AFloatingPinnedTakesNoRoomTests
         }
 
         var scroll = new ScrollView(content) { Width = 200, Height = 200, Offset = offset };
-        return new PhotonHost(scroll, PhotonTheme.Instance, ThemeMode.Light, 300, 200) { SmoothScroll = false };
+        return new PhotonHost(scroll, PhotonTheme.Instance, TestSettings.Light, 300, 200) { SmoothScroll = false };
     }
 
     private static Box Fill(float height, ColorToken color) =>
@@ -116,7 +116,7 @@ public class AFloatingPinnedTakesNoRoomTests
         content.Add(new Pressable(Fill(60, Row), () => pressed.Add("row 0")));
         content.Add(new Pressable(Fill(60, Row), () => pressed.Add("row 1")));
         var host = new PhotonHost(new ScrollView(content) { Width = 200, Height = 200 },
-            PhotonTheme.Instance, ThemeMode.Light, 300, 200);
+            PhotonTheme.Instance, TestSettings.Light, 300, 200);
 
         var column = host.RenderFrame(new DisplayListBuilder()).Root.Children[0];
 
@@ -141,7 +141,7 @@ public class AFloatingPinnedTakesNoRoomTests
         page.Add(new ScrollView(content) { Width = 200, Height = 200 });
         page.Add(new Pressable(new Box(new BoxStyle { Width = 100, Height = 200, Background = aside }),
             () => pressed.Add("aside")));
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 300, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 300, 200);
 
         TopFillAt(host, 250, 20).Should().Be(Header.Light);
         host.Tap(250, 20).Should().BeTrue();
@@ -176,7 +176,7 @@ public class AFloatingPinnedTakesNoRoomTests
         content.Add(new Pinned(beside) { Float = true });
         content.Add(last);
         var host = new PhotonHost(new ScrollView(content) { Width = 200, Height = 200 },
-            PhotonTheme.Instance, ThemeMode.Light, 300, 200);
+            PhotonTheme.Instance, TestSettings.Light, 300, 200);
 
         var frame = host.RenderFrame(new DisplayListBuilder());
 
@@ -191,7 +191,7 @@ public class AFloatingPinnedTakesNoRoomTests
         line.Add(new Pinned(Fill(40, Header)) { Float = true });
         line.Add(new Box(new BoxStyle { Width = 60, Height = 20 }));
         line.Add(new Box(new BoxStyle { Width = 60, Height = 20 }));
-        var host = new PhotonHost(line, PhotonTheme.Instance, ThemeMode.Light, 300, 200);
+        var host = new PhotonHost(line, PhotonTheme.Instance, TestSettings.Light, 300, 200);
 
         var root = host.RenderFrame(new DisplayListBuilder()).Root;
 

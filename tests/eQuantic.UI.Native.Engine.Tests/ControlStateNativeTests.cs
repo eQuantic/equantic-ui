@@ -23,7 +23,7 @@ public class ControlStateNativeTests
         });
 
     private static PhotonHost Host(VisualNode root, float width = 40) =>
-        new(root, PhotonTheme.Instance, ThemeMode.Light, width, 40);
+        new(root, PhotonTheme.Instance, TestSettings.Light, width, 40);
 
     private static DisplayList Frame(PhotonHost host)
     {

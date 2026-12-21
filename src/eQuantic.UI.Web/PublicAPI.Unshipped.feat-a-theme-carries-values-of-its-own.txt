@@ -1,0 +1,3 @@
+#nullable enable
+*REMOVED*static eQuantic.UI.Web.ThemeBridge.SerializeJson(eQuantic.UI.Primitives.IAppTheme! theme) -> string!
+static eQuantic.UI.Web.ThemeBridge.SerializeJson(eQuantic.UI.Primitives.IAppTheme! theme, System.Func<object!, string!>? writeRecord = null) -> string!

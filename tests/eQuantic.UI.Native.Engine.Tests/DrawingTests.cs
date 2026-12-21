@@ -95,7 +95,7 @@ public class DrawingTests
     [SkippableFact]
     public void EveryShapeIsItsOwnTintedTexture()
     {
-        var host = new PhotonHost(new Drawing(Mark(), 240), PhotonTheme.Instance, ThemeMode.Light, 400, 300)
+        var host = new PhotonHost(new Drawing(Mark(), 240), PhotonTheme.Instance, TestSettings.Light, 400, 300)
         {
             IconRasterizer = PlatformRasterizer(),
         };
@@ -117,7 +117,7 @@ public class DrawingTests
     {
         var pink = new ColorToken(Color.FromRgb(255, 0, 128));
         var host = new PhotonHost(new Drawing(Mark(), 240) { Tint = pink },
-            PhotonTheme.Instance, ThemeMode.Light, 400, 300)
+            PhotonTheme.Instance, TestSettings.Light, 400, 300)
         {
             IconRasterizer = PlatformRasterizer(),
         };
@@ -155,7 +155,7 @@ public class DrawingTests
     [Fact]
     public void HeadlessDrawsOnePlaceholderForTheWholeMark()
     {
-        var host = new PhotonHost(new Drawing(Mark(), 240), PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        var host = new PhotonHost(new Drawing(Mark(), 240), PhotonTheme.Instance, TestSettings.Light, 400, 300);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
 
@@ -203,7 +203,7 @@ public class DrawingTests
             [new VectorShape(Ring, VectorPaint.Solid(Color.FromRgb(0x4F, 0x46, 0xE5)), EvenOdd: true),
              new VectorShape(Ring, VectorPaint.Solid(Color.FromRgb(0xF5, 0x9E, 0x0B)))]);
         var recorder = new Recorder();
-        var host = new PhotonHost(new Drawing(drawing, 48), PhotonTheme.Instance, ThemeMode.Light, 200, 200)
+        var host = new PhotonHost(new Drawing(drawing, 48), PhotonTheme.Instance, TestSettings.Light, 200, 200)
         {
             IconRasterizer = recorder,
         };
@@ -245,7 +245,7 @@ public class DrawingTests
             + "<circle cx=\"56\" cy=\"40\" r=\"24\" fill=\"url(#bead)\"/>"
             + "</svg>");
 
-        var host = new PhotonHost(new Drawing(artwork, 240), PhotonTheme.Instance, ThemeMode.Light, 260, 100)
+        var host = new PhotonHost(new Drawing(artwork, 240), PhotonTheme.Instance, TestSettings.Light, 260, 100)
         {
             IconRasterizer = PlatformRasterizer(),
         };
@@ -277,7 +277,7 @@ public class DrawingTests
     public void TheShapeUnderThePointerIsPaintedInItsHover()
     {
         var hover = Color.FromRgb(148, 163, 184);
-        var host = new PhotonHost(InputMap(hover), PhotonTheme.Instance, ThemeMode.Light, 200, 200)
+        var host = new PhotonHost(InputMap(hover), PhotonTheme.Instance, TestSettings.Light, 200, 200)
         {
             IconRasterizer = PlatformRasterizer(),
         };
@@ -295,7 +295,7 @@ public class DrawingTests
     [SkippableFact]
     public void TheFocusedShapeIsStrokedInTheFocusColour()
     {
-        var host = new PhotonHost(InputMap(Color.FromRgb(148, 163, 184)), PhotonTheme.Instance, ThemeMode.Light, 200, 200)
+        var host = new PhotonHost(InputMap(Color.FromRgb(148, 163, 184)), PhotonTheme.Instance, TestSettings.Light, 200, 200)
         {
             IconRasterizer = PlatformRasterizer(),
         };

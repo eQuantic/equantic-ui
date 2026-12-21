@@ -39,7 +39,7 @@ public class PointerHoverTests
         var column = new Column(gap: 10) { Padding = EdgeInsets.All(0) };
         column.Add(HoverBox());               // y 0–30
         column.Add(new Box(new BoxStyle { Width = 60, Height = 30, Background = BaseFill })); // inert
-        var host = new PhotonHost(column, PhotonTheme.Instance, ThemeMode.Light, 200, 200);
+        var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.Light, 200, 200);
 
         FrameHasHoverFill(host).Should().BeFalse("nothing is hovered at rest");
 
@@ -61,7 +61,7 @@ public class PointerHoverTests
         var stack = new Stack();
         stack.Add(HoverBox(80, 80));                                     // bottom
         stack.Add(new Positioned(HoverBox(40, 40), top: 0, start: 0));   // top, overlapping
-        var host = new PhotonHost(stack, PhotonTheme.Instance, ThemeMode.Light, 200, 200);
+        var host = new PhotonHost(stack, PhotonTheme.Instance, TestSettings.Light, 200, 200);
 
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
@@ -82,7 +82,7 @@ public class PointerHoverTests
         var column = new Column(gap: 10);
         column.Add(HoverBox());                                          // y 0–30
         column.Add(new Hoverable(HoverBox(), hovers.Add));               // y 40–70
-        var host = new PhotonHost(column, PhotonTheme.Instance, ThemeMode.Light, 200, 200);
+        var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.Light, 200, 200);
 
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
@@ -106,7 +106,7 @@ public class PointerHoverTests
         // no pointer rests anywhere — the stale hover must not survive the gesture.
         var column = new Column(gap: 10);
         column.Add(HoverBox());
-        var host = new PhotonHost(column, PhotonTheme.Instance, ThemeMode.Light, 200, 200);
+        var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.Light, 200, 200);
 
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
@@ -129,7 +129,7 @@ public class PointerHoverTests
         // hover region pipeline — and pressed BEATS hover on the very box that consumed the swap.
         var host = new PhotonHost(
             new global::eQuantic.UI.Components.Button("Continue", onPressed: () => { }),
-            PhotonTheme.Instance, ThemeMode.Light, 200, 200);
+            PhotonTheme.Instance, TestSettings.Light, 200, 200);
         var settle = new DisplayListBuilder();
         host.RenderFrame(settle);
 
@@ -163,7 +163,7 @@ public class PointerHoverTests
         // clearing its hover on release would flicker every button on the desktop.
         var column = new Column(gap: 10);
         column.Add(HoverBox());
-        var host = new PhotonHost(column, PhotonTheme.Instance, ThemeMode.Light, 200, 200);
+        var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.Light, 200, 200);
 
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
