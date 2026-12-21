@@ -144,7 +144,55 @@ A standalone program, `dotnet run` on .NET 10.0.301, 2026-12-20, with a struct o
 6. **The printed form** lists `Light`, `Dark`, `MoreLight`, `MoreDark`, `DiffersAtMore`, `MediumLight`, `MediumDark`, `DiffersAtMedium`, in the order declared.
 7. **Android's two mappings**, over fifteen values from -1 to 1: they agree at -1, -0.5, 0, 0.2, 0.25, 1/3, 0.4, 0.5, 0.6, 0.8 and 1, and differ at 0.3 (Android's nearest level says medium, Material Components standard) and at 2/3, 0.7 and 0.75 (medium against high).
 
-Not measured, and each is a task: the Android emulator at 0.5 and at 1 (group 4), and what the token's size costs a frame (group 1).
+### Measured while building (2026-12-21)
+
+**The start, counted again on the merged tree** (`origin/main` had not moved since `e4d1ea181`'s design commits). Two numbers moved: 136 tracked files name `ContrastLevel` (131), and 46 lines under `src` name `ContrastLevel.More` or `.Standard` (the count the design did not give). The 60 calls of `Resolve` that pass a contrast, the three places a token is derived leg by leg, the three writers that ask `DiffersAtMore` (four with `ThemeStylesheet`, which only reads the More pair) and `src/eQuantic.UI.Material` stating no pair above Standard are as designed.
+
+**The android shell already logs its settings.** Task 4.2 asked for a log line when the shell builds its host. `PhotonActivity` has written `the host draws at {settings}` since #499, and `the system's settings reached the host (contrast)` when a change reaches a live host, so the check reads both and the shell needed no new line.
+
+8. **Android emulator, API 36.1 (`eq_a11y`, Android 16), the Wallet sample** installed with `dotnet build samples/WalletMobile -f net10.0-android -t:Install`; the setting written with `adb shell settings put secure contrast_level <n>`, the host's settings read from `adb logcat -s Photon:I`:
+
+   | `contrast_level` | The host's `Contrast` |
+   |---|---|
+   | 0.5, at start | `Medium` |
+   | 0.5 (from 0) | `Medium` |
+   | 1.0 | `More` |
+   | 0.0 | `Standard` |
+   | 0.7 | `More` (Android's own nearest-level rule would say medium) |
+   | -1.0 | `Standard` |
+   | 0.3, from 0.0 | no line: `Standard` stays `Standard`, so nothing reached the host |
+
+   The app read at least 2/3 after 0.7 was written, so the system does not round the number to its nearest level before `UiModeManager.getContrast()` hands it over, and the two thresholds of "Android's two mappings" are the app's to choose between. **The A/B**: with `modes.Contrast > 0` kept, the run at 0.5 logs `Contrast = More`. **No restart this time**: in these runs the process (pid 7309) was the same before and after every change, the live host received `the system's settings reached the host`, and no new `host draws at` line followed within six seconds, where #499's measurement of 2026-12-19 saw the Wallet's activity relaunched at 1.0 (`Config changes=80000000`, which the system log shows here too). Whether the relaunch depends on the emulator image or on the state of the app is not settled here, and nothing in this change depends on it.
+
+9. **The A/Bs, each run on the tree with one wrong line** (the host's lock, the filter the task names):
+
+   | The wrong code | What failed |
+   |---|---|
+   | `WithMore` drops a leg equal to its Standard one, as the store did | `AMoreLegStatedEqualToItsStandardOne_IsNotReplacedByTheMediumLeg`, and the reference tones at Medium |
+   | `WithMore` states both upper levels | `WithMedium_AndWithMore_GiveTheSameTokenInEitherOrder`, `ATokenThatStepsUpAtMoreAlone_…`, `TokensThatDifferAtOneLevel_AreNotEqual`, `WithOpacity_…` and the reflection test |
+   | Medium answers Standard when unstated | `ATokenThatStatesOnlyMore_AnswersItAtMedium` and `AMediumPairStatedEqualToTheMoreOne_…` |
+   | `WithOpacity` built from four legs | `WithOpacity_KeepsEverySixLegsAtHalfItsAlpha` and `EveryMemberThatAnswersAToken_KeepsAllSixLegsApart` |
+   | the twin drops a leg equal to its Standard one | the three tests of `ColorTokenMembersConformanceTests` |
+   | `EqJson` writes the Medium pair only when it differs from Standard | `AColorToken_CrossesWithTheFewestLegsThatSayIt_AndReadsBackEqual` for the tokens that state only More, only Medium, and step up at More alone |
+   | `ThemeBridge` writes it so | `TheThemesJson_WritesTwoFourOrSixColours_AndReadsBackEqual` for the same three, and the Photon theme's no-six-colour test |
+   | `Resolve` has no Medium arm | `AFillWhoseTokenStatesSixLegs_…` and `AChangeOfLevelAlone_…` at Dark, Medium, and `AtMedium_PhotonsDarkPrimary_PaintsTheMoreLeg` |
+   | the stylesheet writes a block for Medium | `AThemeWhoseTokenStatesAMediumPair_WritesWhatItWritesWithoutIt` |
+   | PhotonTheme gives `TextMuted` a Medium pair that is not its More one | `HandoffTokenPinTests.More` |
+
+10. **Decision 3's corner showed in the conformance suite.** A token that states only a Medium pair crosses as its More pair (the fewest legs that say what it paints), so a token revived in the browser paints the same six legs and states one pair fewer, and a `WithMore` asked of it moves the Medium leg too, where on .NET the Medium pair it stated stays. `ColorTokenMembersConformanceTests` reads that one token's six legs when it is revived, and every member when it is built in the browser; the corner is the design's own ("Two equal tokens can differ in what they state") and no code of the SDK's calls `WithMore` on a token it received.
+
+11. **The web in a browser** (Chrome, the dashboard built from this tree, `tests/e2e/tests/contrast.spec.ts` unchanged: 3 passed). The dashboard's `/colors` screen, which draws the brand's specimen, painted the brand ink's Standard pair under `prefers-contrast: no-preference` and its More pair under `more`, in light (`#9a3a12`, `#5e1f04`) and in dark (`#f4a278`, `#ffd2ba`), and never its Medium pair (`#7c2d0b`, `#f9ba98`) in any of the four.
+
+### What the larger token costs
+
+The first frame of the desktop sample's gallery (its layout section, `StudioShell`) through `PhotonTester`, 1180 by 2400 dp, a fresh tester each time, three runs of twelve on the tree before this change (`bb843f529`, a disposable worktree) and three on this one, the lock held for each:
+
+| | first frame (JIT included) | every later frame, median |
+|---|---|---|
+| before | 66.0, 71.6, 69.3 ms | 1.2 to 1.3 ms |
+| after | 73.9, 68.9, 71.1 ms | 1.3 to 1.4 ms |
+
+Within the noise of the runs (the first frame's spread before is 5.6 ms, the difference of the medians 1.8 ms): the larger token (28 bytes against 18) moves no frame this instrument can see, so the stated pairs stay four nullable legs and the shared-set fallback of "Risks" is not taken.
 
 ## What this change leaves
 
