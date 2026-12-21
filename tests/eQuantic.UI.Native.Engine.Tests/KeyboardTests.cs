@@ -32,17 +32,13 @@ public class KeyboardTests
         public override VisualNode Build(ComponentContext context)
         {
             var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
-            column.Add(new TextEntry(Name, value => SetState(() => Name = value))
-            {
-                Placeholder = "Full name",
-                OnFocusChanged = focused => FocusEvents.Add($"name:{focused}"),
-                OnSubmit = () => Submitted++,
-            });
-            column.Add(new TextEntry(Email, value => SetState(() => Email = value))
-            {
-                Placeholder = "Email",
-                OnFocusChanged = focused => FocusEvents.Add($"email:{focused}"),
-            });
+            column.Add(new TextEntry(Name, value => SetState(() => Name = value),
+                placeholder: "Full name",
+                onFocusChanged: focused => FocusEvents.Add($"name:{focused}"),
+                onSubmit: () => Submitted++));
+            column.Add(new TextEntry(Email, value => SetState(() => Email = value),
+                placeholder: "Email",
+                onFocusChanged: focused => FocusEvents.Add($"email:{focused}")));
             column.Add(new Button("Save", onPressed: () => SetState(() => Saved++)));
             return column;
         }
@@ -51,7 +47,7 @@ public class KeyboardTests
     private static (PhotonHost Host, Form Form) Open()
     {
         var form = new Form();
-        var host = new PhotonHost(form, PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        var host = new PhotonHost(form, PhotonTheme.Instance, TestSettings.Light, 400, 300);
         host.RenderFrame(new DisplayListBuilder());
         return (host, form);
     }
@@ -203,10 +199,10 @@ public class KeyboardTests
     public void AnAppsOwnChordWins_OverTheFocusedControl()
     {
         var opened = 0;
-        var field = new TextEntry("", _ => { }) { Placeholder = "Search" };
+        var field = new TextEntry("", _ => { }, placeholder: "Search");
         var root = new Shortcut(field, new KeyChord("k", KeyModifiers.Command), () => opened++);
 
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 400, 300);
         host.RenderFrame(new DisplayListBuilder());
         host.KeyDown("Tab");
         host.RenderFrame(new DisplayListBuilder());
@@ -240,9 +236,9 @@ public class CursorTests
     {
         var column = new Column(gap: Space.S4) { Padding = EdgeInsets.All(Space.S4), Width = SizeValue.Fill };
         column.Add(new Button("Save", onPressed: () => { }));
-        column.Add(new TextEntry("", _ => { }) { Placeholder = "Email" });
+        column.Add(new TextEntry("", _ => { }, placeholder: "Email"));
         column.Add(new Button("Nope") { Disabled = true });
-        var host = new PhotonHost(column, PhotonTheme.Instance, ThemeMode.Light, 300, 300);
+        var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.Light, 300, 300);
         host.RenderFrame(new DisplayListBuilder());
         return host;
     }
@@ -287,9 +283,9 @@ public class ScrolledFocusTests
         for (var i = 0; i < Fields; i++)
         {
             var index = i;
-            column.Add(new TextEntry("", value => values.Add($"{index}:{value}")) { Placeholder = $"field {index}" });
+            column.Add(new TextEntry("", value => values.Add($"{index}:{value}"), placeholder: $"field {index}"));
         }
-        var host = new PhotonHost(new ScrollView(column), PhotonTheme.Instance, ThemeMode.Light, 300, 200);
+        var host = new PhotonHost(new ScrollView(column), PhotonTheme.Instance, TestSettings.Light, 300, 200);
         host.RenderFrame(new DisplayListBuilder());
         return (host, values);
     }
@@ -336,9 +332,9 @@ public class AutofocusTests
     private static PhotonHost Open(bool autofocus)
     {
         var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
-        column.Add(new TextEntry("", _ => { }) { Placeholder = "Search", Autofocus = autofocus });
-        column.Add(new TextEntry("", _ => { }) { Placeholder = "Other" });
-        var host = new PhotonHost(column, PhotonTheme.Instance, ThemeMode.Light, 300, 200);
+        column.Add(new TextEntry("", _ => { }, placeholder: "Search", autofocus: autofocus));
+        column.Add(new TextEntry("", _ => { }, placeholder: "Other"));
+        var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.Light, 300, 200);
         host.RenderFrame(new DisplayListBuilder());
         return host;
     }
@@ -361,8 +357,8 @@ public class AutofocusTests
         public override VisualNode Build(ComponentContext context)
         {
             var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
-            column.Add(new TextEntry("", _ => { }) { Placeholder = "Notes" });
-            if (PaletteOpen) column.Add(new TextEntry("", _ => { }) { Placeholder = "Search", Autofocus = true });
+            column.Add(new TextEntry("", _ => { }, placeholder: "Notes"));
+            if (PaletteOpen) column.Add(new TextEntry("", _ => { }, placeholder: "Search", autofocus: true));
             return column;
         }
     }
@@ -371,7 +367,7 @@ public class AutofocusTests
     public void AFieldThatAppears_TakesTheKeyboardFromTheOneBeingTypedIn()
     {
         var page = new Page();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 300, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 300, 200);
         host.RenderFrame(new DisplayListBuilder());
         host.KeyDown("Tab");
         host.RenderFrame(new DisplayListBuilder());
@@ -387,7 +383,7 @@ public class AutofocusTests
     public void AFieldThatLeavesAndComesBack_AsksAgain()
     {
         var page = new Page();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 300, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 300, 200);
         host.RenderFrame(new DisplayListBuilder());
         page.Toggle();
         host.RenderFrame(new DisplayListBuilder());
@@ -413,7 +409,7 @@ public class AutofocusTests
             var column = new Column(gap: Space.S2) { Width = SizeValue.Fill };
             column.Add(Code
                 ? new CodeSurface(new Text("code", TypeRole.BodyM), new CodeEditorController("x")) { Autofocus = true }
-                : new TextEntry("", _ => { }) { Placeholder = "Name", Autofocus = true });
+                : new TextEntry("", _ => { }, placeholder: "Name", autofocus: true));
             return column;
         }
     }
@@ -428,7 +424,7 @@ public class AutofocusTests
     public void ASurfaceThatTakesAFieldsPlace_AsksAgain_AndSoDoesTheFieldThatComesBack()
     {
         var page = new Slot();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 300, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 300, 200);
         host.RenderFrame(new DisplayListBuilder());
         (host.TextTarget?.Placeholder).Should().Be("Name");
         host.KeyDown("Escape");
@@ -467,7 +463,7 @@ public class EscapeDismissTests
 {
     private static PhotonHost Open(VisualNode root) 
     {
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 400, 300);
         host.RenderFrame(new DisplayListBuilder());
         return host;
     }
@@ -512,11 +508,7 @@ public class EscapeDismissTests
     public void AnAnchoredPanelClosesToo()
     {
         var closed = 0;
-        var anchored = new Anchored(new Button("Menu"), new Text("Item"))
-        {
-            Open = true,
-            OnDismiss = () => closed++,
-        };
+        var anchored = new Anchored(new Button("Menu"), new Text("Item"), open: true, onDismiss: () => closed++);
         var host = Open(anchored);
 
         host.KeyDown("Escape").Should().BeTrue();
@@ -537,7 +529,7 @@ public class SelectionTests
         public override VisualNode Build(ComponentContext context)
         {
             var column = new Column(gap: 0) { Width = SizeValue.Fill };
-            column.Add(new TextEntry(Value, v => SetState(() => Value = v)) { Placeholder = "Name" });
+            column.Add(new TextEntry(Value, v => SetState(() => Value = v), placeholder: "Name"));
             return column;
         }
     }
@@ -545,7 +537,7 @@ public class SelectionTests
     private static (PhotonHost Host, Field Field, Rect Bounds) Open()
     {
         var field = new Field();
-        var host = new PhotonHost(field, PhotonTheme.Instance, ThemeMode.Light, 400, 100);
+        var host = new PhotonHost(field, PhotonTheme.Instance, TestSettings.Light, 400, 100);
         var frame = host.RenderFrame(new DisplayListBuilder());
         return (host, field, frame.TextRegions.Single().Bounds);
     }
@@ -651,7 +643,7 @@ public class SelectionTests
 
     private static (PhotonHost Host, Rect Bounds) OpenMeasured()
     {
-        var host = new PhotonHost(new Field(), PhotonTheme.Instance, ThemeMode.Light, 400, 100)
+        var host = new PhotonHost(new Field(), PhotonTheme.Instance, TestSettings.Light, 400, 100)
         {
             TextRasterizer = new FixedWidthRasterizer(),
         };
@@ -744,7 +736,7 @@ public class ClipboardTests
         public override VisualNode Build(ComponentContext context)
         {
             var column = new Column(gap: 0) { Width = SizeValue.Fill };
-            column.Add(new TextEntry(Value, v => SetState(() => Value = v)) { Obscure = obscure });
+            column.Add(new TextEntry(Value, v => SetState(() => Value = v), obscure: obscure));
             return column;
         }
     }
@@ -753,7 +745,7 @@ public class ClipboardTests
     {
         var field = new Field(obscure);
         var clipboard = new FakeClipboard();
-        var host = new PhotonHost(field, PhotonTheme.Instance, ThemeMode.Light, 400, 100)
+        var host = new PhotonHost(field, PhotonTheme.Instance, TestSettings.Light, 400, 100)
         {
             Clipboard = clipboard,
         };
@@ -837,7 +829,7 @@ public class WordSelectionTests
     {
         var column = new Column(gap: 0) { Width = SizeValue.Fill };
         column.Add(new TextEntry(value, _ => { }));
-        var host = new PhotonHost(column, PhotonTheme.Instance, ThemeMode.Light, 400, 100);
+        var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.Light, 400, 100);
         var frame = host.RenderFrame(new DisplayListBuilder());
         return (host, frame.TextRegions.Single().Bounds);
     }
@@ -899,7 +891,7 @@ public class DropdownKeyboardTests
         };
         var column = new Column(gap: 0) { Width = 300 };
         column.Add(control);
-        var host = new PhotonHost(column, PhotonTheme.Instance, ThemeMode.Light, 300, 500);
+        var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.Light, 300, 500);
         var closed = host.RenderFrame(new DisplayListBuilder()).FocusStops.Count;
         for (var i = 0; i < tabs; i++) Press(host, "Tab");
         var trigger = host.FocusedId;
@@ -917,7 +909,7 @@ public class DropdownKeyboardTests
         var chosen = new List<int>();
         var column = new Column(gap: 0) { Width = 300 };
         column.Add(new Select(["Checking", "Savings", "Card"], selected, chosen.Add));
-        var host = new PhotonHost(column, PhotonTheme.Instance, ThemeMode.Light, 300, 400);
+        var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.Light, 300, 400);
         host.RenderFrame(new DisplayListBuilder());
 
         // Open with the pointer on the trigger — the first hit region.
@@ -956,7 +948,7 @@ public class DropdownKeyboardTests
         var column = new Column(gap: 0) { Width = 300 };
         column.Add(new Select(selectedIndex: 1, onChanged: chosen.Add, groups:
             [new OptionGroup("Open", ["Lisboa", "Porto"]), new OptionGroup("Next", ["Braga"])]));
-        var host = new PhotonHost(column, PhotonTheme.Instance, ThemeMode.Light, 300, 400);
+        var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.Light, 300, 400);
         host.RenderFrame(new DisplayListBuilder());
         var trigger = host.RenderFrame(new DisplayListBuilder()).HitRegions[0].Bounds;
         host.PressDown(trigger.Center.X, trigger.Center.Y);
@@ -978,7 +970,7 @@ public class DropdownKeyboardTests
         var column = new Column(gap: 0) { Width = 300 };
         column.Add(new Select(selectedIndex: 0, onChanged: chosen.Add, groups:
             [new OptionGroup("Open", ["Lisboa", "Porto"]), new OptionGroup("Next", ["Braga"])]));
-        var host = new PhotonHost(column, PhotonTheme.Instance, ThemeMode.Light, 300, 400);
+        var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.Light, 300, 400);
         host.RenderFrame(new DisplayListBuilder());
         var trigger = host.RenderFrame(new DisplayListBuilder()).HitRegions[0].Bounds;
         host.PressDown(trigger.Center.X, trigger.Center.Y);
@@ -998,7 +990,7 @@ public class DropdownKeyboardTests
     {
         var chosen = new List<int>();
         var parent = new ShrinkingOptions(chosen);
-        var host = new PhotonHost(parent, PhotonTheme.Instance, ThemeMode.Light, 300, 400);
+        var host = new PhotonHost(parent, PhotonTheme.Instance, TestSettings.Light, 300, 400);
         host.RenderFrame(new DisplayListBuilder());
         var trigger = host.RenderFrame(new DisplayListBuilder()).HitRegions[0].Bounds;
         host.PressDown(trigger.Center.X, trigger.Center.Y);
@@ -1042,7 +1034,7 @@ public class DropdownKeyboardTests
         var chosen = new List<int>();
         var column = new Column(gap: 0) { Width = 300 };
         column.Add(new Select(["A", "B"], 0, chosen.Add));
-        var host = new PhotonHost(column, PhotonTheme.Instance, ThemeMode.Light, 300, 400);
+        var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.Light, 300, 400);
         host.RenderFrame(new DisplayListBuilder());
 
         host.KeyDown("ArrowDown").Should().BeFalse("nothing is open to hear it");
@@ -1073,7 +1065,7 @@ public class DropdownKeyboardTests
             new MenuItem("Locked") { Disabled = true },
             new MenuItem("Delete") { Destructive = true },
         ], picked.Add));
-        var host = new PhotonHost(column, PhotonTheme.Instance, ThemeMode.Light, 300, 400);
+        var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.Light, 300, 400);
         host.RenderFrame(new DisplayListBuilder());
 
         var trigger = host.RenderFrame(new DisplayListBuilder()).HitRegions[0].Bounds;
@@ -1112,7 +1104,7 @@ public class CaretFollowTests
     {
         var column = new Column(gap: 0) { Width = 100 };
         column.Add(new TextEntry(value, _ => { }));
-        var host = new PhotonHost(column, PhotonTheme.Instance, ThemeMode.Light, 100, 100)
+        var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.Light, 100, 100)
         {
             TextRasterizer = new WideRasterizer(),
         };
@@ -1172,7 +1164,7 @@ public class PanLatchTests
         var column = new Column(gap: Space.S4) { Width = SizeValue.Fill };
         column.Add(new Button("Inert specimen"));   // no handler: exactly the variant matrix
         for (var i = 0; i < 30; i++) column.Add(new Text($"row {i}", TypeRole.BodyM));
-        var host = new PhotonHost(new ScrollView(column), PhotonTheme.Instance, ThemeMode.Light, 300, 200);
+        var host = new PhotonHost(new ScrollView(column), PhotonTheme.Instance, TestSettings.Light, 300, 200);
         var frame = host.RenderFrame(new DisplayListBuilder());
         return (host, frame.HitRegions[0].Bounds, frame.ScrollRegions[0].Element);
     }
@@ -1241,7 +1233,7 @@ public class AdjustableTests
     private static (PhotonHost Host, Page Page) Open()
     {
         var page = new Page();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 300, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 300, 200);
         host.RenderFrame(new DisplayListBuilder());
         return (host, page);
     }
@@ -1330,7 +1322,7 @@ public class ChoiceGroupKeyboardTests
 
     private static PhotonHost Open(VisualNode page)
     {
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 200);
         host.RenderFrame(new DisplayListBuilder());
         return host;
     }

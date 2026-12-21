@@ -29,7 +29,7 @@ public class NamingPartsNameAComboboxTests
 
     private static IReadOnlyList<Stop> Photon(VisualNode tree)
     {
-        var host = new PhotonHost(tree, Theme, ThemeMode.Light, 800, 600);
+        var host = new PhotonHost(tree, Theme, TestSettings.Light, 800, 600);
         host.RenderFrame(new DisplayListBuilder());
         return [.. host.Semantics().Where(stop => stop.Role is SemanticRole.ComboBox or SemanticRole.Dialog)
             .Select(stop => new Stop(stop.Role, NullIfEmpty(stop.Label)))];
@@ -39,10 +39,8 @@ public class NamingPartsNameAComboboxTests
 
     /// <summary>A trigger a listbox hangs from, named by <paramref name="label"/> or by nothing.</summary>
     private static Anchored Combobox(string? label = null) =>
-        new(new Pressable(new Text("Lisbon"), () => { }) { Label = label }, new Column(gap: 0))
-        {
-            PanelRole = AnchorPanelRole.Listbox,
-        };
+        new(new Pressable(new Text("Lisbon"), () => { }) { Label = label }, new Column(gap: 0),
+            panelRole: AnchorPanelRole.Listbox);
 
     private static Row WithAnIcon(string words)
     {
@@ -75,7 +73,7 @@ public class NamingPartsNameAComboboxTests
             var column = new Column(gap: 4);
             column.Add(new LabelPart(new Text("Book a slot")));
             column.Add(Combobox("Arrival"));
-            return new Overlay(column) { Modal = true, Open = true };
+            return new Overlay(column, modal: true, open: true);
         };
 
         Web(tree()).Should().Equal(new Stop(SemanticRole.Dialog, "Book a slot"), new Stop(SemanticRole.ComboBox, "Arrival"));
@@ -99,7 +97,7 @@ public class NamingPartsNameAComboboxTests
         using var tester = new ComponentTester(Theme);
         var pump = () => tester.Pump(tree());
         pump.Should().Throw<InvalidOperationException>().Which.Message.Should().Be(refusal);
-        var host = new PhotonHost(tree(), Theme, ThemeMode.Light, 800, 600);
+        var host = new PhotonHost(tree(), Theme, TestSettings.Light, 800, 600);
         host.RenderFrame(new DisplayListBuilder());
         var read = () => host.Semantics();
         read.Should().Throw<InvalidOperationException>().Which.Message.Should().Be(refusal);
@@ -143,7 +141,7 @@ public class NamingPartsNameAComboboxTests
 
         tester.Pump(new Select(["Lisbon"], 0, _ => { }, title: "City") { TitleHidden = true });
         var host = new PhotonHost(new Select(["Lisbon"], 0, _ => { }, title: "City") { TitleHidden = true }, Theme,
-            ThemeMode.Light, 800, 600);
+            TestSettings.Light, 800, 600);
         host.RenderFrame(new DisplayListBuilder());
 
         tester.Boundary.Contained.Should().Equal(["Select"]);

@@ -1,0 +1,189 @@
+using eQuantic.UI.Primitives;
+
+namespace eQuantic.UI.Web;
+
+/// <summary>
+/// A box's <see cref="BoxStyle.Collapsed"/> look as the declarations that draw it (#1558).
+/// <para>
+/// The look a box blends into as the header around it collapses, written so the BROWSER blends it: each member the diff
+/// names is a declaration of the box's own that interpolates, from the box's RESTING value, on the one number the
+/// collapsing header publishes, <c>--eq-collapse</c> (0 to 1, written by the runtime's per-frame pass beside the one that
+/// marks a header scrolled). Nothing is built again and nothing is scrubbed: these are ordinary rules, so a control's
+/// hover, focus and press on the same member still win by their weight.
+/// </para>
+/// <list type="bullet">
+/// <item>a number or a length is <c>calc(from + (to - from) * var(--eq-collapse, 0))</c>;</item>
+/// <item>a colour is <c>color-mix(in srgb, to &lt;fraction&gt;%, from)</c>, which blends premultiplied, as Photon does;</item>
+/// <item>a transform is its components, translate then rotate then scale, as the web already lowers them;</item>
+/// <item>a shadow list is paired by position and padded with transparent shadows of no size, as CSS pads two it
+/// interpolates, the focus ring's slot leading both.</item>
+/// </list>
+/// <para>
+/// It starts at the RESTING value and not at the header's scrolled one, because the lowering cannot know whether the
+/// scrolled rule applies: Photon does the same, so the two agree. A member the diff does not name is not written, and a
+/// member a SIMULATED state sets is the state's: the state is already written into the resting declarations, and a real
+/// one beats the collapse member by member.
+/// </para>
+/// <para>
+/// The TypeScript twin is <c>collapsedDeclarations</c> and writes the same strings, because the class a declaration
+/// hashes to is how hydration recognises the server's markup.
+/// </para>
+/// </summary>
+internal sealed class CollapsedLook
+{
+    /// <summary>The header's published fraction; 0 where no collapsing header publishes one, which is the resting look.</summary>
+    private const string Fraction = "var(--eq-collapse, 0)";
+
+    private readonly BoxStyle _resting;
+    private readonly StyleDiff _collapsed;
+    private readonly IReadOnlyList<StyleDiff> _shown;
+    private readonly IAppTheme _theme;
+
+    /// <param name="resting">The box's own style, whose values the blend starts from.</param>
+    /// <param name="collapsed">The look the box blends into.</param>
+    /// <param name="shown">The diffs of the states a picture shows (a simulated hover, focus, press): a member one of
+    /// them sets is left to it, and the box's elevation and shadows, one declaration, leave together.</param>
+    /// <param name="theme">The theme whose elevations the box's shadow reads.</param>
+    internal CollapsedLook(in BoxStyle resting, StyleDiff collapsed, IReadOnlyList<StyleDiff> shown, IAppTheme theme)
+    {
+        _resting = resting;
+        _collapsed = collapsed;
+        _shown = shown;
+        _theme = theme;
+    }
+
+    /// <summary>The CSS properties the look writes, which the box's own transition leaves out so each frame's value
+    /// follows the scroll instead of gliding behind it. Every member the diff names, shown states or not.</summary>
+    internal IReadOnlySet<string> Properties
+    {
+        get
+        {
+            var properties = new HashSet<string>(StringComparer.Ordinal);
+            if (_collapsed.Background is not null) properties.Add("background-color");
+            if (_collapsed.Foreground is not null) properties.Add("color");
+            if (_collapsed.BorderColor is not null) properties.Add("border-color");
+            if (_collapsed.Elevation is not null || _collapsed.Shadows is not null) properties.Add("box-shadow");
+            if (_collapsed.Opacity is not null) properties.Add("opacity");
+            if (_collapsed.BackdropBlur is not null) properties.Add("backdrop-filter");
+            if (_collapsed.Transform is not null) properties.Add("transform");
+            return properties;
+        }
+    }
+
+    /// <summary>The declarations, in the order a state's diff writes its own (<c>DiffDeclarations</c>).</summary>
+    internal IEnumerable<(string Property, string Value)> Declarations()
+    {
+        if (_collapsed.Background is { } background && !Shown(s => s.Background is not null))
+            yield return ("background-color", Mix(TokenCss.Value(background),
+                _resting.Background is { } fill ? TokenCss.Value(fill) : "transparent"));
+        // No foreground of its own is the one the box inherits, which only `currentcolor` can name.
+        if (_collapsed.Foreground is { } foreground && !Shown(s => s.Foreground is not null))
+            yield return ("color", Mix(TokenCss.Value(foreground),
+                _resting.Foreground is { } ink ? TokenCss.Value(ink) : "currentcolor"));
+        if (_collapsed.BorderColor is { } border && !Shown(s => s.BorderColor is not null))
+            // The border's colour is the one a box that draws a border says; one that draws none has only the text's.
+            yield return ("border-color", Mix(TokenCss.Value(border),
+                _resting.BorderWidth > 0 ? TokenCss.Value(_resting.BorderColor) : "currentcolor"));
+        if ((_collapsed.Elevation is not null || _collapsed.Shadows is not null)
+            && !Shown(s => s.Elevation is not null || s.Shadows is not null)
+            && ShadowBlend() is { } shadows)
+            yield return ("box-shadow", shadows);
+        if (_collapsed.Opacity is { } opacity && !Shown(s => s.Opacity is not null))
+            yield return ("opacity", Blend(_resting.Opacity is { } alpha && alpha < 1f ? alpha : 1f, opacity, "", TokenCss.Number));
+        if (_collapsed.BackdropBlur is { } blur && !Shown(s => s.BackdropBlur is not null))
+        {
+            var resting = _resting.BackdropBlur > 0 ? _resting.BackdropBlur : 0f;
+            var filter = resting == blur
+                ? resting > 0 ? $"blur({TokenCss.Px(resting)})" : "none"
+                : $"blur({Blend(resting, blur, "px", TokenCss.Px)})";
+            yield return ("backdrop-filter", filter);
+            yield return ("-webkit-backdrop-filter", filter);
+        }
+        if (_collapsed.Transform is { } transform && !Shown(s => s.Transform is not null))
+            yield return ("transform", TransformBlend(_resting.Transform ?? Transform2D.Scale(1), transform));
+    }
+
+    private bool Shown(Func<StyleDiff, bool> sets) => _shown.Any(sets);
+
+    /// <summary><c>from + (to - from) * fraction</c>: one calc, or the value itself where the two agree and nothing moves.</summary>
+    private static string Blend(float from, float to, string unit, Func<float, string> constant) =>
+        from == to ? constant(to) : $"calc({Term(from, to, unit)})";
+
+    /// <summary>The terms of a blend, to sit inside a calc: the resting value and the way it travels.</summary>
+    private static string Term(float from, float to, string unit) =>
+        $"{TokenCss.Number(from)}{unit} + {TokenCss.Number(to - from)}{unit} * {Fraction}";
+
+    /// <summary>A colour on its way from <paramref name="from"/> to <paramref name="to"/>: sRGB, premultiplied, the
+    /// fraction of the header as the percentage.</summary>
+    private static string Mix(string to, string from) =>
+        to == from ? to : $"color-mix(in srgb, {to} calc({Fraction} * 100%), {from})";
+
+    /// <summary>
+    /// The transform from the box's own to the collapsed one, component by component, in the one order the web lowers
+    /// them (translate, rotate, scale): a component neither side has is left out, and a transform the two share is
+    /// written as the resting one is. An identity one is <c>none</c>, which is how a state undoes the base's transform.
+    /// </summary>
+    private static string TransformBlend(Transform2D from, Transform2D to)
+    {
+        if (from == to) return TokenCss.Transform(to) ?? "none";
+
+        var parts = new List<string>(3);
+        if (!(from.TranslateX == 0 && from.TranslateY == 0 && from.TranslateFractionX == 0 && from.TranslateFractionY == 0
+              && to.TranslateX == 0 && to.TranslateY == 0 && to.TranslateFractionX == 0 && to.TranslateFractionY == 0))
+            parts.Add($"translate({Axis(from.TranslateX, to.TranslateX, from.TranslateFractionX, to.TranslateFractionX)}, "
+                + $"{Axis(from.TranslateY, to.TranslateY, from.TranslateFractionY, to.TranslateFractionY)})");
+        if (from.RotationDegrees != 0 || to.RotationDegrees != 0)
+            parts.Add($"rotate({Blend(from.RotationDegrees, to.RotationDegrees, "deg", v => $"{TokenCss.Number(v)}deg")})");
+        if (from.ScaleX != 1 || from.ScaleY != 1 || to.ScaleX != 1 || to.ScaleY != 1)
+            parts.Add($"scale({Blend(from.ScaleX, to.ScaleX, "", TokenCss.Number)}, {Blend(from.ScaleY, to.ScaleY, "", TokenCss.Number)})");
+        return parts.Count > 0 ? string.Join(" ", parts) : "none";
+    }
+
+    /// <summary>
+    /// One axis of a translation: units, a percentage of the box's own size (CSS reads a translate percentage against
+    /// the element itself, which is what a fraction means), or their sum; each part travelling when its two ends differ.
+    /// </summary>
+    private static string Axis(float fromUnits, float toUnits, float fromFraction, float toFraction)
+    {
+        if (fromFraction == 0 && toFraction == 0) return Blend(fromUnits, toUnits, "px", TokenCss.Px);
+        var fromPercent = fromFraction * 100;
+        var toPercent = toFraction * 100;
+        static string Percent(float value) => $"{TokenCss.Number(value)}%";
+        if (fromUnits == 0 && toUnits == 0) return Blend(fromPercent, toPercent, "%", Percent);
+        if (fromUnits == toUnits && fromPercent == toPercent) return $"calc({Percent(toPercent)} + {TokenCss.Px(toUnits)})";
+        var units = fromUnits == toUnits ? TokenCss.Px(toUnits) : Term(fromUnits, toUnits, "px");
+        var fraction = fromPercent == toPercent ? Percent(toPercent) : Term(fromPercent, toPercent, "%");
+        return $"calc({units} + {fraction})";
+    }
+
+    /// <summary>
+    /// The box's shadow list on its way to the collapsed one, paired by position and padded as CSS pads two lists it
+    /// interpolates: the shorter gets transparent shadows of no size, an inset one where the other's is. The collapsed
+    /// list is what the diff makes of the box's own, as a state's is (<c>StateShadowList</c>). Null where neither list
+    /// has a shadow: the ring's slot alone is not a look to blend.
+    /// </summary>
+    private string? ShadowBlend()
+    {
+        var elevation = _collapsed.Elevation ?? _resting.Elevation;
+        var resting = ShadowLayer.Of(_theme, _resting.Elevation, _resting.Shadow, _resting.Shadows, _resting.InsetHighlight);
+        var collapsed = _collapsed.Shadows is { } replaced
+            ? ShadowLayer.Of(_theme, elevation, null, replaced, _resting.InsetHighlight)
+            : ShadowLayer.Of(_theme, elevation, _resting.Shadow, _resting.Shadows, _resting.InsetHighlight);
+        var count = Math.Max(resting.Count, collapsed.Count);
+        if (count == 0) return null;
+
+        var parts = new List<string>(count + 1) { TokenCss.RingSlot };
+        for (var index = 0; index < count; index++)
+        {
+            var to = index < collapsed.Count ? collapsed[index] : ShadowLayer.Nothing(resting[index]);
+            var from = index < resting.Count ? resting[index] : ShadowLayer.Nothing(to);
+            var y = Blend(from.OffsetY, to.OffsetY, "px", TokenCss.Px);
+            var blur = Blend(from.Blur, to.Blur, "px", TokenCss.Px);
+            var color = Mix(to.Color, from.Color);
+            parts.Add(to.Inset
+                ? $"inset 0 {y} {blur} {color}"
+                : $"0 {y} {blur} {Blend(from.Spread, to.Spread, "px", TokenCss.Px)} {color}");
+        }
+        return string.Join(", ", parts);
+    }
+}

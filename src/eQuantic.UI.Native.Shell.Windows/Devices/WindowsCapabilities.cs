@@ -2,6 +2,7 @@ using eQuantic.UI.Native.Hosting;
 using eQuantic.UI.Primitives;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 [assembly: PhotonCapabilities(typeof(eQuantic.UI.Native.Shell.Windows.WindowsCapabilities))]
 
@@ -17,7 +18,10 @@ public sealed class WindowsCapabilities : IPhotonCapabilities
         services.TryAddSingleton<IFileDialogs, WindowsFileDialogs>();
         services.TryAddSingleton<IWorkspace, WindowsWorkspace>();
         // A link is a contract of its own, which the phones answer too.
-        services.TryAddSingleton<IUrlLauncher, WindowsUrlLauncher>();
+        services.TryAddSingleton<IUrlLauncher>(provider => new UrlLauncher(provider.GetRequiredService<OpenUrlPolicy>(),
+            new WindowsLinks(), provider.GetRequiredService<ILogger<UrlLauncher>>()));
+        // A place in the person's map (#916), through the same door to the system as a link.
+        services.TryAddSingleton<IMaps>(_ => new WindowsMaps(new WindowsLinks()));
         // The file system IS the photo library on a desktop; the picker is the grant.
         services.TryAddSingleton<IPhotoLibrary>(provider =>
             new WindowsPhotoLibrary(provider.GetRequiredService<IFileDialogs>()));
@@ -36,6 +40,9 @@ public sealed class WindowsCapabilities : IPhotonCapabilities
         // The vault, for what IAppStorage must never hold — DPAPI, this user on this machine.
         services.TryAddSingleton<ISecretStore, WindowsSecretStore>();
         services.TryAddSingleton<INetworkStatus, WindowsNetworkStatus>();
+        // A passkey through the prompt the system draws, which reaches Windows Hello, a security key and a phone
+        // (#1020).
+        services.TryAddSingleton<IPasskeys, WindowsPasskeys>();
         // Whether the window is in front, in view or minimized, which the window reports into this relay (#1566).
         services.TryAddSingleton<IAppLifecycle>(_ => WindowsAppLifecycle.Relay);
         // The URLs this app is opened WITH. Install() is idempotent, so whichever of the two runs

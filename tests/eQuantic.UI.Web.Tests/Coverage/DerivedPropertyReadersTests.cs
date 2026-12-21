@@ -97,7 +97,7 @@ public class DerivedPropertyReadersTests
     /// which is much cheaper than deciding it four call sites later.
     /// </summary>
     [Fact]
-    public void PlainContentIsStillTheOnlyDerivedPropertyWithARawTwin()
+    public void PlainContentAndArrivalValueAreTheOnlyDerivedPropertiesWithARawTwin()
     {
         var property = new Regex(@"public\s+[\w<>?\[\]]+\s+(\w+)\s*=>\s*([^;]{5,200});", RegexOptions.Compiled);
         var member = new Regex(@"^\s*(?:public|internal)\s+(?:readonly\s+)?[\w<>?\[\],\s]+?\s(\w+)\s*(?:\{\s*get|;)",
@@ -120,8 +120,14 @@ public class DerivedPropertyReadersTests
             }
         }
 
-        found.Should().ContainSingle().Which.Should().EndWith("PlainContent -> Content",
-            "a second derived property with a raw twin is a decision point, not a detail: every "
+        // ArrivalValue (#1559) is the value an AnimatedBuilder first draws, `From ?? Value`; its raw twin is the TARGET,
+        // which the run moves to. Its readers were checked: only `Start` and `Update` read `Value`, as the target, the
+        // server and the browser draw `ArrivalValue`, and Photon draws what the run answers, so nothing mistakes the
+        // target for what is drawn first. The server's and the browser's lowering tests draw the arrival value apart
+        // from the target, so a reader that took the raw one fails them.
+        found.Select(line => line[(line.LastIndexOf("  ", StringComparison.Ordinal) + 2)..]).Should().BeEquivalentTo(
+            ["ArrivalValue -> Value", "PlainContent -> Content"],
+            "a further derived property with a raw twin is a decision point, not a detail: every "
             + "reader of the raw field has to be checked before it ships, because getting it wrong "
             + "is silent and only shows for the shape of data nobody writes tests with. Add it here "
             + "deliberately once its readers are verified.");

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { box, Boxed, isBoxOf, isDefined, name, SINGLE, unbox, unboxed, unboxEnum, values } from './box';
+import { box, Boxed, isBoxOf, isDefined, name, SINGLE, unbox, unboxed, unboxEnum, unboxTo, values } from './box';
+import { Decimal } from './decimal';
 import { equals } from './equals';
 import { format } from './format';
 import { hash } from './hash';
@@ -58,6 +59,45 @@ describe('a value boxed into object (#552, #768, #954)', () => {
     expect(() => unbox(null, 'System.Int32')).toThrow('Object reference not set to an instance of an object.');
     expect(unboxed(box('cool', 'Tone', tone))).toBe(1);
     expect(unboxed(box(0.5, SINGLE))).toBe(0.5);
+  });
+
+  it('refuses a value outside a box that cannot be the target, as its kind, fraction or range shows (#2488)', () => {
+    const refused = (value: unknown, type: string, held: string) =>
+      expect(() => unbox(value, type)).toThrow(`Unable to cast object of type '${held}' to type '${type}'.`);
+    refused('text', 'System.Int32', 'System.String');
+    refused(1.5, 'System.Int32', 'System.Double');
+    refused(5n, 'System.Int32', 'System.Int64');
+    refused(300, 'System.Byte', 'System.Int32');
+    refused(-1, 'System.UInt32', 'System.Int32');
+    refused(5, 'System.Int64', 'System.Int32');
+    refused(-1n, 'System.UInt64', 'System.Int64');
+    refused('ab', 'System.Char', 'System.String');
+    refused(1, 'System.Boolean', 'System.Int32');
+    refused(true, 'System.Double', 'System.Boolean');
+    refused(1.5, 'System.Decimal', 'System.Double');
+    refused(Decimal.from(1), 'System.Int32', 'System.Decimal');
+    refused('x', 'System.Int32', 'System.String');
+    expect(() => unbox('x', 'System.Int32', true)).toThrow("Unable to cast object of type 'System.String' to type 'System.Int32'.");
+    // What the browser holds alike passes: an int is a double's number, and a float boxed in generic code is one.
+    expect(unbox(2, 'System.Double')).toBe(2);
+    expect(unbox(0.5, SINGLE)).toBe(0.5);
+    expect(unbox(255, 'System.Byte')).toBe(255);
+    expect(unbox(2n ** 64n - 1n, 'System.UInt64')).toBe(2n ** 64n - 1n);
+    expect(unbox('x', 'System.Char')).toBe('x');
+    const half = Decimal.from(1);
+    expect(unbox(half, 'System.Decimal')).toBe(half);
+  });
+
+  it('unboxes to a struct of the app only an instance of its twin, and null only to a nullable one (#2488)', () => {
+    class Point {}
+    class Duo {}
+    const point = new Point();
+    expect(unboxTo(point, Point, 'Point')).toBe(point);
+    expect(unboxTo(null, Point, 'Point', true)).toBeNull();
+    expect(() => unboxTo(null, Point, 'Point')).toThrow('Object reference not set to an instance of an object.');
+    expect(() => unboxTo('p', Point, 'Point')).toThrow("Unable to cast object of type 'System.String' to type 'Point'.");
+    expect(() => unboxTo(new Duo(), Point, 'Point')).toThrow("Unable to cast object of type 'Duo' to type 'Point'.");
+    expect(() => unboxTo(box('cool', 'Tone', tone), Point, 'Point')).toThrow("Unable to cast object of type 'Tone' to type 'Point'.");
   });
 
   it('unboxes to an enum its own box, a box of another enum over the same type by number, and no string', () => {

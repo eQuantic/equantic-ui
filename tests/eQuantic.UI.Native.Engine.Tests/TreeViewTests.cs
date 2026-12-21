@@ -91,11 +91,51 @@ public class TreeViewTests : IDisposable
             OnToggled = (node, open) => harness.Toggled.Add($"{node.Key}:{open}"),
             RevealPath = reveal,
         };
-        harness.Host = new PhotonHost(tree, PhotonTheme.Instance, ThemeMode.Light, 360, 480);
+        harness.Host = new PhotonHost(tree, PhotonTheme.Instance, TestSettings.Light, 360, 480);
         harness.Frame();
         // Tab reaches the tree, the one stop it is.
         harness.Key("Tab");
         return harness;
+    }
+
+    /// <summary>A page whose button has the keyboard, and that shows a tree beside it once asked.</summary>
+    private sealed class ShownLater : StatefulComponent
+    {
+        private bool _shown;
+
+        public void Show() => SetState(() => _shown = true);
+
+        public override VisualNode Build(ComponentContext context)
+        {
+            var column = new Column();
+            column.Add(new Pressable(new Text("Before", TypeRole.BodyM), () => { }) { Label = "Before" });
+            if (_shown) column.Add(new TreeView(Files()) { Label = "Files" });
+            return column;
+        }
+    }
+
+    /// <summary>
+    /// A tree holds a focus node nobody asked (#1897): mounting it, and the frames after, leave the keyboard on the
+    /// control that had it. The web twin is <c>tree-view.spec.ts</c>.
+    /// </summary>
+    [Fact]
+    public void AMountedTreeTakesNothing()
+    {
+        var page = new ShownLater();
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 360, 480);
+        host.RenderFrame(new DisplayListBuilder());
+        host.KeyDown("Tab");
+        host.RenderFrame(new DisplayListBuilder());
+        (host.Focused?.Label).Should().Be("Before");
+        var before = host.FocusedId;
+
+        page.Show();
+        RealizeResult frame = null!;
+        for (var i = 0; i < 3; i++) frame = host.RenderFrame(new DisplayListBuilder());
+
+        frame.FocusStops.Should().Contain(stop => stop.Grid != null, "the tree is drawn, its one stop with it");
+        host.FocusedId.Should().Be(before, "the mounted tree took nothing");
+        (host.Focused?.Label).Should().Be("Before");
     }
 
     [Fact]
@@ -202,7 +242,7 @@ public class TreeViewTests : IDisposable
     public void APathHandedBeforeItsNodesIsRevealedOnceTheyArrive()
     {
         var page = new LateRoots();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 360, 480);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 360, 480);
         host.RenderFrame(new DisplayListBuilder());
         page.Arrive(Files());
         host.RenderFrame(new DisplayListBuilder());

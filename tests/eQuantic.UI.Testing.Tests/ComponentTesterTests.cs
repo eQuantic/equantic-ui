@@ -45,6 +45,28 @@ public class ComponentTesterTests
         CultureInfo.CurrentCulture.Should().BeSameAs(before);
     }
 
+    /// <summary>Writes what its context answers for less motion (#499).</summary>
+    private sealed class Motion : StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context) => Text($"reduced motion: {context.ReducedMotion}");
+    }
+
+    [Fact]
+    public void TheMotionSettingATestNames_IsTheOneAComponentReads()
+    {
+        using (var still = new ComponentTester(reducedMotion: true))
+        {
+            still.Pump(new Motion());
+            still.ReducedMotion.Should().BeTrue();
+            still.Html.Should().Contain("reduced motion: True");
+        }
+
+        using var moving = new ComponentTester();
+        moving.Pump(new Motion());
+        moving.ReducedMotion.Should().BeFalse();
+        moving.Html.Should().Contain("reduced motion: False");
+    }
+
     /// <summary>Says which theme it was built with, so the test can see the one it named reached the
     /// build rather than the default.</summary>
     private sealed class ThemeName : StatelessComponent
@@ -197,7 +219,7 @@ public class ComponentTesterTests
     public void AFieldThatFailsItsValidation_IsAnnouncedInvalid(bool invalid)
     {
         using var tester = new ComponentTester();
-        tester.Pump(new TextEntry("ana@", _ => { }) { Label = "Email", Invalid = invalid });
+        tester.Pump(new TextEntry("ana@", _ => { }, label: "Email", invalid: invalid));
 
         var field = tester.Find(SemanticRole.TextField, "Email");
         field.Invalid.Should().Be(invalid);

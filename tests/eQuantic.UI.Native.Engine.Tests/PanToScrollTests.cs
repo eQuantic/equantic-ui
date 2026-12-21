@@ -35,7 +35,7 @@ public class PanToScrollTests
     private static (LongList Page, PhotonHost Host) Mount(bool smooth = true)
     {
         var page = new LongList();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 300, 200)
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 300, 200)
         {
             SmoothScroll = smooth,
         };

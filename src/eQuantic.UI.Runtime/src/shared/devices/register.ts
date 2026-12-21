@@ -3,6 +3,7 @@ import { WebAppStorage } from './app-storage';
 import { WebBiometrics } from './biometrics';
 import { WebCamera } from './camera';
 import { WebLocation } from './location';
+import { WebMaps } from './maps';
 import { WebMotionSensor } from './motion-sensor';
 import { WebNetworkStatus } from './network-status';
 import { WebPasskeys } from './passkeys';
@@ -47,6 +48,8 @@ export function registerDeviceCapabilities(): void {
   // What a browser CAN do for a sign-in: a passkey, over Web Authentication. Registered everywhere,
   // and it reports itself unavailable outside a secure context, for the same reason as above.
   services.registerSingleton('IPasskeys', () => new WebPasskeys());
+  // A place in the person's map is a shell's to open; a page here links to a map with an anchor (#916).
+  services.registerSingleton('IMaps', () => new WebMaps());
   services.registerSingleton('INetworkStatus', () => new WebNetworkStatus());
   // Whether the page is in front, in view, out of view or frozen, from the document and the window (#1566).
   services.registerSingleton('IAppLifecycle', () => new WebAppLifecycle());

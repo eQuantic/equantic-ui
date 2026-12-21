@@ -19,6 +19,9 @@ internal static partial class ShellSheet
     [GeneratedRegex("<script src=\"(/_equantic/shell/[0-9a-f]{16}\\.js)\"")]
     private static partial Regex ScriptLink();
 
+    [GeneratedRegex("<script src=\"(/_equantic/shell/culture\\.[A-Za-z0-9-]+\\.[0-9a-f]{16}\\.js)\"")]
+    private static partial Regex CultureScriptLink();
+
     /// <summary>The address of the shell's stylesheet <paramref name="document"/> links, or null when it links none.</summary>
     public static string? LinkedUrl(string document) =>
         StylesheetLink().Match(document) is { Success: true } link ? link.Groups[1].Value : null;
@@ -26,6 +29,10 @@ internal static partial class ShellSheet
     /// <summary>The text of the shell's stylesheet <paramref name="document"/> carries in its head, or null when it carries none.</summary>
     public static string? Carried(string document) =>
         StyleElement().Match(document) is { Success: true } style ? style.Groups[1].Value : null;
+
+    /// <summary>The address of the format culture's data <paramref name="document"/> links (#2292), or null when it links none.</summary>
+    public static string? CultureDataUrl(string document) =>
+        CultureScriptLink().Match(document) is { Success: true } link ? link.Groups[1].Value : null;
 
     /// <summary>The address of the theme's data <paramref name="document"/> links, or null when it links none.</summary>
     public static string? ThemeDataUrl(string document) =>

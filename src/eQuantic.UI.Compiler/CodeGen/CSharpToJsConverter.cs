@@ -371,6 +371,7 @@ public class CSharpToJsConverter
         _strategyRegistry.Register<MathStrategy>();
         _strategyRegistry.Register<ServiceProviderStrategy>();
         _strategyRegistry.Register<InheritedLookupStrategy>(); // context.DependOn<T>() with T's twin (#1395)
+        _strategyRegistry.Register<ThemeValueReadStrategy>(); // theme.Value<T>() with T's full name and twin (#2464)
         _strategyRegistry.Register<ToStringStrategy>();
         _strategyRegistry.Register<CollectionMaterializationStrategy>();
 
@@ -586,6 +587,11 @@ public class CSharpToJsConverter
     /// <summary>The expression as JavaScript text, standing on its own.</summary>
     public string ConvertExpression(ExpressionSyntax expression, string? expectedType = null) =>
         JsExprWriter.Write(ConvertIr(expression, expectedType));
+
+    /// <summary>Whether a strategy lowers a call of <paramref name="method"/> by its type argument
+    /// (<see cref="ILowersByTypeArgument"/>): a group of such a method is the arrow over its call.</summary>
+    internal bool LowersByTypeArgument(IMethodSymbol method, ConversionContext context) =>
+        _strategyRegistry.LowersByTypeArgument(method, context);
 
     /// <summary>
     /// The expression as IR. A strategy that has crossed over

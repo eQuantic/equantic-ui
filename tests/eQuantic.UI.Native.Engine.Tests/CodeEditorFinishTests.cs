@@ -18,7 +18,7 @@ public class CodeEditorFinishTests
     private static (PhotonHost Host, CodeSurface Surface) Open(CodeEditor editor,
         float width = 500, float height = 400)
     {
-        var host = new PhotonHost(editor, PhotonTheme.Instance, ThemeMode.Light, width, height)
+        var host = new PhotonHost(editor, PhotonTheme.Instance, TestSettings.Light, width, height)
         {
             TextRasterizer = new FixedWidthRasterizer(),
         };
@@ -100,7 +100,7 @@ public class CodeEditorFinishTests
     {
         var editor = new CodeEditor("one two", "csharp") { ShowLineNumbers = false, MatchBrackets = false };
         editor.Editor.Selection = new CodeRange(new CodePosition(0, 4), new CodePosition(0, 7));
-        var host = new PhotonHost(editor, PhotonTheme.Instance, ThemeMode.Light, 500, 400)
+        var host = new PhotonHost(editor, PhotonTheme.Instance, TestSettings.Light, 500, 400)
         {
             TextRasterizer = new FixedWidthRasterizer(),
         };
@@ -192,7 +192,7 @@ public class CodeEditorFinishTests
         var page = new Column(gap: Space.S4) { Width = SizeValue.Fill };
         page.Add(first);
         page.Add(second);
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 500, 400)
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 500, 400)
         {
             TextRasterizer = new FixedWidthRasterizer(),
         };
@@ -224,7 +224,7 @@ public class CodeEditorFinishTests
         var page = new Column(gap: Space.S4) { Width = SizeValue.Fill };
         page.Add(first);
         page.Add(second);
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 500, 600)
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 500, 600)
         {
             TextRasterizer = new FixedWidthRasterizer(),
         };
@@ -259,7 +259,7 @@ public class CodeEditorFinishTests
         var log = new List<string>();
         var editor = new CodeEditor("text", "csharp") { ShowLineNumbers = false };
         var host = new PhotonHost(new Shortcut(editor, KeyChord.Escape, () => log.Add("dialog")),
-            PhotonTheme.Instance, ThemeMode.Light, 500, 400) { TextRasterizer = new FixedWidthRasterizer() };
+            PhotonTheme.Instance, TestSettings.Light, 500, 400) { TextRasterizer = new FixedWidthRasterizer() };
         var region = host.RenderFrame(new DisplayListBuilder()).CodeRegions.Single();
         host.PressDown(region.Bounds.X + 4, region.Bounds.Y + 4);
         host.PressUp(region.Bounds.X + 4, region.Bounds.Y + 4);
@@ -278,7 +278,7 @@ public class CodeEditorFinishTests
         var log = new List<string>();
         var editor = new CodeEditor("text", "csharp") { ShowLineNumbers = false };
         var host = new PhotonHost(new Shortcut(editor, KeyChord.Escape, () => log.Add("dialog")),
-            PhotonTheme.Instance, ThemeMode.Light, 500, 400) { TextRasterizer = new FixedWidthRasterizer() };
+            PhotonTheme.Instance, TestSettings.Light, 500, 400) { TextRasterizer = new FixedWidthRasterizer() };
         var region = host.RenderFrame(new DisplayListBuilder()).CodeRegions.Single();
         host.PressDown(region.Bounds.X + 4, region.Bounds.Y + 4);
         host.PressUp(region.Bounds.X + 4, region.Bounds.Y + 4);
@@ -305,7 +305,7 @@ public class CodeEditorFinishTests
     {
         var text = string.Join("\n", Enumerable.Range(0, 4000).Select(i => $"var line{i} = {i};"));
         var editor = new CodeEditor(text, "csharp") { MaxHeight = 300, ShowLineNumbers = false };
-        var host = new PhotonHost(editor, PhotonTheme.Instance, ThemeMode.Light, 500, 400)
+        var host = new PhotonHost(editor, PhotonTheme.Instance, TestSettings.Light, 500, 400)
         {
             TextRasterizer = new FixedWidthRasterizer(),
         };
@@ -325,7 +325,7 @@ public class CodeEditorFinishTests
     {
         var text = string.Join("\n", Enumerable.Range(0, 500).Select(i => $"line {i}"));
         var editor = new CodeEditor(text, "csharp") { MaxHeight = 200, ShowLineNumbers = false };
-        var host = new PhotonHost(editor, PhotonTheme.Instance, ThemeMode.Light, 500, 300)
+        var host = new PhotonHost(editor, PhotonTheme.Instance, TestSettings.Light, 500, 300)
         {
             TextRasterizer = new FixedWidthRasterizer(),
         };
@@ -343,7 +343,7 @@ public class CodeEditorFinishTests
     public void AShortFileIsNotWindowedAtAll()
     {
         var editor = new CodeEditor("one\ntwo\nthree", "csharp") { ShowLineNumbers = false };
-        var host = new PhotonHost(editor, PhotonTheme.Instance, ThemeMode.Light, 500, 300)
+        var host = new PhotonHost(editor, PhotonTheme.Instance, TestSettings.Light, 500, 300)
         {
             TextRasterizer = new FixedWidthRasterizer(),
         };

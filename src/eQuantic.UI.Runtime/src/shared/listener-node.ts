@@ -23,6 +23,7 @@ export class Listener extends VisualNode {
   onPointerHover: ((event: PointerEvent) => void) | null = null;
   onPointerScroll: ((event: PointerEvent) => void) | null = null;
   behavior: HitTestBehaviorValue = 'deferToChild';
+  holdsPointer = false;
 
   constructor(child: VisualChild, config?: EqConfig) {
     super();

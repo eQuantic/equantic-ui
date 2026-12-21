@@ -38,7 +38,7 @@ public class TransformedSurfaceTests
     {
         var turned = new Box(new BoxStyle { Width = width, Height = height, Transform = transform }, surface);
         var page = new Box(new BoxStyle { Padding = EdgeInsets.All(200) }, turned);
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 800, 700, new FixedWidthMeasurer())
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 800, 700, new FixedWidthMeasurer())
         {
             TextRasterizer = new FixedWidthRasterizer(),
         };

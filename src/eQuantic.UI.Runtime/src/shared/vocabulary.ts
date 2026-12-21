@@ -10,7 +10,6 @@
 
 import type {
   AnchorPlacementValue,
-  AnchoredNode,
   DraggableNode,
   ITextInputFormatter,
   NavigableMoveValue,
@@ -18,7 +17,6 @@ import type {
   PositionedNode,
   PressableNode,
   StyleDiffValue,
-  TextEntryNode,
   VectorGradientValue,
   VisualNodeValue,
 } from './nodes';
@@ -240,47 +238,20 @@ type ConfigOf<Wire extends VisualNodeValue, Taken extends keyof Wire = never> = 
   Omit<Wire, keyof VisualNodeValue | Taken>
 >;
 
-interface BoxStyleConfig {
+/**
+ * What a C# initializer hands a `BoxStyle`: every member of the class, each one optional, and the two sizes and the two
+ * caps also as the number C#'s implicit float conversion leaves, which the constructor turns into a fixed size. It is
+ * written from the class, as `ConfigOf` is from a wire shape, so a member is declared ONCE and the two cannot disagree
+ * on it.
+ */
+type BoxStyleConfig = Partial<Omit<BoxStyle, 'width' | 'height' | 'maxWidth' | 'maxHeight'>> & {
   width?: SizeValue | number;
   height?: SizeValue | number;
-  minWidth?: number;
-  minHeight?: number;
   /** A SizeValue in C# (a cap can be the window less an inset), or the number its implicit float
-   * conversion leaves; the lowering reads both. */
+   * conversion leaves, which the constructor makes the fixed size C# made. */
   maxWidth?: SizeValue | number;
   maxHeight?: SizeValue | number;
-  padding?: EdgeInsetsValue;
-  background?: ColorTokenValue | null;
-  /** The content color the box hands its descendants (C# `BoxStyle.Foreground`, #614). */
-  foreground?: ColorTokenValue | null;
-  content?: ContentStyle | null;
-  cornerRadius?: CornerRadii;
-  borderWidth?: number;
-  borderColor?: ColorTokenValue;
-  /** Which edges the border draws on — the C# `BorderSides` flags, as their numeric value. */
-  borderSides?: number;
-  elevation?: number;
-  clip?: boolean;
-  gradient?: LinearGradient | null;
-  patterns?: (GridPattern | DrawingPattern | ImagePattern)[] | null;
-  glow?: RadialGradient | null;
-  opacity?: number | null;
-  transform?: unknown;
-  aspectRatio?: number;
-  backdropBlur?: number;
-  shadow?: ShadowSpec | null;
-  shadows?: ShadowSpec[] | null;
-  insetHighlight?: ColorTokenValue | null;
-  blur?: number;
-  transition?: TransitionSpec | null;
-  hover?: StyleDiff | null;
-  focus?: StyleDiff | null;
-  pressed?: StyleDiff | null;
-  /** While the nearest pinned header around the box is scrolled (C# `BoxStyle.Scrolled`, #1769). */
-  scrolled?: StyleDiff | null;
-  /** CSS cursor mirror — the C# PointerCursor member name in camelCase ('crosshair', 'colResize'). */
-  cursor?: string;
-}
+};
 
 /** Mirror of the C# `BoxStyle` record — constructed from the transpiled initializer config object.
  * Raw numbers normalize to fixed sizes (C#'s implicit float→SizeValue conversion). */
@@ -289,9 +260,10 @@ export class BoxStyle {
   height?: SizeValue;
   minWidth = 0;
   minHeight = 0;
-  /** The C# `SizeValue` caps: a size, or the number a float converts from (0 = no cap). */
-  maxWidth: SizeValue | number = 0;
-  maxHeight: SizeValue | number = 0;
+  /** The C# `SizeValue` caps, Hug (unbounded) unless set. A number is the size its float converts to, a zero
+   * included: C# makes `MaxWidth = 0` a box zero wide, and so does the twin (#2418). */
+  maxWidth: SizeValue = SizeValue.hug;
+  maxHeight: SizeValue = SizeValue.hug;
   padding: EdgeInsetsValue = new EdgeInsets();
   background?: ColorTokenValue | null;
   /** What the text and icons inside that name no colour inherit (C# `BoxStyle.Foreground`, #614). */
@@ -332,14 +304,34 @@ export class BoxStyle {
   pressed?: StyleDiff | null;
   /** The nearest pinned header's scroll (C# `BoxStyle.Scrolled`, #1769). */
   scrolled?: StyleDiff | null;
+  /** The nearest collapsing header's collapse (C# `BoxStyle.Collapsed`, #1558). */
+  collapsed?: StyleDiff | null;
+  /** CSS cursor mirror — the C# PointerCursor member name in camelCase ('crosshair', 'colResize'). */
   cursor?: string;
 
   constructor(config?: BoxStyleConfig) {
     if (!config) return;
-    const { width, height, ...rest } = config;
+    const { width, height, maxWidth, maxHeight, ...rest } = config;
     Object.assign(this, rest);
+    // A number arrives raw: C#'s float to SizeValue conversion passes through, and the twin makes it the size C#
+    // made (SizeSeamsTests holds every member a number reaches this way, #2418).
     this.width = SizeValue.from(width);
     this.height = SizeValue.from(height);
+    this.maxWidth = SizeValue.from(maxWidth) ?? SizeValue.hug;
+    this.maxHeight = SizeValue.from(maxHeight) ?? SizeValue.hug;
+    // The C# `Collapsed` init accessor's refusals: a gradient does not interpolate, and a border width moves layout.
+    if (this.collapsed?.gradient != null) {
+      throw exception(
+        'System.ArgumentException',
+        "A collapsed look cannot set Gradient: a gradient does not interpolate between two looks. (Parameter 'Collapsed')",
+      );
+    }
+    if (this.collapsed?.borderWidth != null) {
+      throw exception(
+        'System.ArgumentException',
+        "A collapsed look cannot set BorderWidth: a border's width moves layout, and a collapse moves only paint. (Parameter 'Collapsed')",
+      );
+    }
     // The C# `Patterns` init accessor's refusals: a tile's fit is set after its constructor, so a tile
     // sized by neither is refused where it enters a box, the first place both are known.
     for (const pattern of this.patterns ?? []) {
@@ -444,23 +436,47 @@ export class Anchored extends VisualNode {
   /** Which item row the keyboard is on (tree order, -1 = none) — aria-activedescendant. */
   activeIndex = -1;
   /** Paints the outside-tap scrim (mega-menu page veil) — a BoxStyle, like the C# ScrimStyle. */
-  scrimStyle: BoxStyleValue | null = null;
+  scrimStyle: BoxStyle | BoxStyleValue | null = null;
   /** Open/close motion (C# twin): panel + scrim stay MOUNTED and glide between states. */
   motion: TransitionSpec | null = null;
 
+  // Every knob is a constructor parameter, in the C# order, as the factory mirrors it (#2140).
   constructor(
     anchor: VisualChild,
     panel: VisualChild,
-    config?: VisualNodeConfig &
-      ConfigOf<AnchoredNode, 'anchor' | 'panel'> & {
-        // Also constructor parameters: an initializer that sets one reaches the config (#1823).
-        anchor?: VisualChild;
-        panel?: VisualChild;
-      },
+    placement: AnchorPlacementValue | string = 'bottomStart',
+    at: Point | null = null,
+    gap = 4,
+    open = false,
+    onDismiss: (() => void) | null = null,
+    matchAnchorWidth = false,
+    openOnHover = false,
+    panelRole = 'none',
+    activeIndex = -1,
+    describesAnchor = false,
+    scrimStyle: BoxStyle | BoxStyleValue | null = null,
+    motion: TransitionSpec | null = null,
+    config?: VisualNodeConfig & {
+      // Also constructor parameters: an initializer that sets one reaches the config (#1823).
+      anchor?: VisualChild;
+      panel?: VisualChild;
+    },
   ) {
     super();
     this.anchor = anchor;
     this.panel = panel;
+    this.placement = placement;
+    this.at = at;
+    this.gap = gap;
+    this.open = open;
+    this.onDismiss = onDismiss;
+    this.matchAnchorWidth = matchAnchorWidth;
+    this.openOnHover = openOnHover;
+    this.panelRole = panelRole;
+    this.activeIndex = activeIndex;
+    this.describesAnchor = describesAnchor;
+    this.scrimStyle = scrimStyle;
+    this.motion = motion;
     if (config) Object.assign(this, config);
   }
 }
@@ -516,6 +532,8 @@ export class Pinned extends VisualNode {
   static readonly ScrolledBase = { borderSides: 4 } as const;
   readonly nodeKind = 'pinned';
   float = false;
+  /** C# `Pinned.CollapseExtent`: how much of the header scrolls away before it pins (dp). */
+  collapseExtent = 0;
   scrolledStyle: StyleDiff | null = null;
   /** Spec S6: animates the swap into/out of `scrolledStyle` (null = snap). */
   transition: TransitionSpec | null = null;
@@ -527,12 +545,20 @@ export class Pinned extends VisualNode {
       // Also constructor parameters: an initializer that sets one reaches the config (#1823).
       offset?: number;
       float?: boolean;
+      collapseExtent?: number;
       scrolledStyle?: StyleDiff | null;
       transition?: TransitionSpec | null;
     },
   ) {
     super();
     if (config) Object.assign(this, config);
+    // The C# `CollapseExtent` init accessor's refusal: NaN and infinity are no distance either.
+    if (!Number.isFinite(this.collapseExtent) || this.collapseExtent < 0) {
+      throw exception(
+        'System.ArgumentOutOfRangeException',
+        "A header collapses by a distance of zero or more, and never by less than none. (Parameter 'CollapseExtent')",
+      );
+    }
   }
 }
 
@@ -762,19 +788,12 @@ interface TextConfig extends VisualNodeConfig {
   /** 1..6, or 0 for text that is not part of the outline. */
   headingLevel?: number;
   mono?: boolean;
-  /** The SLANTED cut for the whole paragraph (C# `Text.Italic`). */
-  italic?: boolean;
   /** Tabular figures (tnum) — a changing number must not shift its row. */
   tabular?: boolean;
-  /** Drawn and never read (C# `Text.ExcludeFromSemantics`). */
-  excludeFromSemantics?: boolean;
-  spans?: import('./nodes').TextRunValue[] | null;
-  /** Fills the glyphs with a gradient instead of `color` (background-clip: text). */
-  gradient?: LinearGradient | null;
   /** Line alignment within the paragraph ('start' | 'center' | 'end'). */
   align?: string;
-  /** Spec S6: animates color changes (the design's transition-colors). */
-  transition?: TransitionSpec | null;
+  // Italic, the semantics exclusion, the runs, the gradient and the transition are constructor parameters only, as
+  // C# has no initializer for them (#2147).
 }
 
 export class Text extends VisualNode {
@@ -805,6 +824,10 @@ export class Text extends VisualNode {
    * Two shapes, like the flex containers: transpiled C# passes the knobs positionally, hand-written
    * runtime code passes a config object, and the object initializer arrives LAST because that is
    * where C# runs it — so it wins over any parameter it repeats.
+   *
+   * The shapes are exclusive: a config in the `align` slot ends the positional list, so no knob after
+   * it is read (#2147). Italic, the semantics exclusion, the runs, the gradient and the transition
+   * are positional only, since C# has no initializer for them.
    */
   constructor(
     content: string,
@@ -816,6 +839,12 @@ export class Text extends VisualNode {
     tabular?: boolean,
     styleOverride?: TypeStyleValue | null,
     headingLevel?: number,
+    // The knobs after the heading level are constructor parameters too, in the C# order (#2147).
+    italic?: boolean,
+    excludeFromSemantics?: boolean,
+    spans?: import('./nodes').TextRunValue[] | null,
+    gradient?: LinearGradient | null,
+    transition?: TransitionSpec | null,
     config?: TextConfig,
   ) {
     super();
@@ -831,6 +860,11 @@ export class Text extends VisualNode {
       if (tabular !== undefined) this.tabular = tabular;
       if (styleOverride !== undefined && styleOverride !== null) this.styleOverride = styleOverride;
       if (headingLevel !== undefined) this.headingLevel = headingLevel;
+      if (italic !== undefined) this.italic = italic;
+      if (excludeFromSemantics !== undefined) this.excludeFromSemantics = excludeFromSemantics;
+      if (spans !== undefined) this.spans = spans;
+      if (gradient !== undefined) this.gradient = gradient;
+      if (transition !== undefined) this.transition = transition;
       if (config) Object.assign(this, config);
     }
     // LAST, after every path that can write the field — the positional argument, the config in
@@ -1073,18 +1107,23 @@ export class Overlay extends VisualNode {
   /** Open/close motion: the layer stays mounted in both states and fades between them. */
   motion: TransitionSpec | null = null;
 
+  // Every knob is a constructor parameter, in the C# order, as the factory mirrors it (#2141).
   constructor(
     child: VisualChild,
-    config?: SingleChildNodeConfig & {
-      modal?: boolean;
-      label?: string | null;
-      alert?: boolean;
-      open?: boolean;
-      motion?: TransitionSpec | null;
-    },
+    modal = true,
+    label: string | null = null,
+    alert = false,
+    open = true,
+    motion: TransitionSpec | null = null,
+    config?: SingleChildNodeConfig,
   ) {
     super();
     this.child = child;
+    this.modal = modal;
+    this.label = label;
+    this.alert = alert;
+    this.open = open;
+    this.motion = motion;
     if (config) Object.assign(this, config);
   }
 }
@@ -1147,7 +1186,6 @@ export class DragDismiss extends VisualNode {
 
 // `value`, `onChanged` and the rest of the constructor's parameters are also here: an initializer that sets one reaches
 // the config (#1823).
-interface TextEntryConfig extends VisualNodeConfig, ConfigOf<TextEntryNode> {}
 
 /** Mirror of the C# `TextEntry` (spec B9/B10): the browser owns caret/IME; >1 line is a textarea. */
 export class TextEntry extends VisualNode {
@@ -1174,14 +1212,43 @@ export class TextEntry extends VisualNode {
   selectOnFocus = false;
   lines = 1;
 
+  /** Every knob is a parameter, as the C# constructor takes it (#2142); the config carries only a node's own. */
   constructor(
     value: string,
     onChanged: ((value: string) => void) | null = null,
-    config?: TextEntryConfig,
+    label: string | null = null,
+    placeholder: string | null = null,
+    disabled = false,
+    obscure = false,
+    description: string | null = null,
+    invalid = false,
+    onSubmit: (() => void) | null = null,
+    onFocusChanged: ((focused: boolean) => void) | null = null,
+    kind: TextEntryKindValue = 'text',
+    formatter: ITextInputFormatter | null = null,
+    role = 'bodyL',
+    autofocus = false,
+    selectOnFocus = false,
+    lines = 1,
+    config?: VisualNodeConfig,
   ) {
     super();
     this.value = value;
     this.onChanged = onChanged;
+    this.label = label;
+    this.placeholder = placeholder;
+    this.disabled = disabled;
+    this.obscure = obscure;
+    this.description = description;
+    this.invalid = invalid;
+    this.onSubmit = onSubmit;
+    this.onFocusChanged = onFocusChanged;
+    this.kind = kind;
+    this.formatter = formatter;
+    this.role = role;
+    this.autofocus = autofocus;
+    this.selectOnFocus = selectOnFocus;
+    this.lines = lines;
     if (config) Object.assign(this, config);
   }
 }
@@ -1453,6 +1520,14 @@ export class TileLength {
         "A tile's fraction is a part of the area it is placed in, above 0 and at most 1. (Parameter 'fraction')");
     }
     return TileLength.of(fraction, true);
+  }
+
+  /**
+   * C#'s `implicit operator TileLength(float dp)`, which eqc calls wherever a number lands in code it writes (#2425),
+   * refusing what the operator refuses. A number handed straight to a pattern twin passes through, and `from` takes it.
+   */
+  static fromFloat(dp: number): TileLength {
+    return TileLength.from(dp);
   }
 
   /** A side as the twin receives it: a number (dp, the C# conversion's operand), a length, or nothing (auto). */
@@ -1861,14 +1936,15 @@ export class Image extends VisualNode {
     height: number,
     fit = 'cover',
     label = '',
+    // Every knob is a constructor parameter, in the C# order, as the factory mirrors it (#2147).
+    darkSource: string | null = null,
+    cornerRadius?: CornerRadii | null,
+    focalPoint: { x: number; y: number } | null = null,
+    zoom = 1,
     config?: VisualNodeConfig & {
       // Also constructor parameters: an initializer that sets one reaches the config (#1823).
       fit?: string;
       label?: string;
-      cornerRadius?: CornerRadii;
-      darkSource?: string | null;
-      focalPoint?: { x: number; y: number };
-      zoom?: number;
     },
   ) {
     super();
@@ -1877,14 +1953,18 @@ export class Image extends VisualNode {
     this.height = height;
     this.fit = fit;
     this.label = label;
+    this.darkSource = darkSource;
+    if (cornerRadius) this.cornerRadius = cornerRadius;
+    if (focalPoint) this.focalPoint = focalPoint;
+    this.zoom = zoom;
     if (config) Object.assign(this, config);
-    // The C# init accessors' rules, so a page refuses in the browser what it refuses on the server.
+    // The C# constructor's rules, so a page refuses in the browser what it refuses on the server.
     const { x, y } = this.focalPoint;
     if (!(x >= 0 && x <= 1) || !(y >= 0 && y <= 1)) {
-      throw exception('System.ArgumentOutOfRangeException', 'A focal point is a fraction of the picture on each axis, from 0 to 1. (Parameter \'FocalPoint\')');
+      throw exception('System.ArgumentOutOfRangeException', 'A focal point is a fraction of the picture on each axis, from 0 to 1. (Parameter \'focalPoint\')');
     }
     if (!(this.zoom >= 1) || !Number.isFinite(this.zoom)) {
-      throw exception('System.ArgumentOutOfRangeException', 'A zoom draws the picture at its fit (1) or closer, never farther. (Parameter \'Zoom\')');
+      throw exception('System.ArgumentOutOfRangeException', 'A zoom draws the picture at its fit (1) or closer, never farther. (Parameter \'zoom\')');
     }
   }
 }
@@ -2162,8 +2242,6 @@ export class Navigable extends VisualNode {
   /** The focused cell as [row, item] — announced through aria-activedescendant. A C# tuple
    * crosses as a plain array, so that is the type; the realizer reads exactly two entries. */
   activeCell: readonly number[] | null = null;
-  /** A version higher than the last one built takes the keyboard to the composite's stop (C# `FocusVersion`). */
-  focusVersion = 0;
 
   constructor(
     onMove: (move: NavigableMoveValue) => void,

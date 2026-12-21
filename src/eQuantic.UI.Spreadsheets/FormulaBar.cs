@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using eQuantic.UI.Code;
 using eQuantic.UI.Components;
 using eQuantic.UI.Primitives;
@@ -13,7 +15,7 @@ namespace eQuantic.UI.Spreadsheets;
 /// cell and hand the keyboard back to the grid. A line wider than the bar scrolls, and the caret is kept in
 /// view as a code editor keeps its own.
 /// </summary>
-public sealed class FormulaBar : StatefulComponent
+public sealed class FormulaBar : SheetView
 {
     /// <summary>What the bar keeps between its border and its text.</summary>
     public static EdgeInsets Padding => EdgeInsets.Symmetric(8, 5);
@@ -22,12 +24,6 @@ public sealed class FormulaBar : StatefulComponent
 
     private FormulaBar _config;
 
-    /// <summary>What a refresh of the controller does here: build again, as one delegate.</summary>
-    private readonly Action _rebuild;
-
-    /// <summary>Listens to the controller while the bar is mounted, and builds again at every refresh.</summary>
-    private readonly SheetSubscription _subscription;
-
     /// <summary>Draws the field the bar stands in.</summary>
     private readonly EntryDecorator _decorator;
 
@@ -35,31 +31,21 @@ public sealed class FormulaBar : StatefulComponent
     /// hint, with the list's state across builds.</summary>
     private readonly CodeOffers _offers = new CodeOffers();
 
-    public FormulaBar(SheetController controller)
+    public FormulaBar(SheetController controller) : base(controller)
     {
-        Controller = controller;
         _config = this;
-        _rebuild = () => SetState(() => { });
-        _subscription = new SheetSubscription(_rebuild);
-        _decorator = new EntryDecorator(_rebuild, () => Offering);
+        _decorator = new EntryDecorator(Rebuild, () => Offering);
     }
-
-    public SheetController Controller { get; private set; }
 
     /// <summary>How wide the bar is; the room it is given by default.</summary>
     public SizeValue Width { get; init; } = SizeValue.Fill;
 
-    public override void AdoptConfig(UiComponent next)
+    protected override bool Adopts(SheetView fresh)
     {
-        if (next is not FormulaBar fresh) return;
-        _subscription.Follow(fresh.Controller);
-        Controller = fresh.Controller;
-        _config = fresh;
+        if (fresh is not FormulaBar bar) return false;
+        _config = bar;
+        return true;
     }
-
-    protected override void OnMount() => _subscription.Listen(Controller);
-
-    protected override void OnUnmount() => _subscription.Listen(null);
 
     public override VisualNode Build(ComponentContext context)
     {
@@ -144,20 +130,14 @@ public sealed class FormulaBar : StatefulComponent
             }
         }
         else _offers.Forget();
-        var hinted = new Anchored(field, hint ?? new Box())
-        {
-            Open = hint is not null,
-            At = hintAt,
-            Gap = 0,
-        };
-        return new Anchored(hinted, list ?? new Box())
-        {
-            Open = list is not null,
-            PanelRole = AnchorPanelRole.Listbox,
-            ActiveIndex = highlighted,
-            At = listAt,
-            Gap = 0,
-        };
+        var hinted = new Anchored(field, hint ?? new Box(), at: hintAt, gap: 0, open: hint is not null);
+        // In the constructor's order, so the twin passes each argument straight through.
+        return new Anchored(hinted, list ?? new Box(),
+            at: listAt,
+            gap: 0,
+            open: list is not null,
+            panelRole: AnchorPanelRole.Listbox,
+            activeIndex: highlighted);
     }
 
     /// <summary>The page's words for why an entry was refused, or null while it was not.</summary>

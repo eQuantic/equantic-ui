@@ -122,6 +122,13 @@ describe('a 64-bit enum', () => {
     expect(() => unbox(1n, { names: ['A'], keys: ['a'], values: [1], flags: false, digits: 8 }, 'Status')).toThrow(
       "Unable to cast object of type 'System.Int64' to type 'Status'.",
     );
+    // A number with a fraction, or past the underlying type's range, is no value of it (#2488).
+    expect(() => unbox(1.5, { names: ['A'], keys: ['a'], values: [1], flags: false, digits: 8 }, 'Status')).toThrow(
+      "Unable to cast object of type 'System.Double' to type 'Status'.",
+    );
+    expect(() => unbox(300, { names: ['A'], keys: ['a'], values: [1], flags: false, digits: 2, unsigned: true }, 'Small')).toThrow(
+      "Unable to cast object of type 'System.Int32' to type 'Small'.",
+    );
     expect(isDefined(1n, huge, 'object')).toBe(true);
     expect(() => isDefined(1, huge, 'object')).toThrow(
       "Type passed in was 'System.Int32'; the enum underlying type was 'System.Int64'.",

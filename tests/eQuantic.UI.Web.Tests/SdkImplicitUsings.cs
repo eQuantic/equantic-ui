@@ -1,3 +1,4 @@
+using eQuantic.UI.Compiler.Services;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
@@ -14,10 +15,8 @@ namespace eQuantic.UI.Web.Tests;
 /// </summary>
 internal static class SdkImplicitUsings
 {
-    public const string Text =
-        "global using System;\nglobal using System.Collections.Generic;\nglobal using System.IO;\n"
-        + "global using System.Linq;\nglobal using System.Net.Http;\nglobal using System.Threading;\n"
-        + "global using System.Threading.Tasks;";
+    /// <summary>The seven, as the runtime's twins are compiled with them (<see cref="RuntimeTwins"/>, #2164): one copy.</summary>
+    public const string Text = RuntimeTwins.ImplicitUsings;
 
     /// <summary>The file, parsed with <paramref name="options"/> (the sources' own, so that one
     /// compilation holds trees of one language version).</summary>

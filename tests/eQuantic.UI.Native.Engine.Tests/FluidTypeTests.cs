@@ -98,7 +98,7 @@ public class FluidTypeTests
     public void Photon_PaintsAtTheSameSizeItMeasured()
     {
         var echo = new SizeEcho();
-        var host = new PhotonHost(new Heading(), PhotonTheme.Instance, ThemeMode.Light, 1000, 400, measurer: echo)
+        var host = new PhotonHost(new Heading(), PhotonTheme.Instance, TestSettings.Light, 1000, 400, measurer: echo)
         {
             TextRasterizer = echo,
         };
@@ -113,7 +113,7 @@ public class FluidTypeTests
     public void Photon_MeasuresAFieldInAFluidRole_AtTheWindow()
     {
         var theme = new FluidRoleTheme(PhotonTheme.Instance, Display);
-        var field = new TextEntry("", _ => { }) { Role = TypeRole.BodyL };
+        var field = new TextEntry("", _ => { }, role: TypeRole.BodyL);
 
         var node = LayoutEngine.Layout(field, 400, 800, new LayoutContext(theme, new SizeEcho()));
 

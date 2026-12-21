@@ -135,6 +135,29 @@ public sealed class BuildOwner
 
     internal void CountMark() => Marks++;
 
+    /// <summary>
+    /// How many times this tree has asked whether a position may keep its element for the node offered to it,
+    /// Flutter's <c>canUpdate</c>: the same runtime type and the same key. Every match asks it, so it is what matching
+    /// costs, counted rather than timed: a keyed list whose members all changed asks it at most once per new member,
+    /// for the one old member its key names, where the pass over the old list that #1505 removed asked it once per old
+    /// member for each new one. Read before and after a frame, it answers the same on a quiet machine and a loaded one
+    /// (#2072). An <see cref="int"/>, as <see cref="Marks"/> is, so the twin counts with an integer and not a BigInt
+    /// on every match: a long-lived tree wraps it, and a reader takes the difference, which the wrap leaves right.
+    /// </summary>
+    public int Comparisons { get; private set; }
+
+    /// <summary>
+    /// Flutter's <c>canUpdate</c>, counted in <see cref="Comparisons"/>: the element holding <paramref name="current"/>
+    /// keeps its position for <paramref name="next"/> when the next node is of the same runtime type and carries the
+    /// same key, and is replaced otherwise. It is the only place the rule is written, so no match can skip the count.
+    /// </summary>
+    internal bool CanUpdate(VisualNode current, VisualNode next)
+    {
+        Comparisons++;
+        return current.GetType() == next.GetType() && string.Equals(current.Key, next.Key, StringComparison.Ordinal)
+            && ReferenceEquals(current.GlobalKey, next.GlobalKey);
+    }
+
     /// <summary>Whether this owner's tree is drawn again: a host's is, and calls the lifecycle hooks; a
     /// structural one (<see cref="Structural"/>) is laid out once and calls none, nor anything else
     /// that would set state or start work for a tree nobody draws again.</summary>
@@ -254,7 +277,7 @@ public sealed class BuildOwner
         if (_parked.TryGetValue(key, out var parked))
         {
             _parked.Remove(key);
-            if (!Element.CanUpdate(parked.Configuration, configuration))
+            if (!CanUpdate(parked.Configuration, configuration))
             {
                 parked.Leave();
                 return null;
@@ -268,7 +291,7 @@ public sealed class BuildOwner
         // design rather than a mistake.
         if (HoldsEveryArm || !_held.TryGetValue(key, out var holders) || holders.Count != 1) return null;
         var held = holders[0];
-        if (!held.IsActive || held.Parent is not { } from || !Element.CanUpdate(held.Configuration, configuration)
+        if (!held.IsActive || held.Parent is not { } from || !CanUpdate(held.Configuration, configuration)
             || parent.IsAtOrBelow(held))
             return null;
         if (_placed.Contains(held))
@@ -344,7 +367,7 @@ public sealed class BuildOwner
             // not every reader of the theme.
             if (previous is not null && !ReferenceEquals(previous.Route, context.Route)) MarkRouteReaders();
 
-            if (Root is null || !Element.CanUpdate(Root.Configuration, root))
+            if (Root is null || !CanUpdate(Root.Configuration, root))
             {
                 if (Root is not null) Deactivate(Root);
                 Root = Element.Create(root);
@@ -377,7 +400,8 @@ public sealed class BuildOwner
     }
 
     private static bool FrameValuesDiffer(ComponentContext before, ComponentContext now) =>
-        !ReferenceEquals(before.Theme, now.Theme) || before.Density != now.Density || before.TypeScale != now.TypeScale;
+        !ReferenceEquals(before.Theme, now.Theme) || before.Density != now.Density || before.TypeScale != now.TypeScale
+        || before.ReducedMotion != now.ReducedMotion;
 
     /// <summary>A position read what the frame hands every build, and builds again when it changes.</summary>
     internal void ReadFrame(ComponentElement reader)

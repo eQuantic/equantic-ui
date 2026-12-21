@@ -42,7 +42,7 @@ public class SpreadsheetFormulaEditingRenderTests : IDisposable
         page.Add(bars);
         page.Add(new Flexible(new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill }, 1));
         var host = new PhotonHost(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }, page),
-            PhotonTheme.Instance, ThemeMode.Light, 900, 600)
+            PhotonTheme.Instance, TestSettings.Light, 900, 600)
         {
             SmoothScroll = false,
         };

@@ -76,13 +76,11 @@ public class AnchoredPanelPressTests
     {
         var root = new Column(gap: 0) { Width = SizeValue.Fill };
         var panel = new Box(new BoxStyle { Width = 260, Padding = EdgeInsets.All(16) }, content);
-        root.Add(new Anchored(new Box(new BoxStyle { Width = 100, Height = 40 }), panel)
-        {
-            Open = true,
-            OnDismiss = dismissable ? () => probe.Dismissed++ : null,
-        });
+        root.Add(new Anchored(new Box(new BoxStyle { Width = 100, Height = 40 }), panel,
+            open: true,
+            onDismiss: dismissable ? () => probe.Dismissed++ : null));
         if (under is not null) root.Add(under);
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 400, 500, new FixedWidthMeasurer())
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 400, 500, new FixedWidthMeasurer())
         {
             TextRasterizer = new FixedWidthRasterizer(),
             NavigationRequested = destination => probe.Followed.Add(destination),
@@ -148,7 +146,7 @@ public class AnchoredPanelPressTests
         var bare = new Column(gap: 0) { Width = SizeValue.Fill };
         bare.Add(new Box(new BoxStyle { Width = 100, Height = 40 }));
         bare.Add(new Box(new BoxStyle { Padding = new EdgeInsets(16, 20, 0, 0) }, Make(kind, "inside", probe, 200, 80)));
-        var alone = new PhotonHost(bare, PhotonTheme.Instance, ThemeMode.Light, 400, 500, new FixedWidthMeasurer())
+        var alone = new PhotonHost(bare, PhotonTheme.Instance, TestSettings.Light, 400, 500, new FixedWidthMeasurer())
         {
             TextRasterizer = new FixedWidthRasterizer(),
         };
@@ -292,22 +290,18 @@ public class AnchoredPanelPressTests
         var outerDismissed = 0;
         var innerDismissed = 0;
         var inner = new Anchored(new Box(new BoxStyle { Width = 100, Height = 20 }),
-            new Box(new BoxStyle { Width = 140, Padding = EdgeInsets.All(16) }, new Box(new BoxStyle { Width = 108 }, new TextInput("inner", _ => { }))))
-        {
-            Open = true,
-            OnDismiss = dismissable ? () => innerDismissed++ : null,
-        };
+            new Box(new BoxStyle { Width = 140, Padding = EdgeInsets.All(16) }, new Box(new BoxStyle { Width = 108 }, new TextInput("inner", _ => { }))),
+            open: true,
+            onDismiss: dismissable ? () => innerDismissed++ : null);
         var outerContent = new Column(gap: 0);
         outerContent.Add(inner);
         outerContent.Add(new Box(new BoxStyle { Width = 200 }, new TextInput("outer", _ => { })));
         var root = new Column(gap: 0) { Width = SizeValue.Fill };
         root.Add(new Anchored(new Box(new BoxStyle { Width = 100, Height = 40 }),
-            new Box(new BoxStyle { Width = 260, Padding = EdgeInsets.All(16) }, outerContent))
-        {
-            Open = true,
-            OnDismiss = dismissable ? () => outerDismissed++ : null,
-        });
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 400, 500, new FixedWidthMeasurer())
+            new Box(new BoxStyle { Width = 260, Padding = EdgeInsets.All(16) }, outerContent),
+            open: true,
+            onDismiss: dismissable ? () => outerDismissed++ : null));
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 400, 500, new FixedWidthMeasurer())
         {
             TextRasterizer = new FixedWidthRasterizer(),
         };
@@ -372,7 +366,7 @@ public class AnchoredPanelPressTests
             new[] { new MenuItem("Rename"), new MenuItem("Delete") }, onSelect: i => selected = i);
         var root = new Column(gap: 0) { Padding = EdgeInsets.All(Space.S3) };
         root.Add(menu);
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 360, 400);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 360, 400);
         var frame = host.RenderFrame(new DisplayListBuilder());
         var trigger = Middle(frame.HitRegions[0].Bounds);
         Click(host, trigger);
@@ -395,7 +389,7 @@ public class AnchoredPanelPressTests
         var changed = -1;
         var root = new Column(gap: 0) { Width = SizeValue.Fill, Padding = EdgeInsets.All(Space.S4) };
         root.Add(new Select(new[] { "Small", "Medium", "Large" }, selectedIndex: 0, onChanged: i => changed = i));
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 360, 400);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 360, 400);
         var frame = host.RenderFrame(new DisplayListBuilder());
         Click(host, Middle(frame.HitRegions[0].Bounds));
         frame = host.RenderFrame(new DisplayListBuilder());

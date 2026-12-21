@@ -21,10 +21,12 @@ import {
   type EnumShape,
   type EnumValue,
 } from './enums';
+import { Decimal } from './decimal';
 import { exception } from './exceptions';
 import { hash } from './hash';
 import { BOXED } from './marks';
 import { single } from './real-text';
+import { heldType, holds } from './unboxing';
 
 /** The type name a boxed float carries, .NET's own. */
 export const SINGLE = 'System.Single';
@@ -78,18 +80,44 @@ export function box(value: unknown, type: string, shape?: EnumShape): unknown {
  * An unboxing to a primitive value type (`(float)o`, `(int)o`): a box gives what it holds when it holds that
  * type, and an enum's box gives its number to the enum's underlying type, as the runtime unboxes it; anything
  * else in a box is refused with .NET's InvalidCastException. A null is refused with the NullReferenceException
- * .NET throws, unless the target is nullable. A value the browser never boxed (an int, a double, a string)
- * passes as it is.
+ * .NET throws, unless the target is nullable. A value the browser never boxed (an int, a double, a string) is
+ * refused when it cannot be the target's, as its kind, its fraction or its range shows (`utils/unboxing.ts`), and
+ * passes as it is otherwise (#2488).
  */
 export function unbox(value: unknown, type: string, nullable = false): unknown {
   if (value == null) {
     if (nullable) return null;
     throw exception('System.NullReferenceException', 'Object reference not set to an instance of an object.');
   }
-  if (!(value instanceof Boxed)) return value;
+  if (!(value instanceof Boxed)) {
+    if (type === 'System.Decimal' ? value instanceof Decimal : holds(value, type)) return value;
+    throw refused(value instanceof Decimal ? 'System.Decimal' : heldType(value), type);
+  }
   if (value.type === type) return value.value;
   if (value.shape !== undefined && underlying(value.shape) === type) return numberOf(value.value, value.shape);
-  throw exception('System.InvalidCastException', `Unable to cast object of type '${value.type}' to type '${type}'.`);
+  throw refused(value.type, type);
+}
+
+/**
+ * The unboxing to a struct or a record struct of the app's (`(Point)o`), whose twin is a class: an instance of it
+ * is the value, a null is refused unless the target is nullable, and anything else is refused with .NET's
+ * InvalidCastException, where the twin handed it on as it was (#2488). Typed by the class it is handed, so a
+ * member read off the value is the struct's to a twin that is type-checked.
+ */
+export function unboxTo<T>(value: unknown, type: abstract new (...args: never[]) => T, name: string): T;
+export function unboxTo<T>(value: unknown, type: abstract new (...args: never[]) => T, name: string, nullable: boolean): T | null;
+export function unboxTo<T>(value: unknown, type: abstract new (...args: never[]) => T, name: string, nullable = false): T | null {
+  if (value == null) {
+    if (nullable) return null;
+    throw exception('System.NullReferenceException', 'Object reference not set to an instance of an object.');
+  }
+  if (value instanceof type) return value;
+  throw refused(value instanceof Boxed ? value.type : heldType(value), name);
+}
+
+/** .NET's InvalidCastException for an unboxing of a value of type `held` to type `type`. */
+function refused(held: string, type: string): Error {
+  return exception('System.InvalidCastException', `Unable to cast object of type '${held}' to type '${type}'.`);
 }
 
 /**

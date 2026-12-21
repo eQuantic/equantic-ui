@@ -61,7 +61,7 @@ public class InputBuildsWhatItReachedTests
 
     private static PhotonHost Open(VisualNode root)
     {
-        var host = new PhotonHost(root, Theme, ThemeMode.Light, 500, 600);
+        var host = new PhotonHost(root, Theme, TestSettings.Light, 500, 600);
         host.RenderFrame(new DisplayListBuilder());
         host.RenderFrame(new DisplayListBuilder());
         return host;
@@ -113,7 +113,7 @@ public class InputBuildsWhatItReachedTests
         public override VisualNode Build(ComponentContext context)
         {
             builds.Add("form");
-            return wrapped ? new TextInput(_name, Keep, "Name") : new TextEntry(_name, Keep) { Label = "Name" };
+            return wrapped ? new TextInput(_name, Keep, "Name") : new TextEntry(_name, Keep, label: "Name");
         }
     }
 

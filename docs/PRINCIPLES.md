@@ -52,6 +52,15 @@ the web lowering of the code surface was written before it ever ran in a browser
 defects, all absent on Photon, which had been driven from its first key. See
 [docs/SHARED-COMPONENTS-PLAN.md](SHARED-COMPONENTS-PLAN.md).
 
+A node no realizer has heard of does not compile, since `IVisualNodeVisitor` has a method per node. A
+style member had nothing like it: `BoxStyle.InsetHighlight` was drawn by the web and never by Photon
+until someone noticed (#1036). `StyleCoverageTests` holds the rule for style (#2527): it enumerates
+the style vocabulary from the assembly, draws every member twice on one stage, as the stage has it and
+at a sample, and fails when a realizer (the web's server lowering and its twin, Photon's Reference
+backend, an email) hands its target the same for both. A member a realizer does not draw stands in that
+realizer's baseline, which only shrinks, as a `fence` with the issue that closes it, a `ladder` with
+the evidence that the target cannot, or `unprobed`.
+
 ### 5. The vocabulary speaks no target's language
 
 A name in the vocabulary is asked one question: would this word exist if the web did not? If not,
@@ -73,15 +82,17 @@ the `BuildContext`), a `RenderObject` does. Our `VisualNode` is the first tree a
 parent; `LayoutNode` is the third. A question that does not say which tree gets the wrong answer.
 
 The question has a second half for a feature: read how they BUILT it. Before a feature's design settles
-a mechanism, it reads the documentation and the source of Flutter, Blazor and .NET MAUI for the same
-problem, listed area by area in [PRIOR-ART.md](PRIOR-ART.md), and opens with a Prior art section: what
-each does, why it got there, what it costs the people who use it, and what this design does better or
-differently. Their solutions were tested exhaustively; their code is never copied, only the idea, written
-again in this SDK's terms. The case: the benchmark's grid lowers every row again when one cell changes
-(#2288). Blazor's diff skips a retained child whose parameters did not change (`RenderTreeDiffBuilder`,
-through `ParameterView.DefinitelyEquals` and `ChangeDetection`), and Flutter's `Element.updateChild` keeps an element whose widget is identical. Both
-answers are in their source, not in their guides. The OpenSpec design rules (`openspec/config.yaml`)
-and the review instructions hold this; no test does yet (#2335 adds the check).
+a mechanism, it reads the documentation and the source of Flutter, then of Blazor and .NET MAUI, for the
+same problem, listed area by area in [PRIOR-ART.md](PRIOR-ART.md). Flutter's answer is read first and
+weighs most; Blazor and MAUI come after it. The design opens with a Prior art section: what each does,
+why it got there, what it costs the people who use it, and what this design does better or differently.
+Their solutions were tested exhaustively; their code is never copied, only the idea, written again in
+this SDK's terms. The case: the benchmark's grid lowers every row again when one cell changes (#2288).
+Flutter's `Element.updateChild` keeps an element whose widget is identical, and Blazor's diff skips a
+retained child whose parameters did not change (`RenderTreeDiffBuilder`, through
+`ParameterView.DefinitelyEquals` and `ChangeDetection`). Both answers are in their source, not in their
+guides. The OpenSpec design rules (`openspec/config.yaml`) and the review instructions hold this; no
+test does yet (#2335 adds the check).
 
 ### 7. The design handoff is the authority, and it lives here
 

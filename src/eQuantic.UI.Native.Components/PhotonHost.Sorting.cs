@@ -186,7 +186,7 @@ public sealed partial class PhotonHost
     private void Lean(CarryGesture sort)
     {
         sort.MovedAtMs = _lastTimeMs;
-        if (ReducedMotion || _lastTimeMs <= sort.TiltFromMs) return;
+        if (_settings.ReducedMotion || _lastTimeMs <= sort.TiltFromMs) return;
         if (SortPlacement.Tilt(sort.Pointer.X - sort.TiltFromX, _lastTimeMs - sort.TiltFromMs,
                 sort.Lift?.MaxLean ?? SortPlacement.TiltMax) is { } angle)
             sort.Lean = angle;
@@ -418,7 +418,7 @@ public sealed partial class PhotonHost
     {
         var elapsed = sort.TickedAtMs is { } last ? MathF.Max(0, timeMs - last) : 0;
         sort.TickedAtMs = timeMs;
-        var lean = ReducedMotion || timeMs - sort.MovedAtMs > SortPlacement.TiltRestMs ? 0 : sort.Lean;
+        var lean = _settings.ReducedMotion || timeMs - sort.MovedAtMs > SortPlacement.TiltRestMs ? 0 : sort.Lean;
         // The web eases each change of the lean over a tenth of a second; a decay of a twentieth reaches as far.
         sort.Angle += (lean - sort.Angle) * (1 - MathF.Exp(-elapsed / 50f));
         if (MathF.Abs(lean - sort.Angle) < 0.05f) sort.Angle = lean;
