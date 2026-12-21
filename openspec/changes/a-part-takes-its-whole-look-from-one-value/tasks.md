@@ -11,24 +11,24 @@ retypes it with the rest.
 
 ## 1. Measure what the design rests on
 
-- [ ] 1.1 Pin the start before any edit: run `VariantMatrixTests`, the component parity fixture, the transpiled
+- [x] 1.1 Pin the start before any edit: run `VariantMatrixTests`, the component parity fixture, the transpiled
       pins and the census on the branch as cut, write the goldens of 8.1 from the button as it is, and keep the
       outputs. Every later group is read against them.
-- [ ] 1.2 What each target writes for a border's colour at width 0. Today every button's box carries
+- [x] 1.2 What each target writes for a border's colour at width 0. Today every button's box carries
       `BorderStrong` beside a width of 0. Lower and emit `new BoxStyle { BorderColor = c }` and the same box with
       no colour: if either target's output differs, `ButtonTheme.Default` states what the switch wrote and the
       design's table gains the line; if neither does, the recipes leave it null.
-- [ ] 1.3 `Over` against what each target blends: a box of `#FFFFFF` at 0.08 over a box of `#6750A4`, read back
+- [x] 1.3 `Over` against what each target blends: a box of `#FFFFFF` at 0.08 over a box of `#6750A4`, read back
       from Photon's Reference backend and from Chrome (`getComputedStyle` cannot say; read a canvas of the
       page), against `Color.Over`'s arithmetic. Write the three numbers in the test's comment. A difference of
       more than 1 in a channel is a finding to bring back before group 2 goes on.
-- [ ] 1.4 The bytes of the theme's JSON for a page under `PhotonTheme` and under `MaterialTheme`, before the
+- [x] 1.4 The bytes of the theme's JSON for a page under `PhotonTheme` and under `MaterialTheme`, before the
       change, to compare in 3.5.
-- [ ] 1.5 The colour Compose draws a state layer in. Read `Surface.kt` and the indication it uses under
+- [x] 1.5 The colour Compose draws a state layer in. Read `Surface.kt` and the indication it uses under
       `androidx-main`, or a Compose screenshot of a hovered outlined button. The token files state the opacity
       alone, and group 6's recipes take the label's colour on Flutter's reading. If Compose draws another, the
       recipes follow Compose and `design.md` is corrected.
-- [ ] 1.6 Proof: each of 1.2 to 1.5 is a number or a quoted line in this change's `design.md`, under "Measured,
+- [x] 1.6 Proof: each of 1.2 to 1.5 is a number or a quoted line in this change's `design.md`, under "Measured,
       and not", replacing the sentence that says it was not measured.
 
 ## 2. The vocabulary
