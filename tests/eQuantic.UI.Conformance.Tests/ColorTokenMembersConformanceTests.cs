@@ -217,7 +217,7 @@ public class ColorTokenMembersConformanceTests
         if (type == typeof(ColorToken))
             return [("an equal token", "Copy(token)"), ("a token off at Medium alone", "OffAtMedium(token)"), ("another token", "Samples.Other()")];
         if (type == typeof(object))
-            return [("an equal token", "(object)Copy(token)"), ("a token off at Medium alone", "(object)OffAtMedium(token)"), ("another token", "(object)Samples.Other()"), ("a string", "(object)\"text\"")];
+            return [("an equal token", "(object)Copy(token)"), ("a token off at Medium alone", "(object)OffAtMedium(token)"), ("another token", "(object)Samples.Other()"), ("a string", "(object)\"text\""), ("a point", "(object)new Point(1f, 2f)")];
         throw new InvalidOperationException(
             $"ColorToken has a member that takes a {type}, and this test has no argument for it: add the values it is read with.");
     }

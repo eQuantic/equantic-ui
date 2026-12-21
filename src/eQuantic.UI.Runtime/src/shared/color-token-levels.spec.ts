@@ -11,7 +11,8 @@ import photonData from './theme-bridge.photon.json';
 import { materializeTheme, type ThemeData } from './theme-bridge';
 import { ReferenceTones } from './reference-tones';
 import type { ColorValue } from './nodes';
-import { ColorToken } from './value-types';
+import { ColorToken, Point } from './value-types';
+import { equals } from '../utils/equals';
 
 const rgb = (r: number, g: number, b: number): ColorValue => ({ r, g, b, a: 255 });
 const A = rgb(0x10, 0x20, 0x30);
@@ -93,6 +94,13 @@ describe('two tokens are equal when they paint the same', () => {
   it('tells two tokens that differ at one level apart', () => {
     const other = new ColorToken(A, B).withMedium(C, rgb(1, 1, 1)).withMore(E, F);
     expect(other.equals(sixLegs())).toBe(false);
+  });
+
+  it('answers false against a value of another type, as .NET does, and never throws', () => {
+    const token = sixLegs();
+    for (const other of [new Point(1, 2), {}, 'text', 5, null, undefined]) expect(token.equals(other)).toBe(false);
+    expect(equals(token, new Point(1, 2))).toBe(false);
+    expect(equals(new Point(1, 2), token)).toBe(false);
   });
 
   it('is equal to a token built anew from what it answers', () => {

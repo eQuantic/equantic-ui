@@ -235,10 +235,11 @@ export class ColorToken {
     );
   }
 
-  /** C#'s record equality, which `==` on two tokens reads: the same colour in both modes at every level, whatever each states. */
-  equals(other: ColorToken | null | undefined): boolean {
+  /** C#'s record equality, which `==` on two tokens reads: the same colour in both modes at every level, whatever each
+   * states. A value of another type is unequal, since `$eq.equals` hands it whatever an `object` holds. */
+  equals(other: unknown): boolean {
     return (
-      other != null &&
+      other instanceof ColorToken &&
       sameColor(this.light, other.light) &&
       sameColor(this.dark, other.dark) &&
       sameColor(this.moreLight, other.moreLight) &&
