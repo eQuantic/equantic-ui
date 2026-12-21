@@ -13,7 +13,9 @@ using Microsoft.Extensions.DependencyInjection;
 var protocol = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) { AutoFlush = false };
 Console.SetOut(Console.Error);
 
-using var services = new ServiceCollection().AddDesignEngine().BuildServiceProvider();
+// Any path: this host's caller is the VS Code extension of the machine's own user, opening that user's projects
+// wherever they are. A host whose callers are not the machine's user names its roots instead.
+using var services = new ServiceCollection().AddDesignEngine(options => options.AllowAnyPath = true).BuildServiceProvider();
 var engine = services.GetRequiredService<DesignEngine>();
 
 var input = new StreamReader(Console.OpenStandardInput(), new UTF8Encoding(false));

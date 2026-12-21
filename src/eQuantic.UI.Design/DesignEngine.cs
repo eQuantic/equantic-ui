@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Options;
+
 namespace eQuantic.UI.Design;
 
 /// <summary>
@@ -13,12 +15,27 @@ public sealed class DesignEngine
     private readonly DesignSession _session;
     private readonly Dictionary<string, IDesignOperation> _operations = new(StringComparer.Ordinal);
     private readonly Lock _gate = new();
+    private readonly string[]? _roots;
 
-    /// <exception cref="InvalidOperationException">Two operations answer the same method.</exception>
-    public DesignEngine(DesignSession session, IEnumerable<IDesignOperation> operations)
+    /// <exception cref="InvalidOperationException">
+    /// Two operations answer the same method, or the options give neither <see cref="DesignEngineOptions.Roots"/> nor
+    /// <see cref="DesignEngineOptions.AllowAnyPath"/>.
+    /// </exception>
+    public DesignEngine(DesignSession session, IEnumerable<IDesignOperation> operations, IOptions<DesignEngineOptions> options)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(operations);
+        ArgumentNullException.ThrowIfNull(options);
+
+        // Which paths a request may name is the host's decision, made once, and never a default: an engine inside a
+        // server that forgot it would read any file its callers name.
+        var settings = options.Value;
+        if (!settings.AllowAnyPath && settings.Roots.Count == 0)
+            throw new InvalidOperationException(
+                "The design engine was given no roots: name the directories a request may read in " +
+                "DesignEngineOptions.Roots, or set DesignEngineOptions.AllowAnyPath for a host whose caller is the " +
+                "machine's own user.");
+        _roots = settings.AllowAnyPath ? null : [.. settings.Roots];
 
         _session = session;
         foreach (var operation in operations)
@@ -45,6 +62,8 @@ public sealed class DesignEngine
             try
             {
                 var parameters = request.Params ?? new DesignParams();
+                if (_roots is not null && RequestPaths.Refusal(parameters, _roots) is { } refusal)
+                    throw new InvalidOperationException(refusal);
                 _session.SyncBuffers(parameters.Buffers);
                 if (!_operations.TryGetValue(request.Method, out var operation))
                     throw new InvalidOperationException($"unknown method '{request.Method}'");

@@ -78,6 +78,31 @@ process per frame.
 - **WHEN** two engines resolved from one container are initialized for two different projects
 - **THEN** each compiles its own project's page
 
+### Requirement: A host names the directories a request may reach
+
+`DesignEngineOptions.Roots` SHALL name the directories a request may reach, and `DesignEngineOptions.AllowAnyPath` SHALL
+let a request name any path. An engine given neither SHALL NOT be built: resolving it SHALL throw, naming both options.
+With roots, the engine SHALL refuse a request, before its session reads anything, when the project's directory, the
+reference list, the generated sources, the runtime manifest, the file being edited, an open buffer, or the file an
+origin or a target names lies outside every root once made absolute, and the error SHALL name the parameter. The stdio
+host SHALL allow any path, since its caller is the machine's own user.
+
+#### Scenario: An engine with no roots
+
+- **WHEN** a host calls `AddDesignEngine()` with neither option and resolves the engine
+- **THEN** the resolve throws, naming `Roots` and `AllowAnyPath`
+
+#### Scenario: A path outside the roots
+
+- **WHEN** an engine whose root is a project's directory is handed `compile` for a file in another directory, or a path
+  that climbs out of the root with `..`
+- **THEN** the response's error names the parameter, and the session has read nothing
+
+#### Scenario: A server's caller names a directory outside its workspace
+
+- **WHEN** an ASP.NET Core server whose engine's root is its workspace receives `initialize` for `/`
+- **THEN** the answer is an error, and a project inside the workspace is still initialized and rendered
+
 ### Requirement: The stdio host speaks the same protocol through the library
 
 `eqdesign` SHALL be the host of the library over stdin and stdout: one request per line in, one response per line out,

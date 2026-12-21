@@ -18,7 +18,7 @@ eQuantic.UI.Design.DesignDocument.Source.init -> void
 eQuantic.UI.Design.DesignDocument.Construction.get -> Microsoft.CodeAnalysis.SyntaxNode?
 eQuantic.UI.Design.DesignDocument.Construction.init -> void
 eQuantic.UI.Design.DesignEngine
-eQuantic.UI.Design.DesignEngine.DesignEngine(eQuantic.UI.Design.DesignSession! session, System.Collections.Generic.IEnumerable<eQuantic.UI.Design.IDesignOperation!>! operations) -> void
+eQuantic.UI.Design.DesignEngine.DesignEngine(eQuantic.UI.Design.DesignSession! session, System.Collections.Generic.IEnumerable<eQuantic.UI.Design.IDesignOperation!>! operations, Microsoft.Extensions.Options.IOptions<eQuantic.UI.Design.DesignEngineOptions!>! options) -> void
 eQuantic.UI.Design.DesignEngine.Handle(eQuantic.UI.Design.DesignRequest! request) -> eQuantic.UI.Design.DesignResponse!
 static eQuantic.UI.Design.DesignEngineExtensions.AddDesignEngine(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<eQuantic.UI.Design.DesignEngineOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 eQuantic.UI.Design.DesignEngineExtensions
@@ -397,3 +397,6 @@ override eQuantic.UI.Design.DesignRequest.GetHashCode() -> int
 override eQuantic.UI.Design.DesignRequest.ToString() -> string!
 static eQuantic.UI.Design.DesignRequest.operator !=(eQuantic.UI.Design.DesignRequest? left, eQuantic.UI.Design.DesignRequest? right) -> bool
 static eQuantic.UI.Design.DesignRequest.operator ==(eQuantic.UI.Design.DesignRequest? left, eQuantic.UI.Design.DesignRequest? right) -> bool
+eQuantic.UI.Design.DesignEngineOptions.Roots.get -> System.Collections.Generic.IList<string!>!
+eQuantic.UI.Design.DesignEngineOptions.AllowAnyPath.get -> bool
+eQuantic.UI.Design.DesignEngineOptions.AllowAnyPath.set -> void

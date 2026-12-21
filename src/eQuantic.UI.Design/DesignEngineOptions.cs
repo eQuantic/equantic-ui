@@ -9,4 +9,22 @@ public sealed class DesignEngineOptions
     /// puts it in a consuming app's output, then for <c>eqphoton.dll</c> beside it, where the stdio host has it.
     /// </summary>
     public string? PhotonRenderer { get; set; }
+
+    /// <summary>
+    /// The directories a request may name. Every path a request carries (the project's directory, its reference list,
+    /// its generated sources, its runtime manifest, the file being edited, each open buffer, and the file each origin
+    /// names) must lie inside one of them, or the engine refuses the request before it reads anything. A server that
+    /// hosts the engine names its workspaces here: its callers are not the machine's own user.
+    /// <para>
+    /// Paths are compared once made absolute. A link inside a root that leads outside it is followed, so a host that
+    /// runs projects it does not trust still isolates each one in an environment of its own.
+    /// </para>
+    /// </summary>
+    public IList<string> Roots { get; } = new List<string>();
+
+    /// <summary>
+    /// Lets a request name any path, for a host whose caller is the machine's own user, as the stdio host the VS Code
+    /// extension starts is. An engine with neither <see cref="Roots"/> nor this is not built.
+    /// </summary>
+    public bool AllowAnyPath { get; set; }
 }

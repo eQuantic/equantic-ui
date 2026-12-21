@@ -24,7 +24,8 @@ public sealed class AServerHostsTheEngineTests : IDisposable
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
-        builder.Services.AddDesignEngine();
+        // The server's workspace is the one directory its callers may name: they are not the machine's user.
+        builder.Services.AddDesignEngine(options => options.Roots.Add(_probe.Directory));
         await using var app = builder.Build();
 
         // One engine per project: a server that edits several holds one for each.
@@ -32,6 +33,10 @@ public sealed class AServerHostsTheEngineTests : IDisposable
         app.MapPost("/design", (DesignRequest request) => engine.Handle(request));
         await app.StartAsync();
         using var client = app.GetTestClient();
+
+        var elsewhere = await Answer(client, new DesignRequest(9, "initialize", new DesignParams { ProjectDir = "/" }));
+        elsewhere.GetProperty("error").GetString().Should().Contain("outside the directories",
+            "a caller of the server names no directory outside its workspace");
 
         var initialized = await Answer(client, _probe.Initialize(1));
         initialized.GetProperty("id").GetInt32().Should().Be(1);

@@ -14,9 +14,9 @@ public sealed class TheEngineAnswersThroughItsOperationsTests : IDisposable
 
     public void Dispose() => _probe.Dispose();
 
-    private static ServiceProvider Container(Action<IServiceCollection>? more = null)
+    private ServiceProvider Container(Action<IServiceCollection>? more = null)
     {
-        var services = new ServiceCollection().AddDesignEngine();
+        var services = new ServiceCollection().AddDesignEngine(options => options.Roots.Add(_probe.Directory));
         more?.Invoke(services);
         return services.BuildServiceProvider();
     }
@@ -82,7 +82,8 @@ public sealed class TheEngineAnswersThroughItsOperationsTests : IDisposable
     [Fact]
     public void AddingTheEngineTwice_RegistersNoOperationTwice()
     {
-        using var container = new ServiceCollection().AddDesignEngine().AddDesignEngine().BuildServiceProvider();
+        using var container = new ServiceCollection()
+            .AddDesignEngine(options => options.AllowAnyPath = true).AddDesignEngine().BuildServiceProvider();
 
         container.GetServices<IDesignOperation>().Should().OnlyHaveUniqueItems(operation => operation.Method);
         container.GetRequiredService<DesignEngine>().Should().NotBeNull();
@@ -131,5 +132,66 @@ public sealed class TheEngineAnswersThroughItsOperationsTests : IDisposable
             .Should().Equal("\"Hello\"", "\"World\"");
         inspected.Properties.Single(property => property.Name == "role").Options
             .Should().Contain("TypeRole.Heading", "an enum's members still come first, before what a host registers");
+    }
+
+    [Fact]
+    public void AnEngineGivenNoRoots_IsNotBuilt()
+    {
+        using var container = new ServiceCollection().AddDesignEngine().BuildServiceProvider();
+
+        var resolve = () => container.GetRequiredService<DesignEngine>();
+
+        resolve.Should().Throw<InvalidOperationException>()
+            .Which.Message.Should().Contain("Roots").And.Contain("AllowAnyPath");
+    }
+
+    [Theory]
+    [InlineData("projectDir")]
+    [InlineData("refsFile")]
+    [InlineData("path")]
+    [InlineData("origin")]
+    [InlineData("buffers")]
+    public void APathOutsideTheRoots_IsRefused_BeforeAnythingIsRead(string parameter)
+    {
+        using var container = Container();
+        var engine = Initialized(container);
+        var outside = Path.Combine(Path.GetTempPath(), "eq-elsewhere-" + Guid.NewGuid().ToString("N"), "Secret.cs");
+        var within = _probe.Page;
+        var parameters = parameter switch
+        {
+            "projectDir" => new DesignParams { ProjectDir = Path.GetDirectoryName(outside) },
+            "refsFile" => new DesignParams { ProjectDir = _probe.Directory, RefsFile = outside },
+            "path" => new DesignParams { Path = outside, Text = ProbeProject.Source },
+            "origin" => new DesignParams { Path = within, Text = ProbeProject.Source, Origin = $"{outside}|0:0|0:1" },
+            _ => new DesignParams { Path = within, Text = ProbeProject.Source, Buffers = [new OpenBuffer(outside, "")] },
+        };
+
+        var response = engine.Handle(new DesignRequest(5, parameter == "projectDir" || parameter == "refsFile"
+            ? "initialize" : "compile", parameters));
+
+        response.Id.Should().Be(5);
+        response.Error.Should().Contain($"'{parameter}'").And.Contain("outside the directories");
+    }
+
+    [Fact]
+    public void APathThatClimbsOutOfARoot_IsRefused()
+    {
+        using var container = Container();
+        var engine = Initialized(container);
+        var climbing = Path.Combine(_probe.Directory, "..", Path.GetFileName(_probe.Directory) + "-sibling", "Probe.cs");
+
+        engine.Handle(new DesignRequest(6, "compile", new DesignParams { Path = climbing, Text = ProbeProject.Source }))
+            .Error.Should().Contain("outside the directories");
+    }
+
+    [Fact]
+    public void AnEngineAllowedAnyPath_AnswersForAProjectAnywhere()
+    {
+        using var container = new ServiceCollection()
+            .AddDesignEngine(options => options.AllowAnyPath = true).BuildServiceProvider();
+        var engine = container.GetRequiredService<DesignEngine>();
+
+        engine.Handle(_probe.Initialize(1)).Error.Should().BeNull();
+        engine.Handle(_probe.About(2, "compile")).Error.Should().BeNull();
     }
 }
