@@ -244,12 +244,20 @@ internal static class ChildProcess
         string? workingDirectory = null,
         IEnumerable<KeyValuePair<string, string?>>? environment = null,
         Encoding? encoding = null,
-        TimeSpan? work = null)
+        TimeSpan? work = null,
+        string? input = null)
     {
         var started = Stopwatch.GetTimestamp();
-        using var process = Started(program, arguments, workingDirectory, environment, encoding);
+        using var process = Started(program, arguments, workingDirectory, environment, encoding, input is not null);
         var output = process.StandardOutput.ReadToEndAsync();
         var error = process.StandardError.ReadToEndAsync();
+        // What a program reads from stdin, written whole and then closed, so a program that reads to the end of its
+        // input ends: a host of a line protocol, say.
+        if (input is not null)
+        {
+            process.StandardInput.Write(input);
+            process.StandardInput.Close();
+        }
 
         if (WaitForExit(process, started, deadline, work) is { } late)
         {
@@ -344,10 +352,12 @@ internal static class ChildProcess
         IReadOnlyList<string> arguments,
         string? workingDirectory = null,
         IEnumerable<KeyValuePair<string, string?>>? environment = null,
-        Encoding? encoding = null)
+        Encoding? encoding = null,
+        bool redirectInput = false)
     {
         var info = new ProcessStartInfo(program)
         {
+            RedirectStandardInput = redirectInput,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             StandardOutputEncoding = encoding,

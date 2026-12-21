@@ -1,5 +1,5 @@
-using System.Diagnostics;
 using System.Text.Json;
+using eQuantic.UI.Tests;
 using FluentAssertions;
 
 namespace eQuantic.UI.Design.Tests;
@@ -11,41 +11,21 @@ namespace eQuantic.UI.Design.Tests;
 public sealed class TheStdioHostAnswersTests
 {
     [Fact]
-    public async Task TheHost_AnswersEachLine_AndShutdownEndsIt()
+    public void TheHost_AnswersEachLine_AndShutdownEndsIt()
     {
         var host = Path.Combine(AppContext.BaseDirectory, "eqdesign.dll");
         File.Exists(host).Should().BeTrue($"the host project's output lands beside the tests, at {host}");
 
-        var info = new ProcessStartInfo("dotnet")
-        {
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            CreateNoWindow = true,
-        };
-        info.ArgumentList.Add(host);
-        using var process = Process.Start(info)!;
-        var output = process.StandardOutput.ReadToEndAsync();
-        var error = process.StandardError.ReadToEndAsync();
+        var (exitCode, output, error) = ChildProcess.Run("dotnet", [host], TimeSpan.FromMinutes(2), input:
+            """
+            {"id":1,"method":"theme"}
+            {"id":2,"method":"levitate"}
+            {"id":3,"method":"shutdown"}
 
-        await process.StandardInput.WriteLineAsync("""{"id":1,"method":"theme"}""");
-        await process.StandardInput.WriteLineAsync("""{"id":2,"method":"levitate"}""");
-        await process.StandardInput.WriteLineAsync("""{"id":3,"method":"shutdown"}""");
-        await process.StandardInput.FlushAsync();
+            """);
 
-        using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(2));
-        try
-        {
-            await process.WaitForExitAsync(deadline.Token);
-        }
-        catch (OperationCanceledException)
-        {
-            process.Kill(entireProcessTree: true);
-            throw new TimeoutException($"eqdesign did not exit after shutdown. stderr: {await error}");
-        }
-
-        process.ExitCode.Should().Be(0, await error);
-        var lines = (await output).Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        exitCode.Should().Be(0, error);
+        var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries);
         lines.Should().HaveCount(3, "one response per request, and nothing else on stdout");
 
         var responses = lines.Select(line => JsonDocument.Parse(line).RootElement).ToArray();
