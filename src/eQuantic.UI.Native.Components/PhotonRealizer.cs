@@ -25,6 +25,11 @@ public readonly record struct HitRegion(Rect Bounds, Rect Drawn, Pressable Node,
     /// corners, so the box alone would take their presses (#674). Null for a control, whose box is its
     /// shape.</summary>
     internal ShapeHit? Shape { get; init; }
+
+    /// <summary>The control this pressable lent itself to (<see cref="LentControl"/>, #2494): the host runs its press
+    /// before this one's wherever either is asked for, as the control's click reaches the pressable on the web. Null for a
+    /// pressable that lent itself to nothing.</summary>
+    internal Pressable? Lent { get; init; }
 }
 
 /// <summary>Spec S5/gestures: a hover-reactive region — a Box carrying a Hover diff. The host's

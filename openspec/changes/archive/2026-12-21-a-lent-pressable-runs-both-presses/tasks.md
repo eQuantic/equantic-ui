@@ -1,0 +1,11 @@
+# Tasks
+
+## 1. Photon
+
+- [x] 1.1 `LentControl` holds the rule both walks read, and the wrapper's hit region records the control it lent itself to. Verify: the #2487 tests still pass
+- [x] 1.2 The host runs the control's press and then the wrapper's at every press site. Verify: Enter on the focused trigger runs the icon button's press and opens the menu, and so does a tap
+
+## 2. Proof
+
+- [x] 2.1 `APressableThatLentItselfIsOneStopTests`: one stop on Photon and on the web, focused on the named node; activation and tap run both presses. Verify: on main the key ran no button press and the tap opened no menu
+- [x] 2.2 The ledger entry under `docs/ledger/`, citing #2494

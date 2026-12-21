@@ -537,7 +537,9 @@ the popup an anchored panel gives it. On the web that control is the element the
 around the pressable gives it (`aria-describedby`): the wrapper SHALL keep the press, which the control's click reaches
 as it bubbles, and SHALL take no role and no place in the Tab order. A link or a drawing's input shape SHALL be lent
 nothing, since it is no pressable and its keyboard does not reach the wrapper's press. On Photon the stop SHALL carry
-the wrapper's id, whose press it is.
+the wrapper's id, whose press it is, and wherever the pair's press is asked for, by a key on the focused stop, a
+reader's activation, a tap or a pointer's release, the control's press SHALL run and then the wrapper's, as the
+control's click reaches the wrapper on the web (#2494).
 
 #### Scenario: A menu's icon button
 
@@ -545,3 +547,8 @@ the wrapper's id, whose press it is.
   `PhotonHost.Semantics()`
 - **THEN** both read one button, "Help", collapsed, and the web's markup holds no `role="button"` wrapper and one
   `<button aria-haspopup="menu">`
+
+#### Scenario: Activating a menu's icon button that has a press of its own
+
+- **WHEN** a `Menu` around an `IconButton` with its own press is focused on Photon and takes Enter, or is tapped
+- **THEN** the icon button's press runs and the menu opens, as one click does on the web

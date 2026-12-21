@@ -1957,6 +1957,30 @@ public sealed partial class PhotonHost
         return true;
     }
 
+    /// <summary>
+    /// Runs <paramref name="region"/>'s press as the web's click runs it (#2494). A pressable that lent itself to the control
+    /// it holds (<see cref="LentControl"/>) and that control are one control: the keyboard and a reader reach the
+    /// pressable, whose stop and node it is, and a pointer lands on the control, drawn over it. Wherever either is asked,
+    /// the control's press runs and then the pressable's, as the control's click bubbles to the pressable on the web. The
+    /// pair is found in <paramref name="regions"/>, this frame's, so no handler runs from a rebuild ago.
+    /// </summary>
+    private static void Press(HitRegion region, IReadOnlyList<HitRegion> regions)
+    {
+        if (region.Lent is { } control)
+        {
+            if (!control.Disabled) control.OnPressed?.Invoke();
+            region.Node.OnPressed?.Invoke();
+            return;
+        }
+        region.Node.OnPressed?.Invoke();
+        for (var i = 0; i < regions.Count; i++)
+        {
+            if (!ReferenceEquals(regions[i].Lent, region.Node) || regions[i].Node.Disabled) continue;
+            regions[i].Node.OnPressed?.Invoke();
+            return;
+        }
+    }
+
     /// <summary>Runs the focused control, the way Enter and Space do everywhere else. Answers false
     /// when nothing holds focus, so the shell can let the key travel on.</summary>
     public bool ActivateFocused()
@@ -1969,7 +1993,7 @@ public sealed partial class PhotonHost
             if (!IsFocused(region) || region.Node.Disabled) continue;
             // Resolved out of THIS frame's regions rather than the remembered node: same reason as
             // the press — the handler on a node from three rebuilds ago closes over dead state.
-            region.Node.OnPressed?.Invoke();
+            Press(region, regions);
             NeedsRender = true;
             return true;
         }
@@ -2063,7 +2087,7 @@ public sealed partial class PhotonHost
         {
             var region = regions[i];
             if (region.Id != id || region.Node.Disabled) continue;
-            region.Node.OnPressed?.Invoke();
+            Press(region, regions);
             NeedsRender = true;
             return true;
         }
@@ -3406,7 +3430,7 @@ public sealed partial class PhotonHost
             // on its path ran whatever control had taken the place.
             if (!IsTheSamePressable(region, pressed, pressedAt, _pressedId)) continue;
             if (!Covers(regions, i, region.Bounds, point)) return false; // canceled by releasing outside
-            region.Node.OnPressed?.Invoke();
+            Press(region, regions);
             return true;
         }
         return false;
@@ -3527,7 +3551,7 @@ public sealed partial class PhotonHost
         if (hit < 0) return false;
         // A panel standing over the control takes the tap, as it takes the press (#2321).
         if (CoveredByPanel(hit, point, out _)) return true;
-        if (!regions[hit].Node.Disabled) regions[hit].Node.OnPressed?.Invoke();
+        if (!regions[hit].Node.Disabled) Press(regions[hit], regions);
         return true;
     }
 
