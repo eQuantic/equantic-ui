@@ -18,7 +18,7 @@ public class SystemSettingsTests
         ["Mode"] = "Mode = ThemeMode.Light",
         ["Contrast"] = "Contrast = ContrastLevel.Standard",
         ["ReducedMotion"] = "ReducedMotion = false",
-        ["TypeScale"] = "TypeScale = 1",
+        ["TypeScale"] = "TypeScale = TypeScale.None",
     };
 
     /// <summary>The errors of a shell's code that builds the record stating <paramref name="stated"/>,
@@ -67,14 +67,14 @@ public class SystemSettingsTests
     [InlineData(-1f)]
     [InlineData(float.NaN)]
     [InlineData(float.PositiveInfinity)]
-    public void ATypeScaleThatIsNotAFiniteNumberAboveZero_IsRefused_NamingTheMember(float scale)
+    public void ATypeScaleThatIsNotAFiniteNumberAboveZero_IsRefused_NamingTheFactor(float scale)
     {
         var build = () => new SystemSettings
         {
             Mode = ThemeMode.Light, Contrast = ContrastLevel.Standard, ReducedMotion = false, TypeScale = TypeScale.Proportional(scale),
         };
 
-        build.Should().Throw<ArgumentOutOfRangeException>().Which.ParamName.Should().Be("TypeScale");
+        build.Should().Throw<ArgumentOutOfRangeException>().Which.ParamName.Should().Be("factor");
     }
 
     [Fact]

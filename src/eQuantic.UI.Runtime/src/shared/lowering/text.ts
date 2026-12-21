@@ -5,7 +5,7 @@
 import type { EventHandler, HtmlNode } from '../../core/types';
 import { tokenValue } from '../css-values';
 import { controlLowered } from '../naming-parts';
-import { cssFontWeight, isWellFormedFace, TypeScaling, TypeStyle } from '../value-types';
+import { cssFontWeight, isWellFormedFace, TypeStyle } from '../value-types';
 import { getPhotonTheme } from '../photon-context';
 import { fontSize, letterSpacing, lineHeight } from '../type-css';
 import { hashDeclaration } from '../style-atomizer';
@@ -219,9 +219,7 @@ export function lowerText(held: TextNode, context: LoweringContext): HtmlNode {
   // The style the paragraph is set in, whose scaling a run's size grows by (C#: its override, else the theme's role).
   const paragraphStyle = (): TypeStyle => {
     const own = text.styleOverride;
-    if (own instanceof TypeStyle) return own;
-    if (own) return new TypeStyle(own.size, own.lineHeight, own.weight, own.tracking, own.scaling ?? TypeScaling.platform);
-    return getPhotonTheme().type(text.role) as TypeStyle;
+    return own ? TypeStyle.from(own) : (getPhotonTheme().type(text.role) as TypeStyle);
   };
   const style: StyleEntries = {
     // A BLOCK, wherever it sits (C# twin, #495): a Text is never inline in the vocabulary, and as an

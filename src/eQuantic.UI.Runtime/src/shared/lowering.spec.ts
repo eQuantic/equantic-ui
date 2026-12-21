@@ -190,9 +190,9 @@ describe('lowering — cross-pinned with the C# WebRealizer', () => {
 
     const style = effectiveStyle(lowerVisualNode(text, ctx));
     expect(style).not.toContain('color:');
-    expect(style).toContain('font-size: 15px');
+    expect(style).toContain('font-size: calc(0.9375 * var(--eq-rem))');
     expect(style).toContain('font-weight: 600');
-    expect(style).toContain('letter-spacing: 0.1px');
+    expect(style).toContain('letter-spacing: 0.006667em');
   });
 
   it('Text slants when the node asks for it', () => {
@@ -233,7 +233,7 @@ describe('lowering — cross-pinned with the C# WebRealizer', () => {
 
     const runs = lowerVisualNode(text, ctx).children;
     expect(effectiveStyle(runs[1])).toContain('font-style: italic');
-    expect(effectiveStyle(runs[3])).toContain('font-size: 13.5px');
+    expect(effectiveStyle(runs[3])).toContain('font-size: clamp(6.75px, calc(0.84375 * var(--eq-rem)), 27px)');
     // An unemphasised run states nothing: a declaration nobody asked for is a class nobody shares.
     expect(effectiveStyle(runs[0])).not.toContain('font-style');
     expect(effectiveStyle(runs[0])).not.toContain('font-size');

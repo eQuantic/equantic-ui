@@ -48,7 +48,6 @@
         "lineHeight": 34.285713,
         "weight": "semiBold",
         "tracking": 0.22857144,
-        "maxScale": 1.3,
         "mono": false,
         "italic": true,
         "family": {
@@ -62,6 +61,12 @@
               "maxWeight": 700
             }
           ]
+        },
+        "scaling": {
+          "kind": "linear",
+          "growth": 1,
+          "ceiling": 1.3,
+          "table": []
         },
         "fluid": {
           "min": 18,
@@ -82,11 +87,12 @@
     },
     "eQuantic.UI.Web.Tests.ThemeBridgeTests\u002BCuraType": {
       "name": "CuraType",
-      "hydration": "{ lead: { of: TypeStyle, members: { size: \u0027single\u0027, lineHeight: \u0027single\u0027, weight: \u0027enum\u0027, tracking: \u0027single\u0027, maxScale: \u0027single\u0027, family: { of: FontFamily, members: { files: [{ of: FontFile, members: {} }] } }, fluid: { of: FluidSize, members: { min: \u0027single\u0027, percentOfWindow: \u0027single\u0027, max: \u0027single\u0027 } } } } }",
+      "hydration": "{ lead: { of: TypeStyle, members: { size: \u0027single\u0027, lineHeight: \u0027single\u0027, weight: \u0027enum\u0027, tracking: \u0027single\u0027, family: { of: FontFamily, members: { files: [{ of: FontFile, members: {} }] } }, scaling: { of: TypeScaling, members: {} }, fluid: { of: FluidSize, members: { min: \u0027single\u0027, percentOfWindow: \u0027single\u0027, max: \u0027single\u0027 } } } } }",
       "runtime": [
         "FluidSize",
         "FontFamily",
         "FontFile",
+        "TypeScaling",
         "TypeStyle"
       ]
     }
@@ -168,7 +174,10 @@
       34.285713,
       "semiBold",
       0.22857144,
-      1.3,
+      [
+        1,
+        1.3
+      ],
       false,
       true,
       [

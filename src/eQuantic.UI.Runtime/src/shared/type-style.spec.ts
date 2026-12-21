@@ -201,7 +201,7 @@ describe('TypeStyle by stops', () => {
 });
 
 describe('a size that follows the window', () => {
-  const heading = TypeStyle.ofSize(40, 'bold').withFluidSize(34, 4.2, 54);
+  const heading = TypeStyle.ofSize(40, 'bold').withFluidSize(34, f(4.2), 54);
 
   it.each([
     [400, 51, 63.75],

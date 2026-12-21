@@ -159,7 +159,7 @@ public class WebRealizerTests
 
         var runs = Render(text).Children;
         runs[1].Attributes["style"].Should().Contain("font-style: italic");
-        runs[3].Attributes["style"].Should().Contain("font-size: 13.5px");
+        runs[3].Attributes["style"].Should().Contain("font-size: clamp(6.75px, calc(0.84375 * var(--eq-rem)), 27px)");
         // An unemphasised run states nothing — a declaration nobody asked for is a class nobody
         // shares, and every extra class is a byte on every paragraph on the page. (The empty
         // attribute itself never reaches a page: the atomizer drops a style with no declarations.)
@@ -322,7 +322,7 @@ public class WebRealizerTests
 
         var label = box.Children[0].Children[0];
         label.Tag.Should().Be("span");
-        label.Attributes["style"].Should().Contain("font-size: 15px", "Medium label from the size table");
+        label.Attributes["style"].Should().Contain("font-size: calc(0.9375 * var(--eq-rem))", "Medium label from the size table, which grows with the person's text size");
         label.Children[0].TextContent.Should().Be("Continuar");
     }
 

@@ -38,7 +38,7 @@ describe('transpiled shared Button (real eqc output)', () => {
 
     const label = box.children[0].children[0];
     expect(label.tag).toBe('span');
-    expect(effectiveStyle(label)).toContain('font-size: 15px');
+    expect(effectiveStyle(label)).toContain('font-size: calc(0.9375 * var(--eq-rem))');
     expect(label.children[0].textContent).toBe('Continuar');
   });
 

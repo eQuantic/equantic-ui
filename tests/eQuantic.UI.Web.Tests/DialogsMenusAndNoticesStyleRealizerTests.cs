@@ -41,7 +41,7 @@ public class DialogsMenusAndNoticesStyleRealizerTests
             Photon.With(badge: new BadgeTheme { WellSize = 71 }), "width:71px", "width:79px"),
         new Case("Banner", () => new Banner(Variant.Info, "Saved"),
             () => new Banner(Variant.Info, "Saved", style: new NoticeTheme { BannerLineHeight = 29 }),
-            Photon.With(notice: new NoticeTheme { BannerLineHeight = 23 }), "line-height:23px", "line-height:29px"),
+            Photon.With(notice: new NoticeTheme { BannerLineHeight = 23 }), "line-height:1.769231", "line-height:2.230769"),
         new Case("Toast", () => new Toast("Saved"), () => new Toast("Saved", style: new NoticeTheme { ToastDot = 13 }),
             Photon.With(notice: new NoticeTheme { ToastDot = 11 }), "width:11px", "width:13px"),
         new Case("CookieConsent", () => new CookieConsent(),

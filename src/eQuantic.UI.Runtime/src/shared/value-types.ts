@@ -963,6 +963,15 @@ export class TypeStyle implements TypeStyleValue {
     );
   }
 
+  /**
+   * A style as the runtime holds one from a node's plain `styleOverride`: the style itself, or one built from the
+   * members that arrived, in single precision as C# holds them, and the platform's own curve where none says otherwise.
+   */
+  static from(value: TypeStyleValue): TypeStyle {
+    if (value instanceof TypeStyle) return value;
+    return new TypeStyle(f(value.size), f(value.lineHeight), value.weight, f(value.tracking), value.scaling ?? TypeScaling.platform);
+  }
+
   /** A style from a SIZE alone, with the typographic default line box (1.25×). */
   static ofSize(size: number, weight: string | number, tracking = 0, scaling: TypeScaling = TypeScaling.platform): TypeStyle {
     return new TypeStyle(size, dotnetRound(size * 1.25 * 2) / 2, weight, tracking, scaling);
@@ -997,7 +1006,7 @@ export function typeStyleAt(style: TypeStyleValue, scale: TypeScale): { size: nu
   if (size <= 0) return { size, lineHeight, tracking };
   if (scaling.kind === 'linear') {
     const k = Math.min(scaling.ceiling, f(1 + f(scaling.growth * f(Math.max(scale.factor, 0.5) - 1))));
-    return { size: f(size * k), lineHeight: f(lineHeight * k), tracking };
+    return { size: f(size * k), lineHeight: f(lineHeight * k), tracking: f(tracking) };
   }
   if (scaling.kind === 'stops') {
     const stops = scaling.table;
@@ -1672,6 +1681,9 @@ hashesByValue(
   Transform2D,
   CornerRadii,
   TypeStyle,
+  TypeScaling,
+  TypeStop,
+  TypeScale,
   FluidSize,
   FontFile,
   FontFamily,

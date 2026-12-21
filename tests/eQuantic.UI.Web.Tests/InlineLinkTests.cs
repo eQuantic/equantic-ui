@@ -90,7 +90,7 @@ public class InlineLinkTests
                 new TextRun(" first."),
             ]));
 
-        html.Should().Contain("font-size: 13.5px");
+        html.Should().Contain("font-size: clamp(6.75px, calc(0.84375 * var(--eq-rem)), 27px)");
     }
 
     /// <summary>It keeps the paragraph's LINE BOX — a run that set its own line-height would open a
@@ -103,6 +103,6 @@ public class InlineLinkTests
 
         // The run's own style is inline (that is where font-size landed); the paragraph's
         // line-height rides an atomic class, so its absence HERE is the run staying silent about it.
-        html.Should().Contain("font-size: 13.5px").And.NotContain("line-height");
+        html.Should().Contain("font-size: clamp(6.75px, calc(0.84375 * var(--eq-rem)), 27px)").And.NotContain("line-height");
     }
 }

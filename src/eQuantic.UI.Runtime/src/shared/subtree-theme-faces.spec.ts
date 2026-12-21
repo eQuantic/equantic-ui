@@ -465,7 +465,7 @@ describe('a section measures in its faces', () => {
     const asked: unknown[][] = [];
     const owner = {
       theme,
-      typeScale: 1,
+      typeScale: TypeScale.none,
       density: 'comfortable',
       measureText: (...args: unknown[]) => {
         asked.push(args);

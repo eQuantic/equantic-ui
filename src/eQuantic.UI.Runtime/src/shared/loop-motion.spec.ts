@@ -1,3 +1,4 @@
+import { TypeScale } from './value-types';
 /**
  * The animation system's client half (spec §06, slice 1) — byte-for-byte cross-pins with the C#
  * LoopMotionRealizerTests: LoopMotion lowers to the eq-loop div driving the GENERATED eq-slide-x
@@ -19,7 +20,7 @@ setPhotonTheme(photonTheme);
 const lower = (node: unknown) =>
   lowerVisualNode(node as never, {
     textPrimary: photonTheme.textPrimary,
-    componentContext: { theme: photonTheme, typeScale: 1 },
+    componentContext: { theme: photonTheme, typeScale: TypeScale.none },
   });
 
 describe('loop motion lowering (C# LoopMotionRealizerTests cross-pin)', () => {

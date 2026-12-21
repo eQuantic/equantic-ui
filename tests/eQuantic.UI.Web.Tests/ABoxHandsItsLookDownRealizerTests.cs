@@ -77,7 +77,7 @@ public class ABoxHandsItsLookDownRealizerTests
 
         var took = TextOf(Within(look, new Text("Save")));
         took.ClassName.Should().Be("eq-type-label");
-        took.Style!.FontSize.Should().Be("15px", "a text that took the box's role takes its type too");
+        took.Style!.FontSize.Should().Be("calc(0.9375 * var(--eq-rem))", "a text that took the box's role takes its type too");
         took.Style.FontWeight.Should().Be("600");
     }
 
