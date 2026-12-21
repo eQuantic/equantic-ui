@@ -361,26 +361,24 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
             Com.Check(DWrite.CreateTextLayout(_factory, text, (uint)content.Length, format.Handle,
                 width, maxHeight, &layout), "text layout creation");
         }
-        if (format.Tracking != 0)
-        {
-            // Every character's trailing side, as the web's letter-spacing and CoreText's kern add it (#2584).
-            var layout1 = DWrite.QueryTextLayout1(layout);
-            if (layout1 is null)
-            {
-                Com.Release(layout);
-                throw new PlatformNotSupportedException("DirectWrite has no IDWriteTextLayout1 here, which letter spacing needs");
-            }
-            try
-            {
-                Com.Check(DWrite.SetCharacterSpacing(layout1, 0, format.Tracking, 0,
-                    new DWrite.TextRange(0, (uint)content.Length)), "character spacing");
-            }
-            finally
-            {
-                Com.Release(layout1);
-            }
-        }
+        if (format.Tracking != 0) Track(layout, format.Tracking, (uint)content.Length);
         return layout;
+    }
+
+    /// <summary>Puts <paramref name="tracking"/> dp after every character of <paramref name="layout"/>, as the web's
+    /// letter-spacing does (#2584). A layout that refuses it is released with the failure.</summary>
+    private static void Track(void* layout, float tracking, uint length)
+    {
+        var layout1 = DWrite.QueryTextLayout1(layout);
+        if (layout1 is null)
+        {
+            Com.Release(layout);
+            throw new PlatformNotSupportedException("DirectWrite has no IDWriteTextLayout1 here, which letter spacing needs");
+        }
+        var answered = DWrite.SetCharacterSpacing(layout1, 0, tracking, 0, new DWrite.TextRange(0, length));
+        Com.Release(layout1);
+        if (answered < 0) Com.Release(layout);
+        Com.Check(answered, "character spacing");
     }
 
     /// <summary>

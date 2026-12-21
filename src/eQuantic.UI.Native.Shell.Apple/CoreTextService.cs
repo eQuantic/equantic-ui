@@ -251,7 +251,10 @@ public sealed partial class CoreTextService : ITextMeasurer, ITextRasterizer
     private static readonly IntPtr FontAttributeName = LoadGlobal(CoreTextLib, "kCTFontAttributeName");
     // The space after every character, in points: a type style's tracking (#2584), which the web writes as
     // letter-spacing. Set in the attributes every line of a block is built from, the truncated last one included.
-    private static readonly IntPtr KernAttributeName = LoadGlobal(CoreTextLib, "kCTKernAttributeName");
+    // The TRACKING attribute and not the kern: a tracked run takes no optional ligature, as in CSS, where the kern leaves
+    // them joined. Measured on "office" in Helvetica Neue at 2 points: the kern kept its ligature and added 8, for 4
+    // glyphs, and the tracking drew six letters and added 12.
+    private static readonly IntPtr TrackingAttributeName = LoadGlobal(CoreTextLib, "kCTTrackingAttributeName");
     private static readonly IntPtr FontFamilyNameAttribute = LoadGlobal(CoreTextLib, "kCTFontFamilyNameAttribute");
     private static readonly IntPtr FontTraitsAttribute = LoadGlobal(CoreTextLib, "kCTFontTraitsAttribute");
     private static readonly IntPtr FontWeightTrait = LoadGlobal(CoreTextLib, "kCTFontWeightTrait");
@@ -398,9 +401,9 @@ public sealed partial class CoreTextService : ITextMeasurer, ITextRasterizer
         CFDictionarySetValue(dict, FontAttributeName, FontFor(fontSize, weight, mono, italic, family));
         if (tracking != 0)
         {
-            double kern = tracking;
-            var number = CFNumberCreate(IntPtr.Zero, 13 /* kCFNumberDoubleType */, ref kern);
-            CFDictionarySetValue(dict, KernAttributeName, number);
+            double points = tracking;
+            var number = CFNumberCreate(IntPtr.Zero, 13 /* kCFNumberDoubleType */, ref points);
+            CFDictionarySetValue(dict, TrackingAttributeName, number);
             CFRelease(number);
         }
         var attributed = CFAttributedStringCreate(IntPtr.Zero, cfText, dict);

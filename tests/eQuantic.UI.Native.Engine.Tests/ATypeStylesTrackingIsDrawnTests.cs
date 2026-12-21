@@ -46,6 +46,33 @@ public class ATypeStylesTrackingIsDrawnTests
             $"{shell} draws the run with the spacing it measured");
     }
 
+    /// <summary>
+    /// A tracked run takes no optional ligature, as CSS asks of letter-spacing: each of the six letters of "office" is
+    /// followed by the tracking, in a face that joins its ffi when it is untracked. A ligature left joined takes one
+    /// tracking for its three letters.
+    /// </summary>
+    private static void SpacesEveryLetterOfALigature(ITextMeasurer measurer, string family)
+    {
+        FaceResolution.Clear();
+        var plain = Untracked with { Family = new FontFamily(family) };
+        float Width(TypeStyle style) => measurer.Measure("office", style, 1f, float.PositiveInfinity, 1).Width;
+
+        (Width(plain with { Tracking = 2f }) - Width(plain)).Should().BeApproximately(6 * 2f, 1f,
+            $"every letter of the word in {family} is followed by the tracking");
+        FaceResolution.Unresolved.Should().BeEmpty($"the case says nothing in a face that is not {family}");
+    }
+
+    [MacFact]
+    public void CoreText_SpacesEveryLetterOfALigature() => SpacesEveryLetterOfALigature(new CoreTextService(), "Helvetica Neue");
+
+    [WindowsFact]
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    public void DirectWrite_SpacesEveryLetterOfALigature()
+    {
+        using var service = new DirectWriteTextService();
+        SpacesEveryLetterOfALigature(service, "Calibri");
+    }
+
     [MacFact]
     public void CoreText_DrawsAndMeasuresTheTracking()
     {

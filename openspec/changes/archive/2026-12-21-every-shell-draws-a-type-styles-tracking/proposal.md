@@ -13,7 +13,7 @@ engine drew every role at the font's own spacing, so a role whose author states 
 
 - **`TypeStyle.ScaledTracking(factor)`**: the tracking in the same ratio to the scaled size as to the size, which is the
   web's em.
-- **CoreText**: the kern attribute beside the font in the attributes every line of a block is built from, the
+- **CoreText**: the tracking attribute, which joins no optional ligature, beside the font in the attributes every line of a block is built from, the
   truncated last one included.
 - **DirectWrite**: the format carries the tracking, and every layout made from it takes `SetCharacterSpacing` through
   `IDWriteTextLayout1`.
