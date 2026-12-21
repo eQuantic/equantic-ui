@@ -41,8 +41,14 @@ public static class UserDefinedOperators
     /// does (<c>Space.opMultiply</c>). One the type does not mean for the client says so with <c>[ServerOnly]</c>, which the
     /// fence reads first (<c>Point</c>'s), so a vocabulary operator is either called or refused, and never JavaScript's own,
     /// which gives NaN for an object and builds.</summary>
-    public static bool OperatorCrosses(IMethodSymbol method) =>
-        IsInSource(method) || method.ContainingType is { } declaring && declaring.IsRuntimeProvided();
+    internal static bool OperatorCrosses(IMethodSymbol method) =>
+        IsInSource(method)
+        || method.ContainingType is { } declaring && declaring.IsRuntimeProvided() && !IsEquality(method);
+
+    /// <summary>Whether the operator is an equality, <c>==</c> or <c>!=</c>. A vocabulary record's is the compiler's, which
+    /// read from a library's metadata is no implicitly declared symbol; its twin carries no static for it, and the equality
+    /// is <c>$eq.equals</c>'s, as for a record declared in source.</summary>
+    private static bool IsEquality(IMethodSymbol method) => method.Name is "op_Equality" or "op_Inequality";
 
     /// <summary>
     /// Whether a conversion is CALLED in the twin, its value landing where <paramref name="at"/>'s does: always for a
