@@ -87,3 +87,30 @@ builder.Services.AddUI(options => options
 ```
 
 A Photon app says the same on its builder, `UseTheme(...)`.
+
+## Its buttons
+
+`MaterialTheme` states Material's buttons as recipes of its Button slot, from the token files of Compose Material 3 at
+version **41.1.19** (`FilledButtonTokens`, `FilledTonalButtonTokens`, `ElevatedButtonTokens`, `OutlinedButtonTokens`,
+`TextButtonTokens`, `StateLayerTokens`, `ElevationTokens` and `ButtonSmallTokens`): filled for `Variant.Primary`, filled
+tonal for `Variant.Secondary`, outlined for `Variant.Outline`, text for `Variant.Ghost` and `Variant.Link`, and the
+other variants (destructive, tertiary, success, warning, info) take the filled recipe in their own colours, which is
+this package's choice, since Material names no such button. The elevated button is no variant, so it is a style a button
+is handed:
+
+```csharp
+Button("Save", style: MaterialButtons.Elevated)
+```
+
+Every colour is a role of the theme, so the buttons follow `MaterialTheme.FromSeed` and a theme laid over this one. A
+hover, a focus and a press lay the label's colour over the container at 0.08, 0.1 and 0.1 (`StateLayerTokens`), which is
+the colour Compose's ripple draws its state layers in (`LocalContentColor`).
+
+The files are what is stated here. Compose's own code departs from them in three places, each under a
+`TODO(b/588071802)` in its source: the tonal button's disabled container is drawn at 0.12 where the token says 0.1; its
+disabled label reads `OnSurface` where the token says `OnSurfaceVariant`; and the outlined button's disabled outline is
+the outline at 0.1 where the token names `DisabledOutlineColor`.
+
+Three things differ from before for an app on this theme: a `Secondary` button is the filled tonal one, a hover is a
+state layer where it was a midpoint, and an outline button's label and outline are `OnSurfaceVariant` and
+`OutlineVariant`.
