@@ -41,6 +41,26 @@ public class AHostDrawsAtItsSettingsTests
         }
     }
 
+    /// <summary>Shows the mode, as a switch does.</summary>
+    private sealed class ModeReader(Log log, string name = "mode") : StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context)
+        {
+            log.Entries.Add($"{name} {context.AppMode}");
+            return new Text("mode", TypeRole.BodyM);
+        }
+    }
+
+    /// <summary>Reads the theme, as nearly every component does.</summary>
+    private sealed class ThemeReader(Log log) : StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context)
+        {
+            log.Entries.Add("theme");
+            return new Text("theme", TypeRole.BodyM, context.Theme.TextMuted);
+        }
+    }
+
     /// <summary>Reads what a build can read of the person's settings.</summary>
     private sealed class SettingsReader(Log log) : StatelessComponent
     {
@@ -73,7 +93,45 @@ public class AHostDrawsAtItsSettingsTests
         host.RenderFrame(builder);
         Fills(builder).Should().Contain(Theme.Colors(Variant.Primary).Base.Dark).And
             .NotContain(Theme.Colors(Variant.Primary).Base.Light);
-        log.Entries.Should().BeEmpty("no build can read the mode: a colour is a token the frame resolves when it paints");
+        log.Entries.Should().BeEmpty("a colour is a token the frame resolves when it paints, so no build needs the mode for one");
+    }
+
+    /// <summary>
+    /// What shows the mode builds when it moves, and nothing else (#2613): the readers of the theme, which are nearly
+    /// every component, read colors that hold both modes already. The mode is the app's wherever its reader stands.
+    /// </summary>
+    [Fact]
+    public void AChangeOfMode_BuildsWhatShowsIt_AndNoReaderOfTheTheme()
+    {
+        var log = new Log();
+        var host = new PhotonHost(new Column
+        {
+            new ModeReader(log), new ThemeReader(log), new Bystander(log),
+            new Theme(new PhotonTheme(), new ModeReader(log, "themed")),
+            new InFlow(new ModeReader(log, "in flow")),
+        }, Theme, TestSettings.Light, 300, 200);
+        host.RenderFrame(new DisplayListBuilder());
+        log.Entries.Should().BeEquivalentTo("mode Light", "theme", "bystander", "themed Light", "in flow Light");
+        log.Entries.Clear();
+
+        host.Settings = host.Settings with { Mode = ThemeMode.Dark };
+        host.RenderFrame(new DisplayListBuilder());
+
+        log.Entries.Should().BeEquivalentTo("mode Dark", "themed Dark", "in flow Dark");
+    }
+
+    [Fact]
+    public void AChangeOfAnotherSetting_DoesNotBuildWhatShowsTheMode()
+    {
+        var log = new Log();
+        var host = new PhotonHost(new Column { new ModeReader(log), new MotionReader(log) }, Theme, TestSettings.Light, 300, 200);
+        host.RenderFrame(new DisplayListBuilder());
+        log.Entries.Clear();
+
+        host.Settings = host.Settings with { ReducedMotion = true, Contrast = ContrastLevel.More };
+        host.RenderFrame(new DisplayListBuilder());
+
+        log.Entries.Should().Equal("motion True");
     }
 
     [Fact]
