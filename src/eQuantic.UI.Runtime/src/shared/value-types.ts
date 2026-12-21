@@ -676,10 +676,10 @@ export class BoxConstraints {
     );
   }
 
-  /** The C# record's value equality, which `==` on two of them reads. */
-  equals(other: BoxConstraints | null | undefined): boolean {
+  /** The C# record's value equality, which `==` on two of them reads: a value of another type is unequal. */
+  equals(other: unknown): boolean {
     return (
-      other != null &&
+      other instanceof BoxConstraints &&
       other.minWidth === this.minWidth &&
       other.maxWidth === this.maxWidth &&
       other.minHeight === this.minHeight &&
