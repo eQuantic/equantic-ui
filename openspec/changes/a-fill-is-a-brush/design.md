@@ -603,23 +603,19 @@ and nothing was drawn on a device.
 
 ## Open
 
-1. **One pull request or two.** The plan gave this slice 13 points for a linear and a radial gradient, the
-   patterns as kinds and layers. The owner's three rules add the conic kind, the spread, the spaces, the
-   midpoint and the two-point line, #2568 adds the part look, and #712 leaves here where a fill stops. The tasks
-   are ordered so groups 1 to 5 and 7 to 10 are the plan's slice, and group 6 (the conic kind, `Spread`,
-   `Interpolation`, `Midpoint`) is additive and can be a second pull request before the tag, 8 points by this
-   estimate. The shape is whole either way. The owner's call.
-2. **The ink.** `BoxStyle.Foreground` stays a colour, and a text takes a gradient through its own parameter.
-   SwiftUI hands any style down as the ink. After the tag `Foreground` cannot widen. This design keeps it,
-   because what would drive it (Apple's hierarchical styles and vibrancy) is #2454's to design, and a brush ink
-   can arrive as a member of `ContentStyle` beside it. The owner's call if a brush ink is wanted before the tag.
-3. **A kind after the tag.** A kind added to the set adds a method to `IBrushVisitor`, a public interface of a
-   contract assembly, which breaks whoever implements it. The same is true of a node and `IVisualNodeVisitor`.
-   `openspec/specs/release-contract` says nothing of either. What would settle it: one sentence there, that a
-   visitor of the vocabulary is implemented by the SDK's realizers and is outside the promise.
-4. **The names**: `Brush` (decided in the plan), `GradientSpread` and its `Clamp` and `Decal` (Flutter's words),
-   `ColorInterpolation`, `InterpolationSpace` (`ColorSpace` is a class of the engine), `HueArc`, `Midpoint`,
-   `GradientLine.Between`, `LayeredBrush`, `ThemeBrush`. The owner's ear.
+Settled on 2026-12-21 by the epic's session, unless the owner objects:
+
+1. **Two pull requests.** Groups 1 to 5 and 7 to 10 are this slice, #2528. Group 6 (the conic kind, `GradientSpread`,
+   `ColorInterpolation`, `Midpoint`) is [#2611](https://github.com/eQuantic/equantic-ui/issues/2611), 8 points, under
+   #1041. Its conic kind adds a method to `IBrushVisitor`, so whether it lands before the tag is asked of the owner.
+2. **The ink** stays a colour in `BoxStyle.Foreground`, and a text takes a gradient by its own parameter. A brush ink
+   can arrive beside it in `ContentStyle` when #2454 designs Apple's hierarchical styles.
+3. **The names** stand: `Brush`, `GradientSpread`, `ColorInterpolation`, `InterpolationSpace`, `HueArc`, `Midpoint`,
+   `GradientLine.Between`, `LayeredBrush`, `ThemeBrush`.
+4. **A layer's blend mode** is [#2612](https://github.com/eQuantic/equantic-ui/issues/2612), under #1041, before #2529.
+
+Still open:
+
 5. **Which space SwiftUI's `perceptual` is.** Unstated on every page read. The HIG package's plan (#2454)
    measures it against SwiftUI's rendering before it writes `Oklab`.
 

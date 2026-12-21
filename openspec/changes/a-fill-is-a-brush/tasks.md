@@ -107,6 +107,8 @@ fails without it, and with the most plausible wrong one.
 
 ## 6. The additive group: a turn, a spread, a space, a midpoint (the cut line)
 
+Not this pull request: this group is #2611. Its boxes move to that issue's own change.
+
 - [ ] 6.1 The vocabulary: `ConicGradient` and its `Visit`; `GradientSpread`; `ColorInterpolation`,
       `InterpolationSpace`, `HueArc`; `GradientStop.Midpoint`. `ColorAt` and `Sampled` for each.
 - [ ] 6.2 The web and its twin: `conic-gradient`, the `repeating-` forms, the mirror and the decal as stop lists,
