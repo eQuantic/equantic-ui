@@ -4,25 +4,27 @@
 
 The calculator SHALL take its functions from a catalogue, `FormulaCatalog.Standard` when it is given none, and a name
 SHALL be found in any case. `FormulaCatalog.Standard` SHALL hold four tiers and no other function. Tier 1, math,
-statistics, logic, text and information: `SUM`, `PRODUCT`, `ABS`, `ROUND`, `ROUNDUP`, `ROUNDDOWN`, `INT`, `TRUNC`, `MOD`,
-`POWER`, `SQRT`, `SIGN`, `PI`, `AVERAGE`, `COUNT`, `COUNTA`, `COUNTBLANK`, `MIN`, `MAX`, `IF`, `AND`, `OR`, `NOT`,
-`IFERROR`, `IFNA`, `TRUE`, `FALSE`, `LEN`, `LEFT`, `RIGHT`, `MID`, `UPPER`, `LOWER`, `TRIM`, `CONCAT`, `CONCATENATE`,
-`ISBLANK`, `ISNUMBER`, `ISTEXT`, `ISERROR`, `ISNA` and `NA`. Tier 2, statistics, logic and text: `SUMIF`, `SUMIFS`,
-`COUNTIF`, `COUNTIFS`, `AVERAGEIF`, `AVERAGEIFS`, `MAXIFS`, `MINIFS`, `MEDIAN`, `MODE.SNGL`, `STDEV.S`, `STDEV.P`,
-`VAR.S`, `VAR.P`, `LARGE`, `SMALL`, `RANK.EQ`, `SUMPRODUCT`, `IFS`, `SWITCH`, `XOR`, `FIND`, `SEARCH`, `SUBSTITUTE`,
-`REPLACE`, `REPT`, `EXACT`, `VALUE`, `TEXTJOIN`, `PROPER`, `CEILING.MATH`, `FLOOR.MATH`, `EXP`, `LN`, `LOG`, `LOG10`,
-`RAND` and `RANDBETWEEN`. Tier 3, dates over Excel's serials: `DATE`, `TIME`, `YEAR`, `MONTH`, `DAY`, `HOUR`, `MINUTE`,
-`SECOND`, `TODAY`, `NOW`, `WEEKDAY`, `WEEKNUM`, `EDATE`, `EOMONTH`, `DATEDIF`, `DAYS`, `NETWORKDAYS`, `WORKDAY`,
-`DATEVALUE` and `TIMEVALUE`. Tier 4, lookup and reference: `VLOOKUP`, `HLOOKUP`, `XLOOKUP`, `MATCH`, `XMATCH`, `INDEX`,
-`CHOOSE`, `ROW`, `COLUMN`, `ROWS`, `COLUMNS`, `OFFSET` and `INDIRECT`. `RAND`, `RANDBETWEEN`, `TODAY`, `NOW`, `OFFSET`
-and `INDIRECT` SHALL be volatile, and no other built-in; a function the catalogue does not hold SHALL be `#NAME?`. An
-app SHALL add a function of its own in C# with a name, its parameters and a delegate from its arguments to a value, and
-the function SHALL compute alike on both targets. Adding a name the catalogue already holds, or one no formula could
-call (a name starts with a letter or an underscore and holds letters, digits, underscores and points), SHALL be refused
-with an `ArgumentException` naming it, and `Without(name)` SHALL answer a catalogue without that function, for an app that
-means to replace it. A function's arguments SHALL be read as numbers, text, booleans, values or flattened ranges, and
-the first error an argument holds SHALL be the function's result. An app's function that throws SHALL hold `#VALUE!`,
-and the step SHALL go on.
+statistics, logic, text and information: `SUM`, `PRODUCT`, `ABS`, `ROUND`, `ROUNDUP`, `ROUNDDOWN`, `INT`, `TRUNC`,
+`MOD`, `POWER`, `SQRT`, `SIGN`, `PI`, `AVERAGE`, `COUNT`, `COUNTA`, `COUNTBLANK`, `MIN`, `MAX`, `IF`, `AND`, `OR`,
+`NOT`, `IFERROR`, `IFNA`, `TRUE`, `FALSE`, `LEN`, `LEFT`, `RIGHT`, `MID`, `UPPER`, `LOWER`, `TRIM`, `CONCAT`,
+`CONCATENATE`, `ISBLANK`, `ISNUMBER`, `ISTEXT`, `ISERROR`, `ISNA` and `NA`. Tier 2, statistics, logic and text: `SUMIF`,
+`SUMIFS`, `COUNTIF`, `COUNTIFS`, `AVERAGEIF`, `AVERAGEIFS`, `MAXIFS`, `MINIFS`, `MEDIAN`, `MODE.SNGL`, `STDEV.S`,
+`STDEV.P`, `VAR.S`, `VAR.P`, `LARGE`, `SMALL`, `RANK.EQ`, `SUMPRODUCT`, `IFS`, `SWITCH`, `XOR`, `FIND`, `SEARCH`,
+`SUBSTITUTE`, `REPLACE`, `REPT`, `EXACT`, `VALUE`, `TEXTJOIN`, `PROPER`, `CEILING.MATH`, `FLOOR.MATH`, `EXP`, `LN`,
+`LOG`, `LOG10`, `RAND` and `RANDBETWEEN`. Tier 3, dates over Excel's serials: `DATE`, `TIME`, `YEAR`, `MONTH`, `DAY`,
+`HOUR`, `MINUTE`, `SECOND`, `TODAY`, `NOW`, `WEEKDAY`, `WEEKNUM`, `EDATE`, `EOMONTH`, `DATEDIF`, `DAYS`, `NETWORKDAYS`,
+`WORKDAY`, `DATEVALUE` and `TIMEVALUE`. Tier 4, lookup and reference: `VLOOKUP`, `HLOOKUP`, `XLOOKUP`, `MATCH`,
+`XMATCH`, `INDEX`, `CHOOSE`, `ROW`, `COLUMN`, `ROWS`, `COLUMNS`, `OFFSET` and `INDIRECT`. `RAND`, `RANDBETWEEN`,
+`TODAY`, `NOW`, `OFFSET` and `INDIRECT` SHALL be volatile, and no other built-in; a function the catalogue does not hold
+SHALL be `#NAME?`. An app SHALL add a function of its own in C# with a name, its parameters and a delegate from its
+arguments to a value or to a reference, and the function SHALL compute alike on both targets. Adding a name the
+catalogue already holds, or one no formula could call (a name starts with a letter or an underscore and holds letters,
+digits, underscores and points), SHALL be refused with an `ArgumentException` naming it, and `Without(name)` SHALL
+answer a catalogue without that function, for an app that means to replace it. A parameter SHALL say how its argument is
+read: as one value, as many, or as a reference whose cells are not read. A function's arguments SHALL be read as
+numbers, text, booleans, values, flattened ranges or references, each evaluated only when the function reads it, and the
+first error it reads SHALL be the function's result. An app's function that throws SHALL hold `#VALUE!`, and the step
+SHALL go on.
 
 #### Scenario: Math as Excel rounds
 
@@ -102,20 +104,39 @@ and the step SHALL go on.
 - **WHEN** an app adds a function named `TAX-2026`, then one named `TAX2026`
 - **THEN** the first is refused with an `ArgumentException` naming it, and `=TAX2026(A1)` calls the second
 
+#### Scenario: A branch that is not taken
+
+- **WHEN** the catalogue holds an app's function `COUNTED` that counts its own calls, and
+  `=IF(TRUE,1,COUNTED())`, `=IFERROR(2,COUNTED())` and `=CHOOSE(1,3,COUNTED())` are written into cells
+- **THEN** they hold 1, 2 and 3, and `COUNTED` was never called
+
+#### Scenario: An app's function that answers a reference
+
+- **WHEN** the catalogue holds an app's function `LASTOF` that answers the last cell of the reference it is given,
+  C1:E1 hold 1, 2 and 3, and `=SUM(LASTOF(C1:E1),10)` is written into B1, then 5 into E1
+- **THEN** B1 holds 13, then 15, in the browser and on Photon
+
+#### Scenario: A reference no argument names, from a function that is not volatile
+
+- **WHEN** an app's function that is not `Volatile` answers the reference Z9, which none of its arguments names
+- **THEN** its cell holds `#REF!`
+
 ### Requirement: A formula is stored in Excel's form and shown in the culture's
 
 A cell SHALL hold a formula in Excel's own form: `.` as the decimal separator, `,` between arguments, `TRUE` and
 `FALSE`, English error codes and function names. The cell editor and the formula bar SHALL show it in the culture's
-form: the culture's decimal separator (`NumberFormatInfo.NumberDecimalSeparator`), with no grouping; the culture's
-list separator (`TextInfo.ListSeparator`) between arguments, or a semicolon where the culture's list separator is its
-decimal separator (macOS's data for `en-PT` writes a comma as both); the words for true and false the sheet reads, in
-capitals; and each built-in function's name in the culture's language, read from the package's resources through
-.NET's resource lookup (Portuguese, Spanish, French and German, and English where no resource names it), an app's own
-function keeping its name. References, error codes and the text inside quotes SHALL be shown as they are stored. A
-formula typed in the culture's form SHALL be stored in Excel's, and one that cannot be read in it SHALL be refused as
-any formula that does not parse. A sheet SHALL hold the same formulas and compute the same values whatever culture
-reads it, and a change of the sheet's words for true and false SHALL recalculate the formulas whose values are written
-in them.
+form: the culture's decimal separator (`NumberFormatInfo.NumberDecimalSeparator`), with no grouping; the culture's list
+separator (`TextInfo.ListSeparator`) between arguments, or a semicolon where the culture's list separator is its decimal
+separator (macOS's data for `en-PT` writes a comma as both); the words for true and false the sheet reads, in capitals;
+and each built-in function's name in the language of the interface, read from the package's resources through .NET's
+resource lookup (Brazilian Portuguese, Spanish, French and German, and English where no resource names it, in European
+Portuguese too). An app's own function SHALL keep its name, and a built-in whose name in the language is the name of
+another function of the catalogue SHALL be shown by its English one, so what is shown is always read back as the same
+function. References, error codes and the text inside quotes SHALL be shown as they are stored. A formula typed in the
+culture's form SHALL be stored in Excel's, a function's English name being read in every culture and a name nothing
+holds stored in capitals as it was typed, and one that cannot be read in it SHALL be refused as any formula that does
+not parse. A sheet SHALL hold the same formulas and compute the same values whatever culture reads it, and a change of
+the sheet's words for true and false SHALL recalculate the formulas whose values are written in them.
 
 #### Scenario: Typed in Portuguese
 
@@ -124,7 +145,8 @@ in them.
 
 #### Scenario: The same sheet in two cultures
 
-- **WHEN** A1 holds `=IF(TRUE,1.5,0)` and the page's culture is `en-US`, then `de-DE`
+- **WHEN** A1 holds `=IF(TRUE,1.5,0)` and the page's culture is `en-US`, then `de-DE` with `WAHR` and `FALSCH` as the
+  sheet's words
 - **THEN** the formula bar shows `=IF(TRUE,1.5,0)`, then `=WENN(WAHR;1,5;0)`, and A1 holds 1.5 in both
 
 #### Scenario: The list separator is the culture's own
@@ -154,21 +176,148 @@ in them.
 - **WHEN** the fixture's formulas run in `en-US`, `pt-BR`, `de-DE` and `fr-FR`
 - **THEN** the engine in .NET and its twin in the browser hold the same value for every formula, and show the same text
 
+#### Scenario: An English name in Portuguese
+
+- **WHEN** the culture is `pt-BR` and `=SUM(1;2)`, then `=NADA(1)`, are typed and committed
+- **THEN** the cells hold the inputs `=SUM(1,2)` and `=NADA(1)`, shown as `=SOMA(1;2)` and `=NADA(1)`, and the second
+  holds `#NAME?`
+
+#### Scenario: An app's function with the name a built-in has in the language
+
+- **WHEN** the catalogue holds an app's `SOMA` beside `SUM`, and A1 holds `=SUM(1,2)` and A2 `=SOMA(1,2)` in `pt-BR`
+- **THEN** the formula bar shows `=SUM(1;2)` for A1 and `=SOMA(1;2)` for A2, and each, typed, is stored as it was
+
+#### Scenario: European Portuguese
+
+- **WHEN** the page's culture is `pt-PT` and A1 holds `=COUNTIF(B1:B3,1)`
+- **THEN** the formula bar shows `=COUNTIF(B1:B3;1)`
+
+#### Scenario: Names from the installed package
+
+- **WHEN** an app that references `eQuantic.UI.Sheet.Formulas` as a package, and not as a project, is built and opened
+  in `pt-BR`
+- **THEN** the formula bar shows `=SOMA(1,5;2)` for the stored `=SUM(1.5,2)`
+
+### Requirement: A formula is read by Excel's grammar
+
+An input the calculator claims SHALL begin with `=` and SHALL be read by Excel's grammar: references (`A1`, `$A$1`,
+`A$1`, `$A1`), ranges with each end anchored on its own, ranges whose end is a function's reference
+(`C1:INDEX(C1:F1,3)`), whole columns (`A:C`) and whole rows (`1:3`), numbers, text in double quotes with `""` for a
+quote, `TRUE` and `FALSE`, the seven error codes, function calls with missing arguments allowed, parentheses, and the
+operators in Excel's precedence, highest first: `:`, the intersection (a space), unary `-` and `+`, `%`, `^`, `*` and
+`/`, `+` and `-`, `&`, then `=`, `<>`, `<`, `>`, `<=` and `>=`, each left-associative. A column past `XFD` or a row past
+1 048 576 SHALL NOT be a reference. Committed, a formula's references and names SHALL be upper-cased and a range's ends
+ordered, and its numbers written as Excel writes them: fifteen significant digits, the rest of a typed number cut to
+zeros as Excel keeps it, written out from 1E-20 to below 1E+21 and with an exponent past them, and no plus before a
+number. A name followed directly by `(` SHALL be a function's, even where it is also a cell's, as `LOG10(` is. A typed
+formula that does not parse SHALL NOT be committed: the entry SHALL stay open, marked invalid with the page's words for
+why, until it is corrected or Escape cancels it; written by an app's loading path, it SHALL hold `#NAME?`.
+
+#### Scenario: Precedence as Excel's
+
+- **WHEN** `=1+2*3`, `=(1+2)*3`, `=-2^2`, `=2^3^2`, `=0-2^2`, `=2*50%` and `=1+2&3` are written into cells
+- **THEN** they hold 7, 9, 4, 64, -4, 1 and the text `33`
+
+#### Scenario: Literals and anchors
+
+- **WHEN** `="say ""hi"""`, `=TRUE`, `=#N/A`, `=$A$1+A$1+$A1` (A1 holding 2) and `=SUM(A:A)` (A1 holding 2, A2 holding
+  3) are written into cells of column B
+- **THEN** they hold the text `say "hi"`, the boolean true, the error `#N/A`, the number 6 and the number 5
+
+#### Scenario: Normalised on commit
+
+- **WHEN** `=sum(b2:a1)` is typed into C1 and committed
+- **THEN** C1 holds the input `=SUM(A1:B2)`
+
+#### Scenario: Not a reference
+
+- **WHEN** `=XFE1` and `=A1048577` are written into cells
+- **THEN** both hold `#NAME?`
+
+#### Scenario: A formula that does not parse
+
+- **WHEN** `=1+(2` is typed and Enter is pressed
+- **THEN** the entry stays open with `=1+(2`, marked invalid with the page's words, and Escape leaves the cell as it was
+
+#### Scenario: Numbers as Excel writes them
+
+- **WHEN** `=+5`, `=123456789012345678`, `=1E+20` and `=1E+30` are committed
+- **THEN** the cells hold `=5`, `=123456789012345000`, `=100000000000000000000` and `=1E+30`
+
+#### Scenario: A range whose end is computed
+
+- **WHEN** C1:F1 hold 1, 2, 3 and 4, and `=SUM(C1:INDEX(C1:F1,3))` is written into B1, then 20 into D1
+- **THEN** B1 holds 6, then 24
+
+### Requirement: A step recalculates what follows it, once, in order
+
+The engine SHALL recalculate, after each step (a commit, a paste, a fill, a clear, Ctrl+Enter, an insert, a delete, an
+undo, a redo, an app's write), every claimed cell whose value follows a cell the step changed, each holding one value a
+step, computed after everything it reads, and no other cell; a cell whose function computes the reference it reads
+(`OFFSET`, `INDIRECT`) SHALL wait for the cells of that reference that the step recalculates too. A formula written by
+an app's loading path with the value it is given (a workbook's cached result) SHALL be followed by later changes as one
+that was computed. A cell whose formula calls a volatile function (one whose `FormulaFunction` says `Volatile`) SHALL be
+recalculated in every step, with what follows it. A fill over a line that holds a formula SHALL copy the line's formulas
+and never continue their results as a series. Recalculation SHALL NOT depend on the depth of the dependency chain. A
+chain of 100 000 cells whose head changes SHALL be recalculated within 100 ms in .NET and within 400 ms in the runtime
+under Bun, measured in the spreadsheet bench when its record is written, which a test SHALL refuse above either; on
+every run, on any machine, a test SHALL fail when a recalculation or a load of the chain costs more than an order of
+magnitude above its record.
+
+#### Scenario: Only what follows
+
+- **WHEN** A1 holds 1, B1 holds `=A1*2`, C1 holds `=B1+1`, D1 holds `=5*5`, and 3 is written into A1
+- **THEN** B1 holds 6 and C1 holds 7, each evaluated once, and D1 is not evaluated
+
+#### Scenario: One step, one recalculation
+
+- **WHEN** C1 holds `=SUM(A1:A1000)` and a paste writes a thousand numbers into A1:A1000
+- **THEN** C1 is evaluated once, after the paste, and holds their sum
+
+#### Scenario: A loaded value is followed
+
+- **WHEN** an app loads B1 as `=A1*2` with the cached value 10 and A1 as 5, then 6 is written into A1
+- **THEN** B1 holds 12
+
+#### Scenario: A chain of 100 000 cells
+
+- **WHEN** A1 holds 1, each A(n) from A2 to A100000 holds `=A(n-1)+1`, and 2 is written into A1
+- **THEN** A100000 holds 100001, with no stack overflow, within the budget on both targets
+
+#### Scenario: A volatile function
+
+- **WHEN** the calculator's catalogue holds an app's function `TICK` declared `Volatile`, B1 holds `=TICK()`, C1 holds
+  `=B1*100`, D1 holds a formula that reads neither, and a step writes `unrelated` into Z9
+- **THEN** B1 and C1 are evaluated again in that step, and D1 is not
+
+#### Scenario: A fill over formulas
+
+- **WHEN** B2 holds `=1+1` and B3 holds `=2+2`, and the fill handle drags B2:B3 down to B5
+- **THEN** B4 holds `=1+1` and B5 holds `=2+2` and the value 4, never a series continuing 2 and 4
+
 ## ADDED Requirements
 
 ### Requirement: Volatile built-ins read the sheet's clock and are recalculated in every step
 
-`TODAY` and `NOW` SHALL read the date and the time from the sheet controller's clock (`SheetController.Now`), which an
-app or a test may set, and answer them as Excel's serials. `RAND`, `RANDBETWEEN`, `TODAY`, `NOW`, `OFFSET` and
+`TODAY` and `NOW` SHALL read the date and the time from the document's clock (`SheetDocument.Now`), which an app or a
+test may set, read once a step, and answer them as Excel's serials. `RAND` and `RANDBETWEEN` SHALL take their numbers
+from the source the calculator was given, or .NET's shared one. `RAND`, `RANDBETWEEN`, `TODAY`, `NOW`, `OFFSET` and
 `INDIRECT` SHALL be recalculated in every step, with what follows them. `INDIRECT` SHALL read its text by the formula
-grammar, in Excel's form, and a text that names no reference SHALL be `#REF!`. A chain of 100 000 cells holding a
-volatile cell SHALL be recalculated within the same budget as one that holds none.
+grammar, in Excel's form, and a text that names no reference SHALL be `#REF!`. No cell SHALL hold a value computed from
+one the same step changed afterwards, and a cell that reaches itself through a computed reference SHALL be a circular
+reference. A chain of 100 000 cells holding a volatile cell SHALL be recalculated within the same budget as one that
+holds none.
 
 #### Scenario: The clock
 
-- **WHEN** the controller's clock reads 31 January 2024 at 12:00, A1 holds `=TODAY()` and A2 holds `=NOW()`, then the
+- **WHEN** the document's clock reads 31 January 2024 at 12:00, A1 holds `=TODAY()` and A2 holds `=NOW()`, then the
   clock reads 1 February 2024 at 12:00 and a step writes an unrelated cell
 - **THEN** A1 and A2 hold 45322 and 45322.5, then 45323 and 45323.5
+
+#### Scenario: One step reads the clock once
+
+- **WHEN** the document's clock answers a later moment each time it is read, and A1 and A2 hold `=NOW()`
+- **THEN** after any step A1 and A2 hold the same serial
 
 #### Scenario: A reference read from text
 
@@ -176,7 +325,44 @@ volatile cell SHALL be recalculated within the same budget as one that holds non
   into A1
 - **THEN** C1 holds 5, then 7, and C2 holds `#REF!`
 
+#### Scenario: A computed reference to a cell recalculated in the same step
+
+- **WHEN** Z1 holds 1, A1 holds `=A2*10`, A2 holds `=A3*10`, A3 holds `=Z1`, C1 holds `=INDIRECT("A1")`, D1 holds
+  `=C1+1`, and 2 is written into Z1
+- **THEN** C1 holds 200 and D1 201, D1 evaluated once
+
+#### Scenario: A circular reference through a computed one
+
+- **WHEN** `=OFFSET(A1,0,0)` is written into A1, then `=OFFSET(A1,0,1)` into A1, B1 holding 5
+- **THEN** A1 holds 0 and is reported as circular, then holds 5 and nothing is reported
+
+#### Scenario: The reference changes with the step
+
+- **WHEN** A2 holds `=INDIRECT(B1)`, B1 holds `C1`, and one step writes `=A2` into C1 and `D1` into B1, D1 holding 4
+- **THEN** A2 and C1 hold 4, and no circular reference is reported
+
 #### Scenario: Dice in every step
 
-- **WHEN** A1 holds `=RANDBETWEEN(1,6)` and a step writes an unrelated cell
-- **THEN** A1 is evaluated again in that step and holds a whole number from 1 to 6
+- **WHEN** the calculator is given a source that answers 0, then 0.999, A1 holds `=RANDBETWEEN(1,6)` and a step
+  writes an unrelated cell
+- **THEN** A1 holds 1, then 6
+
+### Requirement: An argument that reads many values is computed cell by cell
+
+Where a function reads an argument as many values, an operator or a function of one value over a range SHALL be computed
+for each cell of it: a single row, column or value repeating along the other's, and a place past the shorter of two
+other shapes being `#N/A`. `SUMPRODUCT` SHALL answer `#VALUE!` for arguments of different shapes and count a text, a
+boolean or an empty place as 0. An argument over a whole column SHALL cost what the sheet holds. Nothing SHALL be
+written into a cell but the formula's own.
+
+#### Scenario: A condition times a column
+
+- **WHEN** A1:A3 hold `a`, `b` and `a`, B1:B3 hold 1, 2 and 3, and `=SUMPRODUCT((A1:A3="a")*B1:B3)`,
+  `=SUMPRODUCT(--(A1:A3="a"),B1:B3)`, `=SUM((A1:A3="a")*B1:B3)`, `=SUMPRODUCT(1/COUNTIF(A1:A3,A1:A3))` and
+  `=SUMPRODUCT(--(A:A=""))` are written into column C
+- **THEN** they hold 4, 4, 4, 2 and 1048573
+
+#### Scenario: Outside such an argument
+
+- **WHEN** the same sheet holds `=LEN(A1:A3)` in D2
+- **THEN** D2 holds 1, the length of A2, and D3 stays empty

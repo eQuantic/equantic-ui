@@ -3,43 +3,98 @@
 PR 4 of #989's four pull requests (design decision 9 of `a-sheet-calculates-its-formulas`), closing 7e (#2211), 7f
 (#2212) and 7g (#2213). It lands after PR 1, in any order with PR 2 and PR 3, and ends with the archive of this change.
 
-## 1. The rest of the catalogue and the names in the culture (closes 7e, 7f and 7g)
+The work is split between two engineers, **A** and **B**: two groups that run at the same time share no file.
 
-### The fixture for PR 4
+## 1. The fixture and the names (first, alone)
 
-- [ ] 1.1 The fixture's source regenerated with the rows of tiers 2 to 4 and handed to Edgar again for Excel for the
-      web, as task 1.15 of `a-sheet-calculates-its-formulas` was, before any tier is written against it; the saved
-      file committed as it came back
+- [ ] 1.1 The rows of tiers 2 to 4 in `formulas.fixture.tsv`, those the design asks Excel for included, the source
+      workbook written (`FormulaFixtureSourceTests`), and handed to Edgar for Excel for the web. The saved file is committed with the
+      group that makes its rows pass, never with a line of differences per function not written yet
+- [ ] 1.2 `FormulaNames.resx`, `.pt-BR`, `.es`, `.fr`, `.de` and `FormulaNames.Designer.cs` at the package's root, from
+      `pr4-function-names.tsv`, keyed by the English name; a test holds the five files and the Designer to the same 113
+      keys, every name to one the grammar can call, unique in its language and never another function's English name
+- [ ] 1.3 Check: the built package answers `SOMA`, `SUMA`, `SOMME` and `SUMME` for `SUM` in .NET, and `SUM` in `pt-PT`
 
-### 7e, tier 2: statistics, logic and text
+## 2. The seam and the walk (A)
 
-- [ ] 1.2 The tier's functions, each measured in .NET where .NET decides it, with their fixture rows saved in Excel;
-      conformance on both sides; the known differences recorded per row (collation)
-- [ ] 1.3 Check against the real thing: a sheet using `SUMIFS`, `COUNTIF` and `TEXTJOIN` in the dashboard and Photon
+Files: `src/eQuantic.UI.Sheet/` (`Values/ISheetCalculator.cs`, `Values/SheetValue.cs`, `Values/SheetValueReader.cs`,
+`Document/SheetDocument.cs`, new `Document/SheetRecalculation.cs`, `Editing/SheetController.cs`),
+`src/eQuantic.UI.Sheet.Formulas/Calculation/` but `FormulaReferences.cs`, a new `Random` strategy in `src/eQuantic.UI.Compiler`, the engine's
+transpiled twins. A and B agree first on the constructor of `FormulaStep`, the object of one recalculation that the
+evaluator is given: what is owed, the clock, the dice and the ranges read
 
-### 7f, tiers 3 and 4: dates, lookup and reference
+- [ ] 2.1 `Recalculate(SheetRecalculation)` in place of `Dependents` and `Evaluate`; `SummingCalculator` moved to it; the
+      walk evaluates as it orders, with every test of steps, cycles and structure green as they were
+- [ ] 2.2 A volatile cell waits for what it reads and the walk still owes; cycles through a wait; a formula that depends
+      on its place recalculated when it moves. Each scenario of the spec fails without its half
+- [ ] 2.3 `SheetDocument.Now` in place of `SheetController.Now`; Excel's serials before 1 March 1900 in `SheetValue`, and
+      an earlier date read as text
+- [ ] 2.4 `Random.Shared` crosses; `docs/DIAGNOSTICS.md` and its conformance
+- [ ] 2.5 Check: the chain, the chain with a volatile cell and the chain with one that waits, on both targets, against the
+      budgets; the record written again in `formulas.budget.json`
 
-- [ ] 1.4 The date functions over Excel's serials (`EDATE` to the month's last day, `WEEKDAY`'s types); `TODAY` and
-      `NOW` volatile through the controller's clock (`SheetController.Now`), so tests pin them
-- [ ] 1.5 The lookup functions; `OFFSET` and `INDIRECT` volatile, `INDIRECT` reading its text with the parser
-- [ ] 1.6 Fixture rows saved in Excel; conformance on both sides; the budget unchanged with a volatile cell in the chain
-- [ ] 1.7 Check against the real thing: a `VLOOKUP` table and a date column in the dashboard and Photon
+## 3. The operand (B, at the same time as 2)
 
-### 7g, function names in the culture
+Files: `Evaluation/`, `Catalog/*.cs`, `Catalog/Functions/` (the 42 of tier 1), `Nodes/`, `Syntax/FormulaParser.cs`,
+`Syntax/FormulaOperator.cs`, `Syntax/FormulaWriter.cs`, `Calculation/FormulaReferences.cs`
 
-- [ ] 1.8 A resx of the catalogue's names per culture the wiki speaks (pt-BR, es, fr, de), read through the typed
-      accessor and reaching the browser as a referenced project's catalogue does; `Display` and `Store` translate
-      names; completion offers the culture's names where PR 3 has landed, since it lists the names `Display`
-      writes
-- [ ] 1.9 Conformance per culture: a formula typed `=SOMA(1,5;2)` in pt-BR stored as `=SUM(1.5,2)` on both sides
-- [ ] 1.10 Documentation in this pull request: the wiki (Formulas: the catalogue by tier and the names in each culture) in English, Portuguese, Spanish, French and
-      German, each section under the version mark of the release it ships in, on a wiki branch named like the pull
-      request's; `docs/SPREADSHEET-PLAN.md` marking 7e, 7f and 7g delivered with what was measured; one ledger entry under
-      `docs/ledger/` citing 7e, 7f and 7g and #989
-- [ ] 1.11 The public surface: every `PublicAPI.Unshipped.txt` that moved read as the API review; the developer
-      surface unchanged (`DeveloperSurfaceContractTests` green with no regeneration)
-- [ ] 1.12 The full local suites, one at a time under the locks: the runtime, every test project and Conformance;
-      the four samples build; OpenSpec validates strictly
-- [ ] 1.13 Archive this change (`openspec archive the-catalogue-grows-and-speaks-the-culture --yes`) in this pull
-      request, before it merges, and verify that `openspec/specs/spreadsheet-formulas` reads the catalogue of four
-      tiers, the names in the culture and the clock and lookup requirement
+- [ ] 3.1 An app's function answering a value and one answering a reference, on both sides through `AppBuild`, before the
+      42 are edited
+- [ ] 3.2 `FormulaOperand` public, `FormulaReading`, the wider `FormulaArguments`, arguments evaluated when read; the 42
+      return an operand, say how they read each parameter, and carry their `LocalName`; the lists of the later tiers
+      (`FormulaTierTwo`, `FormulaTierTwoText`, `FormulaTierThree`, `FormulaTierFour`) added empty and read by
+      `FormulaCatalog.Standard`, so groups 4 and 5 never edit it
+- [ ] 3.3 The range operator between two references, in the parser, the writer and the references a formula names
+- [ ] 3.4 Arrays: operators, lifted functions, shapes, the compressed axis
+- [ ] 3.5 Check: the fixture's tier 1 rows still agree with Excel, and with the twin in the four cultures
+
+## 4. Statistics, conditions and lookup (A, after 2 and 3)
+
+Files: new `Evaluation/FormulaPattern.cs`, `FormulaCriterion.cs`, `FormulaCells.cs`; `Catalog/Functions/` for the
+conditional sums, the statistics, `SUMPRODUCT` and the thirteen of tier 4; `FormulaTierTwo.cs`, `FormulaTierFour.cs`
+
+- [ ] 4.1 The pattern, the criteria and a range's cells, each with its own tests, then the conditional functions
+- [ ] 4.2 The statistics and `SUMPRODUCT`
+- [ ] 4.3 The lookup functions; `OFFSET` and `INDIRECT` volatile, `INDIRECT` reading its text with the parser
+- [ ] 4.4 Check: their rows agree with Excel's save or are listed with a reason, and with the twin; 5 000 lookups and 5 000
+      conditional sums over 5 000 rows recorded in the bench
+
+## 5. Logic, text, numbers and dates (B, at the same time as 4)
+
+Files: `Evaluation/FormulaCoercion.cs`, new `Evaluation/FormulaCalendar.cs`; `Catalog/Functions/` for the rest of tier 2
+and the twenty of tier 3; `FormulaTierThree.cs` and `FormulaTierTwoText.cs`
+
+- [ ] 5.1 `IFS`, `SWITCH`, `XOR`, the text functions (`SEARCH` waits for 4.1's pattern), `VALUE` and what arithmetic reads
+      from a text, the numbers, `RAND` and `RANDBETWEEN` through the calculator's source
+- [ ] 5.2 The calendar, then the date functions; `TODAY` and `NOW` through the step's clock
+- [ ] 5.3 Check: their rows agree with Excel's save or are listed with a reason, and with the twin in the four cultures
+
+## 6. The names in the culture (one engineer, after 3; `FormulaCatalog.Standard` complete after 4 and 5)
+
+Files: `Syntax/FormulaDialect.cs`, `Syntax/FormulaParser.cs` and `Syntax/FormulaWriter.cs` (the call's name),
+`Syntax/FormulaEntry.cs`, `Assist/`, `Calculation/FormulaCalculator.cs`, `Directory.Build.targets`
+
+- [ ] 6.1 The two rules of a name, shown and stored; the completion and the hint through them
+- [ ] 6.2 `EqPackSourceLibrary` packs a source package's `.resx` files at their own paths, held by
+      `EverySourceLibraryPacksItsSourcesTests` for each source library of the tree
+- [ ] 6.3 Check: conformance per culture (`=SOMA(1,5;2)`, `=SUMA`, `=SOMME`, `=SUMME`, `=É.NÃO.DISP`, `=E(`, `=Y(`, `=O(`) on
+      both sides; and through the REAL consumer path once, the package packed to a local feed, an app of its own opened
+      in `pt-BR` in a browser showing `=SOMA(1,5;2)`
+
+## 7. The real thing and the close (one engineer)
+
+- [ ] 7.1 A sheet with `SUMIFS`, `COUNTIF`, `TEXTJOIN`, a `VLOOKUP` table and a column of dates in the dashboard and in
+      PhotonDesktop, looked at in a browser and in the window; README captures taken again if their screens changed
+- [ ] 7.2 The package's cost recorded again (`EQ_UPDATE_FORMULA_PACKAGE_COST=1`), and the gzipped chunk before and after,
+      from CI's report, in `docs/SPREADSHEET-PLAN.md`
+- [ ] 7.3 Documentation: the wiki in its five languages (Formulas: the catalogue by tier, the names in each culture,
+      English accepted, `pt-PT`, references and arrays for an app's own function, what a column of lookups costs;
+      Upgrading: the breaks of the proposal), `docs/SPREADSHEET-PLAN.md`, one ledger entry citing 7e, 7f, 7g and #989,
+      and the company site searched for what this alters
+- [ ] 7.4 The public surface read as the API review, in `PublicAPI.Unshipped.<branch>.txt` of the two packages; the
+      developer surface unchanged
+- [ ] 7.5 The full local suites, one at a time under the locks; the four samples build; OpenSpec validates strictly
+- [ ] 7.6 The follow-up issues opened with `scripts/new-issue.py`: an index by value, `FormulaNames.pt.resx`, the SDK's
+      strings in French and German
+- [ ] 7.7 This change archived in this pull request, before it merges, and the four tiers, the names and the clock read
+      in `openspec/specs`
