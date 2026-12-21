@@ -86,11 +86,12 @@ public class FormulaFixtureSourceTests
     [Fact]
     public void AFormulaBetweenBraces_IsAnArrayOne_WrittenWithoutThem()
     {
-        var fixture = new FormulaFixtureCase("x", "{=SUM((C{row}:E{row}=\"a\")*F{row}:H{row})}", [], "", 10);
+        var fixture = FormulaFixtureTable.Read(["x\t{=SUM((C{row}:E{row}=\"a\")*F{row}:H{row})}\t\t"]).Cases.Single() with { Row = 10 };
 
         fixture.IsArray.Should().BeTrue();
         fixture.WrittenFormula.Should().Be("=SUM((C10:E10=\"a\")*F10:H10)");
         new FormulaFixtureCase("x", "=C{row}", [], "", 10).IsArray.Should().BeFalse("a row mark opens with a brace too");
+        FluentActions.Invoking(() => FormulaFixtureTable.Read(["x\t{=SUM(C{row})\t\t"])).Should().Throw<FormatException>("a brace that is not closed is no array formula");
     }
 
     [Fact]
