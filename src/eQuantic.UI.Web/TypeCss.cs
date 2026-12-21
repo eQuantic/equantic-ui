@@ -111,11 +111,11 @@ internal readonly struct TypeCss(TypeStyle style)
                 continue;
             }
 
-            var written = Number(Slope(stops[from], stops[from + 1]));
+            var first = Slope(stops[from], stops[from + 1]);
             var to = from + 1;
             while (to < stops.Count - 1
                    && stops[to + 1].Value != stops[to].Value
-                   && Number(Slope(stops[to], stops[to + 1])) == written)
+                   && OnTheLine(first, Slope(stops[to], stops[to + 1])))
                 to++;
             var run = (Start: stops[from], End: stops[to]);
             ramps.Add($"clamp(0px, calc(({Rem} - {Length(16f * run.Start.Scale)}) * {Number(Slope(run.Start, run.End))}), "
@@ -127,6 +127,10 @@ internal readonly struct TypeCss(TypeStyle style)
             ? Length(stops[0].Value)
             : $"calc({Length(stops[0].Value)} + {string.Join(" + ", ramps)})";
     }
+
+    /// <summary>Whether two slopes are one line: equal to a millionth of themselves, which is what the singles they were
+    /// divided in leave of two stretches that are one, and a thousandth of a pixel at the largest size.</summary>
+    private static bool OnTheLine(float first, float other) => MathF.Abs(other - first) <= 1e-5f * MathF.Max(1f, MathF.Abs(first));
 
     private static float Slope((float Scale, float Value) from, (float Scale, float Value) to) =>
         (to.Value - from.Value) / (16f * (to.Scale - from.Scale));

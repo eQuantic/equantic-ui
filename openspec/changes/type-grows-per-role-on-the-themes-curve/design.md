@@ -454,7 +454,16 @@ server, at each of the twelve sizes (and once in desktop Safari on this machine)
   also true on Android, which has no keyword. `ThemeStylesheet` writes the rule under it, after the body rule, and says the face again since the
   shorthand resets it. A browser that does not know `@property` (Safari before 16.4) would resolve `1em` at each use: not guarded, named here.
 
-**Android and Chrome for Android (tasks 4.2, 5.6)** are under "Not driven" below with what was and was not reached.
+**Android, `TypedValue.applyDimension` (task 4.2).** Two emulators, a class run with `app_process` that makes the system `Resources` at a font
+scale and reads `applyDimension(COMPLEX_UNIT_SP, x, metrics) / density` (density 2.625), with nothing set on the device. API 36: at 1.3, 11, 14, 16,
+22, 28 and 45 become 14.3, 18.8, 20.2, 25, 28.8 and 45; at 2, 22, 26, 28, 35, 37.333332 and 51.285713, exactly the table the design computed from AOSP's
+tables. API 28, below the converter: at 1.3, 14.299999, 18.199999, 20.8, 28.599998, 36.399998 and 58.5, and at 2 each size twice, so the size times
+the scale, as the scenario for Android below 14 says. The shell asks the platform at each call, so both are what a device answers.
+
+**Chrome for Android (task 5.6) was not driven to its end.** The emulator's Chrome is 134 (the opt-in is 146's), so the four runs recorded what
+a browser without it does: the root's computed font size and `1rem` were 16px at a system font scale of 1 and of 1.3, with the tag and without it,
+and `env(preferred-text-scale)` parsed (138's). "Chrome on Android: usually no effect" is measured for 134. The tag is inert there, so the route
+is kept (a browser that does not know it ignores it) and the task is left unchecked: its scenario waits for a Chrome of 146 or later.
 
 **What the build found, against the design:**
 
@@ -480,11 +489,9 @@ server, at each of the twelve sizes (and once in desktop Safari on this machine)
 
 ## Not driven
 
-- **`UIFontMetrics.default` on a simulator**: `xcrun simctl` did not answer in this session. Task 4.1
-  measures it against the Body ratio at each content size before the shell hands it.
-- **`font: -apple-system-body` in Safari on iOS** (D5): task 5.1.
-- **`TypedValue.applyDimension` on an emulator**, at 1.3 and 2, on Android 13 and 14 or later: task
-  4.2.
+- **`UIFontMetrics.default` on a simulator**: driven; see "Measured while building".
+- **`font: -apple-system-body` in Safari on iOS** (D5): driven; see "Measured while building".
+- **`TypedValue.applyDimension` on an emulator**: driven, see "Measured while building".
 - **The opt-in on Chrome for Android**: task 5.6.
 - **A `.NET` run of the new functions**: they do not exist yet. The scenarios' numbers are the
   arithmetic; task 1.6 measures each on .NET and writes the digits .NET answers.

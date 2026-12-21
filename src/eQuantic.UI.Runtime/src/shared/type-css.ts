@@ -57,6 +57,11 @@ function slope(from: Stop, to: Stop): number {
   return f(f(to.value - from.value) / f(16 * f(to.scale - from.scale)));
 }
 
+/** Whether two slopes are one line: equal to a millionth of themselves, as the C# twin reads them (`OnTheLine`). */
+function onTheLine(first: number, other: number): boolean {
+  return Math.abs(f(other - first)) <= f(f(1e-5) * Math.max(1, Math.abs(first)));
+}
+
 function ramps(stops: readonly Stop[]): string {
   const written: string[] = [];
   let from = 0;
@@ -65,9 +70,9 @@ function ramps(stops: readonly Stop[]): string {
       from++;
       continue;
     }
-    const first = six(slope(stops[from], stops[from + 1]));
+    const first = slope(stops[from], stops[from + 1]);
     let to = from + 1;
-    while (to < stops.length - 1 && stops[to + 1].value !== stops[to].value && six(slope(stops[to], stops[to + 1])) === first) to++;
+    while (to < stops.length - 1 && stops[to + 1].value !== stops[to].value && onTheLine(first, slope(stops[to], stops[to + 1]))) to++;
     const start = stops[from];
     const end = stops[to];
     written.push(

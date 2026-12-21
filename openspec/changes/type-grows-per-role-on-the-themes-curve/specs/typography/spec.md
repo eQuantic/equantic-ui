@@ -23,7 +23,7 @@ SHALL be refused, naming the argument.
 #### Scenario: The handoff's Display and Body at 130%
 
 - **WHEN** a style of 34 on 40 that grows by `TypeScaling.Linear(0.3f, 1.15f)` and a style of 17 on 24 that grows by `TypeScaling.Linear(1, 2)` are set at a text size whose factor is 1.3
-- **THEN** the first is 37.06dp in a line box of 43.6dp, and the second 22.1dp in a line box of 31.2dp
+- **THEN** the first is 37.06dp in a line box of 43.600002dp, and the second 22.099998dp in a line box of 31.199999dp
 
 #### Scenario: A ceiling
 
@@ -48,7 +48,7 @@ SHALL be refused, naming the argument.
 #### Scenario: No step
 
 - **WHEN** a style of 34 that grows by `TypeScaling.Linear(0.3f, 1.15f)` is set at a factor of 1.25
-- **THEN** it is 36.55dp, and not the 36.5dp a half-dp step would give
+- **THEN** it is 36.550003dp, and not the 36.5dp a half-dp step would give
 
 #### Scenario: A growth that cannot be
 
@@ -104,7 +104,7 @@ ceiling, grown.
 #### Scenario: A fluid heading at 150%
 
 - **WHEN** `TypeStyle.OfSize(40, FontWeight.Bold).WithFluidSize(34, 4.2f, 54)` is set at a factor of 1.5 on a platform with no function of its own
-- **THEN** Photon lays it out 51dp tall in a 400dp window, 63dp in a 1500dp one and 81dp in a 2400dp one
+- **THEN** Photon lays it out 51dp tall in a 400dp window, 62.999996dp in a 1500dp one (a single's 4.2% of 1500) and 81dp in a 2400dp one
 - **AND** the web writes `font-size: clamp(calc(2.125 * var(--eq-rem)), 4.2vw, calc(3.375 * var(--eq-rem)))`, which a browser whose default font size is 24px computes to the same three sizes
 
 ### Requirement: The web sets type from the browser's text size with no script
@@ -134,6 +134,11 @@ SHALL be multiplied by a text scale in script. An email SHALL write each style a
 - **WHEN** a page under Photon's theme is opened in a browser whose default font size is 16px, 20.8px and 32px
 - **THEN** the computed `font-size` of a Display text is 34px, 37.06px and 39.1px, of a Heading 28px, 32.2px and 39.2px, and of a Body 17px, 22.1px and 34px
 - **AND** a Display's class reads `font-size: clamp(28.9px, calc(23.8px + 0.6375 * var(--eq-rem)), 39.1px)` and `line-height: 1.176471`
+
+#### Scenario: Safari on iOS at a larger text size
+
+- **WHEN** a served page is opened in Safari on an iPhone whose content size is each of the twelve, and the page's body carries `font: -apple-system-body` under `@supports (-webkit-touch-callout: none)`
+- **THEN** `--eq-rem` computes to Body's size at that content size over 17, times 16 (13.1765px at the smallest, 16px at the default, 49.88px at the largest), the root stays at 16px, and the rule does not apply in desktop Safari
 
 #### Scenario: Apple's tables in a browser
 

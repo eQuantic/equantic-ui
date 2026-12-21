@@ -313,7 +313,7 @@ only fallbacks this plan declares:
   factor.
 - **The operating system's text scale in a mobile browser** reaches a page only where the browser
   supports the `text-scale` opt-in (Chrome; not Safari on iOS, by a search result's reading of
-  caniuse). Where it does not, the page follows the browser's own font size setting.
+  caniuse). Where it does not, the page follows the browser's own font size setting. Safari on iOS is the exception the build found (design.md of #343): the Body keyword on the body reaches it.
 
 ## 6. The slices
 
@@ -329,7 +329,7 @@ slices 1 and 4 and of #2448, which is the 1.0 lane's and is counted there (35 po
 | 4 | The motion roles come from the theme, and a role is resolved where its subtree's theme is known | Task | 8, filed at 5 | #2465, as filed | #2467 (the scope it imitates), 1 (the same files) |
 | 5 | A padding, a gap, a size and an offset follow the window | User Story | 8 | #1039, as it is | #2468 (the layout members take a `Space`) |
 | 6 | A type size that follows the window states its size at two window widths | Task | 3 | #2478 | 5 |
-| 7 | Type grows per role with the person's text size, on a curve the theme states | User Story | 8 | #343, narrowed to this | 2 |
+| 7 | Type grows per role with the person's text size, on a curve the theme states | User Story | 13 (was 8: two shells' functions, the web's unit, frame and opt-in) | #343, narrowed to this; **delivered**, with G6 closed | 2 |
 | 8 | A row that cannot fit at a large text size stacks | User Story | 3 | #2479, split from #343 | 7 |
 | 9 | A token steps up at each contrast level its language defines | User Story | 5 | #2480 | 2 |
 | 10 | A surface's tone follows its level, as the theme states it | User Story | 5 | #344, narrowed to this | 1 |
@@ -393,12 +393,11 @@ two steps follows a theme on another grid.
 distance and through the same writer, so a handoff's `17.18px + 0.2273vw` is said exactly. The form
 type has today stays, as the case whose line passes through the origin.
 
-**Slice 7** closes G6. Done when: each role of Photon's theme has the handoff's growth and ceiling
+**Slice 7** (delivered, #343) closes G6; its design is `openspec/changes/type-grows-per-role-on-the-themes-curve/design.md`. G16, the test it began with, is its own slice, #2585: the `typography` spec already states it, and the change that closes it (a role cut by the nearest `Theme` on Photon and scoped on the web) rewrites a shipped requirement and both lowerings. Measured on 2026-12-21: iOS's `UIFontMetrics` is not Body's ratio, so the shell hands both; Safari on iOS follows the system's text size through `font: -apple-system-body` on the BODY, which leaves the root at 16px, under `@supports (-webkit-touch-callout: none)`. Done when: each role of Photon's theme has the handoff's growth and ceiling
 (`proposals.json`, `typeScaling`, which move into `tokens.json` under `HandoffTokenPinTests`); a
 theme can state a role by stops and the HIG's Body and Large Title tables are reproduced exactly at
 all twelve sizes in a test; the web follows the browser's font size with no script; and a role is sized
-by the platform's own curve where it has one (each shell already hands its text scale, through slice 2). Its first task is the test G16 asks for: a section under a `Theme`
-whose type scale differs, on both targets. **Slice 8** is the issue's second bullet: the rows that
+by the platform's own curve where it has one (each shell already hands its text scale, through slice 2). **Slice 8** is the issue's second bullet: the rows that
 stack from a scale of 1.5.
 
 **Slice 9** closes G7 (Windows' contrast is read by slice 2, whose record requires it of every shell). **Slice 10** closes G8 for what a level decides.
@@ -457,9 +456,8 @@ slice 2 and slice 3 observe, are each that slice's first task to measure on its 
    theme state them.
 8. **Slice 4 and the tag.** Whether #2465 lands before 1.0, or the 1.0 lane takes the one point of
    `TransitionSpec`'s default durations (section 6). The owner's call.
-9. **G16 is read, not driven.** Whether a `Theme` over a section changes the size of a `Text`'s role
-   below it. Slice 7's first test settles it, and if the role does follow the section already, the
-   row goes.
+9. **G16 is read, not driven**, and is #2585: whether a `Theme` over a section changes the size of a `Text`'s role
+   below it. The `typography` spec states it; the slice that closes it comes after slice 7.
 10. **A size that follows the window** is designed here as an appended `SizeKind`. Whether a width
    and a height should instead take the same value a distance takes is slice 5's change to settle;
    both are additive.
@@ -504,3 +502,5 @@ Read only as a search result's summary, so each claim that rests on one says so 
 - Fluent 2, design tokens: <https://fluent2.microsoft.design/design-tokens>
 
 Not reached: <https://m3.material.io> and the HTML of <https://developer.apple.com/design/human-interface-guidelines/>.
+
+**Read on 2026-12-20 for slice 7** (the page of each, with its revision, is in `openspec/changes/type-grows-per-role-on-the-themes-curve/design.md`, "Sources"): Flutter's `TextScaler`, `SystemTextScaler` and `PlatformDispatcher.scaleFontSize`; Compose's `FontScaling` and `FontScaleConverterFactory`; SwiftUI's `Font.custom(_:size:relativeTo:)` and `ScaledMetric`; .NET MAUI's font manager; Apple's typography page's data (eleven styles at twelve sizes); Android 14's non-linear font scaling and AOSP's `FontScaleConverterFactory`, `FontScaleConverterImpl` and `TypedValue.applyDimension`; Material Web's type tokens and Compose's `TypeScaleTokens`; Fluent's font tokens and WinUI's `GetScaledFontSize`; Microsoft's text scaling page; MDN's `<meta name="text-scale">` and the CSS working group's explainer of `env(preferred-text-scale)`; WebKit's system font post. Measured on 2026-12-21: `UIFontMetrics` on an iOS 27.0 simulator and Safari on iOS and on macOS.

@@ -57,18 +57,18 @@ reach the frame as a new type scale, with no restart of the app.
 
 #### Scenario: Android 14 at a font scale of 2
 
-- **WHEN** an app starts on an Android 14 or later device whose font size is at its largest, and shows a text of 14dp and a text of 30dp, both `TypeScaling.Platform`
-- **THEN** each is laid out at the size `TypedValue.applyDimension` answers for it on that device, which on a stock image is 26dp and 38dp, and not the 28dp and 60dp twice their size would be
+- **WHEN** an app starts on an Android 14 or later device whose font size is at its largest, and shows a text of 14dp and a text of 45dp, both `TypeScaling.Platform`
+- **THEN** each is laid out at the size `TypedValue.applyDimension` answers for it on that device, which on a stock image is 26dp and 51.285713dp (measured on an API 36 emulator), and not the 28dp and 90dp twice their size would be
 
 #### Scenario: Android below 14
 
 - **WHEN** the same app starts on Android 13 at a font scale of 1.3
-- **THEN** the 14dp text is laid out at 18.2dp, the size times the scale, which is what the platform answers there
+- **THEN** the 14dp text is laid out at 18.199999dp, the size times the scale, which is what the platform answers there (measured on an API 28 emulator)
 
 #### Scenario: An iPhone at the largest accessibility size
 
 - **WHEN** an app starts on an iOS simulator whose content size is `accessibility-extra-extra-extra-large`, and shows a text of 17dp that grows by `TypeScaling.Platform`
-- **THEN** it is laid out at the size `UIFontMetrics.default` answers for 17 at that content size
+- **THEN** it is laid out at the size `UIFontMetrics.default` answers for 17 at that content size, which is 48 on an iPhone simulator (Body's own size there is 53)
 
 #### Scenario: The text size changes while the app runs
 

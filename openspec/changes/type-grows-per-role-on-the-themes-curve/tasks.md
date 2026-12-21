@@ -36,13 +36,13 @@ The rules of each area are `.github/instructions/vocabulary.instructions.md` (gr
 - [x] 3.1 `ITextMeasurer.Measure`, `ITextRasterizer.Rasterize`, `LayoutContext`, `MotionScope`, `TextRasterCache`'s key and `PhotonRealizer` carry a `TypeScale` where they carried a `float`. `ApproximateTextMeasurer` reads the tracking through `ScaledTracking`.
 - [x] 3.2 `MeasureVisitor`, `EmitVisitor` and `PhotonHost`'s two text paths call `AtWindow(windowWidth, scale)`, so a fluid size grows at its ends and is not grown again by the text service.
 - [x] 3.3 `PhotonTester` keeps `typeScale` and gains `platformTypeSize`. `SystemSettingsFollower` compares the value.
-- [ ] 3.4 Tests through `PhotonTester`: a `Text` in a role that grows by stops is laid out at the stop's size in the stop's line box; with a platform function, a `Platform` role is laid out at the function's answer and a `Linear` one ignores it; two frames at equal type scales raster nothing twice.
+- [x] 3.4 Tests through `PhotonTester`: a `Text` in a role that grows by stops is laid out at the stop's size in the stop's line box; with a platform function, a `Platform` role is laid out at the function's answer and a `Linear` one ignores it; two frames at equal type scales raster nothing twice.
 - [ ] 3.5 Check: `python3 scripts/one-build-at-a-time.py -- dotnet test tests/eQuantic.UI.Native.Engine.Tests`. Every golden that moved is looked at: a size that changed at a factor of 1 was off the 0.5dp step (design.md, Risks), and anything else is a defect.
 
 ## 4. The shells
 
 - [x] 4.1 **Measure first, iOS simulator** (done: design.md, "Measured while building") (the design could not: `xcrun simctl` did not answer). At each of the twelve content sizes (`xcrun simctl ui <device> content_size <size>`), log `UIFontMetrics.DefaultMetrics.GetScaledValue(x, traits)` for 11, 12, 14, 17, 22, 28 and 34 beside `x` times the Body ratio. Write the table into design.md, D4. If the two are the same at every size, say so there: the shell still hands the platform's function.
-- [ ] 4.2 **Measure first, Android emulator**, API 34 or later and one below it: log `TypedValue.ApplyDimension(ComplexUnitType.Sp, x, metrics) / metrics.Density` for 11, 14, 16, 22, 28 and 45 at font scales of 1, 1.3 and 2 (`adb shell settings put system font_scale <n>`), and compare with design.md's table. Write what the device answered.
+- [x] 4.2 **Measure first, Android emulator**, API 34 or later and one below it: log `TypedValue.ApplyDimension(ComplexUnitType.Sp, x, metrics) / metrics.Density` for 11, 14, 16, 22, 28 and 45 at font scales of 1, 1.3 and 2 (`adb shell settings put system font_scale <n>`), and compare with design.md's table. Write what the device answered.
 - [x] 4.3 Android: `PhotonActivity` builds `TypeScale.OfPlatform(fontScale, platformSize)` with a function it keeps in a field, which reads the activity's `Resources.DisplayMetrics` at each call.
 - [x] 4.4 iOS: `PhotonViewController` computes the Body ratio in single precision and builds `TypeScale.OfPlatform(ratio, size => UIFontMetrics.DefaultMetrics.GetScaledValue(size, traits))` from the traits it read.
 - [x] 4.5 Windows and macOS state `TypeScale.Proportional(…)` of the factor each already read. The app icon's rasterizer and the design host state `TypeScale.None`.
@@ -79,7 +79,7 @@ The rules of each area are `.github/instructions/vocabulary.instructions.md` (gr
 - [ ] 8.1 The wiki, on a branch of the wiki repository named as this one, in English, Portuguese, Spanish, French and German: `DesignSystem` (how a role states its growth, the three forms, Apple's Body as the worked example of stops), `Photon` and `PhotonInternals` (the type scale as a value, what each shell hands), and the page that documents `ComponentContext` (`TypeScale.Factor`). Under the version mark of the release it ships in.
 - [ ] 8.2 The wiki's `Upgrading` page, in each language: the two lines of the proposal's "What breaks" that an app meets (`MaxScale`, and `context.TypeScale.Factor`).
 - [ ] 8.3 `docs/FLUTTER-PARITY.md`: the row for `MediaQueryData`'s `textScaler` names `TypeScale` and `TypeScaling`, and what each does that the other does not.
-- [ ] 8.4 The plan (`docs/design-systems/2450-…md`): slice 7's row and text as delivered, G6 closed, G16 with its own slice, section 5's ladder corrected by 5.1's answer, and the sources read on 2026-12-20 added.
-- [ ] 8.5 One ledger entry, a file of its own under `docs/ledger/`, citing #343.
+- [x] 8.4 The plan (`docs/design-systems/2450-…md`): slice 7's row and text as delivered, G6 closed, G16 with its own slice, section 5's ladder corrected by 5.1's answer, and the sources read on 2026-12-20 added.
+- [x] 8.5 One ledger entry, a file of its own under `docs/ledger/`, citing #343.
 - [ ] 8.6 The company site (`../equantic-web`): search it for what it says of text size, Dynamic Type and accessibility, and open its own pull request where a sentence no longer holds.
 - [ ] 8.7 `./scripts/check-openspec.sh`, then `openspec archive type-grows-per-role-on-the-themes-curve --yes` before the merge, and read the four specs it wrote.
