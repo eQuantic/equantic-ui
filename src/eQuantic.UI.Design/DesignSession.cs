@@ -8,6 +8,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
+using Microsoft.Extensions.Options;
 
 namespace eQuantic.UI.Design;
 
@@ -25,6 +26,27 @@ namespace eQuantic.UI.Design;
 /// </summary>
 public sealed class DesignSession
 {
+    private readonly DesignEngineOptions _options;
+    private readonly IPaletteSource[] _paletteSources;
+    private readonly IPropertyOptions[] _propertyOptions;
+
+    /// <summary>
+    /// A session with the host's options and the sources it registered. Every argument may be left out: a session
+    /// with none finds the renderer beside its own assembly and offers only what the engine itself knows.
+    /// </summary>
+    public DesignSession(
+        IOptions<DesignEngineOptions>? options = null,
+        IEnumerable<IPaletteSource>? paletteSources = null,
+        IEnumerable<IPropertyOptions>? propertyOptions = null)
+    {
+        _options = options?.Value ?? new DesignEngineOptions();
+        _paletteSources = paletteSources?.ToArray() ?? [];
+        _propertyOptions = propertyOptions?.ToArray() ?? [];
+    }
+
+    /// <summary>The project's compilation with the unsaved buffers applied, or null before <c>initialize</c>.</summary>
+    public Compilation? Compilation => _current;
+
     /// <summary>How long a page has to produce a frame.</summary>
     private static readonly TimeSpan RendererDeadline = TimeSpan.FromSeconds(10);
 
@@ -791,7 +813,7 @@ public sealed class DesignSession
             if (page is null)
                 return NativeFrameResult.Refused("This file declares no component — nothing here derives from VisualNode.");
 
-            var renderer = Path.Combine(AppContext.BaseDirectory, "eqphoton.dll");
+            var renderer = PhotonRenderer();
             if (!File.Exists(renderer))
                 return NativeFrameResult.Refused($"The Photon renderer is missing at {renderer}.");
 
@@ -858,6 +880,34 @@ public sealed class DesignSession
         {
             try { Directory.Delete(work, recursive: true); } catch { /* temp cleanup is best-effort */ }
         }
+    }
+
+    /// <summary>
+    /// Where the Photon renderer is: the host's option, else <c>eqphoton/eqphoton.dll</c> beside this assembly, which
+    /// is where the package puts it in a consuming app's output, else <c>eqphoton.dll</c> beside it, which is where
+    /// the stdio host and the tests have it. Never <see cref="AppContext.BaseDirectory"/>: inside a server that is the
+    /// server's directory, not the engine's.
+    /// </summary>
+    private string PhotonRenderer()
+    {
+        if (!string.IsNullOrEmpty(_options.PhotonRenderer)) return _options.PhotonRenderer;
+
+        var beside = Path.GetDirectoryName(typeof(DesignSession).Assembly.Location) ?? "";
+        var packaged = Path.Combine(beside, "eqphoton", "eqphoton.dll");
+        return File.Exists(packaged) ? packaged : Path.Combine(beside, "eqphoton.dll");
+    }
+
+    /// <summary>
+    /// The buffer an operation a host adds works on: parsed, with the construction <paramref name="origin"/> names and
+    /// the project's semantic model. Null when the origin names another file or is not one.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The session was not initialized.</exception>
+    public DesignDocument? Open(string path, string text, string origin)
+    {
+        if (_current is null) throw new InvalidOperationException("initialize first");
+        return Locate(path, text, origin) is { } located
+            ? new DesignDocument(located.Tree, located.Source, located.Construction, located.Model)
+            : null;
     }
 
     /// <summary>The construction an origin names, with the model that can answer for it.</summary>
@@ -1380,7 +1430,7 @@ public sealed class DesignSession
         if (_current.GetTypeByMetadataName("eQuantic.UI.Components.UI") is { } framework)
             surfaces.Add((framework, "framework"));
 
-        var entries = new List<PaletteEntry>();
+        var entries = new List<(PaletteEntry Entry, int Rank)>();
         foreach (var (surface, source) in surfaces)
         {
             foreach (var method in surface.GetMembers().OfType<IMethodSymbol>())
@@ -1389,16 +1439,26 @@ public sealed class DesignSession
                 if (!method.ReturnType.IsVisualNode()) continue;
                 if (Snippet(method) is not { } snippet) continue;
 
-                entries.Add(new PaletteEntry(method.Name, snippet, Summary(method.ReturnType), source));
+                entries.Add((new PaletteEntry(method.Name, snippet, Summary(method.ReturnType), source),
+                    source == "app" ? 0 : 1));
             }
+        }
+
+        // What the host registered follows, each source after the one before it. Its entries are offered for a
+        // list of components only, as the framework's are.
+        for (var index = 0; index < _paletteSources.Length; index++)
+        {
+            var rank = 2 + index;
+            entries.AddRange(_paletteSources[index].Entries(_current).Select(entry => (entry, rank)));
         }
 
         // Distinct BEFORE ordering and with the app's entries first, so a name the app defines is the
         // app's own — which is what the generated `global using static` does in the file too.
         return entries
-            .DistinctBy(e => e.Name)
-            .OrderBy(e => e.Source == "app" ? 0 : 1)
-            .ThenBy(e => e.Name, StringComparer.Ordinal)
+            .DistinctBy(e => e.Entry.Name)
+            .OrderBy(e => e.Rank)
+            .ThenBy(e => e.Entry.Name, StringComparer.Ordinal)
+            .Select(e => e.Entry)
             .ToArray();
     }
 
@@ -1753,7 +1813,7 @@ public sealed class DesignSession
     /// rather than as text, they get the same editor and the same refusals as any other property.
     /// </para>
     /// </summary>
-    private static NodeProperty[]? MembersOf(ObjectCreationExpressionSyntax? creation, SemanticModel model)
+    private NodeProperty[]? MembersOf(ObjectCreationExpressionSyntax? creation, SemanticModel model)
     {
         if (creation is null) return null;
         if (model.GetTypeInfo(creation).Type is not INamedTypeSymbol type) return null;
@@ -1917,9 +1977,13 @@ public sealed class DesignSession
     /// sibling of the same type is a value that belongs in that slot.
     /// </para>
     /// </summary>
-    private static string[]? OptionsFor(ITypeSymbol type, ExpressionSyntax? written, SemanticModel model)
+    private string[]? OptionsFor(ITypeSymbol type, ExpressionSyntax? written, SemanticModel model)
     {
         if (OptionsFor(type) is { } members) return members;
+
+        // What the host registered, in its order: a type the engine knows nothing of (a theme's colour, say).
+        foreach (var source in _propertyOptions)
+            if (source.For(type, model) is { } offered) return offered;
 
         if (written is not MemberAccessExpressionSyntax access) return null;
         if (model.GetSymbolInfo(access).Symbol is not IFieldSymbol field) return null;
