@@ -398,12 +398,19 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
         if (_unjoined is not null) return _unjoined;
         void* typography;
         Com.Check(DWrite.CreateTypography(_factory, &typography), "typography creation");
-        _unjoined = typography;
-        Com.Check(DWrite.AddFontFeature(typography, new(DWrite.StandardLigatures, 0)), "standard ligatures off");
-        Com.Check(DWrite.AddFontFeature(typography, new(DWrite.ContextualLigatures, 0)), "contextual ligatures off");
-        Com.Check(DWrite.AddFontFeature(typography, new(DWrite.Kerning, 1)), "kerning on");
-        Com.Check(DWrite.AddFontFeature(typography, new(DWrite.ContextualAlternates, 1)), "contextual alternates on");
-        return typography;
+        try
+        {
+            Com.Check(DWrite.AddFontFeature(typography, new(DWrite.StandardLigatures, 0)), "standard ligatures off");
+            Com.Check(DWrite.AddFontFeature(typography, new(DWrite.ContextualLigatures, 0)), "contextual ligatures off");
+            Com.Check(DWrite.AddFontFeature(typography, new(DWrite.Kerning, 1)), "kerning on");
+            Com.Check(DWrite.AddFontFeature(typography, new(DWrite.ContextualAlternates, 1)), "contextual alternates on");
+        }
+        catch
+        {
+            Com.Release(typography);
+            throw;
+        }
+        return _unjoined = typography;
     }
 
     /// <summary>
