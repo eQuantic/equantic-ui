@@ -53,6 +53,22 @@ public class VocabularyValueConformanceTests
     }
 
     /// <summary>
+    /// A page's own recipe crosses (#2568): a <c>PartStyle</c> built in browser code from the two conversions into a
+    /// <see cref="ThemeColor"/> (a <c>ColorToken</c> and a <c>ColorRole</c>), laid over a box with <c>ApplyTo</c> under the
+    /// theme, answers in the browser what it answers in .NET. Each conversion is a static on the twin
+    /// (<c>ThemeColor.fromColorToken</c>, <c>fromColorRole</c>), as <c>IconGlyph.fromIcons</c> is.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("var brand = new ColorToken(Color.FromRgb(0x12, 0xAB, 0x34)); var box = new PartStyle { Background = brand, BorderColor = ColorRole.BorderStrong, BorderWidth = 1 }.ApplyTo(new BoxStyle(), PhotonTheme.Instance); return box.Background!.Value.Light.G + \" \" + box.BorderColor.Light.B + \" \" + box.BorderWidth;")]
+    [InlineData("var look = new PartStyle { Background = ColorRole.Base, Hover = new PartDiff { Background = ColorRole.OnBase.WithOpacity(0.08f).Over(ColorRole.Base) } }; var box = look.ApplyTo(new BoxStyle(), PhotonTheme.Instance, Variant.Success); return box.Background!.Value.Dark.R + \" \" + box.Hover!.Background!.Value.Dark.R + \" \" + box.Hover.Background!.Value.Light.A;")]
+    [InlineData("ThemeColor none = ThemeColor.None; var box = new PartStyle { Background = none }.ApplyTo(new BoxStyle { Background = new ColorToken(Color.White) }, PhotonTheme.Instance); return box.Background is null;")]
+    public void AnAppsPartLookAnswersAsInDotNet(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(statements);
+    }
+
+    /// <summary>
     /// A <c>Curve</c> is the record C# reads in browser code too (#518). The generated design system
     /// exported a preset as an ARRAY and the runtime's <c>MotionSpec</c> declared its curve a preset
     /// NAME, so <c>Curve.Standard.X1</c> and <c>Motion.Press.Curve.X1</c> read undefined, and

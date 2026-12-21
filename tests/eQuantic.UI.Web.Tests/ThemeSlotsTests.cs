@@ -516,7 +516,7 @@ public class ThemeSlotsTests
         // The case the apps measured are: a theme that answers no Button slot and has a palette of its own. The SDK's own
         // recipes are drawn from it, so its primary is the button's fill and nothing of Photon's colours shows.
         var own = new OwnPaletteTheme(Photon, new VariantColors(green, new ColorToken(Color.White), green, green, green));
-        own.Button.Should().BeNull("this theme answers no Button slot");
+        ((IAppTheme)own).Button.Should().BeNull("this theme answers no Button slot");
         Lowered(new Button("Go"), own).Should().Contain("#12ab34", "the button is drawn from the theme's own primary");
         Lowered(new Button("Go"), Photon).Should().NotContain("#12ab34");
 
