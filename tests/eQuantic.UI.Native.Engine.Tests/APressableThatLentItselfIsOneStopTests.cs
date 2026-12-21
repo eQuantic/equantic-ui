@@ -58,6 +58,53 @@ public class APressableThatLentItselfIsOneStopTests
         Trigger(host).Expanded.Should().BeTrue("and the menu opens");
     }
 
+    /// <summary>Two pressables around one button: every press runs, from the button out, whichever is asked, and a reader
+    /// that activates the node it was told about runs the same ones (#2492).</summary>
+    [Fact]
+    public void TwoPressablesAroundOneButton_RunEveryPress_FromTheButtonOut()
+    {
+        var pressed = new List<string>();
+        VisualNode Tree() => new Pressable(
+            new Pressable(new IconButton(new Icon(Icons.Info), "Help", onPressed: () => pressed.Add("button")),
+                () => pressed.Add("inner")),
+            () => pressed.Add("outer"));
+        var host = new PhotonHost(Tree(), Theme, TestSettings.Light, 800, 600);
+        host.RenderFrame(new DisplayListBuilder());
+        var node = Trigger(host);
+
+        host.LastFrame!.FocusStops.Should().ContainSingle();
+        host.FocusNext();
+        host.FocusedId.Should().Be(node.Id, "the focus lands on the outermost pressable, whose node the reader is told");
+        host.KeyDown("Enter").Should().BeTrue();
+        pressed.Should().Equal(["button", "inner", "outer"], "a key runs them as a click bubbles");
+
+        pressed.Clear();
+        host.Activate(node.Id).Should().BeTrue();
+        pressed.Should().Equal(["button", "inner", "outer"], "and so does a reader's activation");
+
+        pressed.Clear();
+        host.Tap(node.Bounds.X + node.Bounds.Width / 2, node.Bounds.Y + node.Bounds.Height / 2).Should().BeTrue();
+        pressed.Should().Equal(["button", "inner", "outer"], "and a tap, which lands on the button");
+    }
+
+    /// <summary>One pressable object under two wrappers is two controls: a tap on the second runs the second's wrapper,
+    /// found by where the control stands and not by the object, which both share.</summary>
+    [Fact]
+    public void OnePressableObjectUnderTwoWrappers_RunsTheWrapperItWasTappedIn()
+    {
+        var pressed = new List<string>();
+        var shared = new Pressable(new Box(new BoxStyle { Width = 40, Height = 40 }), () => pressed.Add("control"));
+        var row = new Row(gap: 20);
+        row.Add(new Pressable(shared, () => pressed.Add("first")) { Label = "First" });
+        row.Add(new Pressable(shared, () => pressed.Add("second")) { Label = "Second" });
+        var host = new PhotonHost(row, Theme, TestSettings.Light, 800, 600);
+        host.RenderFrame(new DisplayListBuilder());
+        var second = host.Semantics().Single(node => node.Label == "Second").Bounds;
+
+        host.Tap(second.X + second.Width / 2, second.Y + second.Height / 2).Should().BeTrue();
+        pressed.Should().Equal(["control", "second"]);
+    }
+
     [Fact]
     public void ATapOnIt_RunsTheButtonsPress_AndOpensTheMenu_AsTheWebsBubblingClickDoes()
     {

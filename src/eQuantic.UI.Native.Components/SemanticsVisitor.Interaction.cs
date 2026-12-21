@@ -49,8 +49,13 @@ internal sealed partial class SemanticsVisitor
         // meets next, so a reader hears one button, named as the control is, that says whether its panel shows.
         if (LentControl.Of(node, laidOut) is not null)
         {
-            // A label with no words names nothing, and the control keeps its own, as on the web.
-            _lent = (node.Label is { Length: > 0 } words ? words : null, node.Expanded, IdOf(laidOut));
+            // A label with no words names nothing, and the control keeps its own, as on the web. What a pressable around
+            // this one lent already stands, and this one fills what it left unsaid: the web writes the outer one's name
+            // and state over the inner one's, and the stop is the outer one's (#2492).
+            var words = node.Label is { Length: > 0 } own ? own : null;
+            _lent = _lent is { } outer
+                ? (outer.Label ?? words, outer.Expanded ?? node.Expanded, outer.Id)
+                : (words, node.Expanded, IdOf(laidOut));
             return Wraps;
         }
         var lent = _lent;

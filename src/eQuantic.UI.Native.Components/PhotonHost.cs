@@ -1961,24 +1961,34 @@ public sealed partial class PhotonHost
     /// Runs <paramref name="region"/>'s press as the web's click runs it (#2494). A pressable that lent itself to the control
     /// it holds (<see cref="LentControl"/>) and that control are one control: the keyboard and a reader reach the
     /// pressable, whose stop and node it is, and a pointer lands on the control, drawn over it. Wherever either is asked,
-    /// the control's press runs and then the pressable's, as the control's click bubbles to the pressable on the web. The
-    /// pair is found in <paramref name="regions"/>, this frame's, so no handler runs from a rebuild ago.
+    /// every press of the control runs, from the innermost out, as the control's click bubbles on the web.
+    /// <para>
+    /// The presses are gathered from <paramref name="regions"/>, this frame's, before the first one runs: a handler from a
+    /// rebuild ago closes over dead state, and one that draws a frame of its own would change the list under the walk.
+    /// </para>
     /// </summary>
     private static void Press(HitRegion region, IReadOnlyList<HitRegion> regions)
     {
-        if (region.Lent is { } control)
+        var wrapper = WrapperOf(region, regions);
+        if (region.Lent is null && wrapper is null)
         {
-            if (!control.Disabled) control.OnPressed?.Invoke();
             region.Node.OnPressed?.Invoke();
             return;
         }
-        region.Node.OnPressed?.Invoke();
+
+        var presses = new List<Action?>();
+        for (var held = region.Lent; held is not null; held = held.Inner) presses.Insert(0, held.Control.OnPressed);
+        presses.Add(region.Node.OnPressed);
+        for (; wrapper is { } around; wrapper = WrapperOf(around, regions)) presses.Add(around.Node.OnPressed);
+        foreach (var press in presses) press?.Invoke();
+    }
+
+    /// <summary>The region of the pressable that lent itself to the control at <paramref name="region"/>, or null.</summary>
+    private static HitRegion? WrapperOf(HitRegion region, IReadOnlyList<HitRegion> regions)
+    {
         for (var i = 0; i < regions.Count; i++)
-        {
-            if (!ReferenceEquals(regions[i].Lent, region.Node) || regions[i].Node.Disabled) continue;
-            regions[i].Node.OnPressed?.Invoke();
-            return;
-        }
+            if (ReferenceEquals(regions[i].Lent?.Position, region.Element)) return regions[i];
+        return null;
     }
 
     /// <summary>Runs the focused control, the way Enter and Space do everywhere else. Answers false
