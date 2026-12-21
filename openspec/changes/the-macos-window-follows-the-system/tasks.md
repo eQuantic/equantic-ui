@@ -43,10 +43,10 @@ Every build and test runs through the host's lock, exactly as `python3 scripts/o
 
 ## 5. Documentation
 
-- [ ] 5.1 The wiki, on a branch named `feat/the-macos-window-follows-the-system`, in English, Portuguese, Spanish, French and German: `Photon.md`'s table row for macOS (the type scale's reason, D4) and its line "Following them while the app runs is #1382" (now: the window follows all four, through the content view's appearance and the workspace's notification); `Upgrading.md`'s entry under the next release's mark for `PhotonWindow.Run`'s `ThemeMode? mode`.
-- [ ] 5.2 `docs/design-systems/2450-the-theme-holds-every-value-a-design-system-varies.md`: section 5's line on the text size on macOS and open question 5, answered by D4 with its sources.
-- [ ] 5.3 `docs/FLUTTER-PARITY.md`, the `MediaQueryData` row: macOS follows all four, where Flutter's macOS embedder hands a constant text scale and no contrast or motion.
-- [ ] 5.4 One entry for the ledger, a file of its own under `docs/ledger/`, citing #1382.
+- [x] 5.1 The wiki, on a branch named `feat/the-macos-window-follows-the-system`, in English, Portuguese, Spanish, French and German: `Photon.md`'s table row for macOS (the type scale's reason, D4) and its line "Following them while the app runs is #1382" (now: the window follows all four, through the content view's appearance and the workspace's notification); `Upgrading.md`'s entry under the next release's mark for `PhotonWindow.Run`'s `ThemeMode? mode`.
+- [x] 5.2 `docs/design-systems/2450-the-theme-holds-every-value-a-design-system-varies.md`: section 5's line on the text size on macOS and open question 5, answered by D4 with its sources.
+- [x] 5.3 `docs/FLUTTER-PARITY.md`, the `MediaQueryData` row: macOS follows all four, where Flutter's macOS embedder hands a constant text scale and no contrast or motion.
+- [x] 5.4 One entry for the ledger, a file of its own under `docs/ledger/`, citing #1382.
 - [ ] 5.5 Check: the docs guards with `EQ_WIKI_DIR` at a worktree of the wiki's branch (`dotnet test tests/eQuantic.UI.Web.Tests --filter "FullyQualifiedName~Wiki|FullyQualifiedName~Ledger|FullyQualifiedName~Docs"`), and `./scripts/check-openspec.sh`.
 
 ## 6. Before the pull request
