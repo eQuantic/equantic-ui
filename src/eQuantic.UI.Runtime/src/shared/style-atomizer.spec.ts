@@ -1,10 +1,14 @@
-import { afterEach, describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect } from 'vitest';
 import {
   atomicClass,
+  atomicDeclaration,
   atomizeEntries,
+  atomizePseudo,
+  atomizeScrolled,
   declarationFor,
   hashDeclaration,
   isAdaptiveGate,
+  resetAtomizerForTests,
 } from './style-atomizer';
 import { getPhotonTheme, setPhotonTheme } from './photon-context';
 import { sharedPairTheme } from './shared-pair-theme';
@@ -108,5 +112,134 @@ describe('style atomizer: C# ↔ TS twin (fixture cross-pin)', () => {
     const a = atomizeEntries({ padding: '16px' }).class;
     const b = atomizeEntries({ padding: '16px' }).class;
     expect(a).toBe(b);
+  });
+});
+
+// Declarations whose hash is the same 32-bit name as another declaration's (#1947), each a source an app takes from
+// its data. The values are measured against the hash by the first test, before the others rely on them.
+const SOURCE_ONE = 'url("https://cdn.example.com/avatars/112789.png")';
+const SOURCE_TWO = 'url("https://cdn.example.com/avatars/349192.png")';
+const SOURCE_OF_A_HIDDEN_DECLARATIONS_NAME = 'url("https://cdn.example.com/u/77774366.png")';
+const SOURCE_OF_A_STATES_NAME = 'url("https://cdn.example.com/f/973282135.png")';
+const SOURCE_OF_A_SCROLLS_NAME = 'url("https://cdn.example.com/s/3981741686.png")';
+
+/** The rules the registry wrote, as the CSSOM holds them: what the browser draws by, whatever the registry thinks. */
+function writtenRules(): string[] {
+  const sheet = (document.getElementById('eq-atomic') as HTMLStyleElement | null)?.sheet;
+  return [...(sheet?.cssRules ?? [])].map((rule) => rule.cssText);
+}
+
+function ruleOf(className: string): string[] {
+  return writtenRules().filter((rule) => rule.includes(`.${className}`));
+}
+
+function nodeOf(className: string): { attributes: Record<string, string> } {
+  return { attributes: { class: className } };
+}
+
+describe('a class is owned by its declaration (#1947)', () => {
+  beforeEach(() => {
+    document.getElementById('eq-atomic')?.remove();
+    resetAtomizerForTests();
+  });
+
+  it('measures the cases against the hash', () => {
+    expect(hashDeclaration(`background-image:${SOURCE_ONE}`)).toBe(hashDeclaration(`background-image:${SOURCE_TWO}`));
+    expect(hashDeclaration(`background-image:${SOURCE_OF_A_HIDDEN_DECLARATIONS_NAME}`)).toBe(hashDeclaration('display:none'));
+    expect(hashDeclaration(`:hover|background-image:${SOURCE_OF_A_STATES_NAME}`)).toBe(hashDeclaration('display:none'));
+    expect(hashDeclaration(`scrolled|background-image:${SOURCE_OF_A_SCROLLS_NAME}`)).toBe(hashDeclaration('display:none'));
+  });
+
+  it.each([false, true])('draws two sources that share a name each by its own rule (reversed: %s)', (reversed) => {
+    const [first, second] = reversed ? [SOURCE_TWO, SOURCE_ONE] : [SOURCE_ONE, SOURCE_TWO];
+    const firstClass = atomizeEntries({ 'background-image': first }).class;
+    const secondClass = atomizeEntries({ 'background-image': second }).class;
+
+    expect(secondClass).not.toBe(firstClass);
+    // Read back twice, as two readers would: the CSSOM the browser draws by, and the registry's own record. They agree.
+    expect(ruleOf(firstClass).join()).toContain(first);
+    expect(ruleOf(secondClass).join()).toContain(second);
+    expect(atomicDeclaration(nodeOf(firstClass), 'background-image')).toBe(first);
+    expect(atomicDeclaration(nodeOf(secondClass), 'background-image')).toBe(second);
+    // A declaration keeps the name it was given.
+    expect(atomizeEntries({ 'background-image': first }).class).toBe(firstClass);
+    expect(writtenRules()).toHaveLength(2);
+  });
+
+  it.each([false, true])('draws a source that takes a hidden declaration\'s name by its own rule (source first: %s)', (sourceFirst) => {
+    const lower = {
+      hidden: () => atomizeEntries({ display: 'none' }).class,
+      source: () => atomizeEntries({ 'background-image': SOURCE_OF_A_HIDDEN_DECLARATIONS_NAME }).class,
+    };
+    let hidden: string;
+    let source: string;
+    if (sourceFirst) {
+      source = lower.source();
+      hidden = lower.hidden();
+    } else {
+      hidden = lower.hidden();
+      source = lower.source();
+    }
+
+    expect(source).not.toBe(hidden);
+    expect(ruleOf(hidden).join()).toContain('display: none');
+    expect(ruleOf(source).join()).toContain(SOURCE_OF_A_HIDDEN_DECLARATIONS_NAME);
+    expect(atomicDeclaration(nodeOf(hidden), 'display')).toBe('none');
+    expect(atomicDeclaration(nodeOf(hidden), 'background-image')).toBeUndefined();
+    expect(atomicDeclaration(nodeOf(source), 'background-image')).toBe(SOURCE_OF_A_HIDDEN_DECLARATIONS_NAME);
+    expect(atomicDeclaration(nodeOf(source), 'display')).toBeUndefined();
+  });
+
+  it.each([false, true])('keeps a state and a scroll that meet a resting declaration\'s name in their own families (resting first: %s)', (restingFirst) => {
+    const lower = {
+      resting: () => atomizeEntries({ display: 'none' }).class,
+      state: () => atomizePseudo(':hover', { 'background-image': SOURCE_OF_A_STATES_NAME }),
+      scroll: () => atomizeScrolled({ 'background-image': SOURCE_OF_A_SCROLLS_NAME }),
+    };
+    let resting: string;
+    let state: string;
+    let scroll: string;
+    if (restingFirst) {
+      resting = lower.resting();
+      state = lower.state();
+      scroll = lower.scroll();
+    } else {
+      scroll = lower.scroll();
+      state = lower.state();
+      resting = lower.resting();
+    }
+
+    expect(new Set([resting, state, scroll]).size).toBe(3);
+    expect(ruleOf(resting).join()).toContain('display: none');
+    expect(ruleOf(state).join()).toContain(':hover');
+    expect(ruleOf(state).join()).toContain(SOURCE_OF_A_STATES_NAME);
+    expect(ruleOf(scroll).join()).toContain('data-eq-scrolled');
+    expect(ruleOf(scroll).join()).toContain(SOURCE_OF_A_SCROLLS_NAME);
+    expect(atomicDeclaration(nodeOf(resting), 'display')).toBe('none');
+    expect(atomicDeclaration(nodeOf(state), 'background-image')).toBeUndefined();
+  });
+
+  it('takes the names a served sheet gave, whatever order the browser lowers the keys in', () => {
+    // The server met `display:none` first, so the source took the first name after its own, the key and its probe
+    // number: `\u0004` and 1, through the same hash.
+    const sourceKey = `background-image:${SOURCE_OF_A_HIDDEN_DECLARATIONS_NAME}`;
+    const hiddenName = `eq-${hashDeclaration('display:none')}`;
+    const sourceName = `eq-${hashDeclaration(`${sourceKey}\u00041`)}`;
+    const served = document.createElement('style');
+    served.id = 'eq-atomic';
+    served.textContent = `.${hiddenName}{display:none}.${sourceName}{${sourceKey}}`;
+    document.head.appendChild(served);
+    const before = writtenRules().length;
+    expect(before, 'the served sheet must have been read by the document').toBe(2);
+
+    // The browser lowers the source FIRST, which no page's server did.
+    const source = atomizeEntries({ 'background-image': SOURCE_OF_A_HIDDEN_DECLARATIONS_NAME }).class;
+    const hidden = atomizeEntries({ display: 'none' }).class;
+
+    expect(source).toBe(sourceName);
+    expect(hidden).toBe(hiddenName);
+    expect(writtenRules(), 'a name the server wrote is not written again').toHaveLength(before);
+    expect(atomicDeclaration(nodeOf(source), 'background-image')).toBe(SOURCE_OF_A_HIDDEN_DECLARATIONS_NAME);
+    expect(atomicDeclaration(nodeOf(hidden), 'display')).toBe('none');
   });
 });

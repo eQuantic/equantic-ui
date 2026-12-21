@@ -179,6 +179,103 @@ public class StyleAtomizerTests
         sink.Css.Should().Contain(".eq-_vc191n{height:38px}");
     }
 
+    // Declarations whose hash is the same 32-bit name as another declaration's (#1947). Each source is what an app takes
+    // from its data; the values are measured against the hash, and the test below says so before it relies on them.
+    private const string SourceOne = "url(\"https://cdn.example.com/avatars/112789.png\")";
+    private const string SourceTwo = "url(\"https://cdn.example.com/avatars/349192.png\")";
+    private const string SourceOfAHiddenDeclarationsName = "url(\"https://cdn.example.com/u/77774366.png\")";
+    private const string SourceOfAStatesName = "url(\"https://cdn.example.com/f/973282135.png\")";
+    private const string SourceOfAScrollsName = "url(\"https://cdn.example.com/s/3981741686.png\")";
+
+    /// <summary>The first probe is the key's hash alone, as it has always been: what the cases below rely on.</summary>
+    [Fact]
+    public void TheCasesOfTheOwnershipTests_ShareTheNamesTheyAreWrittenToShare()
+    {
+        StyleAtomizer.Hash($"background-image:{SourceOne}").Should().Be(StyleAtomizer.Hash($"background-image:{SourceTwo}"));
+        StyleAtomizer.Hash($"background-image:{SourceOfAHiddenDeclarationsName}").Should().Be(StyleAtomizer.Hash("display:none"));
+        StyleAtomizer.Hash($":hover|background-image:{SourceOfAStatesName}").Should().Be(StyleAtomizer.Hash("display:none"));
+        StyleAtomizer.Hash($"scrolled|background-image:{SourceOfAScrollsName}").Should().Be(StyleAtomizer.Hash("display:none"));
+    }
+
+    /// <summary>Two sources that share a name, in both orders: each element is drawn by a rule whose declaration is its own.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TwoSourcesThatShareAName_AreEachDrawnByTheirOwnRule(bool reversed)
+    {
+        var sink = new StyleSink();
+        var (first, second) = reversed ? (SourceTwo, SourceOne) : (SourceOne, SourceTwo);
+
+        var firstClass = sink.ClassFor("background-image", first);
+        var secondClass = sink.ClassFor("background-image", second);
+
+        secondClass.Should().NotBe(firstClass, "a name belongs to one declaration");
+        sink.Css.Should().Contain($".{firstClass}{{background-image:{first}}}")
+            .And.Contain($".{secondClass}{{background-image:{second}}}");
+        sink.Css.Count(ch => ch == '{').Should().Be(2, "one rule for each source");
+        sink.ClassFor("background-image", first).Should().Be(firstClass, "a declaration keeps the name it was given");
+        sink.ClassFor("background-image", second).Should().Be(secondClass);
+    }
+
+    /// <summary>A source that takes a hidden declaration's name, in both orders: the hidden element stays the only one hidden.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ASourceThatTakesAHiddenDeclarationsName_NeitherHidesNorShowsTheOther(bool sourceFirst)
+    {
+        var sink = new StyleSink();
+        string hidden, source;
+        if (sourceFirst)
+        {
+            source = sink.ClassFor("background-image", SourceOfAHiddenDeclarationsName);
+            hidden = sink.ClassFor("display", "none");
+        }
+        else
+        {
+            hidden = sink.ClassFor("display", "none");
+            source = sink.ClassFor("background-image", SourceOfAHiddenDeclarationsName);
+        }
+
+        source.Should().NotBe(hidden);
+        sink.HidesAt(hidden, 400f).Should().BeTrue();
+        sink.HidesAt(source, 400f).Should().BeFalse("the element with the source is not the hidden one");
+        sink.Css.Should().Contain($".{hidden}{{display:none}}")
+            .And.Contain($".{source}{{background-image:{SourceOfAHiddenDeclarationsName}}}");
+    }
+
+    /// <summary>
+    /// A state's key and a scroll's key meet a resting declaration's name through the same walk, in both orders, and the
+    /// rule each class is drawn by keeps its own family's selector.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AStateThatMeetsARestingDeclarationsName_KeepsItsOwnFamilyAndItsOwnRule(bool restingFirst)
+    {
+        var sink = new StyleSink();
+        string resting, state, scroll;
+        if (restingFirst)
+        {
+            resting = sink.ClassFor("display", "none");
+            state = sink.ClassFor("background-image", SourceOfAStatesName, ":hover");
+            scroll = sink.ClassForScrolled("background-image", SourceOfAScrollsName);
+        }
+        else
+        {
+            scroll = sink.ClassForScrolled("background-image", SourceOfAScrollsName);
+            state = sink.ClassFor("background-image", SourceOfAStatesName, ":hover");
+            resting = sink.ClassFor("display", "none");
+        }
+
+        new[] { resting, state, scroll }.Distinct().Should().HaveCount(3, "three declarations, three names");
+        sink.HidesAt(resting, 400f).Should().BeTrue();
+        sink.HidesAt(state, 400f).Should().BeFalse("a state never hides the element at rest");
+        sink.HidesAt(scroll, 400f).Should().BeFalse();
+        sink.Css.Should().Contain($".{resting}{{display:none}}")
+            .And.Contain($"@media (hover: hover){{{StyleSink.StateSelector(":hover", state)}{{background-image:{SourceOfAStatesName}}}}}")
+            .And.Contain($".{scroll}[{StyleSink.ScrolledMarker}]{{background-image:{SourceOfAScrollsName}}}");
+    }
+
     [Fact]
     public void Sink_Deduplicates_AndEmitsSortedRules()
     {
