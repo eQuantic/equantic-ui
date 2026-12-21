@@ -3,9 +3,17 @@ using eQuantic.UI.Primitives;
 namespace eQuantic.UI.Native.Engine.Tests;
 
 /// <summary>
-/// TWO BUILT TREES, SIDE BY SIDE (#2567): the same position in each, the same node type, the looks compared. A look is
-/// MOVED when its value differs, when its node is another kind of node, or when its position exists in one tree alone
-/// (a border a width of zero removes has been reached). It is UNMOVED when both draw it the same.
+/// TWO BUILT TREES, SIDE BY SIDE (#2567): the same node in each, the same node type, the looks compared. A look is MOVED when
+/// its node is in both trees and its value differs (a border a width of zero removes has been reached: its width is not there
+/// any more). It is UNMOVED when both draw it the same, and it says NOTHING when its node is in one tree alone: a slot value
+/// that adds or removes a node (a divider with no inset draws no wrapper) moved the node's EXISTENCE, and the looks the node
+/// carries are no more reached for it. Only a rank in which the node is drawn can move them.
+/// <para>
+/// The children of a node are ALIGNED, not matched by index: by the longest common subsequence of their kinds (a node's type,
+/// and whether it holds a child, which tells a wrapper from the node it wraps), so that a node that exists in one tree alone does
+/// not shift every later sibling against another node and mark a look the component writes as moved by comparing it with a
+/// neighbour's.
+/// </para>
 /// <para>
 /// The walk carries the innermost component of the catalog on a stack, so a node is named for the component whose build
 /// made it (a dialog's button is the button's), and a node of no component of the catalog, the page a test puts a dialog
@@ -35,10 +43,50 @@ internal sealed class LookWalk(LookReader reader, IReadOnlySet<Type> catalog)
             var now = same ? reader.Read(after!.Configuration).ToDictionary(look => look.Path, look => look.Value, StringComparer.Ordinal) : null;
             foreach (var look in reader.Read(node))
                 found.Add(new LookOccurrence(component, position, look,
-                    now is null || !now.TryGetValue(look.Path, out var value) || value != look.Value));
+                    now is not null && (!now.TryGetValue(look.Path, out var value) || value != look.Value)));
         }
 
-        for (var slot = 0; before.ChildAt(slot) is { } child; slot++)
-            Visit(child, same ? after!.ChildAt(slot) : null, beforeTree, component, $"{position}.{slot}", found);
+        var mine = Children(before);
+        var theirs = same ? Children(after!) : [];
+        var partner = Align(mine, theirs);
+        for (var slot = 0; slot < mine.Count; slot++)
+            Visit(mine[slot], partner[slot] is { } at ? theirs[at] : null, beforeTree, component, $"{position}.{slot}", found);
+    }
+
+    private static List<Element> Children(Element at)
+    {
+        var children = new List<Element>();
+        for (var slot = 0; at.ChildAt(slot) is { } child; slot++) children.Add(child);
+        return children;
+    }
+
+    /// <summary>For each of <paramref name="mine"/>, the index of the node of <paramref name="theirs"/> it is aligned with, by the
+    /// longest common subsequence of node types, or null when it is aligned with none.</summary>
+    private static int?[] Align(List<Element> mine, List<Element> theirs)
+    {
+        var partner = new int?[mine.Count];
+        bool Same(int i, int j) => mine[i].Configuration.GetType() == theirs[j].Configuration.GetType()
+            && (mine[i].ChildAt(0) is null) == (theirs[j].ChildAt(0) is null);
+        // The common head and tail first, which is every pair of trees that differ in no node.
+        int head = 0, tail = 0;
+        while (head < mine.Count && head < theirs.Count && Same(head, head)) { partner[head] = head; head++; }
+        while (tail < mine.Count - head && tail < theirs.Count - head && Same(mine.Count - 1 - tail, theirs.Count - 1 - tail))
+        {
+            partner[mine.Count - 1 - tail] = theirs.Count - 1 - tail;
+            tail++;
+        }
+        int rows = mine.Count - head - tail, columns = theirs.Count - head - tail;
+        if (rows == 0 || columns == 0) return partner;
+        var lengths = new int[rows + 1, columns + 1];
+        for (var i = rows - 1; i >= 0; i--)
+            for (var j = columns - 1; j >= 0; j--)
+                lengths[i, j] = Same(head + i, head + j) ? lengths[i + 1, j + 1] + 1 : Math.Max(lengths[i + 1, j], lengths[i, j + 1]);
+        for (int i = 0, j = 0; i < rows && j < columns;)
+        {
+            if (Same(head + i, head + j)) { partner[head + i] = head + j; i++; j++; }
+            else if (lengths[i + 1, j] >= lengths[i, j + 1]) i++;
+            else j++;
+        }
+        return partner;
     }
 }

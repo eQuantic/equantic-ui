@@ -48,10 +48,11 @@ internal sealed class BuiltTree
     }
 
     /// <summary>
-    /// What a realizer does between the build and the layout, for the layers a tree holds: an overlay's child is shown unless
-    /// its motion says it is closed, and an anchored node's panel while it is open, each in the deferred slot of its position,
-    /// so the components in it are built. A layer shown may hold layers of its own. A layout builder's and an animated builder's
-    /// child need a room and a clock, which only a layout has, and are not shown here.
+    /// What a realizer does between the build and the layout, for the layers a tree holds: an overlay's child and an anchored node's
+    /// panel are shown in the deferred slot of their position, so the components in them are built. A layer shown may hold layers of
+    /// its own. A CLOSED layer is shown too, which a realizer does not (a tooltip's panel is built only while it is open): the census
+    /// reads what a component writes for its panel, and a look written for a panel nobody has opened is as much a look. A layout
+    /// builder's and an animated builder's child need a room and a clock, which only a layout has, and are not shown here.
     /// </summary>
     private static void ShowLayers(Element root)
     {
@@ -64,10 +65,10 @@ internal sealed class BuiltTree
             {
                 switch (at.Configuration)
                 {
-                    case Overlay { Motion: null } or Overlay { Open: true }:
-                        pending.Push(holder.ShowDeferred(((Overlay)at.Configuration).Child));
+                    case Overlay overlay:
+                        pending.Push(holder.ShowDeferred(overlay.Child));
                         break;
-                    case Anchored { Open: true } anchored:
+                    case Anchored anchored:
                         pending.Push(holder.ShowDeferred(anchored.Panel));
                         break;
                 }
