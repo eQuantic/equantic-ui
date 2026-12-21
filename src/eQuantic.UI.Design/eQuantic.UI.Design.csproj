@@ -42,7 +42,7 @@
         <ItemGroup>
             <_RendererOutput Include="..\eQuantic.UI.Design.Photon\bin\$(Configuration)\net10.0\**"
                 Exclude="..\eQuantic.UI.Design.Photon\bin\$(Configuration)\net10.0\*.pdb" />
-            <TfmSpecificPackageFile Include="@(_RendererOutput)" PackagePath="tools\eqphoton\%(RecursiveDir)" />
+            <TfmSpecificPackageFile Include="@(_RendererOutput)" PackagePath="tools\eqphoton" />
         </ItemGroup>
     </Target>
 
