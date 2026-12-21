@@ -321,6 +321,35 @@ public class AppFactorySurfaceGeneratorTests
             "a constructor's own key is the one the factory mirrors");
     }
 
+    /// <summary>
+    /// A component whose constructor ends in a <c>params</c> array keeps a factory that compiles (#2500, found by the
+    /// review): the factory writes the array as a plain array, so the key follows it, as an optional parameter must.
+    /// Placed before it, the key was an optional parameter before a required one (CS1737) and the app did not build.
+    /// </summary>
+    [Fact]
+    public void AComponentWithAParamsArray_KeepsAFactoryThatCompiles_TheKeyAfterIt()
+    {
+        var (source, diagnostics, errors) = RunCompiled("""
+            using eQuantic.UI.Primitives;
+
+            namespace Demo;
+
+            public sealed class Tags(string title, params string[] items) : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text(title + items.Length);
+            }
+
+            public sealed class Screen : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => Tags("t", ["a", "b"], key: "tags");
+            }
+            """);
+
+        diagnostics.Should().BeEmpty();
+        errors.Should().BeEmpty(source);
+        source.Should().Contain("Tags(string title, string[] items, string? key = null) => new global::Demo.Tags(title, items) { Key = key };");
+    }
+
     [Fact]
     public void AComponent_GetsAFactoryNamedAfterIt_MirroringTheWidestConstructor()
     {
