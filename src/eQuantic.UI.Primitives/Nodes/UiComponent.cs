@@ -8,11 +8,11 @@ namespace eQuantic.UI.Primitives;
 /// <para>
 /// Where a tree is built with an element per position (Photon, the component tester), each component
 /// position has ONE context of its own for as long as it lives (docs/ELEMENT-TREE-PLAN.md, 3.3): it
-/// reads the frame's theme, density and type scale from the position's owner, and registers the
-/// position as one that builds again when they change; it answers <see cref="InFlow"/> from the tree;
-/// and <see cref="DependOn{T}"/> and <see cref="Find{T}"/> find the inherited values above it. A
-/// context made with the public constructor is a frame's, with no position: what the web and the
-/// server build with until #1395, where those two answer null.
+/// reads the frame's theme, density, type scale and request for less motion from the position's owner,
+/// and registers the position as one that builds again when they change; it answers
+/// <see cref="InFlow"/> from the tree; and <see cref="DependOn{T}"/> and <see cref="Find{T}"/> find the
+/// inherited values above it. A context made with the public constructor is a frame's, with no
+/// position: what the web and the server build with until #1395, where those two answer null.
 /// </para>
 /// </summary>
 public sealed class ComponentContext
@@ -25,9 +25,12 @@ public sealed class ComponentContext
     /// <param name="route">The route the tree is drawn for; <see cref="RouteValues.Empty"/> when none is handed.</param>
     /// <param name="inFlow">Whether the components built with it were asked to draw in the flow: what a
     /// realizer hands a subtree under an <see cref="Primitives.InFlow"/> that it draws without positions.</param>
+    /// <param name="reducedMotion">Whether the person asked their system for less motion. False is the
+    /// answer of a context no host draws at a person's settings (an icon built once, a message), and a
+    /// host that draws one states it (#499).</param>
     public ComponentContext(IAppTheme theme, float typeScale = 1f,
         Density density = Density.Comfortable, Func<string, TypeStyle, float>? measureText = null,
-        RouteValues? route = null, bool inFlow = false)
+        RouteValues? route = null, bool inFlow = false, bool reducedMotion = false)
     {
         _theme = theme;
         _typeScale = typeScale;
@@ -35,6 +38,7 @@ public sealed class ComponentContext
         _measureText = measureText;
         _route = route ?? RouteValues.Empty;
         _inFlow = inFlow;
+        _reducedMotion = reducedMotion;
     }
 
     /// <summary>The context of a position: its frame's values come from the position's owner.</summary>
@@ -52,6 +56,7 @@ public sealed class ComponentContext
     private readonly Func<string, TypeStyle, float>? _measureText;
     private readonly RouteValues _route;
     private readonly bool _inFlow;
+    private readonly bool _reducedMotion;
 
     /// <summary>The frame this position builds in, with the position registered as one that read it.</summary>
     private ComponentContext ReadFrame(ComponentElement position)
@@ -156,6 +161,19 @@ public sealed class ComponentContext
     /// phone's. A component reads it where it reads the theme, and never asks which target it is.
     /// </summary>
     public Density Density => _position is { } at ? ReadFrame(at).Density : _density;
+
+    /// <summary>
+    /// Whether the person asked their system for less motion: a component that advances on its own (a
+    /// clock, a carousel) rests when it is true, as the SDK's own transitions and loops do. It is the
+    /// system's setting on Photon, false on the server, and in the browser false while a served page
+    /// hydrates and the browser's own answer after it (#499).
+    /// <para>
+    /// A component reads it where it reads <see cref="Density"/>: a position reads its owner's frame and
+    /// is registered as one of its readers, so a frame that hands the other answer builds it again, and
+    /// a stateful one hears <see cref="StatefulComponent.OnDependenciesChanged"/> first.
+    /// </para>
+    /// </summary>
+    public bool ReducedMotion => _position is { } at ? ReadFrame(at).ReducedMotion : _reducedMotion;
 
     /// <summary>
     /// How WIDE this text would be in this style, in dp.

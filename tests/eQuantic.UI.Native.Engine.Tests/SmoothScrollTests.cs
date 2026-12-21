@@ -26,7 +26,7 @@ public class SmoothScrollTests
 
     private static PhotonHost Mount(bool smooth = true)
     {
-        var host = new PhotonHost(new LongPage(), PhotonTheme.Instance, ThemeMode.Light, 300, 200)
+        var host = new PhotonHost(new LongPage(), PhotonTheme.Instance, TestSettings.Light, 300, 200)
         {
             SmoothScroll = smooth,
         };
@@ -83,7 +83,7 @@ public class SmoothScrollTests
     public void ReduceMotion_TurnsItOffWhateverTheAppAsked()
     {
         var host = Mount();
-        host.ReducedMotion = true;
+        host.Settings = host.Settings with { ReducedMotion = true };
         host.ScrollBy(150, 100, 0, 200);
         ContentTop(host, 16).Should().Be(-200, "smooth scrolling IS movement");
     }

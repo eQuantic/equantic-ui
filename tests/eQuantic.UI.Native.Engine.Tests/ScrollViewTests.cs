@@ -204,7 +204,7 @@ public class ScrollViewTests
         var host = new PhotonHost(new ScrollView(new BuildsAText(), ScrollAxis.Horizontal)
         {
             Width = SizeValue.Fixed(120), Height = SizeValue.Fixed(80), FillViewport = true,
-        }, PhotonTheme.Instance, ThemeMode.Light, 200, 200);
+        }, PhotonTheme.Instance, TestSettings.Light, 200, 200);
 
         var frame = host.RenderFrame(new DisplayListBuilder());
 
@@ -260,7 +260,7 @@ public class ScrollViewTests
 
         using var backend = new ReferenceBackend();
         using var surface = backend.CreateSurface(140, 120);
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 140, 120);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 140, 120);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         backend.Render(builder.Build(), surface);

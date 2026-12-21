@@ -65,7 +65,7 @@ public class CodeEditorPerfTests
         var text = string.Join("\n", Enumerable.Range(0, 50_000).Select(i => $"    var needle{i} = compute(a, {i});"));
         var editor = new CodeEditor(text, "csharp") { Height = SizeValue.Fill, Search = "needle" };
         editor.Editor.SelectAll();
-        var host = new PhotonHost(editor, PhotonTheme.Instance, ThemeMode.Light, 800, 600);
+        var host = new PhotonHost(editor, PhotonTheme.Instance, TestSettings.Light, 800, 600);
         host.RenderFrame(new DisplayListBuilder());
         var frame = host.RenderFrame(new DisplayListBuilder());
         var viewport = frame.ScrollRegions.First(r => r.Axis == ScrollAxis.Vertical);

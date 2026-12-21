@@ -68,9 +68,12 @@ public sealed class PhotonTester : IDisposable
     /// Comfortable for a touch screen.</param>
     /// <param name="mode">The theme's mode the frame paints in.</param>
     /// <param name="typeScale">The system's text size, as a multiple of the theme's.</param>
+    /// <param name="contrast">The contrast level the person asked their system for, which the frame paints at.</param>
+    /// <param name="reducedMotion">Whether the person asked their system for less motion, which a component reads
+    /// from its context (<see cref="ComponentContext.ReducedMotion"/>) and the frame runs its motion at.</param>
     public PhotonTester(IAppTheme? theme = null, CultureInfo? culture = null, float width = 1280f,
         float height = 800f, Density density = Density.Comfortable, ThemeMode mode = ThemeMode.Light,
-        float typeScale = 1f)
+        float typeScale = 1f, ContrastLevel contrast = ContrastLevel.Standard, bool reducedMotion = false)
     {
         if (!(width >= 1)) throw new ArgumentOutOfRangeException(nameof(width), width, "A viewport is at least one dp wide.");
         if (!(height >= 1)) throw new ArgumentOutOfRangeException(nameof(height), height, "A viewport is at least one dp tall.");
@@ -83,6 +86,8 @@ public sealed class PhotonTester : IDisposable
         Density = density;
         Mode = mode;
         TypeScale = typeScale;
+        Contrast = contrast;
+        ReducedMotion = reducedMotion;
     }
 
     /// <summary>The theme every component builds and paints with.</summary>
@@ -105,6 +110,12 @@ public sealed class PhotonTester : IDisposable
 
     /// <summary>The system's text size, as a multiple of the theme's.</summary>
     public float TypeScale { get; }
+
+    /// <summary>The contrast level the frame paints at.</summary>
+    public ContrastLevel Contrast { get; }
+
+    /// <summary>Whether the person asked for less motion.</summary>
+    public bool ReducedMotion { get; }
 
     /// <summary>The page's layout in the last frame, from the root down.</summary>
     public MeasuredNode Root
@@ -145,7 +156,11 @@ public sealed class PhotonTester : IDisposable
         Unmount();
         Boundary.ClearContained();
         Mount();
-        _host = new PhotonHost(root, Theme, Mode, Width, Height, ApproximateTextMeasurer.Instance, TypeScale, Boundary)
+        var settings = new SystemSettings
+        {
+            Mode = Mode, Contrast = Contrast, ReducedMotion = ReducedMotion, TypeScale = TypeScale,
+        };
+        _host = new PhotonHost(root, Theme, settings, Width, Height, ApproximateTextMeasurer.Instance, Boundary)
         {
             Density = Density,
             // As every production shell runs it: each frame's layout nodes are handed to the next.

@@ -17,7 +17,7 @@ public class HostResizeTests
         var root = new Column(gap: 0) { Width = SizeValue.Fill, Height = SizeValue.Fill };
         root.Add(new Button("Go", onPressed: () => presses++) { Expand = true });
 
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 360, 400);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 360, 400);
         var before = host.RenderFrame(new DisplayListBuilder());
         before.Root.Bounds.Width.Should().Be(360);
         var narrow = before.HitRegions[0].Bounds.Width;
@@ -39,7 +39,7 @@ public class HostResizeTests
     [Fact]
     public void Resize_ToTheSameSize_IsANoop()
     {
-        var host = new PhotonHost(new Box(), PhotonTheme.Instance, ThemeMode.Light, 360, 400);
+        var host = new PhotonHost(new Box(), PhotonTheme.Instance, TestSettings.Light, 360, 400);
         host.RenderFrame(new DisplayListBuilder());
         host.NeedsRender.Should().BeFalse();
         host.Resize(360, 400);

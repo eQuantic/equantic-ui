@@ -41,7 +41,7 @@ public class PinnedScrolledNativeTests
         };
 
     private static DrawCommand[] Frame(VisualNode root, float timeMs = 0) =>
-        Frame(new PhotonHost(root, Theme, ThemeMode.Light, 200, 200), timeMs);
+        Frame(new PhotonHost(root, Theme, TestSettings.Light, 200, 200), timeMs);
 
     private static DrawCommand[] Frame(PhotonHost host, float timeMs = 0)
     {
@@ -168,7 +168,7 @@ public class PinnedScrolledNativeTests
             frame.Where(c => c.Kind == DrawCommandKind.FillRRect).Select(c => (Color?)c.Paint.Color).SingleOrDefault();
 
         var page = new Scrolling();
-        var host = new PhotonHost(page, Theme, ThemeMode.Light, 200, 200);
+        var host = new PhotonHost(page, Theme, TestSettings.Light, 200, 200);
         Fill(Frame(host, 0)).Should().BeNull("at the top the header draws nothing");
 
         page.ScrollTo(20);

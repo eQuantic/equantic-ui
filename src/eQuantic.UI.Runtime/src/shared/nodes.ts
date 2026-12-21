@@ -27,13 +27,17 @@ export interface ColorValue {
   a: number;
 }
 
-/** Paired light/dark color — mirrors `ColorToken`. */
+/**
+ * Paired light/dark color — what a reader asks of a `ColorToken`, the twin every token in the browser is. Its legs
+ * at `ContrastLevel.More` answer as C#'s do, the Standard leg where the token states no other, and `differsAtMore`
+ * says whether it states one: how the token keeps them is its own.
+ */
 export interface ColorTokenValue {
-  light: ColorValue;
-  dark: ColorValue;
-  /** The legs at `ContrastLevel.More`, present only where one differs from its Standard leg. */
-  moreLight?: ColorValue;
-  moreDark?: ColorValue;
+  readonly light: ColorValue;
+  readonly dark: ColorValue;
+  readonly moreLight: ColorValue;
+  readonly moreDark: ColorValue;
+  readonly differsAtMore: boolean;
 }
 
 /**

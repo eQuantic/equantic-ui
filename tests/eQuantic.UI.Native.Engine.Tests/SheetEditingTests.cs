@@ -31,7 +31,7 @@ public class SheetEditingTests
     private static (PhotonHost Host, SheetController Sheet) Open()
     {
         var page = new Page();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 600, 400);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 600, 400);
         host.RenderFrame(new DisplayListBuilder());
         host.PressDown(48, 14);
         host.PressUp(48, 14);

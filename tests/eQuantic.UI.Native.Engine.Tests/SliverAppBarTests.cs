@@ -422,7 +422,7 @@ public class SliverAppBarTests
     private static PhotonHost Open(params Sliver[] slivers)
     {
         var host = new PhotonHost(new CustomScrollView(slivers) { Height = SizeValue.Fixed(Viewport) }, Photon,
-            ThemeMode.Light, 600, Viewport)
+            TestSettings.Light, 600, Viewport)
         {
             SmoothScroll = false,
         };
@@ -473,7 +473,7 @@ public class SliverAppBarTests
             new CustomScrollView([new SliverAppBar("Inbox", null, null, new FlexibleSpaceBar(Cover()), 200, true)])
             {
                 Height = SizeValue.Fixed(100),
-            }, Photon, ThemeMode.Light, 600, 100)
+            }, Photon, TestSettings.Light, 600, 100)
         {
             SmoothScroll = false,
         };

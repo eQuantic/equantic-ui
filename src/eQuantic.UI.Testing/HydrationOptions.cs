@@ -1,7 +1,7 @@
 namespace eQuantic.UI.Testing;
 
-/// <summary>How <see cref="HydrationAssert"/> draws a page: how long it waits, how wide the window is, and the cookies the
-/// browser holds.</summary>
+/// <summary>How <see cref="HydrationAssert"/> draws a page: how long it waits, how wide the window is, the cookies the
+/// browser holds, and what the browser reports of the person's settings.</summary>
 public sealed class HydrationOptions
 {
     /// <summary>How long the page has to load its scripts and hydrate. Thirty seconds unless said.</summary>
@@ -27,4 +27,11 @@ public sealed class HydrationOptions
     /// </para>
     /// </summary>
     public IReadOnlyDictionary<string, string> Cookies { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>
+    /// Whether the browser reports that the person prefers reduced motion (#499). The server draws a page with motion
+    /// as written, since it cannot know, and the page hydrates with it, then settles to what the browser reports: the
+    /// report's <see cref="HydrationReport.Html"/> is the page after that. False unless said.
+    /// </summary>
+    public bool ReducedMotion { get; init; }
 }

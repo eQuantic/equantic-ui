@@ -162,7 +162,7 @@ public class AGradientRunsAsTheBrowserDrawsItTests
     {
         var page = new Box(new BoxStyle { Background = White },
             new Box(style with { Width = width, Height = height }));
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, width, height) { SmoothScroll = false };
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, width, height) { SmoothScroll = false };
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         return builder.Build();
@@ -201,7 +201,7 @@ public class AGradientRunsAsTheBrowserDrawsItTests
     {
         var text = new Text("A gradient headline",
             gradient: new LinearGradient(Black, new ColorToken(Color.Transparent), GradientDirection.ToBottomRight));
-        var host = new PhotonHost(text, PhotonTheme.Instance, ThemeMode.Light, 480, 120)
+        var host = new PhotonHost(text, PhotonTheme.Instance, TestSettings.Light, 480, 120)
         {
             TextRasterizer = new FixedWidthRasterizer(),
             SmoothScroll = false,

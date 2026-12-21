@@ -15,6 +15,7 @@ import { SheetController } from './components/SheetController';
 import { CellRef } from './components/CellRef';
 import { SheetRange } from './components/SheetRange';
 import { SizeValue } from './value-types';
+import { settledUnder } from '../utils/test-reduced-motion';
 
 /** Where the sheet's data and its window sit, deep under its first rows: a window found by a walk over the rows from
  * the first would ask its spans ninety thousand questions more there. */
@@ -105,7 +106,7 @@ describe('a spreadsheet of 100 000 × 100 on the web', { timeout: HANG_MS }, () 
     document.body.innerHTML = '';
     frames.length = 0;
     window.requestAnimationFrame = ((callback: FrameRequestCallback) => frames.push(callback)) as never;
-    window.matchMedia = ((query: string) => ({ matches: query.includes('reduce'), media: query })) as never;
+    settledUnder(true);
   });
 
   afterEach(() => {

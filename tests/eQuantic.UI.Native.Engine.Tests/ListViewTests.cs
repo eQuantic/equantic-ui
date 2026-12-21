@@ -27,7 +27,7 @@ public class ListViewTests
         var list = new ListView(count, Extent, Row) { Height = SizeValue.Fixed(Viewport) };
         // Smooth scroll GLIDES toward a wheel target over many frames — right in the window,
         // nondeterministic in a test. Direct offsets make each frame a pure function of the input.
-        var host = new PhotonHost(list, PhotonTheme.Instance, ThemeMode.Light, 600, Viewport)
+        var host = new PhotonHost(list, PhotonTheme.Instance, TestSettings.Light, 600, Viewport)
         {
             SmoothScroll = false,
         };

@@ -27,7 +27,7 @@ public class GroupRoleSemanticsTests
 
     private static (PhotonHost Host, RealizeResult Frame) Render(VisualNode root)
     {
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 400, 400);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 400, 400);
         var frame = host.RenderFrame(new DisplayListBuilder());
         return (host, frame);
     }

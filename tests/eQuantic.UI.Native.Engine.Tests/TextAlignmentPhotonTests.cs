@@ -37,7 +37,7 @@ public class TextAlignmentPhotonTests
     private static DrawCommand[] Render(VisualNode root, float width = 400, float height = 200)
     {
         var builder = new DisplayListBuilder();
-        PhotonRealizer.Realize(root, width, height, Theme, ThemeMode.Light, ContrastLevel.Standard, builder);
+        PhotonRealizer.Realize(root, width, height, Theme, TestSettings.Light, builder);
         return builder.Build().Commands.ToArray();
     }
 
@@ -140,7 +140,7 @@ public class TextAlignmentPhotonTests
         List<DrawCommand> Pieces(TextAlignment align)
         {
             var service = new FixedAdvance();
-            var host = new PhotonHost(Rich(align), Theme, ThemeMode.Light, 150, 200, measurer: service)
+            var host = new PhotonHost(Rich(align), Theme, TestSettings.Light, 150, 200, measurer: service)
             {
                 TextRasterizer = service,
             };
@@ -180,7 +180,7 @@ public class TextAlignmentPhotonTests
                 new TextRun("here") { Destination = "/docs/start" },
             ]);
         var service = new FixedAdvance();
-        var host = new PhotonHost(text, Theme, ThemeMode.Light, 150, 200, measurer: service)
+        var host = new PhotonHost(text, Theme, TestSettings.Light, 150, 200, measurer: service)
         {
             TextRasterizer = service,
         };

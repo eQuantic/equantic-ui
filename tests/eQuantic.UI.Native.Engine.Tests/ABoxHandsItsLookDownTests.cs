@@ -47,7 +47,7 @@ public class ABoxHandsItsLookDownTests
     private static TextMeasurement Measured(VisualNode root) => Node<Text>(Laid(root)).Text!;
 
     private static RealizeResult Realize(VisualNode root, DisplayListBuilder builder) =>
-        PhotonRealizer.Realize(root, 400, 400, Theme, ThemeMode.Light, ContrastLevel.Standard, builder);
+        PhotonRealizer.Realize(root, 400, 400, Theme, TestSettings.Light, builder);
 
     /// <summary>The placeholder bars a frame with no text service draws, one per line, top to bottom.</summary>
     private static List<Rect> Bars(VisualNode root)
