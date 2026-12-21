@@ -205,7 +205,7 @@ internal sealed class FormulaFixtureSource
             Row(writer, fixture.Row, () =>
             {
                 Text(writer, "A" + fixture.Row, fixture.Id);
-                Formula(writer, "B" + fixture.Row, fixture.WrittenFormula);
+                Formula(writer, "B" + fixture.Row, fixture.WrittenFormula, fixture.IsArray);
                 for (var i = 0; i < fixture.Inputs.Count; i++) Input(writer, ColumnName(3 + i) + fixture.Row, fixture, i);
             });
         }
@@ -265,11 +265,18 @@ internal sealed class FormulaFixtureSource
         writer.WriteEndElement();
     }
 
-    private static void Formula(XmlWriter writer, string reference, string formula)
+    private static void Formula(XmlWriter writer, string reference, string formula, bool array = false)
     {
         writer.WriteStartElement("c");
         writer.WriteAttributeString("r", reference);
-        writer.WriteElementString("f", Stored(formula));
+        writer.WriteStartElement("f");
+        if (array)
+        {
+            writer.WriteAttributeString("t", "array");
+            writer.WriteAttributeString("ref", reference);
+        }
+        writer.WriteString(Stored(formula));
+        writer.WriteEndElement();
         writer.WriteEndElement();
     }
 

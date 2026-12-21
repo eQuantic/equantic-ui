@@ -84,6 +84,16 @@ public class FormulaFixtureSourceTests
     }
 
     [Fact]
+    public void AFormulaBetweenBraces_IsAnArrayOne_WrittenWithoutThem()
+    {
+        var fixture = new FormulaFixtureCase("x", "{=SUM((C{row}:E{row}=\"a\")*F{row}:H{row})}", [], "", 10);
+
+        fixture.IsArray.Should().BeTrue();
+        fixture.WrittenFormula.Should().Be("=SUM((C10:E10=\"a\")*F10:H10)");
+        new FormulaFixtureCase("x", "=C{row}", [], "", 10).IsArray.Should().BeFalse("a row mark opens with a brace too");
+    }
+
+    [Fact]
     public void ATableRow_IsACaseOfItsOwn_NamedAfterTheCaseThatReadsItAndFollowingItInOrder()
     {
         // A formula that names a row below its own reads the inputs of the cases after it (the fixture's header says so).
@@ -225,6 +235,7 @@ public class FormulaFixtureSourceTests
         {
             ((string?)cells["A" + fixture.Row]?.Descendants(Main + "t").Single()).Should().Be(fixture.Id);
             cells["B" + fixture.Row].Element(Main + "f")!.Value.Should().Be(FormulaFixtureSource.Stored(fixture.WrittenFormula));
+            (cells["B" + fixture.Row].Element(Main + "f")!.Attribute("t")?.Value == "array").Should().Be(fixture.IsArray, fixture.Id);
             for (var i = 0; i < fixture.Inputs.Count; i++)
             {
                 var input = fixture.Inputs[i];

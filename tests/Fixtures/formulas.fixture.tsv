@@ -9,6 +9,8 @@
 #   id       what the case pins, a dotted name that is unique in the file
 #   formula  the formula under test, in Excel's own form, with {row} standing for the case's own row of the sheet
 #            ({row+2} and {row-1} stand for a row below or above it). It is written in column B of that row
+#            A formula between braces, {=SUM(...)}, is entered as an array formula, the way Excel shows one: Excel reads
+#            a plain formula of a file by the rules from before dynamic arrays, and this one as it reads one typed today
 #   inputs   the cells the formula reads, written from column C onward, separated by |. Each is
 #              a number           1   -2.5   1E+30
 #              TRUE or FALSE      a boolean
@@ -869,7 +871,7 @@ sumproduct.array.isnumber	=SUMPRODUCT(--ISNUMBER(C{row}:E{row}))	1|x|3	2
 sumproduct.array.isnumber.search	=SUMPRODUCT(--ISNUMBER(SEARCH("a",C{row}:E{row})))	bar|foo|A	the cells that hold a text: 2
 sumproduct.array.round	=SUMPRODUCT(ROUND(C{row}:E{row},0))	1.4|2.6|3.5	8
 sumproduct.array.unique	=SUMPRODUCT(1/COUNTIF(C{row}:G{row},C{row}:G{row}))	a|b|a|c|b	the distinct values counted, a criteria that is an array: 3
-sumproduct.array.if	=SUMPRODUCT(IF(C{row}:E{row}>1,C{row}:E{row},0))	1|2|3	IF reads its test as one value unless the formula is entered as an array: Excel decides
+sumproduct.array.if	{=SUMPRODUCT(IF(C{row}:E{row}>1,C{row}:E{row},0))}	1|2|3	IF over an array test, entered as an array: 5
 sumproduct.array.grid	=SUMPRODUCT(C{row}:D{row}*E{row}:E{row+1})	1|2|10	a row times a column is the grid of the two: 90
 sumproduct.array.grid.r2	=C{row}&D{row}&E{row}	||20	row 2 of the table sumproduct.array.grid reads
 sumproduct.array.vertical	=SUMPRODUCT((C{row}:C{row+2}="a")*D{row}:D{row+2})	a|1	4
@@ -3008,3 +3010,37 @@ indirect.match	=MATCH("c",INDIRECT("C{row}:C{row+3}"),0)	a	3
 indirect.match.r2	=C{row}&""	b	row 2 of the table indirect.match reads
 indirect.match.r3	=C{row}&""	c	row 3 of the table indirect.match reads
 indirect.match.r4	=C{row}&""	d	row 4 of the table indirect.match reads
+
+# A range whose end is computed, and arrays read by the functions that read many values (7e and 7f)
+range.op.index	=SUM(C{row}:INDEX(C{row}:F{row},3))	1|2|3|4	a range whose end is a function's reference: 6
+range.op.offset	=SUM(C{row}:OFFSET(C{row},0,2))	1|2|3|4	6
+range.op.both	=SUM(INDEX(C{row}:F{row},2):INDEX(C{row}:F{row},4))	1|2|3|4	9
+sumproduct.array.row	=SUMPRODUCT(ROW(C{row}:C{row+2})-ROW(C{row})+1)		ROW of a range is an array: 6
+sumproduct.array.row.r2	=C{row}&""		row 2 of the table sumproduct.array.row reads
+sumproduct.array.row.r3	=C{row}&""		row 3 of the table sumproduct.array.row reads
+sum.array.condition	{=SUM((C{row}:E{row}="a")*F{row}:H{row})}	a|b|a|1|2|3	4
+sum.array.len	{=SUM(LEN(C{row}:E{row}))}	abc|d|ef	6
+sum.array.if	{=SUM(IF(C{row}:E{row}>1,F{row}:H{row}))}	1|2|3|4|5|6	the FALSE of a branch left out is no number of an array: 11
+sum.array.countif	{=SUM(COUNTIF(C{row}:E{row},F{row}:G{row}))}	a|b|a|a|b	a criteria that is an array: 3
+average.array.if	{=AVERAGE(IF(C{row}:E{row}>1,C{row}:E{row}))}	1|2|3	2.5
+count.array.errors	{=COUNT(1/(C{row}:E{row}>1))}	1|2|3	an error of an array is not counted: 2
+counta.array	{=COUNTA(C{row}:E{row}&"")}	a||b	a text of an array counts though it is empty: 3
+max.array.condition	{=MAX((C{row}:E{row}="a")*F{row}:H{row})}	a|b|a|1|9|3	3
+min.array.if	{=MIN(IF(C{row}:E{row}="a",F{row}:H{row}))}	a|b|a|5|1|3	3
+median.array.if	{=MEDIAN(IF(C{row}:E{row}>1,C{row}:E{row}))}	1|2|4	3
+large.array	{=LARGE((C{row}:E{row}="a")*F{row}:H{row},2)}	a|b|a|1|9|3	1
+small.array.if	{=SMALL(IF(C{row}:E{row}="a",F{row}:H{row}),2)}	a|b|a|5|1|3	5
+and.array	{=AND(C{row}:E{row}>0)}	1|2|0	FALSE
+or.array	{=OR(C{row}:E{row}="b")}	a|b|c	TRUE
+textjoin.array.if	{=TEXTJOIN(",",TRUE,IF(C{row}:E{row}>1,F{row}:H{row},""))}	1|2|3|a|b|c	b,c
+concat.array	{=CONCAT(C{row}:E{row}&"-")}	a|b|c	a-b-c-
+match.array.two	{=MATCH(1,(C{row}:E{row}="a")*(F{row}:H{row}=2),0)}	a|a|b|1|2|2	two keys: 2
+index.array.two	{=INDEX(I{row}:K{row},MATCH(1,(C{row}:E{row}="a")*(F{row}:H{row}=2),0))}	a|a|b|1|2|2|x|y|z	y
+xlookup.array.two	{=XLOOKUP(1,(C{row}:E{row}="a")*(F{row}:H{row}=2),I{row}:K{row})}	a|a|b|1|2|2|x|y|z	y
+sum.array.first	{=LEN(C{row}:E{row})}	abc|d|ef	an array where one value is read is its first: 3
+
+# What a formula that names its own cell answers: Excel warns of a circular reference where it calls one (last on purpose)
+row.names.itself	=ROW(B{row})		its row, and no cycle
+offset.names.itself	=OFFSET(B{row},0,1)	5	whether OFFSET reads the cell it starts from: 5, or 0 for a cycle
+index.names.itself	=INDEX(B{row}:E{row},1,2)	5|6	whether a range that holds the cell is a cycle whatever is read of it
+if.names.itself	=IF(TRUE,1,B{row})		whether a branch that is not read makes a cycle
