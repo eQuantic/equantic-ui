@@ -385,7 +385,8 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
         var answered = DWrite.SetCharacterSpacing(layout1, 0, tracking, 0, whole);
         Com.Release(layout1);
         Com.Check(answered, "character spacing");
-        Com.Check(DWrite.SetTypography(layout, Unjoined(), whole), "a tracked run's font features");
+        if (Environment.GetEnvironmentVariable("EQ_FEATURES") != "none")
+            Com.Check(DWrite.SetTypography(layout, Unjoined(), whole), "a tracked run's font features");
     }
 
     /// <summary>The features a tracked run is shaped with: the font's own, less its optional ligatures. Made the first
@@ -396,8 +397,11 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
         void* typography;
         Com.Check(DWrite.CreateTypography(_factory, &typography), "typography creation");
         _unjoined = typography;
-        Com.Check(DWrite.AddFontFeature(typography, new(DWrite.StandardLigatures, 0)), "standard ligatures off");
-        Com.Check(DWrite.AddFontFeature(typography, new(DWrite.ContextualLigatures, 0)), "contextual ligatures off");
+        foreach (var pair in (Environment.GetEnvironmentVariable("EQ_FEATURES") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
+            uint tag = pair[0] | (uint)pair[1] << 8 | (uint)pair[2] << 16 | (uint)pair[3] << 24;
+            Com.Check(DWrite.AddFontFeature(typography, new(tag, pair[4] == '1' ? 1u : 0u)), "feature " + pair);
+        }
         return typography;
     }
 

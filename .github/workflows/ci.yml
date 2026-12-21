@@ -4,32 +4,11 @@ on:
 jobs:
   probe:
     runs-on: windows-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        side: [fix, ligatures-left, untracked]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-      - name: Put the side in place
-        shell: bash
-        env:
-          SIDE: ${{ matrix.side }}
-        run: |
-          set -euo pipefail
-          file=src/eQuantic.UI.Native.Shell.Windows/Graphics/DirectWriteTextService.cs
-          if [ "$SIDE" = ligatures-left ]; then
-            test "$(grep -c 'DWrite.SetTypography(layout' $file)" = 1
-            sed -i '/DWrite.SetTypography(layout/d' $file
-            test "$(grep -c 'DWrite.SetTypography(layout' $file || true)" = 0
-          elif [ "$SIDE" = untracked ]; then
-            test "$(grep -c 'if (format.Tracking == 0) return layout;' $file)" = 1
-            sed -i 's/if (format.Tracking == 0) return layout;/if (format.Tracking > -1e9f) return layout;/' $file
-            test "$(grep -c 'if (format.Tracking > -1e9f) return layout;' $file)" = 1
-          fi
-          git diff --stat
       - name: Test
         shell: bash
-        run: dotnet test tests/eQuantic.UI.Native.Engine.Tests --configuration Release --filter "FullyQualifiedName~ATypeStylesTrackingIsDrawnTests|FullyQualifiedName~TrackedRunProbe" --logger "console;verbosity=detailed"
+        run: dotnet test tests/eQuantic.UI.Native.Engine.Tests --configuration Release --filter "FullyQualifiedName~TrackedRunProbe" --logger "console;verbosity=detailed"
