@@ -58,16 +58,17 @@ internal sealed class LookFamily
         System.IO.Path.Combine(ShrinkingBaseline.RepositoryRoot(), "tests", "eQuantic.UI.Native.Engine.Tests", "Coverage", "catalog-look");
 
     /// <summary>Every family: one per customization baseline, with the file of its looks, or none yet.</summary>
-    public static IReadOnlyList<LookFamily> ReadAll() =>
-        Directory.EnumerateFiles(Customization(), "*.baseline.txt").Order(StringComparer.Ordinal).Select(Read).ToList();
+    public static IReadOnlyList<LookFamily> ReadAll(string? customization = null, string? looks = null) =>
+        Directory.EnumerateFiles(customization ?? Customization(), "*.baseline.txt").Order(StringComparer.Ordinal)
+            .Select(path => Read(path, looks ?? Folder())).ToList();
 
-    private static LookFamily Read(string customization)
+    private static LookFamily Read(string customization, string folder)
     {
         var name = System.IO.Path.GetFileName(customization);
         var owns = File.ReadLines(customization).Where(line => line.StartsWith(OwnsPrefix, StringComparison.Ordinal))
             .SelectMany(line => line[OwnsPrefix.Length..].Split(' ', StringSplitOptions.RemoveEmptyEntries))
             .ToHashSet(StringComparer.Ordinal);
-        var family = new LookFamily(name, System.IO.Path.Combine(Folder(), name), owns);
+        var family = new LookFamily(name, System.IO.Path.Combine(folder, name), owns);
         if (!File.Exists(family.Path)) return family;
 
         var lines = File.ReadAllLines(family.Path);

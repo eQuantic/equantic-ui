@@ -88,41 +88,80 @@ public class CatalogLookTests(ITestOutputHelper output)
 
     /// <summary>
     /// Every leaf member of every slot record, a ladder's every rung and a nested slot's every member, is moved to a value that
-    /// differs from the one the probe theme states, at every rank, asserted member by member. The members are read again here
-    /// by a walk of the record types of their own, so a record the census's reflection skips fails here by name.
+    /// differs from the one the probe theme states, at every rank, asserted member by member. The members are found here WITHOUT the
+    /// census's own reflection, twice: by walking every public property of the record types (a property that is neither a record
+    /// nor settable would be skipped by the census and is a failure here by name), and through the theme's JSON
+    /// (<c>ThemeBridge.SerializeJson</c>), where every leaf the moved theme writes must be written another way than the probe
+    /// theme writes it, and every leaf the probe theme writes must be among them. A list of colours is compared by its elements.
     /// </summary>
     [Fact]
     public void EveryLeafOfEverySlot_IsMovedToAValueThatDiffersFromTheProbeThemes()
     {
         var census = Catalog.Value.Census;
-        var wrong = new List<string>();
-        var reached = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var slot in ThemeSlot.OfTheTheme())
+        var slots = ThemeSlot.OfTheTheme();
+
+        // 1. Every public property of every record type is a leaf the census moves, a record it descends into, or a failure.
+        var reflected = new List<string>();
+        var skipped = new List<string>();
+        void Walk(Type record, string path)
         {
-            foreach (var path in MembersBelow(slot.Record, slot.Record.Name)) reached.Add(path);
+            foreach (var property in record.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+            {
+                var core = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
+                if (property.SetMethod is not { IsPublic: true }) { skipped.Add($"{path}.{property.Name}: no public setter"); continue; }
+                if (core.IsClass && core != typeof(string) && core.Assembly == typeof(IAppTheme).Assembly && core.GetProperties().Any(inner => inner.SetMethod is { IsPublic: true }))
+                    Walk(core, $"{path}.{property.Name}");
+                else reflected.Add($"{path}.{property.Name}");
+            }
+        }
+        foreach (var slot in slots) Walk(slot.Record, slot.Record.Name);
+        skipped.Should().BeEmpty("a member the census cannot set is a member it cannot move");
+        slots.SelectMany(slot => slot.Leaves).Select(leaf => leaf.Path).Should().BeEquivalentTo(reflected,
+            "every property of every record is a leaf the census moves");
+
+        // 2. Moved, by the theme's own JSON.
+        var wrong = new List<string>();
+        Dictionary<string, string> Leaves(IAppTheme theme)
+        {
+            using var json = System.Text.Json.JsonDocument.Parse(eQuantic.UI.Web.ThemeBridge.SerializeJson(theme));
+            var found = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var slot in slots)
+                if (json.RootElement.TryGetProperty(char.ToLowerInvariant(slot.Name[0]) + slot.Name[1..], out var written))
+                    Flatten(slot.Name, written, found);
+            return found;
+        }
+        var probe = Leaves(census.Probe);
+        probe.Should().NotBeEmpty("the probe theme states slots, and the JSON says so");
+        for (var rank = 0; rank < census.Ranks; rank++)
+        {
+            var moved = Leaves(census.Moved(rank));
+            foreach (var (path, value) in probe)
+                if (!moved.TryGetValue(path, out var now)) wrong.Add($"{path} at rank {rank}: written by the probe theme and not by the moved one");
+                else if (now == value) wrong.Add($"{path} at rank {rank}: {value}");
+        }
+        foreach (var line in wrong) output.WriteLine(line);
+        wrong.Should().BeEmpty("a leaf moved to the value the probe theme states would make a slot that is read look unread");
+
+        // The leaves the census moves, by value: a list is the same list when its elements are.
+        foreach (var slot in slots)
+        {
             var stated = slot.StatedBy(census.Probe);
             for (var rank = 0; rank < census.Ranks; rank++)
             {
                 var moved = slot.Moved(stated, _ => true, (leaf, held) => leaf.Candidates(held)[Math.Min(rank, leaf.Candidates(held).Count - 1)]);
                 foreach (var leaf in slot.Leaves)
-                    if (Equals(leaf.Read(moved), leaf.Read(stated))) wrong.Add($"{leaf.Path} at rank {rank}: {leaf.Read(moved) ?? "null"}");
+                    SlotLeaf.SameValue(leaf.Read(moved), leaf.Read(stated)).Should().BeFalse($"{leaf.Path} at rank {rank} is moved");
             }
         }
-
-        foreach (var line in wrong) output.WriteLine(line);
-        wrong.Should().BeEmpty("a leaf moved to the value the probe theme states would make a slot that is read look unread");
-        ThemeSlot.OfTheTheme().SelectMany(slot => slot.Leaves).Select(leaf => leaf.Path).Should().BeEquivalentTo(reached,
-            "every member of every record is a leaf the census moves");
+        SlotLeaf.SameValue(new[] { new ColorToken(Color.Black) }, new List<ColorToken> { new(Color.Black) }).Should().BeTrue("two lists of the same colours are the same value");
+        SlotLeaf.SameValue(new[] { new ColorToken(Color.Black) }, new[] { new ColorToken(Color.White) }).Should().BeFalse();
     }
 
-    private static IEnumerable<string> MembersBelow(Type record, string path)
+    private static void Flatten(string path, System.Text.Json.JsonElement element, Dictionary<string, string> into)
     {
-        foreach (var member in ThemeSlot.MembersOf(record))
-        {
-            var core = Nullable.GetUnderlyingType(member.PropertyType) ?? member.PropertyType;
-            if (ThemeSlot.IsRecord(core)) foreach (var below in MembersBelow(core, $"{path}.{member.Name}")) yield return below;
-            else yield return $"{path}.{member.Name}";
-        }
+        if (element.ValueKind == System.Text.Json.JsonValueKind.Object)
+            foreach (var member in element.EnumerateObject()) Flatten($"{path}.{member.Name}", member.Value, into);
+        else into[path] = element.GetRawText();
     }
 
     /// <summary>The foundation is the same under the probe theme and under every moved theme, member by member: the colours, the
@@ -210,6 +249,8 @@ public class CatalogLookTests(ITestOutputHelper output)
     [
         typeof(WritesBesideItsSlot), typeof(ReadsItsSlot), typeof(ShowsWhatItIsHanded), typeof(LeavesAMemberUnread),
         typeof(BuildsAnother), typeof(ReadsInOneVariantOnly), typeof(WritesAFoundationColour), typeof(ClampsItsSlot), typeof(RefusesMostSizes),
+        typeof(ChangesShapeWithItsSlot), typeof(ReadsFromTheSecondItem), typeof(PlacesByItsData), typeof(RefusesItsFilledForm),
+        typeof(RefusesEverySize), typeof(WritesZeros),
     ];
 
     private static readonly LookProbeSlot StatedByTheProbeTheme = new() { Gap = 8, Clamped = 5, IconSize = 24 };
@@ -290,11 +331,35 @@ public class CatalogLookTests(ITestOutputHelper output)
     public void AValueAComponentRefuses_IsFoundAndDropped_ForThatMemberAlone()
     {
         var found = Probe.Value;
-        found.Refused.Should().BeEquivalentTo(["LookProbeSlot.IconSize"],
+        found.Refused.Should().BeEquivalentTo(["LookProbeSlot.IconSize", "LookProbeSlot.StrictSize"],
             "the refusal is the icon size's, and the other members moved with it keep every value they have");
         found.Census.Unmeasured.Should().BeEmpty("a cell that some rank could draw is measured");
         found.Unmoved.Should().Contain("RefusesMostSizes  Icon.Color  TextMuted", "the icon's colour is read from the foundation");
         found.Dead.Select(dead => dead.Leaf).Should().NotContain("LookProbeSlot.IconSize");
+    }
+
+    /// <summary>
+    /// A member every second value of which a component refuses has no verdict: it is listed as unmeasured, which blinds the census, and
+    /// is never called dead. (A/B: counting a refused value as a drawn one makes <c>LookProbeSlot.StrictSize</c> a dead member.)
+    /// </summary>
+    [Fact]
+    public void AMemberEveryValueOfWhichIsRefused_IsUnmeasured_AndNeverDead()
+    {
+        Probe.Value.Dead.Select(dead => dead.Leaf).Should().NotContain("LookProbeSlot.StrictSize");
+        Probe.Value.Census.UnmeasuredLeaves.Should().ContainSingle().Which.Should().StartWith("LookProbeSlot.StrictSize");
+        Probe.Value.Census.Blind([]).Should().Contain(line => line.Contains("StrictSize"));
+    }
+
+    /// <summary>
+    /// A zero written on a member that can be unset (an opacity: something wrote it) is a look, and one on a member that cannot
+    /// (a border width, which is zero whether or not anything wrote it) says nothing. (A/B: skipping every zero loses the opacity.)
+    /// </summary>
+    [Fact]
+    public void AZeroWrittenOnAMemberThatCanBeUnset_IsALook()
+    {
+        var entries = Probe.Value.Unmoved.Where(entry => entry.StartsWith("WritesZeros  ", StringComparison.Ordinal)).ToList();
+        entries.Should().Contain("WritesZeros  Box.Opacity  0");
+        entries.Should().NotContain(entry => entry.Contains("BorderWidth"));
     }
 
     /// <summary>A member no component reads is named by its record, and a member read in one variant alone is not dead.</summary>
@@ -349,59 +414,157 @@ public class CatalogLookTests(ITestOutputHelper output)
         finally { folder.Delete(true); }
     }
 
+    // ---- what the census cannot see --------------------------------------------------------------
+
+    /// <summary>
+    /// A form a control refuses whole is a form whose looks the census does not read, and the lines of a baseline for them would read as
+    /// no longer found, and be removed by the regenerator. So the census says it is BLIND while it holds one, and neither its test nor
+    /// the regenerator goes on. (A/B: <c>Blind</c> without the dropped forms passes this test with the control's filled form gone.)
+    /// </summary>
+    [Fact]
+    public void AFormAControlRefuses_MakesTheCensusBlind()
+    {
+        Probe.Value.Census.Dropped.Should().ContainSingle().Which.Should().Contain(nameof(RefusesItsFilledForm));
+        Probe.Value.Census.Blind([]).Should().Contain(line => line.Contains(nameof(RefusesItsFilledForm)),
+            "the census is blind to what the filled form of that control draws");
+    }
+
+    /// <summary>A member a component reads only between two items is no dead member: the filled form holds three elements, so the
+    /// first, the middle and the last each differ. (A/B: with one element, <c>LookProbeSlot.SeparatorColor</c> is named dead.)</summary>
+    [Fact]
+    public void AMemberReadOnlyBetweenTwoItems_IsNotDead()
+    {
+        Probe.Value.Dead.Select(dead => dead.Leaf).Should().NotContain("LookProbeSlot.SeparatorColor");
+    }
+
+    /// <summary>
+    /// What the data decides is layout: the bars are sized by their values and drawn at an opacity of their own, and the census names
+    /// the opacity, a look, and not the size, which another data set changes. (A/B: without the twin, <c>PlacesByItsData  Box.Height  10</c>
+    /// is an entry.)
+    /// </summary>
+    [Fact]
+    public void WhatTheDataDecides_IsNoLook()
+    {
+        var entries = Probe.Value.Unmoved.Where(entry => entry.StartsWith("PlacesByItsData  ", StringComparison.Ordinal)).ToList();
+        entries.Should().Contain("PlacesByItsData  Box.Opacity  0.5");
+        entries.Should().NotContain(entry => entry.Contains("Box.Height"), "the height is the value times ten");
+    }
+
+    /// <summary>
+    /// A slot value that adds or removes a node moves the node's EXISTENCE, not what it carries: a component that draws a padded
+    /// wrapper unless the slot says no padding still writes the wrapper's opacity and the line's. (A/B: reading a node that exists in
+    /// one tree alone as moved, or matching children by index, loses both entries.)
+    /// </summary>
+    [Fact]
+    public void ASlotValueThatChangesTheShape_HidesNoLook()
+    {
+        Probe.Value.Unmoved.Where(entry => entry.StartsWith("ChangesShapeWithItsSlot  ", StringComparison.Ordinal))
+            .Should().Contain(["ChangesShapeWithItsSlot  Box.Opacity  0.5", "ChangesShapeWithItsSlot  Box.Opacity  0.7"]);
+    }
+
+    // ---- the baseline files ----------------------------------------------------------------------
+
+    private static string Scratch(out string customization, out string looks)
+    {
+        var root = Directory.CreateTempSubdirectory().FullName;
+        customization = Directory.CreateDirectory(Path.Combine(root, "customization")).FullName;
+        looks = Directory.CreateDirectory(Path.Combine(root, "looks")).FullName;
+        return root;
+    }
+
+    /// <summary>
+    /// A run of the regenerator is itself a run that passes: it removes the lines no longer found, then judges what is left against the
+    /// families as they are now. (A/B: judging against the family objects read before the removal fails every line of the clean tree
+    /// with "a line sits in a family that does not own what it names".)
+    /// </summary>
+    [Fact]
+    public void TheRegenerator_RemovesWhatIsStale_AndItsOwnRunPasses()
+    {
+        var root = Scratch(out var customization, out var looks);
+        try
+        {
+            File.WriteAllText(Path.Combine(customization, "a.baseline.txt"), "# owns: A\n");
+            File.WriteAllText(Path.Combine(looks, "a.baseline.txt"), "# a\nA  Text.Role  Caption  #1\nA  Text.Role  Label  #1\n");
+            var baselines = new LookBaselines(customization, looks);
+            var named = new Dictionary<string, string?> { ["A  Text.Role  Caption"] = "a.baseline.txt" };
+
+            baselines.Check(named, [], update: false, []).Keys.Should().ContainSingle().Which.Should().Contain("no longer finds");
+            baselines.Check(named, [], update: true, []).Should().BeEmpty("the run that regenerates is a run that passes");
+            File.ReadAllText(Path.Combine(looks, "a.baseline.txt")).Should().Be("# a\nA  Text.Role  Caption  #1\n");
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    /// <summary>A census that is blind to something does not regenerate, and says so: the lines of what it cannot see would be removed.</summary>
+    [Fact]
+    public void TheRegenerator_RefusesWhileTheCensusIsBlind()
+    {
+        var root = Scratch(out var customization, out var looks);
+        try
+        {
+            File.WriteAllText(Path.Combine(customization, "a.baseline.txt"), "# owns: A\n");
+            var text = "# a\nA  Text.Role  Caption  #1\n";
+            File.WriteAllText(Path.Combine(looks, "a.baseline.txt"), text);
+            var failures = new LookBaselines(customization, looks).Check(new Dictionary<string, string?>(), [], update: true, ["a form refused whole: A"]);
+            File.ReadAllText(Path.Combine(looks, "a.baseline.txt")).Should().Be(text, "a blind census removes nothing");
+            failures.Keys.Should().Contain(key => key.Contains("blind"));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    /// <summary>A component two families own, and a baseline file no family reads, fail by name, where the first owner would have it
+    /// silently and a stale line of the orphan would never be flagged.</summary>
+    [Fact]
+    public void AComponentOwnedTwice_AndAFileNobodyReads_Fail()
+    {
+        var root = Scratch(out var customization, out var looks);
+        try
+        {
+            File.WriteAllText(Path.Combine(customization, "a.baseline.txt"), "# owns: A\n");
+            File.WriteAllText(Path.Combine(customization, "b.baseline.txt"), "# owns: A B\n");
+            File.WriteAllText(Path.Combine(looks, "c.baseline.txt"), "# c\nC  Text.Role  Caption  #1\n");
+            var failures = new LookBaselines(customization, looks).Check(new Dictionary<string, string?>(), [], update: false, []);
+            failures.Where(pair => pair.Key.Contains("more than one family")).SelectMany(pair => pair.Value).Should().ContainSingle().Which.Should().Contain("A: a.baseline.txt and b.baseline.txt");
+            failures.Where(pair => pair.Key.Contains("nothing reads it")).SelectMany(pair => pair.Value).Should().ContainSingle().Which.Should().Be("c.baseline.txt");
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
     // ---- the catalog ----------------------------------------------------------------------------
 
     /// <summary>
     /// THE CENSUS OF THE REAL CATALOG. Every look no slot moves, every component that draws no look at all and every slot member
     /// that moves no component it styles is a line of its family's baseline with a decided reason, and every line is one the census
     /// still finds. A change that makes a component read a look from its slot leaves its line stale until the file is regenerated
-    /// (<c>EQ_UPDATE_CATALOG_LOOK=1</c>, which removes and never writes).
+    /// (<c>EQ_UPDATE_CATALOG_LOOK=1</c>, which removes and never writes, and does not run while the census is blind to anything).
     /// </summary>
     [Fact]
     public void EveryLook_IsMovedByItsSlot_OrIsListedWithItsReason()
     {
         var found = Catalog.Value;
-        found.Census.Unmeasured.Should().BeEmpty("a cell no moved theme could draw is no verdict on its looks, and would pass as unmoved");
-        var families = LookFamily.ReadAll();
+        var matrix = ShrinkingBaseline.Read(ShrinkingBaseline.PathOf("variant-matrix.baseline.txt")).Keys.ToList();
+        var blind = found.Census.Blind(matrix);
+        foreach (var line in blind) output.WriteLine(line);
+        blind.Should().BeEmpty("a census that cannot see a form, a cell or a member is no verdict on what it cannot see, and its absent looks "
+            + "would be taken for looks that moved");
 
-        var owners = families.SelectMany(family => family.Owns.Select(name => (name, family)))
-            .GroupBy(owned => owned.name, StringComparer.Ordinal)
-            .ToDictionary(group => group.Key, group => group.Select(owned => owned.family).ToList(), StringComparer.Ordinal);
+        var baselines = new LookBaselines();
+        var (owners, _) = baselines.Owners();
+        var families = baselines.Families();
 
-        // Each key the census names, and the family that owns it.
-        var named = new Dictionary<string, LookFamily?>(StringComparer.Ordinal);
+        // Each key the census names, and the NAME of the family that owns it.
+        var named = new Dictionary<string, string?>(StringComparer.Ordinal);
         var unowned = new List<string>();
-        foreach (var entry in found.Unmoved) Own(entry, entry[..entry.IndexOf("  ", StringComparison.Ordinal)]);
-        foreach (var type in found.Census.Silent) Own($"{type.Name}  draws no look", type.Name);
-        foreach (var (slot, leaf) in found.Dead)
-            named[$"{leaf}  moves nothing"] = SlotOwner(slot, found.Census, families, owners, unowned);
         void Own(string key, string component)
         {
-            if (owners.TryGetValue(component, out var owner)) named[key] = owner[0];
+            if (owners.TryGetValue(component, out var owner)) named[key] = owner;
             else { named[key] = null; unowned.Add($"{key}  (no family owns {component})"); }
         }
+        foreach (var entry in found.Unmoved) Own(entry, entry[..entry.IndexOf("  ", StringComparison.Ordinal)]);
+        foreach (var type in found.Census.Silent) Own($"{type.Name}  draws no look", type.Name);
+        foreach (var (slot, leaf) in found.Dead) named[$"{leaf}  moves nothing"] = SlotOwner(slot, found.Census, families, owners, unowned);
 
-        if (Environment.GetEnvironmentVariable(UpdateVariable) == "1")
-            foreach (var family in families)
-                family.Shrink(named.Where(pair => ReferenceEquals(pair.Value, family)).Select(pair => pair.Key).ToHashSet(StringComparer.Ordinal));
-        if (Environment.GetEnvironmentVariable(UpdateVariable) == "1") families = LookFamily.ReadAll();
-
-        var listed = families.SelectMany(family => family.Lines.Values.Select(line => (line, family))).ToList();
-        var failures = new Dictionary<string, List<string>>
-        {
-            ["a component or a slot record belongs to no family: add the component to the `# owns:` line of its customization file, or declare the record with `# slots:`"] = unowned,
-            ["a line repeats one above it"] = families.SelectMany(family => family.Repeated).ToList(),
-            ["a look no slot moves is no line of its family's baseline: take it from the slot (a member the component reads), or add the line BY HAND with the slice that moves it, or `kept:` and why"]
-                = named.Where(pair => pair.Value is not null && !pair.Value.Lines.ContainsKey(pair.Key)).Select(pair => $"{pair.Value!.Name}: {pair.Key}  <reason>").ToList(),
-            ["a line sits in a family that does not own what it names"]
-                = listed.Where(item => named.TryGetValue(item.line.Key, out var owner) && owner is not null && !ReferenceEquals(owner, item.family))
-                    .Select(item => $"{item.family.Name}:{item.line.Number}  {item.line.Key}").ToList(),
-            [$"a line the census no longer finds: regenerate ({UpdateVariable}=1), which removes it and writes nothing"]
-                = listed.Where(item => !named.ContainsKey(item.line.Key)).Select(item => $"{item.family.Name}:{item.line.Number}  {item.line.Key}").ToList(),
-            ["a line's reason names no slice (`#N`) and says no `kept:` and why"]
-                = listed.Where(item => !LookFamily.Decided.IsMatch(item.line.Reason))
-                    .Select(item => $"{item.family.Name}:{item.line.Number}  {item.line.Key}  {item.line.Reason}").ToList(),
-        };
+        var failures = baselines.Check(named, unowned, Environment.GetEnvironmentVariable(UpdateVariable) == "1", blind);
         foreach (var (why, lines) in failures)
         {
             foreach (var line in lines.Take(400)) output.WriteLine($"{why}: {line}");
@@ -411,15 +574,15 @@ public class CatalogLookTests(ITestOutputHelper output)
 
     /// <summary>The family that owns a slot record: the one that declares it with <c># slots:</c>, or the one most of the components
     /// whose <c>Style</c> it is belong to.</summary>
-    private static LookFamily? SlotOwner(ThemeSlot slot, LookCensus census, IReadOnlyList<LookFamily> families,
-        Dictionary<string, List<LookFamily>> owners, List<string> unowned)
+    private static string? SlotOwner(ThemeSlot slot, LookCensus census, IReadOnlyList<LookFamily> families,
+        Dictionary<string, string> owners, List<string> unowned)
     {
         var declared = families.Where(family => family.Slots.Contains(slot.Record.Name)).ToList();
-        if (declared.Count == 1) return declared[0];
+        if (declared.Count == 1) return declared[0].Name;
         var styled = census.Controls.Where(control => control.Type.GetProperty("Style")?.PropertyType == slot.Record)
-            .Where(control => owners.ContainsKey(control.Type.Name)).Select(control => owners[control.Type.Name][0]).ToList();
-        var plurality = styled.GroupBy(family => family.Name).OrderByDescending(group => group.Count()).ThenBy(group => group.Key, StringComparer.Ordinal)
-            .Select(group => group.First()).FirstOrDefault();
+            .Where(control => owners.ContainsKey(control.Type.Name)).Select(control => owners[control.Type.Name]).ToList();
+        var plurality = styled.GroupBy(family => family).OrderByDescending(group => group.Count()).ThenBy(group => group.Key, StringComparer.Ordinal)
+            .Select(group => group.Key).FirstOrDefault();
         if (declared.Count == 0 && plurality is not null) return plurality;
         unowned.Add($"{slot.Record.Name}  ({(declared.Count > 1 ? "declared by more than one family" : "no component's Style is it, and no family declares it with `# slots:`")})");
         return null;
