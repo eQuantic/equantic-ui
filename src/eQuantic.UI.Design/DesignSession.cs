@@ -27,19 +27,25 @@ namespace eQuantic.UI.Design;
 public sealed class DesignSession
 {
     private readonly DesignEngineOptions _options;
+    private readonly PathAccess _access;
     private readonly IPaletteSource[] _paletteSources;
     private readonly IPropertyOptions[] _propertyOptions;
 
     /// <summary>
-    /// A session with the host's options and the sources it registered. Every argument may be left out: a session
-    /// with none finds the renderer beside its own assembly and offers only what the engine itself knows.
+    /// A session with the host's options and the sources it registered. The options say which paths a request may
+    /// name; the sources may be left out, and a session with none offers only what the engine itself knows.
     /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// The options give neither <see cref="DesignEngineOptions.Roots"/> nor <see cref="DesignEngineOptions.AllowAnyPath"/>.
+    /// </exception>
     public DesignSession(
-        IOptions<DesignEngineOptions>? options = null,
+        IOptions<DesignEngineOptions> options,
         IEnumerable<IPaletteSource>? paletteSources = null,
         IEnumerable<IPropertyOptions>? propertyOptions = null)
     {
-        _options = options?.Value ?? new DesignEngineOptions();
+        ArgumentNullException.ThrowIfNull(options);
+        _options = options.Value;
+        _access = new PathAccess(_options);
         _paletteSources = paletteSources?.ToArray() ?? [];
         _propertyOptions = propertyOptions?.ToArray() ?? [];
     }
@@ -88,7 +94,11 @@ public sealed class DesignSession
     {
         if (buffers is null || _compilation is null) return;
 
-        var next = buffers
+        var given = buffers.ToList();
+        foreach (var buffer in given)
+            if (!_access.Allows(buffer.Path)) throw PathAccess.Refusal("buffers", buffer.Path);
+
+        var next = given
             .Where(b => !string.IsNullOrEmpty(b.Path))
             .ToDictionary(b => Path.GetFullPath(b.Path), b => b.Text, StringComparer.OrdinalIgnoreCase);
 
@@ -119,6 +129,13 @@ public sealed class DesignSession
     /// </summary>
     public InitializeResult Initialize(string projectDir, string? refsFile, string? generatedDir, string? runtimeModules = null)
     {
+        // Each path the request names is checked HERE, on the variable that is then read: the project, its reference
+        // list, its generated sources and its runtime manifest are what the session and the compiler read from disk.
+        if (!_access.Allows(projectDir)) throw PathAccess.Refusal(nameof(projectDir), projectDir);
+        if (!_access.Allows(refsFile)) throw PathAccess.Refusal(nameof(refsFile), refsFile);
+        if (!_access.Allows(generatedDir)) throw PathAccess.Refusal(nameof(generatedDir), generatedDir);
+        if (!_access.Allows(runtimeModules)) throw PathAccess.Refusal(nameof(runtimeModules), runtimeModules);
+
         var watch = Stopwatch.StartNew();
         _projectDir = projectDir;
         // The runtime the preview mounts with holds the code editor's family in modules of their own: a page that names
@@ -255,6 +272,7 @@ public sealed class DesignSession
     /// </summary>
     public DesignMark[] Diagnose(string path, string text)
     {
+        if (!_access.Allows(path)) throw PathAccess.Refusal(nameof(path), path);
         if (_compilation is null) throw new InvalidOperationException("initialize first");
 
         var tree = CSharpSyntaxTree.ParseText(text, Compiler.Services.ParseDefaults.Options, path: path);
@@ -294,6 +312,8 @@ public sealed class DesignSession
     /// </summary>
     public OriginTier Classify(string path, string text, string origin)
     {
+        if (!_access.Allows(path)) throw PathAccess.Refusal(nameof(path), path);
+        if (!_access.Allows(PathAccess.FileOf(origin))) throw PathAccess.Refusal(nameof(origin), PathAccess.FileOf(origin));
         var parts = origin.Split('|');
         if (parts.Length != 3) return new OriginTier("foreign", "This element carries no readable origin.", null);
 
@@ -374,6 +394,8 @@ public sealed class DesignSession
     /// </summary>
     public InspectResult? Inspect(string path, string text, string origin)
     {
+        if (!_access.Allows(path)) throw PathAccess.Refusal(nameof(path), path);
+        if (!_access.Allows(PathAccess.FileOf(origin))) throw PathAccess.Refusal(nameof(origin), PathAccess.FileOf(origin));
         if (_compilation is null) throw new InvalidOperationException("initialize first");
 
         // ONE resolution, shared with SetProperty. There were two, written weeks apart, and only one
@@ -495,6 +517,8 @@ public sealed class DesignSession
     /// </summary>
     public EditResult SetProperty(string path, string text, string origin, string property, string value)
     {
+        if (!_access.Allows(path)) throw PathAccess.Refusal(nameof(path), path);
+        if (!_access.Allows(PathAccess.FileOf(origin))) throw PathAccess.Refusal(nameof(origin), PathAccess.FileOf(origin));
         if (_compilation is null) throw new InvalidOperationException("initialize first");
 
         // The value is C# and goes into a C# file; a fragment that does not parse would be written
@@ -755,6 +779,7 @@ public sealed class DesignSession
     /// </summary>
     public NativeFrameResult RenderNative(string path, string text, int width, int height, string? density)
     {
+        if (!_access.Allows(path)) throw PathAccess.Refusal(nameof(path), path);
         if (_current is null) throw new InvalidOperationException("initialize first");
 
         var tree = CSharpSyntaxTree.ParseText(text, Compiler.Services.ParseDefaults.Options, path: path);
@@ -907,6 +932,8 @@ public sealed class DesignSession
     /// <exception cref="InvalidOperationException">The session was not initialized.</exception>
     public DesignDocument? Open(string path, string text, string origin)
     {
+        if (!_access.Allows(path)) throw PathAccess.Refusal(nameof(path), path);
+        if (!_access.Allows(PathAccess.FileOf(origin))) throw PathAccess.Refusal(nameof(origin), PathAccess.FileOf(origin));
         if (_current is null) throw new InvalidOperationException("initialize first");
         return Locate(path, text, origin) is { } located
             ? new DesignDocument(located.Tree, located.Source, located.Construction, located.Model)
@@ -990,6 +1017,8 @@ public sealed class DesignSession
     /// </summary>
     public EditResult MoveChild(string path, string text, string origin, int delta)
     {
+        if (!_access.Allows(path)) throw PathAccess.Refusal(nameof(path), path);
+        if (!_access.Allows(PathAccess.FileOf(origin))) throw PathAccess.Refusal(nameof(origin), PathAccess.FileOf(origin));
         if (_compilation is null) throw new InvalidOperationException("initialize first");
         if (delta is not (-1 or 1)) return EditResult.Refused("A child moves one place at a time.");
 
@@ -1030,6 +1059,8 @@ public sealed class DesignSession
     /// </summary>
     public EditResult ReorderChild(string path, string text, string origin, int index)
     {
+        if (!_access.Allows(path)) throw PathAccess.Refusal(nameof(path), path);
+        if (!_access.Allows(PathAccess.FileOf(origin))) throw PathAccess.Refusal(nameof(origin), PathAccess.FileOf(origin));
         if (_compilation is null) throw new InvalidOperationException("initialize first");
 
         if (Locate(path, text, origin) is not var (_, source, construction, _) || construction is null)
@@ -1144,6 +1175,9 @@ public sealed class DesignSession
     /// </summary>
     public EditResult MoveAcross(string path, string text, string origin, string target, int index)
     {
+        if (!_access.Allows(path)) throw PathAccess.Refusal(nameof(path), path);
+        if (!_access.Allows(PathAccess.FileOf(origin))) throw PathAccess.Refusal(nameof(origin), PathAccess.FileOf(origin));
+        if (!_access.Allows(PathAccess.FileOf(target))) throw PathAccess.Refusal(nameof(target), PathAccess.FileOf(target));
         if (_compilation is null) throw new InvalidOperationException("initialize first");
 
         if (!SamePath(origin.Split('|')[0], target.Split('|')[0]))
@@ -1321,6 +1355,8 @@ public sealed class DesignSession
     /// </summary>
     public EditResult DuplicateChild(string path, string text, string origin)
     {
+        if (!_access.Allows(path)) throw PathAccess.Refusal(nameof(path), path);
+        if (!_access.Allows(PathAccess.FileOf(origin))) throw PathAccess.Refusal(nameof(origin), PathAccess.FileOf(origin));
         if (_compilation is null) throw new InvalidOperationException("initialize first");
 
         if (Locate(path, text, origin) is not var (_, source, construction, _) || construction is null)
@@ -1352,6 +1388,8 @@ public sealed class DesignSession
     /// </summary>
     public EditResult RemoveChild(string path, string text, string origin)
     {
+        if (!_access.Allows(path)) throw PathAccess.Refusal(nameof(path), path);
+        if (!_access.Allows(PathAccess.FileOf(origin))) throw PathAccess.Refusal(nameof(origin), PathAccess.FileOf(origin));
         if (_compilation is null) throw new InvalidOperationException("initialize first");
 
         if (Locate(path, text, origin) is not var (_, source, construction, _) || construction is null)
@@ -1378,6 +1416,8 @@ public sealed class DesignSession
     /// </summary>
     public EditResult RemoveAt(string path, string text, string origin, string list, int index)
     {
+        if (!_access.Allows(path)) throw PathAccess.Refusal(nameof(path), path);
+        if (!_access.Allows(PathAccess.FileOf(origin))) throw PathAccess.Refusal(nameof(origin), PathAccess.FileOf(origin));
         if (_compilation is null) throw new InvalidOperationException("initialize first");
 
         if (Locate(path, text, origin) is not var (_, source, construction, model) || construction is null)
@@ -1418,6 +1458,8 @@ public sealed class DesignSession
     /// </summary>
     public PaletteEntry[] Palette(string? path = null, string? text = null, string? origin = null, string? list = null)
     {
+        if (!_access.Allows(path)) throw PathAccess.Refusal(nameof(path), path);
+        if (!_access.Allows(PathAccess.FileOf(origin))) throw PathAccess.Refusal(nameof(origin), PathAccess.FileOf(origin));
         if (_current is null) throw new InvalidOperationException("initialize first");
 
         // A list of DATA is offered its own type's ways of being written, not the component surface:
@@ -1542,6 +1584,8 @@ public sealed class DesignSession
     public EditResult InsertChild(
         string path, string text, string origin, int index, string snippet, string? list = null)
     {
+        if (!_access.Allows(path)) throw PathAccess.Refusal(nameof(path), path);
+        if (!_access.Allows(PathAccess.FileOf(origin))) throw PathAccess.Refusal(nameof(origin), PathAccess.FileOf(origin));
         if (_compilation is null) throw new InvalidOperationException("initialize first");
 
         var parsed = SyntaxFactory.ParseExpression(snippet);
@@ -1860,6 +1904,8 @@ public sealed class DesignSession
     /// </summary>
     public EditResult UnsetProperty(string path, string text, string origin, string property)
     {
+        if (!_access.Allows(path)) throw PathAccess.Refusal(nameof(path), path);
+        if (!_access.Allows(PathAccess.FileOf(origin))) throw PathAccess.Refusal(nameof(origin), PathAccess.FileOf(origin));
         if (_compilation is null) throw new InvalidOperationException("initialize first");
 
         if (property.Split('.') is not [var argumentName, var member])
@@ -2088,6 +2134,7 @@ public sealed class DesignSession
     /// </summary>
     public CompileResult Compile(string path, string text)
     {
+        if (!_access.Allows(path)) throw PathAccess.Refusal(nameof(path), path);
         if (_compilation is null) throw new InvalidOperationException("initialize first");
 
         var watch = Stopwatch.StartNew();

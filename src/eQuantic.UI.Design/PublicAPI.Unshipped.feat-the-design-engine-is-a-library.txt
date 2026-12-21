@@ -18,7 +18,7 @@ eQuantic.UI.Design.DesignDocument.Source.init -> void
 eQuantic.UI.Design.DesignDocument.Construction.get -> Microsoft.CodeAnalysis.SyntaxNode?
 eQuantic.UI.Design.DesignDocument.Construction.init -> void
 eQuantic.UI.Design.DesignEngine
-eQuantic.UI.Design.DesignEngine.DesignEngine(eQuantic.UI.Design.DesignSession! session, System.Collections.Generic.IEnumerable<eQuantic.UI.Design.IDesignOperation!>! operations, Microsoft.Extensions.Options.IOptions<eQuantic.UI.Design.DesignEngineOptions!>! options) -> void
+eQuantic.UI.Design.DesignEngine.DesignEngine(eQuantic.UI.Design.DesignSession! session, System.Collections.Generic.IEnumerable<eQuantic.UI.Design.IDesignOperation!>! operations) -> void
 eQuantic.UI.Design.DesignEngine.Handle(eQuantic.UI.Design.DesignRequest! request) -> eQuantic.UI.Design.DesignResponse!
 static eQuantic.UI.Design.DesignEngineExtensions.AddDesignEngine(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<eQuantic.UI.Design.DesignEngineOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 eQuantic.UI.Design.DesignEngineExtensions
@@ -40,7 +40,7 @@ eQuantic.UI.Design.DesignSession.Compile(string! path, string! text) -> eQuantic
 eQuantic.UI.Design.DesignSession.Diagnose(string! path, string! text) -> eQuantic.UI.Design.DesignMark![]!
 eQuantic.UI.Design.DesignSession
 eQuantic.UI.Design.DesignSession.Classify(string! path, string! text, string! origin) -> eQuantic.UI.Design.OriginTier!
-eQuantic.UI.Design.DesignSession.DesignSession(Microsoft.Extensions.Options.IOptions<eQuantic.UI.Design.DesignEngineOptions!>? options = null, System.Collections.Generic.IEnumerable<eQuantic.UI.Design.IPaletteSource!>? paletteSources = null, System.Collections.Generic.IEnumerable<eQuantic.UI.Design.IPropertyOptions!>? propertyOptions = null) -> void
+eQuantic.UI.Design.DesignSession.DesignSession(Microsoft.Extensions.Options.IOptions<eQuantic.UI.Design.DesignEngineOptions!>! options, System.Collections.Generic.IEnumerable<eQuantic.UI.Design.IPaletteSource!>? paletteSources = null, System.Collections.Generic.IEnumerable<eQuantic.UI.Design.IPropertyOptions!>? propertyOptions = null) -> void
 eQuantic.UI.Design.DesignSession.Inspect(string! path, string! text, string! origin) -> eQuantic.UI.Design.InspectResult?
 eQuantic.UI.Design.DesignSession.Compilation.get -> Microsoft.CodeAnalysis.Compilation?
 eQuantic.UI.Design.DesignSession.SetProperty(string! path, string! text, string! origin, string! property, string! value) -> eQuantic.UI.Design.EditResult!

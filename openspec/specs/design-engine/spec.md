@@ -88,8 +88,9 @@ process per frame.
 ### Requirement: A host names the directories a request may reach
 
 `DesignEngineOptions.Roots` SHALL name the directories a request may reach, and `DesignEngineOptions.AllowAnyPath` SHALL
-let a request name any path. An engine given neither SHALL NOT be built: resolving it SHALL throw, naming both options.
-With roots, the engine SHALL refuse a request, before its session reads anything, when the project's directory, the
+let a request name any path. A session given neither SHALL NOT be built, so neither SHALL an engine: constructing or
+resolving one SHALL throw, naming both options. With roots, the session SHALL refuse a call, at the top of the method
+that takes the path and before it reads anything, whichever host calls it, when the project's directory, the
 reference list, the generated sources, the runtime manifest, the file being edited, an open buffer, or the file an
 origin or a target names lies outside every root once made absolute, and the error SHALL name the parameter. The stdio
 host SHALL allow any path, since its caller is the machine's own user.
@@ -104,6 +105,12 @@ host SHALL allow any path, since its caller is the machine's own user.
 - **WHEN** an engine whose root is a project's directory is handed `compile` for a file in another directory, or a path
   that climbs out of the root with `..`
 - **THEN** the response's error names the parameter, and the session has read nothing
+
+#### Scenario: A session built without a host
+
+- **WHEN** a session is constructed directly with a project's directory as its root, and initialized for another
+  directory
+- **THEN** the call throws, naming `projectDir`, and the project inside the root is initialized
 
 #### Scenario: A server's caller names a directory outside its workspace
 

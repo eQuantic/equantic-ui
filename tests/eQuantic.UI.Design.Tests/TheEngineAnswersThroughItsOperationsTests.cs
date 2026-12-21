@@ -167,8 +167,13 @@ public sealed class TheEngineAnswersThroughItsOperationsTests : IDisposable
             _ => new DesignParams { Path = within, Text = ProbeProject.Source, Buffers = [new OpenBuffer(outside, "")] },
         };
 
-        var response = engine.Handle(new DesignRequest(5, parameter == "projectDir" || parameter == "refsFile"
-            ? "initialize" : "compile", parameters));
+        var method = parameter switch
+        {
+            "projectDir" or "refsFile" => "initialize",
+            "origin" => "inspect",
+            _ => "compile",
+        };
+        var response = engine.Handle(new DesignRequest(5, method, parameters));
 
         response.Id.Should().Be(5);
         response.Error.Should().Contain($"'{parameter}'").And.Contain("outside the directories");
@@ -210,5 +215,18 @@ public sealed class TheEngineAnswersThroughItsOperationsTests : IDisposable
         response.Result.Should().Be("ProfileCard:True");
         request.Params!.Arguments.Should().ContainKeys("componentName", "keepState")
             .And.NotContainKey("origin", "a field the protocol declares is never an argument");
+    }
+
+    [Fact]
+    public void ASessionBuiltWithoutAHost_AppliesTheSameRoots()
+    {
+        var session = new DesignSession(Microsoft.Extensions.Options.Options.Create(
+            new DesignEngineOptions { Roots = { _probe.Directory } }));
+        var outside = Path.Combine(Path.GetTempPath(), "eq-elsewhere-" + Guid.NewGuid().ToString("N"));
+
+        var initialize = () => session.Initialize(outside, refsFile: null, generatedDir: null);
+
+        initialize.Should().Throw<InvalidOperationException>().Which.Message.Should().Contain("'projectDir'");
+        session.Initialize(_probe.Directory, _probe.RefsFile, generatedDir: null).AssemblyName.Should().Be("Probe");
     }
 }
