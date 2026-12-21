@@ -9,15 +9,18 @@ Every look a component of the catalog draws is moved by its theme slot, or is li
 
 The SDK's tests SHALL hold a census of the catalog's looks. For every component of the catalog,
 derived from the build output and never listed, in every cell of its variant matrix (variant, size
-and density), filled with something to show (a collection of one element, a word where it may go
-without one), and with each of its public switches (a `bool`, an enum, a builder it may go without)
+and density), filled with something to show (a collection of three elements, a word where it may go
+without one), and with each of its public switches (a `bool`, an enum, a builder or a handler it may go without)
 thrown alone and each `bool` state it holds as a field turned on, the census SHALL build the
 component under a probe theme and under the same theme with every member of every slot record set to
 another value, and SHALL compare the two built trees node by node before any realizer runs. A look
 whose value is the same in every build SHALL be an entry of the component's family, named by the
 innermost component of the catalog that built the node, the node and the member that carry it, and
-its value. A look whose value differs, or whose node exists in one build alone, is moved and is no
-entry. An entry no baseline lists SHALL fail the census, naming it.
+its value. A look whose value differs, in a node both builds hold, is moved and is no
+entry; a node only one build holds says nothing about its looks, and the children of a node SHALL be
+aligned by their kinds, not by their index. A look that differs when only the component's data does
+is layout and is no entry. A positioned node's offsets are anatomy. An entry no baseline lists SHALL
+fail the census, naming it.
 
 #### Scenario: A look written beside the slot is named
 
@@ -36,6 +39,16 @@ entry. An entry no baseline lists SHALL fail the census, naming it.
 - **WHEN** a component of the probe assembly builds another component of the catalog, which writes a
   border width of its own
 - **THEN** the entry names the inner component, once, and the outer component has none for it
+
+#### Scenario: A slot value that removes a node hides no look
+
+- **WHEN** a component draws a padded wrapper with an opacity of its own unless its slot says no padding
+- **THEN** the census still reports the wrapper's opacity, since the wrapper's existence is what the slot moved
+
+#### Scenario: What the data decides is no look
+
+- **WHEN** a component sizes a bar by each value it is given and draws it at an opacity of its own
+- **THEN** the census reports the opacity and not the size
 
 #### Scenario: A look drawn only with something to show is found
 
@@ -120,6 +133,24 @@ in any cell SHALL be an entry of the family's baseline, `<Record>.<Member>  move
 
 - **WHEN** a member is read only by the outline variant of a control
 - **THEN** the census finds the cell whose tree it changes, and reports nothing for it
+
+### Requirement: The census says when it is blind
+
+The census SHALL list what it could not see: a form a control refused whole, a cell no theme could
+draw, a slot member every second value of which was refused, and a cell the probe theme cannot draw
+that the variant matrix does not list. While anything is listed its test SHALL fail and the
+regenerator SHALL remove nothing, and a slot member every value of which is refused SHALL never be
+named as moving nothing.
+
+#### Scenario: A form no one can draw is not a silent pass
+
+- **WHEN** a component throws as soon as it is given something to show
+- **THEN** the census names it as blind, and does not regenerate
+
+#### Scenario: A member read only between two items is no dead member
+
+- **WHEN** a component reads a slot member only between two of its items
+- **THEN** the census, which fills three items, does not report it as moving nothing
 
 ### Requirement: A component that draws no look is named
 
