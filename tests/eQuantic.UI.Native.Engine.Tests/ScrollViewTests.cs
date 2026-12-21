@@ -240,7 +240,7 @@ public class ScrollViewTests
             Height = SizeValue.Fill,
             OnViewportChanged = seen.Add,
         };
-        var host = new PhotonHost(scroll, PhotonTheme.Instance, ThemeMode.Light, 300, 400);
+        var host = new PhotonHost(scroll, PhotonTheme.Instance, TestSettings.Light, 300, 400);
 
         host.RenderFrame(new DisplayListBuilder());
         seen.Should().NotBeEmpty("the realized frame reports the viewport it laid out");

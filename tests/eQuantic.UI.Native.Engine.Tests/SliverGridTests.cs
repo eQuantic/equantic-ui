@@ -35,7 +35,7 @@ public class SliverGridTests
     private static PhotonHost Open(float width, Func<VisualNode, VisualNode> around, params Sliver[] slivers)
     {
         var view = new CustomScrollView(slivers) { Height = SizeValue.Fixed(Viewport) };
-        var host = new PhotonHost(around(view), PhotonTheme.Instance, ThemeMode.Light, width, Viewport)
+        var host = new PhotonHost(around(view), PhotonTheme.Instance, TestSettings.Light, width, Viewport)
         {
             // A wheel glides over many frames; direct offsets make each frame a pure function of the input.
             SmoothScroll = false,
@@ -177,7 +177,7 @@ public class SliverGridTests
         grid.Columns.Should().HaveCount(4);
         grid.Children.Should().HaveCount(24, "the served page holds the grid's first window");
 
-        var host = new PhotonHost(view, PhotonTheme.Instance, ThemeMode.Light, 630, Viewport) { SmoothScroll = false };
+        var host = new PhotonHost(view, PhotonTheme.Instance, TestSettings.Light, 630, Viewport) { SmoothScroll = false };
         host.RenderFrame(new DisplayListBuilder());
         host.RenderFrame(new DisplayListBuilder(), 16);
 
@@ -196,7 +196,7 @@ public class SliverGridTests
         var served = (ScrollView)view.Build(new ComponentContext(PhotonTheme.Instance));
         Grids(served).Single().Columns.Should().HaveCount(3);
 
-        var host = new PhotonHost(view, PhotonTheme.Instance, ThemeMode.Light, 630, Viewport) { SmoothScroll = false };
+        var host = new PhotonHost(view, PhotonTheme.Instance, TestSettings.Light, 630, Viewport) { SmoothScroll = false };
         host.RenderFrame(new DisplayListBuilder());
         host.RenderFrame(new DisplayListBuilder(), 16);
         var tiles = Laid(host, "Tile");

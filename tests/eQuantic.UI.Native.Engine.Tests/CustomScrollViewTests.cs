@@ -145,7 +145,7 @@ public class CustomScrollViewTests
     private static PhotonHost OpenAcross(float width, SizeValue viewWidth, params Sliver[] slivers)
     {
         var view = new CustomScrollView(slivers) { Width = viewWidth, Height = SizeValue.Fixed(Viewport) };
-        var host = new PhotonHost(view, PhotonTheme.Instance, ThemeMode.Light, width, Viewport) { SmoothScroll = false };
+        var host = new PhotonHost(view, PhotonTheme.Instance, TestSettings.Light, width, Viewport) { SmoothScroll = false };
         host.RenderFrame(new DisplayListBuilder());
         host.RenderFrame(new DisplayListBuilder(), 16);
         return host;
