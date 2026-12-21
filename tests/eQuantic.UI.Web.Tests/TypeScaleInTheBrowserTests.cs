@@ -1,9 +1,9 @@
-using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using eQuantic.UI.Material;
 using eQuantic.UI.Primitives;
+using eQuantic.UI.Tests;
 using FluentAssertions;
 using Xunit;
 
@@ -82,21 +82,12 @@ public class TypeScaleInTheBrowserTests
             var page = Path.Combine(dir.FullName, "page.html");
             File.WriteAllText(page, html);
 
-            var start = new ProcessStartInfo(chrome!)
-            {
-                RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false,
-            };
-            foreach (var argument in new[]
-                     {
-                         "--headless=new", "--disable-gpu", "--no-first-run", "--no-sandbox", $"--user-data-dir={Path.Combine(dir.FullName, "profile")}",
-                         "--virtual-time-budget=3000", "--dump-dom", new Uri(page).AbsoluteUri,
-                     })
-                start.ArgumentList.Add(argument);
-            using var process = Process.Start(start)!;
-            var output = process.StandardOutput.ReadToEndAsync();
-            process.StandardError.ReadToEndAsync();
-            process.WaitForExit(60_000).Should().BeTrue("Chrome answers");
-            var dom = output.GetAwaiter().GetResult();
+            var (exit, dom, _) = ChildProcess.Run(chrome!,
+            [
+                "--headless=new", "--disable-gpu", "--no-first-run", "--no-sandbox", $"--user-data-dir={Path.Combine(dir.FullName, "profile")}",
+                "--virtual-time-budget=3000", "--dump-dom", new Uri(page).AbsoluteUri,
+            ], TimeSpan.FromSeconds(60));
+            exit.Should().Be(0, "Chrome answers");
             var json = Regex.Match(dom, "RESULT(.*?)END", RegexOptions.Singleline).Groups[1].Value;
             json.Should().NotBeEmpty("the page reports what it computed");
 

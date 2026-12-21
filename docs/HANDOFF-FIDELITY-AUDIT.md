@@ -1269,7 +1269,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  src/eQuantic.UI.Primitives/Theme/Typography.cs  var k = MathF.Min(Scaling.Ceiling, 1f + Scaling.Growth * (MathF.Max(scale.Factor, 0.5f) - 1f));
+  src/eQuantic.UI.Primitives/Theme/Typography.cs  var k = MathF.Min(Scaling.Limit, 1f + Scaling.Growth * (MathF.Max(scale.Factor, 0.5f) - 1f));
   ```
 
 ### A8 Text · behaviour · **unverified**
