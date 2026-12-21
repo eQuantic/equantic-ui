@@ -33,7 +33,7 @@ describe('S5 state overlays (C# cross-pin)', () => {
 
     // The C# sink hashes ":hover|background-color:<var-rewritten>" — reproduce the exact class.
     const rewritten = `var(--eq-color-surface-subtle, ${subtle})`;
-    const expected = atomicClass(`:hover|background-color:${rewritten}`);
+    const expected = atomicClass(`:hover|background-color:${rewritten}`, 0);
     const classes = (node.attributes['class'] ?? '').split(' ');
     expect(classes).toContain(expected);
     // pseudo variants come last
@@ -51,7 +51,7 @@ describe('S5 state overlays (C# cross-pin)', () => {
     );
     const rewritten = `2px solid var(--eq-color-focus, ${focusColor})`;
     // The CONTROL's focus (#508): the family's name is in the hash, as the C# sink's is.
-    const expected = atomicClass(`${CONTROL_FOCUS}|border:${rewritten}`);
+    const expected = atomicClass(`${CONTROL_FOCUS}|border:${rewritten}`, 0);
     expect((node.attributes['class'] ?? '').split(' ')).toContain(expected);
   });
 
@@ -80,7 +80,7 @@ describe('S5 state overlays (C# cross-pin)', () => {
       } as unknown as VisualNodeValue,
       ctx,
     );
-    const expected = atomicClass('pressed|transform:scale(0.5)');
+    const expected = atomicClass('pressed|transform:scale(0.5)', 0);
     expect((node.attributes['class'] ?? '').split(' ')).toContain(expected);
   });
 });

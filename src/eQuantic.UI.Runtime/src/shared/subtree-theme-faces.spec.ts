@@ -26,7 +26,7 @@ const VICTOR_MONO = '"Victor Mono", ui-monospace, \'SFMono-Regular\', Menlo, Con
 const MONO_FALLBACK = "ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace";
 
 /** The atomic class one face variable's declaration is drawn by, as both producers hash it. */
-const variable = (name: string, value: string) => atomicClass(declarationFor(name, value));
+const variable = (name: string, value: string) => atomicClass(declarationFor(name, value), 0);
 
 /** Photon's theme with faces of its own: the section every case places. */
 function faced(text: string, mono = 'Victor Mono'): AppTheme {

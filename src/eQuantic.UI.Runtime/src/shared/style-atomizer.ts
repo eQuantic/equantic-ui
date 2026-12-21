@@ -36,15 +36,16 @@ export function hashDeclaration(text: string): string {
 }
 
 /**
- * The class an atomic declaration is drawn by, keyed by its declaration after its pseudo or scroll
- * family — the exact C# `StyleAtomizer.AtomicClass`: `eq-` and its hash. The names that start `eq-v`
- * and a gate's kind (`c`, `m` or `x`) are the adaptive gates' alone, so a hash that starts as one does
- * is written after an underscore, which base 36 never spells: no declaration is named as a gate is,
- * nor looks like one. `height:38px`, whose hash is `vc191n`, was read as a compact gate's name, and
- * its box as one that draws none (#2133).
+ * The name a key PROPOSES for its atomic declaration on `probe` — the exact C# `StyleAtomizer.AtomicClass`: `eq-` and the
+ * hash of the key (its declaration after its pseudo or scroll family). Probe 0 is the key's own hash; probe n is the hash
+ * of the key, `\u0004` and n. A hash only proposes: `own` hands a name out only for the declaration it was minted for
+ * (#1947). The names that start `eq-v` and a gate's kind (`c`, `m` or `x`) are the adaptive gates' alone, so a hash that
+ * starts as one does is written after an underscore, which base 36 never spells: no declaration is named as a gate is,
+ * nor looks like one. `height:38px`, whose hash is `vc191n`, was read as a compact gate's name, and its box as one that
+ * draws none (#2133).
  */
-export function atomicClass(key: string): string {
-  const hash = hashDeclaration(key);
+export function atomicClass(key: string, probe: number): string {
+  const hash = hashDeclaration(probe === 0 ? key : `${key}\u0004${probe}`);
   return /^v[cmx]/.test(hash) ? `eq-_${hash}` : `eq-${hash}`;
 }
 
@@ -192,25 +193,62 @@ function rewrite(value: string, entries: VarEntry[]): string {
 
 // ---- the rule registry (insert-once CSSOM) --------------------------------------------------------
 
+/** Every name a rule of the sheet is written under: the served rules' and the ones this registry inserted, gates included. */
 const known = new Set<string>();
-/** class → raw declaration (`prop:value`) — the lookup behind <see cref="effectiveStyle"/> and the
- * registry's own dedupe; survives document swaps (jsdom test remounts). */
+/**
+ * class → the OWNER of the name: the declaration the name was minted for, after its family (`prop:value` at rest, the
+ * family, `\u0001` and the declaration under a state or a scroll) — the lookup behind {@link effectiveStyle}, and the
+ * registry's own check that a name is one declaration's alone (C# `StyleSink._rules`). Written only by the owner, and
+ * survives document swaps (jsdom test remounts).
+ */
 const ruleTexts = new Map<string, string>();
+/** The rules the server wrote, each whole, as its style element holds them: what a served name is checked against. */
+let served: ReadonlySet<string> = new Set();
 let sheet: CSSStyleSheet | null = null;
 let adopted = false;
+
+/**
+ * The top-level rules of a stylesheet's text, split where the braces close at depth zero. A served rule is
+ * `.name{…}`, an `@media` with its rules inside, or a gate's two rules written one after the other. A source's braces
+ * are escaped by the C# `DataUrl.Css`, so none stands in a value; one that did would split a rule wrongly, and a rule
+ * split wrongly is not recognised as its owner's, which fails closed (the key takes another name and the class is
+ * written again).
+ */
+function topLevelRules(text: string): string[] {
+  const rules: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    if (code === 123) depth++;
+    else if (code === 125 && depth > 0 && --depth === 0) {
+      rules.push(text.slice(start, i + 1));
+      start = i + 1;
+    }
+  }
+  return rules;
+}
+
+/**
+ * The text a `<style>` element holds for a rule: every `</` written `\3c /` so the HTML parser cannot end the element
+ * early, which CSS reads as the same two characters (the C# `StyleElementText.Of`, #1295).
+ */
+function inStyleElement(rule: string): string {
+  return rule.split('</').join('\\3c /');
+}
 
 function registry(): CSSStyleSheet | null {
   if (typeof document === 'undefined') return null;
   if (sheet) return sheet;
 
-  // Adopt the SSR-emitted rules once: the classes the server markup references are already styled;
-  // seed the known-set so we never re-insert them.
+  // Adopt the SSR-emitted rules once, and BEFORE the first name is decided: a served name is the server's key's, and
+  // the registry reads whose it is from the rule, so it never gives it to another key.
   let el = document.getElementById('eq-atomic') as HTMLStyleElement | null;
   if (el && !adopted) {
     adopted = true;
-    for (const match of (el.textContent ?? '').matchAll(/\.(eq-[0-9a-z]+)\{/g)) {
-      known.add(match[1]);
-    }
+    const text = el.textContent ?? '';
+    served = new Set(topLevelRules(text));
+    for (const match of text.matchAll(/\.(eq-[0-9a-z_]+)/g)) known.add(match[1]);
   }
   if (!el) {
     el = createStyleElement('eq-atomic');
@@ -219,14 +257,58 @@ function registry(): CSSStyleSheet | null {
   return sheet;
 }
 
-function ensureRule(className: string, declaration: string): void {
-  ruleTexts.set(className, declaration);
-  if (known.has(className)) return;
-  known.add(className);
+/**
+ * The name of `key`, which the registry hands out only for the declaration it was minted for (#1947): the C#
+ * `StyleSink.Own`. The hash proposes a name and the rule that holds it decides. A name this registry gave another key is
+ * never reused; a name the server wrote is the key's when the rule text the key would be written with, under that
+ * name, is one of the served rules, and another key's for good when it is not. The key takes the first name of its probe
+ * sequence that is free or already its own, so the first key to reach a name keeps it, and a key the server named gets
+ * the server's name whatever order either side met the keys in.
+ *
+ * `family` is the key's state (`null` at rest, a pseudo or control state, or `scrolled` for a pinned header's own rule).
+ */
+function own(key: string, family: string | null, declaration: string): string {
+  registry();
+  const owner = family === null ? declaration : `${family}\u0001${declaration}`;
+  for (let probe = 0; ; probe++) {
+    const className = atomicClass(key, probe);
+    const holder = ruleTexts.get(className);
+    if (holder === owner) return className;
+    if (holder !== undefined) continue;
+    const text = atomicRuleText(className, family, declaration);
+    if (known.has(className)) {
+      if (!served.has(inStyleElement(text))) continue;
+      ruleTexts.set(className, owner);
+      return className;
+    }
+    known.add(className);
+    ruleTexts.set(className, owner);
+    insertRule(className, family, declaration, text);
+    return className;
+  }
+}
+
+/**
+ * A hashed rule's text, the ONE writer both the insert and the ownership check use — the exact C# `StyleSink.Css` of
+ * one rule: at rest `.name{declaration}`, under a scroll `.name[data-eq-scrolled]{declaration}`, and under a state its
+ * {@link stateSelector}, a hover inside `@media (hover: hover)` (§10). `family` is `null` at rest and `scrolled` for a
+ * pinned header's own rule, which is not {@link HEADER_SCROLLED}, a box's rule under such a header.
+ */
+export function atomicRuleText(className: string, family: string | null, declaration: string): string {
+  if (family === null) return `.${className}{${declaration}}`;
+  if (family === SCROLLED) return `.${className}[${SCROLLED_MARKER}]{${declaration}}`;
+  const rule = `${stateSelector(family, className)}{${declaration}}`;
+  // §10: hover never fires on touch, and a touch browser's tap leaves a STICKY emulated :hover behind, so the family
+  // only exists for devices that can hover. The gate wraps the rule, never the hash: the class string stays identical.
+  return family === ':hover' || family === CONTROL_HOVER ? `@media (hover: hover){${rule}}` : rule;
+}
+
+function insertRule(className: string, family: string | null, declaration: string, text: string): void {
   const target = registry();
   if (!target) return;
   try {
-    const index = target.insertRule(`.${className}{${declaration}}`, target.cssRules.length);
+    const index = target.insertRule(text, target.cssRules.length);
+    if (family !== null) return;
     // A declaration the parser DROPS leaves an empty rule behind — the style silently vanishes.
     // Say so: this is the only place that knows the raw declaration.
     const inserted = target.cssRules[index] as CSSStyleRule | undefined;
@@ -240,7 +322,7 @@ function ensureRule(className: string, declaration: string): void {
     }
   } catch (error) {
     // An unparsable RULE must never take the app down; the element just misses that rule.
-    console.warn(`[eQuantic.UI] atomic rule rejected: .${className}{${declaration}}`, error);
+    if (family === null) console.warn(`[eQuantic.UI] atomic rule rejected: .${className}{${declaration}}`, error);
   }
 }
 
@@ -263,6 +345,7 @@ export function resetAtomizerForTests(): void {
   atomizedByTheme = new WeakMap();
   known.clear();
   ruleTexts.clear();
+  served = new Set();
   sheet = null;
   adopted = false;
 }
@@ -544,9 +627,9 @@ export function adaptiveGateOpen(gate: string): boolean {
 
 /** Ensure a size-class gate's rules exist in the registry (idempotent; adopted from SSR). */
 export function ensureAdaptiveGate(gate: string): void {
+  const target = registry();
   if (known.has(gate)) return;
   known.add(gate);
-  const target = registry();
   if (!target) return;
   for (const rule of adaptiveGateRules(gate)) {
     try {
@@ -632,7 +715,9 @@ export function stateSelector(family: string, className: string): string {
 }
 
 /** Spec S5: pseudo-variant rules of the same atomic family — `.eq-x:hover{decl}`; the pseudo is
- * part of the hash so hover/base variants of one declaration are distinct classes. */
+ * part of the hash so hover/base variants of one declaration are distinct classes. The class stays in the
+ * map tagged with its family (the C# sink's own \u0001 convention): mergeAtomicDeclaration classifies it as
+ * atomic, but effectiveStyle describes the RESTING style and skips the tagged family. */
 export function atomizePseudo(pseudo: string, entries: Record<string, string | undefined>): string {
   const vars = varMapFor(getPhotonTheme());
   const classes: string[] = [];
@@ -641,40 +726,20 @@ export function atomizePseudo(pseudo: string, entries: Record<string, string | u
     if (value === undefined) continue;
     const rewritten = rewrite(value, vars);
     const declaration = declarationFor(name, rewritten);
-    const className = atomicClass(`${pseudo}|${declaration}`);
-    // Stored with the pseudo tag (the C# sink's own \u0001 convention): the class must stay in
-    // the map so mergeAtomicDeclaration classifies it as atomic, but effectiveStyle describes
-    // the RESTING style and skips the tagged family.
-    if (!known.has(className)) {
-      known.add(className);
-      ruleTexts.set(className, `${pseudo}\u0001${declaration}`);
-      const target = registry();
-      try {
-        // C# twin (StyleAtomizer.Css): §10 — hover never fires on touch, and a touch browser's
-        // tap leaves a STICKY emulated :hover behind, so the family only exists for devices that
-        // can hover. The gate wraps the rule, never the hash: the class string stays identical.
-        const selector = stateSelector(pseudo, className);
-        const rule =
-          pseudo === ':hover' || pseudo === CONTROL_HOVER
-            ? `@media (hover: hover){${selector}{${declaration}}}`
-            : `${selector}{${declaration}}`;
-        target?.insertRule(rule, target.cssRules.length);
-      } catch {
-        /* unparsable pseudo rules must never take the app down */
-      }
-    } else {
-      ruleTexts.set(className, `${pseudo}\u0001${declaration}`);
-    }
-    addOnce(classes, className);
+    addOnce(classes, own(`${pseudo}|${declaration}`, pseudo, declaration));
   }
   classes.sort();
   return classes.join(' ');
 }
 
+/** The family of a pinned header's OWN scroll-linked rule (C# `StyleSink.ClassForScrolled`). */
+const SCROLLED = 'scrolled';
+
 /**
  * SCROLL-LINKED variant (Pinned.ScrolledStyle) — the C# ClassForScrolled twin: `scrolled|` in the
  * hash, rules gated by the header's own SCROLLED_MARKER, which the runtime sets from the surface the
- * header pins to (scrolled-pinned.ts, #506).
+ * header pins to (scrolled-pinned.ts, #506). TAGGED in the map, for the reason the pseudo family is: a
+ * scroll-linked declaration is not the resting style, so effectiveStyle skips it.
  */
 export function atomizeScrolled(entries: Record<string, string | undefined>): string {
   const vars = varMapFor(getPhotonTheme());
@@ -684,29 +749,7 @@ export function atomizeScrolled(entries: Record<string, string | undefined>): st
     if (value === undefined) continue;
     const rewritten = rewrite(value, vars);
     const declaration = declarationFor(name, rewritten);
-    const className = atomicClass(`scrolled|${declaration}`);
-    // TAGGED, for the reason the pseudo family is: a scroll-linked declaration is not the resting
-    // style, so the class must stay in the map (mergeAtomicDeclaration classifies it as atomic)
-    // while effectiveStyle, which describes what the element looks like AT REST, skips it. Stored
-    // untagged, a scrolled veil read as part of the base style; the other branch reached for a
-    // `pseudo` this function does not have, which is how the typecheck found both.
-    const tagged = `scrolled\u0001${declaration}`;
-    if (!known.has(className)) {
-      known.add(className);
-      ruleTexts.set(className, tagged);
-      const target = registry();
-      try {
-        target?.insertRule(
-          `.${className}[${SCROLLED_MARKER}]{${declaration}}`,
-          target.cssRules.length,
-        );
-      } catch {
-        /* unparsable rules must never take the app down */
-      }
-    } else {
-      ruleTexts.set(className, tagged);
-    }
-    addOnce(classes, className);
+    addOnce(classes, own(`scrolled|${declaration}`, SCROLLED, declaration));
   }
   classes.sort();
   return classes.join(' ');
@@ -760,8 +803,7 @@ export function atomizeEntries(entries: Record<string, string | undefined>): Ato
     if (className === undefined) {
       const rewritten = rewrite(value, vars);
       const declaration = declarationFor(name, rewritten);
-      className = atomicClass(declaration);
-      ensureRule(className, declaration);
+      className = own(declaration, null, declaration);
       if (!byValue) atomized.set(name, (byValue = new Map()));
       byValue.set(value, className);
     }

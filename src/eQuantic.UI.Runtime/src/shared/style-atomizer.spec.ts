@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, it, expect } from 'vitest';
 import {
   atomicClass,
   atomicDeclaration,
+  atomicRuleText,
   atomizeEntries,
   atomizePseudo,
   atomizeScrolled,
@@ -16,6 +17,18 @@ import { sharedPairTheme } from './shared-pair-theme';
 // rewritten value → class. Replaying it here proves the two atomizers hash identically — the
 // guarantee behind hydration-by-class-identity (SSR markup classes == client lowering classes).
 import fixture from './style-atomizer.fixture.json';
+// What the C# sink writes for every family's rule and for keys that share a name, in each order (the same C# test,
+// EQ_UPDATE_ATOMIC_FIXTURE=1): the twin writes the same rule text and takes the same names, probes included.
+import ownership from './style-atomizer-ownership.fixture.json';
+
+interface OwnershipEntry {
+  /** The state the declaration is written under: null at rest, `scrolled` for a pinned header's own rule. */
+  family: string | null;
+  prop: string;
+  value: string;
+  class: string;
+  rule?: string;
+}
 
 interface FixtureEntry {
   /** The theme the entry is written under, when it is not Photon's (C# StyleAtomizerTests.SharedPairCanonical). */
@@ -34,7 +47,7 @@ describe('style atomizer: C# ↔ TS twin (fixture cross-pin)', () => {
     for (const entry of fixture as FixtureEntry[]) {
       // Through declarationFor, not string concatenation: a vendor pair is ONE declaration written
       // twice, and the C# twin hashes the same paired text.
-      expect(atomicClass(declarationFor(entry.prop, entry.rewritten))).toBe(entry.class);
+      expect(atomicClass(declarationFor(entry.prop, entry.rewritten), 0)).toBe(entry.class);
     }
   });
 
@@ -68,13 +81,13 @@ describe('style atomizer: C# ↔ TS twin (fixture cross-pin)', () => {
     // site dogfood. The class is the hash of `prop:rewrittenValue`, so an intact value proves it.
     const extended = `${tokenCss}0a`;
     expect(atomizeEntries({ 'background-color': extended }).class).toBe(
-      atomicClass(`background-color:${extended}`),
+      atomicClass(`background-color:${extended}`, 0),
     );
 
     // Same rule inside a composite value (the grid pattern's gradient layers).
     const gradient = `linear-gradient(to right, ${extended} 1px, transparent 1px)`;
     expect(atomizeEntries({ 'background-image': gradient }).class).toBe(
-      atomicClass(`background-image:${gradient}`),
+      atomicClass(`background-image:${gradient}`, 0),
     );
   });
 
@@ -241,5 +254,82 @@ describe('a class is owned by its declaration (#1947)', () => {
     expect(writtenRules(), 'a name the server wrote is not written again').toHaveLength(before);
     expect(atomicDeclaration(nodeOf(source), 'background-image')).toBe(SOURCE_OF_A_HIDDEN_DECLARATIONS_NAME);
     expect(atomicDeclaration(nodeOf(hidden), 'display')).toBe('none');
+  });
+});
+
+const SOURCE_OF_A_PROBED_NAME = 'url("https://cdn.example.com/w/2058820986.png")';
+
+/** One entry as the lowering writes it, through the family's own entry point. */
+function lower(entry: OwnershipEntry): string {
+  const entries = { [entry.prop]: entry.value };
+  if (entry.family === null) return atomizeEntries(entries).class;
+  return entry.family === 'scrolled' ? atomizeScrolled(entries) : atomizePseudo(entry.family, entries);
+}
+
+describe('a class is owned by its declaration: the twins agree (#1947)', () => {
+  const { rules, sequences } = ownership as { rules: OwnershipEntry[]; sequences: OwnershipEntry[][] };
+
+  beforeEach(() => {
+    document.getElementById('eq-atomic')?.remove();
+    resetAtomizerForTests();
+  });
+
+  it('has cases to check', () => {
+    expect(rules.length).toBeGreaterThan(0);
+    expect(sequences.length).toBeGreaterThan(0);
+  });
+
+  it("writes every family's rule as C# does, and under the same name", () => {
+    for (const entry of rules) {
+      resetAtomizerForTests();
+      document.getElementById('eq-atomic')?.remove();
+      const className = lower(entry);
+      expect(className, `${entry.family} ${entry.prop}`).toBe(entry.class);
+      expect(atomicRuleText(className, entry.family, declarationFor(entry.prop, entry.value))).toBe(entry.rule);
+    }
+  });
+
+  it('names keys that share a hash as C# does, in every order', () => {
+    for (const [index, sequence] of sequences.entries()) {
+      resetAtomizerForTests();
+      document.getElementById('eq-atomic')?.remove();
+      for (const entry of sequence) expect(lower(entry), `sequence ${index}: ${entry.family} ${entry.prop}`).toBe(entry.class);
+    }
+  });
+
+  it('writes a rule for each of those keys, under the name its element carries', () => {
+    const sequence = sequences.find((candidate) => candidate.some((entry) => entry.value === SOURCE_OF_A_PROBED_NAME))!;
+    for (const entry of sequence) lower(entry);
+    for (const entry of sequence) {
+      const written = ruleOf(entry.class).join();
+      expect(written, entry.class).toContain(entry.value.replace(/^url\("(.*)"\)$/, '$1'));
+    }
+  });
+
+  it("takes the names a served sheet gave, every family's, with the escapes the server writes", () => {
+    // The server's style element: every `</` written `\3c /`, which a rule's source can hold.
+    const text = rules.map((entry) => entry.rule!).join('').split('</').join('\\3c /');
+    const served = document.createElement('style');
+    served.id = 'eq-atomic';
+    served.textContent = text;
+    document.head.appendChild(served);
+    const before = writtenRules().length;
+    for (const entry of rules) expect(lower(entry), `${entry.family} ${entry.prop}`).toBe(entry.class);
+    expect(writtenRules(), 'every rule was the server\'s, so none was written again').toHaveLength(before);
+  });
+
+  it.each([0, 1])('takes the served names of a chain of three keys, lowered in the other order (served in order %i)', (which) => {
+    const [forward, reverse] = [sequences.find((s) => s.length === 3 && s[0].value === 'none')!, sequences.find((s) => s.length === 3 && s[2].value === 'none')!];
+    const served = which === 0 ? forward : reverse;
+    const lowered = which === 0 ? reverse : forward;
+    const text = served.map((entry) => `.${entry.class}{${declarationFor(entry.prop, entry.value)}}`).join('');
+    const element = document.createElement('style');
+    element.id = 'eq-atomic';
+    element.textContent = text;
+    document.head.appendChild(element);
+    const before = writtenRules().length;
+    const names = new Map(served.map((entry) => [`${entry.prop}:${entry.value}`, entry.class]));
+    for (const entry of lowered) expect(lower(entry)).toBe(names.get(`${entry.prop}:${entry.value}`));
+    expect(writtenRules()).toHaveLength(before);
   });
 });

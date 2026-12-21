@@ -235,7 +235,7 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
   const classesOf = (...patterns: (Grid | Drawn | Imaged)[]): string[] =>
     (lower(new Box(new BoxStyle({ width: 200, height: 200, patterns }))).attributes['class'] ?? '').split(' ');
   const imageClass = (value: string): string =>
-    atomicClass(declarationFor('background-image', value));
+    atomicClass(declarationFor('background-image', value), 0);
 
   it('a default grid writes no list but the images and the sizes', () => {
     const style = styleOf(new GridPattern(56, photonTheme.border));

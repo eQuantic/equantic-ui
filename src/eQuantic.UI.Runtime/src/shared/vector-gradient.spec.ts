@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { gradientId } from './lowering';
+import { gradientId, gradientText } from './lowering';
 import type { VectorGradientValue } from './nodes';
 
 /**
@@ -52,7 +52,7 @@ describe('vector gradient ids (C# cross-pin)', () => {
 
   for (const { run, id } of cases) {
     it(`agrees with C# on ${id}`, () => {
-      expect(gradientId(run)).toBe(id);
+      expect(gradientId(gradientText(run), 0)).toBe(id);
     });
   }
 });
