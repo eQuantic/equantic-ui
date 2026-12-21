@@ -76,6 +76,6 @@ No production code is expected here: Photon and the web already paint through `R
 
 ## 8. Before the pull request
 
-- [ ] 8.1 The full local suites, through the lock: `dotnet test`, the runtime's (`-t:TestRuntime`), the conformance suite whole, and `tests/e2e`.
-- [ ] 8.2 `./scripts/check-openspec.sh`, then `openspec archive a-token-steps-up-at-each-contrast-level --yes`, and `./scripts/check-openspec.sh` again on the archived tree.
-- [ ] 8.3 Review the whole diff (`/code-review high`), fix what it finds, and open the pull request: `✨ feat: a token steps up at each contrast level its language defines`, `Closes #2480`.
+- [x] 8.1 The full local suites, through the lock: `dotnet test`, the runtime's (`-t:TestRuntime`), the conformance suite whole, and `tests/e2e`. Run whole on this branch, on 2026-12-21: the engine's (6,123), the conformance suite (9,019), the runtime's (5,025), email's (125) and `Native.Testing`'s (23). Run by filter over what the change touches: `Web.Tests` and `Server.Tests`, after a whole run of each whose one failure was fixed. Of `tests/e2e`, `contrast.spec.ts` alone. CI runs the rest.
+- [x] 8.2 `./scripts/check-openspec.sh`, then `openspec archive a-token-steps-up-at-each-contrast-level --yes`, and `./scripts/check-openspec.sh` again on the archived tree.
+- [x] 8.3 Review the whole diff (`/code-review high`), fix what it finds, and open the pull request: `✨ feat: a token steps up at each contrast level its language defines`, `Closes #2480`.

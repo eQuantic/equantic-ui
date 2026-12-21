@@ -143,6 +143,10 @@ public class ColorTokenMembersConformanceTests
                 /// <summary>A token equal to <paramref name="t"/>, built anew from what it answers.</summary>
                 private static ColorToken Copy(ColorToken t) => new ColorToken(t.Light, t.Dark).WithMore(t.MoreLight, t.MoreDark).WithMedium(t.MediumLight, t.MediumDark);
 
+                /// <summary>A token that paints as <paramref name="t"/> does at Standard and at More, and not at Medium: an
+                /// equality that reads the four older legs alone finds the two equal.</summary>
+                private static ColorToken OffAtMedium(ColorToken t) => new ColorToken(t.Light, t.Dark).WithMore(t.MoreLight, t.MoreDark).WithMedium(t.MediumLight, Color.FromRgb(1, 2, 3));
+
                 /// <summary>What a token paints: its six legs and both flags, with no member asked of it.</summary>
                 public static string Legs(ColorToken token) => T(token);
 
@@ -211,9 +215,9 @@ public class ColorTokenMembersConformanceTests
         if (type == typeof(float))
             return [("0.38", "0.38f"), ("1", "1f")];
         if (type == typeof(ColorToken))
-            return [("an equal token", "Copy(token)"), ("another token", "Samples.Other()")];
+            return [("an equal token", "Copy(token)"), ("a token off at Medium alone", "OffAtMedium(token)"), ("another token", "Samples.Other()")];
         if (type == typeof(object))
-            return [("an equal token", "(object)Copy(token)"), ("another token", "(object)Samples.Other()"), ("a string", "(object)\"text\"")];
+            return [("an equal token", "(object)Copy(token)"), ("a token off at Medium alone", "(object)OffAtMedium(token)"), ("another token", "(object)Samples.Other()"), ("a string", "(object)\"text\"")];
         throw new InvalidOperationException(
             $"ColorToken has a member that takes a {type}, and this test has no argument for it: add the values it is read with.");
     }

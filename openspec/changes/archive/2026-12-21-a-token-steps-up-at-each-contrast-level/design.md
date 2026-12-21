@@ -178,6 +178,7 @@ A standalone program, `dotnet run` on .NET 10.0.301, 2026-12-20, with a struct o
    | `Resolve` has no Medium arm | `AFillWhoseTokenStatesSixLegs_…` and `AChangeOfLevelAlone_…` at Dark, Medium, and `AtMedium_PhotonsDarkPrimary_PaintsTheMoreLeg` |
    | the stylesheet writes a block for Medium | `AThemeWhoseTokenStatesAMediumPair_WritesWhatItWritesWithoutIt` |
    | PhotonTheme gives `TextMuted` a Medium pair that is not its More one | `HandoffTokenPinTests.More` |
+   | the twin's `equals` ignores the Medium legs | `color-token-levels.spec.ts`, "tells two tokens that differ at one level apart" |
 
 10. **Decision 3's corner showed in the conformance suite.** A token that states only a Medium pair crosses as its More pair (the fewest legs that say what it paints), so a token revived in the browser paints the same six legs and states one pair fewer, and a `WithMore` asked of it moves the Medium leg too, where on .NET the Medium pair it stated stays. `ColorTokenMembersConformanceTests` reads that one token's six legs when it is revived, and every member when it is built in the browser; the corner is the design's own ("Two equal tokens can differ in what they state") and no code of the SDK's calls `WithMore` on a token it received.
 
