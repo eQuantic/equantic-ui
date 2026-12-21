@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
 # The declared public API (#242): one entry point for the two things anyone ever does to it.
 #
-#   ./scripts/public-api.sh update   after changing a public signature — writes what changed
-#   ./scripts/public-api.sh ship     at a release — folds Unshipped into Shipped
+#   ./scripts/public-api.sh update         after changing a public signature — writes what changed
+#   ./scripts/public-api.sh update --all   the same, reading every project and not the change's alone
+#   ./scripts/public-api.sh ship           at a release — folds Unshipped into Shipped
+#
+# WHAT `update` READS (#2615): the projects the change touched, each compiled once a round, in one build.
+# It used to rebuild every project one after another, twice a round, and `-t:Rebuild` rebuilds a project's
+# references too: 836 project builds for a change to one, with the host's build lock held all along.
 #
 # A FILE PER CHANGE (#1489). `update` writes into PublicAPI.Unshipped.<branch>.txt beside each
 # project, named by the whole branch with its `/` as `-`, never into the project's own Unshipped:
@@ -49,8 +54,58 @@ unix_path() {
 }
 
 usage() {
-    echo "usage: $0 {update|ship}" >&2
+    echo "usage: $0 {update [--all]|ship}" >&2
     exit 2
+}
+
+# Every file the change touched, against where its branch left main: committed, staged, edited and new.
+# Fails where there is nothing to compare, no main or a checkout that is main itself, and `update` then
+# reads every project.
+changed_files() {
+    local base ref
+    case "$(git rev-parse --abbrev-ref HEAD 2>/dev/null)" in ""|main) return 1 ;; esac
+    for ref in origin/main main; do
+        base="$(git merge-base HEAD "$ref" 2>/dev/null)" && break
+        base=""
+    done
+    [ -n "$base" ] || return 1
+    git -c core.quotePath=false diff --name-only "$base"
+    git -c core.quotePath=false ls-files --others --exclude-standard
+}
+
+# THE PROJECTS `update` READS, one csproj a line: those whose folder holds a changed file, and those that
+# link one from another folder (`<Compile Include="../Shared/X.cs">`). A file every project imports (the
+# root's Directory.Build.*, its .editorconfig, the SDK global.json pins) changes how all of them compile,
+# so it widens this to every project. A project whose surface moves with no file of its own changed (a type
+# it exposes moved to another namespace) is outside it, and says so itself: its next build, and CI's, fail
+# with RS0016. `--all` reads it.
+touched_projects() {
+    local files csproj name file links
+    if [ "$1" = all ] || ! files="$(changed_files)"; then
+        projects
+        return
+    fi
+    # Read from a here-string and never a pipe: `grep -q` leaves at its first match, and under pipefail the
+    # writer it leaves behind would turn a match into a miss.
+    if grep -Eq '^(Directory\.[^/]*|\.editorconfig|global\.json|nuget\.config)$' <<< "$files"; then
+        projects
+        return
+    fi
+    for csproj in $(projects); do
+        name="$(dirname "$csproj")"
+        if grep -Fq -- "$name/" <<< "$files"; then
+            printf '%s\n' "$csproj"
+            continue
+        fi
+        links="$(tr '\\' '/' < "$csproj")"
+        while IFS= read -r file; do
+            case "$file" in src/*) ;; *) continue ;; esac
+            if grep -Fq -- "Include=\"../${file#src/}\"" <<< "$links"; then
+                printf '%s\n' "$csproj"
+                break
+            fi
+        done <<< "$files"
+    done
 }
 
 # The name of the change's own file: the branch, whole and with its `/` as `-`, so two branches never
@@ -129,7 +184,7 @@ declare_new_entries() {
     local line path entry dir shipped declared=0
     while IFS= read -r line; do
         path="$(unix_path "${line%%(*}")"
-        entry="${line#*error RS0016: Symbol \'}"
+        entry="${line#* RS0016: Symbol \'}"
         entry="${entry%%\' is not part of*}"
         [ -n "$entry" ] || continue
 
@@ -146,7 +201,7 @@ declare_new_entries() {
         declared_unshipped "$dir" "$entry" && continue
         printf '%s\n' "$entry" >> "$(change_file "$dir")"
         declared=$((declared + 1))
-    done < <(rebuild_all | grep -E "error RS0016: Symbol '" | sort -u)
+    done < <(grep -E "(error|warning) RS0016: Symbol '" "$BUILD" | sort -u)
     echo "  $declared entries declared"
 }
 
@@ -154,21 +209,14 @@ declare_new_entries() {
 # retired with a `*REMOVED*` line in Unshipped, so the release can still list it; an UNSHIPPED one
 # never shipped, so it simply goes.
 #
-# ONE BUILD FOR ALL OF THEM, and that is not an optimisation — it is where the answer is. The
-# diagnostic is reported against the .txt FILE, so building one project reports the removals of
-# every project it references too, under their paths. Reading it per project and editing the
-# project being built retires other people's entries into the wrong file, or none: measured, a
-# build of eQuantic.UI.Web reported sixty-four removals, every one of them Primitives'.
-#
-# REBUILT, because an up-to-date project does not recompile and no analyzer runs — and the
-# diagnostics stay ERRORS (TreatWarningsAsErrors is the repo's default since #126), because
-# `-v quiet` prints errors and swallows warnings. The build fails on purpose; only its output is
-# wanted.
+# The diagnostic is reported against the .txt FILE, so the entry is retired in the file it NAMES, never
+# in the project being built: measured, a build of eQuantic.UI.Web reported sixty-four removals, every
+# one of them Primitives'.
 retire_missing_entries() {
     local line path entry dir retired=0
     while IFS= read -r line; do
         path="$(unix_path "${line%%(*}")"
-        entry="${line#*error RS0017: Symbol \'}"
+        entry="${line#* RS0017: Symbol \'}"
         entry="${entry%%\' is part of*}"
         [ -n "$entry" ] || continue
         if ! [ -f "$path" ]; then
@@ -197,11 +245,11 @@ retire_missing_entries() {
             *)
                 printf 'RS0017 %s: %s\n' "$path" "$entry" >> "$UNPLACED" ;;
         esac
-    done < <(rebuild_all | grep -E "error RS0017: Symbol '" | sort -u)
+    done < <(grep -E "(error|warning) RS0017: Symbol '" "$BUILD" | sort -u)
     echo "  $retired entries retired"
 }
 
-# THE MACHINE CANNOT BUILD IT, or the build is broken — and `|| true` said neither. A project whose
+# THE MACHINE CANNOT BUILD IT, or the build is broken, and the two are not the same. A project whose
 # restore or compile dies before the analyzer runs emits no RS diagnostic at all, so both parsers
 # read silence and `update` reported success over an API change nobody declared.
 #
@@ -220,49 +268,70 @@ retire_missing_entries() {
 # stand in for a build that did its job, and a compile error riding beside an RS0016 would have
 # gone the same way.
 EXPECTED_ERROR='^(RS0016|RS0017|NETSDK1147|NETSDK1178|NETSDK1100|XA5300)$'
-UNEXPLAINED="$(mktemp)"
+WORK="$(mktemp -d)"
+UNEXPLAINED="$WORK/unexplained"
+# What the round's build printed.
+BUILD="$WORK/build"
 # A diagnostic neither parser could place in a project: the build said the surface moved, and nothing was
 # written for it. It fails `update`, which once reported success over fifteen of them (#2186).
-UNPLACED="$(mktemp)"
-trap 'rm -f "$UNEXPLAINED" "$UNPLACED"' EXIT
+UNPLACED="$WORK/unplaced"
+trap leave_nothing_unsaid EXIT
 
-# stdout stays the build output, because that is what both parsers read. An unexplained failure
-# goes to a file instead, so noticing one cannot disturb what they see.
-rebuild_all() {
-    local csproj output status codes unexpected
-    for csproj in $(projects); do
-        output="$(dotnet build "$csproj" -t:Rebuild --nologo -v quiet 2>&1)" && status=0 || status=$?
-        printf '%s\n' "$output"
-        [ "$status" -eq 0 ] && continue
-
-        # Case-insensitively, because a diagnostic id is not always shouted: xUnit2013 is an id,
-        # and TreatWarningsAsErrors makes it fail a build like any other.
-        # `|| true` on BOTH: under `set -o pipefail` a grep that matches nothing fails the whole
-        # pipeline, and `set -e` then kills the function mid-sweep — silently, which is the one
-        # outcome this code exists to prevent. An uncoded error matches neither grep.
-        codes="$(printf '%s' "$output" | grep -oE 'error [A-Za-z]+[0-9]+' | sed 's/^error //' | sort -u || true)"
-        unexpected="$(printf '%s' "$codes" | grep -viE "$EXPECTED_ERROR" || true)"
-
-        # NO CODE AT ALL is unexplained too, and not hypothetically: an MSBuild <Error> without a
-        # Code prints "error :", which is exactly what this file's own missing-declaration check
-        # emits. A rule that classifies by code must treat what it cannot classify as unexplained,
-        # or the one failure it was written beside would be the one it waves through.
-        [ -n "$codes" ] && [ -z "$unexpected" ] && continue
-
-        {
-            printf '%s\n' "${csproj#"$ROOT"/}"
-            printf '%s' "$output" | grep -oE 'error ([A-Za-z]+[0-9]+)?.*' | sort -u | head -3 | sed 's/^/      /'
-        } >> "$UNEXPLAINED"
+# ONE BUILD A ROUND, of the projects read and what they reference, into $BUILD, which both parsers read.
+#
+# A solution filter, so MSBuild builds them together, each project once, and goes on past one that fails.
+# EqReadApiOf names the projects read: Directory.Build.targets compiles those again even when they are up
+# to date, since no analyzer runs in one that is not compiled, and leaves RS0016 and RS0017 warnings there.
+# As errors, a project whose surface moved built no assembly, so nothing that references it was read until
+# the next round.
+build_the_projects_read() {
+    local csproj names="|" list="" status line code project
+    for csproj in $READ; do
+        names="$names$(basename "$csproj" .csproj)|"
+        list="$list${list:+,}\"$(printf '%s' "$csproj" | sed 's#/#\\\\#g')\""
     done
+    printf '{"solution":{"path":"%s","projects":[%s]}}\n' "$(host_path "$ROOT/eQuantic.UI.sln" | sed 's#\\#\\\\#g')" "$list" > "$WORK/read.slnf"
+    dotnet build "$(host_path "$WORK/read.slnf")" --nologo -v quiet "-p:EqReadApiOf=$names" > "$BUILD" 2>&1 && status=0 || status=$?
+    [ "$status" -eq 0 ] && return 0
+
+    # Every error is read, and one this script does not expect is the build's own failure, under the project
+    # it names at the end of its line. A diagnostic id is not always shouted (xUnit2013 is one), and an
+    # MSBuild <Error> with no Code prints "error :", which is what this repository's own missing-declaration
+    # check emits: a line that cannot be classified is unexplained too.
+    local said=0
+    while IFS= read -r line; do
+        said=1
+        code="$(printf '%s' "$line" | sed -nE 's/.*error ([A-Za-z]+[0-9]+).*/\1/p')"
+        grep -qiE "$EXPECTED_ERROR" <<< "$code" && continue
+        project="$(printf '%s' "$line" | sed -nE 's/.*\[([^][]*)\]$/\1/p')"
+        printf '%s\n      %s\n' "${project:-the build}" "$(printf '%s' "$line" | grep -oE 'error.*')" >> "$UNEXPLAINED"
+    done < <(grep -E '(^|[ :])error( [A-Za-z]+[0-9]+)? ?:' "$BUILD" | sort -u)
+    [ "$said" -eq 1 ] || { echo "the build failed and named no error:"; tail -5 "$BUILD" | sed 's/^/      /'; } >> "$UNEXPLAINED"
 }
 
-# Named once, read after each round: a project reported here was never analysed, so whatever its
+# A path of this bash as the host's dotnet reads it, the other way from unix_path.
+host_path() {
+    if command -v cygpath >/dev/null 2>&1; then cygpath -w "$1"; else printf '%s' "$1"; fi
+}
+
+# A run that stops before the surface settles leaves projects built with what is undeclared as a warning, and
+# up to date: their next build would compile nothing and report nothing. Their declaration files are marked
+# as changed, so it compiles them again and fails as it should.
+leave_nothing_unsaid() {
+    local csproj
+    if [ -n "${READ:-}" ] && [ "${SETTLED:-0}" -eq 0 ]; then
+        for csproj in $READ; do touch -c "$(dirname "$csproj")/PublicAPI.Shipped.txt"; done
+    fi
+    rm -rf "$WORK"
+}
+
+# Read when the rounds end: a project reported here was never analysed, so whatever its
 # public surface did this run is undeclared and unnoticed.
 report_unexplained_failures() {
     [ -s "$UNEXPLAINED" ] || return 0
     echo >&2
     echo "These projects did not build, and not for a reason this host explains:" >&2
-    sort -u "$UNEXPLAINED" >&2
+    awk '!seen[$0]++' "$UNEXPLAINED" >&2
     echo >&2
     echo "Their public API is undeclared rather than unchanged: either the analyzer never ran," >&2
     echo "or it said something this script does not read. Neither is an unchanged surface." >&2
@@ -301,21 +370,33 @@ ensure_declaration_files() {
     [ "$created" -eq 0 ] || echo "  $created declaration file(s) created"
 }
 
-# UNTIL IT SETTLES, because declaring a type reveals its members: the analyzer reports the TYPE
-# first and its constructors, properties and operators only once the type itself is declared.
-# Measured on this tree from the .55 surface — 111 entries, then 3, then 0 — so a single pass
-# leaves a build that still fails, and the person running it would have no way to know except by
-# running it again.
+# UNTIL IT SETTLES, because declaring one entry can reveal another: measured on this tree from the .55
+# surface, 111 entries, then 3, then 0. A single pass leaves a build that still fails, and the person
+# running it would have no way to know except by running it again.
 update() {
-    local round=0 retired declared
+    local round=0 retired declared scope=change
+    [ "${1:-}" = "--all" ] && scope=all
     CHANGE="$(change_name)" || return 1
     echo "Writing into PublicAPI.Unshipped.$CHANGE.txt beside each project that changed."
     : > "$UNEXPLAINED"
     : > "$UNPLACED"
     ensure_declaration_files
+    READ="$(touched_projects "$scope")"
+    if [ -z "$READ" ]; then
+        echo "The change touches no project that declares a public API. --all reads every one."
+        return 0
+    fi
+    if [ "$READ" = "$(projects)" ]; then
+        echo "Reading every project that declares a public API."
+    else
+        echo "Reading the projects the change touches (--all reads every one):"
+        printf '%s\n' "$READ" | sed 's#.*/#  #; s#\.csproj$##'
+    fi
     while :; do
         round=$((round + 1))
         echo "Round $round"
+        : > "$UNEXPLAINED"
+        build_the_projects_read
         retired="$(retire_missing_entries)"
         printf '%s\n' "$retired"
         declared="$(declare_new_entries)"
@@ -329,6 +410,7 @@ update() {
     remove_empty_change_files
     report_unexplained_failures || return 1
     report_unplaced_diagnostics || return 1
+    SETTLED=1
     echo "Declared what changed. Read the diff before committing it — that IS the API review."
 }
 
@@ -396,7 +478,7 @@ PY
 }
 
 case "${1:-}" in
-    update) update ;;
+    update) case "${2:-}" in ""|--all) update "${2:-}" ;; *) usage ;; esac ;;
     ship)   ship ;;
     *)      usage ;;
 esac

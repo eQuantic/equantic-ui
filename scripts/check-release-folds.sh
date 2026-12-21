@@ -12,8 +12,9 @@
 #   ./scripts/check-release-folds.sh
 #
 # The stub prints the diagnostics a build of the one project would, RS0016 against a source file and
-# RS0017 against the file that declares the entry, and fails as the build does. It answers for the
-# first round's two builds and is quiet after, which is a build whose surface settled.
+# RS0017 against the file that declares the entry, as the warnings `update` asks for. It answers for the
+# first round's build and is quiet after, which is a build whose surface settled, and it keeps the
+# solution filter and the property it was handed, which say what `update` read (#2615).
 set -uo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -43,9 +44,12 @@ fixture() {
 #!/usr/bin/env bash
 calls=\$(wc -l < "$repo/stub/calls")
 echo build >> "$repo/stub/calls"
-[ "\$calls" -lt 2 ] || exit 0
+for a in "\$@"; do
+  case "\$a" in *.slnf) cp "\$a" "$repo/stub/filter" ;; -p:EqReadApiOf=*) echo "\${a#*=}" > "$repo/stub/read" ;; esac
+done
+[ "\$calls" -lt 1 ] || exit 0
 sed "s|@API@|$api|g" "$repo/stub/diagnostics"
-exit 1
+exit \$(cat "$repo/stub/exit" 2>/dev/null || echo 0)
 EOF
   chmod +x "$repo/stub/dotnet"
   git -C "$repo" init -q
@@ -55,8 +59,8 @@ EOF
 }
 
 # A diagnostic the stub prints: RS0016 for ENTRY, or RS0017 for ENTRY declared in FILE.
-added() { echo "@API@/Probe.cs(1,1): error RS0016: Symbol '$1' is not part of the declared public API (https://example.invalid)" >> "$repo/stub/diagnostics"; }
-gone() { echo "@API@/$2(2,1): error RS0017: Symbol '$1' is part of the declared API, but is either not public or could not be found (https://example.invalid)" >> "$repo/stub/diagnostics"; }
+added() { echo "@API@/Probe.cs(1,1): warning RS0016: Symbol '$1' is not part of the declared public API (https://example.invalid)" >> "$repo/stub/diagnostics"; }
+gone() { echo "@API@/$2(2,1): warning RS0017: Symbol '$1' is part of the declared API, but is either not public or could not be found (https://example.invalid)" >> "$repo/stub/diagnostics"; }
 
 update() { (cd "$repo" && PATH="$repo/stub:$PATH" "$@" ./scripts/public-api.sh update) > "$repo/out" 2>&1; }
 
@@ -98,6 +102,86 @@ update env && fail "update on main wrote somewhere instead of refusing"
 grep -q 'EQ_API_CHANGE' "$repo/out" || fail "the refusal on main does not name EQ_API_CHANGE, the way on"
 update env EQ_API_CHANGE=chore/named-by-hand || fail "update with EQ_API_CHANGE exited non-zero: $(tail -3 "$repo/out")"
 [ -f "$api/PublicAPI.Unshipped.chore-named-by-hand.txt" ] || fail "EQ_API_CHANGE did not name the change's file"
+
+# --- update reads the projects the change touched, and says which ------------------------------
+
+# A second project that ships, one that links a file of src/Shared, and one that ships nothing, on main;
+# then the change's branch. Every case below edits files there and asks what `update` read.
+scope_fixture() {
+  fixture main "$1"
+  mkdir -p "$repo/src/eQuantic.UI.Other" "$repo/src/eQuantic.UI.Links" "$repo/src/eQuantic.UI.Tool" "$repo/src/Shared"
+  for name in Other Links; do
+    printf '#nullable enable\n' > "$repo/src/eQuantic.UI.$name/PublicAPI.Shipped.txt"
+    printf '#nullable enable\n' > "$repo/src/eQuantic.UI.$name/PublicAPI.Unshipped.txt"
+  done
+  printf '<Project Sdk="Microsoft.NET.Sdk"></Project>\n' > "$repo/src/eQuantic.UI.Other/eQuantic.UI.Other.csproj"
+  printf '<Project Sdk="Microsoft.NET.Sdk"><ItemGroup><Compile Include="..\\Shared\\Rule.cs" /></ItemGroup></Project>\n' > "$repo/src/eQuantic.UI.Links/eQuantic.UI.Links.csproj"
+  printf '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><IsPackable>false</IsPackable></PropertyGroup></Project>\n' > "$repo/src/eQuantic.UI.Tool/eQuantic.UI.Tool.csproj"
+  echo '// rule' > "$repo/src/Shared/Rule.cs"
+  echo '<Project />' > "$repo/Directory.Build.props"
+  printf 'stub/\nout\n' > "$repo/.gitignore"
+  git -C "$repo" add -A && git -C "$repo" -c user.email=check@example.invalid -c user.name=check commit -q -m "main"
+  git -C "$repo" checkout -q -b feat/scoped
+}
+read_projects() { [ "$(cat "$repo/stub/read" 2>/dev/null)" = "$1" ] || fail "$2: update read $(cat "$repo/stub/read" 2>/dev/null || echo nothing), not $1"; }
+
+scope_fixture scope-one
+echo '// new' > "$api/New.cs"
+update env || fail "a scoped update exited non-zero: $(tail -3 "$repo/out")"
+read_projects '|eQuantic.UI.Probe|' "a new file in one project"
+grep -q '"src\\\\eQuantic.UI.Probe\\\\eQuantic.UI.Probe.csproj"' "$repo/stub/filter" || fail "the filter does not name the project read: $(cat "$repo/stub/filter")"
+grep -q 'eQuantic.UI.Other' "$repo/stub/filter" && fail "the filter names a project the change did not touch"
+grep -q 'eQuantic.UI.Probe' "$repo/out" || fail "update does not say which projects it read"
+
+scope_fixture scope-committed
+echo '// new' > "$repo/src/eQuantic.UI.Other/New.cs"
+git -C "$repo" add -A && git -C "$repo" -c user.email=check@example.invalid -c user.name=check commit -q -m "a change"
+update env || fail "update after a commit exited non-zero: $(tail -3 "$repo/out")"
+read_projects '|eQuantic.UI.Other|' "a committed file"
+
+scope_fixture scope-linked
+echo '// changed' >> "$repo/src/Shared/Rule.cs"
+update env || fail "update on a linked file exited non-zero: $(tail -3 "$repo/out")"
+read_projects '|eQuantic.UI.Links|' "a file one project links from another folder"
+
+scope_fixture scope-imported
+echo '<!-- changed -->' >> "$repo/Directory.Build.props"
+update env || fail "update on a build file exited non-zero: $(tail -3 "$repo/out")"
+read_projects '|eQuantic.UI.Links|eQuantic.UI.Other|eQuantic.UI.Probe|' "a file every project imports"
+
+scope_fixture scope-none
+echo '// a tool' > "$repo/src/eQuantic.UI.Tool/New.cs"
+update env || fail "update with nothing to read exited non-zero: $(tail -3 "$repo/out")"
+[ ! -s "$repo/stub/calls" ] || fail "update built something for a change that touches no declared API"
+grep -q -- '--all' "$repo/out" || fail "update read nothing and does not name --all, the way to read every project"
+(cd "$repo" && PATH="$repo/stub:$PATH" ./scripts/public-api.sh update --all) > "$repo/out" 2>&1 || fail "update --all exited non-zero: $(tail -3 "$repo/out")"
+read_projects '|eQuantic.UI.Links|eQuantic.UI.Other|eQuantic.UI.Probe|' "--all"
+
+# --- a build that fails fails update, and one this host cannot make does not --------------------
+
+scope_fixture broken
+echo '// new' > "$api/New.cs"; echo 1 > "$repo/stub/exit"
+echo "@API@/New.cs(1,1): error CS1002: ; expected [@API@/eQuantic.UI.Probe.csproj]" >> "$repo/stub/diagnostics"
+added 'Probe.Added -> int'
+touch -t 202001010000 "$api/PublicAPI.Shipped.txt"
+# Broken in every round: the stub answers each call.
+sed -i.bak 's/^\[ "\$calls" -lt 1 \] || exit 0$//' "$repo/stub/dotnet"
+update env && fail "update passed over a project that did not compile"
+grep -q 'CS1002' "$repo/out" || fail "the failure does not carry the build's own words: $(tail -5 "$repo/out")"
+grep -q 'eQuantic.UI.Probe.csproj' "$repo/out" || fail "the failure does not name the project"
+[ -n "$(find "$api/PublicAPI.Shipped.txt" -newermt 2021-01-01)" ] \
+  || fail "a run that stopped left the project up to date, so its next build would report nothing"
+
+scope_fixture unnamed
+echo '// new' > "$api/New.cs"; echo 1 > "$repo/stub/exit"
+echo "error : PublicAPI.Shipped.txt is missing [@API@/eQuantic.UI.Probe.csproj]" >> "$repo/stub/diagnostics"
+sed -i.bak 's/^\[ "\$calls" -lt 1 \] || exit 0$//' "$repo/stub/dotnet"
+update env && fail "update passed over an error with no code"
+
+scope_fixture platform
+echo '// new' > "$api/New.cs"; echo 1 > "$repo/stub/exit"
+echo "x.targets(1,1): error NETSDK1147: the workload is missing [@API@/eQuantic.UI.Probe.csproj]" >> "$repo/stub/diagnostics"
+update env || fail "update failed over a project this host cannot build: $(tail -5 "$repo/out")"
 
 # --- a release folds every file -----------------------------------------------------------------
 
