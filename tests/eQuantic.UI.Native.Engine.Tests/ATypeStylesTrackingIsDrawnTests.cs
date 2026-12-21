@@ -49,17 +49,62 @@ public class ATypeStylesTrackingIsDrawnTests
     /// <summary>
     /// A tracked run takes no optional ligature, as CSS asks of letter-spacing: each of the six letters of "office" is
     /// followed by the tracking, in a face that joins its ffi when it is untracked. A ligature left joined takes one
-    /// tracking for its three letters.
+    /// tracking for its three letters. The tracking is a role's own, Material 3's Body Medium at ten times its size: a
+    /// text engine may split the letters only past a larger one, as Android's does (0.03em, where this is 0.018em).
     /// </summary>
     private static void SpacesEveryLetterOfALigature(ITextMeasurer measurer, string family)
     {
         FaceResolution.Clear();
-        var plain = Untracked with { Family = new FontFamily(family) };
+        var plain = new TypeStyle(140, 200, FontWeight.Regular, 0f, 1.3f) { Family = new FontFamily(family) };
         float Width(TypeStyle style) => measurer.Measure("office", style, 1f, float.PositiveInfinity, 1).Width;
 
-        (Width(plain with { Tracking = 2f }) - Width(plain)).Should().BeApproximately(6 * 2f, 1f,
+        (Width(plain with { Tracking = 2.5f }) - Width(plain)).Should().BeApproximately(6 * 2.5f, 2f,
             $"every letter of the word in {family} is followed by the tracking");
         FaceResolution.Unresolved.Should().BeEmpty($"the case says nothing in a face that is not {family}");
+    }
+
+    /// <summary>
+    /// The tracking adds to the kerning and takes none of it, as in CSS: a word of kerned pairs is wider by its six
+    /// trackings and nothing else. On DirectWrite the features a run names replace the ones it is shaped with by itself,
+    /// so naming the ligatures alone drew "AVAVAV" unkerned.
+    /// </summary>
+    private static void KeepsTheKerning(ITextMeasurer measurer, string family)
+    {
+        FaceResolution.Clear();
+        var plain = new TypeStyle(140, 200, FontWeight.Regular, 0f, 1.3f) { Family = new FontFamily(family) };
+        float Width(string text, TypeStyle style) => measurer.Measure(text, style, 1f, float.PositiveInfinity, 1).Width;
+
+        Width("AVAVAV", plain).Should().BeLessThan(3 * (Width("A", plain) + Width("V", plain)) - 20,
+            $"the case says nothing in a face that kerns none of these pairs, and {family} does");
+        (Width("AVAVAV", plain with { Tracking = 2.5f }) - Width("AVAVAV", plain)).Should().BeApproximately(6 * 2.5f, 0.5f,
+            $"the pairs stay kerned in {family}");
+        FaceResolution.Unresolved.Should().BeEmpty($"the case says nothing in a face that is not {family}");
+    }
+
+    [MacFact]
+    public void CoreText_KeepsTheKerning() => KeepsTheKerning(new CoreTextService(), "Helvetica Neue");
+
+    [WindowsFact]
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    public void DirectWrite_KeepsTheKerning()
+    {
+        using var service = new DirectWriteTextService();
+        KeepsTheKerning(service, "Calibri");
+    }
+
+    /// <summary>Segoe Script joins its letters with contextual alternates, which a list of features also replaces.</summary>
+    [WindowsFact]
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    public void DirectWrite_KeepsTheContextualAlternates()
+    {
+        FaceResolution.Clear();
+        using var service = new DirectWriteTextService();
+        var plain = new TypeStyle(140, 200, FontWeight.Regular, 0f, 1.3f) { Family = new FontFamily("Segoe Script") };
+        float Width(TypeStyle style) => service.Measure("hello well", style, 1f, float.PositiveInfinity, 1).Width;
+
+        (Width(plain with { Tracking = 2.5f }) - Width(plain)).Should().BeApproximately(10 * 2.5f, 0.5f,
+            "the letters keep the forms that join them, and are only spaced");
+        FaceResolution.Unresolved.Should().BeEmpty("the case says nothing in a face that is not Segoe Script");
     }
 
     [MacFact]
@@ -101,6 +146,8 @@ public class ATypeStylesTrackingIsDrawnTests
         shell.Should().Contain("LetterSpacing = spacing", "the paint takes the spacing it is keyed by");
         System.Text.RegularExpressions.Regex.Matches(shell, @"PaintFor\([^;]*TextTracking\.Ems\(style\)\)").Should().HaveCount(2,
             "the measure and the raster each ask for a paint spaced by the style's ems");
+        shell.Should().Contain("if (spacing != 0) paint.FontFeatureSettings = \"'liga' 0, 'clig' 0\";",
+            "Android leaves the ligatures of a run spaced by less than 0.03em joined");
     }
 
     private static string RepoRoot([System.Runtime.CompilerServices.CallerFilePath] string sourcePath = "") =>

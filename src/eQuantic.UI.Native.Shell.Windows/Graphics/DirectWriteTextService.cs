@@ -385,23 +385,24 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
         var answered = DWrite.SetCharacterSpacing(layout1, 0, tracking, 0, whole);
         Com.Release(layout1);
         Com.Check(answered, "character spacing");
-        if (Environment.GetEnvironmentVariable("EQ_FEATURES") != "none")
-            Com.Check(DWrite.SetTypography(layout, Unjoined(), whole), "a tracked run's font features");
+        Com.Check(DWrite.SetTypography(layout, Unjoined(), whole), "a tracked run's font features");
     }
 
-    /// <summary>The features a tracked run is shaped with: the font's own, less its optional ligatures. Made the first
-    /// time a run is tracked.</summary>
+    /// <summary>The features a tracked run is shaped with: the ones DirectWrite shapes a run with by itself, less the
+    /// optional ligatures. A list replaces that set, so the kerning and the contextual alternates are named too: with the
+    /// ligatures alone, "AVAVAV" in Arial lost its kerning. Measured with these four, a run with no optional ligature is
+    /// drawn byte for byte as one shaped with no list, Arabic, Devanagari, Thai and combining marks included. Made the
+    /// first time a run is tracked.</summary>
     private void* Unjoined()
     {
         if (_unjoined is not null) return _unjoined;
         void* typography;
         Com.Check(DWrite.CreateTypography(_factory, &typography), "typography creation");
         _unjoined = typography;
-        foreach (var pair in (Environment.GetEnvironmentVariable("EQ_FEATURES") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))
-        {
-            uint tag = pair[0] | (uint)pair[1] << 8 | (uint)pair[2] << 16 | (uint)pair[3] << 24;
-            Com.Check(DWrite.AddFontFeature(typography, new(tag, pair[4] == '1' ? 1u : 0u)), "feature " + pair);
-        }
+        Com.Check(DWrite.AddFontFeature(typography, new(DWrite.StandardLigatures, 0)), "standard ligatures off");
+        Com.Check(DWrite.AddFontFeature(typography, new(DWrite.ContextualLigatures, 0)), "contextual ligatures off");
+        Com.Check(DWrite.AddFontFeature(typography, new(DWrite.Kerning, 1)), "kerning on");
+        Com.Check(DWrite.AddFontFeature(typography, new(DWrite.ContextualAlternates, 1)), "contextual alternates on");
         return typography;
     }
 

@@ -4,11 +4,35 @@ on:
 jobs:
   probe:
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [fix, ligatures-left, no-kerning, no-alternates, untracked]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      - name: Put the side in place
+        shell: bash
+        env:
+          SIDE: ${{ matrix.side }}
+        run: |
+          set -euo pipefail
+          file=src/eQuantic.UI.Native.Shell.Windows/Graphics/DirectWriteTextService.cs
+          drop() {
+            test "$(grep -c "$1" $file)" = 1
+            sed -i "/$1/d" $file
+          }
+          case "$SIDE" in
+            ligatures-left) drop 'DWrite.SetTypography(layout' ;;
+            no-kerning) drop 'DWrite.Kerning, 1' ;;
+            no-alternates) drop 'DWrite.ContextualAlternates, 1' ;;
+            untracked)
+              test "$(grep -c 'if (format.Tracking == 0) return layout;' $file)" = 1
+              sed -i 's/if (format.Tracking == 0) return layout;/if (format.Tracking > -1e9f) return layout;/' $file ;;
+          esac
+          git diff --stat
       - name: Test
         shell: bash
-        run: dotnet test tests/eQuantic.UI.Native.Engine.Tests --configuration Release --filter "FullyQualifiedName~TrackedRunProbe" --logger "console;verbosity=detailed"
+        run: dotnet test tests/eQuantic.UI.Native.Engine.Tests --configuration Release --filter "FullyQualifiedName~ATypeStylesTrackingIsDrawnTests" --logger "console;verbosity=normal"
