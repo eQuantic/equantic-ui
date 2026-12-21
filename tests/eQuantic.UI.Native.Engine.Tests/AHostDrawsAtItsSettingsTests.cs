@@ -46,7 +46,7 @@ public class AHostDrawsAtItsSettingsTests
     {
         public override VisualNode Build(ComponentContext context)
         {
-            log.Entries.Add(FormattableString.Invariant($"motion {context.ReducedMotion} scale {context.TypeScale}"));
+            log.Entries.Add(FormattableString.Invariant($"motion {context.ReducedMotion} scale {context.TypeScale.Factor}"));
             return new Text("settings", TypeRole.BodyM);
         }
     }

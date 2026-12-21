@@ -7,7 +7,7 @@
 </div>
 <div class="eq-box eq-15y68qx eq-1p0bb5o eq-1s3y8t eq-1tab6xc eq-bo3n4y">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-hqijl0 eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1x60j26 eq-5augbd eq-a53ok4 eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
+<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1la590p eq-5augbd eq-5blto7 eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
 </div>
 </div>
 </div>
@@ -19,7 +19,7 @@
 <div class="eq-box eq-15y68qx eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-hw1jqi">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1x60j26 eq-7gvrt4 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">x</span>
+<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1la590p eq-5blto7 eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">x</span>
 </div>
 </div>
 </div>
@@ -40,20 +40,20 @@
 .eq-18plna0{max-width:100%}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
+.eq-1la590p{line-height:1.230769}
 .eq-1o1uad7{border-radius:10px}
 .eq-1p0bb5o{padding-block:0}
 .eq-1s3y8t{padding-inline:0 12px}
 .eq-1tab6xc{width:12px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1w1wt6p{align-items:flex-start}
-.eq-1x60j26{line-height:16px}
 .eq-2l5nkt{width:0}
 .eq-372o7v{overflow-x:auto}
 .eq-5augbd{font-variant-numeric:tabular-nums}
+.eq-5blto7{font-size:calc(0.8125 * var(--eq-rem))}
 .eq-5ew4ww{min-width:0}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-94p0gr{height:12px}
-.eq-a53ok4{font-size:13px}
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
@@ -105,7 +105,7 @@ CodeBlock 0 0 480x42
 </div>
 <div class="eq-box eq-1p0bb5o eq-1s3y8t eq-1tab6xc eq-bo3n4y eq-u2glnw">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-hqijl0 eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-5augbd eq-eo53tp eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-quo2cj eq-swcwi">1</span>
+<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1ecetbb eq-1vnmujv eq-5augbd eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
 </div>
 </div>
 </div>
@@ -117,7 +117,7 @@ CodeBlock 0 0 480x42
 <div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp eq-u2glnw">
 <div class="eq-box eq-hw1jqi">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-7gvrt4 eq-eo53tp eq-epaxs4 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-quo2cj eq-swcwi">x</span>
+<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1ecetbb eq-1vnmujv eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">x</span>
 </div>
 </div>
 </div>
@@ -135,6 +135,7 @@ CodeBlock 0 0 480x42
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
 .eq-18plna0{max-width:100%}
+.eq-1ecetbb{font-size:calc(0.71875 * var(--eq-rem))}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
 .eq-1o1uad7{border-radius:10px}
@@ -142,6 +143,7 @@ CodeBlock 0 0 480x42
 .eq-1s3y8t{padding-inline:0 12px}
 .eq-1tab6xc{width:12px}
 .eq-1uhnwvg{flex-direction:row}
+.eq-1vnmujv{line-height:1.26087}
 .eq-1w1wt6p{align-items:flex-start}
 .eq-2l5nkt{width:0}
 .eq-372o7v{overflow-x:auto}
@@ -152,7 +154,6 @@ CodeBlock 0 0 480x42
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-eo53tp{line-height:14.5px}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
@@ -169,7 +170,6 @@ CodeBlock 0 0 480x42
 .eq-oy7q1x{font-weight:400}
 .eq-pbx3g3{letter-spacing:0}
 .eq-q6da9m{padding:12px 0 12px 0}
-.eq-quo2cj{font-size:11.5px}
 .eq-swcwi{font-family:var(--eq-font-mono, ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace)}
 .eq-u2glnw{height:17px}
 ### semantics
@@ -203,7 +203,7 @@ CodeBlock 0 0 480x41
 </div>
 <div class="eq-box eq-1p0bb5o eq-1s3y8t eq-1tab6xc eq-bo3n4y eq-iuiqgs">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-hqijl0 eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1cb9own eq-5augbd eq-epaxs4 eq-jsw0f2 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
+<span class="eq-type-labelsmall eq-1566de eq-1623s8h eq-16x7aca eq-5augbd eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-ntgvt9 eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
 </div>
 </div>
 </div>
@@ -215,7 +215,7 @@ CodeBlock 0 0 480x41
 <div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-iuiqgs eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-hw1jqi">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1cb9own eq-7gvrt4 eq-epaxs4 eq-jsw0f2 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">x</span>
+<span class="eq-type-labelsmall eq-1566de eq-1623s8h eq-16x7aca eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-ntgvt9 eq-oy7q1x eq-pbx3g3 eq-swcwi">x</span>
 </div>
 </div>
 </div>
@@ -230,10 +230,10 @@ CodeBlock 0 0 480x41
 .eq-11yg588{align-items:stretch}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-1566de{white-space:pre}
+.eq-1623s8h{line-height:1.266667}
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
 .eq-18plna0{max-width:100%}
-.eq-1cb9own{line-height:19px}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
 .eq-1o1uad7{border-radius:10px}
@@ -258,7 +258,6 @@ CodeBlock 0 0 480x41
 .eq-hw1jqi{padding:0 12px 0 12px}
 .eq-iuiqgs{height:22px}
 .eq-iwaszp{overflow-y:hidden}
-.eq-jsw0f2{font-size:15px}
 .eq-jzi5e5{overflow-anchor:none}
 .eq-kngwsg{pointer-events:none}
 .eq-lgp7n6{color:var(--eq-color-text-muted, light-dark(#5f6b7a, #acb7c5))}
@@ -266,6 +265,7 @@ CodeBlock 0 0 480x41
 .eq-m92pvu{display:flex}
 .eq-mbtjfn{overflow:hidden}
 .eq-mc2xdp{justify-content:flex-start}
+.eq-ntgvt9{font-size:calc(0.9375 * var(--eq-rem))}
 .eq-oy7q1x{font-weight:400}
 .eq-pbx3g3{letter-spacing:0}
 .eq-q6da9m{padding:12px 0 12px 0}
@@ -301,7 +301,7 @@ CodeBlock 0 0 480x46
 </div>
 <div class="eq-box eq-15y68qx eq-1p0bb5o eq-1s3y8t eq-1tab6xc eq-bo3n4y">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-hqijl0 eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1x60j26 eq-5augbd eq-a53ok4 eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
+<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1la590p eq-5augbd eq-5blto7 eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
 </div>
 </div>
 </div>
@@ -313,7 +313,7 @@ CodeBlock 0 0 480x46
 <div class="eq-box eq-15y68qx eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-hw1jqi">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1x60j26 eq-7gvrt4 eq-a53ok4 eq-epaxs4 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">x</span>
+<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1la590p eq-5blto7 eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">x</span>
 </div>
 </div>
 </div>
@@ -334,20 +334,20 @@ CodeBlock 0 0 480x46
 .eq-18plna0{max-width:100%}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
+.eq-1la590p{line-height:1.230769}
 .eq-1o1uad7{border-radius:10px}
 .eq-1p0bb5o{padding-block:0}
 .eq-1s3y8t{padding-inline:0 12px}
 .eq-1tab6xc{width:12px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1w1wt6p{align-items:flex-start}
-.eq-1x60j26{line-height:16px}
 .eq-2l5nkt{width:0}
 .eq-372o7v{overflow-x:auto}
 .eq-5augbd{font-variant-numeric:tabular-nums}
+.eq-5blto7{font-size:calc(0.8125 * var(--eq-rem))}
 .eq-5ew4ww{min-width:0}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-94p0gr{height:12px}
-.eq-a53ok4{font-size:13px}
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
@@ -399,7 +399,7 @@ CodeBlock 0 0 480x42
 </div>
 <div class="eq-box eq-1dj6liv eq-1p0bb5o eq-1s3y8t eq-1tab6xc eq-bo3n4y">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-hqijl0 eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1o5c7c3 eq-5augbd eq-da01c7 eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
+<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1kc94rn eq-5augbd eq-dofuh8 eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
 </div>
 </div>
 </div>
@@ -411,7 +411,7 @@ CodeBlock 0 0 480x42
 <div class="eq-box eq-1dj6liv eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-hw1jqi">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1o5c7c3 eq-7gvrt4 eq-da01c7 eq-epaxs4 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">x</span>
+<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1kc94rn eq-7gvrt4 eq-dofuh8 eq-epaxs4 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">x</span>
 </div>
 </div>
 </div>
@@ -432,8 +432,8 @@ CodeBlock 0 0 480x42
 .eq-1dj6liv{height:23px}
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
+.eq-1kc94rn{line-height:1.25}
 .eq-1o1uad7{border-radius:10px}
-.eq-1o5c7c3{font-size:16px}
 .eq-1p0bb5o{padding-block:0}
 .eq-1s3y8t{padding-inline:0 12px}
 .eq-1tab6xc{width:12px}
@@ -448,7 +448,7 @@ CodeBlock 0 0 480x42
 .eq-aexooi{flex-direction:column}
 .eq-akjizx{width:100%}
 .eq-bo3n4y{flex-shrink:0}
-.eq-da01c7{line-height:20px}
+.eq-dofuh8{font-size:calc(1 * var(--eq-rem))}
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
@@ -497,7 +497,7 @@ CodeBlock 0 0 480x47
 </div>
 <div class="eq-box eq-13vgh9p eq-1p0bb5o eq-1s3y8t eq-1tab6xc eq-bo3n4y">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-hqijl0 eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-labelsmall eq-1566de eq-15cxjk8 eq-16x7aca eq-5augbd eq-epaxs4 eq-gxup24 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
+<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-5augbd eq-6b940r eq-epaxs4 eq-hqzqv8 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
 </div>
 </div>
 </div>
@@ -509,7 +509,7 @@ CodeBlock 0 0 480x47
 <div class="eq-box eq-13vgh9p eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-hw1jqi">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<span class="eq-type-labelsmall eq-1566de eq-15cxjk8 eq-16x7aca eq-7gvrt4 eq-epaxs4 eq-gxup24 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">x</span>
+<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-6b940r eq-7gvrt4 eq-epaxs4 eq-hqzqv8 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">x</span>
 </div>
 </div>
 </div>
@@ -525,7 +525,6 @@ CodeBlock 0 0 480x47
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-13vgh9p{height:21px}
 .eq-1566de{white-space:pre}
-.eq-15cxjk8{font-size:14.5px}
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
 .eq-18plna0{max-width:100%}
@@ -541,6 +540,7 @@ CodeBlock 0 0 480x47
 .eq-372o7v{overflow-x:auto}
 .eq-5augbd{font-variant-numeric:tabular-nums}
 .eq-5ew4ww{min-width:0}
+.eq-6b940r{font-size:calc(0.90625 * var(--eq-rem))}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-94p0gr{height:12px}
 .eq-aexooi{flex-direction:column}
@@ -549,8 +549,8 @@ CodeBlock 0 0 480x47
 .eq-epaxs4{text-overflow:ellipsis}
 .eq-ewlixa{align-items:center}
 .eq-g7fowl{pointer-events:auto}
-.eq-gxup24{line-height:18px}
 .eq-hqijl0{justify-content:flex-end}
+.eq-hqzqv8{line-height:1.241379}
 .eq-hw1jqi{padding:0 12px 0 12px}
 .eq-iwaszp{overflow-y:hidden}
 .eq-jzi5e5{overflow-anchor:none}
@@ -595,7 +595,7 @@ CodeBlock 0 0 480x45
 </div>
 <div class="eq-box eq-1p0bb5o eq-1s3y8t eq-1tab6xc eq-bo3n4y eq-rwnvja">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-hqijl0 eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1hme0ng eq-5augbd eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi eq-tgoca0">1</span>
+<span class="eq-type-labelsmall eq-11pbn67 eq-1566de eq-16x7aca eq-19xq9m3 eq-5augbd eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
 </div>
 </div>
 </div>
@@ -607,7 +607,7 @@ CodeBlock 0 0 480x45
 <div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp eq-rwnvja">
 <div class="eq-box eq-hw1jqi">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1hme0ng eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi eq-tgoca0">x</span>
+<span class="eq-type-labelsmall eq-11pbn67 eq-1566de eq-16x7aca eq-19xq9m3 eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">x</span>
 </div>
 </div>
 </div>
@@ -619,14 +619,15 @@ CodeBlock 0 0 480x45
 </div>
 </div>
 ### css
+.eq-11pbn67{font-size:calc(1.0625 * var(--eq-rem))}
 .eq-11yg588{align-items:stretch}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-1566de{white-space:pre}
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
 .eq-18plna0{max-width:100%}
+.eq-19xq9m3{line-height:1.235294}
 .eq-1gudvpj{min-height:0}
-.eq-1hme0ng{line-height:21px}
 .eq-1jjc6f6{height:100%}
 .eq-1o1uad7{border-radius:10px}
 .eq-1p0bb5o{padding-block:0}
@@ -661,7 +662,6 @@ CodeBlock 0 0 480x45
 .eq-q6da9m{padding:12px 0 12px 0}
 .eq-rwnvja{height:24px}
 .eq-swcwi{font-family:var(--eq-font-mono, ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace)}
-.eq-tgoca0{font-size:17px}
 ### semantics
 StaticText "1"
 StaticText "x"
@@ -693,7 +693,7 @@ CodeBlock 0 0 480x48
 </div>
 <div class="eq-box eq-1p0bb5o eq-1s3y8t eq-1tab6xc eq-bo3n4y eq-iuiqgs">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-5ew4ww eq-akjizx eq-ewlixa eq-hqijl0 eq-kngwsg eq-m7pi4h eq-m92pvu">
-<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1w14u2f eq-5augbd eq-79lkgi eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
+<span class="eq-type-labelsmall eq-114lrvw eq-1566de eq-16x7aca eq-1oq239q eq-5augbd eq-epaxs4 eq-lgp7n6 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">1</span>
 </div>
 </div>
 </div>
@@ -705,7 +705,7 @@ CodeBlock 0 0 480x48
 <div class="eq-box eq-1uhnwvg eq-5ew4ww eq-akjizx eq-bo3n4y eq-ewlixa eq-iuiqgs eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-hw1jqi">
 <div class="eq-box eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<span class="eq-type-labelsmall eq-1566de eq-16x7aca eq-1w14u2f eq-79lkgi eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">x</span>
+<span class="eq-type-labelsmall eq-114lrvw eq-1566de eq-16x7aca eq-1oq239q eq-7gvrt4 eq-epaxs4 eq-mbtjfn eq-oy7q1x eq-pbx3g3 eq-swcwi">x</span>
 </div>
 </div>
 </div>
@@ -717,6 +717,7 @@ CodeBlock 0 0 480x48
 </div>
 </div>
 ### css
+.eq-114lrvw{font-size:calc(0.96875 * var(--eq-rem))}
 .eq-11yg588{align-items:stretch}
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
 .eq-1566de{white-space:pre}
@@ -726,17 +727,16 @@ CodeBlock 0 0 480x48
 .eq-1gudvpj{min-height:0}
 .eq-1jjc6f6{height:100%}
 .eq-1o1uad7{border-radius:10px}
+.eq-1oq239q{line-height:1.258065}
 .eq-1p0bb5o{padding-block:0}
 .eq-1s3y8t{padding-inline:0 12px}
 .eq-1tab6xc{width:12px}
 .eq-1uhnwvg{flex-direction:row}
-.eq-1w14u2f{font-size:15.5px}
 .eq-1w1wt6p{align-items:flex-start}
 .eq-2l5nkt{width:0}
 .eq-372o7v{overflow-x:auto}
 .eq-5augbd{font-variant-numeric:tabular-nums}
 .eq-5ew4ww{min-width:0}
-.eq-79lkgi{line-height:19.5px}
 .eq-7gvrt4{color:var(--eq-color-text-primary, light-dark(#171b21, #f2f4f7))}
 .eq-94p0gr{height:12px}
 .eq-aexooi{flex-direction:column}
