@@ -65,8 +65,7 @@
       `StyleAtomizer.Hash`, `StyleAtomizer.AtomicClass`, `hashDeclaration` or `atomicClass` outside the registries,
       against a baseline that may only shrink, each entry with its reason (the element ids of design.md M1, citing
       their follow-up issue), regenerated only for a removal.
-- [ ] 5.2 File the follow-up for the element ids under #1042 with `scripts/new-issue.py` (design.md, Open
-      questions 1), and cite it in the baseline.
+- [x] 5.2 The follow-up for the element ids is [#2607](https://github.com/eQuantic/equantic-ui/issues/2607), under #203 (#1042 is closed); the guard's baseline cites it.
 - [ ] 5.3 Check: the guard fails when a scratch call to `hashDeclaration` is added to a lowering, naming the file and
       line, and passes on the tree.
 

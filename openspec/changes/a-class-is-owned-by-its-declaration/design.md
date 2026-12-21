@@ -230,7 +230,7 @@ release notes' line is "ask the render's `GradientSink` for a gradient's id; `We
 1. **The element ids** (`eq-desc-`, `eq-tip-`, `eq-panel-`, `eq-options-`, `LoweringPath.Scope`): content-addressed,
    but each names an element of the page, not a shared definition, so a collision crosses an accessible relation (a
    field described by another field's text), not a rule. The same ownership could hold per document; it needs a
-   registry of ids neither producer keeps today. Proposed as a follow-up task under #1042, listed in the guard's
+   registry of ids neither producer keeps today. Filed as #2607, under #203, listed in the guard's
    baseline until it lands. The engineer files it with `scripts/new-issue.py`.
 2. **How the browser learns a served gradient's owner**: comparing the served element with the twin's element, as
    decision 6 says, costs no served byte but compares attributes as the browser's parser kept them; a `data-` key on
