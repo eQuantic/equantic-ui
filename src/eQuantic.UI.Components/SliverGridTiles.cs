@@ -1,3 +1,5 @@
+using System;
+
 namespace eQuantic.UI.Components;
 
 /// <summary>
