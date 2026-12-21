@@ -1,0 +1,98 @@
+## ADDED Requirements
+
+### Requirement: The design engine is a library a host composes through dependency injection
+
+`eQuantic.UI.Design` SHALL be a library of surface class `tool`, packed as its own package. A host SHALL compose it with
+`services.AddDesignEngine()`, which registers the built-in operations, the built-in palette source, the session and
+`DesignEngine`. `DesignEngine.Handle(DesignRequest)` SHALL apply the request's buffers to its session, find the operation
+registered for the request's method, and answer a `DesignResponse` carrying the request's id and either the operation's
+result or the message of the exception it threw. A method no operation answers SHALL be answered with an error naming it.
+
+#### Scenario: A request reaches its operation through the engine
+
+- **WHEN** a host built with `AddDesignEngine()` hands the engine `initialize` for a project and then `compile` for one of
+  its pages
+- **THEN** each response carries its request's id, and the second carries the page's compiled module
+
+#### Scenario: An unknown method is answered, not dropped
+
+- **WHEN** the engine is handed a request whose method no operation answers
+- **THEN** the response carries the request's id and an error naming the method
+
+### Requirement: A host adds operations of its own, and a duplicate method stops the engine
+
+A host SHALL add an operation by registering an `IDesignOperation`, and the engine SHALL reach it by its method exactly as
+it reaches a built-in one. When two registered operations answer the same method, building the engine SHALL throw an
+`InvalidOperationException` naming the method and both operations' types.
+
+#### Scenario: An operation defined outside the engine is reached
+
+- **WHEN** a test project registers an operation of its own for the method `count` and hands the engine a `count` request
+- **THEN** the response carries that operation's result
+
+#### Scenario: Two operations for one method
+
+- **WHEN** a host registers an operation whose method is `compile`, beside the built-in one, and resolves the engine
+- **THEN** the resolve throws, naming `compile` and both types
+
+### Requirement: The palette and the property options take sources a host registers
+
+The palette SHALL list the app's own components, then the framework's, then the entries of every registered
+`IPaletteSource`, distinct by name with the first one kept. The options offered for a property SHALL be an enum's members,
+else the first non-null answer of the registered `IPropertyOptions` in registration order, else the siblings of the static
+scale the written value names.
+
+#### Scenario: A registered palette source adds an entry
+
+- **WHEN** a host registers a palette source answering an entry named `Signature`, and asks for the palette
+- **THEN** the palette holds `Signature` with that source's label, after the app's and the framework's entries
+
+#### Scenario: A registered property option answers a type the engine does not know
+
+- **WHEN** a host registers property options that answer two values for a type the engine offers nothing for, and a node
+  with a property of that type is inspected
+- **THEN** the property carries those two values as its options
+
+### Requirement: The engine runs inside a server's process
+
+`DesignEngine` SHALL serialize the calls to its session, so concurrent calls never interleave inside it. Each resolve of
+`DesignEngine` SHALL get a session of its own. The engine SHALL find the Photon renderer at
+`DesignEngineOptions.PhotonRenderer` when it is set, else at `eqphoton/eqphoton.dll` beside the library's assembly, else at
+`eqphoton.dll` beside it, and SHALL never read `AppContext.BaseDirectory` for it. A page's `Build()` SHALL run in a child
+process per frame.
+
+#### Scenario: A server renders a native frame through the engine
+
+- **WHEN** an ASP.NET Core server built with `AddDesignEngine()` answers a request that initializes a project and asks for a
+  native frame of one of its pages
+- **THEN** the answer carries a PNG of the page, drawn by a child process
+
+#### Scenario: Two engines keep their own sessions
+
+- **WHEN** two engines resolved from one container are initialized for two different projects
+- **THEN** each compiles its own project's page
+
+### Requirement: The stdio host speaks the same protocol through the library
+
+`eqdesign` SHALL be the host of the library over stdin and stdout: one request per line in, one response per line out,
+every other output of the process on stderr. It SHALL answer `shutdown` with `bye` and exit.
+
+#### Scenario: The host answers over stdio
+
+- **WHEN** a test starts `eqdesign`, writes `initialize` and then `shutdown`
+- **THEN** it reads two responses on stdout, the second `bye`, and the process exits with 0
+
+### Requirement: The engine never reaches an app
+
+Neither SDK SHALL bring `eQuantic.UI.Design` into an app, as a package or as a project. eqc's build loop SHALL write no
+`$eq.origin` into the modules of an app or of a project it references.
+
+#### Scenario: The SDKs name no engine
+
+- **WHEN** a test reads every props and targets file of `eQuantic.UI.Sdk` and `eQuantic.UI.Sdk.Native`
+- **THEN** no reference names `eQuantic.UI.Design`
+
+#### Scenario: An app's modules carry no origin
+
+- **WHEN** eqc's build loop compiles an app and a library the app references
+- **THEN** no module it writes contains `$eq.origin`
