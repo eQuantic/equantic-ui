@@ -28,11 +28,9 @@ public class AnchoredRealizerTests
     [Fact]
     public void Open_AddsPlacementPanel_AndGapMargin()
     {
-        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label))
-        {
-            Open = true,
-            Placement = AnchorPlacement.BottomEnd,
-        });
+        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label),
+            open: true,
+            placement: AnchorPlacement.BottomEnd));
 
         element.Children.Should().HaveCount(2, "no OnDismiss → no scrim");
         var panel = (HtmlElement)element.Children[^1];
@@ -43,12 +41,10 @@ public class AnchoredRealizerTests
     [Fact]
     public void TopPlacement_PutsGapOnMarginBottom()
     {
-        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label))
-        {
-            Open = true,
-            Placement = AnchorPlacement.TopStart,
-            Gap = 8,
-        });
+        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label),
+            open: true,
+            placement: AnchorPlacement.TopStart,
+            gap: 8));
 
         var panel = (HtmlElement)element.Children[^1];
         panel.ClassName.Should().StartWith("eq-anchor-panel eq-anchor-t-start");
@@ -60,11 +56,9 @@ public class AnchoredRealizerTests
     public void Dismissible_GetsScrimPressable_BeforeThePanel()
     {
         var dismissed = false;
-        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label))
-        {
-            Open = true,
-            OnDismiss = () => dismissed = true,
-        });
+        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label),
+            open: true,
+            onDismiss: () => dismissed = true));
 
         element.Children.Should().HaveCount(3);
         var scrim = (HtmlElement)element.Children[1];
@@ -79,11 +73,9 @@ public class AnchoredRealizerTests
     [Fact]
     public void MatchAnchorWidth_AddsTheMatchClass()
     {
-        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label))
-        {
-            Open = true,
-            MatchAnchorWidth = true,
-        });
+        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label),
+            open: true,
+            matchAnchorWidth: true));
 
         var panel = (HtmlElement)element.Children[^1];
         panel.ClassName.Should().Be("eq-anchor-panel eq-anchor-b-start eq-anchor-match");
@@ -92,11 +84,9 @@ public class AnchoredRealizerTests
     [Fact]
     public void OpenOnHover_LowersRevealHost_PanelAlwaysPresent_NoScrim()
     {
-        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label))
-        {
-            OpenOnHover = true,
-            Placement = AnchorPlacement.TopCenter,
-        });
+        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label),
+            openOnHover: true,
+            placement: AnchorPlacement.TopCenter));
 
         element.ClassName.Should().Be("eq-anchorhost eq-hoverreveal");
         element.Children.Should().HaveCount(2, "anchor + panel; CSS owns visibility — no scrim ever");
@@ -111,10 +101,8 @@ public class AnchoredRealizerTests
     [Fact]
     public void Motion_KeepsPanelMountedWhileClosed_HiddenAndLifted()
     {
-        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label))
-        {
-            Motion = new TransitionSpec(StyleChannels.Opacity | StyleChannels.Transform, 300),
-        });
+        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label),
+            motion: new TransitionSpec(StyleChannels.Opacity | StyleChannels.Transform, 300)));
 
         element.Children.Should().HaveCount(2, "motion keeps the panel MOUNTED across open/close");
         var panel = (HtmlElement)element.Children[^1];
@@ -130,11 +118,9 @@ public class AnchoredRealizerTests
     [Fact]
     public void Motion_Open_ClearsTheClosedState_AndKeepsTheTransition()
     {
-        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label))
-        {
-            Open = true,
-            Motion = new TransitionSpec(StyleChannels.Opacity, 200),
-        });
+        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label),
+            open: true,
+            motion: new TransitionSpec(StyleChannels.Opacity, 200)));
 
         var panel = (HtmlElement)element.Children[^1];
         panel.Style!.Opacity.Should().BeNull();
@@ -146,12 +132,10 @@ public class AnchoredRealizerTests
     [Fact]
     public void Motion_CrossFadesTheScrim_AndKeepsTheAnchorLiftedWhileClosed()
     {
-        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label))
-        {
-            OnDismiss = () => { },
-            ScrimStyle = new BoxStyle { Background = Theme.Scrim },
-            Motion = new TransitionSpec(StyleChannels.Opacity, 300),
-        });
+        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label),
+            onDismiss: () => { },
+            scrimStyle: new BoxStyle { Background = Theme.Scrim },
+            motion: new TransitionSpec(StyleChannels.Opacity, 300)));
 
         element.Children.Should().HaveCount(3, "anchor + scrim + panel stay mounted");
         var anchor = (HtmlElement)element.Children[0];
@@ -175,11 +159,9 @@ public class AnchoredRealizerTests
     {
         var tooltip = new Anchored(
             new Pressable(new Text("Save", TypeRole.Label), () => { }) { Label = "Save" },
-            new Text("Saves the draft", TypeRole.Caption))
-        {
-            OpenOnHover = true,
-            DescribesAnchor = true,
-        };
+            new Text("Saves the draft", TypeRole.Caption),
+            openOnHover: true,
+            describesAnchor: true);
 
         var element = Lower(tooltip);
 
@@ -199,13 +181,50 @@ public class AnchoredRealizerTests
     [Fact]
     public void AHoverPanelAlone_IsNotATooltip()
     {
-        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label))
-        {
-            OpenOnHover = true,
-        });
+        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label),
+            openOnHover: true));
 
         var panel = (HtmlElement)element.Children[^1];
         panel.Role.Should().BeNull();
         ((HtmlElement)element.Children[0]).AriaDescribedBy.Should().BeNull();
+    }
+
+    /// <summary>The web's panel is an element standing over the page and over its scrim: a press on what is in it, or on
+    /// its padding, is the panel's, whether or not an <see cref="Anchored.OnDismiss"/> put a scrim behind it. Photon
+    /// answers the same from the regions of its frame (<c>AnchoredPanelPressTests</c>) (#989).</summary>
+    [Fact]
+    public void ThePanel_StandsOverItsScrim_OnTheWeb()
+    {
+        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label),
+            open: true,
+            onDismiss: () => { }));
+        element.Children.Should().HaveCount(3, "anchor, scrim and panel");
+        ((HtmlElement)element.Children[1]).ClassName.Should().EndWith("eq-anchor-scrim");
+        ((HtmlElement)element.Children[2]).ClassName.Should().Contain("eq-anchor-panel");
+
+        var css = ThemeStylesheet.Generate(Theme);
+        int Layer(string selector) => int.Parse(System.Text.RegularExpressions.Regex
+            .Match(css, @"\n\" + selector + @" \{[^}]*z-index: (\d+)").Groups[1].Value);
+        Layer(".eq-anchor-panel").Should().BeGreaterThan(Layer(".eq-anchor-scrim"),
+            "the scrim takes a press outside the panel and none inside it");
+    }
+
+    /// <summary>The panel takes a press that no control of it takes: the browser would move the keyboard on the press's
+    /// <c>mousedown</c> and end the editing of a field behind the panel, a formula bar's among them, which Photon's panel
+    /// does not (#989). The server dispatches no event, so the panel DECLARES it, as a pressable that keeps the keyboard
+    /// does, and the client twin installs the handler (<c>anchored.spec.ts</c> presses it).</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ThePanel_DeclaresThePressItTakes(bool dismissable)
+    {
+        var element = Lower(new Anchored(new Text("t", TypeRole.Label), new Text("p", TypeRole.Label),
+            open: true,
+            onDismiss: dismissable ? () => { } : null));
+
+        var panel = (HtmlElement)element.Children[^1];
+        panel.ClassName.Should().Contain("eq-anchor-panel");
+        panel.OnMouseDown.Should().NotBeNull("a press on the panel's padding or on a hint's text is the panel's");
+        ((HtmlElement)element.Children[0]).OnMouseDown.Should().BeNull("the anchor keeps the press it always took");
     }
 }

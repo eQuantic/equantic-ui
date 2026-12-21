@@ -59,7 +59,7 @@ public class ScrollRequestTests
     public void ARequest_IsHonouredOncePerVersion()
     {
         var asked = new Asked();
-        var host = new PhotonHost(asked, PhotonTheme.Instance, ThemeMode.Light, Width, Height) { SmoothScroll = false };
+        var host = new PhotonHost(asked, PhotonTheme.Instance, TestSettings.Light, Width, Height) { SmoothScroll = false };
         ScrolledBy(host.RenderFrame(new DisplayListBuilder())).Should().Be(0);
 
         asked.Ask(new ScrollRequest(1) { Offset = 300 });
@@ -85,7 +85,7 @@ public class ScrollRequestTests
     public void ARequestPastTheEnd_StaysAtTheEndWhenTheContentGrows()
     {
         var asked = new Asked();
-        var host = new PhotonHost(asked, PhotonTheme.Instance, ThemeMode.Light, Width, Height) { SmoothScroll = false };
+        var host = new PhotonHost(asked, PhotonTheme.Instance, TestSettings.Light, Width, Height) { SmoothScroll = false };
         host.RenderFrame(new DisplayListBuilder());
         asked.Ask(new ScrollRequest(1) { Offset = 5000 });
         ScrolledBy(host.RenderFrame(new DisplayListBuilder())).Should().Be(600);
@@ -104,7 +104,7 @@ public class ScrollRequestTests
     public void AGlideWhoseRangeShrinks_LandsAtTheNewEnd()
     {
         var asked = new Asked();
-        var host = new PhotonHost(asked, PhotonTheme.Instance, ThemeMode.Light, Width, Height) { SmoothScroll = true };
+        var host = new PhotonHost(asked, PhotonTheme.Instance, TestSettings.Light, Width, Height) { SmoothScroll = true };
         var now = 1000f;
         host.RenderFrame(new DisplayListBuilder(), now);
         host.ScrollBy(Width / 2, Height / 2, 0, 600).Should().BeTrue();
@@ -124,7 +124,7 @@ public class ScrollRequestTests
     public void AGlideAfterARequestPastTheEnd_StartsFromTheEnd()
     {
         var asked = new Asked();
-        var host = new PhotonHost(asked, PhotonTheme.Instance, ThemeMode.Light, Width, Height) { SmoothScroll = true };
+        var host = new PhotonHost(asked, PhotonTheme.Instance, TestSettings.Light, Width, Height) { SmoothScroll = true };
         var now = 1000f;
         host.RenderFrame(new DisplayListBuilder(), now);
         asked.Ask(new ScrollRequest(1) { Offset = 5000 });

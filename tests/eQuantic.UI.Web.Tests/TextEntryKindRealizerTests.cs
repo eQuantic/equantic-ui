@@ -46,7 +46,7 @@ public class TextEntryKindRealizerTests
     public void EveryKindButText_SaysItsKeyboard()
     {
         foreach (var kind in Enum.GetValues<TextEntryKind>().Where(kind => kind != TextEntryKind.Text))
-            Input(new TextEntry("") { Kind = kind }).Attributes.Should().ContainKey("inputmode", "{0} is a kind", kind);
+            Input(new TextEntry("", kind: kind)).Attributes.Should().ContainKey("inputmode", "{0} is a kind", kind);
     }
 
     [Theory]
@@ -54,7 +54,7 @@ public class TextEntryKindRealizerTests
     public void AKind_OpensItsKeyboard_OffersItsAutofill_AndIsNoProse(
         TextEntryKind kind, string type, string? mode, string? autofill)
     {
-        var input = Input(new TextEntry("") { Kind = kind });
+        var input = Input(new TextEntry("", kind: kind));
 
         input.Attributes["type"].Should().Be(type);
         input.Attributes.GetValueOrDefault("inputmode").Should().Be(mode);
@@ -80,21 +80,21 @@ public class TextEntryKindRealizerTests
     public void NoKind_TakesATypeTheSelectionApiRefuses()
     {
         foreach (var kind in Enum.GetValues<TextEntryKind>())
-            Input(new TextEntry("") { Kind = kind }).Attributes["type"].Should().BeOneOf("text", "tel");
+            Input(new TextEntry("", kind: kind)).Attributes["type"].Should().BeOneOf("text", "tel");
     }
 
     [Fact]
     public void AnObscuredNumber_IsAPassword_OnTheDigits_WithNoAutofill()
     {
-        var input = Input(new TextEntry("") { Kind = TextEntryKind.Number, Obscure = true });
+        var input = Input(new TextEntry("", kind: TextEntryKind.Number, obscure: true));
         input.Attributes["type"].Should().Be("password");
         input.Attributes["inputmode"].Should().Be("numeric");
 
-        var signed = Input(new TextEntry("") { Kind = TextEntryKind.SignedNumber, Obscure = true });
+        var signed = Input(new TextEntry("", kind: TextEntryKind.SignedNumber, obscure: true));
         signed.Attributes["type"].Should().Be("password");
         signed.Attributes["inputmode"].Should().Be("text");
 
-        var phone = Input(new TextEntry("") { Kind = TextEntryKind.Phone, Obscure = true });
+        var phone = Input(new TextEntry("", kind: TextEntryKind.Phone, obscure: true));
         phone.Attributes["type"].Should().Be("password");
         phone.Attributes["inputmode"].Should().Be("tel");
         phone.Attributes.Should().NotContainKey("autocomplete");
@@ -103,7 +103,7 @@ public class TextEntryKindRealizerTests
     [Fact]
     public void AMultiLineEntry_IsProse_WhateverItsKind()
     {
-        var area = Input(new TextEntry("") { Kind = TextEntryKind.Email, Lines = 3 });
+        var area = Input(new TextEntry("", kind: TextEntryKind.Email, lines: 3));
         area.Tag.Should().Be("textarea");
         area.Attributes.Should().NotContainKeys("type", "inputmode", "autocomplete", "spellcheck");
     }

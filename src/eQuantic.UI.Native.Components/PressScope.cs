@@ -113,6 +113,18 @@ internal sealed class PressScope
     /// <summary>The surface an <see cref="Primitives.InView"/> is measured against.</summary>
     public Rect Surface { get; set; }
 
+    /// <summary>The window, the surface of fixed chrome: what a floating <see cref="Primitives.Pinned"/> shows is
+    /// measured against it, whatever scrollers it is written in (#2161).</summary>
+    public Rect Window { get; init; }
+
+    /// <summary>How deep the paint walk is in this layer: back at zero, the layer's root is drawn and its
+    /// <see cref="Fixed"/> chrome follows it.</summary>
+    public int EmitDepth { get; set; }
+
+    /// <summary>The fixed chrome kept for the end of this layer (#2161), in the order it was written; null while
+    /// there is none.</summary>
+    public List<EmitVisitor.FixedChrome>? Fixed { get; set; }
+
     /// <summary>Whether an <see cref="Primitives.InView"/> reports in this frame: only in a tree that
     /// is drawn again, a frame realized with a live owner (see <see cref="InViewState"/>).</summary>
     public bool ReportsInView { get; init; }
@@ -162,4 +174,14 @@ internal sealed class PressScope
     /// The web twin is the header-scrolled family's selector.
     /// </summary>
     public bool InScrolledHeader { get; set; }
+
+    /// <summary>
+    /// How far the nearest COLLAPSING header around the subtree being drawn has collapsed, 0 to 1, or null where none is
+    /// around it: the boxes in it blend into their <see cref="BoxStyle.Collapsed"/> look by it (#1558). Set by a header's visit
+    /// from the fraction layout published for it (<see cref="LayoutNode.CollapseFraction"/>) and restored after. A header
+    /// that collapses nothing publishes none and leaves the one around it in force, so the NEAREST COLLAPSING header decides,
+    /// where <see cref="InScrolledHeader"/> is the nearest header's. The web twin is the <c>--eq-collapse</c> a collapsing
+    /// header writes, which a box inherits.
+    /// </summary>
+    public float? CollapseFraction { get; set; }
 }

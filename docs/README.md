@@ -23,7 +23,7 @@ Read these first, in this order. Every claim in the first two is held by a test,
 |---|---|
 | [ARCHITECTURE-AUDIT.md](ARCHITECTURE-AUDIT.md) | *Where is our own structure weak?* — the layering, the dispatches over the vocabulary, the weight of each assembly, the duplications, and an order of attack. Pinned by `AssemblyLayeringTests`, `HandoffVocabularyTests` — and, for the dispatches, by the compiler itself since the sixth visitor landed. |
 | [FLUTTER-PARITY.md](FLUTTER-PARITY.md) | *How does Flutter solve this?* — one row per Flutter concept, with a verdict (SAME, DIFFERENT, PARTIAL, GAP) measured against the tree. Pinned by `FlutterParityPinTests`. |
-| [PRIOR-ART.md](PRIOR-ART.md) | *How did Flutter, Blazor and .NET MAUI build this?* — area by area, the documentation and the source files a feature's design reads before it settles a mechanism, each link checked when it was written. |
+| [PRIOR-ART.md](PRIOR-ART.md) | *How did Flutter, Blazor and .NET MAUI build this?* — area by area, the documentation and the source files a feature's design reads before it settles a mechanism, and question by question the files the architecture review reads, each link checked when it was written. |
 | [VOCABULARY-DISPATCH-PLAN.md](VOCABULARY-DISPATCH-PLAN.md) | The plan for the audit's step 2: one visitor per realizer, slice by slice. |
 | [HANDOFF-FIDELITY-AUDIT.md](HANDOFF-FIDELITY-AUDIT.md) | The design system's component blocks compared with the shipped components, claim by claim. A snapshot (2026-08-16) with a "closed since" ledger. |
 | [SECURITY-REVIEW.md](SECURITY-REVIEW.md) | *What does a request reach, and what can it make the server write or spend?* — the hardening review #306 asked for (2026-11-09): what holds in each area, with the line that shows it, and each finding filed as its own issue. |
@@ -42,6 +42,7 @@ Plans for work that is still landing. Each names its slices and which are done.
 | [PHONE-CAPABILITIES-PLAN.md](PHONE-CAPABILITIES-PLAN.md) | Track D, second round — a phone's capabilities in C#: the routes to every iOS and Android API, the Swift and Kotlin bridge, on-device AI. Measured against the [platform catalog](platform-catalog/ios.md) ([Android](platform-catalog/android.md)). |
 | [SHARED-COMPONENTS-PLAN.md](SHARED-COMPONENTS-PLAN.md) | The write-once architecture: one vocabulary, realized per target. The plan that produced the current layering. |
 | [STYLE-SEMANTICS-PLAN.md](STYLE-SEMANTICS-PLAN.md) | Track S — CSS-free authoring and the atomic style engine. |
+| [design-systems/](design-systems/README.md) | Any design system in C# (#1035): what every feature of the epic shares, the order of its five features, and the plan of each: the values a theme holds (#2450), what a realizer draws (#2451), and the look every component reads from its slot (#2452). |
 | [CHARTS-PLAN.md](CHARTS-PLAN.md) | The chart library, written once and drawn by both realizers. |
 | [CODE-EDITOR-PLAN.md](CODE-EDITOR-PLAN.md) | Track I — the code editor an IDE is built on: the engine, the protocol, the intelligence. |
 | [SPREADSHEET-PLAN.md](SPREADSHEET-PLAN.md) | The spreadsheet a user can set beside Excel and Google Sheets: the parity bar, the defects measured before it began, the viewport on two axes, the cell editor on the code engine, formulas in an opt-in package. |

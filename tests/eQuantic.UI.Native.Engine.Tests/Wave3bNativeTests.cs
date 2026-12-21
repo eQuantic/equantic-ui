@@ -11,7 +11,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 public class Wave3bNativeTests
 {
     private static PhotonHost Host(VisualNode root) =>
-        new(root, PhotonTheme.Instance, ThemeMode.Light, 360, 400);
+        new(root, PhotonTheme.Instance, TestSettings.Light, 360, 400);
 
     [Fact]
     public void Tooltip_ShowsOnHover_AndHidesOnLeave()

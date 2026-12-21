@@ -4,6 +4,7 @@ import { lowerVisualNode } from './lowering';
 import { InheritedComponent, Text } from './vocabulary';
 import { ComponentContext } from './photon-context';
 import { photonTheme } from './design-system.generated';
+import { ColorToken } from './value-types';
 import { Navigator, setNavigationHandler } from '../router/navigator';
 
 /**
@@ -11,10 +12,7 @@ import { Navigator, setNavigationHandler } from '../router/navigator';
  * element engine (E3b) and a context has a position to look one up from (E5b, #1395).
  */
 
-const textPrimary: ColorTokenValue = {
-  light: { r: 0x17, g: 0x1b, b: 0x21, a: 255 },
-  dark: { r: 0xf2, g: 0xf4, b: 0xf7, a: 255 },
-};
+const textPrimary: ColorTokenValue = new ColorToken({ r: 0x17, g: 0x1b, b: 0x21, a: 255 }, { r: 0xf2, g: 0xf4, b: 0xf7, a: 255 });
 
 class Brand extends InheritedComponent {
   constructor(

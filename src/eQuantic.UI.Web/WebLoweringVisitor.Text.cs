@@ -307,6 +307,10 @@ internal sealed partial class WebLoweringVisitor
                 realized.Style ??= new HtmlStyle();
                 realized.Style.Isolation = "isolate";
                 realized.AriaHidden = true;
+                // What a reader is told is not there takes no Tab stop either (#2434): a fold's placeholder or a line's
+                // number drawn in the code stays a target for a pointer, and the keyboard reaches what they reveal
+                // through the door, as the caret opens a fold it moves into. TS twin: untabbable.
+                Focusables.Untabbable(realized);
             }
             element.Children.Add(child);
         }

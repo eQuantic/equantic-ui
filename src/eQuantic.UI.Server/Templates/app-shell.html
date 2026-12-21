@@ -23,6 +23,13 @@ graph, fetched at once. After the map: a module fetched before it would have the
 <script type="importmap"{{NonceAttribute}}>{"imports":{"@equantic/runtime":"/_equantic/runtime/{{RuntimeSet}}/{{RuntimeFile}}","@equantic/runtime/":"/_equantic/runtime/{{RuntimeSet}}/"}}</script>
 {{?ModulePreloads}}{{ModulePreloads}}
 {{/ModulePreloads}}
+{{!-- The app's theme, when the runtime does not already carry it, and a named format culture's data, the same
+for every page in it (#2292). Fetched from here, beside the modules, and deferred: a deferred script runs after the
+parse and before the boot module below, which reads both, so neither waits for the last byte of the content to be
+asked for, and neither blocks the first paint. --}}
+{{?ThemeData}}<script src="{{ThemeData}}" defer{{NonceAttribute}}></script>
+{{/ThemeData}}{{?CultureFormatData}}<script src="{{CultureFormatData}}" defer{{NonceAttribute}}></script>
+{{/CultureFormatData}}
 {{#if IsDevelopment}}
 <script{{NonceAttribute}}>
 console.log('[eQuantic.UI] Running in DEVELOPMENT mode');
@@ -41,10 +48,6 @@ child: the reconciler owns what is inside #app and would remove a node its tree 
 Zero-sized and out of flow, never display:none: a paint server that is not rendered paints nothing. --}}
 {{?VectorDefs}}{{VectorDefs}}
 {{/VectorDefs}}
-{{!-- The app's theme, when the runtime does not already carry it: a classic script, so it has run
-before the boot module below reads it. --}}
-{{?ThemeData}}<script src="{{ThemeData}}"{{NonceAttribute}}></script>
-{{/ThemeData}}
 <script{{NonceAttribute}}>
 window.__EQ_CONFIG = {{ConfigJson}};
 {{#if IsDevelopment}}

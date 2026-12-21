@@ -37,7 +37,7 @@ public class TextAlignmentPhotonTests
     private static DrawCommand[] Render(VisualNode root, float width = 400, float height = 200)
     {
         var builder = new DisplayListBuilder();
-        PhotonRealizer.Realize(root, width, height, Theme, ThemeMode.Light, ContrastLevel.Standard, builder);
+        PhotonRealizer.Realize(root, width, height, Theme, TestSettings.Light, builder);
         return builder.Build().Commands.ToArray();
     }
 
@@ -132,17 +132,15 @@ public class TextAlignmentPhotonTests
     [Fact]
     public void ACentredRichParagraph_ShiftsEveryPieceOfTheShortLine()
     {
-        Text Rich(TextAlignment align) => new("", TypeRole.BodyM, align: align)
-        {
-            Spans = [new TextRun("a much wider first line "), new TextRun("short") { Weight = FontWeight.Bold }],
-        };
+        Text Rich(TextAlignment align) => new("", TypeRole.BodyM, align: align,
+            spans: [new TextRun("a much wider first line "), new TextRun("short") { Weight = FontWeight.Bold }]);
 
         // Rich pieces are only DRAWN when a text service is present — with none, the realizer
         // falls to the bars the plain path uses. So this one renders through a fake service.
         List<DrawCommand> Pieces(TextAlignment align)
         {
             var service = new FixedAdvance();
-            var host = new PhotonHost(Rich(align), Theme, ThemeMode.Light, 150, 200, measurer: service)
+            var host = new PhotonHost(Rich(align), Theme, TestSettings.Light, 150, 200, measurer: service)
             {
                 TextRasterizer = service,
             };
@@ -176,16 +174,13 @@ public class TextAlignmentPhotonTests
     [Fact]
     public void ACentredLink_IsPressableWhereItIsDrawn()
     {
-        var text = new Text("", TypeRole.BodyM, align: TextAlignment.Center)
-        {
-            Spans =
-            [
+        var text = new Text("", TypeRole.BodyM, align: TextAlignment.Center,
+            spans: [
                 new TextRun("a much wider first line "),
                 new TextRun("here") { Destination = "/docs/start" },
-            ],
-        };
+            ]);
         var service = new FixedAdvance();
-        var host = new PhotonHost(text, Theme, ThemeMode.Light, 150, 200, measurer: service)
+        var host = new PhotonHost(text, Theme, TestSettings.Light, 150, 200, measurer: service)
         {
             TextRasterizer = service,
         };

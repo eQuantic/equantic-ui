@@ -27,13 +27,17 @@ export interface ColorValue {
   a: number;
 }
 
-/** Paired light/dark color — mirrors `ColorToken`. */
+/**
+ * Paired light/dark color — what a reader asks of a `ColorToken`, the twin every token in the browser is. Its legs
+ * at `ContrastLevel.More` answer as C#'s do, the Standard leg where the token states no other, and `differsAtMore`
+ * says whether it states one: how the token keeps them is its own.
+ */
 export interface ColorTokenValue {
-  light: ColorValue;
-  dark: ColorValue;
-  /** The legs at `ContrastLevel.More`, present only where one differs from its Standard leg. */
-  moreLight?: ColorValue;
-  moreDark?: ColorValue;
+  readonly light: ColorValue;
+  readonly dark: ColorValue;
+  readonly moreLight: ColorValue;
+  readonly moreDark: ColorValue;
+  readonly differsAtMore: boolean;
 }
 
 /**
@@ -60,6 +64,7 @@ export interface MotionSpecValue {
 // Re-exported so every importer of './nodes' keeps the name it always had, and IMPORTED because a
 // re-export alone does not bring a name into this module's own scope.
 import type {
+  AnimationRepeatValue,
   BoxAreaValue,
   CrossAlignValue,
   ImageFitValue,
@@ -78,9 +83,13 @@ import type {
   TextEntryKindValue,
   TileAttachmentValue,
   TileRepeatValue,
+  TraversalEdgeBehaviorValue,
   VectorPaintKindValue,
 } from './enums.generated';
 import type { NodeKind } from './node-kinds.generated';
+import type { FocusNode } from './components/FocusNode';
+import type { FocusScopeNode } from './components/FocusScopeNode';
+import type { ValueAnimation } from './components/ValueAnimation';
 import type { SortableTheme } from './theme-slots';
 
 export type { NodeKind } from './node-kinds.generated';
@@ -172,6 +181,8 @@ export interface PinnedNode {
   offset: number;
   /** Floating chrome: fixed at the viewport edge, above the page (content slides underneath). */
   float?: boolean;
+  /** How much of the header scrolls away before it pins (C# `Pinned.CollapseExtent`, #1558). 0 = none. */
+  collapseExtent?: number;
   /** Scroll-linked diff — applies while <html> carries eq-scrolled (runtime listener). */
   scrolledStyle?: StyleDiffValue | null;
   /** Spec S6: animates the swap into/out of `scrolledStyle` (null = snap). */
@@ -226,6 +237,25 @@ export interface AdaptiveNodeValue {
   /** Custom thresholds in dp (default 600/840) — a design that switches elsewhere brings its own. */
   mediumFrom?: number;
   expandedFrom?: number;
+}
+
+/**
+ * Wire shape of the C# `AnimatedBuilder` (#1559): a child built from a value that moves. `start` and `update` hand
+ * the node's run (the transpiled `ValueAnimation`, which both targets follow) what the node holds.
+ */
+export interface AnimatedBuilderValue {
+  nodeKind: 'animatedBuilder';
+  key?: string | null;
+  value: number;
+  builder: (value: number) => VisualNodeValue;
+  motion: MotionSpecValue;
+  from: number | null;
+  repeat: AnimationRepeatValue;
+  onEnd: (() => void) | null;
+  /** The value the node appears at: what the server draws and the first frame hands the builder. */
+  readonly arrivalValue: number;
+  start(reduced: boolean, nowMs: number): ValueAnimation;
+  update(animation: ValueAnimation, reduced: boolean, nowMs: number): void;
 }
 
 /** Wire shape of the C# `LayoutBuilder` (#1555): a child built for the room its box has, which the
@@ -357,6 +387,8 @@ export interface BoxStyleValue {
   pressed?: StyleDiffValue | null;
   /** Style diff while the nearest pinned header around the box is scrolled (C# `BoxStyle.Scrolled`, #1769). */
   scrolled?: StyleDiffValue | null;
+  /** Style diff the box blends into as the nearest collapsing header collapses (C# `BoxStyle.Collapsed`, #1558). */
+  collapsed?: StyleDiffValue | null;
   /** CSS cursor mirror — the C# PointerCursor member name in camelCase ('crosshair', 'colResize'). */
   cursor?: string;
 }
@@ -608,6 +640,8 @@ export interface ListenerNode extends VisualNodeValue {
   onPointerHover?: ((event: PointerEvent) => void) | null;
   onPointerScroll?: ((event: PointerEvent) => void) | null;
   behavior?: HitTestBehaviorValue;
+  /** Whether a mouse drag that went down on the listener holds the pointer until its end (#1664). */
+  holdsPointer?: boolean;
 }
 
 /** Wire shape of the C# `RawGestureDetector` (#1563): gestures of the app's own over its child. */
@@ -616,6 +650,32 @@ export interface RawGestureDetectorNode extends VisualNodeValue {
   child: VisualNodeValue;
   gestures?: readonly unknown[];
   behavior?: HitTestBehaviorValue;
+}
+
+/**
+ * Wire shape of the C# `Focus` and `FocusScope` (#1897) as far as layout is concerned: a child the host stands in for.
+ * What each asks of the focus manager's driver is in `FocusValueNode` and `FocusScopeValueNode`.
+ */
+export interface FocusWrapperNode extends VisualNodeValue {
+  nodeKind: 'focus' | 'focusScope';
+  child: VisualNodeValue;
+  autofocus?: boolean;
+  onFocusChange?: ((hasFocus: boolean) => void) | null;
+}
+
+/** Wire shape of the C# `Focus` (#1897): the node the app holds, or none for one kept at its position, and its knobs. */
+export interface FocusValueNode extends FocusWrapperNode {
+  nodeKind: 'focus';
+  focusNode?: FocusNode | null;
+  canRequestFocus?: boolean | null;
+  skipTraversal?: boolean | null;
+}
+
+/** Wire shape of the C# `FocusScope` (#1897): the scope the app holds, or none for one kept at its position. */
+export interface FocusScopeValueNode extends FocusWrapperNode {
+  nodeKind: 'focusScope';
+  node?: FocusScopeNode | null;
+  traversalEdgeBehavior?: TraversalEdgeBehaviorValue | null;
 }
 
 /** The value a C# `SortDrop` crosses as (value-types.ts `SortDrop`). */
@@ -1106,6 +1166,9 @@ export interface SheetSurfaceModelLike {
   cut(): string;
   paste(text: string): boolean;
   focusChanged(focused: boolean): void;
+  /** A press is about to take the keyboard for the surface: said before the keyboard moves to it and before the press is
+   * handed to `handlePointer`, so the engine tells the blur this press causes from any other. */
+  pressBegins(): void;
   handlePointer(
     phase: PointerPhaseValue,
     position: { x: number; y: number },
@@ -1248,9 +1311,6 @@ export interface NavigableNode extends VisualNodeValue {
    * crosses as a plain array and the transpiler cannot promise its arity, so the type is what a
    * tuple actually becomes; the realizer reads exactly two entries. */
   activeCell?: readonly number[] | null;
-  /** A version higher than the last one built takes the keyboard to the composite's stop (C#
-   * `FocusVersion`); the first build only records it. */
-  focusVersion?: number;
 }
 
 /**
@@ -1440,6 +1500,7 @@ export interface CanvasNodeValue extends VisualNodeValue {
   onPointerMove?: ((pointer: CanvasPointerValue) => void) | null;
   onPointerUp?: ((pointer: CanvasPointerValue) => void) | null;
   onPointerLeave?: (() => void) | null;
+  onPointerCancel?: (() => void) | null;
   label?: string | null;
 }
 

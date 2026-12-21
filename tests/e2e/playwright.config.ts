@@ -25,10 +25,12 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
     // The azulejo's comparison with the goldens is Firefox's (CI holds Chrome to them with a script), and its mask
-    // held in a page's state is proved in both engines (#1938).
+    // held in a page's state is proved in both engines (#1938). The field guide's collapsing bar rests on three CSS claims
+    // the layout engines decide (a negative sticky top, sticky inside sticky, a calc() as a color-mix percentage), so the
+    // numbers it reads are Firefox's as well (#1558).
     {
       name: 'firefox',
-      testMatch: /azulejo\.spec\.ts/,
+      testMatch: /(azulejo|field-guide-collapse)\.spec\.ts/,
       use: { ...devices['Desktop Firefox'] },
     },
   ],

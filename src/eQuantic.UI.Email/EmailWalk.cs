@@ -80,6 +80,10 @@ internal abstract partial class EmailWalk : IVisualNodeVisitor<Nothing, Nothing>
     /// does: what a screen reader makes of a message is the mail client's (#1935).</summary>
     public Nothing Visit(Semantics node, Nothing state) => node.Child.Accept(this, state);
 
+    /// <summary>A value that moves reaches a message as the child built for the value the node appears at: a message
+    /// is drawn once, as the server draws a page's first frame (#1559).</summary>
+    public Nothing Visit(AnimatedBuilder node, Nothing state) => node.Builder(node.ArrivalValue).Accept(this, state);
+
     /// <summary>What a person asks the menu of reaches a message as the child it holds: a message has no menu
     /// to ask for, and the content is the same without one (#1531).</summary>
     public Nothing Visit(ContextTarget node, Nothing state) => node.Child.Accept(this, state);
@@ -92,6 +96,10 @@ internal abstract partial class EmailWalk : IVisualNodeVisitor<Nothing, Nothing>
     /// <summary>Gestures of the app's own over a subtree are, in a message, the subtree (#1563): nothing in an
     /// email has a pointer to recognize.</summary>
     public Nothing Visit(RawGestureDetector node, Nothing state) => node.Child.Accept(this, state);
+    /// <summary>The focus of a subtree is, in a message, the subtree (#1897): nothing in an email takes the keyboard.</summary>
+    public Nothing Visit(Focus node, Nothing state) => node.Child.Accept(this, state);
+    /// <summary>A group the focus walks inside is, in a message, the group as it stands (#1897).</summary>
+    public Nothing Visit(FocusScope node, Nothing state) => node.Child.Accept(this, state);
     /// <summary>A list a pointer sorts is, in a message, the list as it stands (#1535): nothing in an email is
     /// dragged, and nothing in the list needs it to be read.</summary>
     public Nothing Visit(Sortable node, Nothing state) => node.Child.Accept(this, state);

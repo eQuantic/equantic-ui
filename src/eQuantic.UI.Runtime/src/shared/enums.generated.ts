@@ -21,6 +21,8 @@ export type AnchorPanelRoleValue = 'none' | 'menu' | 'listbox' | 'dialog';
 export type AnchorPlacementValue =
   'bottomStart' | 'bottomEnd' | 'topStart' | 'topEnd' | 'bottomCenter' | 'topCenter';
 
+export type AnimationRepeatValue = 'none' | 'restart' | 'reverse';
+
 export type AppIconUseValue = 'launcher' | 'small';
 
 export type AppLifecycleStateValue = 'detached' | 'resumed' | 'inactive' | 'hidden' | 'paused';
@@ -94,6 +96,8 @@ export type CodeTokenKindValue =
   'plain' | 'keyword' | 'type' | 'string' | 'number' | 'comment' | 'operator' | 'punctuation'
   | 'function' | 'attribute' | 'property' | 'constant';
 
+export type CollapseModeValue = 'parallax' | 'pin' | 'none';
+
 export type ConsentStateValue = 'unknown' | 'granted' | 'denied';
 
 export type ContrastLevelValue = 'standard' | 'more';
@@ -109,6 +113,8 @@ export type DeviceCapabilityValue =
 export type DragAxisValue = 'vertical' | 'horizontal';
 
 export type FileSaveOutcomeValue = 'cancelled' | 'offered' | 'saved';
+
+export type FocusRequestKindValue = 'focus' | 'unfocus' | 'next' | 'previous';
 
 export type FontWeightValue =
   'thin' | 'extraLight' | 'light' | 'regular' | 'medium' | 'semiBold' | 'bold' | 'extraBold'
@@ -250,6 +256,8 @@ export type TileAttachmentValue = 'box' | 'window';
 
 export type TileRepeatValue = 'repeat' | 'once' | 'spaced' | 'fitted';
 
+export type TraversalEdgeBehaviorValue = 'closedLoop' | 'parentScope' | 'stop';
+
 export type TypeRoleValue =
   'display' | 'heading' | 'title' | 'bodyL' | 'bodyM' | 'label' | 'caption' | 'titleSmall'
   | 'labelSmall' | 'overline';
@@ -278,6 +286,7 @@ export type {
     AlignmentValue as $AlignmentValue,
     AnchorPanelRoleValue as $AnchorPanelRoleValue,
     AnchorPlacementValue as $AnchorPlacementValue,
+    AnimationRepeatValue as $AnimationRepeatValue,
     AppIconUseValue as $AppIconUseValue,
     AppLifecycleStateValue as $AppLifecycleStateValue,
     BiometricResultValue as $BiometricResultValue,
@@ -297,6 +306,7 @@ export type {
     CodeSignatureTriggerValue as $CodeSignatureTriggerValue,
     CodeSymbolKindValue as $CodeSymbolKindValue,
     CodeTokenKindValue as $CodeTokenKindValue,
+    CollapseModeValue as $CollapseModeValue,
     ConsentStateValue as $ConsentStateValue,
     ContrastLevelValue as $ContrastLevelValue,
     CrossAlignValue as $CrossAlignValue,
@@ -304,6 +314,7 @@ export type {
     DeviceCapabilityValue as $DeviceCapabilityValue,
     DragAxisValue as $DragAxisValue,
     FileSaveOutcomeValue as $FileSaveOutcomeValue,
+    FocusRequestKindValue as $FocusRequestKindValue,
     FontWeightValue as $FontWeightValue,
     GestureArenaPhaseValue as $GestureArenaPhaseValue,
     GestureDispositionValue as $GestureDispositionValue,
@@ -360,6 +371,7 @@ export type {
     ThemeModeValue as $ThemeModeValue,
     TileAttachmentValue as $TileAttachmentValue,
     TileRepeatValue as $TileRepeatValue,
+    TraversalEdgeBehaviorValue as $TraversalEdgeBehaviorValue,
     TypeRoleValue as $TypeRoleValue,
     UploadRefusalValue as $UploadRefusalValue,
     UploadStateValue as $UploadStateValue,

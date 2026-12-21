@@ -89,6 +89,14 @@ public interface ISheetSurfaceModel
     void FocusChanged(bool focused);
 
     /// <summary>
+    /// A press is about to take the keyboard for the surface: a host says so before it moves the keyboard to the surface and
+    /// before it hands the press to <see cref="HandlePointer"/>, once for each press it gives the keyboard to. The keyboard
+    /// leaves whatever held it for the press, the formula bar among them, and the engine tells that blur from the keyboard
+    /// leaving for another reason, a page's field or another window, which no press of the grid caused.
+    /// </summary>
+    void PressBegins();
+
+    /// <summary>
     /// A pointer over the surface, at <paramref name="position"/> in the surface's own coordinates.
     /// <paramref name="clicks"/> is the platform's click count on a <see cref="PointerPhase.Down"/>:
     /// its double-click interval is a system setting, never the engine's to guess. <paramref name="kind"/>

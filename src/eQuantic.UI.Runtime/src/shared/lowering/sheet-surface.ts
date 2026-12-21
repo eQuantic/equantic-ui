@@ -176,6 +176,8 @@ export function lowerSheetSurface(
   const begin = (event: MouseEvent, kind: string, clicks: number) => {
     const target = event.currentTarget as HTMLElement;
     const at = local(target, event.clientX, event.clientY);
+    // The model hears that a press takes the keyboard BEFORE it moves: the field that held it blurs (the formula bar's).
+    model.pressBegins();
     target.querySelector<HTMLElement>('textarea.eq-code-input')?.focus({ preventScroll: true });
     model.handlePointer('down', at, modifiersOf(event), clicks, kind);
     changed();

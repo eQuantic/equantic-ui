@@ -64,7 +64,114 @@ public static class StaticFunctions
         // A class read from an assembly shows only its public members, whatever the compilation imports, and a
         // private static field is exactly the state that keeps a class whole: the assembly itself is read there,
         // so a class answers the same where it is source and where it is a reference (#2196).
-        return HoldsOnlyFunctions(type) && (type.Locations.Any(location => location.IsInSource) || HoldsOnlyFunctionsInMetadata(type));
+        return HoldsOnlyFunctions(type) && (type.Locations.Any(location => location.IsInSource) || HoldsOnlyFunctionsInMetadata(type))
+            && !NamesOneFileTwice(type);
+    }
+
+    /// <summary>
+    /// Whether two members the class declares would write modules whose names a disk that ignores case holds as one
+    /// (#2243): a function's module is named <c>Owner$member</c> camel-cased and a nested type's <c>Owner$Nested</c>, so a
+    /// nested type <c>Net</c> beside a method <c>net</c>, which C# tells apart, wrote <c>Owner$Net.ts</c> and
+    /// <c>Owner$net.ts</c>, one file on the disks of macOS and Windows. Such a class stays one class, whose module is its
+    /// own name and its nested types' theirs.
+    /// <para>
+    /// The answer is read from every member the class declares, the private ones too, and from the assembly where the
+    /// class is read from one, as <see cref="HoldsOnlyFunctionsInMetadata"/> reads it: the runtime's modules are written
+    /// from the source, where a private member is in sight, and an app reads the same class from its assembly, which
+    /// shows only what is public. Both answer from the same names by the same rule (<see cref="Collides"/>).
+    /// </para>
+    /// </summary>
+    private static bool NamesOneFileTwice(INamedTypeSymbol type) =>
+        Collides(type.Locations.Any(location => location.IsInSource) ? DeclaredBy(type) : DeclaredInMetadata(type) ?? DeclaredBy(type));
+
+    /// <summary>
+    /// Whether two of <paramref name="members"/> name one module on a disk that ignores case: a function's module is its
+    /// twin name, a constant's its slot, which moves past a function of its name or a constant whose casing it shares
+    /// as <c>FieldSlotExtensions</c> moves it (a constant <c>Net</c> beside a method <c>net</c> is <c>Owner$net$</c>),
+    /// and a nested type's its own name. The overloads of one method share its name, and are one member here. A nested
+    /// type counts even where it crosses as functions itself and writes no module of that name, which keeps such a class
+    /// whole where it need not be, never the other way.
+    /// </summary>
+    private static bool Collides(IReadOnlyList<(string Name, Declared Kind)> members)
+    {
+        var functions = members.Where(member => member.Kind == Declared.Function)
+            .Select(member => TwinName.Of(member.Name)).ToHashSet(StringComparer.Ordinal);
+        string Module((string Name, Declared Kind) member)
+        {
+            var twin = TwinName.Of(member.Name);
+            return member.Kind switch
+            {
+                Declared.Function => twin,
+                Declared.Constant when functions.Contains(twin)
+                    || (member.Name != twin && members.Any(other => other.Kind == Declared.Constant && other.Name == twin)) => twin + "$",
+                Declared.Constant => twin,
+                _ => member.Name,
+            };
+        }
+        return members.GroupBy(Module, StringComparer.OrdinalIgnoreCase)
+            .Any(module => module.Select(member => member.Name).Distinct(StringComparer.Ordinal).Count() > 1);
+    }
+
+    /// <summary>What a class declares in source: its methods, its constants and its nested types, private ones
+    /// included.</summary>
+    private static IReadOnlyList<(string Name, Declared Kind)> DeclaredBy(INamedTypeSymbol type) =>
+        type.GetMembers().Where(member => !member.IsImplicitlyDeclared)
+            .Select(member => member switch
+            {
+                IMethodSymbol { MethodKind: MethodKind.Ordinary } method => (Name: method.Name, Kind: Declared.Function),
+                IFieldSymbol { IsConst: true } constant => (Name: constant.Name, Kind: Declared.Constant),
+                INamedTypeSymbol nested => (Name: nested.Name, Kind: Declared.Nested),
+                _ => (Name: "", Kind: Declared.Nothing),
+            })
+            .Where(member => member.Kind != Declared.Nothing)
+            .ToList();
+
+    /// <summary>What the assembly a class is read from declares in it, every member there is, the private ones too;
+    /// null where the assembly cannot be read. A name the compiler gives its own members holds no C# name.</summary>
+    private static IReadOnlyList<(string Name, Declared Kind)>? DeclaredInMetadata(INamedTypeSymbol type)
+    {
+        if (DefinitionOf(type) is not var (reader, definition)) return null;
+        bool Written(StringHandle name) => !reader.GetString(name).StartsWith('<');
+        var members = new List<(string Name, Declared Kind)>();
+        foreach (var handle in definition.GetMethods())
+            if (reader.GetMethodDefinition(handle) is var method && !method.Attributes.HasFlag(MethodAttributes.SpecialName) && Written(method.Name))
+                members.Add((reader.GetString(method.Name), Declared.Function));
+        foreach (var handle in definition.GetFields())
+            if (reader.GetFieldDefinition(handle) is var field && field.Attributes.HasFlag(FieldAttributes.Literal) && Written(field.Name))
+                members.Add((reader.GetString(field.Name), Declared.Constant));
+        foreach (var handle in definition.GetNestedTypes())
+            if (reader.GetTypeDefinition(handle) is var nested && Written(nested.Name))
+                members.Add((reader.GetString(nested.Name).Split('`')[0], Declared.Nested));
+        return members;
+    }
+
+    private enum Declared { Nothing, Function, Constant, Nested }
+
+    /// <summary>The definition of <paramref name="type"/> in the assembly it is read from, by its namespace and the chain
+    /// of the types that contain it; null where the assembly cannot be read or does not hold it.</summary>
+    private static (MetadataReader Reader, TypeDefinition Definition)? DefinitionOf(INamedTypeSymbol type)
+    {
+        if (type.ContainingModule?.GetMetadata() is not { } module) return null;
+        var reader = module.GetMetadataReader();
+        var owners = new Stack<string>();
+        for (var at = type; at is not null; at = at.ContainingType) owners.Push(at.MetadataName);
+        var space = type.ContainingNamespace is { IsGlobalNamespace: false } containing ? containing.ToDisplayString() : "";
+        var outer = owners.Pop();
+        var found = reader.TypeDefinitions.Select(handle => (Handle: handle, Definition: reader.GetTypeDefinition(handle)))
+            .Where(each => reader.GetString(each.Definition.Namespace) == space && reader.GetString(each.Definition.Name) == outer)
+            .Select(each => each.Handle)
+            .FirstOrDefault();
+        if (found.IsNil) return null;
+        var definition = reader.GetTypeDefinition(found);
+        while (owners.Count > 0)
+        {
+            var name = owners.Pop();
+            var nested = definition.GetNestedTypes()
+                .FirstOrDefault(handle => reader.GetString(reader.GetTypeDefinition(handle).Name) == name);
+            if (nested.IsNil) return null;
+            definition = reader.GetTypeDefinition(nested);
+        }
+        return (reader, definition);
     }
 
     /// <summary>Whether every member the SYMBOL shows is a method, a constant or a nested type.</summary>
@@ -93,27 +200,7 @@ public static class StaticFunctions
     /// </summary>
     private static bool HoldsOnlyFunctionsInMetadata(INamedTypeSymbol type)
     {
-        if (type.ContainingModule?.GetMetadata() is not { } module) return true;
-        var reader = module.GetMetadataReader();
-        var owners = new Stack<string>();
-        for (var at = type; at is not null; at = at.ContainingType) owners.Push(at.MetadataName);
-        var space = type.ContainingNamespace is { IsGlobalNamespace: false } containing ? containing.ToDisplayString() : "";
-        var outer = owners.Pop();
-        var found = reader.TypeDefinitions.Select(handle => (Handle: handle, Definition: reader.GetTypeDefinition(handle)))
-            .Where(each => reader.GetString(each.Definition.Namespace) == space && reader.GetString(each.Definition.Name) == outer)
-            .Select(each => each.Handle)
-            .FirstOrDefault();
-        if (found.IsNil) return true;
-        var definition = reader.GetTypeDefinition(found);
-        while (owners.Count > 0)
-        {
-            var name = owners.Pop();
-            var nested = definition.GetNestedTypes()
-                .FirstOrDefault(handle => reader.GetString(reader.GetTypeDefinition(handle).Name) == name);
-            if (nested.IsNil) return true;
-            definition = reader.GetTypeDefinition(nested);
-        }
-
+        if (DefinitionOf(type) is not var (reader, definition)) return true;
         bool Written(StringHandle name) => !reader.GetString(name).StartsWith('<');
         return definition.GetFields().All(handle =>
                    reader.GetFieldDefinition(handle) is var field

@@ -53,8 +53,11 @@ public sealed class ComponentTester : IDisposable
     /// the node's own thresholds; a desktop's by default.</param>
     /// <param name="density">The density the target asks for.</param>
     /// <param name="services">What a page's prefetch resolves its dependencies from.</param>
+    /// <param name="reducedMotion">Whether the person asked for less motion, which a component reads from its
+    /// context (<see cref="ComponentContext.ReducedMotion"/>); motion as written when not said, as the server builds
+    /// a page.</param>
     public ComponentTester(IAppTheme? theme = null, CultureInfo? culture = null, float width = 1280f,
-        Density density = Density.Comfortable, IServiceProvider? services = null)
+        Density density = Density.Comfortable, IServiceProvider? services = null, bool reducedMotion = false)
     {
         if (!(width > 0)) throw new ArgumentOutOfRangeException(nameof(width), width, "A viewport is wider than nothing.");
 
@@ -63,9 +66,10 @@ public sealed class ComponentTester : IDisposable
         Width = width;
         Density = density;
         Services = services ?? NoServices.Instance;
+        ReducedMotion = reducedMotion;
         // No font to measure with, as on the server: a component that asks is answered 0, and the
         // markup is the markup the server writes for it.
-        _host = new MarkupHost(Theme, 1f, density);
+        _host = new MarkupHost(Theme, 1f, density, reducedMotion: reducedMotion);
     }
 
     /// <summary>The theme every component builds with.</summary>
@@ -87,6 +91,9 @@ public sealed class ComponentTester : IDisposable
 
     /// <summary>What a page's prefetch resolves its dependencies from.</summary>
     public IServiceProvider Services { get; }
+
+    /// <summary>Whether the person asked for less motion.</summary>
+    public bool ReducedMotion { get; }
 
     /// <summary>The markup of the current frame, as the web realizer lowered it, followed by the paint
     /// servers its drawings use, which the server declares once for the document beside the page.</summary>
@@ -245,7 +252,7 @@ public sealed class ComponentTester : IDisposable
         _host.Build(_root!, rebuildAll);
         // Inside a render of its own, as the server lowers: the style sink is what knows which of a
         // node's classes hide it, an adaptive arm's gate among them.
-        var channels = new RenderChannels(Theme, density: Density);
+        var channels = new RenderChannels(Theme, density: Density, reducedMotion: ReducedMotion);
         _frame = _host.Lower(channels).Render();
         _styles = channels.Styles;
         _host.EndFrame();
@@ -264,7 +271,7 @@ public sealed class ComponentTester : IDisposable
         using var culture = new CultureScope(Culture);
         var scope = new ComponentExpansionScope();
         _host.Build(page);
-        _host.Lower(new RenderChannels(Theme, scope, Density));
+        _host.Lower(new RenderChannels(Theme, scope, Density, reducedMotion: ReducedMotion));
         return scope;
     }
 

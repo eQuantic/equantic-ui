@@ -81,7 +81,7 @@ public class S3WrapLayoutTests
 
         using var backend = new ReferenceBackend();
         using var surface = backend.CreateSurface(280, 180);
-        var host = new PhotonHost(column, PhotonTheme.Instance, mode, 280, 180);
+        var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.In(mode), 280, 180);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         backend.Render(builder.Build(), surface);

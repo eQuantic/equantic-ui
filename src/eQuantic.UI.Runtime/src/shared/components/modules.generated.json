@@ -2,6 +2,7 @@
   "entries": {
     "Accordion": "Accordion",
     "AccordionItem": "AccordionItem",
+    "AnimatedBuilder": "animated-builder-node",
     "AppBar": "AppBar",
     "Avatar": "Avatar",
     "Badge": "Badge",
@@ -213,6 +214,17 @@
     "CultureSwitcher": "CultureSwitcher",
     "CurlyBraceLanguage": "eQuantic.UI.Code",
     "Currency": "Currency",
+    "CurveEvaluator$bezier": "CurveEvaluator",
+    "CurveEvaluator$bezierSlope": "CurveEvaluator",
+    "CurveEvaluator$bisectionIterations": "CurveEvaluator",
+    "CurveEvaluator$ease": "CurveEvaluator",
+    "CurveEvaluator$newtonIterations": "CurveEvaluator",
+    "CurveEvaluator$newtonMinSlope": "CurveEvaluator",
+    "CurveEvaluator$precision": "CurveEvaluator",
+    "CurveEvaluator$slope": "CurveEvaluator",
+    "CurveEvaluator$slopeStep": "CurveEvaluator",
+    "CurveEvaluator$solveForX": "CurveEvaluator",
+    "CurveSimulation": "CurveSimulation",
     "CustomMultiChildLayout": "custom-layout-nodes",
     "CustomScrollView": "CustomScrollView",
     "CustomSingleChildLayout": "custom-layout-nodes",
@@ -236,6 +248,16 @@
     "FieldError": "FieldError",
     "FieldRule": "FieldRule",
     "FileUpload": "FileUpload",
+    "FlexibleSpaceBar": "FlexibleSpaceBar",
+    "Focus": "focus-nodes",
+    "FocusAttachment": "FocusAttachment",
+    "FocusEvent": "FocusEvent",
+    "FocusManager": "FocusManager",
+    "FocusMove": "FocusMove",
+    "FocusNode": "FocusNode",
+    "FocusRequest": "FocusRequest",
+    "FocusScope": "focus-nodes",
+    "FocusScopeNode": "FocusScopeNode",
     "FormController": "FormController",
     "FormField": "FormField",
     "FormInput": "FormInput",
@@ -347,6 +369,7 @@
     "NameBox": "NameBox",
     "NavItem": "NavItem",
     "NavigationRail": "NavigationRail",
+    "NavigationToolbar": "NavigationToolbar",
     "NodeElement": "NodeElement",
     "NodeSlots": "NodeSlots",
     "NumberEntry": "NumberEntry",
@@ -422,13 +445,20 @@
     "SheetSurface": "sheet-surface-node",
     "SheetValue": "eQuantic.UI.Sheet",
     "SheetValueReader": "eQuantic.UI.Sheet",
+    "SheetView": "SheetView",
     "SheetWrite": "eQuantic.UI.Sheet",
+    "Simulation": "Simulation",
     "Skeleton": "Skeleton",
     "Slider": "Slider",
     "Sliver": "Sliver",
+    "SliverAppBar": "SliverAppBar",
     "SliverConstraints": "SliverConstraints",
+    "SliverContext": "SliverContext",
     "SliverGeometry": "SliverGeometry",
     "SliverList": "SliverList",
+    "SliverMainAxisGroup": "SliverMainAxisGroup",
+    "SliverPersistentHeader": "SliverPersistentHeader",
+    "SliverSequence": "SliverSequence",
     "SortPlacement$copyElevation": "SortPlacement",
     "SortPlacement$copyOpacity": "SortPlacement",
     "SortPlacement$depthRange": "SortPlacement",
@@ -476,6 +506,7 @@
     "TimePicker": "TimePicker",
     "Toast": "Toast",
     "Tooltip": "Tooltip",
+    "TraversalStop": "TraversalStop",
     "TreeEditRequest": "TreeEditRequest",
     "TreeMove": "TreeMove",
     "TreeNode": "TreeNode",
@@ -490,6 +521,7 @@
     "UI$adaptiveNode": "UI",
     "UI$adjustable": "UI",
     "UI$anchored": "UI",
+    "UI$animatedBuilder": "animated-builder-node",
     "UI$appBar": "AppBar",
     "UI$avatar": "Avatar",
     "UI$badge": "Badge",
@@ -533,6 +565,8 @@
     "UI$excludeSemantics": "UI",
     "UI$fileUpload": "FileUpload",
     "UI$flexible": "UI",
+    "UI$focus": "focus-nodes",
+    "UI$focusScope": "focus-nodes",
     "UI$gap": "UI",
     "UI$grid": "UI",
     "UI$group": "UI",
@@ -607,6 +641,7 @@
     "UI$webFrame": "web-frame-node",
     "UiThread$run": "eQuantic.UI.Code",
     "UniformTableSpans": "UniformTableSpans",
+    "ValueAnimation": "ValueAnimation",
     "ValueAxis": "ValueAxis",
     "ValueScale$fixed": "ValueTicks",
     "ValueScale$nice": "ValueTicks",
@@ -632,10 +667,18 @@
   ],
   "aggregated": [
     "ComponentElement",
+    "FocusScopeNode",
     "InheritedElement",
     "NodeElement"
   ],
   "owners": [
+    {
+      "module": "shared/animated-builder-node",
+      "entry": "animated-builder-node",
+      "exports": [
+        "AnimatedBuilder"
+      ]
+    },
     {
       "module": "shared/camera-preview-node",
       "entry": "camera-preview-node",
@@ -663,6 +706,14 @@
       "exports": [
         "CustomMultiChildLayout",
         "CustomSingleChildLayout"
+      ]
+    },
+    {
+      "module": "shared/focus-nodes",
+      "entry": "focus-nodes",
+      "exports": [
+        "Focus",
+        "FocusScope"
       ]
     },
     {

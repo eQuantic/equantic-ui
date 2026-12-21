@@ -498,3 +498,50 @@ scheduled its own.
 - **WHEN** a surface renders twice within 48 ms, as on consecutive keystrokes
 - **THEN** at every step until both renders' reads have run, the door holds either the earlier reading or the later
   one, never the earlier after the later, and it ends with the later render's text and caret
+
+### Requirement: A name read from content takes the name a part's author gave it
+
+Where a control with no label of its own is named by what it holds, and where a `LabelPart` or a `DescriptionPart`
+names or describes by the words it holds, a part its author named SHALL give that name and nothing it holds, on every
+target, as a browser takes a child's `aria-label` or an image's `alt`: a `Semantics` or a `Group` with a label, and an
+`Icon`, an `Image`, a `Vector` or a `Drawing` with one. What a reader passes over SHALL give nothing.
+
+#### Scenario: A button that holds a labelled icon
+
+- **WHEN** `Pressable(Icon(Icons.Close, label: "Close"))` with no label is read on Photon and through the web harness
+- **THEN** both read a button named "Close"
+
+#### Scenario: A button that holds a named part
+
+- **WHEN** `Pressable(Semantics(Text("x")) { Label = "Close" })` with no label is read on both targets
+- **THEN** both read a button named "Close", and the "x" the part hides is not in its name
+
+#### Scenario: A dialog named by a part that holds a named part
+
+- **WHEN** a modal `Overlay`'s `LabelPart` holds `Icon(Icons.Search, label: "Rename")` or
+  `Semantics(Text("x")) { Label = "Rename" }`, and its `DescriptionPart` holds a part named "Letters only"
+- **THEN** both targets read a dialog named "Rename" and described as "Letters only"
+
+#### Scenario: Words beside a part a reader passes over
+
+- **WHEN** `Pressable(Row[Text("Save"), ExcludeSemantics(Text("hidden"))])` with no label is read on both targets
+- **THEN** both read a button named "Save"
+
+### Requirement: A pressable around one control is that control
+
+A `Pressable` whose content is one other pressable that is not a tree item, through the boxes and the components that
+only hold it, SHALL be read as that control and only that control, on every target: one stop, the control's role,
+named by the pressable's label when it has words or by the control's own, with the pressable's state (`Expanded`) and
+the popup an anchored panel gives it. On the web that control is the element the inner pressable lowers to, a
+`<button>` or the span of one that yielded to a control of its own, and it also carries the description a tooltip
+around the pressable gives it (`aria-describedby`): the wrapper SHALL keep the press, which the control's click reaches
+as it bubbles, and SHALL take no role and no place in the Tab order. A link or a drawing's input shape SHALL be lent
+nothing, since it is no pressable and its keyboard does not reach the wrapper's press. On Photon the stop SHALL carry
+the wrapper's id, whose press it is.
+
+#### Scenario: A menu's icon button
+
+- **WHEN** `Menu(IconButton(Icon(Icons.Info), "Help"), items)` is read through the web harness and through
+  `PhotonHost.Semantics()`
+- **THEN** both read one button, "Help", collapsed, and the web's markup holds no `role="button"` wrapper and one
+  `<button aria-haspopup="menu">`

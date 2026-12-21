@@ -18,7 +18,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 public class ModalFocusReturnTests
 {
     private static PhotonHost Host(VisualNode root) =>
-        new(root, PhotonTheme.Instance, ThemeMode.Light, 600, 400)
+        new(root, PhotonTheme.Instance, TestSettings.Light, 600, 400)
         {
             TextRasterizer = new FixedWidthRasterizer(),
             Density = Density.Compact,
@@ -79,7 +79,7 @@ public class ModalFocusReturnTests
                     _asking = null;
                 })));
                 actions.Add(Button("Cancel", () => SetState(() => _asking = null), initialFocus: true));
-                page.Add(new Overlay(actions) { Label = "Delete the row?" });
+                page.Add(new Overlay(actions, label: "Delete the row?"));
             }
             return page;
         }
@@ -213,7 +213,7 @@ public class ModalFocusReturnTests
             {
                 var actions = new Column(gap: 4);
                 actions.Add(Button("Cancel", () => SetState(() => _asking = null), initialFocus: true));
-                page.Add(new Overlay(actions) { Label = "Delete the row?" });
+                page.Add(new Overlay(actions, label: "Delete the row?"));
             }
             return page;
         }
@@ -295,7 +295,7 @@ public class ModalFocusReturnTests
             settings.Add(Keyed("Keep", () => { }));
             if (!_removed) settings.Add(Keyed("Remove", () => SetState(() => _asking = true)));
             settings.Add(Keyed("Close", () => { }));
-            page.Add(new Overlay(settings) { Label = "Settings" });
+            page.Add(new Overlay(settings, label: "Settings"));
             if (_asking)
             {
                 var confirm = new Column(gap: 4);
@@ -305,7 +305,7 @@ public class ModalFocusReturnTests
                     _asking = false;
                 })));
                 confirm.Add(Button("Cancel", () => SetState(() => _asking = false)));
-                page.Add(new Overlay(confirm) { Label = "Remove it?" });
+                page.Add(new Overlay(confirm, label: "Remove it?"));
             }
             return page;
         }
@@ -387,7 +387,7 @@ public class ModalFocusReturnTests
                 var settings = new Column(gap: 4);
                 settings.Add(Button("Reset", () => SetState(() => _confirm = true)));
                 settings.Add(Button("Close", () => SetState(() => _settings = false)));
-                page.Add(new Overlay(settings) { Label = "Settings" });
+                page.Add(new Overlay(settings, label: "Settings"));
             }
             if (_confirm)
             {
@@ -397,7 +397,7 @@ public class ModalFocusReturnTests
                     _confirm = false;
                     _settings = false;
                 })));
-                page.Add(new Overlay(confirm) { Label = "Reset?" });
+                page.Add(new Overlay(confirm, label: "Reset?"));
             }
             return page;
         }

@@ -38,7 +38,7 @@ public class CultureControllerTests
     {
         using var scope = new CultureScope();
         var host = new PhotonHost(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 10 }),
-            PhotonTheme.Instance, ThemeMode.Light, 100, 50);
+            PhotonTheme.Instance, TestSettings.Light, 100, 50);
         var controller = new PhotonCultureController();
         controller.Attach(host.Invalidate);
 

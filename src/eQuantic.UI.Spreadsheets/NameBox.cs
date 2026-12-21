@@ -1,3 +1,4 @@
+using System;
 using eQuantic.UI.Code;
 using eQuantic.UI.Components;
 using eQuantic.UI.Primitives;
@@ -14,7 +15,7 @@ namespace eQuantic.UI.Spreadsheets;
 /// the box scrolls, and the caret is kept in view. F5 and Ctrl+G (⌃G on a Mac) bring the keyboard here from the
 /// grid while a name box is mounted.
 /// </summary>
-public sealed class NameBox : StatefulComponent
+public sealed class NameBox : SheetView
 {
     /// <summary>What the box keeps between its border and its text.</summary>
     public static EdgeInsets Padding => EdgeInsets.Symmetric(8, 5);
@@ -26,40 +27,26 @@ public sealed class NameBox : StatefulComponent
 
     private NameBox _config;
 
-    /// <summary>What a refresh of the controller does here: build again, as one delegate.</summary>
-    private readonly Action _rebuild;
-
-    /// <summary>Listens to the controller and counts this box on it, so its Go To keys come here.</summary>
-    private readonly SheetSubscription _subscription;
-
     /// <summary>Draws the field the box stands in.</summary>
     private readonly EntryDecorator _decorator;
 
-    public NameBox(SheetController controller)
+    /// <summary>A box over <paramref name="controller"/>, which counts it while it is mounted, so its Go To keys come
+    /// here.</summary>
+    public NameBox(SheetController controller) : base(controller, Place, Leave)
     {
-        Controller = controller;
         _config = this;
-        _rebuild = () => SetState(() => { });
-        _subscription = new SheetSubscription(_rebuild, Place, Leave);
-        _decorator = new EntryDecorator(_rebuild, () => false);
+        _decorator = new EntryDecorator(Rebuild, () => false);
     }
-
-    public SheetController Controller { get; private set; }
 
     /// <summary>How wide the box is.</summary>
     public SizeValue Width { get; init; } = SizeValue.Fixed(DefaultWidth);
 
-    public override void AdoptConfig(UiComponent next)
+    protected override bool Adopts(SheetView fresh)
     {
-        if (next is not NameBox fresh) return;
-        _subscription.Follow(fresh.Controller);
-        Controller = fresh.Controller;
-        _config = fresh;
+        if (fresh is not NameBox box) return false;
+        _config = box;
+        return true;
     }
-
-    protected override void OnMount() => _subscription.Listen(Controller);
-
-    protected override void OnUnmount() => _subscription.Listen(null);
 
     private static void Place(SheetController controller) => controller.NameBox.Placed();
 

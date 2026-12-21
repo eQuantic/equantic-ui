@@ -30,6 +30,7 @@ import fixture from './component-parity.fixture.json';
 import type { HtmlNode } from '../core/types';
 import type { ISheetCalculator } from './components/ISheetCalculator';
 import { TestFormulaCalculator } from './test-formula-assist';
+import { settledUnder } from '../utils/test-reduced-motion';
 
 const context = { textPrimary: photonTheme.textPrimary } as LoweringContext;
 const HEADER_WIDTH = 44;
@@ -100,7 +101,7 @@ const cellElement = (view: HTMLElement) => view.children[0].firstElementChild!.f
 describe('the spreadsheet pointer on the web', () => {
   beforeEach(() => {
     document.body.innerHTML = '';
-    window.matchMedia = ((query: string) => ({ matches: query.includes('reduce'), media: query })) as never;
+    settledUnder(true);
   });
 
   it("selects a range with a mouse's drag, captured until it lifts", () => {
@@ -162,6 +163,39 @@ describe('the spreadsheet pointer on the web', () => {
     expect(sheet.entry.document.text).toBe('=SUM(B3');
     expect(document.activeElement, 'the keyboard did leave the bar for the grid').not.toBe(field);
     expect(sheet.entry.signatureHelp.isOpen, 'and the hint stays').toBe(true);
+  });
+
+  /** The keyboard leaves the bar for many things that point nothing, and the hint of the call goes with it, as the cell's does,
+   * though a press on the grid would have pointed into the call (#989). */
+  it("closes the hint of a call when the keyboard leaves the formula bar for something that points nothing", async () => {
+    const { sheet, view } = build(new TestFormulaCalculator());
+    const bar = document.createElement('div');
+    document.body.appendChild(bar);
+    new FormulaBar(sheet).mount(bar);
+    const elsewhere = document.createElement('button');
+    document.body.appendChild(elsewhere);
+    sheet.entry.signatureHelp.delay = $eq.time.timeSpan.zero;
+    sheet.selection = new SheetRange(new CellRef(4, 3));
+    const field = bar.querySelector('textarea.eq-code-input') as HTMLTextAreaElement;
+    field.focus();
+    for (const typed of '=SUM(') sheet.formulaBar.handleText(typed);
+    for (let tick = 0; tick < 5; tick++) await Promise.resolve();
+    expect(sheet.entry.signatureHelp.isOpen, 'the call is explained').toBe(true);
+
+    elsewhere.focus();
+    for (let tick = 0; tick < 5; tick++) await Promise.resolve();
+
+    expect(document.activeElement, 'the keyboard did leave the bar').toBe(elsewhere);
+    expect(sheet.entry.signatureHelp.isOpen, 'and the hint goes with it').toBe(false);
+
+    // A press on the grid then points into the call, and brings nothing back: it did not take the keyboard from the bar.
+    const on = cellElement(view);
+    mousePress(on, middle(2, 1));
+    pointer(on, 'pointerup', middle(2, 1));
+    for (let tick = 0; tick < 5; tick++) await Promise.resolve();
+
+    expect(sheet.entry.document.text, 'the press still points').toBe('=SUM(B3');
+    expect(sheet.entry.signatureHelp.isOpen, 'and the hint of the call stays closed, as the cell\'s does').toBe(false);
   });
 
   it('replaces a reference the entry has selected with the cell a press points at, whichever way it was selected', () => {

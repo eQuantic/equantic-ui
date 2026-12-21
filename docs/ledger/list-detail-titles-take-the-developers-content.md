@@ -1,4 +1,4 @@
-- **2026-12-12 · A list-detail's titles take the developer's own content**: `ListDetail.Title` and `ListTitle` were
+- **2026-12-21 · A list-detail's titles take the developer's own content**: `ListDetail.Title` and `ListTitle` were
   strings, so a pane's bar could show only words, while the same app put a glyph, a count or a logo in every `AppBar`
   it built itself. Both titles are now builders, `Func<VisualNode>?`, which each pane calls and hands to its bar as the
   title, so the bar draws any node in its title type and makes it the screen's heading. They are builders and not nodes
