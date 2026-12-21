@@ -655,7 +655,10 @@ src/
 ├── eQuantic.UI.Templates/      # dotnet new equantic-app / equantic-native
 ├── eQuantic.UI.Codegen/        # Writers for generated files (one CodeWriter, one writer per file type)
 ├── eQuantic.UI.Web.Build/      # Generators of the runtime's TypeScript twins (design system, enum unions, icons, SDK strings)
-├── eQuantic.UI.Design*/        # The visual editor's design host
+├── eQuantic.UI.Design/         # The design engine: a library (surface `tool`) an editor or a server composes
+│                               # with AddDesignEngine(); every protocol method is an IDesignOperation
+├── eQuantic.UI.Design.Host/    # eqdesign, the engine's stdio host, which the VS Code extension starts
+├── eQuantic.UI.Design.Photon/  # eqphoton, the renderer the engine starts per native frame (packed inside it)
 └── eQuantic.UI.<Pack>/         # Icon catalogs (Lucide, Heroicons, …), Charts.ChartJs/.ApexCharts, Gtm, Images, Lottie, Email, Material
 ```
 
@@ -1071,11 +1074,12 @@ a surface class, derived in `Directory.Build.targets` from its name and written 
 - `contract`: what an app compiles against, and what the compatibility promise covers from 1.0. The
   vocabulary, the components, the charts, the web realizer, the server, the integrations and the
   icon packs, and every new project unless it says otherwise.
-- `tool`: the SDK's own tools, `eQuantic.UI.Compiler` and `eQuantic.UI.Codegen`. A package publishes
-  them (the site's playground compiles C# through the compiler's), and their surface serves the SDK,
-  so it is never promised and its removals are free at any version. The packages' descriptions say so.
-  eqc, eqicon, the MSBuild tasks inside the SDKs and the two source generators ship inside packages
-  without declaring an API, and each sets `_EqSurface` to `tool` itself. `scripts/check-package-surface.cs`,
+- `tool`: the SDK's own tools, `eQuantic.UI.Compiler`, `eQuantic.UI.Codegen` and `eQuantic.UI.Design`, the
+  design engine. A package publishes them (the site's playground compiles C# through the compiler's, an
+  editor or a server composes the design engine), and their surface serves the SDK's tools, so it is
+  never promised and its removals are free at any version. The packages' descriptions say so.
+  eqc, eqicon, eqphoton, the MSBuild tasks inside the SDKs and the two source generators ship inside
+  packages without declaring an API, and each sets `_EqSurface` to `tool` itself. `scripts/check-package-surface.cs`,
   in CI's packaging job, reads every assembly of this repository in every package and fails on one
   with no class.
 - `experimental`: the native track, `eQuantic.UI.Native.*`, which 1.0 does not promise yet (#324).
