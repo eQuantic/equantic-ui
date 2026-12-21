@@ -58,43 +58,24 @@ public static class WebRealizer
     private static HtmlElement? LowerRoot(VisualNode node, ComponentContext context, FontlessMeasurer measurer) =>
         new WebLoweringVisitor(context, measurer).Lower(node, horizontalAxis: null);
 
-    internal static string PaintCss(VectorPaint paint) => paint.Kind switch
+    /// <summary>
+    /// A paint as an SVG paint. A gradient names the id <paramref name="gradients"/> owns for its run, which is the one
+    /// definition the document declares for it (<see cref="GradientSink.Add"/>).
+    /// </summary>
+    internal static string PaintCss(VectorPaint paint, GradientSink gradients) => paint.Kind switch
     {
         VectorPaintKind.Inherit => "currentColor",
         VectorPaintKind.Solid => CssColor(paint.Color),
-        VectorPaintKind.LinearGradient or VectorPaintKind.RadialGradient when paint.Gradient is { } run
-            => $"url(#{GradientId(run)})",
+        VectorPaintKind.LinearGradient or VectorPaintKind.RadialGradient when paint.Gradient is not null
+            => $"url(#{gradients.Add(paint)})",
         _ => "none",
     };
     /// <summary>
-    /// The runs a drawing paints with, keyed by the id the shapes will name. Ordered by first use
-    /// so the markup reads in the order the artwork does, and deduplicated because the id IS the
-    /// content: two shapes with the same run declare it once.
+    /// What makes a gradient run what it is, as text: everything the paint server is written from. The key a
+    /// <see cref="GradientSink"/> owns an id by, and what its first proposal hashes (the TypeScript twin is
+    /// <c>gradientText</c>).
     /// </summary>
-    internal static Dictionary<string, VectorPaint> Gradients(VectorDrawing artwork)
-    {
-        var runs = new Dictionary<string, VectorPaint>(StringComparer.Ordinal);
-        foreach (var shape in artwork.Shapes)
-        {
-            foreach (var paint in (VectorPaint[])[shape.Fill, shape.Stroke])
-            {
-                if (!paint.IsGradient) continue;
-                runs.TryAdd(GradientId(paint.Gradient!.Value), paint);
-            }
-        }
-        return runs;
-    }
-    /// <summary>
-    /// A gradient's id: the FNV hash of everything that makes it what it is. Content-addressed
-    /// rather than counted, for the reason every other generated id here is — a counter depends on
-    /// how many drawings came before, and SSR and the client twin do not agree about that.
-    /// <para>
-    /// PUBLIC because it is a promise to the other producer rather than an implementation detail:
-    /// the client twin computes the same string from the same run, and a cross-pin fixture holds
-    /// the two to it.
-    /// </para>
-    /// </summary>
-    public static string GradientId(VectorGradient run)
+    internal static string GradientText(VectorGradient run)
     {
         var text = new System.Text.StringBuilder();
         text.Append(run.UserSpace ? 'u' : 'o').Append('|')
@@ -103,13 +84,28 @@ public static class WebRealizer
             .Append(TokenCss.Number(run.Radius));
         foreach (var stop in run.Stops)
             text.Append('|').Append(TokenCss.Number(stop.Offset)).Append(':').Append(CssColor(stop.Color));
-        return $"eq-g-{StyleAtomizer.Hash(text.ToString())}";
+        return text.ToString();
     }
+
+    /// <summary>
+    /// The id a run's text PROPOSES on <paramref name="probe"/>: the FNV hash of everything that makes the gradient what it
+    /// is. Content-addressed rather than counted, for the reason every other generated id here is — a counter depends on
+    /// how many drawings came before, and SSR and the client twin do not agree about that. Probe 0 is the hash of the text,
+    /// probe n the hash of the text, <c>\u0004</c> and n, as a class is named (<see cref="StyleAtomizer.AtomicClass"/>).
+    /// <para>
+    /// A hash only proposes: the <see cref="GradientSink"/> that holds the document's definitions owns the ids, and
+    /// hands one out only for the run it declared (#1947). The client twin computes the same proposals from the same
+    /// run, and a cross-pin fixture holds the two to it.
+    /// </para>
+    /// </summary>
+    internal static string GradientId(string text, int probe) =>
+        $"eq-g-{StyleAtomizer.Hash(probe == 0 ? text : $"{text}\u0004{probe}")}";
+
     /// <summary>
     /// Every run the DOCUMENT paints with, in one container the whole page references. See
     /// <see cref="GradientSink"/> for why it stopped living inside each drawing.
     /// </summary>
-    internal static HtmlElement GradientContainer(IReadOnlyDictionary<string, VectorPaint> runs)
+    internal static HtmlElement GradientContainer(GradientSink gradients)
     {
         var svg = new RealizedElement("svg")
         {
@@ -126,9 +122,7 @@ public static class WebRealizer
             RawAttributes = new Dictionary<string, string> { ["aria-hidden"] = "true" },
         };
 
-        var defs = new RealizedElement("defs");
-        foreach (var run in runs) defs.Children.Add(GradientElement(run.Key, run.Value));
-        svg.Children.Add(defs);
+        svg.Children.Add(gradients.Defs());
         return svg;
     }
     /// <summary>

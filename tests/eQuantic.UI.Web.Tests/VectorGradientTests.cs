@@ -52,6 +52,84 @@ public class VectorGradientTests
         declared.Should().HaveCount(2, "the artwork has two runs, and it was drawn twice");
     }
 
+    // Two runs whose text hashes to the same id (#1947), measured below before the tests rely on it.
+    private static VectorGradient SharedHashOne => new(0, 46, 3494, 916, 0, true,
+        [new VectorStop(0, Color.Black), new VectorStop(1, Color.White)]);
+
+    private static VectorGradient SharedHashTwo => new(0, 8, 3929, 199, 0, true,
+        [new VectorStop(0, Color.Black), new VectorStop(1, Color.White)]);
+
+    private static VectorDrawing DrawnWith(params VectorGradient[] runs) => new(0, 0, 10, 10,
+        runs.Select((run, i) => new VectorShape($"M{i} 0H{i + 1}V10H{i}Z",
+            VectorPaint.Gradients(VectorPaintKind.LinearGradient, run))).ToList());
+
+    [Fact]
+    public void TheRunsOfTheOwnershipTests_ShareTheIdTheyAreWrittenToShare()
+    {
+        WebRealizer.GradientId(WebRealizer.GradientText(SharedHashOne), 0)
+            .Should().Be(WebRealizer.GradientId(WebRealizer.GradientText(SharedHashTwo), 0));
+    }
+
+    /// <summary>
+    /// Two runs that share a hash are two definitions, in either order, and each shape names the one it was painted with:
+    /// an id names one run, on the page's one container and on a drawing realized with no sink alike.
+    /// </summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void TwoRunsThatShareAnId_AreDeclaredTwiceAndEachShapeNamesItsOwn(bool reversed, bool withASink)
+    {
+        var (first, second) = reversed ? (SharedHashTwo, SharedHashOne) : (SharedHashOne, SharedHashTwo);
+        var channels = withASink ? new RenderChannels(Theme) : null;
+        var page = new Drawing(DrawnWith(first, second), 100, 100);
+        var rendered = channels is null
+            ? WebRealizer.Lower(page, Theme).Render()
+            : MarkupHost.DrawOnce(page, Theme, 1f, channels).Render();
+
+        var declaring = withASink ? channels!.Gradients.Container().Render() : rendered;
+        var definitions = Walk(declaring).Where(node => node.Tag == "linearGradient").ToList();
+        var ids = definitions.Select(node => node.Attributes["id"]).ToList();
+        ids.Should().OnlyHaveUniqueItems().And.HaveCount(2, "two runs, two definitions");
+
+        var paths = Walk(rendered).Where(node => node.Tag == "path").ToList();
+        paths.Should().HaveCount(2);
+        string Target(HtmlNode path) => path.Attributes["fill"][5..^1];
+        Target(paths[0]).Should().Be(ids[0], "the first run is declared first and named by its first shape");
+        Target(paths[1]).Should().Be(ids[1]);
+        // Each definition is its own run's: the one shape's x2 and the other's, read back from the markup.
+        definitions[0].Attributes["x2"].Should().Be(TokenCss.Number(first.X2));
+        definitions[1].Attributes["x2"].Should().Be(TokenCss.Number(second.X2));
+    }
+
+    /// <summary>The same run from two drawings is one entry, whatever else the sink holds.</summary>
+    [Fact]
+    public void ARunThatMeetsAnotherRunsId_KeepsItsOwnWhenItIsPaintedAgain()
+    {
+        var sink = new GradientSink();
+        var one = VectorPaint.Gradients(VectorPaintKind.LinearGradient, SharedHashOne);
+        var two = VectorPaint.Gradients(VectorPaintKind.LinearGradient, SharedHashTwo);
+
+        var first = sink.Add(one);
+        var second = sink.Add(two);
+
+        second.Should().NotBe(first);
+        sink.Add(one).Should().Be(first);
+        sink.Add(two).Should().Be(second);
+    }
+
+    /// <summary>The kind is part of what a definition is: a linear and a radial run with one text are two elements.</summary>
+    [Fact]
+    public void ALinearAndARadialRunOfOneText_AreTwoDefinitions()
+    {
+        var sink = new GradientSink();
+        var linear = sink.Add(VectorPaint.Gradients(VectorPaintKind.LinearGradient, SharedHashOne));
+        var radial = sink.Add(VectorPaint.Gradients(VectorPaintKind.RadialGradient, SharedHashOne));
+
+        radial.Should().NotBe(linear);
+    }
+
     /// <summary>
     /// The container has to be RENDERED to be usable. `display:none` is what broke this in the
     /// first place — a paint server inside one is not rendered, and referencing it paints nothing —
@@ -62,7 +140,7 @@ public class VectorGradientTests
     public void TheContainer_IsOutOfFlowRatherThanHidden()
     {
         var sink = new GradientSink();
-        sink.Add("eq-g-test", new VectorPaint(VectorPaintKind.LinearGradient, Primitives.Color.Black)
+        sink.Add(new VectorPaint(VectorPaintKind.LinearGradient, Primitives.Color.Black)
         {
             Gradient = new VectorGradient(0, 0, 0, 1, 0, false,
                 [new VectorStop(0, Primitives.Color.Black), new VectorStop(1, Primitives.Color.White)]),
@@ -263,7 +341,7 @@ public class VectorGradientTests
                  new VectorStop(1, Color.White)])),
         };
 
-        var lines = runs.Select(entry => $"{Serialize(entry.Run)}|{WebRealizer.GradientId(entry.Run)}");
+        var lines = runs.Select(entry => $"{Serialize(entry.Run)}|{WebRealizer.GradientId(WebRealizer.GradientText(entry.Run), 0)}");
         var text = string.Join("\n", lines) + "\n";
         var path = FixturePath();
 

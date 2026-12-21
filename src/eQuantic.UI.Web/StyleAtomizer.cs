@@ -137,9 +137,16 @@ public static class StyleAtomizer
     }
 
     /// <summary>
-    /// The class an atomic declaration is drawn by, keyed by <paramref name="key"/> (the declaration,
-    /// after its pseudo or scroll family): <c>eq-</c> and its <see cref="Hash"/>, the one spelling both
-    /// twins mint (the TypeScript twin is <c>atomicClass</c>).
+    /// The name a key PROPOSES for its atomic declaration on <paramref name="probe"/>: <c>eq-</c> and the
+    /// <see cref="Hash"/> of <paramref name="key"/> (the declaration, after its pseudo or scroll family), the one
+    /// spelling both twins mint (the TypeScript twin is <c>atomicClass</c>). Probe 0 is the key's own hash, as it has
+    /// always been; probe n is the hash of the key, <c>\u0004</c> and n, so a key that meets a name another declaration
+    /// owns walks a sequence that is a pure function of the key.
+    /// <para>
+    /// A hash only PROPOSES the name: <see cref="StyleSink"/> hands a name out for a key only when it is free or
+    /// that key's own, comparing the declaration itself (#1947). Correctness rests on that comparison and never on the
+    /// separator, which no declaration written today carries.
+    /// </para>
     /// <para>
     /// The names that start <c>eq-v</c> and a gate's kind (<c>c</c>, <c>m</c> or <c>x</c>) are the
     /// adaptive gates' alone (<see cref="AdaptiveGates"/>), so a hash that starts as one does is
@@ -150,9 +157,9 @@ public static class StyleAtomizer
     /// server, and the page did not hydrate as served (#2133).
     /// </para>
     /// </summary>
-    internal static string AtomicClass(string key)
+    internal static string AtomicClass(string key, int probe)
     {
-        var hash = Hash(key);
+        var hash = Hash(probe == 0 ? key : $"{key}\u0004{probe}");
         return hash.Length > 1 && hash[0] == 'v' && (hash[1] is 'c' or 'm' or 'x') ? $"eq-_{hash}" : $"eq-{hash}";
     }
 
@@ -243,9 +250,26 @@ public sealed class StyleSink
     public string ClassFor(string property, string value, string? pseudo)
     {
         var declaration = Declaration(property, value);
-        var className = StyleAtomizer.AtomicClass(pseudo is null ? declaration : $"{pseudo}|{declaration}");
-        _rules.TryAdd(className, pseudo is null ? declaration : $"{pseudo}\u0001{declaration}");
-        return className;
+        return Own(pseudo is null ? declaration : $"{pseudo}|{declaration}",
+            pseudo is null ? declaration : $"{pseudo}\u0001{declaration}");
+    }
+
+    /// <summary>
+    /// The name of <paramref name="key"/>, which the sink hands out only for the declaration it was minted for (#1947).
+    /// The hash proposes a name and the rule that holds it decides: <paramref name="rule"/> is the declaration after its
+    /// family, as <see cref="_rules"/> keeps it, and a name whose rule is another's is never reused. The key takes the
+    /// first name of its probe sequence (<see cref="StyleAtomizer.AtomicClass"/>) that is free or already its own, so
+    /// the first key to reach a name keeps it and a page that collides nowhere names every key as it always did.
+    /// A key keeps the name it was given: it is looked up before it probes.
+    /// </summary>
+    private string Own(string key, string rule)
+    {
+        for (var probe = 0; ; probe++)
+        {
+            var className = StyleAtomizer.AtomicClass(key, probe);
+            if (_rules.TryAdd(className, rule)) return className;
+            if (string.Equals(_rules[className], rule, StringComparison.Ordinal)) return className;
+        }
     }
 
     public bool IsEmpty => _rules.Count == 0;
@@ -294,9 +318,7 @@ public sealed class StyleSink
     public string ClassForScrolled(string property, string value)
     {
         var declaration = Declaration(property, value);
-        var className = StyleAtomizer.AtomicClass($"scrolled|{declaration}");
-        _rules.TryAdd(className, "\u0003" + declaration);
-        return className;
+        return Own($"scrolled|{declaration}", "\u0003" + declaration);
     }
 
     /// <summary>The family of a CONTROL's hover: the diff of a box inside an enabled

@@ -9,7 +9,9 @@ namespace eQuantic.UI.Web;
 ///
 /// <para>
 /// The id stays what it was: the hash of the run itself, so the server and the client twin arrive
-/// at the same string without agreeing on a counter. What moves is WHERE the definition lives. A
+/// at the same string without agreeing on a counter, unless another run already holds it. The sink OWNS
+/// its ids (#1947): a hash proposes one and the run it was declared for decides, so two runs that share a hash
+/// are two definitions and each shape names its own. What moves is WHERE the definition lives. A
 /// <c>&lt;defs&gt;</c> inside each drawing's own <c>&lt;svg&gt;</c> deduplicates within that drawing
 /// and nowhere else, and an AdaptiveNode puts every arm in the document: the same artwork appeared
 /// N times with N identical defs, and <c>url(#id)</c> binds to the FIRST in document order — which
@@ -29,10 +31,30 @@ public sealed class GradientSink
     /// through the other door.</summary>
     public const string ContainerId = "eq-vectors";
 
+    /// <summary>Id to the paint it was declared for, in first-use order.</summary>
     private readonly Dictionary<string, VectorPaint> _runs = new(StringComparer.Ordinal);
 
-    /// <summary>Content-addressed, so the same run from two drawings is one entry.</summary>
-    public void Add(string id, VectorPaint paint) => _runs.TryAdd(id, paint);
+    /// <summary>The paint server's identity (its kind and its run's text) to the id the sink gave it.</summary>
+    private readonly Dictionary<string, string> _ids = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Declares <paramref name="paint"/>'s run for the document, once, and answers the id its shapes name. The same run
+    /// from two drawings is one entry; a run whose proposed id another run holds takes the next id of its probe
+    /// sequence (<see cref="WebRealizer.GradientId"/>), so an id names one definition.
+    /// </summary>
+    public string Add(VectorPaint paint)
+    {
+        var text = WebRealizer.GradientText(paint.Gradient!.Value);
+        var identity = $"{(int)paint.Kind}|{text}";
+        if (_ids.TryGetValue(identity, out var owned)) return owned;
+        for (var probe = 0; ; probe++)
+        {
+            var id = WebRealizer.GradientId(text, probe);
+            if (!_runs.TryAdd(id, paint)) continue;
+            _ids[identity] = id;
+            return id;
+        }
+    }
 
     public bool IsEmpty => _runs.Count == 0;
 
@@ -46,5 +68,13 @@ public sealed class GradientSink
     /// out of the accessibility tree without taking it out of the render tree.
     /// </para>
     /// </summary>
-    public HtmlElement Container() => WebRealizer.GradientContainer(_runs);
+    public HtmlElement Container() => WebRealizer.GradientContainer(this);
+
+    /// <summary>The definitions, in a <c>defs</c> element, in the order they were first used.</summary>
+    internal HtmlElement Defs()
+    {
+        var defs = new RealizedElement("defs");
+        foreach (var run in _runs) defs.Children.Add(WebRealizer.GradientElement(run.Key, run.Value));
+        return defs;
+    }
 }
