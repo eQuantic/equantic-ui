@@ -14,7 +14,9 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// measured with a spacing it was not drawn with. A run of ten characters at a tracking of 2 is 20 wider than at 0, and
 /// at a type scale its tracking grows with its size, in the ratio the web's em keeps.
 /// <para>
-/// Android's text service runs only on a device, which no host test reaches; its paint takes the tracking in ems.
+/// Android's text service runs only on a device, which no host test reaches. Its paint takes the tracking in ems, and
+/// what is held here is the conversion it hands the paint and that it hands it: the shell's own source is read for the
+/// paint's letter spacing set from <see cref="TextTracking.Ems"/>.
 /// </para>
 /// </summary>
 public class ATypeStylesTrackingIsDrawnTests
@@ -58,6 +60,24 @@ public class ATypeStylesTrackingIsDrawnTests
         using var service = new DirectWriteTextService();
         HoldsTheTracking(service, service, "DirectWrite");
     }
+
+    [Fact]
+    public void Android_TakesTheTrackingInEms_TheRatioTheWebWrites()
+    {
+        TextTracking.Ems(Untracked with { Tracking = 1.5f }).Should().BeApproximately(0.1f, 1e-6f, "1.5 at 15 is a tenth of an em");
+        TextTracking.Ems(Untracked with { Tracking = -0.25f, Size = 57 }).Should().BeApproximately(-0.25f / 57, 1e-6f,
+            "Material 3's Display Large tightens by its tracking over its size");
+        TextTracking.Ems(Untracked with { Size = 0, Tracking = 2 }).Should().Be(0, "a style with no size has no ems");
+
+        // The shell hands the paint that ratio, for the measure and for the raster alike.
+        var shell = File.ReadAllText(Path.Combine(RepoRoot(), "src", "eQuantic.UI.Native.Shell.Android", "AndroidTextService.cs"));
+        shell.Should().Contain("LetterSpacing = spacing", "the paint takes the spacing it is keyed by");
+        System.Text.RegularExpressions.Regex.Matches(shell, @"PaintFor\([^;]*TextTracking\.Ems\(style\)\)").Should().HaveCount(2,
+            "the measure and the raster each ask for a paint spaced by the style's ems");
+    }
+
+    private static string RepoRoot([System.Runtime.CompilerServices.CallerFilePath] string sourcePath = "") =>
+        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(sourcePath)!, "..", ".."));
 
     [Fact]
     public void TheApproximateMeasurer_MeasuresTheTrackingTheShellsDraw()

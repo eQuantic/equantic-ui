@@ -78,7 +78,7 @@ public sealed class AndroidTextService : ITextMeasurer, ITextRasterizer
         var lines = Break(content, style, typeScale, maxWidth, maxLines);
         if (lines.Count == 0) return null;
 
-        var paint = PaintFor(style.ScaledSize(typeScale) * scale, style.Weight, style.Mono, style.Italic, style.Family, Ems(style));
+        var paint = PaintFor(style.ScaledSize(typeScale) * scale, style.Weight, style.Mono, style.Italic, style.Family, TextTracking.Ems(style));
         // Measured with the SCALED paint, because a glyph's advance is not exactly linear in its
         // size: a width taken at 1x and multiplied comes out a hair short, and the last character
         // of every line is what gets sliced off.
@@ -142,7 +142,7 @@ public sealed class AndroidTextService : ITextMeasurer, ITextRasterizer
     /// <summary>Where the lines break, and what each one ends up saying.</summary>
     private List<Line> Break(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines)
     {
-        var paint = PaintFor(style.ScaledSize(typeScale), style.Weight, style.Mono, style.Italic, style.Family, Ems(style));
+        var paint = PaintFor(style.ScaledSize(typeScale), style.Weight, style.Mono, style.Italic, style.Family, TextTracking.Ems(style));
         // An unconstrained paragraph still needs a number; the text's own width is the smallest one
         // that changes nothing.
         var wrapAt = float.IsPositiveInfinity(maxWidth)
@@ -170,10 +170,6 @@ public sealed class AndroidTextService : ITextMeasurer, ITextRasterizer
 
         return lines;
     }
-
-    /// <summary>A style's tracking as Android takes it, in ems of the size it is drawn at (#2584): the ratio the web
-    /// writes as letter-spacing, the same at every scale.</summary>
-    private static float Ems(TypeStyle style) => style.Size > 0 ? style.Tracking / style.Size : 0;
 
     private TextPaint PaintFor(float size, FontWeight weight, bool mono, bool italic, FontFamily? family, float spacing)
     {
