@@ -177,6 +177,33 @@ internal static class DeconstructionPattern
         (!deconstruct.IsImplicitlyDeclared && deconstruct.Locations.Any(location => location.IsInSource))
         || deconstruct.IsHostOnly();
 
+    /// <summary>
+    /// Whether <paramref name="deconstruct"/> is the one the compiler writes for a positional record, this build's or
+    /// one of the SDK's: its twin carries no method for it, so an explicit call reads the members, as a deconstruction
+    /// does (#2561). A BCL type's and a package's stay their own: no twin holds their members.
+    /// </summary>
+    internal static bool IsTheCompilers(IMethodSymbol deconstruct) =>
+        deconstruct is { Name: "Deconstruct", IsStatic: false, Parameters.Length: > 0, ContainingType: { } declaring }
+        && !declaring.IsTwinless()
+        // Metadata does not say a member was implicit: the compiler marks the ones it wrote.
+        && (deconstruct.IsImplicitlyDeclared || deconstruct.GetAttributes()
+            .Any(attribute => attribute.AttributeClass?.Name == "CompilerGeneratedAttribute"));
+
+    /// <summary>The member a record's own <c>Deconstruct</c> hands out as <paramref name="part"/>: the property, or the
+    /// field a record declares in its place (C# 10), of the parameter's name, its own or a base's. Null for a
+    /// <c>Deconstruct</c> whose parameters name no member, a BCL type's.</summary>
+    internal static ISymbol? PartMember(IMethodSymbol deconstruct, IParameterSymbol part)
+    {
+        for (var type = deconstruct.ContainingType; type is not null; type = type.BaseType)
+            if (type.GetMembers(part.Name).FirstOrDefault(member => member is IPropertySymbol or IFieldSymbol) is { } member)
+                return member;
+        return null;
+    }
+
+    /// <summary>The name <paramref name="part"/> is read by on the twin: its member's, a field's in its slot.</summary>
+    internal static string PartName(IMethodSymbol deconstruct, IParameterSymbol part) =>
+        PartMember(deconstruct, part) is IFieldSymbol field ? field.TwinSlot() : part.Name.ToCamelCase();
+
     private static DeconstructionInfo? Nested(DeconstructionInfo? info, int index) =>
         info is { } bound && index < bound.Nested.Length ? bound.Nested[index] : null;
 
@@ -272,7 +299,7 @@ internal static class DeconstructionPattern
                 var (bound, value) = Part(parts[i], Nested(info, i), outs[i].Type);
                 tuple.Add(value);
                 if (bound is null) continue;
-                var key = called ? outs[i].Name.ToJsIdentifier() : outs[i].Name.ToCamelCase();
+                var key = called ? outs[i].Name.ToJsIdentifier() : PartName(deconstruct, outs[i]);
                 members.Add($"{key}: {bound}");
             }
             var pattern = members.Count == 0 ? "{}" : $"{{ {string.Join(", ", members)} }}";

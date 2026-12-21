@@ -177,4 +177,72 @@ public class DeconstructionConformanceTests
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
         ConformanceRunner.AssertStatementsSameAsDotNet(statements, Shapes);
     }
+
+    private const string Called = """
+        public record Point(int X, int Y);
+        public record Tall(int X, int Y, int Z) : Point(X, Y)
+        {
+            public int Sum() { base.Deconstruct(out var x, out var y); Deconstruct(out _, out _, out var z); return x * 100 + y * 10 + z; }
+        }
+        public record Both(int A, int B) { public void Deconstruct(out int sum) => sum = A + B; }
+        public record Pair<T, U>(T First, U Second);
+        public record Counted(int Total) { public int Total = Total + 1; }
+        public record Loud(int A, List<string> Log) { public int A { get { Log.Add("a"); return 3; } } }
+        public record struct Spot(int X);
+        public record Holder(Spot At);
+        """;
+
+    /// <summary>
+    /// A record's own <c>Deconstruct</c> called by name, with its outs written: the compiler writes that method, so the
+    /// record's twin carries none and the call named one that is not there, or the record's own overload of the name,
+    /// whose outs left the variables with no value (#2561). It assigns every out, each once, and reads every part, a
+    /// discarded one too, as the method does.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("var pair = new Point(1, 2); pair.Deconstruct(out var a, out var b); return a * 10 + b;")]                 // 12
+    [InlineData("int c = 9; new Point(3, 4).Deconstruct(Y: out var y, X: out c); return c * 10 + y;")]                       // 34: named, out of order, into a local
+    [InlineData("var made = 0; Func<Point> make = () => { made++; return new Point(5, 6); }; make().Deconstruct(out _, out var y); return made * 10 + y;")] // 16
+    [InlineData("new Both(1, 2).Deconstruct(out var a, out var b); return a * 10 + b;")]                                      // 12: beside an overload the app wrote
+    [InlineData("new Both(1, 2).Deconstruct(out var sum); return sum;")]                                                     // 3: the overload
+    [InlineData("return new Tall(1, 2, 3).Sum();")]                                                                         // 123: bare, and on base
+    [InlineData("Point? none = null; int a = 7, b = 8; none?.Deconstruct(out a, out b); return a * 10 + b;")]                // 78
+    [InlineData("Point? some = new Point(1, 2); int a = 7, b = 8; some?.Deconstruct(out a, out b); return a * 10 + b;")]     // 12
+    [InlineData("var p = new Point(3, 4); var xs = new int[2]; var i = 0; p.Deconstruct(out xs[i++], out xs[i++]); return xs[0] * 100 + xs[1] * 10 + i;")] // 342
+    [InlineData("new Pair<long, string>(5L, \"a\").Deconstruct(out var n, out var s); return s + (n + 1L);")]               // "a6"
+    [InlineData("new Counted(4).Deconstruct(out var n); return n;")]                                                         // 5: a field in the property's place
+    [InlineData("var log = new List<string>(); new Loud(1, log).Deconstruct(out _, out _); return log.Count;")]              // 1
+    [InlineData("var h = new Holder(new Spot(1)); h.Deconstruct(out var s); s.X = 9; return h.At.X * 10 + s.X;")]           // 19: a copy of the struct it holds
+    [InlineData("var said = 0; Action<Point> take = p => { p.Deconstruct(out var a, out var b); said += a * 10 + b; }; take(new Point(1, 2)); take(new Point(3, 4)); return said;")] // 46
+    public void ARecordsOwnDeconstruct_CalledByName_AssignsEveryOut(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertStatementsSameAsDotNet(statements, Called);
+    }
+
+    /// <summary>The same call over the SDK's own records, whose method the build reads from metadata: it was written
+    /// <c>token.deconstruct()</c>, with its outs dropped and nothing said (#2561).</summary>
+    [SkippableTheory]
+    [InlineData("var token = new ColorToken(Color.FromRgb(1, 2, 3), Color.FromRgb(4, 5, 6)); token.Deconstruct(out var light, out var dark); return light.G * 10 + dark.B;")] // 26
+    [InlineData("Color.FromRgba(1, 2, 3, 4).Deconstruct(out var r, out var g, out var b, out var a); return r * 1000 + g * 100 + b * 10 + a;")]                              // 1234: a value the browser holds as data
+    public void ARecordOfTheVocabulary_CalledByName_AssignsEveryOut(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(statements);
+    }
+
+    /// <summary>
+    /// A method of the SDK's that hands values back through its outs, called from an app: its twin is emitted with the
+    /// runtime and answers the object every such method answers, and the app's module read none of it. So
+    /// <c>TryParse</c> was that object, which is always true, and what it found was never assigned (#2561).
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("var found = SheetReference.TryParse(\"B2\", 10, 10, out var range); return found + \" \" + range.Anchor.Row + \",\" + range.Anchor.Col;")]
+    [InlineData("return SheetReference.TryParse(\"??\", 10, 10, out _) ? \"named\" : \"not\";")]
+    [InlineData("var next = CodeDocument.Empty.Replace(default, \"ab\", out var caret); return next.LineCount + \":\" + caret.Line + \",\" + caret.Column;")]
+    public void AMethodOfTheSdkWithOuts_CalledFromAnApp_HandsThemBack(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(statements,
+            prelude: "using eQuantic.UI.Primitives;\nusing eQuantic.UI.Code;\nusing eQuantic.UI.Sheet;");
+    }
 }
