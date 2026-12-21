@@ -6,7 +6,7 @@
 
 ## 1. The vocabulary: the viewport's size (Primitives, with its hand-written twin in the same commit)
 
-- [ ] 1.1 A failing test first, on each target: a vertical `ScrollView` 300 wide and 400 tall reports `Size(300, 400)`; resized to 500 wide and still 400 tall, it reports `Size(500, 400)`. Today Photon reports 400 once and the web reports nothing on the width change (`scroll-viewports.ts` compares the scroll axis's extent only). The plausible wrong fix, the new shape reporting only when the scroll axis's extent changed, fails the second half
+- [x] 1.1 A failing test first, on each target: a vertical `ScrollView` 300 wide and 400 tall reports `Size(300, 400)`; resized to 500 wide and still 400 tall, it reports `Size(500, 400)`. Today Photon reports 400 once and the web reports nothing on the width change (`scroll-viewports.ts` compares the scroll axis's extent only). The plausible wrong fix, the new shape reporting only when the scroll axis's extent changed, fails the second half
 - [x] 1.2 `ScrollView.OnViewportChanged` becomes `Action<Size>?`; its doc says both extents are the room inside the scroller, a scrollbar that takes space excluded. The `Action<float>` shape goes, with no second callback
 - [x] 1.3 Photon: `EmitVisitor.EmitScrollView` reports `new Size(Bounds.Width, Bounds.Height)`
 - [x] 1.4 Web: `vocabulary.ts` and `nodes.ts` type it `(viewport: { width: number; height: number }) => void`, as the `TableViewport` twin is; `scroll-viewports.ts` keeps the last `Size` reported and reports `clientWidth` and `clientHeight`, each through `Math.fround`, when either changed (the float seams' spec, `float-seams.spec.ts`, and `FloatSeamsTests` follow: a `Size` is two singles)
@@ -16,7 +16,7 @@
 
 ## 2. The protocol carries the cross-axis extent (Components, transpiled)
 
-- [ ] 2.1 A failing test first: a custom sliver in a `CustomScrollView` 630 wide records the `CrossAxisExtent` it is handed; inside a `SliverMainAxisGroup` it is handed the same. The plausible wrong one, the group building its children's constraints without it (a default of 0), cannot be written: the member has no default, so the test is that it compiles and reads 630 at both depths
+- [x] 2.1 A failing test first: a custom sliver in a `CustomScrollView` 630 wide records the `CrossAxisExtent` it is handed; inside a `SliverMainAxisGroup` it is handed the same. The plausible wrong one, the group building its children's constraints without it (a default of 0), cannot be written: the member has no default, so the test is that it compiles and reads 630 at both depths
 - [x] 2.2 `SliverConstraints` gains `CrossAxisExtent` as its last member, with no default (design, decision 2: the twin's constructor defaults every parameter, so a member in the middle would rebind the hand-written specs' sixth argument); its doc states Flutter's `crossAxisExtent`. Every construction site follows (`SliverSequence`, `CustomScrollView`, the tests in C# and TypeScript)
 - [x] 2.3 `CustomScrollView` keeps the reported viewport as a `Size`; the cross-axis extent before the first report is the view's `Width` when it is a fixed size and `CrossAxisGuess` otherwise (800, internal and set at construction as `ViewportGuess` is; design, decision 6); a report that changes either extent by half a point builds again. `SliverSequence` hands `within.CrossAxisExtent` to every sliver
 - [x] 2.4 Check: the C# tests of the protocol (`CustomScrollViewTests`, the header and group tests, which construct constraints) and the same scenarios through the transpiled twins in vitest (`custom-scroll-view.spec.ts`, `sliver-headers.spec.ts`)
@@ -29,7 +29,7 @@
 - [x] 3.4 `SliverGrid(count, gridDelegate, itemBuilder)`: `Layout` by rows as the design's table (`FirstBuilt` the first tile of the first row in the cache, `LastBuilt` the last tile of the last row in it, clamped to `count - 1`; nothing when the grid starts past the cache, ended before it, or has no stride); `Build` a full-width `Column` of a spacer for the rows before, a `Grid` of `CrossAxisCount` equal `GridTrack.Flex()` tracks with the cross spacing as its gap and the main spacing as its row gap (design, decision 5: fixed tracks overflow a fractional scroller), each tile a `Box` that fills its track's width and is `ChildMainAxisExtent` tall around what `itemBuilder` built, and a spacer for the rows after
 - [x] 3.5 The twins regenerated (`EQ_UPDATE_TRANSPILED=1`) and read: new modules for the four types, and `SliverConstraints`, `SliverSequence`, `CustomScrollView`, `SliverMainAxisGroup` and the four code and tree components follow; a diff in an existing pin that is not this change's is a finding. `MathF.Ceiling`, integer division and the `float` arithmetic cross as single precision (`SinglePrecision`): the conformance suite gets the maximum-extent count at the measured cases of `design.md` (630/200/10, 300.3/100.1/0, 1000/180/16, 0/200/0) executed on both sides
 - [x] 3.6 `PublicAPI.Unshipped.feat-a-grid-is-a-sliver-of-a-scroll-view.txt` of Components, the diff read
-- [ ] 3.7 Check: 3.1's tests green on both targets with the A/B recorded in the pull request, and the conformance cases of 3.5 equal on both sides
+- [x] 3.7 Check: 3.1's tests green on both targets with the A/B recorded in the pull request, and the conformance cases of 3.5 equal on both sides
 
 ## 4. The catalog's guards
 
