@@ -97,8 +97,8 @@ public class WrittenArgumentOrderConformanceTests
         ("a ref element taken before the call, which an argument written after it changes",
             "var arr = new[] { 1, 2 }; var r = Calls.RefPair(b: ref arr[^1], a: arr[1] = 5); return r + \"|\" + string.Join(\",\", arr);"),
         ("a vocabulary record with a twin of its own, built with named arguments out of order",
-            "Seq.Seen = \"\"; var style = new TypeStyle(LineHeight: Seq.F(24), Size: Seq.F(16), Weight: FontWeight.Bold, Tracking: 0, MaxScale: Seq.F(2)); "
-            + "return style.Size + \",\" + style.LineHeight + \",\" + style.MaxScale + \"|\" + Seq.Seen;"),
+            "Seq.Seen = \"\"; var style = new TypeStyle(LineHeight: Seq.F(24), Size: Seq.F(16), Weight: FontWeight.Bold, Tracking: 0, Scaling: TypeScaling.Linear(1, Seq.F(2))); "
+            + "return style.Size + \",\" + style.LineHeight + \",\" + style.Scaling.Ceiling + \"|\" + Seq.Seen;"),
         ("a field's and a property's initializers, named arguments out of order",
             "Seq.Seen = \"\"; var h = new Holder(); return h.Value + \"|\" + h.Prop + \"|\" + Seq.Seen;"),
         ("a record's property initializer, named arguments out of order",
