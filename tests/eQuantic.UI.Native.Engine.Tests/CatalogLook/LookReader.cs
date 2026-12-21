@@ -46,11 +46,11 @@ internal sealed class LookReader(ProbeColors colors, ReadScope scope = ReadScope
             if (member.GetValue(node) is not { } value) continue;
             var core = Nullable.GetUnderlyingType(member.PropertyType) ?? member.PropertyType;
             if (IsStructural(core)) continue;
-            if (Looks && (Anatomy.Is(member.Name, core) || core.IsEnum && core != typeof(TypeRole))) continue;
+            if (Looks && Anatomy.Is(member.Name, core, type)) continue;
             // A box's style is the box: its members are read as the node's own.
             var path = core == typeof(BoxStyle) ? name : $"{name}.{member.Name}";
             if (Looks && !childless && !IsLookKind(core)) continue;
-            Describe(path, value, core, member.Name, looks);
+            Describe(path, value, core, member.Name, looks, Says(member.PropertyType));
         }
         return looks;
     }
@@ -95,7 +95,12 @@ internal sealed class LookReader(ProbeColors colors, ReadScope scope = ReadScope
         return reached;
     }
 
-    private void Describe(string path, object value, Type type, string member, List<Look> into)
+    /// <summary>Whether a member can say it was written: a member that can be unset (nullable, or a reference) holds a value only
+    /// when something wrote it, so a zero, a false or the first value of an enum on it IS a look; one that cannot be unset holds
+    /// its default whether or not anything wrote it, and the default says nothing.</summary>
+    private static bool Says(Type declared) => !declared.IsValueType || Nullable.GetUnderlyingType(declared) is not null;
+
+    private void Describe(string path, object value, Type type, string member, List<Look> into, bool says)
     {
         type = Nullable.GetUnderlyingType(type) is { } underlying ? underlying : type;
         if (value is null) return;
@@ -103,24 +108,24 @@ internal sealed class LookReader(ProbeColors colors, ReadScope scope = ReadScope
         if (value is Color color) { into.Add(new Look(path, colors.Name(new ColorToken(color)))); return; }
         if (value is SizeValue size) { DescribeSize(path, size, into); return; }
         if (Content.Contains(type)) { if (!Looks && value is string words) into.Add(new Look(path, words)); return; }
-        if (type == typeof(bool)) { if (!Looks || (bool)value) into.Add(new Look(path, value.ToString()!)); return; }
-        if (value is float f) { if (f != 0 || !Looks) into.Add(new Look(path, Number(f))); return; }
-        if (value is double d) { if (d != 0 || !Looks) into.Add(new Look(path, Number(d))); return; }
+        if (type == typeof(bool)) { if (!Looks || says || (bool)value) into.Add(new Look(path, value.ToString()!)); return; }
+        if (value is float f) { if (f != 0 || says || !Looks) into.Add(new Look(path, Number(f))); return; }
+        if (value is double d) { if (d != 0 || says || !Looks) into.Add(new Look(path, Number(d))); return; }
         if (type.IsPrimitive && value is IConvertible integer)
         {
             var number = Convert.ToDouble(integer, CultureInfo.InvariantCulture);
-            if (number != 0 || !Looks) into.Add(new Look(path, Number(number)));
+            if (number != 0 || says || !Looks) into.Add(new Look(path, Number(number)));
             return;
         }
         if (type.IsEnum)
         {
-            if (Looks && Equals(value, Enum.ToObject(type, 0)) && type != typeof(TypeRole)) return;
+            if (Looks && !says && Equals(value, Enum.ToObject(type, 0)) && type != typeof(TypeRole)) return;
             into.Add(new Look(path, value.ToString()!));
             return;
         }
         if (value is EdgeInsets insets)
         {
-            if (insets != default || !Looks)
+            if (insets != default || says || !Looks)
                 into.Add(new Look(path, $"{Number(insets.Start)},{Number(insets.Top)},{Number(insets.End)},{Number(insets.Bottom)}"));
             return;
         }
@@ -129,7 +134,7 @@ internal sealed class LookReader(ProbeColors colors, ReadScope scope = ReadScope
             var index = 0;
             foreach (var item in (IEnumerable)value)
             {
-                if (item is not null) Describe($"{path}[{index}]", item, element, member, into);
+                if (item is not null) Describe($"{path}[{index}]", item, element, member, into, true);
                 index++;
             }
             return;
@@ -144,7 +149,7 @@ internal sealed class LookReader(ProbeColors colors, ReadScope scope = ReadScope
             $"{path}: the look reader has no form for a {type.FullName} (member {member}). Say whether it is a look, anatomy or content.");
     }
 
-    /// <summary>A value of the vocabulary, member by member, the ones it holds at their defaults left out.</summary>
+    /// <summary>A value of the vocabulary, member by member, the ones it holds at a default it cannot tell from unwritten left out.</summary>
     private void DescribeValue(string path, object value, Type type, List<Look> into)
     {
         var fresh = Fresh(type);
@@ -153,9 +158,9 @@ internal sealed class LookReader(ProbeColors colors, ReadScope scope = ReadScope
             if (member.GetValue(value) is not { } held) continue;
             var core = Nullable.GetUnderlyingType(member.PropertyType) ?? member.PropertyType;
             if (IsStructural(core)) continue;
-            if (Looks && Anatomy.Is(member.Name, core)) continue;
+            if (Looks && Anatomy.Is(member.Name, core, type)) continue;
             if (Looks && fresh is not null && Equals(held, member.GetValue(fresh))) continue;
-            Describe($"{path}.{member.Name}", held, core, member.Name, into);
+            Describe($"{path}.{member.Name}", held, core, member.Name, into, Says(member.PropertyType));
         }
     }
 
