@@ -69,10 +69,10 @@ No production code is expected here: Photon and the web already paint through `R
 
 ## 7. Documentation, in the same pull request
 
-- [ ] 7.1 The wiki, on a branch of the wiki repository named `feat/a-token-steps-up-at-each-contrast-level`, in English, Portuguese, Spanish, French and German: `DesignSystem`, the contrast levels (the three levels, `WithMedium`, what a token answers at a level it does not state, which setting selects which level on each target, and that a browser reports no middle level), under the version mark of the release it ships in; `Testing`, where it lists the levels the tester draws at.
+- [x] 7.1 The wiki, on a branch of the wiki repository named `feat/a-token-steps-up-at-each-contrast-level`, in English, Portuguese, Spanish, French and German: `DesignSystem`, the contrast levels (the three levels, `WithMedium`, what a token answers at a level it does not state, which setting selects which level on each target, and that a browser reports no middle level), under the version mark of the release it ships in; `Testing`, where it lists the levels the tester draws at.
 - [x] 7.2 One entry for the ledger, a file of its own under `docs/ledger/`, dated, citing #2480.
-- [ ] 7.3 `docs/FLUTTER-PARITY.md`, the `MediaQueryData` row: `highContrast` against three levels. `docs/design-systems/2450-the-theme-holds-every-value-a-design-system-varies.md`: slice 9 as built (the M6 row of section 5 says a third toggle, and the web writes none; the fidelity ladder gains Chromium's reading of Android's setting; the estimate), and G7's row.
-- [ ] 7.4 The company site (`../equantic-web`): search it for what it says of contrast, and open its own pull request where a sentence no longer holds.
+- [x] 7.3 `docs/FLUTTER-PARITY.md`, the `MediaQueryData` row: `highContrast` against three levels. `docs/design-systems/2450-the-theme-holds-every-value-a-design-system-varies.md`: slice 9 as built (the M6 row of section 5 says a third toggle, and the web writes none; the fidelity ladder gains Chromium's reading of Android's setting; the estimate), and G7's row.
+- [x] 7.4 The company site (`../equantic-web`): searched for what it says of contrast levels. It says nothing (the only hit, `SiteBrand.cs`, is a palette ratio), so no pull request there.
 
 ## 8. Before the pull request
 
