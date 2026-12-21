@@ -1,4 +1,6 @@
 using System.Runtime.Versioning;
+using eQuantic.UI.Native.Hosting;
+using eQuantic.UI.Native.Shell.Apple;
 using eQuantic.UI.Native.Shell.MacOS;
 using eQuantic.UI.Primitives;
 using static eQuantic.UI.Native.Shell.Apple.ObjC;
@@ -18,7 +20,8 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// <item><see cref="Workspace"/> and <see cref="DefaultCentre"/> replace the window's read to answer less motion, since
 /// no process can switch Reduce Motion, and post <c>NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification</c>
 /// with the shared workspace as its object, on the workspace's notification center, where the system posts it, or on
-/// the default one.</item>
+/// the default one. They post from a thread that is not the main one, so a read on the main thread is the observer's
+/// doing and not the post's.</item>
 /// </list>
 /// </summary>
 [SupportedOSPlatform("macos")]
@@ -74,6 +77,7 @@ public static class MacSettingsWindowHost
         var other = start == ThemeMode.Dark ? "NSAppearanceNameAqua" : "NSAppearanceNameDarkAqua";
 
         var reader = new MotionReader();
+        var themeSwitch = new PhotonThemeController();
         var window = new PhotonWindow(title, 320, 240);
         var lessMotion = false;
         var reads = 0;
@@ -87,7 +91,7 @@ public static class MacSettingsWindowHost
         };
 
         void Write(string when) => System.Console.WriteLine(
-            $"{when}: settings={window.Settings} | frames={window.FramesPresented} | builds={string.Join(",", reader.Builds)} | reads={Volatile.Read(ref reads)}");
+            $"{when}: settings={window.Settings} | switch={themeSwitch.Mode} | frames={window.FramesPresented} | builds={string.Join(",", reader.Builds)} | reads={Volatile.Read(ref reads)}");
 
         void Change()
         {
@@ -102,8 +106,12 @@ public static class MacSettingsWindowHost
                     var center = scenario == Workspace
                         ? Send(workspace, Sel("notificationCenter"))
                         : Send(objc_getClass("NSNotificationCenter"), Sel("defaultCenter"));
-                    SendVoid(center, Sel("postNotificationName:object:"),
-                        AppKitNotifications.Symbol("NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification"), workspace);
+                    _ = Task.Run(() =>
+                    {
+                        using var pool = AutoreleasePool.Push();
+                        SendVoid(center, Sel("postNotificationName:object:"),
+                            AppKitNotifications.Symbol("NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification"), workspace);
+                    });
                     break;
                 default:
                     throw new ArgumentException($"No scenario named {scenario}.");
@@ -136,7 +144,7 @@ public static class MacSettingsWindowHost
             });
         });
 
-        window.Run(reader, PhotonTheme.Instance, scenario == Fixed ? start : null);
+        window.Run(reader, PhotonTheme.Instance, scenario == Fixed ? start : null, themeController: themeSwitch);
         System.Console.WriteLine("done");
         return 0;
     }

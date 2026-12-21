@@ -59,7 +59,7 @@ Two ways were weighed:
 | Reduce motion, on then off, three times | `ReducedMotion = True` and `False` in turn, six lines from 21:43:23 to 21:43:47 | the workspace's notification |
 | Text size, to its largest and back | no line, `TypeScale` still 1 | nothing, as D4 says |
 
-A photograph of the window before the first switch and after the last shows the same screen in the same mode. Whether a scrolled position is kept was not read in this check.
+A photograph of the window before the first switch (21:41) and one after the text size was back (21:45:33) show the same screen in the same mode, so the sample ran through all four. Whether a scrolled position is kept was not read in this check.
 
 ### D2. The contrast and less motion: the workspace's notification, on the workspace's centre
 
@@ -81,7 +81,7 @@ A photograph of the window before the first switch and after the last shows the 
 
 ### D4. The text size: macOS has the setting, and gives an app no way to read it
 
-What was read, all on 2026-12-20:
+What was read on 2026-12-20, with item 9's largest size measured on 2026-12-21:
 
 1. **AppKit's whole index** (`https://developer.apple.com/tutorials/data/index/appkit`, 30,986 entries) has no content size category, no text size, no reading size and no notification of one. Its text style API, `NSFont.preferredFont(forTextStyle:options:)` (macOS 11) [A8], says nothing of a person's size, and its options [A9] carry none.
 2. **The Accessibility framework's index** (`…/index/accessibility`): `AccessibilitySettings` lists its members (assistive access, animated images, horizontal text, non-blinking insertion point, …), and none is a text size.
@@ -135,8 +135,8 @@ That is a home-grown read of another product's internals where the platform's an
 
 1. **The thread a real change is posted on**: the main one (D2, the person's check).
 2. **Whether a sandboxed app can read `com.apple.universalaccess`.** Only matters if D4 is revisited.
-4. **Asking Apple.** The mechanism exists in AppKit and is kept private. The owner decided on 2026-12-20 not to file a request through Feedback Assistant for now; the SDK's side is ready (D4).
-3. **A person at System Settings** settled the legs no process can drive on 2026-12-21: D1's table and D4's item 9.
+3. **Asking Apple.** The mechanism exists in AppKit and is kept private. The owner decided on 2026-12-20 not to file a request through Feedback Assistant for now; the SDK's side is ready (D4).
+4. **A person at System Settings** settled the legs no process can drive on 2026-12-21: D1's table and D4's item 9.
 
 ## Sources
 

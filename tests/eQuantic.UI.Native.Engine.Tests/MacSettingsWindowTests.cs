@@ -23,7 +23,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 public class MacSettingsWindowTests
 {
     /// <summary>What the window held just before the change and two seconds after it.</summary>
-    private sealed record Moment(string Settings, int Frames, bool[] Builds, int Reads);
+    private sealed record Moment(string Settings, string Switch, int Frames, bool[] Builds, int Reads);
 
     /// <summary>The mode the host's settings read at <paramref name="moment"/>.</summary>
     private static string Mode(Moment moment) =>
@@ -44,7 +44,7 @@ public class MacSettingsWindowTests
             var line = lines.FirstOrDefault(candidate => candidate.StartsWith(when + ": "));
             line.Should().NotBeNull($"the window drew and was changed; {said}");
             var parts = line![(when.Length + 2)..].Split(" | ").Select(part => part.Split('=', 2)).ToDictionary(kv => kv[0], kv => kv[1]);
-            return new Moment(parts["settings"], int.Parse(parts["frames"]),
+            return new Moment(parts["settings"], parts["switch"], int.Parse(parts["frames"]),
                 parts["builds"].Length == 0 ? [] : [.. parts["builds"].Split(',').Select(bool.Parse)], int.Parse(parts["reads"]));
         }
 
@@ -59,6 +59,7 @@ public class MacSettingsWindowTests
         var (before, after, output, said) = Drive(MacSettingsWindowHost.Follows);
 
         Mode(after).Should().NotBe(Mode(before), "the view was told its appearance changed, and the read reached the host; " + said);
+        after.Switch.Should().Be(Mode(after), "the app's switch says what the frame draws; " + said);
         after.Frames.Should().BeGreaterThan(before.Frames, "the new mode asked for a frame; " + said);
         after.Builds.Should().Equal(before.Builds, "a mode is a token the frame resolves, and no build reads it; " + said);
         output.Should().Contain("[photon] the system's settings reached the host (appearance):", said);
@@ -71,6 +72,7 @@ public class MacSettingsWindowTests
 
         after.Reads.Should().BeGreaterThan(before.Reads, "the window heard the change and read the system again; " + said);
         Mode(after).Should().Be(Mode(before), "the app fixed the mode, and the system's does not replace it; " + said);
+        after.Switch.Should().Be(before.Switch, said);
         output.Should().NotContain("the system's settings reached the host", said);
     }
 
@@ -84,7 +86,7 @@ public class MacSettingsWindowTests
         after.Builds[^1].Should().BeTrue(said);
         after.Settings.Should().Contain("ReducedMotion = True", said);
         output.Should().Contain("[photon] the system's settings reached the host (display options):", said);
-        output.Should().Contain("reads off the main thread: 0", "the notification is delivered on the main queue; " + said);
+        output.Should().Contain("reads off the main thread: 0", "the post came from another thread, and the observer brings it to the main queue; " + said);
     }
 
     [MacFact]

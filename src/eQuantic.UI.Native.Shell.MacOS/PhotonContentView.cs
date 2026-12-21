@@ -368,7 +368,10 @@ internal static class PhotonContentView
     {
         if (_superAppearanceChanged != IntPtr.Zero)
             Marshal.GetDelegateForFunctionPointer<VoidDelegate>(_superAppearanceChanged)(self, selector);
-        OnAppearanceChanged?.Invoke();
+        // AppKit calls this: an exception that left it would end the process with a native stack that names nothing.
+        // The workspace's door to the same reaction says it the same way (MacNotificationObservers).
+        try { OnAppearanceChanged?.Invoke(); }
+        catch (Exception exception) { Console.Error.WriteLine($"[photon] a listener of the person's settings threw: {exception}"); }
     }
 
     private static void OnSetFrameSize(IntPtr self, IntPtr selector, CGSize size)
