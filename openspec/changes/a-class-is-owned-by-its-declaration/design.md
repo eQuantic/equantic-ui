@@ -232,9 +232,13 @@ release notes' line is "ask the render's `GradientSink` for a gradient's id; `We
    field described by another field's text), not a rule. The same ownership could hold per document; it needs a
    registry of ids neither producer keeps today. Filed as #2607, under #203, listed in the guard's
    baseline until it lands. The engineer files it with `scripts/new-issue.py`.
-2. **How the browser learns a served gradient's owner**: comparing the served element with the twin's element, as
-   decision 6 says, costs no served byte but compares attributes as the browser's parser kept them; a `data-` key on
-   each served definition is exact and costs about 60 bytes a gradient. The engineer measures the first against the
-   gradient fixture (`vector-gradient.txt`) and falls back to the second only if it fails.
+2. **How the browser learns a served gradient's owner** (decided in this change): by comparing each served definition
+   with the element the run would be written as (`gradientElement(id, run)`: its tag, its attributes and its children), so
+   the page carries no extra byte. A `data-` key on each served definition was the alternative, at about 60 bytes a
+   gradient and a second thing both producers must write alike. The comparison is measured against the bytes the C#
+   producer writes: `VectorGradientTests` writes the container of four runs, two of them sharing an id, into
+   `__fixtures__/vector-gradient-served.json`, and `vector-gradient-ids.spec.ts` adopts it with the runs met in the
+   opposite order and asserts that each shape names the served id and no definition is declared again. The two producers
+   agree on the cheaper option, so the fallback is not taken.
 3. **Whether the image layer should leave the sheet anyway**, for size (Alternative A): out of this change, worth an
    issue once #2528 shows how many distinct sources a real page carries.
