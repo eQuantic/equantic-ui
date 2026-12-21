@@ -11,8 +11,8 @@ namespace eQuantic.UI.Web.Tests;
 /// tells a reader pinned to an older release that the section is not in theirs. A mark written halfway down,
 /// above the one paragraph that is new, therefore marked the older paragraphs over it too: the canvas's
 /// cancel, new in 0.3.0-preview.2, was read as the release of everything the page says of <c>Canvas</c>, which
-/// ships since 0.2.0-preview.46. Sixty-three marks sat that way, in each of
-/// the five languages, before this guard read them.
+/// ships since 0.2.0-preview.46. Sixty-three marks sat that way, in each of the five languages, before this
+/// guard read them.
 /// </para>
 /// <para>
 /// <see cref="WikiVersionMarkTests"/> holds what a mark says; this holds where it says it.
