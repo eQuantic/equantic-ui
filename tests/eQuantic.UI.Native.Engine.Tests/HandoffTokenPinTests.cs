@@ -386,7 +386,9 @@ public class HandoffTokenPinTests
             Value($"role.{name}.lineHeight", style.LineHeight, want.GetProperty("lineHeight"));
             Value($"role.{name}.weight", (int)style.Weight, want.GetProperty("weight"));
             Value($"role.{name}.tracking", style.Tracking, want.GetProperty("tracking"));
-            Value($"role.{name}.maxScale", style.MaxScale, want.GetProperty("maxScale"));
+            style.Scaling.Kind.Should().Be(TypeScalingKind.Linear, $"the handoff states {name} by a growth and a ceiling");
+            Value($"role.{name}.growth", style.Scaling.Growth, want.GetProperty("growth"));
+            Value($"role.{name}.clamp", style.Scaling.Ceiling, want.GetProperty("clamp"));
         }
 
         Settle(roles, "role");

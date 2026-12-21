@@ -230,19 +230,37 @@ public sealed class PhotonViewController : UIViewController
                 ? ContrastLevel.More
                 : ContrastLevel.Standard,
             ReducedMotion = UIAccessibility.IsReduceMotionEnabled,
-            TypeScale = TypeScale(traits),
+            TypeScale = TypeScale.OfPlatform(BodyRatio(traits), PlatformTypeSize(traits)),
         };
     }
 
     /// <summary>
     /// The factor body text grows by at the person's text size: Body's size at the screen's traits over its
-    /// size at the default text size, both asked of the platform. iOS has no factor of its own, only a size
-    /// per text style at each of its twelve content size categories, so no table of them is written here.
+    /// size at the default text size, both asked of the platform and divided in single precision, so that
+    /// <c>14f / 17</c>, written in a table of stops, is the bits this reports. iOS has no factor of its own,
+    /// only a size per text style at each of its twelve content size categories, so no table of them is written here.
     /// </summary>
-    private static float TypeScale(UITraitCollection traits) =>
-        (float)(UIFont.GetPreferredFontForTextStyle(UIFontTextStyle.Body, traits).PointSize
-            / UIFont.GetPreferredFontForTextStyle(UIFontTextStyle.Body,
-                UITraitCollection.Create(UIContentSizeCategory.Large)).PointSize);
+    private static float BodyRatio(UITraitCollection traits) =>
+        (float)UIFont.GetPreferredFontForTextStyle(UIFontTextStyle.Body, traits).PointSize
+        / (float)UIFont.GetPreferredFontForTextStyle(UIFontTextStyle.Body,
+            UITraitCollection.Create(UIContentSizeCategory.Large)).PointSize;
+
+    /// <summary>
+    /// The function the type scale carries for a screen's traits: the size <c>UIFontMetrics.default</c> scales a
+    /// value to at them. It is not Body's ratio (17 becomes 48 at the largest accessibility size, where Body is 53,
+    /// measured on a simulator at each of the twelve content sizes: design.md, D4), which is why the shell hands both.
+    /// Kept for the traits it was made for, so two reads at the same text size hold the same delegate and their
+    /// settings are equal.
+    /// </summary>
+    private Func<float, float> PlatformTypeSize(UITraitCollection traits)
+    {
+        if (_typeSizeFunction is { } kept && _typeSizeCategory == traits.PreferredContentSizeCategory) return kept;
+        _typeSizeCategory = traits.PreferredContentSizeCategory;
+        return _typeSizeFunction = size => (float)UIFontMetrics.DefaultMetrics.GetScaledValue(size, traits);
+    }
+
+    private string? _typeSizeCategory;
+    private Func<float, float>? _typeSizeFunction;
 
     // ---- Touches --------------------------------------------------------------------------------
 

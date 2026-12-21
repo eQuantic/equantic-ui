@@ -20,14 +20,14 @@ public class ShippedFacePhotonTests
         new FontFile(Assembly, "eQuantic.UI.Fonts/TestFace-Regular.ttf", 400, 400),
         new FontFile(Assembly, "eQuantic.UI.Fonts/TestFace-Italic.ttf", 400, 400, Italic: true));
 
-    private static readonly TypeStyle Body = new(17, 22, FontWeight.Regular, 0, 1.4f);
+    private static readonly TypeStyle Body = new(17, 22, FontWeight.Regular, 0, TypeScaling.Linear(1, 1.4f));
 
     public ShippedFacePhotonTests() => FaceResolution.Clear();
 
     [MacFact]
     public void AFaceTheAppShips_MeasuresAsThatFace_AndNothingIsReported()
     {
-        var shipped = new CoreTextService().Measure("Handgloves", Body with { Family = TestFace }, 1f, float.PositiveInfinity, 1);
+        var shipped = new CoreTextService().Measure("Handgloves", Body with { Family = TestFace }, TypeScale.None, float.PositiveInfinity, 1);
 
         shipped.Width.Should().BeApproximately(10 * 17, 0.5f, "every glyph of the shipped face is one em wide");
         FaceResolution.Unresolved.Should().BeEmpty();
@@ -43,7 +43,7 @@ public class ShippedFacePhotonTests
     {
         var clash = new FontFamily("Helvetica", new FontFile(Assembly, "eQuantic.UI.Fonts/clash/Helvetica.ttf", 400, 400));
 
-        var measured = new CoreTextService().Measure("Handgloves", Body with { Family = clash }, 1f, float.PositiveInfinity, 1);
+        var measured = new CoreTextService().Measure("Handgloves", Body with { Family = clash }, TypeScale.None, float.PositiveInfinity, 1);
 
         measured.Width.Should().BeApproximately(10 * 17, 0.5f, "every glyph of the shipped face is one em wide, and Helvetica's are not");
         FaceResolution.Unresolved.Should().BeEmpty();
@@ -56,7 +56,7 @@ public class ShippedFacePhotonTests
     {
         var brand = new FontFamily("Brand Sans", new FontFile(Assembly, "eQuantic.UI.Fonts/TestFace-Regular.ttf", 400, 400));
 
-        var measured = new CoreTextService().Measure("Handgloves", Body with { Family = brand }, 1f, float.PositiveInfinity, 1);
+        var measured = new CoreTextService().Measure("Handgloves", Body with { Family = brand }, TypeScale.None, float.PositiveInfinity, 1);
 
         measured.Width.Should().BeApproximately(10 * 17, 0.5f, "the file's name table calls the family eQuantic Test Face");
         FaceResolution.Unresolved.Should().BeEmpty();
@@ -67,7 +67,7 @@ public class ShippedFacePhotonTests
     [MacFact]
     public void AFaceTheAppShips_IsDrawnInThatFace()
     {
-        var raster = new CoreTextService().Rasterize("Handgloves", Body with { Family = TestFace }, 1f,
+        var raster = new CoreTextService().Rasterize("Handgloves", Body with { Family = TestFace }, TypeScale.None,
             float.PositiveInfinity, 1, 1f, TextAlignment.Start)!;
 
         InkColumns(raster).Should().BeGreaterThan(140);
@@ -76,7 +76,7 @@ public class ShippedFacePhotonTests
     [MacFact]
     public void ItsItalicCut_IsTheItalicFile()
     {
-        var italic = new CoreTextService().Measure("Handgloves", Body with { Family = TestFace, Italic = true }, 1f, float.PositiveInfinity, 1);
+        var italic = new CoreTextService().Measure("Handgloves", Body with { Family = TestFace, Italic = true }, TypeScale.None, float.PositiveInfinity, 1);
 
         italic.Width.Should().BeApproximately(10 * 17, 0.5f, "the italic file is shipped too, and is as wide");
         FaceResolution.Unresolved.Should().BeEmpty();
@@ -87,7 +87,7 @@ public class ShippedFacePhotonTests
     {
         var missing = new FontFamily("Nowhere Sans", new FontFile(Assembly, "eQuantic.UI.Fonts/Nowhere.ttf", 400, 400));
 
-        var measured = new CoreTextService().Measure("Handgloves", Body with { Family = missing }, 1f, float.PositiveInfinity, 1);
+        var measured = new CoreTextService().Measure("Handgloves", Body with { Family = missing }, TypeScale.None, float.PositiveInfinity, 1);
 
         FaceResolution.Unresolved.Should().Equal(["Nowhere Sans"]);
         measured.Width.Should().BeLessThan(10 * 17 * 0.8f, "the platform's face is narrower than the shipped one");
@@ -105,7 +105,7 @@ public class ShippedFacePhotonTests
             new FontFile(Assembly, "eQuantic.UI.Fonts/TestFace-Regular.ttf", 400, 400),
             new FontFile(Assembly, "eQuantic.UI.Fonts/TestFace-Missing-Italic.ttf", 400, 400, Italic: true));
 
-        var measured = new CoreTextService().Measure("Handgloves", Body with { Family = half }, 1f, float.PositiveInfinity, 1);
+        var measured = new CoreTextService().Measure("Handgloves", Body with { Family = half }, TypeScale.None, float.PositiveInfinity, 1);
 
         FaceResolution.Unresolved.Should().Equal(["eQuantic Test Face"]);
         measured.Width.Should().BeLessThan(10 * 17 * 0.8f, "the platform's face, not the half that registered");

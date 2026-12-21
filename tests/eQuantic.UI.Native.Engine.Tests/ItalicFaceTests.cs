@@ -19,10 +19,10 @@ public class ItalicFaceTests
 {
     private static readonly CoreTextService Service = new();
 
-    private static readonly TypeStyle Upright = new(15, 20, FontWeight.Regular, 0f, 1.3f);
+    private static readonly TypeStyle Upright = new(15, 20, FontWeight.Regular, 0f, TypeScaling.Linear(1, 1.3f));
 
     private static byte[] Coverage(TypeStyle style) =>
-        Service.Rasterize("Handgloves", style, 1f, float.PositiveInfinity, 1, 2f, TextAlignment.Start)!.Alpha;
+        Service.Rasterize("Handgloves", style, TypeScale.None, float.PositiveInfinity, 1, 2f, TextAlignment.Start)!.Alpha;
 
     [MacFact]
     public void TheSlantChangesTheGlyphsThatAreDrawn()
@@ -57,7 +57,7 @@ public class ItalicFaceTests
     {
         var italicMono = Upright with { Mono = true, Italic = true };
         float Width(string content) =>
-            Service.Measure(content, italicMono, 1f, float.PositiveInfinity, 1).Width;
+            Service.Measure(content, italicMono, TypeScale.None, float.PositiveInfinity, 1).Width;
 
         Width("iiiiiiii").Should().BeApproximately(Width("MMMMMMMM"), 0.5f);
     }

@@ -22,30 +22,30 @@ public class FluidTypeTests
     [InlineData(2000, 54)]    // 84 is over the ceiling
     public void TheSize_IsTheWindowsShare_BetweenTheFloorAndTheCeiling(float window, float size)
     {
-        Display.AtWindow(window).Size.Should().Be(size);
+        Display.AtWindow(window, TypeScale.None).Size.Should().Be(size);
     }
 
     [Fact]
     public void TheLineBox_KeepsTheStylesRatio_AtEverySize()
     {
-        Display.AtWindow(400).LineHeight.Should().Be(42.5f, "34 × 1.25");
-        Display.AtWindow(2000).LineHeight.Should().Be(67.5f, "54 × 1.25");
+        Display.AtWindow(400, TypeScale.None).LineHeight.Should().Be(42.5f, "34 × 1.25");
+        Display.AtWindow(2000, TypeScale.None).LineHeight.Should().Be(67.5f, "54 × 1.25");
     }
 
     [Fact]
     public void TheTracking_FollowsTheSize()
     {
-        var tight = new TypeStyle(54, 53, FontWeight.ExtraBold, -1.89f, 1.3f).WithFluidSize(34, 4.2f, 54);
+        var tight = new TypeStyle(54, 53, FontWeight.ExtraBold, -1.89f, TypeScaling.Linear(1, 1.3f)).WithFluidSize(34, 4.2f, 54);
 
-        tight.AtWindow(400).Tracking.Should().BeApproximately(-1.19f, 0.001f, "-0.035em of 34");
-        tight.AtWindow(2000).Tracking.Should().BeApproximately(-1.89f, 0.001f);
+        tight.AtWindow(400, TypeScale.None).Tracking.Should().BeApproximately(-1.19f, 0.001f, "-0.035em of 34");
+        tight.AtWindow(2000, TypeScale.None).Tracking.Should().BeApproximately(-1.89f, 0.001f);
     }
 
     /// <summary>The values the TS twin pins in fluid-type.spec.ts, from the same single-precision arithmetic.</summary>
     [Fact]
     public void TheSinglePrecisionValues_TheTwinPins()
     {
-        var style = new TypeStyle(32, 41, FontWeight.Regular, 0, 1.3f).WithFluidSize(34, 4.2f, 54.1f);
+        var style = new TypeStyle(32, 41, FontWeight.Regular, 0, TypeScaling.Linear(1, 1.3f)).WithFluidSize(34, 4.2f, 54.1f);
 
         ((double)style.LineHeight).Should().Be(69.31562042236328);
         style.Fluid!.Value.At(1000).Should().Be(42);
@@ -55,8 +55,8 @@ public class FluidTypeTests
     public void ASizeInDp_GivesTheFluidSizeWayAndStaysPut()
     {
         Display.WithSize(20).Fluid.Should().BeNull();
-        Display.WithSize(20).AtWindow(2000).Size.Should().Be(20);
-        TypeStyle.OfSize(16, FontWeight.Regular).AtWindow(2000).Size.Should().Be(16);
+        Display.WithSize(20).AtWindow(2000, TypeScale.None).Size.Should().Be(20);
+        TypeStyle.OfSize(16, FontWeight.Regular).AtWindow(2000, TypeScale.None).Size.Should().Be(16);
     }
 
     [Fact]
@@ -154,11 +154,11 @@ public class FluidTypeTests
     {
         public readonly List<TypeStyle> Rasterized = new();
 
-        public TextMeasurement Measure(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines) =>
+        public TextMeasurement Measure(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines) =>
             new(content.Length * style.Size / 2, style.LineHeight, style.LineHeight,
                 [new MeasuredLine(content.Length * style.Size / 2, false)]);
 
-        public TextRaster? Rasterize(string content, TypeStyle style, float typeScale, float maxWidth,
+        public TextRaster? Rasterize(string content, TypeStyle style, TypeScale typeScale, float maxWidth,
             int maxLines, float scale, TextAlignment align)
         {
             Rasterized.Add(style);

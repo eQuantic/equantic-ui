@@ -26,7 +26,7 @@ public class TransformedSurfaceTests
     /// <summary>8dp per character, so a column is a number a test can name.</summary>
     private sealed class FixedWidthMeasurer : Framework.ITextMeasurer
     {
-        public Framework.TextMeasurement Measure(string text, TypeStyle style, float typeScale,
+        public Framework.TextMeasurement Measure(string text, TypeStyle style, TypeScale typeScale,
             float maxWidth, int maxLines) =>
             new(text.Length * 8f, style.LineHeight, style.LineHeight,
                 [new Framework.MeasuredLine(text.Length * 8f, false)]);

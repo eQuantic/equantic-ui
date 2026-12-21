@@ -23,6 +23,6 @@ internal static class MacSystemSettings
         ReducedMotion = AppleAppearance.ReducedMotion(),
         // The platform's own factor: macOS has no text size setting for an app's type ("macOS doesn't
         // support Dynamic Type"), so its body text is drawn at the size the app gave it.
-        TypeScale = 1,
+        TypeScale = TypeScale.Proportional(1),
     };
 }

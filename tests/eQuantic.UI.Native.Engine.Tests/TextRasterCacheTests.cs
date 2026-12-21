@@ -21,11 +21,11 @@ public class TextRasterCacheTests
         var cache = new TextRasterCache();
         var rasterizer = new Counting();
 
-        cache.Get(rasterizer, "Fala", Style, 1, 400, 1, 1, TextAlignment.Start);
+        cache.Get(rasterizer, "Fala", Style, TypeScale.None, 400, 1, 1, TextAlignment.Start);
         for (var w = 1; w <= 5000; w++)
         {
-            cache.Get(rasterizer, "Heading", Style, 1, w, 1, 1, TextAlignment.Start);
-            cache.Get(rasterizer, "Fala", Style, 1, 400, 1, 1, TextAlignment.Start); // on screen, every frame
+            cache.Get(rasterizer, "Heading", Style, TypeScale.None, w, 1, 1, TextAlignment.Start);
+            cache.Get(rasterizer, "Fala", Style, TypeScale.None, 400, 1, 1, TextAlignment.Start); // on screen, every frame
         }
 
         rasterizer.Calls.Should().Be(5001, "the text in use was rasterized once, each width once");
@@ -35,7 +35,7 @@ public class TextRasterCacheTests
     {
         public int Calls { get; private set; }
 
-        public TextRaster? Rasterize(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines,
+        public TextRaster? Rasterize(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines,
             float scale, TextAlignment align)
         {
             Calls++;

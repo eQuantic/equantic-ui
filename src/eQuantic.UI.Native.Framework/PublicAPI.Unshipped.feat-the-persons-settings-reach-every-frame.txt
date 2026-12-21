@@ -1,4 +1,3 @@
 #nullable enable
 *REMOVED*[EQX0001]eQuantic.UI.Native.Framework.LayoutContext.ReducedMotion.init -> void
 *REMOVED*[EQX0001]eQuantic.UI.Native.Framework.LayoutContext.LayoutContext(eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Native.Framework.ITextMeasurer! measurer, float typeScale = 1, eQuantic.UI.Primitives.Density density = eQuantic.UI.Primitives.Density.Comfortable) -> void
-[EQX0001]eQuantic.UI.Native.Framework.LayoutContext.LayoutContext(eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Native.Framework.ITextMeasurer! measurer, float typeScale = 1, eQuantic.UI.Primitives.Density density = eQuantic.UI.Primitives.Density.Comfortable, bool reducedMotion = false) -> void

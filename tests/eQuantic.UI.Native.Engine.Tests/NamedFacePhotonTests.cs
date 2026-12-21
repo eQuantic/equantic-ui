@@ -19,7 +19,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// </summary>
 public class NamedFacePhotonTests
 {
-    private static readonly TypeStyle Body = new(17, 22, FontWeight.Regular, 0, 1.4f);
+    private static readonly TypeStyle Body = new(17, 22, FontWeight.Regular, 0, TypeScaling.Linear(1, 1.4f));
 
     /// <summary>The alias a design would write, and the name the font actually carries.</summary>
     private const string NerdFontAlias = "JetBrainsMono NF";
@@ -30,7 +30,7 @@ public class NamedFacePhotonTests
     [MacFact]
     public void NoFaceNamed_ReportsNothing()
     {
-        new CoreTextService().Measure("Handgloves", Body, 1f, float.PositiveInfinity, 1);
+        new CoreTextService().Measure("Handgloves", Body, TypeScale.None, float.PositiveInfinity, 1);
 
         FaceResolution.Unresolved.Should().BeEmpty("the platform's own face is always there");
     }
@@ -39,7 +39,7 @@ public class NamedFacePhotonTests
     public void AFaceTheMachineDoesNotHave_IsNamed()
     {
         new CoreTextService().Measure("Handgloves", Body with { Family = new("No Such Face Anywhere") },
-            1f, float.PositiveInfinity, 1);
+            TypeScale.None, float.PositiveInfinity, 1);
 
         FaceResolution.Unresolved.Should().Equal(["No Such Face Anywhere"]);
     }
@@ -60,7 +60,7 @@ public class NamedFacePhotonTests
     public void AFaceUnderADifferentCanonicalName_IsStillFound()
     {
         new CoreTextService().Measure("Handgloves", Body with { Family = new(NerdFontAlias) },
-            1f, float.PositiveInfinity, 1);
+            TypeScale.None, float.PositiveInfinity, 1);
 
         FaceResolution.Unresolved.Should().BeEmpty(
             $"\"{NerdFontAlias}\" resolves to \"{NerdFontCanonical}\", which is the same font");
@@ -76,9 +76,9 @@ public class NamedFacePhotonTests
     public void ANamedFace_ActuallyMeasuresDifferently()
     {
         var service = new CoreTextService();
-        var system = service.Measure("Handgloves 0123", Body, 1f, float.PositiveInfinity, 1);
+        var system = service.Measure("Handgloves 0123", Body, TypeScale.None, float.PositiveInfinity, 1);
         var named = service.Measure("Handgloves 0123", Body with { Family = new("Menlo") },
-            1f, float.PositiveInfinity, 1);
+            TypeScale.None, float.PositiveInfinity, 1);
 
         FaceResolution.Unresolved.Should().BeEmpty("Menlo ships with macOS");
         // A monospaced face advances every glyph equally, so the same string is a different width.
