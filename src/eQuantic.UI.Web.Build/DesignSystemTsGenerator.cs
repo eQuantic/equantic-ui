@@ -36,7 +36,7 @@ public static class DesignSystemTsGenerator
             .Where(face => face is { Name.Length: > 0 } && FaceName.IsWellFormed(face.Name)).ToList();
         var named = written.Count > 0;
         var shipped = written.Any(face => face!.Files.Count > 0);
-        ts.AppendLine($"import {{ ColorToken, {(named ? "FontFamily, " : "")}{(shipped ? "FontFile, " : "")}TypeStyle, VariantColors, codeTokenColor }} from './value-types';");
+        ts.AppendLine($"import {{ ColorToken, {(named ? "FontFamily, " : "")}{(shipped ? "FontFile, " : "")}ThemeValues, TypeStyle, VariantColors, codeTokenColor }} from './value-types';");
         ts.AppendLine("import type { AppTheme, ShadowSpec } from './value-types';");
         ts.AppendLine("import type { ColorValue, CurveValue } from './nodes';");
         ts.AppendLine("import { DataPalette, DivergingScale, StatusScale } from './data-palette';");
@@ -278,6 +278,14 @@ public static class DesignSystemTsGenerator
             ts.AppendLine($"  {Camel(property.Name)}: {Token(token)},");
         }
         ts.AppendLine("  data: defaultData,");
+        // The theme's own records (IAppTheme.Values). The runtime's default theme carries none, and a record is
+        // revived from the JSON the server writes with a twin only a read names, which a module of constants has
+        // not: a theme with records reaches the browser through the bridge.
+        if (theme.Values.All.Count > 0)
+            throw new NotSupportedException(
+                $"The runtime's default theme carries no record of its own, and {theme.GetType().Name} carries "
+                + $"{theme.Values.All.Count}: its records reach the browser through the theme bridge.");
+        ts.AppendLine("  values: ThemeValues.none,");
         ts.AppendLine($"  disabledOpacity: {Num(theme.DisabledOpacity)},");
         // The code face, when the theme names one. `IsWellFormed` rather than `Usable` on purpose:
         // this runs at CODEGEN time, where there is no frame and no run tally to record a miss into.

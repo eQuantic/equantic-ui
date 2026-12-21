@@ -18,7 +18,7 @@ public class UiDispatcherTests : IDisposable
 
     private static PhotonHost Mount()
     {
-        var host = new PhotonHost(new Screen(), PhotonTheme.Instance, ThemeMode.Light, 300, 200);
+        var host = new PhotonHost(new Screen(), PhotonTheme.Instance, TestSettings.Light, 300, 200);
         host.RenderFrame(new DisplayListBuilder());
         return host;
     }
@@ -176,7 +176,7 @@ public class PhotonDispatcherLifetimeTests
         // otherwise keep every one of them, with its whole tree, until the process ends.
         static WeakReference MountAndForget()
         {
-            var host = new PhotonHost(new Screen(), PhotonTheme.Instance, ThemeMode.Light, 100, 100);
+            var host = new PhotonHost(new Screen(), PhotonTheme.Instance, TestSettings.Light, 100, 100);
             host.RenderFrame(new DisplayListBuilder());
             return new WeakReference(host);
         }
@@ -199,7 +199,7 @@ public class PhotonDispatcherLifetimeTests
     {
         // The guarantee is behavioural, so it is tested behaviourally: everything queued when the
         // frame started runs, nothing queued during it does, and neither depends on a count.
-        var host = new PhotonHost(new Screen(), PhotonTheme.Instance, ThemeMode.Light, 100, 100);
+        var host = new PhotonHost(new Screen(), PhotonTheme.Instance, TestSettings.Light, 100, 100);
         host.RenderFrame(new DisplayListBuilder());
 
         var ran = new List<int>();
@@ -232,7 +232,7 @@ public class PhotonDispatcherFaultTests
     [Fact]
     public void AFaultingItem_SurfacesItsFault_AndDoesNotStarveTheNextFrame()
     {
-        var host = new PhotonHost(new Screen(), PhotonTheme.Instance, ThemeMode.Light, 100, 100);
+        var host = new PhotonHost(new Screen(), PhotonTheme.Instance, TestSettings.Light, 100, 100);
         host.RenderFrame(new DisplayListBuilder());
         var ran = new List<string>();
 

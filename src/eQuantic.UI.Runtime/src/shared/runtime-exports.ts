@@ -104,6 +104,7 @@ export {
   FluidSize,
   FontFamily,
   FontFile,
+  ThemeValues,
   TypeStyle,
   VariantColors,
 } from './value-types';

@@ -73,6 +73,9 @@ test.describe('every route of the dashboard', () => {
   test('is the first document of a page, and hydrates', async ({ page }) => {
     const routes = await routesOf(page);
     expect(routes.length, 'the sample declares its routes').toBeGreaterThan(20);
+    // The field guide's collapsing bar is a runtime-provided component and a lowering of its own (#1558): a page that drew nothing
+    // for want of a module would be this sweep's to find, so the sweep must reach it, and the route is named so it cannot drop out.
+    expect(routes, 'the field guide is one of the routes swept').toContain('/field-guide');
 
     const failures: string[] = [];
     for (const route of routes) {

@@ -43,7 +43,7 @@ public class AppIconTests
         const float canvas = 64f;
         var theme = PhotonTheme.Instance;
         var host = new PhotonHost(new BrandIcon().Build(new ComponentContext(theme), AppIconUse.Launcher),
-            theme, ThemeMode.Light, canvas, canvas)
+            theme, TestSettings.Light, canvas, canvas)
         {
             RenderScale = size / canvas,
         };
@@ -78,7 +78,7 @@ public class AppIconTests
         var disc = new VectorDrawing(0, 0, 10, 10,
             [new VectorShape("M5 1A4 4 0 1 0 5 9A4 4 0 1 0 5 1Z", VectorPaint.Solid(blue))]);
         var theme = PhotonTheme.Instance;
-        var host = new PhotonHost(new Drawing(disc, SizeValue.Fill), theme, ThemeMode.Light, canvas, canvas)
+        var host = new PhotonHost(new Drawing(disc, SizeValue.Fill), theme, TestSettings.Light, canvas, canvas)
         {
             RenderScale = size / canvas,
             IconRasterizer = new PortableIconRasterizer(),

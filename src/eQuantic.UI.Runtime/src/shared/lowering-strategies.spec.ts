@@ -86,7 +86,8 @@ describe('a deferred kind lowered before its owner has loaded', () => {
     await import('./runtime-exports'); // registers the element engine, as a page's boot does
     const { lowerVisualNode } = await import('./lowering');
     const { Text } = await import('./vocabulary');
-    const context = { textPrimary: { light: { r: 0, g: 0, b: 0, a: 255 }, dark: { r: 255, g: 255, b: 255, a: 255 } } };
+    const { ColorToken } = await import('./value-types');
+    const context = { textPrimary: new ColorToken({ r: 0, g: 0, b: 0, a: 255 }, { r: 255, g: 255, b: 255, a: 255 }) };
     // A plain object of the node's shape: its class is the module that never ran.
     const surface = { nodeKind: 'codeSurface', child: new Text('x'), options: null, notes: [] } as unknown as Parameters<typeof lowerVisualNode>[0];
 

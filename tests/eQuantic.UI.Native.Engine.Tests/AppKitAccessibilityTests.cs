@@ -94,7 +94,7 @@ public class AppKitAccessibilityTests
     /// </summary>
     private static List<Said> ReadBack(VisualNode page)
     {
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 900);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 900);
         host.RenderFrame(new DisplayListBuilder());
 
         var previous = PhotonAccessibility.Source;
@@ -633,7 +633,7 @@ public class AppKitAccessibilityTests
     public void AFieldWhoseDotsAreShown_IsNoLongerASecureTextField_AsTheSameElement()
     {
         var page = new Revealing();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 300);
         host.RenderFrame(new DisplayListBuilder());
 
         var previous = PhotonAccessibility.Source;

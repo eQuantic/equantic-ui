@@ -31,7 +31,7 @@ public class ImeCompositionTests
     private static (PhotonHost Host, Page Page) Open(string initial = "")
     {
         var page = new Page { Value = initial };
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 200);
         var frame = host.RenderFrame(new DisplayListBuilder());
         var field = frame.TextRegions.Single().Bounds;
         host.PressDown(field.Center.X, field.Center.Y);

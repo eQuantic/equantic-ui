@@ -50,7 +50,7 @@ public class DropTargetHostTests
     private static (PhotonHost Host, Areas Page) Open(Areas? page = null)
     {
         page ??= new Areas();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 400);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 400);
         host.RenderFrame(new DisplayListBuilder(), 0);
         host.RenderFrame(new DisplayListBuilder(), 16);
         return (host, page);
