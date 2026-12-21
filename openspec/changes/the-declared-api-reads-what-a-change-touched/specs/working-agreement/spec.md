@@ -14,8 +14,8 @@ the build printed as the shell running it names that path, so it does the same o
 Windows' bash as on Linux and macOS, and SHALL fail, listing them, when the build reports an entry it cannot
 place in a project's declaration files.
 
-`update` SHALL read the projects the change touched, those with a changed file in their folder and those that link
-one from another folder, each compiled once a round, and SHALL print which. It SHALL read every project when asked
+`update` SHALL read the projects the change touched, those with a changed file in their folder, one a file moved out
+of included, and those that link one from another folder, each compiled once a round, and SHALL print which. It SHALL read every project when asked
 with `--all`, when a file every project imports changed, and when there is no main to compare with. A project it reads
 that does not build, for a reason other than a platform the host lacks, SHALL fail `update` with the build's own
 words, and a run that stops before the surface settles SHALL leave no project whose next build says nothing of what is
@@ -62,6 +62,11 @@ undeclared.
 
 - **WHEN** the change edits a file of `src/Shared` that a project links
 - **THEN** `update` reads that project, and a change to the root's `Directory.Build.props` reads every one
+
+#### Scenario: A type moves from one project to another
+
+- **WHEN** the change moves a source file of a public type from one project's folder to another's
+- **THEN** `update` reads both, so the entry is retired in the one and declared in the other
 
 #### Scenario: A project that references one whose surface moved
 

@@ -139,6 +139,14 @@ git -C "$repo" add -A && git -C "$repo" -c user.email=check@example.invalid -c u
 update env || fail "update after a commit exited non-zero: $(tail -3 "$repo/out")"
 read_projects '|eQuantic.UI.Other|' "a committed file"
 
+scope_fixture scope-moved
+seq 1 40 | sed 's|^|// |' > "$repo/src/eQuantic.UI.Other/Moves.cs"
+git -C "$repo" checkout -q main && git -C "$repo" add -A && git -C "$repo" -c user.email=check@example.invalid -c user.name=check commit -q -m "a type to move"
+git -C "$repo" checkout -q -B feat/scoped main
+git -C "$repo" mv src/eQuantic.UI.Other/Moves.cs src/eQuantic.UI.Probe/Moves.cs
+update env || fail "update on a moved file exited non-zero: $(tail -3 "$repo/out")"
+read_projects '|eQuantic.UI.Other|eQuantic.UI.Probe|' "a file that moved from one project to another"
+
 scope_fixture scope-linked
 echo '// changed' >> "$repo/src/Shared/Rule.cs"
 update env || fail "update on a linked file exited non-zero: $(tail -3 "$repo/out")"

@@ -58,7 +58,8 @@ usage() {
     exit 2
 }
 
-# Every file the change touched, against where its branch left main: committed, staged, edited and new.
+# Every file the change touched, against where its branch left main: committed, staged, edited and new. A file that
+# moved is listed where it was too (--no-renames), since the project it left is the one whose surface shrank.
 # Fails where there is nothing to compare, no main or a checkout that is main itself, and `update` then
 # reads every project.
 changed_files() {
@@ -69,7 +70,7 @@ changed_files() {
         base=""
     done
     [ -n "$base" ] || return 1
-    git -c core.quotePath=false diff --name-only "$base"
+    git -c core.quotePath=false diff --no-renames --name-only "$base"
     git -c core.quotePath=false ls-files --others --exclude-standard
 }
 

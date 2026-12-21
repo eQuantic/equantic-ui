@@ -10,12 +10,14 @@
 
 ## 2. Proof
 
-- [x] 2.1 `scripts/check-release-folds.sh`: a new file, a committed file, a linked file, a build file, a change that
+- [x] 2.1 `scripts/check-release-folds.sh`: a new file, a committed file, a file moved between projects, a linked file, a build file, a change that
       touches no declared API, `--all`, a project that does not compile, an error with no code, and a platform this host
       cannot build. Without the scope, the linked files or the mark, it fails naming the case
-- [ ] 2.2 On the real tree, a planted type with a member in two projects, one exposing the other's, and an entry with no
+- [x] 2.2 On the real tree, a planted type with a member in two projects, one exposing the other's, and an entry with no
       member in a Shipped and in an Unshipped file: what the new script writes is, line for line, what the old one writes
-- [ ] 2.3 The time of an `update` over that change, and of `update --all`
+- [x] 2.3 The time of an `update` over that change, on the maintainer's Mac on 2026-12-21, the build lock held: 31 s for the
+      two projects it touched and 92 s for every project, in two rounds each, with the same 14 lines written. The old
+      script took about 26 minutes that day for a change to one project's API
 
 ## 3. Documentation
 
