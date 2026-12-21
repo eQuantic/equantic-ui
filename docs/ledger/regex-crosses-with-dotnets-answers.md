@@ -8,6 +8,8 @@
   built, never matched differently. eqc maps `Regex`, `Match`, `Group` and their collections to the twin, which is an
   entry of the runtime's set of its own (`standalone-modules.ts`): about 10 KB gzip that only a page using a regex
   downloads, and a guard fails when the core reaches it. A seeded comparison of thousands of patterns over texts that
-  tell the engines apart found where .NET's own two engines disagree, and the twin gives the documented answer there
+  tell the engines apart found where .NET's own two engines disagree, and the twin gives the documented answer there,
+  and one of malformed patterns found that `[\w-.]` was refused and that .NET, reading a pattern twice, reports another
+  error than the first one a reader meets
   ([#1131](https://github.com/eQuantic/equantic-ui/issues/1131)). Proposed and archived through OpenSpec
   (`openspec/specs/runtime-regex`).

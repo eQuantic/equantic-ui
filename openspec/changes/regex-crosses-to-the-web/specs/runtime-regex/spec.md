@@ -18,6 +18,16 @@ scoped as .NET scopes them.
 - **WHEN** `Regex.IsMatch("ab\r\n", "b$", RegexOptions.Multiline)` runs
 - **THEN** it answers `False`, since only `\n` ends a line for .NET
 
+#### Scenario: A hyphen after a class
+
+- **WHEN** `Regex.Match("ana.b-c@x", @"[\w-.]+").Value` runs
+- **THEN** it answers `ana.b-c`, the `-` a member of the class since a range begins with one character
+
+#### Scenario: A comment between a letter and its quantifier
+
+- **WHEN** `Regex.Match("aaab", "a(?#one letter)*b").Value` runs
+- **THEN** it answers `aaab`
+
 ### Requirement: The groups are numbered as .NET numbers them
 
 A match's groups, a backreference and a replacement SHALL read .NET's numbers, the unnamed groups before the
@@ -27,6 +37,11 @@ named ones, whatever number the browser's engine gives each.
 
 - **WHEN** `Regex.Match("ab", "(?<x>a)(b)").Groups[1].Value` runs
 - **THEN** it answers `b`
+
+#### Scenario: Numbers that leave a gap
+
+- **WHEN** `Regex.Split("abc", "(?<2>b)")` runs
+- **THEN** it answers `a`, an empty text and `c`, since .NET walks the groups by count and reads each count as a number
 
 ### Requirement: Matching walks the text as .NET walks it
 
@@ -51,16 +66,23 @@ A replacement SHALL read `$1`, `${name}`, `$&`, `` $` ``, `$'`, `$+`, `$_` and `
 ### Requirement: What cannot cross is refused, never matched differently
 
 A pattern .NET cannot parse SHALL throw the `RegexParseException` .NET throws, an `ArgumentException`, with its
-message and offset. A pattern the browser cannot match as .NET does SHALL throw `NotSupportedException` naming the
+message and offset: the error of .NET's first reading, which takes every escape, class and comment of the pattern,
+before one only its second reading meets. A pattern the browser cannot match as .NET does SHALL throw `NotSupportedException` naming the
 construct when it is built, on the web: `RightToLeft`, `\G`, a conditional, a balancing group, a Unicode block by
 name, a group name or number two groups share, a backreference under `IgnoreCase` or to a group that may not have
-matched, a capture a loop may leave unset, and a loop whose body may match nothing. The build SHALL refuse `Captures`, the span members and
+matched, a backreference a loop reads before its group closes, a capture a loop may leave unset, and a loop whose
+body may match nothing. The build SHALL refuse `Captures`, the span members and
 `[GeneratedRegex]` with a diagnostic.
 
 #### Scenario: A pattern .NET cannot parse
 
 - **WHEN** `new Regex("[")` runs
 - **THEN** it throws `ArgumentException`
+
+#### Scenario: Two errors in one pattern
+
+- **WHEN** `new Regex(@"*a\q")` runs
+- **THEN** it throws .NET's `RegexParseException` for the escape, at offset 4, and not for the `*` that follows nothing
 
 #### Scenario: A loop whose body may match nothing
 

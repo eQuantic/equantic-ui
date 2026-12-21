@@ -35,6 +35,9 @@ public class RegexConformanceTests
     [InlineData("a|", "ba")]
     [InlineData(@"b\Z", "ab\n")]
     [InlineData(@"\bfoo\b", "foo foofoo _foo foo")]
+    [InlineData(@"[\w-.]+@[\w-]+\.com", "ana.b-c@equantic-ui.com, x@y.com")]
+    [InlineData("a(?#one letter)*b", "aaab b")]
+    [InlineData("(?I)abc(?-i)D", "ABCD abcd")]
     public void AMeasuredCase_MatchesWhereDotNetMatches(string pattern, string input) =>
         Same($"""
             return string.Join(" ", Regex.Matches({Literal(input)}, {Literal(pattern)}, RegexOptions.Multiline)

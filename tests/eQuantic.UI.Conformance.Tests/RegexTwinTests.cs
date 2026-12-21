@@ -15,9 +15,14 @@ namespace eQuantic.UI.Conformance.Tests;
 /// the options it takes, and the texts hold what tells the two engines apart: accented and Turkish letters, the
 /// Kelvin sign, Arabic digits, a no-break space, a carriage return, an emoji's surrogate pair, a CJK letter.
 /// <para>
-/// Each case compares every match with its groups, a replacement and a split, or the refusal, type and message.
-/// A pattern the twin refuses as the browser cannot match it as .NET does is counted, never compared: the twin
-/// answers what .NET answers or says it cannot.
+/// Each case compares every match with its groups, the group names, two replacements and a split, or the refusal, type,
+/// message and offset, and what <c>Escape</c> and <c>Unescape</c> make of the pattern. A pattern the twin refuses as the
+/// browser cannot match it as .NET does is counted, never compared: the twin answers what .NET answers or says it cannot.
+/// </para>
+/// <para>
+/// A second run is over patterns nobody meant to write: tokens in any order, and a sound pattern with one put in the
+/// middle. .NET reads a pattern twice, so the error it reports is not always the first a reader meets, and what it takes
+/// is wider than it looks: <c>[\w-.]</c> is a class, and a comment may stand between a letter and its <c>*</c>.
 /// </para>
 /// <para>
 /// Where .NET's two engines answer differently, .NET has no one answer: its backtracking engine makes some loops
@@ -28,7 +33,7 @@ namespace eQuantic.UI.Conformance.Tests;
 /// </summary>
 public class RegexTwinTests
 {
-    private sealed record Case(string Pattern, int Options, string Text);
+    private sealed record Case(string Pattern, int Options, string Text, string Replacement);
 
     private static readonly string[] Letters = ["a", "b", "x", "é", "K", "k", "ı", "İ", "i", "I", "1", "_", " ", "-", "\\.", "日"];
 
@@ -40,6 +45,9 @@ public class RegexTwinTests
 
     private static readonly string[] Anchors = ["^", "$", @"\b", @"\B", @"\A", @"\z", @"\Z"];
 
+    /// <summary>A number among them leaves a gap in the groups' numbers, which .NET's walks and splits read in their own way.</summary>
+    private static readonly string[] GroupNames = ["n0x", "n1x", "n2x", "2", "5"];
+
     private static readonly string[] Quantifiers = ["*", "+", "?", "{1,2}", "{2}", "*?", "+?", "??", "{0,3}?"];
 
     private static readonly int[] OptionSets =
@@ -47,6 +55,31 @@ public class RegexTwinTests
         0, (int)RegexOptions.IgnoreCase, (int)RegexOptions.Multiline, (int)RegexOptions.Singleline,
         (int)RegexOptions.ExplicitCapture, (int)(RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
         (int)(RegexOptions.IgnoreCase | RegexOptions.Multiline), (int)(RegexOptions.ECMAScript | RegexOptions.Multiline),
+    ];
+
+    private static readonly int[] MalformedOptionSets =
+    [
+        .. OptionSets, (int)RegexOptions.IgnorePatternWhitespace, (int)(RegexOptions.IgnorePatternWhitespace | RegexOptions.IgnoreCase),
+        (int)(RegexOptions.IgnorePatternWhitespace | RegexOptions.ExplicitCapture), (int)RegexOptions.ECMAScript,
+    ];
+
+    /// <summary>What a malformed or an unusual pattern is made of.</summary>
+    private static readonly string[] Tokens =
+    [
+        "(", ")", "[", "]", "{", "}", "*", "+", "?", "|", "\\", "^", "$", "-", ",", ":", "<", ">", "'", "!", "=", "#", "1", "2", "0",
+        "a", "b", "z", "x", "k", "p", "P", "u", "c", "n", "i", "w", "d", "s", " ", "\n", "\u200d",
+        "(?", "(?<", "(?'", "(?<n>", "(?<1>", "(?<2>", "(?<0>", "(?<01>", "(?<n-", "(?<n-1>", "(?<-n>", "(?<-1>", "(?<\u200da>", "(?'=",
+        "(?:", "(?=", "(?!", "(?<=", "(?<!", "(?>", "(?#", "(?#c)", "(?#c)*", "(?)", "(?(", "(?i)", "(?I)", "(?+i)", "(?i-s:", "(?-I:", "(?x)", "(?n)",
+        @"\k<n>", @"\k<1>", @"\k<", @"\k'n'", @"\<n>", @"\<1>", @"\'n'", @"\1", @"\2", @"\8", @"\11", @"\12", @"\0", @"\07",
+        @"\x4", @"\x41", @"\u00", @"\u0041", @"\cA", @"\c", @"\c1", @"\b", @"\q", @"\_", @"\e", @"\a", @"\-", @"\ ", @"\é", "\\\u200d",
+        @"\p{L}", @"\p{", @"\pL", @"\p{Nope}", @"\p{IsGreek}", "{2}", "{2,", "{2,1}", "{,3}", "{2} ?", "{99999999999}",
+        "[a-", "[z-a]", "[a-z-[b]]", "[a-z-[b]c]", "[a-[b]]", @"[\w-a]", @"[\w-.]", @"[\d-", @"[\--", "-]", @"[a-\w]", "[^]", "[]]", "[[:alpha:]]",
+    ];
+
+    private static readonly string[] ReplacementUnits =
+    [
+        "$", "$$", "$1", "$2", "$10", "$12", "$0", "$&", "$`", "$'", "$+", "$_", "${1}", "${01}", "${0}", "${n}", "${n0x}", "${n", "${", "${}", "$n",
+        "$99999999999", "${99999999999}", "a", "{", "}", "1", "n", "é",
     ];
 
     private static readonly string[] TextUnits =
@@ -72,7 +105,7 @@ public class RegexTwinTests
                 return random.Next(4) switch
                 {
                     0 => $"(?:{Sequence(random, depth + 1, ref groups)}|{Sequence(random, depth + 1, ref groups)})",
-                    1 => $"(?<n{random.Next(3)}x>{Sequence(random, depth + 1, ref groups)})",
+                    1 => $"(?<{GroupNames[random.Next(GroupNames.Length)]}>{Sequence(random, depth + 1, ref groups)})",
                     2 => $"(?>{Sequence(random, depth + 1, ref groups)})",
                     _ => $"(?i:{Sequence(random, depth + 1, ref groups)})",
                 };
@@ -105,24 +138,33 @@ public class RegexTwinTests
         return builder.ToString();
     }
 
-    private static List<Case> Cases(int count, int seed)
+    private static string Sound(Random random)
+    {
+        var groups = 0;
+        var pattern = Sequence(random, 0, ref groups);
+        return random.Next(5) == 0 ? pattern + "|" + Sequence(random, 0, ref groups) : pattern;
+    }
+
+    /// <summary>Tokens in any order, or a sound pattern with one of them put somewhere in it.</summary>
+    private static string Malformed(Random random)
+    {
+        if (random.Next(3) > 0) return Several(random, Tokens, 1 + random.Next(6));
+        var sound = Sound(random);
+        return sound.Insert(random.Next(sound.Length + 1), Tokens[random.Next(Tokens.Length)]);
+    }
+
+    private static string Several(Random random, string[] units, int count) =>
+        string.Concat(Enumerable.Range(0, count).Select(_ => units[random.Next(units.Length)]));
+
+    private static List<Case> Cases(int count, int seed, Func<Random, string> pattern, int[] options)
     {
         var random = new Random(seed);
-        var cases = new List<Case>();
-        for (var i = 0; i < count; i++)
+        return Enumerable.Range(0, count).SelectMany(_ =>
         {
-            var groups = 0;
-            var pattern = Sequence(random, 0, ref groups);
-            if (random.Next(5) == 0) pattern += "|" + Sequence(random, 0, ref groups);
-            var options = OptionSets[random.Next(OptionSets.Length)];
-            for (var t = 0; t < 4; t++)
-            {
-                var text = new StringBuilder();
-                for (var n = random.Next(12); n > 0; n--) text.Append(TextUnits[random.Next(TextUnits.Length)]);
-                cases.Add(new Case(pattern, options, text.ToString()));
-            }
-        }
-        return cases;
+            var (written, chosen) = (pattern(random), options[random.Next(options.Length)]);
+            return Enumerable.Range(0, 4).Select(_ => new Case(written, chosen,
+                Several(random, TextUnits, random.Next(12)), Several(random, ReplacementUnits, random.Next(4)))).ToList();
+        }).ToList();
     }
 
     /// <summary>Every unit outside printable ASCII written as <c>\uXXXX</c>: a match may end inside an emoji's pair, as
@@ -135,26 +177,33 @@ public class RegexTwinTests
         return builder.ToString();
     }
 
-    /// <summary>What .NET answers: the matches with their groups, a replacement and a split, or what it threw.</summary>
+    /// <summary>What .NET answers: the matches with their groups, the replacements, a split and the names, or what it threw.</summary>
     private static string OnDotNet(Case one) => Ascii(Answer(one, RegexOptions.None));
 
     /// <summary>What .NET's <c>NonBacktracking</c> engine answers, where it takes the pattern.</summary>
     private static string OnDotNetWithoutBacktracking(Case one) => Ascii(Answer(one, RegexOptions.NonBacktracking));
 
-    private static string Answer(Case one, RegexOptions engine)
+    private static string Attempt(Func<string> answer)
     {
         try
         {
-            var regex = new Regex(one.Pattern, (RegexOptions)one.Options | engine);
-            var matches = regex.Matches(one.Text).Select(match =>
-                $"{match.Index}:{match.Length}({string.Join(",", match.Groups.Cast<Group>().Skip(1).Select(g => g.Success ? $"{g.Index}:{g.Length}" : "-"))})");
-            return string.Join(" ", matches) + " | " + regex.Replace(one.Text, "<$&>") + " | " + string.Join("/", regex.Split(one.Text));
+            return answer();
         }
         catch (Exception error)
         {
             return $"error: {error.GetType().Name}: {error.Message}";
         }
     }
+
+    private static string Answer(Case one, RegexOptions engine) => Attempt(() => Regex.Unescape(one.Pattern)) + " || " + Regex.Escape(one.Pattern)
+        + " || " + Attempt(() =>
+        {
+            var regex = new Regex(one.Pattern, (RegexOptions)one.Options | engine);
+            var matches = regex.Matches(one.Text).Select(match =>
+                $"{match.Index}:{match.Length}({string.Join(",", match.Groups.Cast<Group>().Skip(1).Select(g => g.Success ? $"{g.Index}:{g.Length}" : "-"))})");
+            return string.Join(" ", matches) + " | " + regex.Replace(one.Text, "<$&>") + " | " + string.Join("/", regex.Split(one.Text))
+                + " | " + Attempt(() => regex.Replace(one.Text, one.Replacement)) + " | " + string.Join(",", regex.GetGroupNames());
+        });
 
     /// <summary>
     /// The shapes .NET's backtracking engine makes atomic ahead of a word boundary where its <c>NonBacktracking</c>
@@ -167,81 +216,111 @@ public class RegexTwinTests
 
     private static string Program(string runtime, IReadOnlyList<Case> cases) => $$"""
         import { Regex } from '{{runtime}}';
-        const cases = {{JsonSerializer.Serialize(cases.Select(one => new object[] { one.Pattern, one.Options, one.Text }))}};
+        const cases = {{JsonSerializer.Serialize(cases.Select(one => new object[] { one.Pattern, one.Options, one.Text, one.Replacement }))}};
         const ascii = (text) => [...Array(text.length).keys()].map((i) => {
           const unit = text.charCodeAt(i);
           return unit >= 0x20 && unit <= 0x7e && unit !== 0x5c ? text[i] : '\\u' + unit.toString(16).padStart(4, '0');
         }).join('');
-        const out = [];
-        for (const [pattern, options, text] of cases) {
+        const attempt = (answer) => {
           try {
-            const regex = new Regex(pattern, options);
-            const matches = [...regex.matches(text)].map((match) =>
-              `${match.index}:${match.length}(${match.groups.values.slice(1).map((g) => (g.success ? `${g.index}:${g.length}` : '-')).join(',')})`);
-            out.push(ascii(matches.join(' ') + ' | ' + regex.replace(text, '<$&>') + ' | ' + regex.split(text).join('/')));
+            return answer();
           } catch (error) {
-            out.push(error.name === 'NotSupportedException' ? 'unsupported' : ascii(`error: ${error.name}: ${error.message}`));
+            if (error.name === 'NotSupportedException') throw error;
+            return `error: ${error.name}: ${error.message}`;
           }
-        }
+        };
+        const out = cases.map(([pattern, options, text, replacement]) => {
+          try {
+            return ascii(attempt(() => Regex.unescape(pattern)) + ' || ' + Regex.escape(pattern) + ' || ' + attempt(() => {
+              const regex = new Regex(pattern, options);
+              const matches = [...regex.matches(text)].map((match) =>
+                `${match.index}:${match.length}(${[...match.groups].slice(1).map((g) => (g.success ? `${g.index}:${g.length}` : '-')).join(',')})`);
+              return matches.join(' ') + ' | ' + regex.replace(text, '<$&>') + ' | ' + regex.split(text).join('/')
+                + ' | ' + attempt(() => regex.replace(text, replacement)) + ' | ' + regex.getGroupNames().join(',');
+            }));
+          } catch {
+            return 'unsupported';
+          }
+        });
         console.log('=' + JSON.stringify(out));
         """;
 
-    [SkippableFact]
-    public void SeededPatterns_OverSeededTexts_AnswerAsDotNet()
+    private sealed record Tally(int Compared, int Refused, int Matched, int Errors, int Disagreeing);
+
+    /// <summary>
+    /// Asks both sides every case, fails naming the first that differ, and counts what was asked. The twin is asked first,
+    /// and .NET only what the twin takes: over a loop whose body may match nothing, which the twin refuses, .NET 10's own
+    /// engine can turn forever and take the test host's memory with it (<c>a|\s{0,3}?(\z)+?(?&lt;![a-zA-Z])</c> over a
+    /// no-break space, under IgnoreCase; .NET 11 answers it).
+    /// </summary>
+    private static Tally Same(IReadOnlyList<Case> cases)
     {
         Skip.IfNot(JsExecutor.EngineName == "bun", "The twin runs in the embedded Bun, and the engine here is not Bun.");
         var runtime = ConformanceRunner.RuntimeJsUrl() ?? throw new InvalidOperationException("No served runtime.js.");
-        var cases = Cases(600, 2026_10_27);
+        var web = JsonSerializer.Deserialize<List<string>>(
+            JsExecutor.Run(Program(runtime, cases), timeoutMs: 300_000).Split('\n').Single(line => line.StartsWith('='))[1..])!;
 
         // The twin reads the app's culture, which is none here: the invariant one, on both sides.
         var culture = CultureInfo.CurrentCulture;
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
-        List<string> dotnet;
-        List<string> withoutBacktracking;
         try
         {
-            dotnet = cases.Select(OnDotNet).ToList();
-            withoutBacktracking = cases.Select(OnDotNetWithoutBacktracking).ToList();
+            var differences = new List<string>();
+            var tally = new Tally(0, 0, 0, 0, 0);
+            foreach (var (one, answer) in cases.Zip(web))
+            {
+                if (answer == "unsupported")
+                {
+                    tally = tally with { Refused = tally.Refused + 1 };
+                    continue;
+                }
+                var dotnet = OnDotNet(one);
+                // .NET's own reader failing inside, which is no behaviour to carry.
+                if (dotnet.Contains("error: IndexOutOfRangeException")) continue;
+                var threw = dotnet.Contains("|| error: ");
+                tally = tally with
+                {
+                    Compared = tally.Compared + 1,
+                    Errors = tally.Errors + (threw ? 1 : 0),
+                    Matched = tally.Matched + (threw || dotnet.Contains("||  | ") ? 0 : 1),
+                };
+                if (dotnet == answer) continue;
+                if (OnDotNetWithoutBacktracking(one) == answer || AtomicAheadOfABoundary(one.Pattern))
+                {
+                    // .NET's own engines disagree here, and the twin's answer is the documented one.
+                    tally = tally with { Disagreeing = tally.Disagreeing + 1 };
+                    continue;
+                }
+                differences.Add($"\n  {JsonSerializer.Serialize(one)}:\n    .NET    {dotnet}\n    the web {answer}");
+            }
+            differences.Should().BeEmpty($"the twin answers as .NET does ({tally}): {string.Concat(differences.Take(5))}");
+            return tally;
         }
         finally
         {
             CultureInfo.CurrentCulture = culture;
         }
-        var web = JsonSerializer.Deserialize<List<string>>(
-            JsExecutor.Run(Program(runtime, cases), timeoutMs: 300_000).Split('\n').Single(line => line.StartsWith('='))[1..])!;
+    }
 
-        var differences = new StringBuilder();
-        var count = 0;
-        var refused = 0;
-        var matched = 0;
-        var errors = 0;
-        var disagreeing = 0;
-        for (var i = 0; i < cases.Count; i++)
-        {
-            if (web[i] == "unsupported")
-            {
-                refused++;
-                continue;
-            }
-            // .NET's own engine failing inside, which is no behaviour to carry.
-            if (dotnet[i].StartsWith("error: IndexOutOfRangeException")) continue;
-            if (dotnet[i].StartsWith("error:")) errors++;
-            else if (!dotnet[i].StartsWith(" |")) matched++;
-            if (dotnet[i] == web[i]) continue;
-            if (withoutBacktracking[i] == web[i] || AtomicAheadOfABoundary(cases[i].Pattern))
-            {
-                // .NET's own engines disagree here, and the twin's answer is the documented one.
-                disagreeing++;
-                continue;
-            }
-            if (count++ < 5)
-                differences.Append($"\n  {JsonSerializer.Serialize(cases[i].Pattern)} options {cases[i].Options} over {JsonSerializer.Serialize(cases[i].Text)}:"
-                    + $"\n    .NET    {dotnet[i]}\n    the web {web[i]}");
-        }
+    [SkippableFact]
+    public void SeededPatterns_OverSeededTexts_AnswerAsDotNet()
+    {
+        var cases = Cases(600, 2026_10_27, Sound, OptionSets);
 
-        count.Should().Be(0, $"the twin answers as .NET does ({errors} refusals compared, {refused} cases refused by the twin, "
-            + $"{disagreeing} where .NET's two engines disagree):{differences}");
-        matched.Should().BeGreaterThan(600, "the seeded patterns match often enough to compare");
-        refused.Should().BeLessThan(cases.Count / 4, "the twin refuses only what the browser cannot match as .NET does");
+        var tally = Same(cases);
+
+        tally.Matched.Should().BeGreaterThan(600, "the seeded patterns match often enough to compare");
+        tally.Refused.Should().BeLessThan(cases.Count / 4, "the twin refuses only what the browser cannot match as .NET does");
+    }
+
+    [SkippableFact]
+    public void SeededMalformedPatterns_AreTakenOrRefusedAsDotNetTakesThem()
+    {
+        var cases = Cases(1000, 2026_12_21, Malformed, MalformedOptionSets);
+
+        var tally = Same(cases);
+
+        tally.Errors.Should().BeGreaterThan(cases.Count / 3, "most of these patterns are malformed, each by its own error");
+        tally.Matched.Should().BeGreaterThan(200, "and some of them .NET takes, however they look");
     }
 }

@@ -44,6 +44,12 @@ const RIGHT_TO_LEFT = 64;
 const ECMASCRIPT = 256;
 const CULTURE_INVARIANT = 512;
 const NON_BACKTRACKING = 1024;
+/** The options a pattern sets inline, `(?i)` or `(?I)`. */
+const INLINE_OPTIONS: ReadonlyMap<string, number> = new Map(
+  [['i', IGNORE_CASE], ['m', MULTILINE], ['n', EXPLICIT_CAPTURE], ['s', SINGLELINE], ['x', IGNORE_WHITESPACE]].flatMap(
+    ([letter, bit]): [string, number][] => [[letter as string, bit as number], [(letter as string).toUpperCase(), bit as number]],
+  ),
+);
 /** What `ECMAScript` may be combined with: `IgnoreCase`, `Multiline`, `Compiled` and `CultureInvariant`. */
 const ECMASCRIPT_PARTNERS = ECMASCRIPT | IGNORE_CASE | MULTILINE | 8 | CULTURE_INVARIANT;
 
@@ -270,8 +276,8 @@ interface CaptureGroup {
   /** Where its `(` stands, and where its `)` closes it once read. */
   readonly at: number;
   closed: number;
-  /** .NET's number, assigned once the whole pattern is read. */
-  number: number;
+  /** .NET's number. */
+  readonly number: number;
 }
 
 type Node =
@@ -282,21 +288,16 @@ type Node =
   | { readonly kind: 'look'; readonly behind: boolean; readonly negate: boolean; readonly body: Node }
   | { readonly kind: 'atomic'; readonly body: Node }
   | { readonly kind: 'repeat'; readonly body: Node; readonly min: number; readonly max: number; readonly lazy: boolean }
-  | { readonly kind: 'backreference'; readonly name: string | null; readonly number: number; readonly caseless: boolean; readonly at: number }
+  | { readonly kind: 'backreference'; readonly number: number; readonly caseless: boolean; readonly at: number }
   | { readonly kind: 'anchor'; readonly which: Anchor };
 
 type Anchor =
   | 'start' | 'lineStart' | 'end' | 'lineEnd' | 'absoluteEnd' | 'endZ'
   | 'boundary' | 'nonBoundary' | 'ecmaBoundary' | 'ecmaNonBoundary';
 
-/** What the pre-scan learned of the groups, for the backreferences to be checked as they are read. */
-interface Groups {
-  readonly names: Set<string>;
-  readonly numbers: Set<number>;
-}
+const WORD_CHARS = /[\p{L}\p{Mn}\p{Nd}\p{Pc}\u200c\u200d]/u;
 
-const WORD_CHARS = /[\p{L}\p{Mn}\p{Nd}\p{Pc}]/u;
-
+/** A character a group's name is made of, and an escape cannot name: a word character, or a joiner. */
 function isWordChar(ch: string): boolean {
   return WORD_CHARS.test(ch);
 }
@@ -310,53 +311,166 @@ function isPatternSpace(ch: string): boolean {
   return ch === ' ' || (ch >= '\t' && ch <= '\r');
 }
 
-/**
- * .NET's grammar, read left to right as `RegexParser` reads it, each error its own, at the offset it reports. The
- * options scope as .NET's: an inline `(?imnsx-imnsx)` reaches the end of its group, `(?imnsx-imnsx:…)` its body.
- */
-class Parser {
-  private pos = 0;
-  private options: number;
-  readonly captures: CaptureGroup[] = [];
+/** What a pattern and a replacement are both read with: a place in the text, numbers, names, and .NET's error there. */
+class Reader {
+  protected pos = 0;
 
-  constructor(
-    private readonly pattern: string,
-    options: number,
-    private readonly behavior: CaseBehavior,
-    /** The groups the pattern holds, known before it is read; null while the pre-scan reads it. */
-    private readonly groups: Groups | null,
-  ) {
-    this.options = options;
-  }
+  constructor(protected readonly pattern: string) {}
 
-  private error(description: string): Error {
+  protected error(description: string): Error {
     return exception(
       'System.Text.RegularExpressions.RegexParseException',
       `Invalid pattern '${this.pattern}' at offset ${this.pos}. ${description}`,
     );
   }
 
+  protected get rest(): number {
+    return this.pattern.length - this.pos;
+  }
+
+  protected peek(): string {
+    return this.pattern[this.pos];
+  }
+
+  protected decimal(): number {
+    let value = 0;
+    while (isDigit(this.peek())) {
+      value = value * 10 + (this.pattern.charCodeAt(this.pos++) - 48);
+      if (value > 0x7fffffff) throw this.tooLarge();
+    }
+    return value;
+  }
+
+  protected tooLarge(): Error {
+    return this.error('Quantifier and capture group numbers must be less than or equal to Int32.MaxValue.');
+  }
+
+  protected name(): string {
+    const start = this.pos;
+    while (this.rest > 0 && isWordChar(this.peek())) this.pos++;
+    return this.pattern.slice(start, this.pos);
+  }
+}
+
+const NOTHING: Node = { kind: 'sequence', items: [] };
+
+/**
+ * .NET's grammar, each error its own, at the offset it reports. A pattern is read twice, as `RegexParser` reads it: the
+ * first reading finds the groups, so a backreference can be checked before its group opens, and it takes every escape,
+ * class and comment on its way, so one that is malformed anywhere is the error, whatever the second reading would have
+ * met before it. The options scope as .NET's: an inline `(?imnsx-imnsx)` reaches the end of its group,
+ * `(?imnsx-imnsx:…)` its body.
+ */
+class Parser extends Reader {
+  private options: number;
+  /** Whether this is the first reading, which knows no group yet and refuses only what is malformed by itself. */
+  private scanning = true;
+  /** Where each group number opens first, 0 the whole match. */
+  private readonly opened = new Map<number, number>([[0, 0]]);
+  private readonly names = new Map<string, number>();
+  /** One past the highest group number. */
+  private top = 1;
+  private unnamed = 1;
+  readonly captures: CaptureGroup[] = [];
+
+  constructor(
+    pattern: string,
+    options: number,
+    private readonly behavior: CaseBehavior,
+  ) {
+    super(pattern);
+    this.options = options;
+  }
+
   private get ecma(): boolean {
     return (this.options & ECMASCRIPT) !== 0;
   }
 
-  private get rest(): number {
-    return this.pattern.length - this.pos;
-  }
-
-  private peek(): string {
-    return this.pattern[this.pos];
-  }
-
   parse(): Node {
+    const options = this.options;
+    this.scan();
+    this.pos = 0;
+    this.options = options;
+    this.scanning = false;
     const node = this.alternation(false);
-    if (this.pos < this.pattern.length) {
+    if (this.rest > 0) {
       // Only a `)` stops an alternation at the top.
       this.pos++;
       throw this.error("Too many )'s.");
     }
     return node;
   }
+
+  // ---- the first reading ----
+
+  /** Finds the groups and numbers them: a number written keeps it, the unnamed count from 1, the names take what is left. */
+  private scan(): void {
+    const scopes: number[] = [];
+    const named = new Map<string, number>();
+    let condition = false;
+    while (this.rest > 0) {
+      const at = this.pos;
+      const ch = this.pattern[this.pos++];
+      if (ch === '\\') {
+        if (this.rest > 0) this.backslash();
+      } else if (ch === '#') {
+        this.pos--;
+        this.skipBlank();
+        if (this.pos === at) this.pos++;
+      } else if (ch === '[') {
+        this.characterClass();
+      } else if (ch === ')') {
+        this.options = scopes.pop() ?? this.options;
+      } else if (ch === '(') {
+        if (this.pattern.startsWith('?#', this.pos)) {
+          this.pos = at;
+          this.skipBlank();
+          condition = false;
+          continue;
+        }
+        scopes.push(this.options);
+        if (this.peek() !== '?') {
+          if ((this.options & EXPLICIT_CAPTURE) === 0 && !condition) this.open(this.unnamed++, at);
+        } else {
+          this.pos++;
+          if (this.rest > 1 && (this.peek() === '<' || this.peek() === "'")) {
+            this.pos++;
+            if (isDigit(this.peek())) {
+              if (this.peek() !== '0') this.open(this.decimal(), at);
+            } else if (isWordChar(this.peek())) {
+              const name = this.name();
+              if (!named.has(name)) named.set(name, at);
+            }
+          } else {
+            this.inlineOptions();
+            if (this.peek() === ')') {
+              this.pos++;
+              scopes.pop();
+            } else if (this.peek() === '(') {
+              // The parenthesis that follows is a condition's, and captures nothing.
+              condition = true;
+              continue;
+            }
+          }
+        }
+        condition = false;
+      }
+    }
+    for (const [name, at] of named) {
+      while (this.opened.has(this.unnamed)) this.unnamed++;
+      this.names.set(name, this.unnamed);
+      this.open(this.unnamed++, at);
+    }
+    this.unnamed = 1;
+  }
+
+  private open(number: number, at: number): void {
+    if (this.opened.has(number)) return;
+    this.opened.set(number, at);
+    this.top = Math.max(this.top, number + 1);
+  }
+
+  // ---- the second reading ----
 
   /** Branches separated by `|`, up to a `)` (which the caller takes) or the end. */
   private alternation(inGroup: boolean): Node {
@@ -373,9 +487,7 @@ class Parser {
 
   private sequence(): Node {
     const items: Node[] = [];
-    while (true) {
-      this.skipPatternSpace();
-      if (this.rest === 0) break;
+    for (this.skipBlank(); this.rest > 0; this.skipBlank()) {
       const ch = this.peek();
       if (ch === '|' || ch === ')') break;
       const atom = this.atom();
@@ -386,55 +498,46 @@ class Parser {
     return { kind: 'sequence', items };
   }
 
-  private skipPatternSpace(): void {
-    if ((this.options & IGNORE_WHITESPACE) === 0) return;
+  /** What reads as nothing between two tokens: a `(?#…)` comment, and under `x` whitespace and a `#` comment. */
+  private skipBlank(): void {
+    const extended = (this.options & IGNORE_WHITESPACE) !== 0;
     while (this.rest > 0) {
-      const ch = this.peek();
-      if (isPatternSpace(ch)) {
+      if (extended && isPatternSpace(this.peek())) {
         this.pos++;
-      } else if (ch === '#') {
+      } else if (extended && this.peek() === '#') {
         while (this.rest > 0 && this.peek() !== '\n') this.pos++;
+      } else if (this.pattern.startsWith('(?#', this.pos)) {
+        const end = this.pattern.indexOf(')', this.pos);
+        this.pos = end < 0 ? this.pattern.length : end + 1;
+        if (end < 0) throw this.error('Unterminated (?#...) comment.');
       } else {
         break;
       }
     }
   }
 
-  /** One atom, or null for what reads as nothing (a comment, an inline option). A quantifier here follows nothing. */
+  /** One atom, or null for an inline option, which reads as nothing. A quantifier here follows nothing. */
   private atom(): Node | null {
-    const ch = this.peek();
+    if (this.isQuantifier()) {
+      this.pos++;
+      throw this.error(`Quantifier '${this.pattern[this.pos - 1]}' following nothing.`);
+    }
+    const ch = this.pattern[this.pos++];
     switch (ch) {
-      case '*':
-      case '+':
-      case '?':
-        this.pos++;
-        throw this.error(`Quantifier '${ch}' following nothing.`);
-      case '{':
-        if (this.isQuantifier()) {
-          this.pos++;
-          throw this.error("Quantifier '{x,y}' following nothing.");
-        }
-        this.pos++;
-        return this.literal(0x7b);
       case '(':
         return this.group();
       case '[':
-        this.pos++;
         return { kind: 'set', set: this.characterClass() };
       case '\\':
-        this.pos++;
+        if (this.rest === 0) throw this.error('Illegal \\ at end of pattern.');
         return this.backslash();
       case '^':
-        this.pos++;
         return { kind: 'anchor', which: (this.options & MULTILINE) !== 0 ? 'lineStart' : 'start' };
       case '$':
-        this.pos++;
         return { kind: 'anchor', which: (this.options & MULTILINE) !== 0 ? 'lineEnd' : 'end' };
       case '.':
-        this.pos++;
         return { kind: 'set', set: (this.options & SINGLELINE) !== 0 ? FULL : complement(single(0x0a)) };
       default:
-        this.pos++;
         return this.literal(ch.charCodeAt(0));
     }
   }
@@ -447,8 +550,10 @@ class Parser {
     return (this.options & IGNORE_CASE) !== 0 ? caseless(set, this.behavior) : set;
   }
 
-  /** Whether a `{` here begins `{n}`, `{n,}` or `{n,m}`; anything else is a literal brace. */
+  /** Whether a quantifier begins here: `*`, `+`, `?`, or a `{` of `{n}`, `{n,}` or `{n,m}`; any other is a literal brace. */
   private isQuantifier(): boolean {
+    const ch = this.peek();
+    if (ch !== '{') return ch === '*' || ch === '+' || ch === '?';
     let at = this.pos + 1;
     if (!isDigit(this.pattern[at])) return false;
     while (isDigit(this.pattern[at])) at++;
@@ -459,196 +564,159 @@ class Parser {
     return this.pattern[at] === '}';
   }
 
-  /** The quantifiers after an atom: one, and then any after it is nested. */
+  /** The quantifier after an atom, with what reads as nothing around it; a second one is nested. */
   private quantified(atom: Node): Node {
-    this.skipPatternSpace();
-    if (this.rest === 0) return atom;
-    let min: number;
-    let max: number;
-    const ch = this.peek();
-    if (ch === '*') {
-      min = 0;
-      max = Infinity;
-      this.pos++;
-    } else if (ch === '+') {
-      min = 1;
-      max = Infinity;
-      this.pos++;
-    } else if (ch === '?') {
-      min = 0;
-      max = 1;
-      this.pos++;
-    } else if (ch === '{' && this.isQuantifier()) {
-      this.pos++;
-      min = this.decimal();
-      max = min;
+    this.skipBlank();
+    if (!this.isQuantifier()) return atom;
+    const ch = this.pattern[this.pos++];
+    let min = ch === '+' ? 1 : 0;
+    let max = ch === '?' ? 1 : Infinity;
+    if (ch === '{') {
+      min = max = this.decimal();
       if (this.peek() === ',') {
         this.pos++;
         max = isDigit(this.peek()) ? this.decimal() : Infinity;
       }
       this.pos++;
-      if (max < min) throw this.error('Illegal {x,y} with x > y.');
-    } else {
-      return atom;
     }
-    let lazy = false;
-    if (this.rest > 0 && this.peek() === '?') {
-      lazy = true;
+    this.skipBlank();
+    const lazy = this.peek() === '?';
+    if (lazy) this.pos++;
+    if (max < min) throw this.error('Illegal {x,y} with x > y.');
+    this.skipBlank();
+    if (this.isQuantifier()) {
       this.pos++;
-    }
-    this.skipPatternSpace();
-    if (this.rest > 0) {
-      const next = this.peek();
-      if (next === '*' || next === '+' || next === '?' || (next === '{' && this.isQuantifier())) {
-        this.pos++;
-        throw this.error(`Nested quantifier '${next}'.`);
-      }
+      throw this.error(`Nested quantifier '${this.pattern[this.pos - 1]}'.`);
     }
     return { kind: 'repeat', body: atom, min, max, lazy };
   }
 
-  private decimal(): number {
-    let value = 0;
-    while (isDigit(this.peek())) {
-      value = value * 10 + (this.pattern.charCodeAt(this.pos) - 48);
-      if (value > 0x7fffffff) throw this.error('CaptureGroup group numbers must be less than or equal to Int32.MaxValue.');
-      this.pos++;
-    }
-    return value;
-  }
-
   // ---- groups ----
 
+  /** A group, its `(` read; null for `(?imnsx-imnsx)`, which sets the options to the end of the group around it. */
   private group(): Node | null {
-    const open = this.pos;
-    this.pos++;
-    if (this.rest === 0 || this.peek() !== '?') {
-      if ((this.options & EXPLICIT_CAPTURE) !== 0) return this.closeGroup({ kind: 'group', capture: null, body: this.alternation(true) });
-      const capture: CaptureGroup = { name: null, at: open, closed: -1, number: 0 };
-      this.captures.push(capture);
-      return this.closeGroup({ kind: 'group', capture, body: this.alternation(true) }, capture);
+    const at = this.pos - 1;
+    // `(?)` opens a group, whose first token is then a quantifier that follows nothing.
+    if (this.peek() !== '?' || this.pattern[this.pos + 1] === ')') {
+      if ((this.options & EXPLICIT_CAPTURE) !== 0) return this.body((body) => ({ kind: 'group', capture: null, body }));
+      return this.capture({ name: null, at, closed: -1, number: this.unnamed++ });
     }
     this.pos++;
-    if (this.rest === 0) throw this.error('Unrecognized grouping construct.');
-    const ch = this.peek();
+    if (this.rest === 0) throw this.unrecognizedGroup();
+    const ch = this.pattern[this.pos++];
     switch (ch) {
       case ':':
-        this.pos++;
-        return this.closeGroup({ kind: 'group', capture: null, body: this.alternation(true) });
+        return this.body((body) => ({ kind: 'group', capture: null, body }));
       case '=':
       case '!':
-        this.pos++;
-        return this.closeGroup({ kind: 'look', behind: false, negate: ch === '!', body: this.alternation(true) });
+        return this.body((body) => ({ kind: 'look', behind: false, negate: ch === '!', body }));
       case '>':
-        this.pos++;
-        return this.closeGroup({ kind: 'atomic', body: this.alternation(true) });
-      case '#':
-        while (this.rest > 0 && this.peek() !== ')') this.pos++;
-        if (this.rest === 0) throw this.error('Unterminated (?#...) comment.');
-        this.pos++;
-        return null;
+        return this.body((body) => ({ kind: 'atomic', body }));
       case '(':
         throw notSupported('A conditional group, (?(…)…|…),');
       case '<':
       case "'": {
-        this.pos++;
-        if (ch === '<' && this.rest > 0 && (this.peek() === '=' || this.peek() === '!')) {
-          const negate = this.peek() === '!';
+        const next = this.peek();
+        if (next === '=' || next === '!') {
           this.pos++;
-          return this.closeGroup({ kind: 'look', behind: true, negate, body: this.alternation(true) });
+          if (ch === "'") throw this.unrecognizedGroup();
+          return this.body((body) => ({ kind: 'look', behind: true, negate: next === '!', body }));
         }
-        return this.namedGroup(ch === '<' ? '>' : "'", open);
+        if (this.rest === 0) throw this.unrecognizedGroup();
+        return this.namedGroup(ch === '<' ? '>' : "'", at);
       }
-      default:
-        return this.inlineOptions();
+      default: {
+        this.pos--;
+        const saved = this.options;
+        this.inlineOptions();
+        if (this.rest === 0) throw this.unrecognizedGroup();
+        const end = this.pattern[this.pos++];
+        if (end === ')') return null;
+        if (end !== ':') throw this.unrecognizedGroup();
+        const node = this.body((body) => ({ kind: 'group', capture: null, body }));
+        this.options = saved;
+        return node;
+      }
     }
   }
 
-  private namedGroup(close: string, open: number): Node {
-    const name = this.groupName();
-    if (this.rest > 0 && this.peek() === '-') {
-      // A balancing group: its names are checked as .NET checks them, and then it is refused.
-      this.pos++;
-      const other = this.groupName();
-      if (this.groups !== null && !this.knownName(other)) throw this.error(`Reference to undefined group name '${other}'.`);
-      throw notSupported('A balancing group, (?<name1-name2>…),');
-    }
-    if (this.rest === 0 || this.peek() !== close) throw this.error('Invalid group name: Group names must begin with a word character.');
+  private unrecognizedGroup(): Error {
+    return this.error('Unrecognized grouping construct.');
+  }
+
+  /** What a group holds, and the `)` that closes it. */
+  private body(node: (body: Node) => Node): Node {
+    const body = this.alternation(true);
     this.pos++;
-    const capture: CaptureGroup = { name, at: open, closed: -1, number: 0 };
+    return node(body);
+  }
+
+  private capture(capture: CaptureGroup): Node {
     this.captures.push(capture);
-    return this.closeGroup({ kind: 'group', capture, body: this.alternation(true) }, capture);
-  }
-
-  /** A group's name: a number, or word characters that do not start with a digit. */
-  private groupName(): string {
-    if (this.rest > 0 && isDigit(this.peek())) {
-      const number = this.decimal();
-      if (number === 0) throw this.error('CaptureGroup number cannot be zero.');
-      return String(number);
-    }
-    const start = this.pos;
-    while (this.rest > 0 && isWordChar(this.peek())) this.pos++;
-    if (this.pos === start) throw this.error('Invalid group name: Group names must begin with a word character.');
-    return this.pattern.slice(start, this.pos);
-  }
-
-  private knownName(name: string): boolean {
-    if (this.groups === null) return true;
-    if (/^\d+$/.test(name)) return this.groups.numbers.has(Number(name));
-    return this.groups.names.has(name);
-  }
-
-  private closeGroup(node: Node, capture?: CaptureGroup): Node {
-    // The alternation stopped at a `)`: it is this group's.
-    this.pos++;
-    if (capture !== undefined) capture.closed = this.pos;
+    const node = this.body((body) => ({ kind: 'group', capture, body }));
+    capture.closed = this.pos;
     return node;
   }
 
-  /** `(?imnsx-imnsx)`, which sets the options to the end of the group, or `(?imnsx-imnsx:…)`, for its body. */
-  private inlineOptions(): Node | null {
-    let options = this.options;
+  /** `(?<name>…)`, `(?<1>…)`, and the balancing `(?<name-other>…)`, checked as .NET checks it and then refused. */
+  private namedGroup(close: string, at: number): Node {
+    const [name, number] = this.peek() === '-' ? ['', undefined] : this.groupName(close, '-');
+    if (number === 0) throw this.error('Capture number cannot be zero.');
+    let balances = false;
+    if ((number !== undefined || name === '') && this.rest > 1 && this.peek() === '-') {
+      this.pos++;
+      const [other, known] = this.groupName(close);
+      if (known === undefined) throw this.undefinedGroup(other);
+      balances = true;
+    }
+    if ((number === undefined && !balances) || this.rest === 0 || this.pattern[this.pos++] !== close) throw this.unrecognizedGroup();
+    if (balances) throw notSupported('A balancing group, (?<name1-name2>…),');
+    return this.capture({ name, at, closed: -1, number: number! });
+  }
+
+  /** A group's name and the number it stands for, undefined for a group the pattern lacks, up to `close` or `or`. */
+  private groupName(close: string, or = close): [string, number | undefined] {
+    const invalid = 'Invalid group name: Group names must begin with a word character.';
+    const [name, number] = this.known();
+    if (name === '') throw this.error(invalid);
+    if (number === undefined && or === close) throw this.undefinedGroup(name);
+    if (this.rest > 0 && this.peek() !== close && this.peek() !== or) throw this.error(invalid);
+    return [name, number];
+  }
+
+  private undefinedGroup(name: string): Error {
+    return this.error(isDigit(name[0]) ? `Reference to undefined group number ${name}.` : `Reference to undefined group name '${name}'.`);
+  }
+
+  /** The name or the number written here, '' for neither, and the number of the group it names, if the pattern has it. */
+  private known(): [string, number | undefined] {
+    if (isDigit(this.peek())) {
+      const number = this.decimal();
+      return [String(number), this.opened.has(number) ? number : undefined];
+    }
+    const name = this.name();
+    return [name, this.names.get(name)];
+  }
+
+  /** The letters of `(?imnsx-imnsx`, in either case: each sets its option, or clears it after a `-` until a `+`. */
+  private inlineOptions(): void {
     let off = false;
-    while (this.rest > 0) {
+    for (; this.rest > 0; this.pos++) {
       const ch = this.peek();
-      let bit = 0;
-      if (ch === '-') {
-        off = true;
-        this.pos++;
+      if (ch === '-' || ch === '+') {
+        off = ch === '-';
         continue;
       }
-      if (ch === 'i') bit = IGNORE_CASE;
-      else if (ch === 'm') bit = MULTILINE;
-      else if (ch === 'n') bit = EXPLICIT_CAPTURE;
-      else if (ch === 's') bit = SINGLELINE;
-      else if (ch === 'x') bit = IGNORE_WHITESPACE;
-      else break;
-      options = off ? options & ~bit : options | bit;
-      this.pos++;
+      const bit = INLINE_OPTIONS.get(ch);
+      if (bit === undefined) return;
+      this.options = off ? this.options & ~bit : this.options | bit;
     }
-    if (this.rest === 0) throw this.error('Unrecognized grouping construct.');
-    if (this.peek() === ')') {
-      this.pos++;
-      this.options = options;
-      return null;
-    }
-    if (this.peek() !== ':') {
-      this.pos++;
-      throw this.error('Unrecognized grouping construct.');
-    }
-    this.pos++;
-    const saved = this.options;
-    this.options = options;
-    const body = this.alternation(true);
-    this.options = saved;
-    return this.closeGroup({ kind: 'group', capture: null, body });
   }
 
   // ---- escapes ----
 
+  /** What a backslash writes outside a class, the backslash read and something after it. */
   private backslash(): Node {
-    if (this.rest === 0) throw this.error('Illegal \\ at end of pattern.');
     const ch = this.peek();
     switch (ch) {
       case 'b':
@@ -666,6 +734,7 @@ class Parser {
         return { kind: 'anchor', which: 'absoluteEnd' };
       case 'G':
         this.pos++;
+        if (this.scanning) return NOTHING;
         throw notSupported('\\G');
       case 'w':
       case 'W':
@@ -675,83 +744,76 @@ class Parser {
       case 'D':
       case 'p':
       case 'P':
-        return { kind: 'set', set: this.caseless(this.classEscape()) };
-      case 'k':
-        return this.namedReference();
-      case '<':
-      case "'":
-        return this.namedReference();
-      default:
-        if (ch >= '1' && ch <= '9') {
-          const reference = this.numberedReference();
-          if (reference !== null) return reference;
-        }
-        return this.literal(this.charEscape());
-    }
-  }
-
-  /** `\k<name>`, `\k'name'`, and the older `\<name>`. */
-  private namedReference(): Node {
-    const start = this.pos;
-    if (this.peek() === 'k') this.pos++;
-    const open = this.rest > 0 ? this.peek() : '';
-    if (open !== '<' && open !== "'") {
-      if (this.pattern[start] === 'k') throw this.error('Malformed \\k<...> named back reference.');
-      this.pos = start;
-      return this.literal(this.charEscape());
-    }
-    this.pos++;
-    const name = this.groupName();
-    const close = open === '<' ? '>' : "'";
-    if (this.rest === 0 || this.peek() !== close) throw this.error('Malformed \\k<...> named back reference.');
-    this.pos++;
-    if (!this.knownName(name)) {
-      throw this.error(/^\d+$/.test(name) ? `Reference to undefined group number ${name}.` : `Reference to undefined group name '${name}'.`);
-    }
-    return this.reference(name);
-  }
-
-  /** `\1` to `\9` and more digits: a group's number, or, past nine and undefined, an octal escape. */
-  private numberedReference(): Node | null {
-    const start = this.pos;
-    if (this.ecma) {
-      // ECMAScript: the longest run of digits that names a group.
-      let number = -1;
-      let value = 0;
-      let end = this.pos;
-      while (isDigit(this.peek())) {
-        value = value * 10 + (this.pattern.charCodeAt(this.pos) - 48);
         this.pos++;
-        if (this.groups === null || this.groups.numbers.has(value)) {
-          number = value;
-          end = this.pos;
-        }
-      }
-      this.pos = end;
-      if (number >= 0) return this.reference(String(number));
-      this.pos = start;
-      return null;
+        // The first reading leaves a property's name to the second.
+        return this.scanning ? NOTHING : { kind: 'set', set: this.caseless(this.classEscape(ch)) };
+      default:
+        return this.reference() ?? this.escapedLiteral();
     }
-    const number = this.decimal();
-    if (this.groups === null || this.groups.numbers.has(number)) return this.reference(String(number));
-    if (number <= 9) throw this.error(`Reference to undefined group number ${number}.`);
+  }
+
+  /**
+   * A backreference: `\1`, `\k<name>`, `\k'name'`, or the older `\<name>`. Null, with nothing read, for what is none: a
+   * number past nine no group has, which may be an octal escape, or a name nothing closes.
+   */
+  private reference(): Node | null {
+    const start = this.pos;
+    let open = this.peek();
+    if (open === 'k') {
+      if (this.rest > 1) {
+        open = this.pattern[this.pos + 1];
+        this.pos += 2;
+      }
+      if ((open !== '<' && open !== "'") || this.rest === 0) throw this.error('Malformed \\k<...> named back reference.');
+    } else if ((open === '<' || open === "'") && this.rest > 1) {
+      this.pos++;
+    } else {
+      return open >= '1' && open <= '9' ? this.numberedReference() : null;
+    }
+    const [name, number] = this.known();
+    if (name !== '' && this.rest > 0 && this.pattern[this.pos++] === (open === '<' ? '>' : "'")) {
+      if (this.scanning) return NOTHING;
+      if (number === undefined) throw this.undefinedGroup(name);
+      return this.backreference(number);
+    }
     this.pos = start;
     return null;
   }
 
-  private reference(name: string): Node {
-    return {
-      kind: 'backreference',
-      name: /^\d+$/.test(name) ? null : name,
-      number: /^\d+$/.test(name) ? Number(name) : 0,
-      caseless: (this.options & IGNORE_CASE) !== 0,
-      at: this.pos,
-    };
+  private numberedReference(): Node | null {
+    const start = this.pos;
+    if (this.ecma) {
+      // ECMAScript: the longest run of digits that names a group open before it.
+      let number = -1;
+      let value = 0;
+      while (isDigit(this.peek())) {
+        value = value * 10 + (this.pattern.charCodeAt(this.pos) - 48);
+        if (value > this.top) break;
+        if ((this.opened.get(value) ?? start) < start - 1) number = value;
+        this.pos++;
+      }
+      if (number >= 0) return this.backreference(number);
+    } else {
+      const number = this.decimal();
+      if (this.scanning) return NOTHING;
+      if (this.opened.has(number)) return this.backreference(number);
+      if (number <= 9) throw this.undefinedGroup(String(number));
+    }
+    this.pos = start;
+    return null;
   }
 
-  /** `\w \W \s \S \d \D \p{…} \P{…}`, as a set. */
-  private classEscape(): Ranges {
-    const ch = this.pattern[this.pos++];
+  private backreference(number: number): Node {
+    return { kind: 'backreference', number, caseless: (this.options & IGNORE_CASE) !== 0, at: this.pos };
+  }
+
+  private escapedLiteral(): Node {
+    const unit = this.charEscape();
+    return this.scanning ? NOTHING : this.literal(unit);
+  }
+
+  /** `\w \W \s \S \d \D \p{…} \P{…}`, its letter read, as a set. */
+  private classEscape(ch: string): Ranges {
     switch (ch) {
       case 'w':
         return this.ecma ? ECMA_WORD : wordClass();
@@ -775,17 +837,12 @@ class Parser {
   /** The `{name}` after `\p` or `\P`. */
   private property(): Ranges {
     if (this.rest < 3) throw this.error('Incomplete \\p{X} character escape.');
-    if (this.peek() !== '{') throw this.error('Malformed \\p{X} character escape.');
-    this.pos++;
+    if (this.pattern[this.pos++] !== '{') throw this.error('Malformed \\p{X} character escape.');
     const start = this.pos;
-    while (this.rest > 0 && this.peek() !== '}') {
-      const ch = this.peek();
-      if (!(isWordChar(ch) || ch === '-')) throw this.error('Malformed \\p{X} character escape.');
-      this.pos++;
-    }
+    while (this.rest > 0 && (isWordChar(this.peek()) || this.peek() === '-')) this.pos++;
     const name = this.pattern.slice(start, this.pos);
-    if (this.rest === 0) throw this.error('Incomplete \\p{X} character escape.');
-    this.pos++;
+    if (this.rest === 0 || this.pattern[this.pos++] !== '}') throw this.error('Incomplete \\p{X} character escape.');
+    if (this.scanning) return NONE;
     // Under IgnoreCase, each of the three cased categories reads as all of them, as .NET's AddCategoryFromName has it.
     if ((this.options & IGNORE_CASE) !== 0 && (name === 'Lu' || name === 'Ll' || name === 'Lt')) {
       return [category('Lu'), category('Ll'), category('Lt')].reduce(union);
@@ -803,8 +860,7 @@ class Parser {
   }
 
   /** One character written as an escape, with the backslash already read (`ScanCharEscape`). */
-  private charEscape(inClass = false): number {
-    if (this.rest === 0) throw this.error('Illegal \\ at end of pattern.');
+  private charEscape(): number {
     const ch = this.pattern[this.pos++];
     if (ch >= '0' && ch <= '7') {
       this.pos--;
@@ -818,8 +874,7 @@ class Parser {
       case 'a':
         return 0x07;
       case 'b':
-        if (inClass) return 0x08;
-        break;
+        return 0x08;
       case 'e':
         return 0x1b;
       case 'f':
@@ -878,122 +933,72 @@ class Parser {
 
   // ---- classes ----
 
-  /** A `[…]` class, the `[` read: its members, a leading `^`, ranges, and a trailing `-[…]` subtracted. */
+  /**
+   * A `[…]` class, its `[` read: its members, a leading `^`, ranges, and a trailing `-[…]` subtracted. A `-` makes a
+   * range only after one character: after `\w` or a range it is a member, so `[\w-.]` holds a word character, `-` and `.`.
+   */
   private characterClass(): Ranges {
     let negate = false;
-    if (this.rest > 0 && this.peek() === '^') {
-      negate = true;
+    // A `]` that comes first is a member, except after ECMAScript's `[^`.
+    let first = true;
+    if (this.peek() === '^') {
       this.pos++;
+      negate = true;
+      first = !(this.ecma && this.peek() === ']');
     }
     const pairs: [number, number][] = [];
     let set: Ranges = NONE;
-    let first = true;
-    let subtracted: Ranges | null = null;
-    while (true) {
-      if (this.rest === 0) throw this.error('Unterminated [] set.');
-      let ch = this.peek();
+    let subtracted: Ranges = NONE;
+    let low: number | null = null;
+    for (; this.rest > 0; first = false) {
+      let ch = this.pattern[this.pos++];
+      let unit = ch.charCodeAt(0);
+      let subtracts = false;
       if (ch === ']' && !first) {
-        this.pos++;
-        break;
+        // The case is taken in before a negation, as .NET adds a class's case peers to its members: `[^a]` under
+        // IgnoreCase refuses the `A` too.
+        const members = this.scanning ? NONE : this.caseless(union(set, normalize(pairs)));
+        return intersect(negate ? complement(members) : members, complement(subtracted));
       }
-      first = false;
-      if (ch === '-' && this.pattern[this.pos + 1] === '[' && (pairs.length > 0 || set.length > 0)) {
-        this.pos += 2;
-        subtracted = this.characterClass();
-        if (this.rest === 0 || this.peek() !== ']') throw this.error('A subtraction must be the last element in a character class.');
-        this.pos++;
-        break;
-      }
-      this.pos++;
-      let low: number;
-      if (ch === '\\') {
-        if (this.rest === 0) throw this.error('Illegal \\ at end of pattern.');
+      if (ch === '\\' && this.rest > 0) {
         ch = this.peek();
         if ('wWsSdDpP'.includes(ch)) {
-          const escaped = this.classEscape();
-          if (this.rest > 1 && this.peek() === '-' && this.pattern[this.pos + 1] !== ']' && this.pattern[this.pos + 1] !== '[') {
-            this.pos++;
-            throw this.error(`Cannot include class \\${ch} in character range.`);
-          }
-          set = union(set, escaped);
+          this.pos++;
+          if (low !== null && !this.scanning) throw this.error(`Cannot include class \\${ch} in character range.`);
+          set = union(set, this.classEscape(ch));
           continue;
         }
-        low = this.charEscape(true);
-      } else {
-        low = ch.charCodeAt(0);
+        unit = this.charEscape();
+        if (ch === '-') {
+          // An escaped `-` ends a range, and never begins one.
+          if (this.scanning) continue;
+          if (low !== null && low > unit) throw this.error('[x-y] range in reverse order.');
+          pairs.push([low ?? unit, unit]);
+          low = null;
+          continue;
+        }
+        ch = '';
       }
-      if (this.rest > 1 && this.peek() === '-' && this.pattern[this.pos + 1] !== ']') {
-        if (this.pattern[this.pos + 1] === '[') {
-          pairs.push([low, low]);
-          continue;
-        }
+      if (low !== null) {
+        subtracts = ch === '[' && !this.scanning;
+        if (!subtracts && low > unit && !this.scanning) throw this.error('[x-y] range in reverse order.');
+        pairs.push([low, subtracts ? low : unit]);
+        low = null;
+      } else if (this.rest > 1 && this.peek() === '-' && this.pattern[this.pos + 1] !== ']') {
+        low = unit;
         this.pos++;
-        let high: number;
-        const next = this.pattern[this.pos++];
-        if (next === '\\') {
-          if (this.rest > 0 && 'wWsSdDpP'.includes(this.peek())) {
-            this.pos++;
-            throw this.error(`Cannot include class \\${this.pattern[this.pos - 1]} in character range.`);
-          }
-          high = this.charEscape(true);
-        } else {
-          high = next.charCodeAt(0);
-        }
-        if (high < low) throw this.error('[x-y] range in reverse order.');
-        pairs.push([low, high]);
+      } else if (ch === '-' && this.peek() === '[' && !first) {
+        this.pos++;
+        subtracts = true;
       } else {
-        pairs.push([low, low]);
+        pairs.push([unit, unit]);
+      }
+      if (subtracts) {
+        subtracted = this.characterClass();
+        if (!this.scanning && this.rest > 0 && this.peek() !== ']') throw this.error('A subtraction must be the last element in a character class.');
       }
     }
-    // The case is taken in before a negation, as .NET adds a class's case peers to its members: `[^a]` under
-    // IgnoreCase refuses the `A` too.
-    let result = this.caseless(union(set, normalize(pairs)));
-    if (negate) result = complement(result);
-    if (subtracted !== null) result = intersect(result, complement(subtracted));
-    return result;
-  }
-}
-
-// ---- the groups' numbers -------------------------------------------------------------------------------------
-
-/**
- * .NET's numbers for the captures (`RegexParser.AssignNameSlots`): a name that is a number keeps it, the unnamed
- * groups are numbered from 1 in the order they open, and the named ones after them, each taking the lowest number
- * left. A number or a name two groups share is refused: the browser keeps each group apart.
- */
-function assignNumbers(captures: CaptureGroup[], strict: boolean): void {
-  const used = new Set<number>();
-  const shared = (): void => {
-    if (strict) throw notSupported('A group number or name two groups share');
-  };
-  for (const capture of captures) {
-    if (capture.name !== null && /^\d+$/.test(capture.name)) {
-      capture.number = Number(capture.name);
-      if (used.has(capture.number)) shared();
-      used.add(capture.number);
-    }
-  }
-  let next = 1;
-  for (const capture of captures) {
-    if (capture.name !== null) continue;
-    capture.number = next++;
-    if (used.has(capture.number)) shared();
-    used.add(capture.number);
-  }
-  const named = new Map<string, number>();
-  for (const capture of captures) {
-    if (capture.name === null || /^\d+$/.test(capture.name)) continue;
-    const known = named.get(capture.name);
-    if (known !== undefined) {
-      // .NET gives a name used again the number it took the first time.
-      shared();
-      capture.number = known;
-      continue;
-    }
-    while (used.has(next)) next++;
-    capture.number = next++;
-    used.add(capture.number);
-    named.set(capture.name, capture.number);
+    throw this.error('Unterminated [] set.');
   }
 }
 
@@ -1063,14 +1068,13 @@ function walk(node: Node, path: Node[], visit: (placed: Placed) => void): void {
  * browser would read where .NET fails, or under `IgnoreCase`, which only JavaScript's `i` could compare; and a
  * capture in a loop that may leave it unset, which JavaScript forgets and .NET keeps.
  */
-function refuseWhatDiffers(root: Node, captures: CaptureGroup[], ecma: boolean): void {
+function refuseWhatDiffers(root: Node, ecma: boolean): void {
   const placed: Placed[] = [];
   walk(root, [], (item) => placed.push(item));
   const groupOf = new Map<number, Placed>();
   for (const item of placed) {
     if (item.node.kind === 'group' && item.node.capture !== null) groupOf.set(item.node.capture.number, item);
   }
-  const numberOf = (name: string): number => captures.find((capture) => capture.name === name)?.number ?? -1;
   for (const item of placed) {
     const node = item.node;
     // A turn of a loop past its minimum that matches nothing: JavaScript refuses it, .NET takes it, and the
@@ -1091,9 +1095,16 @@ function refuseWhatDiffers(root: Node, captures: CaptureGroup[], ecma: boolean):
     if (node.kind !== 'backreference') continue;
     if (node.caseless) throw notSupported('A backreference under IgnoreCase');
     if (item.path.some((above) => above.kind === 'look' && above.behind)) throw notSupported('A backreference in a lookbehind');
-    if (ecma) continue;
-    const number = node.name !== null ? numberOf(node.name) : node.number;
-    const group = groupOf.get(number);
+    const group = groupOf.get(node.number);
+    if (ecma) {
+      // A group that did not match reads as nothing in both, but a turn of a loop forgets it in JavaScript alone, so
+      // one read before it closes answers what the turn before took in .NET, and nothing in the browser.
+      const loop = (above: Node): boolean => above.kind === 'repeat' && above.max > 1 && item.path.includes(above);
+      if (group !== undefined && (group.node as { capture: CaptureGroup }).capture.closed > node.at && group.path.some(loop)) {
+        throw notSupported('A backreference a loop reads before its group closes');
+      }
+      continue;
+    }
     if (group === undefined) throw notSupported('A backreference to a group that may not have matched');
     const capture = (group.node as { capture: CaptureGroup }).capture;
     if (capture.closed < 0 || capture.closed > node.at) throw notSupported('A backreference to a group that may not have matched');
@@ -1140,7 +1151,7 @@ interface Written {
   readonly groups: Map<number, number>;
 }
 
-function write(root: Node, captures: readonly CaptureGroup[]): Written {
+function write(root: Node): Written {
   let next = 1;
   const groups = new Map<number, number>();
   let wordSource: string | null = null;
@@ -1181,11 +1192,8 @@ function write(root: Node, captures: readonly CaptureGroup[]): Written {
         else quantifier = `{${node.min},${max}}`;
         return body + quantifier + (node.lazy ? '?' : '');
       }
-      case 'backreference': {
-        // A name is read as the number .NET gave its group.
-        const number = node.name === null ? node.number : (captures.find((capture) => capture.name === node.name)?.number ?? 0);
-        return `(?:\\${groups.get(number) ?? 0})`;
-      }
+      case 'backreference':
+        return `(?:\\${groups.get(node.number) ?? 0})`;
       case 'anchor':
         switch (node.which) {
           case 'start':
@@ -1233,24 +1241,14 @@ interface Compiled {
 function compile(pattern: string, options: number): Compiled {
   if ((options & RIGHT_TO_LEFT) !== 0) throw notSupported('RegexOptions.RightToLeft');
   const behavior = caseBehavior(options);
-  // A pre-scan finds the groups, for a backreference read before its group to be checked as .NET checks it.
-  let groups: Groups | null = null;
-  try {
-    const scan = new Parser(pattern, options, behavior, null);
-    scan.parse();
-    assignNumbers(scan.captures, false);
-    groups = {
-      names: new Set(scan.captures.filter((c) => c.name !== null && !/^\d+$/.test(c.name)).map((c) => c.name!)),
-      numbers: new Set([0, ...scan.captures.map((c) => c.number)]),
-    };
-  } catch {
-    groups = { names: new Set(), numbers: new Set([0]) };
-  }
-  const parser = new Parser(pattern, options, behavior, groups);
+  const parser = new Parser(pattern, options, behavior);
   const root = parser.parse();
-  assignNumbers(parser.captures, true);
-  refuseWhatDiffers(root, parser.captures, (options & ECMASCRIPT) !== 0);
-  const written = write(root, parser.captures);
+  if (new Set(parser.captures.map((capture) => capture.number)).size < parser.captures.length) {
+    // The browser keeps each group apart.
+    throw notSupported('A group number or name two groups share');
+  }
+  refuseWhatDiffers(root, (options & ECMASCRIPT) !== 0);
+  const written = write(root);
   const names = new Map<number, string>([[0, '0']]);
   const numberByName = new Map<string, number>([['0', 0]]);
   for (const capture of parser.captures) {
@@ -1299,7 +1297,10 @@ export class RegexGroup extends RegexCapture {
 /** A group missing from a match, by a number or a name its regex does not have. */
 const MISSING = new RegexGroup('', 0, 0, false, '');
 
-/** `GroupCollection`: a match's groups by .NET's number or by name, in the order of the numbers. */
+/**
+ * `GroupCollection`: a match's groups by .NET's number or by name. Walked, it counts from 0 and reads each count as a
+ * NUMBER, as .NET's does: over `(?<2>a)`, whose groups are 0 and 2, the second one walked is the group 1 it lacks.
+ */
 export class RegexGroupCollection {
   constructor(
     private readonly all: readonly RegexGroup[],
@@ -1325,11 +1326,16 @@ export class RegexGroupCollection {
   }
 
   get keys(): string[] {
-    return this.all.map((group) => group.name);
+    return this.values.map((group) => group.name);
   }
 
   get values(): RegexGroup[] {
-    return [...this.all];
+    return this.all.map((_, i) => this.item(i));
+  }
+
+  /** What `Split` puts in after a piece: a text for each group that matched, found by its place and read by number. */
+  captured(): string[] {
+    return this.all.flatMap((group, i) => (i > 0 && group.success ? [this.item(i).value] : []));
   }
 
   /** The group of the highest number, which `$+` writes. */
@@ -1338,7 +1344,7 @@ export class RegexGroupCollection {
   }
 
   [Symbol.iterator](): Iterator<RegexGroup> {
-    return this.all[Symbol.iterator]();
+    return this.values[Symbol.iterator]();
   }
 }
 
@@ -1378,7 +1384,7 @@ export class RegexMatch extends RegexGroup {
   result(replacement: string): string {
     if (replacement == null) throw argumentNull('replacement');
     if (this.regex === null || !this.success) {
-      throw exception('System.NotSupportedException', 'Result cannot be called on a failed RegexMatch.');
+      throw exception('System.NotSupportedException', 'Result cannot be called on a failed Match.');
     }
     return this.regex.substitution(replacement).apply(this);
   }
@@ -1410,78 +1416,77 @@ type Part =
   | { readonly group: number }
   | { readonly special: 'left' | 'right' | 'last' | 'whole' };
 
-const SPECIALS: Record<string, Part> = {
-  '&': { group: 0 },
-  '`': { special: 'left' },
-  "'": { special: 'right' },
-  '+': { special: 'last' },
-  _: { special: 'whole' },
-};
+const SPECIALS: ReadonlyMap<string, Part> = new Map<string, Part>([
+  ['$', { text: '$' }],
+  ['&', { group: 0 }],
+  ['`', { special: 'left' }],
+  ["'", { special: 'right' }],
+  ['+', { special: 'last' }],
+  ['_', { special: 'whole' }],
+]);
 
 /** A replacement read by .NET's rules (`RegexParser.ScanReplacement`), against the groups of one regex. */
-class Substitution {
+class Substitution extends Reader {
   private readonly parts: Part[] = [];
 
-  constructor(replacement: string, regex: Regex, ecma: boolean) {
+  constructor(
+    replacement: string,
+    private readonly regex: Regex,
+    private readonly ecma: boolean,
+  ) {
+    super(replacement);
     let text = '';
-    let pos = 0;
-    while (pos < replacement.length) {
-      const ch = replacement[pos++];
-      if (ch !== '$' || pos >= replacement.length) {
-        text += ch;
-        continue;
-      }
-      const back = pos;
-      let next = replacement[pos];
-      const angled = next === '{' && replacement.length - pos > 1;
-      if (angled) next = replacement[++pos];
-      let part: Part | null = null;
-      if (isDigit(next)) {
-        if (!angled && ecma) {
-          // ECMAScript: the longest run of digits that names a group.
-          let value = 0;
-          let end = -1;
-          while (isDigit(replacement[pos])) {
-            value = value * 10 + (replacement.charCodeAt(pos) - 48);
-            pos++;
-            if (regex.hasGroup(value)) {
-              part = { group: value };
-              end = pos;
-            }
-          }
-          if (end >= 0) pos = end;
-        } else {
-          let value = 0;
-          while (isDigit(replacement[pos])) value = value * 10 + (replacement.charCodeAt(pos++) - 48);
-          if ((!angled || replacement[pos++] === '}') && regex.hasGroup(value)) part = { group: value };
-        }
-      } else if (angled && next !== undefined && isWordChar(next)) {
-        const start = pos;
-        while (pos < replacement.length && isWordChar(replacement[pos])) pos++;
-        const name = replacement.slice(start, pos);
-        if (replacement[pos++] === '}') {
-          const number = regex.groupNumberFromName(name);
-          if (number >= 0) part = { group: number };
-        }
-      } else if (!angled && next === '$') {
-        pos++;
-        text += '$';
-        continue;
-      } else if (!angled && next in SPECIALS) {
-        pos++;
-        part = SPECIALS[next];
-      }
+    while (this.rest > 0) {
+      const ch = this.pattern[this.pos++];
+      const back = this.pos;
+      const part = ch === '$' ? this.dollar() : null;
       if (part === null) {
-        // Not one of .NET's: the `$` is text, and what follows it is read again as text.
-        pos = back;
-        text += '$';
-        continue;
+        // Text, or a `$` that writes nothing of .NET's: what follows it is read again as text.
+        this.pos = back;
+        text += ch;
+      } else if ('text' in part) {
+        text += part.text;
+      } else {
+        if (text.length > 0) this.parts.push({ text });
+        text = '';
+        this.parts.push(part);
       }
-      if (text.length > 0) this.parts.push({ text });
-      text = '';
-      this.parts.push(part);
     }
     if (text.length > 0) this.parts.push({ text });
+  }
+
+  /** What a `$` writes, the `$` read, or null for a `$` that is text. */
+  private dollar(): Part | null {
+    if (this.peek() === '{' && this.rest > 1) {
+      this.pos++;
+      const number = isDigit(this.peek()) ? this.decimal() : this.regex.groupNumberFromName(this.name());
+      return this.pattern[this.pos++] === '}' && this.regex.hasGroup(number) ? { group: number } : null;
+    }
+    if (isDigit(this.peek())) return this.numbered();
+    const special = SPECIALS.get(this.peek()) ?? null;
+    if (special !== null) this.pos++;
+    return special;
+  }
+
+  /** `$1`: every digit that follows, or, under ECMAScript, the longest run of them that names a group. */
+  private numbered(): Part | null {
+    if (!this.ecma) {
+      const number = this.decimal();
+      return this.regex.hasGroup(number) ? { group: number } : null;
+    }
+    let part: Part | null = null;
+    let end = this.pos;
+    let value = 0;
+    while (isDigit(this.peek())) {
+      value = value * 10 + (this.pattern.charCodeAt(this.pos) - 48);
+      if (value > 0x7fffffff) throw this.tooLarge();
+      this.pos++;
+      if (!this.regex.hasGroup(value)) continue;
+      part = { group: value };
+      end = this.pos;
+    }
+    this.pos = end;
+    return part;
   }
 
   apply(match: RegexMatch): string {
@@ -1580,7 +1585,7 @@ export class Regex {
   /** `Regex.Unescape`: each escape read as a pattern's, refused as .NET refuses it. */
   static unescape(str: string): string {
     if (str == null) throw argumentNull('str');
-    const parser = new Parser(str, 0, 'invariant', null);
+    const parser = new Parser(str, 0, 'invariant');
     let out = '';
     let pos = 0;
     while (pos < str.length) {
@@ -1588,6 +1593,8 @@ export class Regex {
         out += str[pos++];
         continue;
       }
+      // A backslash with nothing after it is dropped.
+      if (pos === str.length - 1) break;
       const [unit, next] = parser.escapeAt(pos);
       out += String.fromCharCode(unit);
       pos = next;
@@ -1760,9 +1767,7 @@ export class Regex {
       out.push(input.slice(last, match.index));
       last = match.index + match.length;
       // A captured group's text goes in after the piece it ended, as .NET's does: the groups that matched.
-      for (const group of match.groups.values.slice(1)) {
-        if (group.success) out.push(group.value);
-      }
+      out.push(...match.groups.captured());
       left--;
       match = match.nextMatch();
     }

@@ -1,3 +1,24 @@
+## Prior art
+
+- **Flutter.** Dart has one flavour, ECMAScript's, on every platform: `RegExp`'s own documentation says it has "the
+  same syntax and semantics as JavaScript regular expressions"
+  ([`regexp.dart`](https://github.com/dart-lang/sdk/blob/main/sdk/lib/core/regexp.dart)), the native VM carries an engine
+  of that flavour, and on the web a `RegExp` is the browser's own, a bad pattern a `FormatException`
+  ([`regexp_helper.dart`](https://github.com/dart-lang/sdk/blob/main/sdk/lib/_internal/js_runtime/lib/regexp_helper.dart)).
+  The cost is the flavour: `\w` and `\d` are ASCII, and `.` takes half of an emoji unless the author asks for `unicode`.
+  Its own fields filter with it (`FilteringTextInputFormatter`), so a filter means one thing on every target.
+- **Blazor.** WebAssembly runs .NET's own library in the browser, so a pattern is .NET's by construction, and the page
+  downloads the engine with the runtime. `RegexOptions.Compiled` is ignored where code cannot be compiled at run time
+  ([`Regex.cs`](https://github.com/dotnet/runtime/blob/main/src/libraries/System.Text.RegularExpressions/src/System/Text/RegularExpressions/Regex.cs)),
+  and Blazor Server matches on the server, a round trip for each keystroke a field checks.
+- **.NET MAUI.** The app is .NET on every platform, and the engine is .NET's: there is nothing to cross.
+
+What this takes from Flutter is the property its choice buys: one flavour, so a pattern means the same on every target.
+The flavour is .NET's rather than JavaScript's because the language is C#: the same `Regex` runs on the server, on Photon
+and in the browser, and a pattern that read `é` as a letter in two of them and not in the third is what the conformance
+suite exists to refuse. It differs from Blazor in the price: the browser's engine runs the pattern, and only the page that
+uses one downloads the reader of .NET's syntax.
+
 ## Context
 
 The runtime carries .NET's behaviour as twins: `StringBuilder`, `Dictionary`, `decimal`, the dates. A regular
@@ -19,9 +40,6 @@ ends, the group numbers and the case (measured in #1131).
 
 ## Decisions
 
-- **Flutter's answer, and why it is not ours.** Dart's `RegExp` is ECMAScript's on every platform, so Flutter
-  solves it by having one flavour. Here the language is C# and the bar is that a translation executes identically
-  on both sides, so the flavour is .NET's and the browser's engine is made to run it.
 - **A translator, written once in the runtime.** The runtime's `Regex` parses the pattern with .NET's grammar, its errors
   .NET's at .NET's offsets, and writes a `RegExp` source WITHOUT the `u` flag, so the browser walks UTF-16 code
   units as .NET does (`.` takes half of an emoji on both):
@@ -39,6 +57,10 @@ ends, the group numbers and the case (measured in #1131).
   - the groups numbered as .NET numbers them, unnamed before named, with a map from .NET's numbers to the
     `RegExp`'s, through which a backreference, a match's groups and a replacement read; an atomic group as a
     lookahead captured and read back.
+- **A pattern is read twice, as .NET reads it.** The first reading finds the groups and takes every escape, class and
+  comment on its way, and the second builds the tree. One reading would take the same sound patterns, but it reports the
+  first error a reader meets and .NET reports the first its first reading meets, and a group's number has to be known
+  before a backreference that comes earlier. A replacement is read with the same reader of numbers and names.
 - **What cannot be written is refused.** A `NotSupportedException` naming the construct, when the pattern is built:
   never a pattern that matches differently.
 - **Matching walks as .NET walks.** `Match`, `Matches`, `Replace`, `Split` and `NextMatch` drive the `RegExp` from a
@@ -68,5 +90,7 @@ ends, the group numbers and the case (measured in #1131).
   `NonBacktracking` engine and the documented semantics find (`\W+\B` over two spaces and a letter, `a[^aA]{1,2}\b`
   over `a.Iz`). → The twin gives the documented answer: where .NET's two engines disagree, .NET has no one answer,
   and the seeded comparison counts such a case apart when the twin's answer is the `NonBacktracking` one.
+- .NET 10's own engine can turn forever over a loop whose body may match nothing, taking memory as it goes, which
+  ended the seeded test's host with no message. → The test asks the twin first and .NET only what the twin takes.
 - The categories follow the browser's Unicode. → The same choice `char.GetUnicodeCategory` made; the characters a
   later Unicode added are the only difference measured.

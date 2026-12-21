@@ -52,6 +52,21 @@ describe('a pattern read as .NET reads it (#1131)', () => {
     expect(new Regex('[^a]', IGNORE_CASE).isMatch('A')).toBe(false);
   });
 
+  it('takes a `-` after a class or a range as a member', () => {
+    expect(new Regex('[\\w-.]+').match('ana.b-c@x').value).toBe('ana.b-c');
+    expect(new Regex('[a-c-x]+').match('zb-xz').value).toBe('b-x');
+    expect(() => new Regex('[a-\\w]')).toThrow('Cannot include class \\w in character range.');
+  });
+
+  it('reads a comment as nothing, between a letter and its quantifier too', () => {
+    expect(new Regex('a(?#one letter)*b').match('aaab').value).toBe('aaab');
+  });
+
+  it('reports the malformed escape, class or comment its first reading meets', () => {
+    expect(() => new Regex('*a\\q')).toThrow("Invalid pattern '*a\\q' at offset 4. Unrecognized escape sequence \\q.");
+    expect(() => new Regex('a**')).toThrow("Nested quantifier '*'.");
+  });
+
   it('scopes an inline option to its group', () => {
     expect(Regex.isMatch('aB', 'a(?i)b')).toBe(true);
     expect(Regex.isMatch('AB', '(?i:a)b')).toBe(false);
@@ -102,6 +117,15 @@ describe('matching walks the text as .NET walks it', () => {
   });
 });
 
+describe('groups whose numbers leave a gap', () => {
+  it('walks and splits them by number, as .NET does', () => {
+    const match = new Regex('(?<2>b)').match('abc');
+    expect(match.groups.item(2).value).toBe('b');
+    expect([...match.groups].map((group) => group.success)).toEqual([true, false]);
+    expect(new Regex('(?<2>b)').split('abc')).toEqual(['a', '', 'c']);
+  });
+});
+
 describe('a replacement read by .NET’s rules', () => {
   it.each([
     ['John Smith', '(\\w+) (\\w+)', '$2, $1', 'Smith, John'],
@@ -141,6 +165,11 @@ describe('Split, Escape and Unescape', () => {
 });
 
 describe('what cannot cross is refused', () => {
+  it('refuses a backreference a loop reads before its group closes, under ECMAScript', () => {
+    expect(() => new Regex('([a-c](?!\\z\\1)){1,2}', 256)).toThrow('does not cross to the browser');
+    expect(new Regex('(a)\\1', 256).isMatch('aa')).toBe(true);
+  });
+
   const thrown = (build: () => unknown): string => {
     try {
       build();
