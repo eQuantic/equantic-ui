@@ -292,5 +292,10 @@ unknown route is.
 #### Scenario: An authorization service that fails
 
 - **WHEN** an app's `IServerActionAuthorizationService` throws, or cannot be built, when an action is posted
-- **THEN** the answer is a JSON error with status 500, logged, and a service that cannot be built at all stops the
-  app where `MapUI` maps the endpoint
+- **THEN** the answer is a JSON error with status 500, logged
+
+#### Scenario: An authorization service that only a request can build
+
+- **WHEN** an app registers a scoped authorization service whose dependency reads the request in its constructor, or
+  can only be disposed asynchronously
+- **THEN** the app starts, since `MapUI` builds no authorization service, and a posted action runs

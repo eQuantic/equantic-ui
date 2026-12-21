@@ -748,10 +748,9 @@ public static class UIExtensions
         // It carries no antiforgery metadata either: it takes a JSON body and refuses another content type and another
         // site before reading it (#678, #1291), which is the defence a form token gives a form, and the app's
         // UseAntiforgery passes it.
-        // The authorization service is built per request, so a registration that cannot be built would first fail a
-        // request: it fails here, at start, as it did when the endpoint held it, from a scope made once and disposed.
-        using (var probe = endpoints.ServiceProvider.CreateScope())
-            probe.ServiceProvider.GetRequiredService<IServerActionAuthorizationService>();
+        // The authorization service is built per request, by the endpoint, and never here: one that reads the request in
+        // its constructor, or holds what only an asynchronous scope can dispose, is built only inside a request. One that
+        // cannot be built answers the action a JSON 500, and in Development builder.Build() has already refused it.
         var actions = ActivatorUtilities.CreateInstance<ServerActionsEndpoint>(endpoints.ServiceProvider);
         endpoints.MapPost(ServerActionsEndpoint.Path, actions.HandleAsync).AllowAnonymous();
 

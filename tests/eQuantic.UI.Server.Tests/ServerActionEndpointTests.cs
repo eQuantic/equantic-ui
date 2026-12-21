@@ -233,8 +233,7 @@ public class ServerActionEndpointTests
 
     /// <summary>
     /// The authorization service is built per request, so an authorization service that throws, or cannot be built, is
-    /// answered as any failure of an action is: a JSON error the client reads, logged. One that cannot be built at all
-    /// is found at start, where the endpoint is mapped.
+    /// answered as any failure of an action is: a JSON error the client reads, logged.
     /// </summary>
     [Fact]
     public async Task AnAuthorizationServiceThatThrows_IsAnsweredAJson500_NotABareOne()
@@ -268,20 +267,99 @@ public class ServerActionEndpointTests
     }
 
     [Fact]
-    public void AnAuthorizationServiceThatCannotBeBuilt_StopsTheAppWhereTheEndpointIsMapped()
+    public async Task AnAuthorizationServiceThatCannotBeBuilt_IsAnsweredAJson500_AndTheAppStarts()
+    {
+        // Production: in Development .NET validates the container on Build(), and refuses this one there.
+        await using var app = await StartWithAsync(services =>
+            services.AddSingleton<IServerActionAuthorizationService, NeedsWhatIsNotRegistered>());
+
+        using var response = await PostPlainAsync(app);
+
+        response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+        (response.Content.Headers.ContentType?.MediaType).Should().Be("application/json");
+    }
+
+    /// <summary>
+    /// The authorization service is built inside a request and nowhere else: a scoped service that reads the request
+    /// in its constructor, as a "current user" does, has no request to read while the app starts.
+    /// </summary>
+    [Fact]
+    public async Task AnAuthorizationServiceThatReadsTheRequestInItsConstructor_DoesNotStopTheApp()
+    {
+        await using var app = await StartWithAsync(services =>
+        {
+            services.AddHttpContextAccessor();
+            services.AddScoped<CurrentRequest>();
+            services.AddScoped<IServerActionAuthorizationService, RequestReadingAuthorization>();
+        });
+
+        using var response = await PostPlainAsync(app);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+    }
+
+    /// <summary>A request's scope is disposed asynchronously, so what the service holds may be disposable that way alone.</summary>
+    [Fact]
+    public async Task AnAuthorizationServiceWhoseDependencyIsOnlyAsyncDisposable_DoesNotStopTheApp()
+    {
+        await using var app = await StartWithAsync(services =>
+        {
+            services.AddScoped<AsyncOnlyResource>();
+            services.AddScoped<IServerActionAuthorizationService, ResourceHoldingAuthorization>();
+        });
+
+        using var response = await PostPlainAsync(app);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+    }
+
+    private static async Task<WebApplication> StartWithAsync(Action<IServiceCollection> register)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
+            EnvironmentName = "Production",
             WebRootPath = Directory.CreateTempSubdirectory("eq-action-endpoint-").FullName,
         });
         builder.WebHost.UseTestServer();
-        builder.Services.AddSingleton<IServerActionAuthorizationService, NeedsWhatIsNotRegistered>();
+        register(builder.Services);
         builder.Services.AddUI(options => options.ScanAssembly(typeof(ServerActionEndpointTests).Assembly));
         var app = builder.Build();
+        app.MapUI();
+        await app.StartAsync();
+        return app;
+    }
 
-        var map = () => app.MapUI();
+    private static async Task<HttpResponseMessage> PostPlainAsync(WebApplication app)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/_equantic/actions")
+        {
+            Content = new StringContent($$"""{"actionId":"{{Prefix}}Plain","arguments":[]}""", Encoding.UTF8, "application/json"),
+        };
+        return await app.GetTestClient().SendAsync(request);
+    }
 
-        map.Should().Throw<InvalidOperationException>().WithMessage("*IMissingDependency*");
+    private sealed class CurrentRequest(IHttpContextAccessor accessor)
+    {
+        public string Path { get; } = accessor.HttpContext!.Request.Path;
+    }
+
+    private sealed class RequestReadingAuthorization(CurrentRequest current) : IServerActionAuthorizationService
+    {
+        public Task<ServerActionAuthorizationResult> AuthorizeAsync(HttpContext context, ServerActionDescriptor descriptor) =>
+            Task.FromResult(current.Path == context.Request.Path
+                ? ServerActionAuthorizationResult.Success() : ServerActionAuthorizationResult.Forbidden("another request"));
+    }
+
+    private sealed class AsyncOnlyResource : IAsyncDisposable
+    {
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
+
+    private sealed class ResourceHoldingAuthorization(AsyncOnlyResource resource) : IServerActionAuthorizationService
+    {
+        public Task<ServerActionAuthorizationResult> AuthorizeAsync(HttpContext context, ServerActionDescriptor descriptor) =>
+            Task.FromResult(resource is null
+                ? ServerActionAuthorizationResult.Forbidden("no resource") : ServerActionAuthorizationResult.Success());
     }
 
     private interface IMissingDependency;

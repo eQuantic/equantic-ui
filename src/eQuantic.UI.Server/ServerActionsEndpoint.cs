@@ -193,8 +193,9 @@ internal sealed class ServerActionsEndpoint
         catch (Exception ex)
         {
             // A service that cannot be built or that throws is the app's to fix, and the client reads a JSON error as it
-            // does for any failure of an action, logged as one.
-            await FailAsync(context, ex, loggedId);
+            // does for any failure of an action. The log says the action never ran.
+            _logger.LogError(ex, "Server Action {ActionId} did not run: its authorization failed with exception", loggedId);
+            await AnswerFailureAsync(context, ex);
             return;
         }
 
@@ -298,7 +299,8 @@ internal sealed class ServerActionsEndpoint
         }
         catch (Exception ex)
         {
-            await FailAsync(context, ex, loggedId);
+            _logger.LogError(ex, "Server Action {ActionId} failed with exception", loggedId);
+            await AnswerFailureAsync(context, ex);
         }
         finally
         {
@@ -308,14 +310,9 @@ internal sealed class ServerActionsEndpoint
         }
     }
 
-    /// <summary>Answers a failure 500 as JSON, the full exception logged and the client told no more than a person may know.</summary>
-    private async Task FailAsync(HttpContext context, Exception ex, string loggedId)
+    /// <summary>Answers a failure 500 as JSON, telling the client no more than a person may know. The caller logs it.</summary>
+    private async Task AnswerFailureAsync(HttpContext context, Exception ex)
     {
-        // Log the full exception but return sanitized message to client
-        _logger.LogError(ex,
-            "Server Action {ActionId} failed with exception",
-            loggedId);
-
         context.Response.StatusCode = StatusCodes.Status500InternalServerError;
 
         // In production, don't expose internal error details
