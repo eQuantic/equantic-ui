@@ -372,7 +372,10 @@ of a page than its prose. So a page is written the way the site reads it (#2181)
   release goes out before the pull request merges. The wiki's Home, under "For contributors", says
   how N is read from git, what `symbol`, `src` and `note` are and what `<!-- eq:releases -->` does,
   and `WikiVersionMarkTests` holds each mark of the English pages to the first release whose files
-  hold its symbol. A change to what a section already documents is a subsection of its own, under
+  hold its symbol. The mark is the first thing under its heading and the only one in its section, since
+  the site gives a whole section to the last mark in it, wherever that mark sits, and
+  `WikiMarkPlaceTests` fails naming each one, in any language, that is anywhere else (#2619). A change
+  to what a section already documents is a subsection of its own, under
   its own mark, and the older section's text and example stay as they were: a reader who pins an
   older release on the site reads them, and the site's CI compiles every C# example against the release the site is built
   from, except one under the mark of a later release (`DocsSnippetTests`), so an unmarked example
