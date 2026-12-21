@@ -145,7 +145,7 @@ public class DialogsMenusAndNoticesStyleTests
         foreach (var context in new[] { false, true })
         {
             var page = new Page { Context = context };
-            var host = new PhotonHost(page, theme, ThemeMode.Light, 500, 500);
+            var host = new PhotonHost(page, theme, TestSettings.Light, 500, 500);
             host.RenderFrame(new DisplayListBuilder(), 0);
             if (context) host.ContextRequest(20, 20); else host.Tap(20, 20);
             host.RenderFrame(new DisplayListBuilder(), 16);
@@ -180,7 +180,7 @@ public class DialogsMenusAndNoticesStyleTests
 
     private static Rect OpenMenu(Menu menu, IAppTheme theme)
     {
-        var host = new PhotonHost(menu, theme, ThemeMode.Light, 500, 500);
+        var host = new PhotonHost(menu, theme, TestSettings.Light, 500, 500);
         host.RenderFrame(new DisplayListBuilder(), 0);
         host.Tap(20, 20);
         host.RenderFrame(new DisplayListBuilder(), 16);
@@ -189,7 +189,7 @@ public class DialogsMenusAndNoticesStyleTests
 
     private static Rect OpenContextMenu(ContextMenu menu, IAppTheme theme)
     {
-        var host = new PhotonHost(menu, theme, ThemeMode.Light, 500, 500);
+        var host = new PhotonHost(menu, theme, TestSettings.Light, 500, 500);
         host.RenderFrame(new DisplayListBuilder(), 0);
         host.ContextRequest(20, 20);
         host.RenderFrame(new DisplayListBuilder(), 16);
@@ -204,7 +204,7 @@ public class DialogsMenusAndNoticesStyleTests
 
     private static DisplayList Hovered(VisualNode node, IAppTheme theme)
     {
-        var host = new PhotonHost(node, theme, ThemeMode.Light, 500, 500);
+        var host = new PhotonHost(node, theme, TestSettings.Light, 500, 500);
         host.RenderFrame(new DisplayListBuilder(), 0);
         host.PointerMove(20, 20);
         host.RenderFrame(new DisplayListBuilder(), 16);
@@ -238,7 +238,7 @@ public class DialogsMenusAndNoticesStyleTests
         CapabilityScope.Current = type => type == typeof(IConsent) ? new FakeConsent() : null;
         try
         {
-            var result = PhotonRealizer.Realize(node, 400, 400, theme, ThemeMode.Light, ContrastLevel.Standard,
+            var result = PhotonRealizer.Realize(node, 400, 400, theme, TestSettings.Light,
                 new DisplayListBuilder(), density: Density.Comfortable);
             return Walk(result.Root).Concat(result.OverlayRoots.SelectMany(Walk)).Select(n => n.Bounds).ToList();
         }

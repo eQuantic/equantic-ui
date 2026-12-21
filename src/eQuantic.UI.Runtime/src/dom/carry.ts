@@ -27,6 +27,7 @@ import type { SortableTheme } from '../shared/theme-slots';
 import type { ClickGuards } from './click-guard';
 import { followPointer, pointerDownDelegate } from './pointer-gesture';
 import { holdShortcuts } from './shortcuts';
+import { reducedMotion } from '../utils/reduced-motion';
 
 /** What can hold a field the item's own pointer belongs to. */
 export const FIELD = 'input, textarea, select, [contenteditable="true"], [contenteditable=""]';
@@ -147,11 +148,6 @@ export function holdSpaceRelease(host: Document): { pressed(): void; end(): void
       if (!held) host.removeEventListener('keyup', keyup, true);
     },
   };
-}
-
-/** Whether the person asked for less motion, in which case nothing leans. */
-export function prefersReducedMotion(): boolean {
-  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 /** The nearest element at or above a list that scrolls. */
@@ -329,7 +325,8 @@ export function carryByPointer<Drop>(
   let pointer: Pointer = { x: down.clientX, y: down.clientY };
   let frame = 0;
   let movedAt = performance.now();
-  const leans = !prefersReducedMotion();
+  // Nothing leans where the person asked for less motion: the frame's answer (#499).
+  const leans = !reducedMotion();
   const scrollers = new Map<HTMLElement, HTMLElement | null>();
 
   /** Where the item would land under the pointer, and reported when it moves. */

@@ -56,7 +56,8 @@ internal sealed partial class WebLoweringVisitor
     {
         if (_frame is not null || _context.InFlow) return Lower(inFlow.Child, horizontalAxis, LoweringPath.Child);
         var outer = _context;
-        _context = new ComponentContext(outer.Theme, outer.TypeScale, outer.Density, _measurer.Measure, outer.Route, inFlow: true);
+        _context = new ComponentContext(outer.Theme, outer.TypeScale, outer.Density, _measurer.Measure, outer.Route, inFlow: true,
+            reducedMotion: outer.ReducedMotion);
         try
         {
             return Lower(inFlow.Child, horizontalAxis, LoweringPath.Child);
@@ -560,6 +561,36 @@ internal sealed partial class WebLoweringVisitor
             || element.Role == "button"
             || element.Children.Any(WrapsAnInteractive));
 
+    /// <summary>
+    /// The one control a pressable's content IS (TS twin: <c>controlAtRoot</c>, #2319): the element another pressable
+    /// lowers to at the content's root, through boxes that only hold it, which Photon reads as that pressable. A
+    /// <c>&lt;button&gt;</c>, or the span of a pressable that yielded to a control of its own, whatever role it states
+    /// beside the class every pressable carries; never a tree item, nor a link or a drawing's input shape, which are no
+    /// pressable: a link would navigate as well, and a shape's keyboard runs its own press alone. Only an enabled one: a
+    /// disabled span swallows no click, so a control a reader hears as disabled would still run the press around it.
+    /// Null when the content says anything besides that control, text of its own or a name, or holds more than one thing.
+    /// </summary>
+    internal static RealizedElement? ControlAtRoot(IComponent node)
+    {
+        var at = node as RealizedElement;
+        while (at is not null)
+        {
+            if (at.Tag is "button" || YieldedPressable(at))
+                return at.Disabled == true || at.AriaDisabled == true ? null : at;
+            if (at.Tag is "a" || !string.IsNullOrEmpty(at.InnerHtml) || at.Role is not null || at.AriaLabel is not null
+                || at.AriaLabelledBy is not null || at.Children.Count != 1)
+                return null;
+            at = at.Children[0] as RealizedElement;
+        }
+        return null;
+    }
+
+    /// <summary>The span a pressable lowers to when it yields to a control inside it, whatever role it states but a tree
+    /// item's (TS twin: <c>yieldedPressable</c>, #2319).</summary>
+    private static bool YieldedPressable(RealizedElement element) =>
+        element is { Tag: "span", Role: { } role } && role != "treeitem"
+        && (element.ClassName ?? "").Split(' ').Contains(PressableReset);
+
     private HtmlElement LowerPressable(Pressable pressable)
     {
         var fills = Fills(pressable.Child);
@@ -604,6 +635,13 @@ internal sealed partial class WebLoweringVisitor
         // composition, and the trigger is usually a Button. The OUTER one yields: it keeps the
         // press, the child keeps being the real control, and the markup stays legal.
         var wrapping = child is not null && WrapsAnInteractive(child);
+        // A pressable whose content IS one control, a Menu around the icon button that opens it, is that control (TS twin,
+        // #2319): the control keeps its role and its place in the Tab order and takes the pressable's name and state, and
+        // the pressable keeps the press, which the control's own click reaches as it bubbles. A span that is a button
+        // holding a button is two controls nested, which axe calls nested-interactive and a reader meets as two stops.
+        var lent = wrapping && pressable.Role == PressableRole.Button && !pressable.Disabled && pressable.CanRequestFocus
+            ? ControlAtRoot(child!)
+            : null;
         // A tree item is a div (#1529): ARIA in HTML refuses role="treeitem" on a button, and its
         // keyboard is the tree's, so nothing a button would add is missed.
         var treeItem = pressable.Role == PressableRole.TreeItem;
@@ -623,11 +661,12 @@ internal sealed partial class WebLoweringVisitor
                 Height = fills.Height ? "100%" : null,
             },
             Disabled = pressable.Disabled && !wrapping && !treeItem ? true : null,
-            AriaLabel = pressable.Label,
+            // What a reader hears of the control, on the control the pressable lent itself to when it did (below).
+            AriaLabel = lent is null ? pressable.Label : null,
             // Selection stated, not merely painted — a fill colour says nothing to a screen reader.
-            AriaPressed = pressable.Selected is { } selected ? (selected ? "true" : "false") : null,
+            AriaPressed = lent is null && pressable.Selected is { } selected ? (selected ? "true" : "false") : null,
             // Disclosure stated the same way: a rotated chevron is paint, aria-expanded is the answer.
-            AriaExpanded = pressable.Expanded,
+            AriaExpanded = lent is null ? pressable.Expanded : null,
             OnClick = pressable.Disabled ? null : pressable.OnPressed,
         };
 
@@ -647,14 +686,22 @@ internal sealed partial class WebLoweringVisitor
 
         // §10 initial focus: the marker the trap controller prefers over the first focusable —
         // static, identical on both producers, so hydration compares equal.
+        if (lent is not null)
+        {
+            // A label with no words names nothing, and the control keeps its own (the TS twin's truthiness).
+            if (pressable.Label is { Length: > 0 } label) lent.AriaLabel = label;
+            if (pressable.Selected is { } pressed) lent.AriaPressed = pressed ? "true" : "false";
+            if (pressable.Expanded is { } expanded) lent.AriaExpanded = expanded;
+        }
         if (pressable.InitialFocus)
         {
-            element.RawAttributes ??= new Dictionary<string, string>();
-            element.RawAttributes["data-eq-initial-focus"] = "";
+            var marked = lent ?? element;
+            marked.RawAttributes ??= new Dictionary<string, string>();
+            marked.RawAttributes["data-eq-initial-focus"] = "";
         }
 
-        // A span that acts as a button says so, and takes the keyboard the same way.
-        if (wrapping)
+        // A span that acts as a button says so, and takes the keyboard the same way, unless it lent itself to its control.
+        if (wrapping && lent is null)
         {
             element.Role = "button";
             if (pressable.Disabled) element.AriaDisabled = true;

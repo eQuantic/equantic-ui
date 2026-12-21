@@ -174,8 +174,14 @@ public sealed class DesignSession
     /// composition root. A preview under the baseline is honest and never wrong about the shapes;
     /// matching a rebranded palette is a later question, and a visible one.
     /// </para>
+    /// <para>
+    /// The baseline carries Material's colour roles as a record of its values, and a record is written as the
+    /// server writes it for a page, with <see cref="eQuantic.UI.Server.Json.EqJson"/>, so a component that reads a
+    /// role in the preview revives the record a served page would.
+    /// </para>
     /// </summary>
-    public string Theme() => eQuantic.UI.Web.ThemeBridge.SerializeJson(eQuantic.UI.Material.MaterialTheme.Instance);
+    public string Theme() => eQuantic.UI.Web.ThemeBridge.SerializeJson(eQuantic.UI.Material.MaterialTheme.Instance,
+        record => System.Text.Json.JsonSerializer.Serialize(record, record.GetType(), eQuantic.UI.Server.Json.EqJson.Options));
 
     /// <summary>
     /// Re-attaches each reference's XML documentation, so the inspector can describe a framework

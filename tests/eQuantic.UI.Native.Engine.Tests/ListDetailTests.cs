@@ -23,7 +23,7 @@ public class ListDetailTests
 
     private static IReadOnlyList<string> TextsAt(VisualNode root, float width, float height = 700)
     {
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, width, height);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, width, height);
         var frame = host.RenderFrame(new DisplayListBuilder());
         var texts = new List<string>();
         Gather(frame.Root, texts);
@@ -115,7 +115,7 @@ public class ListDetailTests
             new ListItem("Second message") { OnPressed = () => { } },
         });
         var host = new PhotonHost(new ListDetail(List, () => new Text("Body")), PhotonTheme.Instance,
-            ThemeMode.Light, 1100, 700);
+            TestSettings.Light, 1100, 700);
         host.RenderFrame(new DisplayListBuilder());
 
         host.Semantics().Where(node => node.Current).Should().ContainSingle()

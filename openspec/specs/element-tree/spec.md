@@ -554,15 +554,23 @@ build that the value's change caused.
 ### Requirement: A position's context reads the frame and the tree
 
 A component built through an element SHALL build with a context of its position. It SHALL read the
-frame's theme, density and type scale from its owner, and a frame that hands a different one SHALL
-build again the components that read it and no other. It SHALL answer `InFlow` from whether an `InFlow`
-is above its position. A context made with no position SHALL answer `DependOn` and `Find` with null.
+frame's theme, density, type scale and request for less motion from its owner, and a frame that
+hands a different one SHALL build again the components that read a value of the frame and no other.
+It SHALL answer `InFlow` from whether an `InFlow` is above its position. A context made with no
+position SHALL answer `DependOn` and `Find` with null.
 
 #### Scenario: The density changes
 
 - **WHEN** a frame hands a different density
 - **THEN** the component that read the density builds again, and a component that read nothing of the
   frame does not
+
+#### Scenario: The request for less motion changes
+
+- **WHEN** a frame hands the other answer for less motion
+- **THEN** the component that read `ReducedMotion` builds again and reads the new answer, a stateful
+  one hears `OnDependenciesChanged` first, and a component that read nothing of the frame does not
+  build
 
 #### Scenario: InFlow
 

@@ -1,5 +1,6 @@
 import { exception } from './exceptions';
 import { heldIn } from './marks';
+import { heldType, holds } from './unboxing';
 
 /**
  * An enum as .NET reads it, from the shape the compiler writes at each call: an enum has no object of
@@ -272,21 +273,12 @@ export function underlying(shape: EnumShape): string {
  * A cast from `object` to the enum, an unboxing of what is not a box (`utils/box.ts` takes a box first): a
  * boxed number of the underlying type is the member with that value, as the runtime unboxes one. A 64-bit
  * integer is a BigInt here and any narrower one a number: a 64-bit enum unboxes the first and a narrower one
- * the second, as .NET unboxes only the underlying type (`(Huge)(object)1` is refused). A null and anything
- * else are refused as .NET refuses them, a string included, which a member held as `object` never is.
+ * the second, as .NET unboxes only the underlying type (`(Huge)(object)1` is refused), and a number with a
+ * fraction or past the underlying type's range is no value of it (#2488). A null and anything else are refused
+ * as .NET refuses them, a string included, which a member held as `object` never is.
  */
 export function unbox(given: unknown, shape: EnumShape, name: string): string | EnumValue {
   if (given == null) throw exception('System.NullReferenceException', 'Object reference not set to an instance of an object.');
-  if (typeof given === (wide(shape) ? 'bigint' : 'number')) return hold(given as EnumValue, shape);
-  const type =
-    typeof given === 'string'
-      ? 'System.String'
-      : typeof given === 'boolean'
-        ? 'System.Boolean'
-        : typeof given === 'bigint'
-          ? 'System.Int64'
-          : typeof given === 'number'
-            ? 'System.Int32'
-            : 'System.Object';
-  throw exception('System.InvalidCastException', `Unable to cast object of type '${type}' to type '${name}'.`);
+  if (holds(given, underlying(shape))) return hold(given as EnumValue, shape);
+  throw exception('System.InvalidCastException', `Unable to cast object of type '${heldType(given)}' to type '${name}'.`);
 }

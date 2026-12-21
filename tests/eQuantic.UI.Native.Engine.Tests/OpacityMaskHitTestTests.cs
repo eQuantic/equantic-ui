@@ -20,7 +20,7 @@ public class OpacityMaskHitTestTests
         var fired = 0;
         var button = new Button("Go", onPressed: () => fired++);
         var root = new OpacityMask(mask, new Primitives.Box(new BoxStyle { Padding = EdgeInsets.All(Space.S4) }, button));
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 160, 80) { SmoothScroll = false };
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 160, 80) { SmoothScroll = false };
         host.RenderFrame(new DisplayListBuilder());
         return (host, () => fired);
     }

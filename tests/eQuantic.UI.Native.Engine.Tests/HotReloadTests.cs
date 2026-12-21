@@ -47,8 +47,8 @@ public class HotReloadTests
     [Fact]
     public void AnAppliedEditWakesEveryLiveHost()
     {
-        var one = new PhotonHost(new Counter(), PhotonTheme.Instance, ThemeMode.Light, 400, 300);
-        var two = new PhotonHost(new Counter(), PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        var one = new PhotonHost(new Counter(), PhotonTheme.Instance, TestSettings.Light, 400, 300);
+        var two = new PhotonHost(new Counter(), PhotonTheme.Instance, TestSettings.Light, 400, 300);
         one.RenderFrame(new DisplayListBuilder());
         two.RenderFrame(new DisplayListBuilder());
         one.NeedsRender.Should().BeFalse("a still tree presents nothing");
@@ -70,8 +70,8 @@ public class HotReloadTests
     [Fact]
     public void AStillHost_AsksForNoFrame_WhileLateWorkIsPostedAroundIt()
     {
-        var one = new PhotonHost(new Counter(), PhotonTheme.Instance, ThemeMode.Light, 400, 300);
-        var two = new PhotonHost(new Counter(), PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        var one = new PhotonHost(new Counter(), PhotonTheme.Instance, TestSettings.Light, 400, 300);
+        var two = new PhotonHost(new Counter(), PhotonTheme.Instance, TestSettings.Light, 400, 300);
         one.RenderFrame(new DisplayListBuilder());
         two.RenderFrame(new DisplayListBuilder());
 
@@ -96,7 +96,7 @@ public class HotReloadTests
     public void TheContentCachesAreDroppedOnce_OnTheRenderThread()
     {
         var rasterizer = new CountingRasterizer();
-        var host = new PhotonHost(new Counter(), PhotonTheme.Instance, ThemeMode.Light, 400, 300)
+        var host = new PhotonHost(new Counter(), PhotonTheme.Instance, TestSettings.Light, 400, 300)
         {
             TextRasterizer = rasterizer,
         };
@@ -128,7 +128,7 @@ public class HotReloadTests
     public void StateSurvivesAReload_BecauseNothingHadToMoveIt()
     {
         var counter = new Counter();
-        var host = new PhotonHost(counter, PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        var host = new PhotonHost(counter, PhotonTheme.Instance, TestSettings.Light, 400, 300);
         var frame = host.RenderFrame(new DisplayListBuilder());
 
         // Three clicks of real state.
@@ -153,7 +153,7 @@ public class HotReloadTests
     {
         void OpenAndAbandon()
         {
-            var host = new PhotonHost(new Counter(), PhotonTheme.Instance, ThemeMode.Light, 100, 100);
+            var host = new PhotonHost(new Counter(), PhotonTheme.Instance, TestSettings.Light, 100, 100);
             host.RenderFrame(new DisplayListBuilder());
         }
         OpenAndAbandon();

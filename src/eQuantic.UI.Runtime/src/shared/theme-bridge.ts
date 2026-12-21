@@ -6,21 +6,17 @@
  * markup. The wire shape mirrors the generated `photonTheme`; the round-trip is pinned in vitest.
  */
 
-import { ColorToken, FluidSize, FontFamily, FontFile, SpaceScale, TypeStyle, VariantColors, codeTokenColor } from './value-types';
+import { ColorToken, SpaceScale, ThemeValues, TypeStyle, VariantColors, codeTokenColor } from './value-types';
 import type { AppTheme, ShadowSpec } from './value-types';
 import type { ColorValue } from './nodes';
 import { DataPalette, DivergingScale, StatusScale } from './data-palette';
 import type { SheetTheme } from './sheet-theme';
-import { slotBuilders, type SlotData } from './theme-slots';
+import { fontFamily, slotBuilders, typeStyle, type FontFamilyData, type SlotData, type TypeTuple } from './theme-slots';
 import { SPACE_STEPS } from './space-steps';
 
 type RgbaTuple = readonly [number, number, number, number];
 /** A token's light and dark legs, and its More legs after them where it steps up at More (#1937). */
 type TokenTuple = readonly [RgbaTuple, RgbaTuple] | readonly [RgbaTuple, RgbaTuple, RgbaTuple, RgbaTuple];
-/** A face file on the wire: `[assembly, resource, minWeight, maxWeight, italic]`. */
-type FontFileData = readonly [string, string, number, number, boolean];
-/** A family on the wire: its name where it ships no file, else its name and each of its files. */
-type FontFamilyData = string | readonly [string, ...FontFileData[]];
 
 /** The exact JSON `ThemeBridge.SerializeJson` emits into `window.__EQ_THEME__`. */
 export interface ThemeData {
@@ -29,20 +25,7 @@ export interface ThemeData {
   variants: Record<string, readonly TokenTuple[]>; // [base, onBase, pressed, subtle, onSubtle]
   /** `[size, lineHeight, weight, tracking, maxScale]`, plus `mono, italic, family` when a role
    *  carries any of them — the tail rides only when it says something. */
-  type: Record<
-    string,
-    readonly [
-      number,
-      number,
-      string,
-      number,
-      number,
-      boolean?,
-      boolean?,
-      (FontFamilyData | null)?,
-      (readonly [number, number, number])?,
-    ]
-  >;
+  type: Record<string, TypeTuple>;
   /** The theme's code face, present only when it names one — same rule as the type tail. */
   monoFamily?: FontFamilyData;
   /** The theme's text face, by the same rule. */
@@ -85,6 +68,9 @@ export interface ThemeData {
   badge?: SlotData;
   calendar?: SlotData;
   markdown?: SlotData;
+  /** The theme's own records (C# `IAppTheme.Values`), present only when it carries one: each as a Server Action's
+   * result is written, under its type's full name, revived by the record's twin on its first read. */
+  values?: Record<string, unknown>;
 }
 
 const color = (t: RgbaTuple): ColorValue => ({ r: t[0], g: t[1], b: t[2], a: t[3] });
@@ -92,19 +78,6 @@ const token = (t: TokenTuple): ColorToken =>
   t.length === 4
     ? new ColorToken(color(t[0]), color(t[1]), color(t[2]), color(t[3]))
     : new ColorToken(color(t[0]), color(t[1]));
-
-/**
- * The family `data` names, with its files when it ships them (C# `ThemeBridge.Family`): the family a
- * component reads after hydration is the one it read on the server, its files and its equality too.
- */
-function fontFamily(data: FontFamilyData): FontFamily {
-  if (typeof data === 'string') return new FontFamily(data);
-  const [name, ...files] = data;
-  return new FontFamily(
-    name,
-    ...files.map(([assembly, resource, minWeight, maxWeight, italic]) => new FontFile(assembly, resource, minWeight, maxWeight, italic)),
-  );
-}
 
 /**
  * Rebuild an `AppTheme` from the serialized blob — the mirror of the generated `photonTheme` object:
@@ -128,25 +101,7 @@ export function materializeTheme(data: ThemeData): AppTheme {
   }
 
   const typeScale: Record<string, TypeStyle> = {};
-  for (const key of Object.keys(data.type)) {
-    // The tail is OPTIONAL on the wire — a theme whose roles are all proportional, upright and
-    // unnamed sends five values, which is every theme shipped with the SDK. Reading it with
-    // defaults is what lets a branded theme keep its face through hydration; without this the
-    // server rendered the brand and the client re-rendered the system font.
-    const [size, lineHeight, weight, tracking, maxScale, mono, italic, family, fluid] = data.type[key];
-    const style = new TypeStyle(
-      size,
-      lineHeight,
-      weight,
-      tracking,
-      maxScale,
-      mono ?? false,
-      italic ?? false,
-      family ? fontFamily(family) : undefined,
-    );
-    // A role whose size follows the window (C# ThemeBridge): the clamp rides last.
-    typeScale[key] = fluid ? Object.assign(style, { fluid: new FluidSize(fluid[0], fluid[1], fluid[2]) }) : style;
-  }
+  for (const key of Object.keys(data.type)) typeScale[key] = typeStyle(data.type[key]);
 
   const elevations: ShadowSpec[] = data.elevations.map(([offsetY, blur, spread, c]) => ({
     offsetY,
@@ -184,6 +139,8 @@ export function materializeTheme(data: ThemeData): AppTheme {
     ...(surfaces as unknown as Pick<AppTheme, never>),
     ...(slots as unknown as Pick<AppTheme, never>),
     data: palette,
+    // The theme's own records, as payloads the first read revives; a theme that sends none carries none.
+    values: data.values ? ThemeValues.fromPayloads(data.values) : ThemeValues.none,
     disabledOpacity: data.disabledOpacity,
     // The wire omits the default scale; the theme the browser holds never does.
     spacing: data.spacing ? new SpaceScale(data.spacing) : SpaceScale.default,

@@ -16,11 +16,16 @@ namespace eQuantic.UI.Components;
 public abstract class Sliver
 {
     /// <summary>The extent this sliver occupies, the part of it in view, and the children it builds, for
-    /// <paramref name="constraints"/>. Called before <see cref="Build"/>, and on a scroll to learn whether its built
-    /// range moved.</summary>
-    public abstract SliverGeometry Layout(SliverConstraints constraints);
+    /// <paramref name="constraints"/> in the view <paramref name="context"/> describes. Called before <see cref="Build"/>,
+    /// and on a scroll to learn whether its built range moved.</summary>
+    /// <param name="constraints">Where the sliver stands in the view: geometric, and its own.</param>
+    /// <param name="context">What the view is drawn in, the same for every sliver: the theme a bar's toolbar height is read
+    /// from.</param>
+    public abstract SliverGeometry Layout(SliverConstraints constraints, SliverContext context);
 
     /// <summary>The node this sliver writes for <paramref name="constraints"/>: its whole scroll extent along the axis,
     /// the children <see cref="Layout"/> said it builds where they stand, and a spacer for what it does not build.</summary>
-    public abstract VisualNode Build(SliverConstraints constraints);
+    /// <param name="constraints">The constraints <see cref="Layout"/> was given.</param>
+    /// <param name="context">The context <see cref="Layout"/> was given.</param>
+    public abstract VisualNode Build(SliverConstraints constraints, SliverContext context);
 }

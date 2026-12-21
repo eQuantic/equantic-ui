@@ -1,0 +1,5 @@
+#nullable enable
+*REMOVED*[EQX0001]eQuantic.UI.Native.Testing.PhotonTester.PhotonTester(eQuantic.UI.Primitives.IAppTheme? theme = null, System.Globalization.CultureInfo? culture = null, float width = 1280, float height = 800, eQuantic.UI.Primitives.Density density = eQuantic.UI.Primitives.Density.Comfortable, eQuantic.UI.Primitives.ThemeMode mode = eQuantic.UI.Primitives.ThemeMode.Light, float typeScale = 1) -> void
+[EQX0001]eQuantic.UI.Native.Testing.PhotonTester.PhotonTester(eQuantic.UI.Primitives.IAppTheme? theme = null, System.Globalization.CultureInfo? culture = null, float width = 1280, float height = 800, eQuantic.UI.Primitives.Density density = eQuantic.UI.Primitives.Density.Comfortable, eQuantic.UI.Primitives.ThemeMode mode = eQuantic.UI.Primitives.ThemeMode.Light, float typeScale = 1, eQuantic.UI.Primitives.ContrastLevel contrast = eQuantic.UI.Primitives.ContrastLevel.Standard, bool reducedMotion = false) -> void
+[EQX0001]eQuantic.UI.Native.Testing.PhotonTester.Contrast.get -> eQuantic.UI.Primitives.ContrastLevel
+[EQX0001]eQuantic.UI.Native.Testing.PhotonTester.ReducedMotion.get -> bool

@@ -15,7 +15,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 public class EditableComboBoxTests
 {
     private static PhotonHost Host(VisualNode root) =>
-        new(root, PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        new(root, PhotonTheme.Instance, TestSettings.Light, 400, 300);
 
     /// <summary>The code editor's go-to field in small: a field in a box, its list of places under it, the row
     /// the keyboard is on its active one, and marked selected.</summary>

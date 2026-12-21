@@ -34,7 +34,7 @@ import type {
   SelectionControlsTheme,
   TableTheme,
 } from './theme-slots';
-import { codeTokenColor, SpaceScale, type AppTheme, type ColorToken, type FontFamily } from './value-types';
+import { codeTokenColor, SpaceScale, ThemeValues, type AppTheme, type ColorToken, type FontFamily } from './value-types';
 
 /** `IAppTheme`'s defaults. */
 export const IAppTheme = {
@@ -54,6 +54,9 @@ export const IAppTheme = {
   monoFamily: (_theme: AppTheme): FontFamily | null => null,
   /** `DataPalette Data => DataPalette.Default;` — the validated reference palette. */
   data: (_theme: AppTheme): DataPalette => DataPalette.default,
+  /** `ThemeValues Values => ThemeValues.None;` — no record of its own. A constant, never a read of the theme's own
+   * `values`, which is the member this default answers. */
+  values: (_theme: AppTheme): ThemeValues => ThemeValues.none,
   /** `SheetTheme? Sheet => null;` — the spreadsheet's own colours, from the foundation. */
   sheet: (_theme: AppTheme): SheetTheme | null => null,
   /** `ColorToken Code(CodeTokenKind kind)` — a token's colour from the theme's own roles. */

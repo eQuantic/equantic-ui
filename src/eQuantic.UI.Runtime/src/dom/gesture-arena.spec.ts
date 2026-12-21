@@ -24,6 +24,7 @@ import type { HtmlNode } from '../core/types';
 import { installContextController, resetContextController } from './context-request';
 import { installDraggableController, resetDraggableController } from './draggable';
 import { installGestureArena, resetGestureArena, type GestureRequest } from './gesture-arena';
+import { settledUnder } from '../utils/test-reduced-motion';
 
 setPhotonTheme(photonTheme);
 
@@ -594,7 +595,7 @@ describe("a table's pan in the arena", () => {
   /** A table of 28-point rows inside a detector, its box at the window's origin, 900 by 600. */
   function tableUnderADetector(log: string[], rules: ConstructorParameters<typeof Probe>[1]) {
     document.body.innerHTML = '';
-    window.matchMedia = ((query: string) => ({ matches: query.includes('reduce'), media: query })) as never;
+    settledUnder(true);
     installGestureArena();
     const scroll = new TableScroll();
     const node = new TableViewport(new UniformTableSpans(1_000, 28), new UniformTableSpans(40, 96), scroll, { pinnedRows: 1 });

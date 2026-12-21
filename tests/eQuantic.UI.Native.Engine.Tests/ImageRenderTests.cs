@@ -44,7 +44,7 @@ public class ImageRenderTests
         row.Add(new Image("ok", 100, 100, ImageFit.Contain));
         row.Add(new Image("missing", 40, 40));
 
-        var host = new PhotonHost(row, PhotonTheme.Instance, ThemeMode.Light, 360, 200)
+        var host = new PhotonHost(row, PhotonTheme.Instance, TestSettings.Light, 360, 200)
         {
             ImageLoader = new FakeLoader(),
         };
@@ -66,7 +66,7 @@ public class ImageRenderTests
     {
         var row = new Row(gap: 0) { Width = SizeValue.Fill };
         row.Add(image);
-        var host = new PhotonHost(row, PhotonTheme.Instance, ThemeMode.Light, 400, 400) { ImageLoader = new FakeLoader() };
+        var host = new PhotonHost(row, PhotonTheme.Instance, TestSettings.Light, 400, 400) { ImageLoader = new FakeLoader() };
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         var list = builder.Build();
@@ -125,7 +125,7 @@ public class ImageRenderTests
         var column = new Column(gap: 0) { Width = SizeValue.Fill }; // Cross defaults to Stretch
         column.Add(new Image("x", 240, 160));
 
-        var host = new PhotonHost(column, PhotonTheme.Instance, ThemeMode.Light, 800, 600);
+        var host = new PhotonHost(column, PhotonTheme.Instance, TestSettings.Light, 800, 600);
         var frame = host.RenderFrame(new DisplayListBuilder());
         frame.Root.Children[0].Bounds.Width.Should().Be(240, "explicit sizes hug under Stretch");
         frame.Root.Children[0].Bounds.Height.Should().Be(160);

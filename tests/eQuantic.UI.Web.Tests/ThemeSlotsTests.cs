@@ -57,7 +57,12 @@ public class ThemeSlotsTests
         [nameof(IAppTheme.Markdown)] = "markdown",
         [nameof(IAppTheme.Sortable)] = "sortable",
         [nameof(IAppTheme.Spacing)] = "spacing",
+        [nameof(IAppTheme.Values)] = "values",
     };
+
+    /// <summary>A record of the theme's values as the server writes one, in the wire a Server Action's result uses.</summary>
+    private static string Record(object record) =>
+        JsonSerializer.Serialize(record, record.GetType(), eQuantic.UI.Server.Json.EqJson.Options);
 
     /// <summary>
     /// The theme's JSON names each key once. A slot crosses under its member's camel-cased name beside the
@@ -68,7 +73,7 @@ public class ThemeSlotsTests
     [Fact]
     public void TheThemesJson_NamesEachKeyOnce()
     {
-        var json = System.Text.Encoding.UTF8.GetBytes(ThemeBridge.SerializeJson(new EveryMemberTheme(Photon)));
+        var json = System.Text.Encoding.UTF8.GetBytes(ThemeBridge.SerializeJson(new EveryMemberTheme(Photon), Record));
         var reader = new Utf8JsonReader(json);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var twice = new List<string>();
@@ -112,7 +117,7 @@ public class ThemeSlotsTests
     public void EveryMemberOfTheTheme_CrossesToTheBrowser()
     {
         var theme = new EveryMemberTheme(Photon);
-        using var json = JsonDocument.Parse(ThemeBridge.SerializeJson(theme));
+        using var json = JsonDocument.Parse(ThemeBridge.SerializeJson(theme, Record));
         var root = json.RootElement;
         var surfaces = root.GetProperty("surfaces");
 
@@ -215,7 +220,7 @@ public class ThemeSlotsTests
     {
         IAppTheme theme = material ? MaterialTheme.Instance : Photon;
         theme.Sheet.Should().BeNull("the shipped themes name no spreadsheet slot");
-        using (var bare = JsonDocument.Parse(ThemeBridge.SerializeJson(theme)))
+        using (var bare = JsonDocument.Parse(ThemeBridge.SerializeJson(theme, Record)))
             bare.RootElement.TryGetProperty("sheet", out _).Should().BeFalse("a theme with no slot crosses none");
 
         var named = new ColorToken[]
@@ -223,7 +228,7 @@ public class ThemeSlotsTests
             new(Color.FromRgb(1, 2, 3), Color.FromRgb(4, 5, 6)),
             new ColorToken(Color.FromRgb(7, 8, 9)).WithMore(Color.FromRgb(10, 11, 12), Color.FromRgb(13, 14, 15)),
         };
-        using var json = JsonDocument.Parse(ThemeBridge.SerializeJson(new SheetSlotTheme(theme, new SheetTheme { References = named })));
+        using var json = JsonDocument.Parse(ThemeBridge.SerializeJson(new SheetSlotTheme(theme, new SheetTheme { References = named }), Record));
         var written = json.RootElement.GetProperty("sheet").GetProperty("references").EnumerateArray().ToList();
         written.Should().HaveCount(named.Length);
         for (var i = 0; i < named.Length; i++)
@@ -345,8 +350,11 @@ public class ThemeSlotsTests
                 if (IsRecord(Nullable.GetUnderlyingType(member.PropertyType) ?? member.PropertyType))
                     Collect(member.PropertyType);
         }
-        // The slots With takes, and every slot record they hold.
-        foreach (var parameter in SlotParameters())
+        // The slots With takes (a parameter of a slot's type: the theme's own values are no slot), and every slot
+        // record they hold.
+        var slots = ThemeBridge.SlotProperties().Select(property => property.PropertyType).ToHashSet();
+        foreach (var parameter in typeof(AppThemeExtensions).GetMethod(nameof(AppThemeExtensions.With))!.GetParameters().Skip(1)
+                     .Where(parameter => slots.Contains(Nullable.GetUnderlyingType(parameter.ParameterType) ?? parameter.ParameterType)))
             Collect(Nullable.GetUnderlyingType(parameter.ParameterType) ?? parameter.ParameterType);
         records.Should().Contain([typeof(SizeLadder), typeof(DensityLadder), typeof(ControlsTheme), typeof(ButtonTheme)]);
 
@@ -627,6 +635,9 @@ public class ThemeSlotsTests
 
     // ---- a theme that answers every member ---------------------------------------------------------
 
+    /// <summary>A record of an app's own, carried in a theme's values.</summary>
+    private sealed record BrandInks(ColorToken Forest);
+
     /// <summary>The wrapped theme, with every optional member answered: a face, the selected text's
     /// colour, a spreadsheet slot and a code palette of its own.</summary>
     private sealed class EveryMemberTheme(IAppTheme inner) : IAppTheme
@@ -670,6 +681,8 @@ public class ThemeSlotsTests
         public SortableTheme? Sortable => new() { LiftedOpacity = 0.25f, CopyElevation = 5 };
         // The bridge sends a scale only where it is not the default one, so this theme states another to see it cross.
         public SpaceScale Spacing => SpaceScale.OnGrid(6);
+        // PhotonTheme carries no record of its own (#2464), so this theme carries one to be carried across.
+        public ThemeValues Values { get; } = ThemeValues.Of(new BrandInks(new ColorToken(Color.FromRgb(0x1B, 0x5E, 0x4B))));
         public ColorToken Code(CodeTokenKind kind) => new(Color.FromRgb(0x11, 0x22, (byte)kind));
         public float DisabledOpacity => inner.DisabledOpacity;
         public VariantColors Colors(Variant variant) => inner.Colors(variant);

@@ -47,7 +47,7 @@ public class SubtreeThemeFacesTests
     private static (PhotonHost Host, Recorder Recorder) Draw(VisualNode root, IAppTheme? app = null)
     {
         var recorder = new Recorder();
-        var host = new PhotonHost(root, app ?? PhotonTheme.Instance, ThemeMode.Light, 480, 320, recorder)
+        var host = new PhotonHost(root, app ?? PhotonTheme.Instance, TestSettings.Light, 480, 320, recorder)
         {
             TextRasterizer = recorder,
         };

@@ -135,7 +135,7 @@ public class MergeAndExcludeSemanticsTests
 
     private static PhotonHost Photon(VisualNode root)
     {
-        var host = new PhotonHost(root, Theme, ThemeMode.Light, Width, Height);
+        var host = new PhotonHost(root, Theme, TestSettings.Light, Width, Height);
         host.RenderFrame(new DisplayListBuilder());
         return host;
     }

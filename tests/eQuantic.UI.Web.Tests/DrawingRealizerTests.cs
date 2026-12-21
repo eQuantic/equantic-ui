@@ -142,11 +142,31 @@ public class DrawingRealizerTests
     public void APressableAroundInputShapesYields()
     {
         var drawing = new Drawing(new VectorDrawing(0, 0, 100, 100,
-            [new VectorShape("M0 0 L100 0 L0 100 Z", VectorPaint.None) { OnPressed = () => { } }]), 200);
+            [
+                new VectorShape("M0 0 L100 0 L0 100 Z", VectorPaint.None) { OnPressed = () => { } },
+                new VectorShape("M100 100 L100 0 L0 100 Z", VectorPaint.None) { OnPressed = () => { } },
+            ]), 200);
 
         var html = Render(new Pressable(drawing, () => { }));
 
         html.Tag.Should().Be("span");
         html.Attributes["role"].Should().Be("button");
+    }
+
+    /// <summary>A pressable around a drawing whose ONE shape is an input yields as well (#2319), and lends the shape
+    /// nothing: the shape's keyboard runs its own press and no click, so the pressable's name on it would promise a
+    /// press its Enter never runs. A pressable lends itself only to a button, whose click reaches the pressable's.</summary>
+    [Fact]
+    public void APressableAroundOneInputShape_YieldsAndLendsTheShapeNothing()
+    {
+        var drawing = new Drawing(new VectorDrawing(0, 0, 100, 100,
+            [new VectorShape("M0 0 L100 0 L0 100 Z", VectorPaint.None) { OnPressed = () => { } }]), 200);
+
+        var html = Render(new Pressable(drawing, () => { }) { Label = "Open" });
+
+        html.Tag.Should().Be("span");
+        html.Attributes["role"].Should().Be("button");
+        html.Attributes["aria-label"].Should().Be("Open");
+        Walk(html).Single(node => node.Tag == "path").Attributes.Should().NotContainKey("aria-label");
     }
 }

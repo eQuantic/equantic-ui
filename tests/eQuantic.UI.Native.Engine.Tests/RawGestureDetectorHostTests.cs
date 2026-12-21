@@ -127,7 +127,7 @@ public class RawGestureDetectorHostTests
 
     private static PhotonHost Open(StatefulComponent root)
     {
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 600, 600) { SmoothScroll = false };
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 600, 600) { SmoothScroll = false };
         host.RenderFrame(new DisplayListBuilder(), 0);
         host.RenderFrame(new DisplayListBuilder(), 16);
         return host;

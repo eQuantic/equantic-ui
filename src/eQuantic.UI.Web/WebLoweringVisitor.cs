@@ -563,7 +563,7 @@ internal sealed partial class WebLoweringVisitor(
     {
         var outer = _context;
         _context = new ComponentContext(theme.Value, outer.TypeScale, outer.Density, _measurer.Measure, outer.Route,
-            outer.InFlow);
+            outer.InFlow, outer.ReducedMotion);
         try
         {
             return Lower(theme.Child, horizontalAxis, LoweringPath.Child);

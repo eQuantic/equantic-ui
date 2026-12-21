@@ -29,6 +29,7 @@ import {
   setCultureInvalidator,
   type CultureFormat,
 } from '../../eQuantic.UI.Runtime/src/utils/culture';
+import { settleReducedMotion } from '../../eQuantic.UI.Runtime/src/utils/reduced-motion';
 import { EscapeHatchPage, UiComponent, componentIdentity } from '../../eQuantic.UI.Runtime/src/core/component';
 import { LayoutHost, type LayoutClass } from '../../eQuantic.UI.Runtime/src/core/layout-host';
 import {
@@ -356,12 +357,20 @@ export async function boot(): Promise<void> {
     const hydrating = servedContent && config.ssr !== false && servedMarkupAgrees;
     const atHydration = densityForHydration(config.density, hydrating, ownDensity);
     if (atHydration) setPhotonDensity(atHydration);
-    // A page drawn here rather than adopted holds one arm of each adaptive node from its first render.
-    if (!hydrating) holdOneArm();
-    await loadAndMountPage(root, pageName, config);
     const renderPage = () =>
       (currentComponent as unknown as { _scheduleRender?: () => void } | null)?._scheduleRender?.();
+    // A page drawn here rather than adopted holds one arm of each adaptive node from its first render,
+    // and builds at the browser's answer for less motion from it (#499).
+    if (!hydrating) {
+      holdOneArm();
+      settleReducedMotion(renderPage);
+    }
+    await loadAndMountPage(root, pageName, config);
     settleDensity(ownDensity, renderPage);
+    // Hydration built with motion as the server wrote the page, so it adopted the markup as it is; the
+    // whole page now renders once at the browser's answer when it asks for less motion, and again on every
+    // change it reports (#499). No cookie: the server cannot build at it, and the page corrects itself here.
+    settleReducedMotion(renderPage);
     // A served page hydrates with every arm of its adaptive nodes, as the server wrote them behind their
     // gates; then the document holds the one arm each window resolves, as Photon does, so the arms it
     // hides stop running, and renders again when the window crosses a threshold (#1783).

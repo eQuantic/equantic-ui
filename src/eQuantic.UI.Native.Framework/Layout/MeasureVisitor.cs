@@ -169,8 +169,9 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     public LayoutNode Visit(AdaptiveNode node, MeasureState s) =>
         Measure(_ctx.ArmOf(node), s.Constraints, _ctx, s.At?.ChildAt(_ctx.ArmSlotOf(node)));
 
-    // Spec S7: a pinned header measures in flow, and the scroll view around it pins it (PinSticky). A
-    // floating one is fixed chrome, out of the flow (MeasureFloating).
+    // Spec S7: a Pinned is measured in flow, like the wrapper it is; where it is DRAWN is decided after
+    // the scroll view's measure (PinSticky), once the offset is known. A floating one is fixed chrome, out
+    // of the flow (MeasureFloating).
     public LayoutNode Visit(Pinned node, MeasureState s) => node.Float
         ? MeasureFloating(node, _ctx, s.At)
         : MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);

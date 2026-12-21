@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Components;
@@ -326,8 +329,12 @@ public static class UI
         new SafeArea(child, edges);
 
     /// <summary>Scroll-anchored chrome (spec S7): pins to the viewport start once scrolled.</summary>
-    public static Pinned Pinned(VisualNode child, float offset = 0) =>
-        new Pinned(child, offset);
+    /// <param name="child">The header.</param>
+    /// <param name="offset">Where the header pins, from the viewport's start.</param>
+    /// <param name="collapseExtent">How far the header scrolls past <paramref name="offset"/> before it pins, the
+    /// part of it that collapses (<see cref="Primitives.Pinned.CollapseExtent"/>).</param>
+    public static Pinned Pinned(VisualNode child, float offset = 0, float collapseExtent = 0) =>
+        new Pinned(child, offset) { CollapseExtent = collapseExtent };
 
     /// <summary>The viewport layer: the child escapes the page flow and paints above it.</summary>
     public static Overlay Overlay(VisualNode child, bool modal = true, string? label = null, bool alert = false,
@@ -667,11 +674,12 @@ public static class UI
         Action? onDismiss = null) =>
         new Banner(status, title, content, style, primaryAction, secondaryAction, onDismiss);
 
-    /// <summary>A check, with the tail a form row needs: the title beside the box, which names it, and the
-    /// disabled bit a batch operation turns on across a whole list.</summary>
+    /// <summary>A check, with the tail a form row needs: the title beside the box, which names it, the disabled bit
+    /// a batch operation turns on across a whole list, and the label a reader hears where no words are drawn beside
+    /// the box (#2432).</summary>
     public static Checkbox Checkbox(bool @checked, Action? onChanged = null, VisualNode? title = null,
-        SelectionControlsTheme? style = null, bool disabled = false) =>
-        new Checkbox(@checked, onChanged, title, style) { Disabled = disabled };
+        SelectionControlsTheme? style = null, bool disabled = false, string? label = null) =>
+        new Checkbox(@checked, onChanged, title, style) { Disabled = disabled, Label = label };
 
     /// <summary>One choice of several, every option a radio named by its entry in
     /// <paramref name="options"/>; <paramref name="optionBuilder"/> draws what an option shows, by its

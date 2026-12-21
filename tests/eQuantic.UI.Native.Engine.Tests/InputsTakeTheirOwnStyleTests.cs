@@ -106,7 +106,7 @@ public class InputsTakeTheirOwnStyleTests
 
     private static DisplayList Draw(VisualNode node, IAppTheme theme, bool open)
     {
-        var host = new PhotonHost(node, theme, ThemeMode.Light, 480, 640);
+        var host = new PhotonHost(node, theme, TestSettings.Light, 480, 640);
         host.RenderFrame(new DisplayListBuilder());
         if (open)
         {
