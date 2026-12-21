@@ -3,13 +3,15 @@
       The Photon renderer travels in this package under tools/eqphoton/, whole: a program the engine starts must
       find its own dependencies beside it. These items put it at eqphoton/ in the consuming project's output and
       publish, beside eQuantic.UI.Design.dll, which is the first place the engine looks for it
-      (DesignEngineOptions.PhotonRenderer overrides that).
+      (DesignEngineOptions.PhotonRenderer overrides that). Never inside a single-file bundle: eqphoton is a program of
+      its own, started from disk.
     -->
     <ItemGroup>
         <None Include="$(MSBuildThisFileDirectory)..\tools\eqphoton\**"
               Link="eqphoton\%(RecursiveDir)%(Filename)%(Extension)"
               CopyToOutputDirectory="PreserveNewest"
               CopyToPublishDirectory="PreserveNewest"
+              ExcludeFromSingleFile="true"
               Visible="false" />
     </ItemGroup>
 </Project>

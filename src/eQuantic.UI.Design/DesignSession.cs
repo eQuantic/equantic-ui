@@ -885,14 +885,17 @@ public sealed class DesignSession
     /// <summary>
     /// Where the Photon renderer is: the host's option, else <c>eqphoton/eqphoton.dll</c> beside this assembly, which
     /// is where the package puts it in a consuming app's output, else <c>eqphoton.dll</c> beside it, which is where
-    /// the stdio host and the tests have it. Never <see cref="AppContext.BaseDirectory"/>: inside a server that is the
-    /// server's directory, not the engine's.
+    /// the stdio host and the tests have it. <see cref="AppContext.BaseDirectory"/> only when the assembly has no location,
+    /// bundled into a single-file app: otherwise, inside a server, it is the server's directory and not the engine's.
     /// </summary>
     private string PhotonRenderer()
     {
         if (!string.IsNullOrEmpty(_options.PhotonRenderer)) return _options.PhotonRenderer;
 
-        var beside = Path.GetDirectoryName(typeof(DesignSession).Assembly.Location) ?? "";
+        // An assembly bundled into a single-file app has no location of its own: it is the app's directory then,
+        // which is where the package's buildTransitive targets copy eqphoton/.
+        var location = typeof(DesignSession).Assembly.Location;
+        var beside = string.IsNullOrEmpty(location) ? AppContext.BaseDirectory : Path.GetDirectoryName(location)!;
         var packaged = Path.Combine(beside, "eqphoton", "eqphoton.dll");
         return File.Exists(packaged) ? packaged : Path.Combine(beside, "eqphoton.dll");
     }
