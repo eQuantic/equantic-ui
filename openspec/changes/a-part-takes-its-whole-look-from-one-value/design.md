@@ -409,6 +409,7 @@ Nothing here is a target's limit, so there is no ladder.
 | Material's press spreads from the pointer | `StateLayerTokens.PressedOpacity`; #2451's P12 | #2532. Until then a press is the layer at 0.1, whole |
 | The pressed shape | `ButtonSmallTokens.PressedContainerShape = CornerSmall` | #2569 adds the corner to `StyleDiff`, and the mirror test brings it to `PartDiff` |
 | The icon at 18dp or 20dp | `ButtonDefaults.IconSize = 18.dp` beside `ButtonSmallTokens.IconSize = 20.0.dp` | #2571, and #1045 pins which |
+| A look cannot take a member back: a style that is a whole kind (`MaterialButtons.Elevated`) must restate the padding and outline of every recipe it may be laid over, since a null member keeps the one beneath | `MaterialButtons.Elevated` states `Padding` 24, `BorderWidth` 0 and `BorderColor` none so the text kind's 12 and the outlined kind's outline do not leak; its 24 ignores the ladder's density | a member that says "the box's own" on `PartStyle` (as `ThemeColor.None` does for a colour), with the family slices |
 
 ## Measured, and not
 
@@ -416,9 +417,27 @@ Measured for this design: the consumers' themes and slots (the greps above); the
 `TypeStyle.WithSize` and `OfSize`; that every role of Material's five buttons is a role of the vocabulary under
 `MaterialTheme` (`MaterialColors.cs`).
 
-Not measured, and each is a first task: what the web and Photon write for a border's colour at width 0 (today
-every variant's box carries `BorderStrong`); `Over`'s arithmetic against each target's own blending; the bytes
-of the theme's JSON; the colour Compose draws a state layer in. No build was run.
+Measured for the code, on 2026-12-21 (`WhatEachTargetDrawsOfAColourTests` holds the first two):
+
+- **A border's colour beside a width of 0 is drawn by neither target.** The same box with and without
+  `BorderColor` lowers to the same markup and rules on the web (a `border` rule appears only with a width), and paints the
+  same pixels on Photon's reference backend. So a recipe that states no outline leaves the colour null, and
+  `ButtonTheme.Default` does.
+- **`Over` against what each target blends**, white at 20 of 255 over `#6750A4` (Material's hover layer over its
+  primary): `Color.Over` answers 115, 94, 171; headless Chrome, reading a screenshot of two boxes, 114, 93, 171 (it
+  truncates what it composites); Photon's reference backend is held to within one of `Color.Over` by the same test.
+  No channel is more than 1 apart, under the 2 the golden harness tolerates, so the finding does not stop group 2.
+- **The theme's JSON, before the change**: 11,740 bytes under `PhotonTheme` (its `button` slot
+  `{"minWidth":64,"labelWeight":"semiBold","labelTracking":0.1,"outlineWidth":1,"linkPaddingX":6}`) and 9,019 under
+  `MaterialTheme` (written with a stub for its one record). After: see the pins `theme-bridge.photon.json` and
+  `part-style.fixture.json`; Photon's slot is `ButtonTheme.Default`, which is not written.
+- **The colour Compose draws a state layer in** is the content colour: `Ripple.kt` (androidx-main), "the color of the
+  ripple state layers. This color is usually the same color used by the text or iconography in the component", read from
+  `LocalContentColor` when none is given, with `RippleDefaults.RippleAlpha` taken from `StateLayerTokens`. So a state
+  layer is the label's colour, as Flutter's pages state it, and the recipes stand.
+
+Not measured: the browser's own composite of a layer in dark mode, and a Compose screenshot of a hovered outlined
+button.
 
 ## Open
 
