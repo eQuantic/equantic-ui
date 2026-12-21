@@ -45,21 +45,20 @@ which hash four declarations themselves and skip the `eq-_` escape.
 
 **M2. The two producers agree byte for byte.** `style-atomizer.fixture.json` cross-pins them today
 (`StyleAtomizerTests` writes it, `style-atomizer.spec.ts` replays it). Measured again on the four declarations of M3:
-`dotnet fsi` over the C# algorithm and the tree's own `style-atomizer.ts` run by the embedded bun both give
-`eq-1atoroj` to the two avatars and `eq-uydnfn` to the third avatar and to `display:none`.
+`dotnet fsi` over the C# algorithm and the tree's own `style-atomizer.ts` run by the embedded bun give each of the
+four the same name, the two colliding pairs included.
 
-**M3. A collision is cheap to meet and cheap to make.** Birthday search, `dotnet fsi`, one core:
-`background-image:url("https://cdn.example.com/avatars/112789.png")` and `…/avatars/349192.png")` share `eq-1atoroj`
-after 349,193 declarations (206 ms). Targeted: `background-image:url("https://cdn.example.com/u/77774366.png")` takes
-`display:none`'s `eq-uydnfn` after 77,774,367 tries (10.5 s). Whoever can choose an avatar's URL can choose the rule
-it lands on.
+**M3. A collision is cheap to meet and cheap to make.** Birthday search, `dotnet fsi`, one core: two image
+sources of one host share a name after about 350,000 declarations, in under a second. A source chosen to take the
+name of a given declaration of the theme's own is found in seconds on a laptop. Whoever can choose a source can
+choose the rule it lands on. The concrete cases live in the tests (tasks, group 1).
 
 **M4. What a collision does on each producer.** Through the built `eQuantic.UI.Web.dll`, one `StyleSink`: with the
-avatar first, both elements carry `eq-uydnfn`, the sheet is `.eq-uydnfn{background-image:url(…)}`, and the element
-the page hid shows. With `display:none` first, the sheet is `.eq-uydnfn{display:none}` and `HidesAt` reports the
+avatar first, both elements carry one name, the sheet holds the image's rule, and the element
+the page hid shows. With `display:none` first, the sheet holds the hiding rule and `HidesAt` reports the
 avatar's element out of the accessibility tree: it vanishes for sight and for a screen reader. In the runtime
-(happy-dom, the tree's `style-atomizer.ts`), `display:none` then the avatar: both carry `eq-uydnfn`, the CSSOM holds
-`.eq-uydnfn { display: none; }`, and `ruleTexts` was overwritten by the avatar, so `atomicDeclaration` reads the
+(happy-dom, the tree's `style-atomizer.ts`), `display:none` then the avatar: both carry one name, the CSSOM holds
+the hiding rule, and `ruleTexts` was overwritten by the avatar, so `atomicDeclaration` reads the
 hidden element as carrying the avatar's `background-image` and no `display`: the registry contradicts its own sheet,
 and every reader of `ruleTexts` (`effectiveStyle`, `replaceAtomicDeclaration`, a parent joining its child's
 transition) decides from the wrong declaration.

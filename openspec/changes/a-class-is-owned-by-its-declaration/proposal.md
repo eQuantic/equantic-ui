@@ -12,9 +12,9 @@ name it is about to reuse was minted for the same declaration. When two declarat
 class, and the second element is drawn by the first one's rule.
 
 Since #1937 a declaration can carry a source the app took from its data, an avatar's URL. Measured (design.md, M3):
-two avatar URLs of one CDN collide after 349,193 declarations, and a URL that takes the class of `display:none`
-is found in 10.5 seconds on a laptop. That URL either shows what a page hid or hides the element that comes after
-it, on the server and in the browser alike. A raster source is the sharpest case and not the only one: a width or a
+two image sources of one host meet a shared name after about 350,000 declarations, and a source chosen to take the
+name of a given declaration is found in seconds on a laptop. Such a source either shows what a page hid or hides an
+element, on the server and in the browser alike. A raster source is the sharpest case and not the only one: a width or a
 colour computed from data reaches the same name space, an SVG gradient's id is named the same way, and a page's
 odds of an accidental collision grow with the square of what it declares.
 
