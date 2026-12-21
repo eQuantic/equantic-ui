@@ -1,0 +1,288 @@
+using eQuantic.UI.Primitives;
+using FluentAssertions;
+
+namespace eQuantic.UI.Web.Tests;
+
+/// <summary>
+/// <see cref="PartStyle"/> and <see cref="PartDiff"/> (#2568): a look laid over a box, member by member, and over another
+/// look.
+/// <para>
+/// A/B (<c>docs/PROVING.md</c>): a <c>PartStyle.Merge</c> that takes the over look's diff whole instead of merging it
+/// (<c>Hover = over.Hover ?? under.Hover</c>) fails <see cref="ALookLaidOverAnother_RestatesOnlyWhatDiffers"/> on the
+/// recipe's own hover fill; a <c>disabled</c> branch of <c>ApplyTo</c> that keeps the look's hover fails
+/// <see cref="ADisabledLook_HasNoHoverFocusOrPressed_HoweverItIsStated"/>. Each was written into the code and the test seen
+/// to fail on it.
+/// </para>
+/// </summary>
+public class PartStyleTests
+{
+    private static readonly IAppTheme Theme = PhotonTheme.Instance;
+
+    private static readonly BoxStyle Anatomy = new()
+    {
+        Height = 44,
+        Padding = EdgeInsets.Symmetric(12, 0),
+        BorderWidth = 1,
+        Content = new ContentStyle { MaxLines = 1, IconSize = 20 },
+    };
+
+    [Fact]
+    public void ALookLaidOverABox_SetsWhatItStates_AndKeepsTheRest()
+    {
+        var box = new PartStyle { BorderWidth = 2, Elevation = 1 }.ApplyTo(Anatomy, Theme);
+
+        box.Height.Should().Be(Anatomy.Height);
+        box.BorderWidth.Should().Be(2);
+        box.Elevation.Should().Be(1);
+        box.Padding.Should().Be(Anatomy.Padding);
+        box.Content.Should().Be(Anatomy.Content);
+        box.Background.Should().BeNull();
+    }
+
+    [Fact]
+    public void EveryMemberOfTheLook_IsSetOnTheBox_ColoursReadFromTheTheme()
+    {
+        var look = new PartStyle
+        {
+            Padding = EdgeInsets.Symmetric(6, 2),
+            Background = ColorRole.Surface,
+            Foreground = ColorRole.TextSecondary,
+            BorderColor = ColorRole.BorderStrong,
+            BorderWidth = 3,
+            CornerRadius = new CornerRadii(5),
+            Elevation = 2,
+            Opacity = 0.7f,
+            Role = TypeRole.Caption,
+            Type = TypeStyle.OfSize(12, FontWeight.Bold),
+            IconSize = 16,
+            Transition = TransitionSpec.Colors(),
+            Hover = new PartDiff { Background = ColorRole.SurfaceSubtle },
+            Focus = new PartDiff { BorderColor = ColorRole.FocusRing },
+            Pressed = new PartDiff { Background = ColorRole.SurfaceHighlight, Elevation = 0 },
+        };
+
+        var box = look.ApplyTo(Anatomy, Theme);
+
+        box.Padding.Should().Be(EdgeInsets.Symmetric(6, 2));
+        box.Background.Should().Be(Theme.Surface);
+        box.Foreground.Should().Be(Theme.TextSecondary);
+        box.BorderColor.Should().Be(Theme.BorderStrong);
+        box.BorderWidth.Should().Be(3);
+        box.CornerRadius.Should().Be(new CornerRadii(5));
+        box.Elevation.Should().Be(2);
+        box.Opacity.Should().Be(0.7f);
+        box.Content.Should().Be(new ContentStyle
+        {
+            Role = TypeRole.Caption, Type = TypeStyle.OfSize(12, FontWeight.Bold), MaxLines = 1, IconSize = 16,
+        }, "the look's role, type and icon size merge into the component's, which keeps its line limit");
+        box.Transition.Should().Be(TransitionSpec.Colors());
+        box.Hover.Should().Be(new StyleDiff { Background = Theme.SurfaceSubtle });
+        box.Focus.Should().Be(new StyleDiff { BorderColor = Theme.FocusRing });
+        box.Pressed.Should().Be(new StyleDiff { Background = Theme.SurfaceHighlight, Elevation = 0 });
+    }
+
+    [Fact]
+    public void TheShape_IsTheCornersOfItsOwn_OverTheThemesStep_OverTheBoxs()
+    {
+        var own = new CornerRadii(3);
+        var box = Anatomy with { CornerRadius = new CornerRadii(9) };
+
+        new PartStyle().ApplyTo(box, Theme).CornerRadius.Should().Be(new CornerRadii(9), "a look that states none keeps the box's");
+        new PartStyle { Shape = ShapeScale.Large }.ApplyTo(box, Theme).CornerRadius
+            .Should().Be(new CornerRadii(Theme.Shape(ShapeScale.Large)), "a step of the theme's scale, read from the theme");
+        new PartStyle { Shape = ShapeScale.Large, CornerRadius = own }.ApplyTo(box, Theme).CornerRadius
+            .Should().Be(own, "the corners of its own win over the step");
+        Theme.Shape(ShapeScale.Large).Should().NotBe(9, "the step is not the box's value, or the case proves nothing");
+    }
+
+    [Fact]
+    public void ANoneColour_ErasesWhatTheBoxStates_AndANullOneKeepsIt()
+    {
+        var filled = Anatomy with { Background = Theme.Surface, Foreground = Theme.TextPrimary };
+
+        new PartStyle().ApplyTo(filled, Theme).Background.Should().Be(Theme.Surface);
+        new PartStyle { Background = ThemeColor.None }.ApplyTo(filled, Theme).Background.Should().BeNull();
+        new PartStyle { Foreground = ThemeColor.None }.ApplyTo(filled, Theme).Foreground.Should().BeNull();
+    }
+
+    [Fact]
+    public void AColourOfAVariant_IsReadForTheVariantThePartIsDrawnIn()
+    {
+        var look = new PartStyle { Background = ColorRole.Base, Hover = new PartDiff { Background = ColorRole.Hover } };
+
+        var box = look.ApplyTo(Anatomy, Theme, Variant.Destructive);
+
+        box.Background.Should().Be(Theme.Colors(Variant.Destructive).Base);
+        box.Hover!.Background.Should().Be(Theme.Colors(Variant.Destructive).Hover);
+    }
+
+    [Fact]
+    public void ALookLaidOverAnother_RestatesOnlyWhatDiffers()
+    {
+        var recipe = new PartStyle
+        {
+            Background = ColorRole.Base,
+            Foreground = ColorRole.OnBase,
+            Hover = new PartDiff { Background = ColorRole.Hover, Elevation = 1 },
+        };
+        var restated = new PartStyle { Hover = new PartDiff { Elevation = 3 } };
+
+        var merged = PartStyle.Merge(recipe, restated)!;
+
+        merged.Background.Should().Be((ThemeColor)ColorRole.Base);
+        merged.Hover!.Elevation.Should().Be(3);
+        merged.Hover.Background.Should().Be((ThemeColor)ColorRole.Hover, "the recipe's hover fill is kept: a diff is merged, not replaced");
+        PartStyle.Merge(null, null).Should().BeNull();
+        PartStyle.Merge(recipe, null).Should().BeSameAs(recipe);
+        PartStyle.Merge(null, recipe).Should().BeSameAs(recipe);
+    }
+
+    [Fact]
+    public void ATypeRidesTheRoleItWasWrittenFor_WhenLooksAreMerged()
+    {
+        var under = new PartStyle { Role = TypeRole.Label, Type = TypeStyle.OfSize(13, FontWeight.SemiBold) };
+
+        PartStyle.Merge(under, new PartStyle { IconSize = 16 })!.Type.Should().Be(under.Type, "a look that names no role keeps the type");
+        PartStyle.Merge(under, new PartStyle { Role = TypeRole.Caption })!.Type
+            .Should().BeNull("a role named without a type must not inherit a type cut for the role under it");
+    }
+
+    [Fact]
+    public void EveryMemberOfTheLook_IsMergedByTheLookOverIt()
+    {
+        // Each member, named alone by the look laid over, wins; every other one is the look under's.
+        var under = Populated(1);
+        foreach (var member in typeof(PartStyle).GetProperties().Where(p => p.SetMethod is { IsPublic: true }))
+        {
+            var over = new PartStyle();
+            member.SetValue(over, member.GetValue(Populated(2)));
+            var merged = PartStyle.Merge(under, over)!;
+            member.GetValue(merged).Should().Be(member.GetValue(over), $"{member.Name}: the look laid over wins it");
+            foreach (var other in typeof(PartStyle).GetProperties().Where(p => p.SetMethod is { IsPublic: true } && p != member))
+            {
+                // A type is dropped with the role that came with another one, and by no other member.
+                if (other.Name == nameof(PartStyle.Type) && member.Name == nameof(PartStyle.Role)) continue;
+                other.GetValue(merged).Should().Be(other.GetValue(under), $"{other.Name} dropped when {member.Name} is laid over");
+            }
+        }
+
+        static PartStyle Populated(int seed) => new()
+        {
+            Padding = EdgeInsets.All(seed),
+            Background = seed == 1 ? ColorRole.Surface : ColorRole.SurfaceSubtle,
+            Foreground = seed == 1 ? ColorRole.TextPrimary : ColorRole.TextMuted,
+            BorderColor = seed == 1 ? ColorRole.Border : ColorRole.BorderStrong,
+            BorderWidth = seed,
+            CornerRadius = new CornerRadii(seed),
+            Shape = seed == 1 ? ShapeScale.Small : ShapeScale.Large,
+            Elevation = seed,
+            Opacity = seed / 10f,
+            Role = seed == 1 ? TypeRole.Label : TypeRole.Caption,
+            Type = TypeStyle.OfSize(10 + seed, FontWeight.Bold),
+            IconSize = seed == 1 ? 16 : 20,
+            Transition = TransitionSpec.Colors(100 * seed),
+            Hover = new PartDiff { Elevation = seed },
+            Focus = new PartDiff { Elevation = seed },
+            Pressed = new PartDiff { Elevation = seed },
+            Disabled = new PartDiff { Elevation = seed },
+        };
+    }
+
+    // ---- disabled -----------------------------------------------------------------------------------------------------
+
+    private static PartStyle Filled() => new()
+    {
+        Background = ColorRole.Base,
+        Foreground = ColorRole.OnBase,
+        BorderColor = ColorRole.BorderStrong,
+        Hover = new PartDiff { Background = ColorRole.Hover },
+        Focus = new PartDiff { BorderColor = ColorRole.FocusRing },
+        Pressed = new PartDiff { Background = ColorRole.Pressed },
+    };
+
+    [Fact]
+    public void ADisabledLook_ThatStatesNone_IsDimmedByTheThemesOpacity()
+    {
+        var colours = Theme.Colors(Variant.Primary);
+        var box = Filled().ApplyTo(Anatomy, Theme, disabled: true);
+
+        box.Background.Should().Be(colours.Base.WithOpacity(Theme.DisabledOpacity));
+        box.Foreground.Should().Be(colours.OnBase.WithOpacity(Theme.DisabledOpacity));
+        box.BorderColor.Should().Be(Theme.BorderStrong.WithOpacity(Theme.DisabledOpacity));
+
+        // A theme with its own opacity (falei.pt's 0.45, where the SDK's is 0.38) is dimmed by it.
+        var brand = new OpacityTheme(0.45f);
+        Filled().ApplyTo(Anatomy, brand, disabled: true).Background
+            .Should().Be(brand.Colors(Variant.Primary).Base.WithOpacity(0.45f));
+        brand.DisabledOpacity.Should().NotBe(Theme.DisabledOpacity);
+    }
+
+    [Fact]
+    public void ADisabledLook_ThatStatesADiff_IsThatDiffLaidOverTheLookAtRest()
+    {
+        var look = Filled() with
+        {
+            Elevation = 1,
+            Disabled = new PartDiff { Background = ColorRole.TextPrimary.WithOpacity(0.1f), Elevation = 0 },
+        };
+
+        var box = look.ApplyTo(Anatomy, Theme, disabled: true);
+
+        box.Background.Should().Be(Theme.TextPrimary.WithOpacity(0.1f));
+        box.Elevation.Should().Be(0);
+        box.Foreground.Should().Be(Theme.Colors(Variant.Primary).OnBase, "what the diff leaves is the look at rest, not dimmed");
+        box.BorderColor.Should().Be(Theme.BorderStrong);
+    }
+
+    [Fact]
+    public void ADisabledLook_HasNoHoverFocusOrPressed_HoweverItIsStated()
+    {
+        foreach (var look in new[] { Filled(), Filled() with { Disabled = new PartDiff { Elevation = 0 } } })
+        {
+            var box = look.ApplyTo(Anatomy, Theme, disabled: true);
+            box.Hover.Should().BeNull();
+            box.Focus.Should().BeNull();
+            box.Pressed.Should().BeNull();
+        }
+
+        var enabled = Filled().ApplyTo(Anatomy, Theme);
+        enabled.Hover.Should().NotBeNull("the same look, enabled, has its states");
+        enabled.Focus.Should().NotBeNull();
+        enabled.Pressed.Should().NotBeNull();
+    }
+
+    [Fact]
+    public void ARecipeThatStatesNoFill_StaysWithoutOne_WhenDisabled()
+    {
+        var look = new PartStyle { Foreground = ColorRole.OnBase, Disabled = new PartDiff { Foreground = ColorRole.TextMuted } };
+
+        var box = look.ApplyTo(Anatomy, Theme, disabled: true);
+
+        box.Background.Should().BeNull();
+        box.Foreground.Should().Be(Theme.TextMuted);
+    }
+
+    /// <summary>A theme that is Photon's but for the opacity it dims a disabled control by.</summary>
+    private sealed class OpacityTheme(float opacity) : IAppTheme
+    {
+        private static readonly IAppTheme Inner = PhotonTheme.Instance;
+        public ColorToken Background => Inner.Background;
+        public ColorToken Surface => Inner.Surface;
+        public ColorToken SurfaceSubtle => Inner.SurfaceSubtle;
+        public ColorToken SurfaceHighlight => Inner.SurfaceHighlight;
+        public ColorToken Border => Inner.Border;
+        public ColorToken BorderStrong => Inner.BorderStrong;
+        public ColorToken TextPrimary => Inner.TextPrimary;
+        public ColorToken TextSecondary => Inner.TextSecondary;
+        public ColorToken TextMuted => Inner.TextMuted;
+        public ColorToken TextInverse => Inner.TextInverse;
+        public ColorToken FocusRing => Inner.FocusRing;
+        public ColorToken LinkColor => Inner.LinkColor;
+        public ColorToken Scrim => Inner.Scrim;
+        public float DisabledOpacity => opacity;
+        public VariantColors Colors(Variant variant) => Inner.Colors(variant);
+        public TypeStyle Type(TypeRole role) => Inner.Type(role);
+        public ShadowSpec Elevation(int level) => Inner.Elevation(level);
+        public float Shape(ShapeScale scale) => Inner.Shape(scale);
+    }
+}
