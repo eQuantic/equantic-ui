@@ -95,7 +95,7 @@ public class VectorGradientTests
 
         var paths = Walk(rendered).Where(node => node.Tag == "path").ToList();
         paths.Should().HaveCount(2);
-        string Target(HtmlNode path) => path.Attributes["fill"][5..^1];
+        string Target(HtmlNode path) => path.Attributes["fill"]![5..^1];
         Target(paths[0]).Should().Be(ids[0], "the first run is declared first and named by its first shape");
         Target(paths[1]).Should().Be(ids[1]);
         // Each definition is its own run's: the one shape's x2 and the other's, read back from the markup.
@@ -355,6 +355,77 @@ public class VectorGradientTests
         File.ReadAllText(path).Should().Be(text,
             "the ids the two producers compute are the same or hydration repaints every gradient "
             + "(EQ_UPDATE_GRADIENT_FIXTURE=1 to refresh)");
+    }
+
+    private static string ServedFixturePath([CallerFilePath] string sourcePath = "")
+    {
+        var repoRoot = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(sourcePath)!, "..", ".."));
+        return Path.Combine(repoRoot, "src", "eQuantic.UI.Runtime", "src", "shared", "__fixtures__", "vector-gradient-served.json");
+    }
+
+    /// <summary>
+    /// What the server declares for a page's runs, two of which share an id, written for the twin to adopt: the
+    /// container as the server wrote it and the id it gave each run. The browser takes a served id for a run when the
+    /// definition the run would be written as is the served one, so this is the proof that the comparison holds against the
+    /// bytes this producer writes (<c>EQ_UPDATE_GRADIENT_FIXTURE=1</c> to refresh).
+    /// </summary>
+    [Fact]
+    public void TheServedDefinitions_AreWrittenForTheTwinToAdopt()
+    {
+        var translucent = new VectorGradient(0, 0, 0, 1, 0, false,
+            [new VectorStop(0, Color.FromRgb(0x4f, 0xac, 0xfe)), new VectorStop(1, Color.FromRgba(0x00, 0xf2, 0xfe, 204))]);
+        var sun = new VectorGradient(0.3f, 0.3f, 0, 0, 0.4f, false,
+            [new VectorStop(0, Color.White), new VectorStop(1, Color.FromRgb(255, 204, 0))]);
+        (VectorPaintKind Kind, VectorGradient Run)[] runs =
+        [
+            (VectorPaintKind.LinearGradient, SharedHashOne), (VectorPaintKind.LinearGradient, SharedHashTwo),
+            (VectorPaintKind.RadialGradient, sun), (VectorPaintKind.LinearGradient, translucent),
+        ];
+
+        var sink = new GradientSink();
+        var served = runs.Select(entry =>
+        {
+            var id = sink.Add(VectorPaint.Gradients(entry.Kind, entry.Run));
+            return new Dictionary<string, object>
+            {
+                ["kind"] = entry.Kind == VectorPaintKind.RadialGradient ? "radialGradient" : "linearGradient",
+                ["id"] = id,
+                ["gradient"] = new Dictionary<string, object>
+                {
+                    ["userSpace"] = entry.Run.UserSpace, ["x1"] = entry.Run.X1, ["y1"] = entry.Run.Y1,
+                    ["x2"] = entry.Run.X2, ["y2"] = entry.Run.Y2, ["radius"] = entry.Run.Radius,
+                    ["stops"] = entry.Run.Stops.Select(stop => new Dictionary<string, object>
+                    {
+                        ["offset"] = stop.Offset,
+                        ["color"] = new Dictionary<string, object>
+                            { ["r"] = (int)stop.Color.R, ["g"] = (int)stop.Color.G, ["b"] = (int)stop.Color.B, ["a"] = (int)stop.Color.A },
+                    }).ToList(),
+                },
+            };
+        }).ToList();
+
+        static object Node(HtmlNode node) => new Dictionary<string, object>
+        {
+            ["tag"] = node.Tag,
+            ["attributes"] = node.Attributes.Where(attribute => attribute.Value is not null)
+                .ToDictionary(attribute => attribute.Key, attribute => attribute.Value!),
+            ["children"] = node.Children.Select(Node).ToList(),
+        };
+
+        var json = System.Text.Json.JsonSerializer.Serialize(
+            new Dictionary<string, object> { ["runs"] = served, ["container"] = Node(sink.Container().Render()) },
+            new System.Text.Json.JsonSerializerOptions { WriteIndented = true }) + "\n";
+        var path = ServedFixturePath();
+
+        if (Environment.GetEnvironmentVariable("EQ_UPDATE_GRADIENT_FIXTURE") == "1")
+        {
+            File.WriteAllText(path, json);
+            return;
+        }
+
+        File.Exists(path).Should().BeTrue($"the twin reads the served definitions from {path}");
+        File.ReadAllText(path).Should().Be(json,
+            "the container the server writes is what the twin adopts (EQ_UPDATE_GRADIENT_FIXTURE=1 to refresh)");
     }
 
     /// <summary>
