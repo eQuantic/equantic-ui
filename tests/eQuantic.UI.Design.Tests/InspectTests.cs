@@ -157,14 +157,28 @@ public sealed class InspectTests : IDisposable
         properties.Should().NotContain(p => p.Name == "Width", "covered by the parameter, so not listed twice");
     }
 
-    /// <summary>Inherited members count: a Row's Width lives on FlexNode and its Key on VisualNode,
+    /// <summary>Inherited members count: a Row's Width lives on FlexNode and its Bookmark on VisualNode,
     /// and asking only the type itself listed none of the properties an author reaches for most.</summary>
     [Fact]
     public void InheritedMembers_AreListedToo()
     {
         var names = Inspect("Row(gap:").Properties.Select(p => p.Name);
 
-        names.Should().Contain("Key").And.Contain("AlignSelf");
+        names.Should().Contain("Bookmark").And.Contain("GlobalKey").And.Contain("AlignSelf");
+    }
+
+    /// <summary>
+    /// A node's key is every factory's last tail (#2500), so the inspector shows it as the factory's editable `key`
+    /// argument, and the init-only `Key` it covers is not listed twice: the rule `width` and `Width` follow above.
+    /// Before every factory took a key, `Key` was listed as an init-only member an initializer had to set.
+    /// </summary>
+    [Fact]
+    public void TheKey_IsTheFactorysEditableArgument_AndNotListedTwice()
+    {
+        var properties = Inspect("Row(gap:").Properties;
+
+        properties.Single(p => p.Name == "key").Editable.Should().BeTrue();
+        properties.Should().NotContain(p => p.Name == "Key", "covered by the parameter, so not listed twice");
     }
 
     /// <summary>

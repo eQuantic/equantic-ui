@@ -109,7 +109,7 @@ public class KeyedPositionTests
                 eQuantic.UI.Components.UI.Text(id), () => { }, label: id, key: keyed ? id : null)).ToArray());
 
         var slide = new Slide(List(["a", "b", "c"], keyed), List(["b", "c", "a"], keyed));
-        var host = new PhotonHost(slide, Theme, ThemeMode.Light, 400, 400);
+        var host = new PhotonHost(slide, Theme, TestSettings.Light, 400, 400);
         var before = host.RenderFrame(new DisplayListBuilder()).HitRegions.ToDictionary(r => r.Node.Label!, r => r.Element);
         slide.Next();
         var after = host.RenderFrame(new DisplayListBuilder()).HitRegions.ToDictionary(r => r.Node.Label!, r => r.Element);
