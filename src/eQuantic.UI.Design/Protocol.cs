@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace eQuantic.UI.Design;
@@ -73,6 +74,13 @@ public sealed record DesignParams
     /// of everything except the file you happen to be typing in.
     /// </summary>
     [JsonPropertyName("buffers")] public OpenBuffer[]? Buffers { get; init; }
+
+    /// <summary>
+    /// Every other field of the request's params, as the request wrote it, for an operation a host adds: the name of
+    /// the component it extracts, say. The engine's own operations read none of them, and a field of the protocol is
+    /// never here.
+    /// </summary>
+    [JsonExtensionData] public Dictionary<string, JsonElement>? Arguments { get; init; }
 }
 
 /// <summary>One file as the editor currently has it, saved or not.</summary>

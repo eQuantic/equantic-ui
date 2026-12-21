@@ -418,7 +418,7 @@ public sealed class DesignSession
                 written?.Expression.ToString(),
                 true,
                 null,
-                OptionsFor(parameter.Type, written?.Expression, model),
+                OptionsFor(new PropertyContext(parameter.Name, parameter.Type, construction, written?.Expression, model)),
                 ParameterSummary(parameter),
                 MembersOf(written?.Expression as ObjectCreationExpressionSyntax, model)));
         }
@@ -454,7 +454,7 @@ public sealed class DesignSession
                 reachable
                     ? null
                     : "Set through an object initializer, which this factory call does not have. Rewriting it into `new` form is a change to how the file is authored, so it is not done for you.",
-                OptionsFor(property.Type, written?.Right, model),
+                OptionsFor(new PropertyContext(property.Name, property.Type, construction, written?.Right, model)),
                 Summary(property)));
         }
 
@@ -1844,7 +1844,7 @@ public sealed class DesignSession
                 assignment?.Right.ToString(),
                 reachable,
                 null,
-                OptionsFor(member.Type, assignment?.Right, model),
+                OptionsFor(new PropertyContext(member.Name, member.Type, creation, assignment?.Right, model)),
                 Summary(member)));
         }
 
@@ -1980,13 +1980,15 @@ public sealed class DesignSession
     /// sibling of the same type is a value that belongs in that slot.
     /// </para>
     /// </summary>
-    private string[]? OptionsFor(ITypeSymbol type, ExpressionSyntax? written, SemanticModel model)
+    private string[]? OptionsFor(PropertyContext context)
     {
+        var (_, type, _, written, model) = context;
         if (OptionsFor(type) is { } members) return members;
 
-        // What the host registered, in its order: a type the engine knows nothing of (a theme's colour, say).
+        // What the host registered, in its order: a type the engine knows nothing of (a theme's colour, say), or
+        // values that depend on what is in scope where the construction is written.
         foreach (var source in _propertyOptions)
-            if (source.For(type, model) is { } offered) return offered;
+            if (source.For(context) is { } offered) return offered;
 
         if (written is not MemberAccessExpressionSyntax access) return null;
         if (model.GetSymbolInfo(access).Symbol is not IFieldSymbol field) return null;

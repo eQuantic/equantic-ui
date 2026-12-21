@@ -1,5 +1,3 @@
-using Microsoft.CodeAnalysis;
-
 namespace eQuantic.UI.Design;
 
 /// <summary>
@@ -10,8 +8,9 @@ namespace eQuantic.UI.Design;
 public interface IPropertyOptions
 {
     /// <summary>
-    /// The values for <paramref name="type"/>, each as the C# the panel writes into the file, or null when this
-    /// source has none. <paramref name="model"/> answers for the file being edited.
+    /// The values for the property <paramref name="context"/> describes, each as the C# the panel writes into the
+    /// file, or null when this source has none. The context carries the construction, so the values may depend on
+    /// what is in scope where it is written.
     /// </summary>
-    string[]? For(ITypeSymbol type, SemanticModel model);
+    string[]? For(PropertyContext context);
 }

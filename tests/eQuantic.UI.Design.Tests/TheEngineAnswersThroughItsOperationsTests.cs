@@ -129,7 +129,8 @@ public sealed class TheEngineAnswersThroughItsOperationsTests : IDisposable
         var inspected = engine.Handle(_probe.About(2, "inspect", origin)).Result.Should().BeOfType<InspectResult>().Subject;
 
         inspected.Properties.Single(property => property.Name == "content").Options
-            .Should().Equal("\"Hello\"", "\"World\"");
+            .Should().Equal(["\"Hello\"", "\"World\"", "title"],
+                "the host's source answers by type, and by what is in scope where the construction is written");
         inspected.Properties.Single(property => property.Name == "role").Options
             .Should().Contain("TypeRole.Heading", "an enum's members still come first, before what a host registers");
     }
@@ -193,5 +194,21 @@ public sealed class TheEngineAnswersThroughItsOperationsTests : IDisposable
 
         engine.Handle(_probe.Initialize(1)).Error.Should().BeNull();
         engine.Handle(_probe.About(2, "compile")).Error.Should().BeNull();
+    }
+
+    [Fact]
+    public void AnOperationAHostRegisters_ReadsArgumentsTheProtocolDoesNotDeclare()
+    {
+        using var container = Container(services => services.AddSingleton<IDesignOperation, ExtractOperation>());
+        var engine = Initialized(container);
+        var request = System.Text.Json.JsonSerializer.Deserialize<DesignRequest>(
+            """{"id":4,"method":"extract","params":{"origin":null,"componentName":"ProfileCard","keepState":true}}""")!;
+
+        var response = engine.Handle(request);
+
+        response.Error.Should().BeNull();
+        response.Result.Should().Be("ProfileCard:True");
+        request.Params!.Arguments.Should().ContainKeys("componentName", "keepState")
+            .And.NotContainKey("origin", "a field the protocol declares is never an argument");
     }
 }

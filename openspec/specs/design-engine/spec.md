@@ -28,13 +28,19 @@ result or the message of the exception it threw. A method no operation answers S
 ### Requirement: A host adds operations of its own, and a duplicate method stops the engine
 
 A host SHALL add an operation by registering an `IDesignOperation`, and the engine SHALL reach it by its method exactly as
-it reaches a built-in one. When two registered operations answer the same method, building the engine SHALL throw an
+it reaches a built-in one. Every field of a request's params that the protocol does not declare SHALL reach the operation
+in `DesignParams.Arguments`, as the request wrote it. When two registered operations answer the same method, building the engine SHALL throw an
 `InvalidOperationException` naming the method and both operations' types.
 
 #### Scenario: An operation defined outside the engine is reached
 
 - **WHEN** a test project registers an operation of its own for the method `count` and hands the engine a `count` request
 - **THEN** the response carries that operation's result
+
+#### Scenario: An operation reads an argument the protocol does not declare
+
+- **WHEN** a host's `extract` operation is handed params carrying `componentName` and `keepState`
+- **THEN** it reads both from `Arguments`, and `Arguments` holds no field the protocol declares
 
 #### Scenario: Two operations for one method
 
@@ -45,7 +51,8 @@ it reaches a built-in one. When two registered operations answer the same method
 
 The palette SHALL list the app's own components, then the framework's, then the entries of every registered
 `IPaletteSource`, distinct by name with the first one kept. The options offered for a property SHALL be an enum's members,
-else the first non-null answer of the registered `IPropertyOptions` in registration order, else the siblings of the static
+else the first non-null answer of the registered `IPropertyOptions` in registration order, each given the
+property's name, its type, the construction it belongs to, what the file writes for it and the semantic model, else the siblings of the static
 scale the written value names.
 
 #### Scenario: A registered palette source adds an entry

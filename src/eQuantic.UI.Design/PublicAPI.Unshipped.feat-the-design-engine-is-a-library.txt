@@ -54,7 +54,7 @@ eQuantic.UI.Design.IDesignOperation.Invoke(eQuantic.UI.Design.DesignSession! ses
 eQuantic.UI.Design.IPaletteSource.Entries(Microsoft.CodeAnalysis.Compilation! compilation) -> System.Collections.Generic.IEnumerable<eQuantic.UI.Design.PaletteEntry!>!
 eQuantic.UI.Design.IPaletteSource
 eQuantic.UI.Design.IPropertyOptions
-eQuantic.UI.Design.IPropertyOptions.For(Microsoft.CodeAnalysis.ITypeSymbol! type, Microsoft.CodeAnalysis.SemanticModel! model) -> string![]?
+eQuantic.UI.Design.IPropertyOptions.For(eQuantic.UI.Design.PropertyContext! context) -> string![]?
 eQuantic.UI.Design.DesignRequest.Id.get -> int
 eQuantic.UI.Design.DesignRequest.Id.init -> void
 eQuantic.UI.Design.DesignRequest.Method.get -> string!
@@ -400,3 +400,25 @@ static eQuantic.UI.Design.DesignRequest.operator ==(eQuantic.UI.Design.DesignReq
 eQuantic.UI.Design.DesignEngineOptions.Roots.get -> System.Collections.Generic.IList<string!>!
 eQuantic.UI.Design.DesignEngineOptions.AllowAnyPath.get -> bool
 eQuantic.UI.Design.DesignEngineOptions.AllowAnyPath.set -> void
+eQuantic.UI.Design.DesignParams.Arguments.get -> System.Collections.Generic.Dictionary<string!, System.Text.Json.JsonElement>?
+eQuantic.UI.Design.DesignParams.Arguments.init -> void
+eQuantic.UI.Design.PropertyContext
+eQuantic.UI.Design.PropertyContext.<Clone>$() -> eQuantic.UI.Design.PropertyContext!
+eQuantic.UI.Design.PropertyContext.Construction.get -> Microsoft.CodeAnalysis.SyntaxNode!
+eQuantic.UI.Design.PropertyContext.Construction.init -> void
+eQuantic.UI.Design.PropertyContext.Deconstruct(out string! Name, out Microsoft.CodeAnalysis.ITypeSymbol! Type, out Microsoft.CodeAnalysis.SyntaxNode! Construction, out Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax? Written, out Microsoft.CodeAnalysis.SemanticModel! Model) -> void
+eQuantic.UI.Design.PropertyContext.Equals(eQuantic.UI.Design.PropertyContext? other) -> bool
+eQuantic.UI.Design.PropertyContext.Model.get -> Microsoft.CodeAnalysis.SemanticModel!
+eQuantic.UI.Design.PropertyContext.Model.init -> void
+eQuantic.UI.Design.PropertyContext.Name.get -> string!
+eQuantic.UI.Design.PropertyContext.Name.init -> void
+eQuantic.UI.Design.PropertyContext.PropertyContext(string! Name, Microsoft.CodeAnalysis.ITypeSymbol! Type, Microsoft.CodeAnalysis.SyntaxNode! Construction, Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax? Written, Microsoft.CodeAnalysis.SemanticModel! Model) -> void
+eQuantic.UI.Design.PropertyContext.Type.get -> Microsoft.CodeAnalysis.ITypeSymbol!
+eQuantic.UI.Design.PropertyContext.Type.init -> void
+eQuantic.UI.Design.PropertyContext.Written.get -> Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax?
+eQuantic.UI.Design.PropertyContext.Written.init -> void
+override eQuantic.UI.Design.PropertyContext.Equals(object? obj) -> bool
+override eQuantic.UI.Design.PropertyContext.GetHashCode() -> int
+override eQuantic.UI.Design.PropertyContext.ToString() -> string!
+static eQuantic.UI.Design.PropertyContext.operator !=(eQuantic.UI.Design.PropertyContext? left, eQuantic.UI.Design.PropertyContext? right) -> bool
+static eQuantic.UI.Design.PropertyContext.operator ==(eQuantic.UI.Design.PropertyContext? left, eQuantic.UI.Design.PropertyContext? right) -> bool

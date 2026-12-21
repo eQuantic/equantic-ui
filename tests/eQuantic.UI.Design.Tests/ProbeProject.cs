@@ -18,6 +18,7 @@ internal sealed class ProbeProject : IDisposable
         {
             public override VisualNode Build(ComponentContext context)
             {
+                var title = "Photon";
                 var page = new Column(gap: Space.S3) { Width = SizeValue.Fill };
                 page.Add(new Text("Photon", TypeRole.Heading, context.Theme.TextPrimary));
                 return new Box(new BoxStyle
