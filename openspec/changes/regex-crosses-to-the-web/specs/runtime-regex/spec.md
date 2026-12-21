@@ -43,6 +43,21 @@ named ones, whatever number the browser's engine gives each.
 - **WHEN** `Regex.Split("abc", "(?<2>b)")` runs
 - **THEN** it answers `a`, an empty text and `c`, since .NET walks the groups by count and reads each count as a number
 
+### Requirement: A match is told by its type
+
+A type test, a cast, `OfType` and an annotation over `Regex`, `Match`, `Group`, `Capture`, `MatchCollection` and
+`GroupCollection` SHALL ask for the runtime's class of that type, which the module imports.
+
+#### Scenario: The matches of a collection
+
+- **WHEN** `Regex.Matches("a1b2", @"\d").OfType<Match>().Count()` runs
+- **THEN** it answers `2`
+
+#### Scenario: A match held as an object
+
+- **WHEN** an `object` holding a `Match` is tested with `is Group`
+- **THEN** it answers `True`, since a match is a group
+
 ### Requirement: Matching walks the text as .NET walks it
 
 `Match`, `Matches`, `NextMatch`, `Replace`, `Split` and `Count` SHALL find the matches .NET finds from the start

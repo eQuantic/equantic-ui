@@ -113,6 +113,15 @@ describe('the groups, numbered as .NET numbers them', () => {
     expect(Regex.isMatch('aaa', '^(?:a+)a$')).toBe(true);
     expect(Regex.isMatch('a1', '^(?>a)1$')).toBe(true);
   });
+
+  it('reads an atomic group in a lookbehind from the right, as both engines do', () => {
+    const found = (pattern: string, text: string) => [...new Regex(pattern).matches(text)].map((match) => match.index);
+    expect(found('(?<=(?>ab))c', 'abc abc')).toEqual([2, 6]);
+    expect(found('(?<!(?>ab))c', 'abc xbc')).toEqual([6]);
+    expect(found('(?<=(?>a+)b)c', 'aabc bc')).toEqual([3]);
+    expect(found('(?<=x(?>a|ab)c)d', 'xabcd xacd')).toEqual([4, 9]);
+    expect(found('(?<=(?=(?>ab))a)b', 'ab b')).toEqual([1]);
+  });
 });
 
 describe('matching walks the text as .NET walks it', () => {

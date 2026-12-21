@@ -10,6 +10,7 @@
   downloads, and a guard fails when the core reaches it. A seeded comparison of thousands of patterns over texts that
   tell the engines apart found where .NET's own two engines disagree, and the twin gives the documented answer there,
   and one of malformed patterns found that `[\w-.]` was refused and that .NET, reading a pattern twice, reports another
-  error than the first one a reader meets
+  error than the first one a reader meets. Neither held an atomic group in a lookbehind, which matched nothing: a
+  run that puts every construct inside every other found it
   ([#1131](https://github.com/eQuantic/equantic-ui/issues/1131)). Proposed and archived through OpenSpec
   (`openspec/specs/runtime-regex`).

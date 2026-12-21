@@ -20,7 +20,7 @@ namespace eQuantic.UI.Conformance.Tests;
 /// browser cannot match it as .NET does is counted, never compared: the twin answers what .NET answers or says it cannot.
 /// </para>
 /// <para>
-/// A second run is over patterns nobody meant to write: tokens in any order, and a sound pattern with one put in the
+/// Another run puts every construct inside every other, and another is over patterns nobody meant to write: tokens in any order, and a sound pattern with one put in the
 /// middle. .NET reads a pattern twice, so the error it reports is not always the first a reader meets, and what it takes
 /// is wider than it looks: <c>[\w-.]</c> is a class, and a comment may stand between a letter and its <c>*</c>.
 /// </para>
@@ -49,6 +49,17 @@ public class RegexTwinTests
     private static readonly string[] GroupNames = ["n0x", "n1x", "n2x", "2", "5"];
 
     private static readonly string[] Quantifiers = ["*", "+", "?", "{1,2}", "{2}", "*?", "+?", "??", "{0,3}?"];
+
+    /// <summary>What holds another pattern.</summary>
+    private static readonly string[] Holders =
+    [
+        "({0})", "(?<n>{0})", "(?:{0})", "(?i:{0})", "(?>{0})", "(?={0})", "(?!{0})", "(?<={0})", "(?<!{0})",
+        "(?:{0})+", "(?:{0})+?", "(?:{0}){1,2}", "({0})?", "(?:{0}|b)", "(?:b|{0})",
+    ];
+
+    /// <summary>What a holder holds: more than one letter, so the order it is read in tells, a choice whose first branch is
+    /// a prefix of the second, and loops of each kind.</summary>
+    private static readonly string[] Held = ["ab", "a|ab", "a+", "a+?b", @"\b\w", "(a)b"];
 
     private static readonly int[] OptionSets =
     [
@@ -114,8 +125,8 @@ public class RegexTwinTests
                 {
                     0 => $"(?={Sequence(random, depth + 1, ref groups)})",
                     1 => $"(?!{Sequence(random, depth + 1, ref groups)})",
-                    2 => $"(?<={Letters[random.Next(Letters.Length)]})",
-                    _ => $"(?<!{Classes[random.Next(Classes.Length)]})",
+                    2 => $"(?<={Sequence(random, depth + 1, ref groups)})",
+                    _ => $"(?<!{Sequence(random, depth + 1, ref groups)})",
                 };
             default:
                 return groups > 0 ? $@"\{1 + random.Next(groups)}" : "a";
@@ -311,6 +322,27 @@ public class RegexTwinTests
 
         tally.Matched.Should().BeGreaterThan(600, "the seeded patterns match often enough to compare");
         tally.Refused.Should().BeLessThan(cases.Count / 4, "the twin refuses only what the browser cannot match as .NET does");
+    }
+
+    /// <summary>
+    /// Every construct inside every other, before a letter and after one, so no pair waits for a seed to meet it: an
+    /// atomic group in a lookbehind, which both engines read from the right, was written to be read from the left, and
+    /// thousands of seeded patterns never held one.
+    /// </summary>
+    [SkippableFact]
+    public void EveryConstructInsideEveryOther_AnswersAsDotNet()
+    {
+        var cases =
+            (from outer in Holders
+             from inner in Holders
+             from held in Held
+             let pattern = outer.Replace("{0}", inner.Replace("{0}", held))
+             from framed in new[] { pattern + "c", "x" + pattern }
+             select new Case(framed, 0, "abc aabc xab xb ac\nabbc xaabab", "[$1]")).ToList();
+
+        var tally = Same(cases);
+
+        tally.Matched.Should().BeGreaterThan(cases.Count / 3, "the constructs match often enough to compare");
     }
 
     [SkippableFact]

@@ -56,7 +56,8 @@ ends, the group numbers and the case (measured in #1131).
   - `ECMAScript` as .NET reads it: ASCII's classes with the dotted capital I in `\w`, and its backreferences;
   - the groups numbered as .NET numbers them, unnamed before named, with a map from .NET's numbers to the
     `RegExp`'s, through which a backreference, a match's groups and a replacement read; an atomic group as a
-    lookahead captured and read back.
+    lookahead captured and read back, or in a lookbehind, which both engines read from the right, as a lookbehind
+    captured after its backreference in the text.
 - **A pattern is read twice, as .NET reads it.** The first reading finds the groups and takes every escape, class and
   comment on its way, and the second builds the tree. One reading would take the same sound patterns, but it reports the
   first error a reader meets and .NET reports the first its first reading meets, and a group's number has to be known
@@ -69,7 +70,9 @@ ends, the group numbers and the case (measured in #1131).
   that does not exist written as it is.
 - **eqc maps by member.** `RegexStrategy` writes `new Regex(…)`, the statics as the twin's (`Regex.isMatch(…)`,
   `replaceEach` for a `MatchEvaluator`) and `Match.Empty` as `Regex.emptyMatch()`, the members of the five types as
-  the twin's own, and the indexers through the twin's `item`. What stays out keeps its diagnostic.
+  the twin's own, and the indexers through the twin's `item`. What stays out keeps its diagnostic. A type crosses as
+  the class `RegexStrategy.TwinOf` names, asked by an annotation (`TsStandIn`), a type test (`PatternConverter`) and
+  `OfType`, so .NET's `Match` is never a name the module writes and nothing defines.
 - **The twin is an entry of the runtime's set of its own, never the core's.** The translator is about 10 KB gzip,
   measured minified, on a core of about 180 KB that every page downloads, and only a page that matches a pattern needs
   it (#2196: the core is what the boot reaches). `standalone-modules.ts` names the hand-written modules kept out of the

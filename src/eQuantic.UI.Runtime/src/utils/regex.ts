@@ -19,7 +19,8 @@
  *   culture, en-US and tr-TR. So an inline `(?i)` scopes as .NET's does.
  * - The anchors look at `\n` alone: `^` and `$` are lookarounds, `\A`, `\z` and `\Z` too.
  * - .NET's group numbers, the unnamed before the named, are mapped to the `RegExp`'s, through which a match's
- *   groups, a backreference and a replacement read. An atomic group is a lookahead captured and read back.
+ *   groups, a backreference and a replacement read. An atomic group is a lookahead, or in a lookbehind a lookbehind,
+ *   captured and read back.
  *
  * The module is an entry of the runtime's set of its own (`standalone-modules.ts`, #2196): a page that uses a regex
  * imports `Regex` from it, and no other page downloads it. The statics are the class's own, and the classes a page never
@@ -160,14 +161,10 @@ function category(name: string): Ranges {
   const surrogates = name === 'Cs' || name === 'C';
   let set: Ranges = NONE;
   if (name !== 'Cs') {
-    if (bmp === null) {
-      const units: number[] = [];
-      for (let unit = 0; unit <= 0xffff; unit++) if (unit < 0xd800 || unit > 0xdfff) units.push(unit);
-      bmp = String.fromCharCode(...units);
-    }
-    const pairs: [number, number][] = [];
     // A position past the surrogates stands for the unit 0x800 further on.
     const unitAt = (position: number): number => (position < 0xd800 ? position : position + 0x800);
+    bmp ??= Array.from({ length: 0xf800 }, (_, position) => String.fromCharCode(unitAt(position))).join('');
+    const pairs: [number, number][] = [];
     for (const run of bmp.matchAll(new RegExp(`\\p{${name}}+`, 'gu'))) {
       const first = run.index;
       const last = first + run[0].length - 1;
@@ -1160,29 +1157,31 @@ function write(root: Node): Written {
   // A single unit, a class or a group needs no group around it to be repeated.
   const quantifiable = (node: Node, source: string): string =>
     node.kind === 'set' || (node.kind === 'group' && node.capture !== null) ? source : `(?:${source})`;
-  const emit = (node: Node): string => {
+  // `behind`: in a lookbehind, whose terms the browser reads from the right to the left, as .NET does.
+  const emit = (node: Node, behind: boolean): string => {
     switch (node.kind) {
       case 'set':
         return classSource(node.set);
       case 'sequence':
-        return node.items.map(emit).join('');
+        return node.items.map((item) => emit(item, behind)).join('');
       case 'alternation':
-        return `(?:${node.branches.map(emit).join('|')})`;
+        return `(?:${node.branches.map((branch) => emit(branch, behind)).join('|')})`;
       case 'group': {
-        if (node.capture === null) return `(?:${emit(node.body)})`;
+        if (node.capture === null) return `(?:${emit(node.body, behind)})`;
         groups.set(node.capture.number, next++);
-        return `(${emit(node.body)})`;
+        return `(${emit(node.body, behind)})`;
       }
       case 'look':
-        return `(?${node.behind ? '<' : ''}${node.negate ? '!' : '='}${emit(node.body)})`;
+        return `(?${node.behind ? '<' : ''}${node.negate ? '!' : '='}${emit(node.body, node.behind)})`;
       case 'atomic': {
-        // What the body matched first is taken whole: a lookahead captures it and a backreference consumes it.
+        // What the body matched first is taken whole: a lookaround captures it, and a backreference read after it
+        // consumes it, in a group of its own, so a digit written next is not read as part of its number.
         const index = next++;
-        // In a group of its own, so a digit written after it is not read as part of its number.
-        return `(?=(${emit(node.body)}))(?:\\${index})`;
+        const body = `(${emit(node.body, behind)})`;
+        return behind ? `(?:\\${index})(?<=${body})` : `(?=${body})(?:\\${index})`;
       }
       case 'repeat': {
-        const body = quantifiable(node.body, emit(node.body));
+        const body = quantifiable(node.body, emit(node.body, behind));
         const max = node.max === Infinity ? '' : String(node.max);
         let quantifier: string;
         if (node.min === 0 && node.max === Infinity) quantifier = '*';
@@ -1220,9 +1219,9 @@ function write(root: Node): Written {
     }
   };
   // Two passes, so a backreference written before the group it reads (ECMAScript allows it) finds its index.
-  emit(root);
+  emit(root, false);
   next = 1;
-  const source = emit(root);
+  const source = emit(root, false);
   return { source, groups };
 }
 
