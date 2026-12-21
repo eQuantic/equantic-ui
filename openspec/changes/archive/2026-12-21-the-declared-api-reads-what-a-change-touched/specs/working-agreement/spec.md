@@ -15,11 +15,11 @@ Windows' bash as on Linux and macOS, and SHALL fail, listing them, when the buil
 place in a project's declaration files.
 
 `update` SHALL read the projects the change touched, those with a changed file in their folder, one a file moved out
-of included, and those that link one from another folder, each compiled once a round, and SHALL print which. It SHALL read every project when asked
-with `--all`, when a file every project imports changed, and when there is no main to compare with. A project it reads
-that does not build, for a reason other than a platform the host lacks, SHALL fail `update` with the build's own
-words, and a run that stops before the surface settles SHALL leave no project whose next build says nothing of what is
-undeclared.
+of included, and those that link one from another folder, each compiled once a round, and SHALL print which. It SHALL
+read every project when asked with `--all`, when a file every project imports changed, and when there is no main to
+compare with. A project it reads that does not build, for a reason other than a platform the host lacks, SHALL fail
+`update` with the build's own words, and a run that stops before the surface settles SHALL leave no project whose next
+build says nothing of what is undeclared.
 
 `scripts/public-api.sh ship` SHALL fold every Unshipped file into
 `Shipped` and remove the changes' files.
