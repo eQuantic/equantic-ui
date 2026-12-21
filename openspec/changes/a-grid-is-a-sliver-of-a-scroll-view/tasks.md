@@ -47,7 +47,7 @@
 
 ## 6. Budgets
 
-- [ ] 6.1 The served runtime's budget (`tests/eQuantic.UI.Server.Tests/Budgets/served-runtime.json`) is compared by its suite; a move is recorded with the reason (the grid's modules are the runtime set's and load only where a page imports them, so the served runtime should not move: a move is a finding)
+- [x] 6.1 The served runtime's budget (`tests/eQuantic.UI.Server.Tests/Budgets/served-runtime.json`) is compared by its suite; a move is recorded with the reason (the grid's modules are the runtime set's and load only where a page imports them, so the served runtime should not move: a move is a finding)
 - [ ] 6.2 The page modules' sizes CI reports on the pull request are read for the new page, and the number is written in the pull request
 
 ## 7. Documentation
