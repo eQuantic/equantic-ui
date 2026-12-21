@@ -1,8 +1,8 @@
 ## 1. The failing proofs, on both producers
 
-- [ ] 1.1 Add to `StyleAtomizerTests` the declarations measured in design.md (M3): the two
-      `background-image:url("https://cdn.example.com/avatars/112789.png")` / `…/349192.png")` that both hash to
-      `1atoroj`, and `…/u/77774366.png")`, which hashes to `display:none`'s `uydnfn`. Through one `StyleSink`, in both
+- [ ] 1.1 Add to `StyleAtomizerTests` the declarations measured in design.md (M3): two image sources that share a
+      name, and one that takes the name of `display:none` (the concrete cases are handed to the implementer with the
+      issue, and live only in the tests). Through one `StyleSink`, in both
       orders, assert that each element's class names a rule whose declaration is its own (read back from `Css` and
       `HidesAt`). Watch it fail on `main`.
 - [ ] 1.2 Add the same cases to `style-atomizer.spec.ts` through `atomizeEntries`, reading each class's rule back from

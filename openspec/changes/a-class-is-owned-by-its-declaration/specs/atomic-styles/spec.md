@@ -9,24 +9,22 @@ owned by another key SHALL never be handed out: the key SHALL take the first nam
 the hash of the key, probe n the hash of the key, `\u0004` and n, each through the `eq-_` escape) that is free or its
 own. This SHALL hold for the resting family, every state family and the scrolled family.
 
-#### Scenario: Two avatars that share a hash, on the server
+#### Scenario: Two image sources that share a hash, on the server
 
-- **WHEN** one render writes `background-image:url("https://cdn.example.com/avatars/112789.png")` on one element and
-  `background-image:url("https://cdn.example.com/avatars/349192.png")` on another, both of which hash to `1atoroj`
-- **THEN** the first element carries `eq-1atoroj`, the second carries another name, and the served sheet holds one
-  rule for each URL, each under the name its element carries
+- **WHEN** one render writes two image sources whose declarations hash to the same name, each on its own element
+- **THEN** the first element carries that name, the second carries another name, and the served sheet holds one
+  rule for each source, each under the name its element carries
 
-#### Scenario: An avatar written to take the class of display:none
+#### Scenario: An image source that takes the name of display:none
 
-- **WHEN** a render writes `display:none` on one element and then
-  `background-image:url("https://cdn.example.com/u/77774366.png")` (which also hashes to `uydnfn`) on another, and
-  again in the opposite order
+- **WHEN** a render writes `display:none` on one element and then, on another, an image source whose declaration
+  hashes to the same name, and again in the opposite order
 - **THEN** in both orders the hidden element's rule is `display:none`, the avatar's rule is its `background-image`,
   `StyleSink.HidesAt` reports only the hidden element hidden, and the two carry different names
 
 #### Scenario: The same two avatars, in the browser
 
-- **WHEN** the runtime atomizes the two avatars of the first scenario, with no served sheet
+- **WHEN** the runtime atomizes the two image sources of the first scenario, with no served sheet
 - **THEN** the CSSOM holds one rule for each URL under the name its element carries, and `atomicDeclaration` reads
   each element's own URL
 
