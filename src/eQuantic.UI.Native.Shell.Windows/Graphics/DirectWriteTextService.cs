@@ -39,6 +39,7 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
     private readonly void* _wic;              // IWICImagingFactory
     private readonly void* _collection;       // IDWriteFontCollection (system)
     private readonly void* _renderingParams;  // IDWriteRenderingParams (linear coverage)
+    private void* _unjoined;                   // IDWriteTypography: a tracked run's features
     private readonly string _textFamily;
     private readonly string _monoFamily;
     private readonly string _locale;
@@ -361,24 +362,43 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
             Com.Check(DWrite.CreateTextLayout(_factory, text, (uint)content.Length, format.Handle,
                 width, maxHeight, &layout), "text layout creation");
         }
-        if (format.Tracking != 0) Track(layout, format.Tracking, (uint)content.Length);
+        if (format.Tracking == 0) return layout;
+        try
+        {
+            Track(layout, format.Tracking, new DWrite.TextRange(0, (uint)content.Length));
+        }
+        catch
+        {
+            Com.Release(layout);
+            throw;
+        }
         return layout;
     }
 
     /// <summary>Puts <paramref name="tracking"/> dp after every character of <paramref name="layout"/>, as the web's
-    /// letter-spacing does (#2584). A layout that refuses it is released with the failure.</summary>
-    private static void Track(void* layout, float tracking, uint length)
+    /// letter-spacing does, with no optional ligature left joined (#2584).</summary>
+    private void Track(void* layout, float tracking, DWrite.TextRange whole)
     {
         var layout1 = DWrite.QueryTextLayout1(layout);
         if (layout1 is null)
-        {
-            Com.Release(layout);
             throw new PlatformNotSupportedException("DirectWrite has no IDWriteTextLayout1 here, which letter spacing needs");
-        }
-        var answered = DWrite.SetCharacterSpacing(layout1, 0, tracking, 0, new DWrite.TextRange(0, length));
+        var answered = DWrite.SetCharacterSpacing(layout1, 0, tracking, 0, whole);
         Com.Release(layout1);
-        if (answered < 0) Com.Release(layout);
         Com.Check(answered, "character spacing");
+        Com.Check(DWrite.SetTypography(layout, Unjoined(), whole), "a tracked run's font features");
+    }
+
+    /// <summary>The features a tracked run is shaped with: the font's own, less its optional ligatures. Made the first
+    /// time a run is tracked.</summary>
+    private void* Unjoined()
+    {
+        if (_unjoined is not null) return _unjoined;
+        void* typography;
+        Com.Check(DWrite.CreateTypography(_factory, &typography), "typography creation");
+        _unjoined = typography;
+        Com.Check(DWrite.AddFontFeature(typography, new(DWrite.StandardLigatures, 0)), "standard ligatures off");
+        Com.Check(DWrite.AddFontFeature(typography, new(DWrite.ContextualLigatures, 0)), "contextual ligatures off");
+        return typography;
     }
 
     /// <summary>
@@ -683,6 +703,7 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
             DWrite.UnregisterFontFileLoader(_factory, _memoryLoader);
             Com.Release(ref _memoryLoader);
         }
+        if (_unjoined is not null) Com.Release(ref _unjoined);
         Com.Release(ref _factory5);
         Com.Release(_renderingParams);
         Com.Release(_collection);

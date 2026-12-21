@@ -25,6 +25,19 @@ internal static unsafe partial class DWrite
         public readonly uint Length = length;
     }
 
+    /// <summary>DWRITE_FONT_FEATURE: a font feature's tag and its value, 0 for off, passed by value.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public readonly struct FontFeature(uint tag, uint parameter)
+    {
+        public readonly uint Tag = tag;
+        public readonly uint Parameter = parameter;
+    }
+
+    /// <summary>DWRITE_FONT_FEATURE_TAG_STANDARD_LIGATURES, <c>liga</c>, and _CONTEXTUAL_LIGATURES, <c>clig</c>, as
+    /// DWRITE_MAKE_OPENTYPE_TAG lays a tag out: the first letter in the lowest byte.</summary>
+    public const uint StandardLigatures = 'l' | 'i' << 8 | 'g' << 16 | 'a' << 24;
+    public const uint ContextualLigatures = 'c' | 'l' << 8 | 'i' << 16 | 'g' << 24;
+
     /// <summary>DWRITE_FONT_AXIS_TAG_WEIGHT, <c>wght</c> as DWRITE_MAKE_FONT_AXIS_TAG lays it out: the first
     /// character in the lowest byte.</summary>
     public const uint AxisTagWeight = 'w' | ('g' << 8) | ('h' << 16) | ((uint)'t' << 24);
@@ -148,6 +161,10 @@ internal static unsafe partial class DWrite
         uint style, uint stretch, float size, char* locale, void** format) =>
         ((delegate* unmanaged<void*, char*, void*, int, uint, uint, float, char*, void**, int>)Com.Method(factory, 15))(
             factory, familyName, collection, weight, style, stretch, size, locale, format);
+
+    /// <summary>An empty IDWriteTypography, the font features a range of a layout is shaped with. Slot 16.</summary>
+    public static int CreateTypography(void* factory, void** typography) =>
+        ((delegate* unmanaged<void*, void**, int>)Com.Method(factory, 16))(factory, typography);
 
     public static int CreateTextLayout(void* factory, char* text, uint length, void* format,
         float maxWidth, float maxHeight, void** layout) =>
@@ -317,6 +334,9 @@ internal static unsafe partial class DWrite
     public static int SetMaxHeight(void* layout, float maxHeight) =>
         ((delegate* unmanaged<void*, float, int>)Com.Method(layout, 29))(layout, maxHeight);
 
+    public static int SetTypography(void* layout, void* typography, TextRange range) =>
+        ((delegate* unmanaged<void*, void*, TextRange, int>)Com.Method(layout, 40))(layout, typography, range);
+
     public static int GetLineMetrics(void* layout, LineMetrics* lines, uint maxLineCount, uint* actualLineCount) =>
         ((delegate* unmanaged<void*, LineMetrics*, uint, uint*, int>)Com.Method(layout, 59))(layout, lines, maxLineCount, actualLineCount);
 
@@ -328,6 +348,11 @@ internal static unsafe partial class DWrite
 
     public static int GetClusterMetrics(void* layout, ClusterMetrics* clusters, uint maxClusterCount, uint* actualClusterCount) =>
         ((delegate* unmanaged<void*, ClusterMetrics*, uint, uint*, int>)Com.Method(layout, 62))(layout, clusters, maxClusterCount, actualClusterCount);
+
+    // ---- IDWriteTypography (its first method is AddFontFeature) --------------------------------
+
+    public static int AddFontFeature(void* typography, FontFeature feature) =>
+        ((delegate* unmanaged<void*, FontFeature, int>)Com.Method(typography, 3))(typography, feature);
 
     // ---- IDWriteTextLayout1 -------------------------------------------------------------------
     //
