@@ -69,7 +69,7 @@ public sealed class ComponentTester : IDisposable
         ReducedMotion = reducedMotion;
         // No font to measure with, as on the server: a component that asks is answered 0, and the
         // markup is the markup the server writes for it.
-        _host = new MarkupHost(Theme, 1f, density, reducedMotion: reducedMotion);
+        _host = new MarkupHost(Theme, TypeScale.None, density, reducedMotion: reducedMotion);
     }
 
     /// <summary>The theme every component builds with.</summary>

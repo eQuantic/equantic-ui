@@ -374,7 +374,7 @@ public class EmailReviewFindingsTests
     [Fact]
     public void FractionalSizesSurviveInvariantly()
     {
-        var html = Html(new Text("x", styleOverride: new TypeStyle(13.5f, 20, FontWeight.Regular, 0.25f, 1f)));
+        var html = Html(new Text("x", styleOverride: new TypeStyle(13.5f, 20, FontWeight.Regular, 0.25f, TypeScaling.Linear(1, 1f))));
 
         // (int) truncation turned 13.5 into 13 — and a pt-PT machine would print 13,5, which CSS
         // cannot read. Invariant, fraction-preserving.
@@ -498,7 +498,7 @@ public class EmailSecondWaveTests
     public void ARunsSizeOverrideIsItsOwn()
     {
         var text = new Text("",
-            spans: [new TextRun("code") { Mono = true, StyleOverride = new TypeStyle(13.5f, 20, FontWeight.Regular, 0, 1f) }]);
+            spans: [new TextRun("code") { Mono = true, StyleOverride = new TypeStyle(13.5f, 20, FontWeight.Regular, 0, TypeScaling.Linear(1, 1f)) }]);
 
         Html(text).Should().Contain("font-size: 13.5px");
     }

@@ -417,6 +417,67 @@ TitleSmall 0.8/1.6, BodyL, BodyM, Label, Caption and LabelSmall 1/2, Overline 0.
   `ln(s)` by `e` and adds 18, where its comment writes 2.5 and 15.
 - **The tree**, by the commands the table names.
 
+## Measured while building (2026-12-21)
+
+**iOS, `UIFontMetrics` against Body's ratio (task 4.1).** An iPhone 17 simulator (iOS 27.0), a process spawned in it
+(`xcrun simctl spawn`) calling `UIFontMetrics.default.scaledValue(for: x, compatibleWith: traits)` at each of the twelve content
+size categories, beside `x` times Body's ratio (`Body at the size / Body at Large`). Setting the system's size with
+`xcrun simctl ui <device> content_size accessibility-extra-extra-extra-large` gave the same answer as explicit traits (17 became 48).
+**They are not the same.** The function is not a ratio at all, and is lower than Body's ratio at every size above the default:
+
+| Size | xS | S | M | L | xL | xxL | xxxL | AX1 | AX2 | AX3 | AX4 | AX5 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Body's ratio | 0.8235 | 0.8824 | 0.9412 | 1 | 1.1176 | 1.2353 | 1.3529 | 1.6471 | 1.9412 | 2.3529 | 2.7647 | 3.1176 |
+| 11, by the function | 9.667 | 10 | 10.667 | 11 | 12 | 13 | 14.667 | 17 | 20 | 24 | 28 | 31 |
+| 17, by the function | 14.667 | 15.333 | 16.333 | 17 | 18.667 | 20 | 22.333 | 26.333 | 31 | 37 | 43.333 | 48 |
+| 17, by Body's ratio | 14 | 15 | 16 | 17 | 19 | 21 | 23 | 28 | 33 | 40 | 47 | 53 |
+| 34, by the function | 29.333 | 31 | 32.333 | 34 | 37 | 40.333 | 44.667 | 52.667 | 61.667 | 74.333 | 86.667 | 95.667 |
+| 34, by Body's ratio | 28 | 30 | 32 | 34 | 38 | 42 | 46 | 56 | 66 | 80 | 94 | 106 |
+
+So the shell does hand the platform's function, as D4 says, and a `Platform` text of 17 is set at 48 at the largest size, where Apple's
+Body is 53: a role that must be Apple's Body states Apple's table (`Stops`), which is what the table is for.
+
+**Safari on iOS (task 5.1, D5).** The same simulator, Mobile Safari, a served page that reported its computed values to a local
+server, at each of the twelve sizes (and once in desktop Safari on this machine):
+
+- With nothing set, the root stays at 16px and `1rem` is 16 at every size: "no effect on sites" is measured.
+- With `html { font: -apple-system-body }` the root's computed font size is 14, 15, 16, 17, 19, 21, 23, 28, 33, 40, 47 and 53: Apple's Body
+  column, exactly, and `1rem` follows it.
+- **The keyword can be carried by `body`, and the root stays at 16px.** `@property --eq-rem { syntax: "<length>"; inherits: true }` with
+  `body { font: -apple-system-body; --eq-rem: calc(1em * 16 / 17) }` computed `--eq-rem` at 13.171875, 14.109375, 15.046875, 16, 17.875,
+  19.75, 21.640625, 26.34375, 31.046875, 37.640625, 44.234375 and 49.875 (WebKit's layout units are 1/64 px: 13.1765, 14.1176, 15.0588, 16, 17.88,
+  19.76, 21.65, 26.35, 31.06, 37.65, 44.24 and 49.88 exactly), while `1rem` stayed 16. So no other element than the root is needed to avoid
+  moving an app's own `rem`, and the design's accepted side effect (Open, 2) is not taken: the body carries it. What moves is `em` and the
+  default text size of the body, which is Apple's Body.
+- The test that holds on iOS and not on macOS: `@supports (-webkit-touch-callout: none)`. `CSS.supports` answered true on the iPhone and false in
+  desktop Safari (whose keyword computes 13px); `(hover: none) and (pointer: coarse)` is true on the iPhone and false there as well, but it is
+  also true on Android, which has no keyword. `ThemeStylesheet` writes the rule under it, after the body rule, and says the face again since the
+  shorthand resets it. A browser that does not know `@property` (Safari before 16.4) would resolve `1em` at each use: not guarded, named here.
+
+**Android and Chrome for Android (tasks 4.2, 5.6)** are under "Not driven" below with what was and was not reached.
+
+**What the build found, against the design:**
+
+1. **A run's size grows as its paragraph does.** `EffectiveTypeStyle.Resolve(run, paragraph)` takes the run's size through `paragraph.WithSize`, so
+   a run is set by its paragraph's scaling. The web writes the same: the paragraph's style (its override, else the theme's role) at the run's
+   size, through `TokenCss.FontSize`, on the server and in the runtime (`lowering/text.ts`, `paragraphStyle`).
+2. **A size that follows the window keeps its tracking at the style's ratio in every scaling.** `AtWindow` writes `Tracking × size / Size`, and the
+   web `em`, also for `Linear`: the window sets the size, and the tracking follows it. A non-fluid `Linear` keeps `px` (the handoff).
+3. **`TypeStyle`'s constructor validates the table through the property's initializer**, so `style with { Scaling = … }` is refused as the
+   constructor is, and `with { Size = … }` on a style by stops is not (use `WithSize`, which scales the table).
+4. **A `Platform` style's ceiling on the wire.** A scaling without a ceiling holds `+Infinity` in .NET; the theme's wire writes `null` for it
+   (`ThemeBridge`). A `TypeStyle` that crosses as component state is hydrated member by member and its scaling keeps what `EqJson` wrote; not
+   exercised by any shipped path, and named as hardening.
+
+**Migration lines (the `*REMOVED*` lines of `eQuantic.UI.Primitives`):**
+
+- `new TypeStyle(13, 18, FontWeight.SemiBold, 0, 1.3f)` is `new TypeStyle(13, 18, FontWeight.SemiBold, 0, TypeScaling.Linear(1, 1.3f))`;
+  `TypeStyle.OfSize(…, maxScale: 1.3f)` is `TypeStyle.OfSize(…, scaling: TypeScaling.Linear(1, 1.3f))`; `style.MaxScale` is `style.Scaling.Ceiling`.
+- `context.TypeScale * x` is `context.TypeScale.Factor * x`, or `style.ScaledLineHeight(context.TypeScale)`; `new SystemSettings { TypeScale = 1.3f }` is
+  `TypeScale = TypeScale.Proportional(1.3f)`; `ComponentContext(theme, 1.3f)` is `ComponentContext(theme, TypeScale.Proportional(1.3f))`.
+- `style.ScaledSize(1.3f)` is `style.ScaledSize(TypeScale.Proportional(1.3f))`; `style.AtWindow(width)` is `style.AtWindow(width, TypeScale.None)`.
+- A text service's `Measure(content, style, 1.3f, …)` and `Rasterize(…)` take a `TypeScale`.
+
 ## Not driven
 
 - **`UIFontMetrics.default` on a simulator**: `xcrun simctl` did not answer in this session. Task 4.1
@@ -448,7 +509,7 @@ TitleSmall 0.8/1.6, BodyL, BodyM, Label, Caption and LabelSmall 1/2, Overline 0.
 Settled on 2026-12-20 by the epic's session:
 
 1. **Photon's own theme goes past a factor of 2.** The handoff stopped at 2 "until the atlas is larger", and there is no atlas, so its reason no longer holds: a role follows the factor the platform reports, up to iOS's 3.12.
-2. **The iOS route's side effect** (D5) is accepted if task 5.1 finds no element but the root can carry the keyword: an escape hatch's own `rem` then follows the person's text size, which is what `rem` is for. If another element can carry it, that one is used.
+2. **The iOS route's side effect** (D5) is accepted if task 5.1 finds no element but the root can carry the keyword: an escape hatch's own `rem` then follows the person's text size, which is what `rem` is for. If another element can carry it, that one is used. (Measured: the body can, so it does; see "Measured while building".)
 3. **A table keyed by the factor** is read on the line between two of Apple's stops on Android and the web. It is the only continuous reading; the Apple language's package (#2454) may choose another.
 4. **The estimate** is 13 points, and G16 is [#2585](https://github.com/eQuantic/equantic-ui/issues/2585). Tracking on Photon is [#2584](https://github.com/eQuantic/equantic-ui/issues/2584), with the Bug Hunter.
 

@@ -64,7 +64,7 @@ public class ListDetailTests
         var sink = new StyleSink();
         var element = WebRealizer.Lower(
             new ListDetail(Inbox, () => new Text("The message body")) { Title = "Message detail" },
-            Theme, 1f, sink);
+            Theme, TypeScale.None, sink);
 
         element.Children.Should().HaveCount(2);
         ((HtmlElement)element.Children[0]).ClassName.Should()

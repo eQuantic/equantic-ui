@@ -541,14 +541,14 @@ public class ThemeSlotsTests
     private static string Lowered(VisualNode node, IAppTheme theme)
     {
         var sink = new StyleSink();
-        var html = HtmlRenderer.RenderNode(WebRealizer.Lower(node, theme, 1f, sink, Density.Comfortable).Render());
+        var html = HtmlRenderer.RenderNode(WebRealizer.Lower(node, theme, TypeScale.None, sink, Density.Comfortable).Render());
         return html + sink.Css;
     }
 
     private static string Css(VisualNode node, IAppTheme theme, Density density)
     {
         var sink = new StyleSink();
-        WebRealizer.Lower(node, theme, 1f, sink, density).Render();
+        WebRealizer.Lower(node, theme, TypeScale.None, sink, density).Render();
         return sink.Css;
     }
 

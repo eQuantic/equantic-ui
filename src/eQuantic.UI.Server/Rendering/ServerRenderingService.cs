@@ -663,8 +663,8 @@ public class ServerRenderingService : IServerRenderingService
     private Web.MarkupHost PageHost(Density density, Primitives.RouteValues route,
         Primitives.ComponentBoundary? boundary = null) =>
         _options.Layout is null
-            ? Web.MarkupHost.ForPage(Theme, 1f, density, route, boundary)
-            : Web.MarkupHost.Structural(Theme, 1f, density, route, boundary);
+            ? Web.MarkupHost.ForPage(Theme, TypeScale.None, density, route, boundary)
+            : Web.MarkupHost.Structural(Theme, TypeScale.None, density, route, boundary);
 
     /// <summary>
     /// What a write-once page is drawn as: the page, or the app's layout around it,

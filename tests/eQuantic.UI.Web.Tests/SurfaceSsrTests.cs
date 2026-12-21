@@ -33,7 +33,7 @@ public class SurfaceSsrTests
     /// passed while the server's atomised output diverged from the client's. Found in review.
     /// </summary>
     private static string Render(VisualNode node) =>
-        HtmlRenderer.RenderNode(WebRealizer.Lower(node, Theme, 1f, new StyleSink())!.Render());
+        HtmlRenderer.RenderNode(WebRealizer.Lower(node, Theme, TypeScale.None, new StyleSink())!.Render());
 
     private static SheetSurface Sheet(string text) =>
         new(new Text(text, TypeRole.BodyM), new SheetController(rows: 3, cols: 3));
@@ -93,7 +93,7 @@ public class SurfaceSsrTests
     public void ItsInputHoldsTheReading_AndItsDrawingIsHidden()
     {
         var root = WebRealizer.Lower(Code("if (a < b)\n  go();", new eQuantic.UI.Code.CodePosition(1, 2)),
-            Theme, 1f, new StyleSink())!.Render();
+            Theme, TypeScale.None, new StyleSink())!.Render();
         IEnumerable<HtmlNode> Walk(HtmlNode node) => new[] { node }.Concat(node.Children.SelectMany(Walk));
 
         var door = Walk(root).Single(node => node.Tag == "textarea");
@@ -118,9 +118,9 @@ public class SurfaceSsrTests
             Label = "Name box",
             Invalid = true,
             Description = "Reference isn't valid",
-        }, Theme, 1f, new StyleSink())!.Render();
+        }, Theme, TypeScale.None, new StyleSink())!.Render();
         var plain = WebRealizer.Lower(new CodeSurface(code.Child, code.Model) { Label = "Name box" },
-            Theme, 1f, new StyleSink())!.Render();
+            Theme, TypeScale.None, new StyleSink())!.Render();
 
         var door = Walk(said).Single(node => node.Tag == "textarea");
         door.Attributes.Should().Contain("aria-invalid", "true").And.Contain("aria-label", "Name box");
@@ -211,7 +211,7 @@ public class SurfaceSsrTests
     public void ItsCodeKeepsItsLayersUnderTheCaret()
     {
         var sink = new StyleSink();
-        WebRealizer.Lower(Code("x", eQuantic.UI.Code.CodePosition.Start), Theme, 1f, sink)!.Render();
+        WebRealizer.Lower(Code("x", eQuantic.UI.Code.CodePosition.Start), Theme, TypeScale.None, sink)!.Render();
 
         sink.Css.Should().Contain("isolation:isolate");
         sink.Css.Should().Contain("cursor:text");

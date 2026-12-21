@@ -86,7 +86,7 @@ public class S6TransitionRealizerTests
         var sink = new StyleSink();
         WebRealizer.Lower(
             new Primitives.Box(new BoxStyle { Transition = new TransitionSpec(StyleChannels.Opacity, 200) }),
-            Theme, 1f, sink);
+            Theme, TypeScale.None, sink);
 
         sink.Css.Should().Contain("{transition:opacity 200ms cubic-bezier(0.2, 0, 0, 1)}");
     }

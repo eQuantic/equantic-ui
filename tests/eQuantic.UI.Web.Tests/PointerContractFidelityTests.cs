@@ -31,7 +31,7 @@ public class PointerContractFidelityTests
     private static string Css(VisualNode node)
     {
         var sink = new StyleSink();
-        WebRealizer.Lower(node, Theme, 1f, sink);
+        WebRealizer.Lower(node, Theme, TypeScale.None, sink);
         return sink.Css;
     }
 

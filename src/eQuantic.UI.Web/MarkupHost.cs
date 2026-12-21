@@ -41,13 +41,13 @@ public sealed class MarkupHost
     /// when null.</param>
     /// <param name="reducedMotion">Whether the person asked for less motion, which the tree's components read
     /// from their context (#499).</param>
-    public MarkupHost(IAppTheme theme, float typeScale = 1f, Density density = Density.Comfortable, RouteValues? route = null,
+    public MarkupHost(IAppTheme theme, TypeScale? typeScale = null, Density density = Density.Comfortable, RouteValues? route = null,
         ComponentBoundary? boundary = null, bool reducedMotion = false)
         : this(theme, typeScale, density, route, boundary, reducedMotion, live: true)
     {
     }
 
-    private MarkupHost(IAppTheme theme, float typeScale, Density density, RouteValues? route, ComponentBoundary? boundary,
+    private MarkupHost(IAppTheme theme, TypeScale? typeScale, Density density, RouteValues? route, ComponentBoundary? boundary,
         bool reducedMotion, bool live)
     {
         ArgumentNullException.ThrowIfNull(theme);
@@ -71,7 +71,7 @@ public sealed class MarkupHost
     /// when null.</param>
     /// <remarks>It builds with motion as written: the server cannot know the browser's answer for less motion
     /// before the browser asks for the page, and the page settles to it once it hydrates (#499).</remarks>
-    public static MarkupHost Structural(IAppTheme theme, float typeScale = 1f, Density density = Density.Comfortable,
+    public static MarkupHost Structural(IAppTheme theme, TypeScale? typeScale = null, Density density = Density.Comfortable,
         RouteValues? route = null, ComponentBoundary? boundary = null) =>
         new(theme, typeScale, density, route, boundary, reducedMotion: false, live: false);
 
@@ -90,7 +90,7 @@ public sealed class MarkupHost
     /// <param name="route">The route the page is drawn for: the request's.</param>
     /// <param name="boundary">The request's error boundary, which the server arms with its report.</param>
     /// <remarks>It builds with motion as written, as <see cref="Structural"/> does (#499).</remarks>
-    public static MarkupHost ForPage(IAppTheme theme, float typeScale = 1f, Density density = Density.Comfortable,
+    public static MarkupHost ForPage(IAppTheme theme, TypeScale? typeScale = null, Density density = Density.Comfortable,
         RouteValues? route = null, ComponentBoundary? boundary = null) =>
         new(theme, typeScale, density, route, boundary, reducedMotion: false, live: false) { KeyDepth = 1 };
 
@@ -103,7 +103,7 @@ public sealed class MarkupHost
     /// A bridge drawn in a theme of its own hands the theme whose faces are in effect where it stands as
     /// <c>standsIn</c> (<see cref="StandsIn"/>); null draws the tree in the faces around it.
     /// </summary>
-    internal static HtmlElement DrawOnce(VisualNode node, IAppTheme theme, float typeScale, RenderChannels channels,
+    internal static HtmlElement DrawOnce(VisualNode node, IAppTheme theme, TypeScale? typeScale, RenderChannels channels,
         IAppTheme? standsIn = null)
     {
         var host = new MarkupHost(theme, typeScale, channels.Density, channels.Route, channels.Boundary, channels.ReducedMotion,
@@ -169,7 +169,7 @@ public sealed class MarkupHost
 
     /// <summary>
     /// Lowers the frame <see cref="Build"/> just built. With a render's <paramref name="channels"/>, every
-    /// element's style becomes atomic classes collected into its style sink, as <see cref="WebRealizer.Lower(VisualNode, IAppTheme, float, StyleSink?, Density, ComponentBoundary?)"/>
+    /// element's style becomes atomic classes collected into its style sink, as <see cref="WebRealizer.Lower(VisualNode, IAppTheme, TypeScale?, StyleSink?, Density, ComponentBoundary?)"/>
     /// does, and the expansion scope, the gradients, the faces and the link policy are the render's (#1404).
     /// </summary>
     /// <exception cref="InvalidOperationException">Nothing was built yet.</exception>
@@ -179,6 +179,7 @@ public sealed class MarkupHost
         var visitor = new WebLoweringVisitor(_context, _measurer, new ElementFrame(root, Tree, KeyDepth), channels);
         var lowered = visitor.Lower(root.Configuration, horizontalAxis: null) ?? new RealizedElement("span");
         if (StandsIn is { } around) visitor.ScopeRoot(lowered, around);
+        visitor.ScopeTypeScale(lowered);
         if (channels is not null)
             StyleAtomizer.AtomizeTree(lowered, ThemeVarMap.For(Theme), channels.Styles);
         return lowered;

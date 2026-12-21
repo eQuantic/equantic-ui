@@ -211,8 +211,9 @@ public static class ThemeBridge
 
     /// <summary>
     /// A type style as the browser rebuilds it, a role of the scale and a slot's member alike:
-    /// <c>[size, lineHeight, weight, tracking, maxScale]</c>, then its mono flag, its slant, its face and its fluid size
-    /// when it has any of them.
+    /// <c>[size, lineHeight, weight, tracking, scaling]</c>, then its mono flag, its slant, its face and its fluid size
+    /// when it has any of them. The scaling is <c>0</c> for the platform's own curve, <c>[growth, ceiling]</c> for a
+    /// linear one (<c>null</c> for no ceiling), and the list of its stops, each <c>[scale, size, lineHeight]</c>.
     /// </summary>
     private static void TypeStyleJson(StringBuilder sb, TypeStyle s)
     {
@@ -223,7 +224,8 @@ public static class ThemeBridge
         Func<float, string> exact = s.Fluid is null ? Num : Exact;
         sb.Append('[').Append(exact(s.Size)).Append(',').Append(exact(s.LineHeight))
           .Append(",\"").Append(Camel(s.Weight.ToString())).Append("\",")
-          .Append(exact(s.Tracking)).Append(',').Append(Num(s.MaxScale));
+          .Append(exact(s.Tracking)).Append(',');
+        Scaling(sb, s.Scaling);
         // The TAIL rides only when it says something. Five values were lossless for a theme
         // whose roles are all proportional, upright and unnamed — which every shipped one is —
         // and lossy for the first branded theme, which is the whole point of a face. Appended
@@ -249,6 +251,33 @@ public static class ThemeBridge
             }
         }
         sb.Append(']');
+    }
+
+    /// <summary>A scaling as the browser rebuilds it. A growth, a ceiling and a stop cross whole, as a fluid size does:
+    /// a stop's factor is a quotient (<c>14 / 17</c>) the browser compares against the one it computes.</summary>
+    private static void Scaling(StringBuilder sb, TypeScaling scaling)
+    {
+        switch (scaling.Kind)
+        {
+            case TypeScalingKind.Linear:
+                sb.Append('[').Append(Exact(scaling.Growth)).Append(',')
+                  .Append(float.IsPositiveInfinity(scaling.Ceiling) ? "null" : Exact(scaling.Ceiling)).Append(']');
+                break;
+            case TypeScalingKind.Stops:
+                sb.Append('[');
+                for (var i = 0; i < scaling.Table.Count; i++)
+                {
+                    var stop = scaling.Table[i];
+                    if (i > 0) sb.Append(',');
+                    sb.Append('[').Append(Exact(stop.Scale)).Append(',').Append(Exact(stop.Size)).Append(',')
+                      .Append(Exact(stop.LineHeight)).Append(']');
+                }
+                sb.Append(']');
+                break;
+            default:
+                sb.Append('0');
+                break;
+        }
     }
 
     /// <summary>Every slot the theme answers, by the name the browser reads it under: each member of

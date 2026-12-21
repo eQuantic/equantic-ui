@@ -71,7 +71,7 @@ public class SystemSettingsTests
     {
         var build = () => new SystemSettings
         {
-            Mode = ThemeMode.Light, Contrast = ContrastLevel.Standard, ReducedMotion = false, TypeScale = scale,
+            Mode = ThemeMode.Light, Contrast = ContrastLevel.Standard, ReducedMotion = false, TypeScale = TypeScale.Proportional(scale),
         };
 
         build.Should().Throw<ArgumentOutOfRangeException>().Which.ParamName.Should().Be("TypeScale");
@@ -80,10 +80,10 @@ public class SystemSettingsTests
     [Fact]
     public void TwoRecordsThatStateTheSame_AreEqual_AndOneMemberApart_AreNot()
     {
-        var light = new SystemSettings { Mode = ThemeMode.Light, Contrast = ContrastLevel.Standard, ReducedMotion = false, TypeScale = 1.3f };
+        var light = new SystemSettings { Mode = ThemeMode.Light, Contrast = ContrastLevel.Standard, ReducedMotion = false, TypeScale = TypeScale.Proportional(1.3f) };
 
         (light with { }).Should().Be(light, "a host asks for nothing when it is handed what it holds");
         (light with { ReducedMotion = true }).Should().NotBe(light);
-        (light with { TypeScale = 1 }).Should().NotBe(light);
+        (light with { TypeScale = TypeScale.None }).Should().NotBe(light);
     }
 }

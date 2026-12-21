@@ -84,7 +84,7 @@ public class PressedFillPlacementRealizerTests
     public void APressedSelectedRow_KeepsItsSelection()
     {
         var sink = new StyleSink();
-        WebRealizer.Lower(new ListItem("Wallet", onPressed: () => { }) { Selected = true }, Theme, 1f, sink);
+        WebRealizer.Lower(new ListItem("Wallet", onPressed: () => { }) { Selected = true }, Theme, TypeScale.None, sink);
 
         sink.Css.Should().NotMatchRegex(@"\.eq-pressable\.eq-pressable:active[^{}]*\{background",
             "a selected row takes no pressed fill");
@@ -95,7 +95,7 @@ public class PressedFillPlacementRealizerTests
     public void APressedComponent_FillsWhereTheHandoffSays(Case c)
     {
         var sink = new StyleSink();
-        var root = WebRealizer.Lower(c.Build(), Theme, 1f, sink).Render();
+        var root = WebRealizer.Lower(c.Build(), Theme, TypeScale.None, sink).Render();
         var css = sink.Css;
         var fill = Colour("background-color", c.Fill);
 

@@ -48,7 +48,7 @@ public class ThemeBridgeTests
     [Fact]
     public void AFluidRole_CrossesItsSizeLineBoxAndTrackingWhole()
     {
-        var style = new TypeStyle(79.49431f, 60.49904f, FontWeight.Bold, -1.234567f, 1.3f).WithFluidSize(10, 4.2f, 17.662743f);
+        var style = new TypeStyle(79.49431f, 60.49904f, FontWeight.Bold, -1.234567f, TypeScaling.Linear(1, 1.3f)).WithFluidSize(10, 4.2f, 17.662743f);
         var theme = new NamedFaceTests.RoleTheme(PhotonTheme.Instance, TypeRole.Display, style);
 
         var json = ThemeBridge.SerializeJson(theme);
@@ -159,7 +159,7 @@ public class ThemeBridgeTests
     public sealed record CuraType
     {
         public TypeStyle Lead { get; init; } =
-            new TypeStyle(21, 30, FontWeight.SemiBold, 0.2f, 1.3f, Italic: true,
+            new TypeStyle(21, 30, FontWeight.SemiBold, 0.2f, TypeScaling.Linear(1, 1.3f), Italic: true,
                     Family: new FontFamily("Fraunces", new FontFile("Cura.App", "eQuantic.UI.Fonts/Fraunces-Italic.ttf", 300, 700, Italic: true)))
                 .WithFluidSize(18, 2.5f, 24);
 

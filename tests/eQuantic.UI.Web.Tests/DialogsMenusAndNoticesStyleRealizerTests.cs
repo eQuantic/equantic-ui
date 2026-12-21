@@ -130,7 +130,7 @@ public class DialogsMenusAndNoticesStyleRealizerTests
         try
         {
             var sink = new StyleSink();
-            var root = WebRealizer.Lower(node, theme, 1f, sink, Density.Comfortable).Render();
+            var root = WebRealizer.Lower(node, theme, TypeScale.None, sink, Density.Comfortable).Render();
             var inline = new List<string>();
             Collect(root, inline);
             return (sink.Css + ";" + string.Join(";", inline)).Replace(": ", ":", StringComparison.Ordinal);

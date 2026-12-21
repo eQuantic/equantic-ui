@@ -148,7 +148,7 @@ public class WebRealizerTests
     [Fact]
     public void ARun_CarriesItsOwnSlantAndItsOwnSize()
     {
-        var code = new TypeStyle(13.5f, 20, FontWeight.Regular, 0, 1.3f, Mono: true);
+        var code = new TypeStyle(13.5f, 20, FontWeight.Regular, 0, TypeScaling.Linear(1, 1.3f), Mono: true);
         var text = new Primitives.Text("", TypeRole.BodyM,
             spans: [
                 new TextRun("plain "),

@@ -36,7 +36,7 @@ public class FluidTypeRealizerTests
     {
         var text = new Text("Fala", TypeRole.BodyM)
         {
-            StyleOverride = new TypeStyle(54, 53, FontWeight.ExtraBold, -1.89f, 1.3f).WithFluidSize(34, 4.2f, 54),
+            StyleOverride = new TypeStyle(54, 53, FontWeight.ExtraBold, -1.89f, TypeScaling.Linear(1, 1.3f)).WithFluidSize(34, 4.2f, 54),
         };
 
         StyleOf(text).Should().Contain("letter-spacing: -0.035em");

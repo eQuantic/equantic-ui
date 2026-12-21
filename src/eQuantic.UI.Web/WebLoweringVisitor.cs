@@ -490,6 +490,20 @@ internal sealed partial class WebLoweringVisitor(
     internal void ScopeRoot(HtmlElement root, IAppTheme around) =>
         ScopeWhereFacesDiffer(root, _context.Theme, FacesOf(_context.Theme), FacesOf(around));
 
+    /// <summary>
+    /// The root of a tree lowered at a text size its host STATED: <c>--eq-rem</c>, the length 16dp of type becomes,
+    /// written on it as <c>16 × factor</c> px, so the parameter means on the web what it means on Photon, whatever the
+    /// browser's own font size (the TS twin: <c>scopeTypeScale</c>). A tree at the platform's default writes nothing:
+    /// the theme's stylesheet declares <c>1rem</c> and the browser's text size reaches the page through it.
+    /// </summary>
+    internal void ScopeTypeScale(HtmlElement root)
+    {
+        if (_context.TypeScale.Factor == 1f) return;
+        root.Style ??= new HtmlStyle();
+        root.Style.CustomProperties ??= new Dictionary<string, string>(StringComparer.Ordinal);
+        root.Style.CustomProperties[TokenCss.RemVariable] = TokenCss.Px(16f * _context.TypeScale.Factor);
+    }
+
     /// <summary>The face scope of <paramref name="theme"/>'s <paramref name="faces"/> on <paramref name="element"/>,
     /// the root of what is drawn in it, where they differ from <paramref name="outer"/>, the faces in effect where it
     /// stands, and no nearer scope stands on it already (TS twin: <c>scopeWhereFacesDiffer</c>).</summary>
