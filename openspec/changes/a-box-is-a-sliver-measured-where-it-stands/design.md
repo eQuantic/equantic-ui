@@ -209,7 +209,8 @@ The channel is new, `ScrollView.OffsetCorrection`, a running total whose changes
 `ScrollView.Request` is refused for this: it is an absolute offset, so a scroll made between the report and the build
 would be undone, and on Photon it ends a glide (`MeasureVisitor.Containers.cs:259-271`), so scrolling up into a section
 would stop dead. A total rather than a step, because two builds may pass before one is drawn, and a step would be lost.
-Each realizer keeps the total it has applied, on the view's position. When a build carries a `Request` too, the
+Each realizer keeps, on the view's position, the total it has applied, which is
+what the scroller took and not what was asked of it (measured below: a browser holds whole pixels). When a build carries a `Request` too, the
 correction goes first and the request wins.
 
 ### 6. Convergence
@@ -231,7 +232,7 @@ How long it takes, read in the code:
 |---|---|---|
 | First build | the pass is written, then one microtask reads the viewport and the box together (as `scroll-viewports.ts:164-178`), and the corrected build is written in the same task | frame 1 draws and reports, `HasDirty` asks for the next (`PhotonHost.cs:475-476`), frame 2 draws the corrected windows, as for a list alone |
 | A box that resizes on its own | the `ResizeObserver` answers after layout and before paint, and the build it asks for is a microtask of that callback | the frame that shows the new size reports it, and the next one draws the correction |
-| Painted before it is right | expected none, UNMEASURED (task 0.1) | one frame |
+| Painted before it is right | none, measured (task 0.1) | one frame |
 
 On Photon that one frame is real for a box above the offset: the shell presents every frame it renders
 (`PhotonWindow.cs:248`, `:257`), so what is read is drawn `d` lower, then back. Open question 1.
@@ -259,13 +260,28 @@ changing with no build of the view. The browser's observer and Photon's next fra
 window and extent in the spec's scenarios. The wrong answers the tests must catch: at 1000 points the second list builds
 12 to 57 when the box still counts 0, and 0 to 32 when a box grown from 300 to 500 is not corrected.
 
+**Measured** in chromium 145 and firefox 146, headless, on a plain page (tasks 0.1 and 0.2):
+
+- **Nothing is painted between a resize and the corrected offset.** A box above the offset went from 300 to 500 and back
+  every third frame, and its `ResizeObserver` queued a microtask that moved `scrollTop`. In 30 screenshots a browser, none
+  showed the content displaced, and no task that looked between frames saw it so (53 resizes in chromium, 36 in
+  firefox). The same page with the move left to the next frame showed it displaced in 13 and in 9 of 30, so the
+  instrument sees what it looks for.
+- **The computed `height` is the box's own**: 100.5 for a box 100.5 tall, also under a `scale(0.5)`, where
+  `getBoundingClientRect` reads 50.25. `offsetHeight` reads 101. Inside a part not displayed it reads `auto`.
+- **`scrollTop` holds whole pixels in both**, at a device pixel ratio of 1 and of 2: 1000.4 reads back 1000, 1000.6 reads
+  1001, and ten moves of 0.4 leave it at 1000. So what a realizer keeps as applied is what the browser TOOK, read back,
+  and never what was asked: the rest stays owed and goes with the next change of the total. A realizer that recorded the
+  total it asked for would lose every step of an animated box shorter than half a pixel.
+- **A touch fling goes on after `scrollTop` is moved** (chromium): moved by 200 on its way, it ended 212 further than the
+  one left alone.
+
 **Read**: every `file:line` above, and the projects of the first section.
 
 **UNMEASURED**, each with its task:
 
-- That the browser paints nothing between a resize and the corrected build, in chromium and firefox: 0.1.
-- That `scrollTop` moved during a wheel or a touch fling keeps the fling, and how a fractional correction is rounded: 0.2.
-- That the computed height is fractional and free of transforms in both browsers: 0.1.
+- That a wheel's smooth scroll goes on after `scrollTop` is moved: headless, both browsers jump to the end in one step,
+  so there was no animation to move under (0.2). A touch fling in firefox, which Playwright cannot synthesize.
 - How the one displaced frame on Photon looks: 6.4.
 - That a box above the offset is still walked by Photon's emit pass (a search found no culling there): 3.1.
 - WebKit, which the e2e does not run.
