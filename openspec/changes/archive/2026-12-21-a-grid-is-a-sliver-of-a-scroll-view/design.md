@@ -1,9 +1,9 @@
 ## Prior art
 
-Written from what is known of each project's documentation and source, as `docs/PRIOR-ART.md` lists them for
-scrolling ("Scrolling, slivers and virtualization"); nothing was downloaded for this design. Every claim about
-Flutter's exact arithmetic was read in its 3.50.3 source for task 0.2 ("What was measured"). Only the ideas
-are taken, never their code.
+Flutter's arithmetic was read in its 3.50.3 source for task 0.2 ("What was measured"), .NET MAUI's layouts and
+handlers in its source at 11.0.20, and Blazor's `Virtualize` in ASP.NET Core's at v10.0.16, as `docs/PRIOR-ART.md`
+lists them for scrolling ("Scrolling, slivers and virtualization"). What each costs the people who use it is this
+design's judgement from that reading. Only the ideas are taken, never their code.
 
 ### Flutter
 
@@ -54,8 +54,9 @@ the MINIMUM of a track as CSS `repeat(auto-fill, minmax(min, 1fr))` does, and is
 
 `CollectionView` takes an `ItemsLayout`, and `GridItemsLayout(span, orientation)` lays its items out in `span`
 columns (or rows), with `VerticalItemSpacing` and `HorizontalItemSpacing`. Virtualization is the platform's own: a
-`UICollectionView` on iOS and the Mac, a `RecyclerView` with a grid layout manager on Android, and WinUI's items
-control on Windows, so the window, the recycling and the measurement are three implementations the app cannot see.
+`UICollectionView` on iOS and the Mac (`GridViewLayout`, or `LayoutFactory2.CreateGrid` in the newer handler), a
+`RecyclerView` with a `GridLayoutManager` on Android (`MauiRecyclerView`), and a list view base over WinUI's own on
+Windows (`FormsGridView`), so the window, the recycling and the measurement are three implementations the app cannot see.
 The span is a fixed count; a count that follows the width is the app's own code, a binding or a size-changed handler
 that sets `Span`. An item's size is measured from the item itself (`ItemSizingStrategy`, the first item or all of
 them), which is what lets a template size itself and what makes the scroll extent an estimate. The cost to its
