@@ -15,14 +15,11 @@ NavigationRail  Box.Foreground  Colors(Primary).OnSubtle  #2574
 NavigationRail  Text.Color  Colors(Primary).OnSubtle  #2574
 NavigationRail  Text.Role  Caption  #2574
 NavigationRail  Text.StyleOverride.MaxScale  1.3  #2574
-NavigationTheme.CrumbColor  moves nothing  #2574
-NavigationTheme.CurrentDotWidth  moves nothing  #2574
-NavigationTheme.EllipsisColor  moves nothing  #2574
-NavigationTheme.IndicatorRadius  moves nothing  #2574
-NavigationTheme.PageColor  moves nothing  #2574
-NavigationTheme.SeparatorColor  moves nothing  #2574
-NavigationTheme.SeparatorSize  moves nothing  #2574
-NavigationTheme.TabSelectedLabelWeight  moves nothing  #2574
+NavigationTheme.CurrentDotWidth  moves nothing  #2574: read by PageIndicator.cs, in no cell the census draws
+NavigationTheme.EllipsisColor  moves nothing  #2574: read by Pagination.cs, in no cell the census draws
+NavigationTheme.PageColor  moves nothing  #2574: read by PageIndicator.cs, Pagination.cs, in no cell the census draws
+PageIndicator  Box.Height  48  #2574
+PageIndicator  Box.Padding  4,0,4,0  #2574
 PageIndicator  Box.Transition.Channels  Colors, Size  #2574
 PageIndicator  Box.Transition.DurationMs  200  #2574
 PageIndicator  Box.Transition.Easing.X1  0.2  #2574
@@ -35,7 +32,10 @@ Pagination  Box.Transition.Easing.Y2  1  #2574
 Pagination  Text.Color  Colors(Primary).OnBase  #2574
 Pagination  Text.Role  Caption  #2574
 Pagination  Text.Tabular  True  #2574
+Tabs  Box.Background  Colors(Primary).Base  #2574
 Tabs  Box.Content.Role  Caption  #2574
 Tabs  Box.Content.Type.MaxScale  1.3  #2574
+Tabs  Box.Foreground  Colors(Primary).Base  #2574
+Tabs  Text.Color  Colors(Primary).Base  #2574
 Tabs  Text.Role  Caption  #2574
 Tabs  Text.StyleOverride.MaxScale  1.3  #2574

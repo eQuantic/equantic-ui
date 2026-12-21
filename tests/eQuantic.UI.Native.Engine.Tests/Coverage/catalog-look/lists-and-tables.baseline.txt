@@ -13,21 +13,20 @@ DataTable  Box.Transition.DurationMs  100  #813
 DataTable  Box.Transition.Easing.X1  0.2  #813
 DataTable  Box.Transition.Easing.Y2  1  #813
 DataTable  Text.Role  Caption  #813
-List  draws no look  kept: it places the developer's items and writes no look of its own
 ListDetail  draws no look  kept: it places the developer's items and writes no look of its own
 ListItem  Box.Background  Colors(Primary).Subtle  #813
 ListItem  Box.Content.Role  BodyM  #813
 ListItem  Box.Content.Role  Caption  #813
 ListItem  Box.Content.Type.MaxScale  1.3  #813
-ListTheme.SectionPaddingBottom  moves nothing  #813
-ListTheme.ThreeLineItemHeight  moves nothing  #813
-ListTheme.TreeDropColor  moves nothing  #813
-ListTheme.TreeIconColor  moves nothing  #813
+ListTheme.SectionPaddingBottom  moves nothing  #813: read by Accordion.cs, in no cell the census draws
+ListTheme.ThreeLineItemHeight  moves nothing  #813: read by ListItem.cs, in no cell the census draws
+ListTheme.TreeDropColor  moves nothing  #813: read by TreeView.cs, in no cell the census draws
+ListTheme.TreeIconColor  moves nothing  #813: read by TreeView.cs, in no cell the census draws
 ListView  draws no look  #813: its rows are built in layout, which the census does not run
-SortableTheme.CopyElevation  moves nothing  #813
-SortableTheme.CopyOpacity  moves nothing  #813
-SortableTheme.LiftedOpacity  moves nothing  #813
-SortableTheme.MaxLean  moves nothing  #813
+SortableTheme.CopyElevation  moves nothing  #813: read by PhotonHost.Sorting.cs, WebLoweringVisitor.Interaction.cs, in no cell the census draws
+SortableTheme.CopyOpacity  moves nothing  #813: read by PhotonHost.Sorting.cs, SortLiftState.cs, WebLoweringVisitor.Interaction.cs, in no cell the census draws
+SortableTheme.LiftedOpacity  moves nothing  #813: read by EmitVisitor.Sorting.cs, EmitVisitor.Zones.cs, PhotonHost.Sorting.cs, SortLiftState.cs, WebLoweringVisitor.Interaction.cs, in no cell the census draws
+SortableTheme.MaxLean  moves nothing  #813: read by PhotonHost.Sorting.cs, WebLoweringVisitor.Interaction.cs, in no cell the census draws
 SwipeableRow  Box.Background  Colors(Destructive).Base  #813
 SwipeableRow  Box.Background  Colors(Info).Base  #813
 SwipeableRow  Box.Background  Colors(Primary).Base  #813
@@ -51,11 +50,11 @@ Table  Box.Content.Role  BodyM  #813
 Table  Box.Content.Role  Label  #813
 Table  Text.Role  BodyM  #813
 Table  Text.Role  Label  #813
-TableTheme.ColumnDropColor  moves nothing  #813
-TableTheme.ResizeHandleColor  moves nothing  #813
-TableTheme.SelectionColumnWidth  moves nothing  #813
-TableTheme.SortIconSize  moves nothing  #813
-TableTheme.SortedHeaderColor  moves nothing  #813
+TableTheme.ColumnDropColor  moves nothing  #813: read by DataTable.cs, in no cell the census draws
+TableTheme.ResizeHandleColor  moves nothing  #813: read by DataTable.cs, in no cell the census draws
+TableTheme.SelectionColumnWidth  moves nothing  #813: read by DataTable.cs, in no cell the census draws
+TableTheme.SortIconSize  moves nothing  #813: read by DataTable.cs, in no cell the census draws
+TableTheme.SortedHeaderColor  moves nothing  #813: read by DataTable.cs, in no cell the census draws
 TableView  Box.BorderWidth  0.5  #813
 TableView  Box.BorderWidth  1  #813
 TableView  Box.BorderWidth  2  #813
@@ -66,7 +65,5 @@ TableView  Box.Padding  6,4,6,4  #813
 TableView  Box.Width  44  #813
 TableView  Box.Width  6  #813
 TableView  Box.Width  7  #813
-TableView  Positioned.Bottom  -1  #813
-TableView  Positioned.End  -1  #813
 TableView  Text.Role  Caption  #813
 TableView  draws no look  kept: it places the developer's cells and writes no look of its own

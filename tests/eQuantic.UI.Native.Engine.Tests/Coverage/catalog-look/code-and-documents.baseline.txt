@@ -13,7 +13,6 @@ CodeBlock  Box.Padding  12,0,12,0  #2576
 CodeBlock  Box.Width  0  #2576
 CodeBlock  Box.Width  12  #2576
 CodeBlock  Column.Width  12  #2576
-CodeBlock  Positioned.Top  12  #2576
 CodeBlock  Row.Gap  4  #2576
 CodeBlock  Spacer.FixedLength  12  #2576
 CodeBlock  Text.Color  #7C8A99  #2576
@@ -77,8 +76,6 @@ CodeEditor  Box.Width  32  #2576
 CodeEditor  CodeSurface.CaretColor  #C9D4DE  #2576
 CodeEditor  CodeSurface.CaretColor  TextPrimary  #2576
 CodeEditor  Column.Width  32  #2576
-CodeEditor  Positioned.End  8  #2576
-CodeEditor  Positioned.Top  8  #2576
 CodeEditor  Row.Gap  4  #2576
 CodeEditor  Row.Gap  8  #2576
 CodeEditor  Row.Width  20  #2576
@@ -93,29 +90,29 @@ CodeEditor  Text.StyleOverride.Mono  True  #2576
 CodeEditor  Text.StyleOverride.Weight  Regular  #2576
 CodeEditor  Text.Tabular  True  #2576
 CodeEditor  TextEntry.Role  BodyL  #2576
-MarkdownTheme.CodeInverse  moves nothing  #2576
-MarkdownTheme.CodeLineNumbers  moves nothing  #2576
-MarkdownTheme.Heading1  moves nothing  #2576
-MarkdownTheme.Heading2  moves nothing  #2576
-MarkdownTheme.Heading3  moves nothing  #2576
-MarkdownTheme.Heading4  moves nothing  #2576
-MarkdownTheme.HeadingColor  moves nothing  #2576
-MarkdownTheme.HeadingSpace  moves nothing  #2576
-MarkdownTheme.InlineCodeColor  moves nothing  #2576
-MarkdownTheme.InlineCodeMaxSize  moves nothing  #2576
-MarkdownTheme.ListGap  moves nothing  #2576
-MarkdownTheme.ListIndent  moves nothing  #2576
-MarkdownTheme.MarkerColor  moves nothing  #2576
-MarkdownTheme.MarkerGap  moves nothing  #2576
-MarkdownTheme.QuoteIndent  moves nothing  #2576
-MarkdownTheme.QuotePaddingY  moves nothing  #2576
-MarkdownTheme.QuoteRuleColor  moves nothing  #2576
-MarkdownTheme.QuoteRuleWidth  moves nothing  #2576
-MarkdownTheme.SubheadingSpace  moves nothing  #2576
-MarkdownTheme.TableBorderColor  moves nothing  #2576
-MarkdownTheme.TableBorderWidth  moves nothing  #2576
-MarkdownTheme.TableCellPaddingX  moves nothing  #2576
-MarkdownTheme.TableCellPaddingY  moves nothing  #2576
-MarkdownTheme.TableHeaderFill  moves nothing  #2576
-MarkdownTheme.TableHeaderPaddingY  moves nothing  #2576
-MarkdownTheme.TableRadius  moves nothing  #2576
+MarkdownTheme.CodeInverse  moves nothing  #2576: read by Markdown.cs, in no cell the census draws
+MarkdownTheme.CodeLineNumbers  moves nothing  #2576: read by Markdown.cs, in no cell the census draws
+MarkdownTheme.Heading1  moves nothing  #2576: read by Markdown.cs, in no cell the census draws
+MarkdownTheme.Heading2  moves nothing  #2576: read by Markdown.cs, in no cell the census draws
+MarkdownTheme.Heading3  moves nothing  #2576: read by Markdown.cs, in no cell the census draws
+MarkdownTheme.Heading4  moves nothing  #2576: read by Markdown.cs, in no cell the census draws
+MarkdownTheme.HeadingColor  moves nothing  #2576: read by Markdown.cs, in no cell the census draws
+MarkdownTheme.HeadingSpace  moves nothing  #2576: read by Markdown.cs, in no cell the census draws
+MarkdownTheme.InlineCodeColor  moves nothing  #2576: read by Markdown.cs, in no cell the census draws
+MarkdownTheme.InlineCodeMaxSize  moves nothing  #2576: read by Markdown.cs, in no cell the census draws
+MarkdownTheme.ListGap  moves nothing  #2576: read by Markdown.cs, in no cell the census draws
+MarkdownTheme.ListIndent  moves nothing  #2576: read by Markdown.cs, in no cell the census draws
+MarkdownTheme.MarkerColor  moves nothing  #2576: read by Markdown.cs, in no cell the census draws
+MarkdownTheme.MarkerGap  moves nothing  #2576: read by Markdown.cs, in no cell the census draws
+MarkdownTheme.QuoteIndent  moves nothing  #2576: read by Markdown.cs, in no cell the census draws
+MarkdownTheme.QuotePaddingY  moves nothing  #2576: read by Markdown.cs, in no cell the census draws
+MarkdownTheme.QuoteRuleColor  moves nothing  #2576: read by Markdown.cs, in no cell the census draws
+MarkdownTheme.QuoteRuleWidth  moves nothing  #2576: read by Markdown.cs, in no cell the census draws
+MarkdownTheme.SubheadingSpace  moves nothing  #2576: read by Markdown.cs, in no cell the census draws
+MarkdownTheme.TableBorderColor  moves nothing  #2576: read by Markdown.cs, in no cell the census draws
+MarkdownTheme.TableBorderWidth  moves nothing  #2576: read by Markdown.cs, in no cell the census draws
+MarkdownTheme.TableCellPaddingX  moves nothing  #2576: read by Markdown.cs, in no cell the census draws
+MarkdownTheme.TableCellPaddingY  moves nothing  #2576: read by Markdown.cs, in no cell the census draws
+MarkdownTheme.TableHeaderFill  moves nothing  #2576: read by Markdown.cs, in no cell the census draws
+MarkdownTheme.TableHeaderPaddingY  moves nothing  #2576: read by Markdown.cs, in no cell the census draws
+MarkdownTheme.TableRadius  moves nothing  #2576: read by Markdown.cs, in no cell the census draws

@@ -23,13 +23,15 @@ An entry is one of three, two spaces apart from its reason:
 - `<Component>  draws no look`: a component whose built trees hold no look at all, in any form and cell.
 - `<Record>.<Member>  moves nothing`: a slot member (`ButtonTheme.OutlineWidth`, a ladder's rung as
   `ControlsTheme.Icon.Small`) that changes no tree of a component its record styles, in any form and cell, at any second
-  value. It is dead, or read only in a condition no cell draws, and both are worth a line.
+  value. It is dead, or read only in a condition no cell draws, and both are worth a line: the reason says which (`no component reads it`, or `read by Avatar.cs, in no cell the census draws`, found by a search of the sources when the line was written). A member every second value of which a component refuses is no verdict, and is no line: it blinds the census instead.
 
 What is read, and what is not: every style member the vocabulary's style surface enumerates for a node or its box (colours,
 the type role and style, corners, borders, elevation, opacity, motion, icon size), the same inside each state's diff, and the
 distances and fixed sizes of a node that holds children. A size that fills or hugs, an alignment, a line limit, a clip, a
-cursor, a flex factor, a grid cell, a role, a label and a handler are anatomy and behaviour, which the component owns
-(`Anatomy`).
+cursor, a flex factor, a grid cell, a positioned node's offsets, a role, a label and a handler are anatomy and behaviour,
+which the component owns (`Anatomy`, each with its reason). A zero or a `false` on a member that can be unset (an opacity)
+was written and is read; one on a member that cannot (a border width) says nothing. What changes when only the data does
+(a bar's height) is layout and no look.
 
 A file may also say `# slots: <Record> …`, the slot records no component's `style` names (the control ladder, the
 spreadsheet's slot, the sortable's) that the family owns.

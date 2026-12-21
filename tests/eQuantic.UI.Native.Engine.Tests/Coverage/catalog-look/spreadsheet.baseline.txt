@@ -15,24 +15,16 @@ NameBox  Box.Padding  8,5,8,5  #2577
 NameBox  Box.Width  18  #2577
 NameBox  Box.Width  96  #2577
 NameBox  Text.Role  BodyM  #2577
-SheetTheme.ActiveOutline  moves nothing  #2577
-SheetTheme.CellBackground  moves nothing  #2577
-SheetTheme.CellText  moves nothing  #2577
-SheetTheme.DimmedOutline  moves nothing  #2577
-SheetTheme.DimmedRangeFill  moves nothing  #2577
-SheetTheme.EntrySelection  moves nothing  #2577
-SheetTheme.FillHandle  moves nothing  #2577
-SheetTheme.FillPreview  moves nothing  #2577
-SheetTheme.Gridline  moves nothing  #2577
-SheetTheme.HeaderBackground  moves nothing  #2577
-SheetTheme.HeaderSelectedBackground  moves nothing  #2577
-SheetTheme.HeaderSelectedText  moves nothing  #2577
-SheetTheme.HeaderText  moves nothing  #2577
-SheetTheme.HeaderWholeBackground  moves nothing  #2577
-SheetTheme.HeaderWholeText  moves nothing  #2577
-SheetTheme.RangeFill  moves nothing  #2577
-SheetTheme.RangeOutline  moves nothing  #2577
-SheetTheme.References  moves nothing  #2577
+SheetTheme.ActiveOutline  moves nothing  #2577: read by SheetPalette.cs, Spreadsheet.cs, in no cell the census draws
+SheetTheme.DimmedRangeFill  moves nothing  #2577: read by SheetPalette.cs, Spreadsheet.cs, in no cell the census draws
+SheetTheme.EntrySelection  moves nothing  #2577: read by EntryLines.cs, SheetPalette.cs, in no cell the census draws
+SheetTheme.FillHandle  moves nothing  #2577: read by SheetPalette.cs, Spreadsheet.cs, in no cell the census draws
+SheetTheme.FillPreview  moves nothing  #2577: read by SheetPalette.cs, Spreadsheet.cs, in no cell the census draws
+SheetTheme.HeaderWholeBackground  moves nothing  #2577: read by SheetPalette.cs, Spreadsheet.cs, in no cell the census draws
+SheetTheme.HeaderWholeText  moves nothing  #2577: read by SheetPalette.cs, Spreadsheet.cs, in no cell the census draws
+SheetTheme.RangeFill  moves nothing  #2577: read by SheetPalette.cs, Spreadsheet.cs, in no cell the census draws
+SheetTheme.RangeOutline  moves nothing  #2577: read by SheetPalette.cs, Spreadsheet.cs, in no cell the census draws
+SheetTheme.References  moves nothing  #2577: read by CodeEditor.cs, CodeGoToView.cs, in no cell the census draws
 Spreadsheet  Box.BorderWidth  1  #2577
 StatusBar  Box.BorderWidth  1  #2577
 StatusBar  Box.Height  26  #2577

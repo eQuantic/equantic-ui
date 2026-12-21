@@ -3,15 +3,15 @@ Calendar  Box.Background  Colors(Primary).Base  #2573
 Calendar  Box.BorderColor  Colors(Primary).Base  #2573
 Calendar  Text.Color  Colors(Primary).Base  #2573
 Calendar  Text.Color  Colors(Primary).OnBase  #2573
-CalendarTheme.OpenerColor  moves nothing  #2573
-CalendarTheme.OpenerIconSize  moves nothing  #2573
-CalendarTheme.PanelBorderColor  moves nothing  #2573
-CalendarTheme.PanelBorderWidth  moves nothing  #2573
-CalendarTheme.PanelElevation  moves nothing  #2573
-CalendarTheme.PanelFill  moves nothing  #2573
-CalendarTheme.PanelPadding  moves nothing  #2573
-CalendarTheme.PanelRadius  moves nothing  #2573
-CalendarTheme.TodayRingWidth  moves nothing  #2573
+CalendarTheme.OpenerColor  moves nothing  #2573: read by DatePicker.cs, in no cell the census draws
+CalendarTheme.OpenerIconSize  moves nothing  #2573: read by DatePicker.cs, in no cell the census draws
+CalendarTheme.PanelBorderColor  moves nothing  #2573: read by DatePicker.cs, Select.cs, TimePicker.cs, in no cell the census draws
+CalendarTheme.PanelBorderWidth  moves nothing  #2573: read by DatePicker.cs, MenuPanel.cs, Popover.cs, in no cell the census draws
+CalendarTheme.PanelElevation  moves nothing  #2573: read by DatePicker.cs, MenuPanel.cs, Popover.cs, Select.cs, TimePicker.cs, in no cell the census draws
+CalendarTheme.PanelFill  moves nothing  #2573: read by BottomSheet.cs, DatePicker.cs, in no cell the census draws
+CalendarTheme.PanelPadding  moves nothing  #2573: read by DatePicker.cs, in no cell the census draws
+CalendarTheme.PanelRadius  moves nothing  #2573: read by DatePicker.cs, in no cell the census draws
+CalendarTheme.TodayRingWidth  moves nothing  #2573: read by Calendar.cs, in no cell the census draws
 DateTimePicker  Row.Gap  12  #2573
 FileUpload  Box.Content.Role  Caption  #2573
 FileUpload  Box.Content.Role  Label  #2573
@@ -24,36 +24,36 @@ FileUpload  Column.Gap  8  #2573
 FileUpload  Text.Color  TextSecondary  #2573
 FileUpload  Text.Role  Caption  #2573
 FormInput  draws no look  #815: it draws only a field its form declares, which the census does not build
-InputTheme.Controls.Gap.Large  moves nothing  #2573
-InputTheme.Controls.Gap.Medium  moves nothing  #2573
-InputTheme.Controls.Gap.Small  moves nothing  #2573
-InputTheme.Controls.Gap.XLarge  moves nothing  #2573
-InputTheme.Controls.Height.Comfortable.Small  moves nothing  #2573
-InputTheme.Controls.Height.Compact.Small  moves nothing  #2573
-InputTheme.Controls.Icon.Large  moves nothing  #2573
-InputTheme.Controls.Icon.Medium  moves nothing  #2573
-InputTheme.Controls.Icon.Small  moves nothing  #2573
-InputTheme.Controls.Icon.XLarge  moves nothing  #2573
-InputTheme.Controls.LabelSize.Comfortable.Large  moves nothing  #2573
-InputTheme.Controls.LabelSize.Comfortable.Medium  moves nothing  #2573
-InputTheme.Controls.LabelSize.Comfortable.Small  moves nothing  #2573
-InputTheme.Controls.LabelSize.Comfortable.XLarge  moves nothing  #2573
-InputTheme.Controls.LabelSize.Compact.Large  moves nothing  #2573
-InputTheme.Controls.LabelSize.Compact.Medium  moves nothing  #2573
-InputTheme.Controls.LabelSize.Compact.Small  moves nothing  #2573
-InputTheme.Controls.LabelSize.Compact.XLarge  moves nothing  #2573
-InputTheme.Controls.PaddingX.Comfortable.Large  moves nothing  #2573
-InputTheme.Controls.PaddingX.Comfortable.Medium  moves nothing  #2573
-InputTheme.Controls.PaddingX.Comfortable.Small  moves nothing  #2573
-InputTheme.Controls.PaddingX.Comfortable.XLarge  moves nothing  #2573
-InputTheme.Controls.PaddingX.Compact.Large  moves nothing  #2573
-InputTheme.Controls.PaddingX.Compact.Medium  moves nothing  #2573
-InputTheme.Controls.PaddingX.Compact.Small  moves nothing  #2573
-InputTheme.Controls.PaddingX.Compact.XLarge  moves nothing  #2573
-InputTheme.Controls.Radius.Large  moves nothing  #2573
-InputTheme.Controls.Radius.Medium  moves nothing  #2573
-InputTheme.Controls.Radius.Small  moves nothing  #2573
-InputTheme.Controls.Radius.XLarge  moves nothing  #2573
+InputTheme.Controls.Gap.Large  moves nothing  #815: no component reads it
+InputTheme.Controls.Gap.Medium  moves nothing  #815: no component reads it
+InputTheme.Controls.Gap.Small  moves nothing  #815: no component reads it
+InputTheme.Controls.Gap.XLarge  moves nothing  #815: no component reads it
+InputTheme.Controls.Height.Comfortable.Small  moves nothing  #815: read by SearchField.cs, Select.cs, TextInput.cs, TimePicker.cs, in no cell the census draws
+InputTheme.Controls.Height.Compact.Small  moves nothing  #815: read by SearchField.cs, Select.cs, TextInput.cs, TimePicker.cs, in no cell the census draws
+InputTheme.Controls.Icon.Large  moves nothing  #815: no component reads it
+InputTheme.Controls.Icon.Medium  moves nothing  #815: no component reads it
+InputTheme.Controls.Icon.Small  moves nothing  #815: no component reads it
+InputTheme.Controls.Icon.XLarge  moves nothing  #815: no component reads it
+InputTheme.Controls.LabelSize.Comfortable.Large  moves nothing  #815: no component reads it
+InputTheme.Controls.LabelSize.Comfortable.Medium  moves nothing  #815: no component reads it
+InputTheme.Controls.LabelSize.Comfortable.Small  moves nothing  #815: no component reads it
+InputTheme.Controls.LabelSize.Comfortable.XLarge  moves nothing  #815: no component reads it
+InputTheme.Controls.LabelSize.Compact.Large  moves nothing  #815: no component reads it
+InputTheme.Controls.LabelSize.Compact.Medium  moves nothing  #815: no component reads it
+InputTheme.Controls.LabelSize.Compact.Small  moves nothing  #815: no component reads it
+InputTheme.Controls.LabelSize.Compact.XLarge  moves nothing  #815: no component reads it
+InputTheme.Controls.PaddingX.Comfortable.Large  moves nothing  #815: no component reads it
+InputTheme.Controls.PaddingX.Comfortable.Medium  moves nothing  #815: no component reads it
+InputTheme.Controls.PaddingX.Comfortable.Small  moves nothing  #815: no component reads it
+InputTheme.Controls.PaddingX.Comfortable.XLarge  moves nothing  #815: no component reads it
+InputTheme.Controls.PaddingX.Compact.Large  moves nothing  #815: no component reads it
+InputTheme.Controls.PaddingX.Compact.Medium  moves nothing  #815: no component reads it
+InputTheme.Controls.PaddingX.Compact.Small  moves nothing  #815: no component reads it
+InputTheme.Controls.PaddingX.Compact.XLarge  moves nothing  #815: no component reads it
+InputTheme.Controls.Radius.Large  moves nothing  #815: no component reads it
+InputTheme.Controls.Radius.Medium  moves nothing  #815: no component reads it
+InputTheme.Controls.Radius.Small  moves nothing  #815: no component reads it
+InputTheme.Controls.Radius.XLarge  moves nothing  #815: no component reads it
 SearchField  Box.CornerRadius.BottomLeft  999  #815
 SearchField  Box.CornerRadius.BottomRight  999  #815
 SearchField  Box.CornerRadius.TopLeft  999  #815
@@ -80,14 +80,14 @@ SegmentedControl  Text.Transition.Channels  Colors  #814
 SegmentedControl  Text.Transition.DurationMs  100  #814
 SegmentedControl  Text.Transition.Easing.X1  0.2  #814
 SegmentedControl  Text.Transition.Easing.Y2  1  #814
-SegmentedTheme.Controls.Gap.Large  moves nothing  #814
-SegmentedTheme.Controls.Gap.Medium  moves nothing  #814
-SegmentedTheme.Controls.Gap.Small  moves nothing  #814
-SegmentedTheme.Controls.Gap.XLarge  moves nothing  #814
-SegmentedTheme.Controls.Icon.Large  moves nothing  #814
-SegmentedTheme.Controls.Icon.Medium  moves nothing  #814
-SegmentedTheme.Controls.Icon.Small  moves nothing  #814
-SegmentedTheme.Controls.Icon.XLarge  moves nothing  #814
+SegmentedTheme.Controls.Gap.Large  moves nothing  #814: no component reads it
+SegmentedTheme.Controls.Gap.Medium  moves nothing  #814: no component reads it
+SegmentedTheme.Controls.Gap.Small  moves nothing  #814: no component reads it
+SegmentedTheme.Controls.Gap.XLarge  moves nothing  #814: no component reads it
+SegmentedTheme.Controls.Icon.Large  moves nothing  #814: no component reads it
+SegmentedTheme.Controls.Icon.Medium  moves nothing  #814: no component reads it
+SegmentedTheme.Controls.Icon.Small  moves nothing  #814: no component reads it
+SegmentedTheme.Controls.Icon.XLarge  moves nothing  #814: no component reads it
 Select  Anchored.Gap  4  #815
 Select  Box.Background  Colors(Primary).Subtle  #815
 Select  Box.Background  Surface  #815
@@ -96,6 +96,7 @@ Select  Box.Foreground  Colors(Primary).OnSubtle  #815
 Select  Box.Foreground  TextMuted  #815
 Select  Box.Foreground  TextPrimary  #815
 Select  Box.Foreground  TextSecondary  #815
+Select  Box.Hover.Background  SurfaceSubtle  #815
 Select  Box.Hover.BorderColor  Colors(Primary).Base  #815
 Select  Box.Opacity  0.38  #815
 Select  Box.Padding  0,4,0,4  #815
@@ -103,6 +104,7 @@ Select  Icon.Color  Colors(Primary).OnSubtle  #815
 Select  Icon.Color  TextSecondary  #815
 Select  Icon.Size  16  #815
 Select  Text.Color  Colors(Primary).OnSubtle  #815
+Select  Text.Color  TextPrimary  #815
 Select  Text.Role  BodyM  #815
 Stepper  Box.Background  Surface  #815
 Stepper  Box.Background  SurfaceSubtle  #815
