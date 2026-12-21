@@ -130,5 +130,5 @@ that one lands, with the history it would leave, so four arrows before one write
   walk does (`FocusMove.Reveals`).
 - [The web measures every stop of the scope for one arrow] → `getBoundingClientRect` reads a layout the write just
   settled; one read per stop per arrow, measured on the dashboard's Focus screen.
-- [Breaking the manager's constructor] → Preview: the constructor widens, the old form goes, every caller in the tree
-  moves, and the Upgrading page says what a host that made its own writes now.
+- [The manager's constructor widens] → No release has shipped the manager yet (#1897's declaration is unshipped), so
+  the one-argument form goes with no break: every caller in the tree moves.

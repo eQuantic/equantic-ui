@@ -43,6 +43,7 @@ import { FocusNode } from '../shared/components/FocusNode';
 import { FocusScopeNode } from '../shared/components/FocusScopeNode';
 import { TraversalStop } from '../shared/components/TraversalStop';
 import type { FocusMove } from '../shared/components/FocusMove';
+import { Rect } from '../shared/value-types';
 import { DISPOSABLE, type NodeState } from '../shared/node-states';
 import { afterWrite, cancelAfterWrite } from '../shared/after-write';
 import { renderPending, scheduleRenderFlush } from '../core/render-scheduler';
@@ -114,10 +115,19 @@ let generation = 0;
 
 function theManager(): FocusManager {
   if (manager === null) {
-    manager = new FocusManager(true);
+    manager = new FocusManager(true, boxOf);
     manager.requestAsked = askedForFocus;
   }
   return manager;
+}
+
+/**
+ * The box a stop is drawn in, in the window's coordinates (#1898): the manager asks only while it decides a move by
+ * direction, so Tab and a focus report read no geometry, and the layout the write just settled is read once per stop.
+ */
+function boxOf(position: unknown): Rect {
+  const box = (position as Element).getBoundingClientRect();
+  return new Rect(box.left, box.top, box.width, box.height);
 }
 
 /** Installs the driver: the first `Focus`, `FocusScope` or modal layer the document shows does it. */

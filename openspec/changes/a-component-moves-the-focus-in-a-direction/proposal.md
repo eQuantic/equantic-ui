@@ -30,10 +30,9 @@ The general capability: **the focus moves to the nearest stop in a direction, de
 - **A move undone takes the same path back.** Down, Down, Up returns to the stop the second Down left, as
   Flutter's policy keeps a history per scope. The history holds only while the keyboard stays where the last
   move by direction put it, and a move past a scope's edge starts it again, which Flutter does not do (design.md).
-- **BREAKING: `new FocusManager(leavesViewAtRoot)` becomes `new FocusManager(leavesViewAtRoot, boundsOf)`.**
-  A realizer makes the manager, and no app does: the two realizers and the tests are every caller in the tree.
-  Migration line: *a host that makes its own `FocusManager` passes the function that answers the box a stop's
-  position is drawn in, in the window's coordinates.*
+- **`new FocusManager(leavesViewAtRoot)` becomes `new FocusManager(leavesViewAtRoot, boundsOf)`.** Not a break:
+  the manager arrived with #1897 and no release has shipped it yet (its declaration is still unshipped), and a
+  realizer makes it, never an app. The two realizers and the tests are every caller in the tree.
 - **The dashboard's Focus screen** gains a keypad whose arrows move the keyboard by direction, proved in
   Chromium and through the Photon host.
 
@@ -59,8 +58,8 @@ None.
 - **Photon** (`eQuantic.UI.Native.Components`): the host's stop places keep their boxes, and the scope's knob is
   written by `EmitVisitor.Focus`.
 - **eqc, the SDKs, the templates, the shells**: untouched.
-- **Docs**: `docs/FLUTTER-PARITY.md` §5, the wiki's `Interaction` page in five languages and `Upgrading`
-  (en, pt-BR) under 0.3.0-preview.2, and a ledger entry.
+- **Docs**: `docs/FLUTTER-PARITY.md` §5, the wiki's `Interaction` page in five languages, the focus line of
+  `Upgrading` (en, pt-BR) under 0.3.0-preview.2, and a ledger entry.
 
 Principles followed (`docs/PRINCIPLES.md`): written once and run by both targets (the decision is C#, transpiled
 for the browser); Flutter's names (`TraversalDirection`, `FocusInDirection`, `directionalTraversalEdgeBehavior`);

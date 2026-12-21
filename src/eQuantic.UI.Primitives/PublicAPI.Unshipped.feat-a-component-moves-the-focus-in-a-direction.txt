@@ -1,0 +1,13 @@
+#nullable enable
+eQuantic.UI.Primitives.FocusManager.FocusManager(bool leavesViewAtRoot, System.Func<object!, eQuantic.UI.Primitives.Rect>! boundsOf) -> void
+eQuantic.UI.Primitives.FocusNode.FocusInDirection(eQuantic.UI.Primitives.TraversalDirection direction) -> bool
+eQuantic.UI.Primitives.FocusScopeNode.DirectionalTraversalEdgeBehavior.get -> eQuantic.UI.Primitives.TraversalEdgeBehavior
+eQuantic.UI.Primitives.FocusScopeNode.DirectionalTraversalEdgeBehavior.set -> void
+eQuantic.UI.Primitives.TraversalDirection.Up = 0 -> eQuantic.UI.Primitives.TraversalDirection
+eQuantic.UI.Primitives.TraversalDirection.Right = 1 -> eQuantic.UI.Primitives.TraversalDirection
+eQuantic.UI.Primitives.TraversalDirection.Down = 2 -> eQuantic.UI.Primitives.TraversalDirection
+eQuantic.UI.Primitives.TraversalDirection.Left = 3 -> eQuantic.UI.Primitives.TraversalDirection
+eQuantic.UI.Primitives.TraversalDirection
+eQuantic.UI.Primitives.FocusScope.FocusScope(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.FocusScopeNode? node = null, bool autofocus = false, System.Action<bool>? onFocusChange = null, eQuantic.UI.Primitives.TraversalEdgeBehavior? traversalEdgeBehavior = null, eQuantic.UI.Primitives.TraversalEdgeBehavior? directionalTraversalEdgeBehavior = null) -> void
+eQuantic.UI.Primitives.FocusScope.DirectionalTraversalEdgeBehavior.get -> eQuantic.UI.Primitives.TraversalEdgeBehavior?
+eQuantic.UI.Primitives.FocusScope.DirectionalTraversalEdgeBehavior.init -> void

@@ -1,5 +1,5 @@
 {
-  "about": "The focus manager's cases (#1897), run by FocusTraversalFixtureTests against the C# FocusManager, which Photon runs, and by focus-traversal.spec.ts against its transpiled twin, which the browser runs, with FocusProbe (a class written as an app writes around a focus node) as the one that adds and removes handlers on both sides. A case names its nodes (plain, or a scope with its edge, may not take the focus, skips traversal, or carries handlers of its own that replace the plain 'name.changed' one), the frame it attaches (stops as [position, ...the nodes it stands under, outermost first], the modal scope and where it is, the nodes that ask for autofocus) and its steps. A step is one of: attach (a new frame), tab or shiftTab (the walk, and the landing a realizer makes: the answer is reported with Focused, and a move that leaves the page reports nothing focused), focused (the target moved the focus, a position or null), request, unfocus, next and previous (a node asks: RequestAsked is heard as 'asked'), apply (TakeRequest, landed the same way), add and remove (a handler of a node's Changed), knob (a node's CanRequestFocus or SkipTraversal). A step says what the manager answered (move: 'to X', 'leaves', 'clear' for a move to no stop, 'none' for no move; returns: what NextFocus or PreviousFocus answered), what was heard while it ran, in order (a node's 'name.changed' and 'name.onFocusChange true|false', 'asked'), and the position holding the focus, the nodes that have it and the one that owns it, which carry over from the step before when a step does not say them: every step asserts all of them.",
+  "about": "The focus manager's cases (#1897), run by FocusTraversalFixtureTests against the C# FocusManager, which Photon runs, and by focus-traversal.spec.ts against its transpiled twin, which the browser runs, with FocusProbe (a class written as an app writes around a focus node) as the one that adds and removes handlers on both sides. A case names its nodes (plain, or a scope with its edge and its directional edge, may not take the focus, skips traversal, or carries handlers of its own that replace the plain 'name.changed' one), the frame it attaches (stops as [position, ...the nodes it stands under, outermost first], the modal scope and where it is, the nodes that ask for autofocus, and the box each stop is drawn in as [x, y, width, height], which only a move by direction measures and which a frame without boxes keeps) and its steps. A step is one of: attach (a new frame), tab or shiftTab (the walk, and the landing a realizer makes: the answer is reported with Focused, and a move that leaves the page reports nothing focused), focused (the target moved the focus, a position or null), request, unfocus, next and previous, and up, right, down and left (a node asks to move by direction, #1898: RequestAsked is heard as 'asked'), apply (TakeRequest, landed the same way), add and remove (a handler of a node's Changed), knob (a node's CanRequestFocus or SkipTraversal). A step says what the manager answered (move: 'to X', 'leaves', 'clear' for a move to no stop, 'none' for no move; returns: what NextFocus, PreviousFocus or FocusInDirection answered; measured: the stops whose box the manager read during the step, where a step says it), what was heard while it ran, in order (a node's 'name.changed' and 'name.onFocusChange true|false', 'asked'), and the position holding the focus, the nodes that have it and the one that owns it, which carry over from the step before when a step does not say them: every step asserts all of them.",
   "cases": [
     {
       "name": "Tab enters at the first stop, walks the frame's order and, on Photon, wraps at the root",
@@ -613,6 +613,196 @@
         { "focused": "A", "heard": ["H", "H", "n.onFocusChange true"], "focus": "A", "hasFocus": ["n"], "primary": "n" },
         { "remove": "n", "handler": "H" },
         { "focused": null, "heard": ["H", "n.onFocusChange false"], "focus": null, "hasFocus": [], "primary": null }
+      ]
+    },
+    {
+      "name": "a move by direction lands on the nearest stop that way, and Up after Down takes the same path back",
+      "nodes": { "pad": { } },
+      "frame": { "stops": [["1", "pad"], ["2", "pad"], ["3", "pad"], ["4", "pad"], ["5", "pad"], ["6", "pad"], ["7", "pad"], ["8", "pad"], ["9", "pad"], ["0", "pad"]], "boxes": { "1": [0, 0, 40, 40], "2": [50, 0, 40, 40], "3": [100, 0, 40, 40], "4": [0, 50, 40, 40], "5": [50, 50, 40, 40], "6": [100, 50, 40, 40], "7": [0, 100, 40, 40], "8": [50, 100, 40, 40], "9": [100, 100, 40, 40], "0": [0, 150, 140, 40] } },
+      "steps": [
+        { "focused": "7", "heard": ["pad.changed", "pad.onFocusChange true"], "focus": "7", "hasFocus": ["pad"], "primary": "pad" },
+        { "down": "pad", "returns": true, "measured": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"], "heard": ["asked"] },
+        { "apply": true, "move": "to 0", "focus": "0" },
+        { "up": "pad", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to 7", "focus": "7" },
+        { "up": "pad", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to 4", "focus": "4" },
+        { "right": "pad", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to 5", "focus": "5" }
+      ]
+    },
+    {
+      "name": "a stop in the band wins over a nearer one beside it",
+      "nodes": { "n": { } },
+      "frame": { "stops": [["A", "n"], ["B", "n"], ["C", "n"]], "boxes": { "A": [0, 0, 40, 40], "B": [0, 200, 40, 40], "C": [100, 50, 40, 40] } },
+      "steps": [
+        { "focused": "A", "heard": ["n.changed", "n.onFocusChange true"], "focus": "A", "hasFocus": ["n"], "primary": "n" },
+        { "down": "n", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to B", "focus": "B" }
+      ]
+    },
+    {
+      "name": "with no stop in the band, the nearest edge across the move wins over the nearest centre along it",
+      "nodes": { "n": { } },
+      "frame": { "stops": [["A", "n"], ["B", "n"], ["C", "n"]], "boxes": { "A": [0, 0, 40, 40], "B": [60, 100, 40, 40], "C": [200, 60, 40, 40] } },
+      "steps": [
+        { "focused": "A", "heard": ["n.changed", "n.onFocusChange true"], "focus": "A", "hasFocus": ["n"], "primary": "n" },
+        { "down": "n", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to B", "focus": "B" },
+        { "focused": "C", "focus": "C" },
+        { "left": "n", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to B", "focus": "B" }
+      ]
+    },
+    {
+      "name": "with no stop focused, a move by direction enters at the first stop that way",
+      "nodes": { "pad": { } },
+      "frame": { "stops": [["1", "pad"], ["2", "pad"], ["3", "pad"], ["4", "pad"], ["5", "pad"], ["6", "pad"], ["7", "pad"], ["8", "pad"], ["9", "pad"], ["0", "pad"]], "boxes": { "1": [0, 0, 40, 40], "2": [50, 0, 40, 40], "3": [100, 0, 40, 40], "4": [0, 50, 40, 40], "5": [50, 50, 40, 40], "6": [100, 50, 40, 40], "7": [0, 100, 40, 40], "8": [50, 100, 40, 40], "9": [100, 100, 40, 40], "0": [0, 150, 140, 40] } },
+      "steps": [
+        { "down": "pad", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to 1", "heard": ["pad.changed", "pad.onFocusChange true"], "focus": "1", "hasFocus": ["pad"], "primary": "pad" },
+        { "focused": null, "heard": ["pad.changed", "pad.onFocusChange false"], "focus": null, "hasFocus": [], "primary": null },
+        { "up": "pad", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to 0", "heard": ["pad.changed", "pad.onFocusChange true"], "focus": "0", "hasFocus": ["pad"], "primary": "pad" },
+        { "focused": null, "heard": ["pad.changed", "pad.onFocusChange false"], "focus": null, "hasFocus": [], "primary": null },
+        { "left": "pad", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to 3", "heard": ["pad.changed", "pad.onFocusChange true"], "focus": "3", "hasFocus": ["pad"], "primary": "pad" },
+        { "focused": null, "heard": ["pad.changed", "pad.onFocusChange false"], "focus": null, "hasFocus": [], "primary": null },
+        { "right": "pad", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to 1", "heard": ["pad.changed", "pad.onFocusChange true"], "focus": "1", "hasFocus": ["pad"], "primary": "pad" }
+      ]
+    },
+    {
+      "name": "the page's directional edge keeps the keyboard where it is, and the history through it",
+      "nodes": { "pad": { } },
+      "frame": { "stops": [["1", "pad"], ["2", "pad"], ["3", "pad"], ["4", "pad"], ["5", "pad"], ["6", "pad"], ["7", "pad"], ["8", "pad"], ["9", "pad"], ["0", "pad"]], "boxes": { "1": [0, 0, 40, 40], "2": [50, 0, 40, 40], "3": [100, 0, 40, 40], "4": [0, 50, 40, 40], "5": [50, 50, 40, 40], "6": [100, 50, 40, 40], "7": [0, 100, 40, 40], "8": [50, 100, 40, 40], "9": [100, 100, 40, 40], "0": [0, 150, 140, 40] } },
+      "steps": [
+        { "focused": "7", "heard": ["pad.changed", "pad.onFocusChange true"], "focus": "7", "hasFocus": ["pad"], "primary": "pad" },
+        { "down": "pad", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to 0", "focus": "0" },
+        { "down": "pad", "returns": false, "heard": ["asked"] },
+        { "apply": true, "move": "none" },
+        { "up": "pad", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to 7", "focus": "7" }
+      ]
+    },
+    {
+      "name": "a closed-loop directional edge wraps to the farthest stop the other way, and the wrap starts the history again",
+      "nodes": { "s": { "scope": true, "directionalEdge": "closedLoop" } },
+      "frame": { "stops": [["A", "s"], ["B", "s"], ["C", "s"]], "boxes": { "A": [0, 0, 40, 40], "B": [0, 50, 40, 40], "C": [0, 100, 40, 40] } },
+      "steps": [
+        { "focused": "A", "heard": ["s.changed", "s.onFocusChange true"], "focus": "A", "hasFocus": ["s"] },
+        { "down": "s", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to B", "focus": "B" },
+        { "down": "s", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to C", "focus": "C" },
+        { "down": "s", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to A", "focus": "A" },
+        { "up": "s", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to C", "focus": "C" }
+      ]
+    },
+    {
+      "name": "a parent-scope directional edge goes on among the page's stops, whose own edge stops",
+      "nodes": { "s": { "scope": true, "directionalEdge": "parentScope" } },
+      "frame": { "stops": [["A", "s"], ["B", "s"], ["D"]], "boxes": { "A": [0, 0, 40, 40], "B": [0, 50, 40, 40], "D": [0, 150, 40, 40] } },
+      "steps": [
+        { "focused": "B", "heard": ["s.changed", "s.onFocusChange true"], "focus": "B", "hasFocus": ["s"] },
+        { "down": "s", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to D", "heard": ["s.changed", "s.onFocusChange false"], "focus": "D", "hasFocus": [] },
+        { "down": "s", "returns": false, "heard": ["asked"] },
+        { "apply": true, "move": "none" },
+        { "up": "s", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to B", "heard": ["s.changed", "s.onFocusChange true"], "focus": "B", "hasFocus": ["s"] }
+      ]
+    },
+    {
+      "name": "a modal scope enters at its first stop that way, keeps the move inside it, and wraps where its edge would go on",
+      "nodes": { "m": { "scope": true, "directionalEdge": "parentScope" } },
+      "frame": { "stops": [["X"], ["M1", "m"], ["M2", "m"]], "modal": "m", "boxes": { "X": [0, 200, 40, 40], "M1": [0, 0, 40, 40], "M2": [0, 50, 40, 40] } },
+      "steps": [
+        { "focused": "X", "focus": "X" },
+        { "down": "m", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to M1", "heard": ["m.changed", "m.onFocusChange true"], "focus": "M1", "hasFocus": ["m"] },
+        { "down": "m", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to M2", "focus": "M2" },
+        { "down": "m", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to M1", "focus": "M1" }
+      ]
+    },
+    {
+      "name": "a move on the other axis forgets the history",
+      "nodes": { "pad": { } },
+      "frame": { "stops": [["1", "pad"], ["2", "pad"], ["3", "pad"], ["4", "pad"], ["5", "pad"], ["6", "pad"], ["7", "pad"], ["8", "pad"], ["9", "pad"], ["0", "pad"]], "boxes": { "1": [0, 0, 40, 40], "2": [50, 0, 40, 40], "3": [100, 0, 40, 40], "4": [0, 50, 40, 40], "5": [50, 50, 40, 40], "6": [100, 50, 40, 40], "7": [0, 100, 40, 40], "8": [50, 100, 40, 40], "9": [100, 100, 40, 40], "0": [0, 150, 140, 40] } },
+      "steps": [
+        { "focused": "7", "heard": ["pad.changed", "pad.onFocusChange true"], "focus": "7", "hasFocus": ["pad"], "primary": "pad" },
+        { "down": "pad", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to 0", "focus": "0" },
+        { "right": "pad", "returns": false, "heard": ["asked"] },
+        { "apply": true, "move": "none" },
+        { "up": "pad", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to 8", "focus": "8" }
+      ]
+    },
+    {
+      "name": "the history holds only while the keyboard is where the last move by direction put it",
+      "nodes": { "pad": { } },
+      "frame": { "stops": [["1", "pad"], ["2", "pad"], ["3", "pad"], ["4", "pad"], ["5", "pad"], ["6", "pad"], ["7", "pad"], ["8", "pad"], ["9", "pad"], ["0", "pad"]], "boxes": { "1": [0, 0, 40, 40], "2": [50, 0, 40, 40], "3": [100, 0, 40, 40], "4": [0, 50, 40, 40], "5": [50, 50, 40, 40], "6": [100, 50, 40, 40], "7": [0, 100, 40, 40], "8": [50, 100, 40, 40], "9": [100, 100, 40, 40], "0": [0, 150, 140, 40] } },
+      "steps": [
+        { "focused": "7", "heard": ["pad.changed", "pad.onFocusChange true"], "focus": "7", "hasFocus": ["pad"], "primary": "pad" },
+        { "down": "pad", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to 0", "focus": "0" },
+        { "focused": "9", "focus": "9" },
+        { "up": "pad", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to 6", "focus": "6" }
+      ]
+    },
+    {
+      "name": "a stop the history names that left the frame is forgotten, and the search decides",
+      "nodes": { "pad": { } },
+      "frame": { "stops": [["1", "pad"], ["2", "pad"], ["3", "pad"], ["4", "pad"], ["5", "pad"], ["6", "pad"], ["7", "pad"], ["8", "pad"], ["9", "pad"], ["0", "pad"]], "boxes": { "1": [0, 0, 40, 40], "2": [50, 0, 40, 40], "3": [100, 0, 40, 40], "4": [0, 50, 40, 40], "5": [50, 50, 40, 40], "6": [100, 50, 40, 40], "7": [0, 100, 40, 40], "8": [50, 100, 40, 40], "9": [100, 100, 40, 40], "0": [0, 150, 140, 40] } },
+      "steps": [
+        { "focused": "7", "heard": ["pad.changed", "pad.onFocusChange true"], "focus": "7", "hasFocus": ["pad"], "primary": "pad" },
+        { "down": "pad", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to 0", "focus": "0" },
+        { "attach": { "stops": [["1", "pad"], ["2", "pad"], ["3", "pad"], ["4", "pad"], ["5", "pad"], ["6", "pad"], ["8", "pad"], ["9", "pad"], ["0", "pad"]] } },
+        { "up": "pad", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to 8", "focus": "8" }
+      ]
+    },
+    {
+      "name": "moves by direction asked before one write go on from each other, with the history each leaves",
+      "nodes": { "n": { } },
+      "frame": { "stops": [["A", "n"], ["B", "n"], ["C", "n"], ["D", "n"]], "boxes": { "A": [0, 0, 40, 40], "B": [0, 50, 40, 40], "C": [0, 100, 40, 40], "D": [0, 150, 40, 40] } },
+      "steps": [
+        { "focused": "A", "heard": ["n.changed", "n.onFocusChange true"], "focus": "A", "hasFocus": ["n"], "primary": "n" },
+        { "down": "n", "returns": true, "heard": ["asked"] },
+        { "down": "n", "returns": true, "heard": ["asked"] },
+        { "up": "n", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to B", "focus": "B" },
+        { "up": "n", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to A", "focus": "A" }
+      ]
+    },
+    {
+      "name": "a stop that skips traversal is no stop for a move by direction",
+      "nodes": { "n": { }, "b": { "skipTraversal": true } },
+      "frame": { "stops": [["A", "n"], ["B", "n", "b"], ["C", "n"]], "boxes": { "A": [0, 0, 40, 40], "B": [0, 50, 40, 40], "C": [0, 100, 40, 40] } },
+      "steps": [
+        { "focused": "A", "heard": ["n.changed", "n.onFocusChange true"], "focus": "A", "hasFocus": ["n"], "primary": "n" },
+        { "down": "n", "returns": true, "heard": ["asked"] },
+        { "apply": true, "move": "to C", "focus": "C" }
+      ]
+    },
+    {
+      "name": "only a move by direction measures the stops, and only those of its scope",
+      "nodes": { "s": { "scope": true } },
+      "frame": { "stops": [["A", "s"], ["B", "s"], ["C", "s"], ["D", "s"], ["X"]], "boxes": { "A": [0, 0, 40, 40], "B": [50, 0, 40, 40], "C": [0, 50, 40, 40], "D": [50, 50, 40, 40], "X": [200, 0, 40, 40] } },
+      "steps": [
+        { "focused": "A", "heard": ["s.changed", "s.onFocusChange true"], "focus": "A", "hasFocus": ["s"], "measured": [] },
+        { "tab": true, "move": "to B", "focus": "B", "measured": [] },
+        { "left": "s", "returns": true, "measured": ["A", "B", "C", "D"], "heard": ["asked"] },
+        { "apply": true, "move": "to A", "focus": "A", "measured": ["A", "B", "C", "D"] }
       ]
     }
   ]

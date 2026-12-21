@@ -77,6 +77,8 @@ public class FocusTraversalFixtureTests
         private readonly Dictionary<string, FocusProbe> _probes = [];
         private readonly Dictionary<string, Spot> _spots = [];
         private readonly List<string> _heard = [];
+        private readonly Dictionary<string, Rect> _boxes = [];
+        private readonly List<string> _measured = [];
         private string? _move;
         private bool? _returns;
         private string? _focus;
@@ -85,13 +87,17 @@ public class FocusTraversalFixtureTests
 
         public Run(JsonElement testCase)
         {
-            Manager = new FocusManager(testCase.TryGetProperty("view", out var view) && view.GetString() == "leaves");
+            Manager = new FocusManager(testCase.TryGetProperty("view", out var view) && view.GetString() == "leaves", Measure);
             Manager.RequestAsked += () => _heard.Add("asked");
             foreach (var node in testCase.GetProperty("nodes").EnumerateObject())
             {
                 var spec = node.Value;
                 FocusNode made = spec.TryGetProperty("scope", out var scope) && scope.GetBoolean()
-                    ? new FocusScopeNode { TraversalEdgeBehavior = Edge(spec) }
+                    ? new FocusScopeNode
+                    {
+                        TraversalEdgeBehavior = Edge(spec, "edge", TraversalEdgeBehavior.ClosedLoop),
+                        DirectionalTraversalEdgeBehavior = Edge(spec, "directionalEdge", TraversalEdgeBehavior.Stop),
+                    }
                     : new FocusNode();
                 if (spec.TryGetProperty("canRequestFocus", out var can)) made.CanRequestFocus = can.GetBoolean();
                 if (spec.TryGetProperty("skipTraversal", out var skip)) made.SkipTraversal = skip.GetBoolean();
@@ -110,9 +116,11 @@ public class FocusTraversalFixtureTests
         public void Step(JsonElement step)
         {
             _heard.Clear();
+            _measured.Clear();
             _move = null;
             _returns = null;
             if (step.TryGetProperty("attach", out var attach)) Attach(attach);
+            else if (Direction(step) is (var direction, var asking)) _returns = _nodes[asking].FocusInDirection(direction);
             else if (step.TryGetProperty("tab", out _)) Land(Manager.Traverse(true));
             else if (step.TryGetProperty("shiftTab", out _)) Land(Manager.Traverse(false));
             else if (step.TryGetProperty("focused", out var focused)) Manager.Focused(PositionOf(focused));
@@ -139,6 +147,9 @@ public class FocusTraversalFixtureTests
             if (step.TryGetProperty("move", out var move)) _move.Should().Be(move.GetString(), because);
             else _move.Should().BeNull(because + ": the step names no move");
             if (step.TryGetProperty("returns", out var returns)) _returns.Should().Be(returns.GetBoolean(), because);
+            if (step.TryGetProperty("measured", out var measured))
+                _measured.Distinct().Order(StringComparer.Ordinal).Should()
+                    .Equal(measured.EnumerateArray().Select(m => m.GetString()!).Order(StringComparer.Ordinal), because + ": the stops measured");
             Name(Manager.PrimaryPosition).Should().Be(_focus, because + ": the position that holds the focus");
             _nodes.Where(node => node.Value.HasFocus).Select(node => node.Key).Order(StringComparer.Ordinal)
                 .Should().Equal(_hasFocus, because + ": the nodes that have the focus");
@@ -160,6 +171,15 @@ public class FocusTraversalFixtureTests
                     .Select(node => new FocusAttachment(_nodes[node], _probes[node].OnFocusChange, autofocus.Contains(node)))
                     .ToList();
                 stops.Add(new TraversalStop(SpotNamed(parts[0]), chain));
+            }
+            if (frame.TryGetProperty("boxes", out var boxes))
+            {
+                _boxes.Clear();
+                foreach (var box in boxes.EnumerateObject())
+                {
+                    var at = box.Value.EnumerateArray().Select(v => v.GetSingle()).ToArray();
+                    _boxes[box.Name] = new Rect(at[0], at[1], at[2], at[3]);
+                }
             }
             var modal = frame.TryGetProperty("modal", out var modalName) ? (FocusScopeNode)_nodes[modalName.GetString()!] : null;
             var modalAt = frame.TryGetProperty("modalAt", out var at) ? SpotNamed(at.GetString()!) : null;
@@ -190,13 +210,41 @@ public class FocusTraversalFixtureTests
             if (step.TryGetProperty("skipTraversal", out var skip)) node.SkipTraversal = skip.GetBoolean();
         }
 
-        private static TraversalEdgeBehavior Edge(JsonElement spec) =>
-            !spec.TryGetProperty("edge", out var edge) ? TraversalEdgeBehavior.ClosedLoop : edge.GetString() switch
+        private static TraversalEdgeBehavior Edge(JsonElement spec, string knob, TraversalEdgeBehavior otherwise) =>
+            !spec.TryGetProperty(knob, out var edge) ? otherwise : edge.GetString() switch
             {
+                "closedLoop" => TraversalEdgeBehavior.ClosedLoop,
                 "parentScope" => TraversalEdgeBehavior.ParentScope,
                 "stop" => TraversalEdgeBehavior.Stop,
-                _ => TraversalEdgeBehavior.ClosedLoop,
+                var unknown => throw new InvalidOperationException($"An edge the runner does not know: {unknown}"),
             };
+
+        /// <summary>A step that moves by direction: the way, and the node that asks.</summary>
+        private static (TraversalDirection Direction, string Node)? Direction(JsonElement step)
+        {
+            foreach (var (key, direction) in Directions)
+                if (step.TryGetProperty(key, out var node)) return (direction, node.GetString()!);
+            return null;
+        }
+
+        private static readonly (string Key, TraversalDirection Direction)[] Directions =
+        [
+            ("up", TraversalDirection.Up),
+            ("right", TraversalDirection.Right),
+            ("down", TraversalDirection.Down),
+            ("left", TraversalDirection.Left),
+        ];
+
+        /// <summary>The manager's measure: the box the case gives the stop, noted as measured. A stop with no box fails
+        /// the case, since only a move by direction measures one (#1898).</summary>
+        private Rect Measure(object position)
+        {
+            var name = Name(position) ?? throw new InvalidOperationException("a position the fixture does not name was measured");
+            if (!_boxes.TryGetValue(name, out var box))
+                throw new InvalidOperationException($"{name} was measured, and the case gives it no box: only a move by direction measures a stop");
+            _measured.Add(name);
+            return box;
+        }
 
         private object? PositionOf(JsonElement name) => name.ValueKind == JsonValueKind.Null ? null : SpotNamed(name.GetString()!);
 

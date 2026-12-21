@@ -29,8 +29,8 @@
 ## 4. Documentation and records
 
 - [ ] 4.1 `docs/FLUTTER-PARITY.md` §5: the `FocusNode` row names `FocusInDirection` and the history's two differences
-- [ ] 4.2 The wiki's `Interaction` page in its five languages, and `Upgrading` (en, pt-BR) under 0.3.0-preview.2 for
-      the manager's constructor
+- [ ] 4.2 The wiki's `Interaction` page in its five languages, and the focus line of `Upgrading` (en, pt-BR) under
+      0.3.0-preview.2
 - [ ] 4.3 A ledger entry under `docs/ledger/` citing #1898
 - [ ] 4.4 The public surface (`PublicAPI.Unshipped.txt`), the transpiled pins, the served runtime's budget and the
       documents' records, regenerated and read

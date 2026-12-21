@@ -1,13 +1,14 @@
 import { test, expect, type Page } from '@playwright/test';
 
 /**
- * The keyboard focus moved from code, and one walk for Tab (#1897).
+ * The keyboard focus moved from code, and one walk for Tab (#1897), and by direction (#1898).
  *
  * The dashboard's `/focus` screen holds a search field in a `Focus` with a node of its own, a `FocusScope` of results
  * whose edge goes on in the page, each result in a `Focus` with its own node, and a "Start over" button after them.
  * Enter in the field asks the first result shown for the keyboard, the arrows call the focused result's `NextFocus()`
  * and `PreviousFocus()`, and Escape gives the field the keyboard back; the line under the heading follows each
- * `Focus`'s `onFocusChange`. Photon drives the same screen, compiled from the same file, with the same keys
+ * `Focus`'s `onFocusChange`. Under them a keypad's arrows call the focused key's `FocusInDirection`, which the manager
+ * decides from where each key is drawn. Photon drives the same screen, compiled from the same file, with the same keys
  * (`FocusNodeHostTests`).
  *
  * The second half measures the claim the driver rests on: the order the one `FocusManager` walks is the browser's
@@ -28,6 +29,9 @@ const result = (page: Page, city: string) =>
   page.getByRole('group', { name: 'Results', exact: true }).getByRole('button', { name: city, exact: true });
 const field = (page: Page) => page.getByRole('textbox', { name: 'Search a city' });
 const startOver = (page: Page) => page.getByRole('button', { name: 'Start over', exact: true });
+const key = (page: Page, name: string) =>
+  page.getByRole('group', { name: 'Keypad', exact: true }).getByRole('button', { name, exact: true });
+const typed = (page: Page) => page.getByRole('group', { name: 'Typed', exact: true });
 
 test.describe('The dashboard\'s Focus screen', () => {
   test('Enter opens the results, the arrows walk them and on past the last, Escape goes back', async ({ page }) => {
@@ -88,6 +92,37 @@ test.describe('The dashboard\'s Focus screen', () => {
       landed[key] = await page.evaluate(() => document.activeElement?.textContent?.trim() ?? '');
     }
     expect(landed).toEqual({ ArrowDown: 'Start over', Tab: 'Start over' });
+  });
+
+  test('the keypad\'s arrows move the keyboard to the nearest key that way, and Up retraces Down', async ({ page }) => {
+    await open(page, '/focus');
+    await key(page, '0').click();
+    await expect(typed(page)).toHaveText('Typed: 0');
+
+    await page.keyboard.press('ArrowUp');
+    // Nothing to retrace: the key nearest above the 0's centre.
+    await expect(key(page, '8')).toBeFocused();
+    await page.keyboard.press('ArrowLeft');
+    await expect(key(page, '7')).toBeFocused();
+    // The 0 lies under the 7, where Tab's order goes on to the 8.
+    await page.keyboard.press('ArrowDown');
+    await expect(key(page, '0')).toBeFocused();
+    // Up after Down takes the same path back, where the search alone picks the 8.
+    await page.keyboard.press('ArrowUp');
+    await expect(key(page, '7')).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(key(page, '4')).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(key(page, '5')).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(key(page, '6')).toBeFocused();
+    // The keypad's scope keeps the keyboard at its edge, its directional edge being Stop.
+    await page.keyboard.press('ArrowRight');
+    await expect(key(page, '6')).toBeFocused();
+    await expect(keyboardLine(page)).toHaveText('The keyboard is on the key 6.');
+
+    await page.keyboard.press('Enter');
+    await expect(typed(page), 'the key the arrows reached is the one Enter presses').toHaveText('Typed: 06');
   });
 });
 

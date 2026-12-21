@@ -821,4 +821,34 @@ public class FocusNodeHostTests
 
         Held(byArrow).Should().Be("Start over").And.Be(Held(byTab));
     }
+
+    [Fact]
+    public void TheDashboardsFocusScreen_TheKeypadsArrows_MoveTheKeyboardByDirection_AndUpRetracesDown()
+    {
+        var host = FocusScreenHost();
+        Press(host, "Tab", KeyModifiers.Shift);
+        Held(host).Should().Be("0", "Shift+Tab enters at the last stop, the keypad's wide 0");
+
+        Press(host, "ArrowUp");
+        Held(host).Should().Be("8", "with nothing to retrace, the key nearest above the 0's centre takes the keyboard");
+        Press(host, "ArrowLeft");
+        Held(host).Should().Be("7");
+        Press(host, "ArrowDown");
+        Held(host).Should().Be("0", "the 0 lies under the 7, where Tab's order goes on to the 8");
+        Press(host, "ArrowUp");
+        Held(host).Should().Be("7", "Up after Down takes the same path back, where the search alone picks the 8");
+        Press(host, "ArrowUp");
+        Held(host).Should().Be("4");
+        Press(host, "ArrowRight");
+        Held(host).Should().Be("5");
+        Press(host, "ArrowRight");
+        Held(host).Should().Be("6");
+        Press(host, "ArrowRight");
+        Held(host).Should().Be("6", "the keypad's scope keeps the keyboard at its edge, its directional edge being Stop");
+        KeyboardLine(host).Should().Be("The keyboard is on the key 6.");
+
+        Press(host, "Enter");
+        Walk(host.LastFrame!.Root).Select(n => n.Source).OfType<Text>().Select(t => t.Content)
+            .Should().Contain("Typed: 6", "the key the arrows reached is the one Enter presses");
+    }
 }

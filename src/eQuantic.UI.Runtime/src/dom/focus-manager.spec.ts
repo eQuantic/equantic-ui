@@ -139,6 +139,33 @@ describe('the focus manager on the web', () => {
     expect(focusedName(), 'Shift+Tab from B goes back to A').toBe('A');
   });
 
+  it('reads the boxes of the stops only for a move by direction, and only those of its scope (#1898)', async () => {
+    const page = new Scoped(null);
+    mount(page);
+    await nextFrame();
+    // A column of four controls; happy-dom lays nothing out, so each box is the one named here, and every read is noted.
+    const tops: Record<string, number> = { A: 0, B: 30, C: 60, D: 90 };
+    const read: string[] = [];
+    const measure = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const name = this.getAttribute('aria-label') ?? this.tagName;
+      read.push(name);
+      const top = tops[name] ?? 0;
+      return { x: 0, y: top, left: 0, top, width: 80, height: 24, right: 80, bottom: top + 24, toJSON: () => ({}) } as DOMRect;
+    });
+    try {
+      named('A').focus();
+      tab();
+      expect(focusedName()).toBe('B');
+      expect(read, 'Tab and the focus reports read no box').toEqual([]);
+
+      expect(page.nodes.B.focusInDirection('down'), 'C lies below B, in its scope').toBe(true);
+      await until(() => focusedName() === 'C');
+      expect([...new Set(read)].sort(), 'the stops of the scope, never A and D around it').toEqual(['B', 'C']);
+    } finally {
+      measure.mockRestore();
+    }
+  });
+
   it('keeps the focus where it is at a stop edge', async () => {
     mount(new Scoped('stop'));
     await nextFrame();
