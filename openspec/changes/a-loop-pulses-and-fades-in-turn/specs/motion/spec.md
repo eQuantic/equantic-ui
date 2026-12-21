@@ -21,8 +21,9 @@ SHALL be the effect's own unit. Each period SHALL move on the loop's `curve`, li
 
 ### Requirement: A loop has its child's bounds
 
-A loop SHALL take its child's bounds on both targets: the width of a child that states one, the whole width of one that
-fills, with its cap, and its height. A slide SHALL move by a fraction of those bounds and a scale SHALL grow from their
+A loop SHALL take its child's bounds on both targets: the width of a child that has one of its own, the whole width of one
+that fills, with its cap, and the width the parent gives one that takes it, a text or a row that hugs. Wrapping a child in
+a loop SHALL NOT move it. A slide SHALL move by a fraction of those bounds and a scale SHALL grow from their
 centre, whatever width the parent has.
 
 #### Scenario: A dot in a column pulses about itself
@@ -30,6 +31,11 @@ centre, whatever width the parent has.
 - **WHEN** a `Scale` loop around a dot 20 wide sits in a column 200 wide
 - **THEN** the dot is scaled about its own centre, 10 from the column's start, on Photon, and the web's wrapper is
   `fit-content` wide
+
+#### Scenario: A centred text that fades stays centred
+
+- **WHEN** a text aligned to the centre sits in a `Fade` loop in a column 600 wide
+- **THEN** the text is 600 wide on Photon, and the web's wrapper states no width, so it spans the column
 
 #### Scenario: A child that fills
 

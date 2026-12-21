@@ -446,36 +446,39 @@ internal sealed partial class WebLoweringVisitor
     /// </summary>
     private HtmlElement LowerOpacityMask(OpacityMask opacityMask)
     {
-        var style = InPlaceOf(opacityMask.Child);
+        var child = Lower(opacityMask.Child, horizontalAxis: null, LoweringPath.Child);
+        var style = InPlaceOf(opacityMask.Child, child);
         style.MaskImage = opacityMask.Gradient.Accept(OpacityGradientCss.Instance, Nothing.Value);
         var element = new RealizedElement("div") { Style = style };
-        if (Lower(opacityMask.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
-            element.Children.Add(child);
+        if (child is not null) element.Children.Add(child);
         return element;
     }
 
     /// <summary>
     /// The size of a <c>div</c> that stands in for <paramref name="child"/> in the parent's layout (TS twin:
-    /// <c>inPlaceOf</c>): the 100% of a child that fills, its cap, and otherwise the child's own width. What the wrapper
-    /// draws it draws over its own box, a mask's gradient, a slide's percentage, the centre a scale grows from, and the
-    /// node's bounds are the child's. A block in a column stretches to the column instead: a mask was 604 dp wide around
-    /// a 400 dp box (found in Chrome and Firefox), and a dot would pulse about the column's centre.
+    /// <c>inPlaceOf</c>). What the wrapper draws it draws over its own box, a mask's gradient, a slide's percentage, the
+    /// centre a scale grows from, and that box is the child's: the 100% of a child that fills, with its cap, and
+    /// <c>fit-content</c> around a child with a width of its own, which a block in a column would span instead (a mask
+    /// was 604 dp wide around a 400 dp box, found in Chrome and Firefox). A child that takes the width it is given, a
+    /// text or a box that hugs, is given it: the wrapper states none, so a centred text stays centred under a fade.
+    /// The width is read off what the child LOWERED to, because a component says it only once it has built.
     /// </summary>
-    private HtmlStyle InPlaceOf(VisualNode child)
+    private HtmlStyle InPlaceOf(VisualNode child, HtmlElement? lowered)
     {
-        var fills = Fills(child);
+        var (fillsWidth, _, cap) = lowered is null ? default : AsksForAll(lowered);
+        var given = lowered is not null && !FixedSize(child).Width && TakesTheWidthItIsGiven(lowered);
         return new HtmlStyle
         {
-            Width = fills.Width ? "100%" : "fit-content",
-            MaxWidth = Size(CapsAt(child)),
-            Height = fills.Height ? "100%" : null,
+            Width = fillsWidth ? "100%" : given ? null : "fit-content",
+            MaxWidth = cap,
+            Height = Fills(child).Height ? "100%" : null,
         };
     }
 
     /// <summary>
-    /// Spec §06 loop motion (#713): a div with its child's own bounds (<see cref="InPlaceOf"/>) carrying the GENERATED keyframes of its effect
-    /// (<c>eq-slide-x</c>, <c>eq-scale</c>, <c>eq-fade</c>), the endpoints in custom properties at the style tail, in
-    /// the effect's unit: a percentage of the element's own width for a slide (CSS translateX(%) has the same base as
+    /// Spec §06 loop motion (#713): a div with its child's own bounds (<see cref="InPlaceOf"/>) carrying the
+    /// GENERATED keyframes of its effect (<c>eq-slide-x</c>, <c>eq-scale</c>, <c>eq-fade</c>), the endpoints in custom
+    /// properties at the style tail, in the effect's unit: a percentage of the element's own width for a slide (CSS translateX(%) has the same base as
     /// the native realizer's offset), a number for a scale and an opacity. The shorthand carries the rest
     /// (<see cref="LoopAnimation"/>). <c>prefers-reduced-motion</c> disables it in the generated stylesheet (the
     /// .eq-loop class is the hook). The TypeScript twin is <c>lowerLoopMotion</c>.
@@ -483,7 +486,8 @@ internal sealed partial class WebLoweringVisitor
     private HtmlElement LowerLoopMotion(LoopMotion motion)
     {
         var slide = motion.Effect == LoopEffect.SlideX;
-        var style = InPlaceOf(motion.Child);
+        var child = Lower(motion.Child, horizontalAxis: null, LoweringPath.Child);
+        var style = InPlaceOf(motion.Child, child);
         style.Animation = LoopAnimation(motion);
         style.CustomProperties = new Dictionary<string, string>
         {
@@ -496,8 +500,7 @@ internal sealed partial class WebLoweringVisitor
             ClassName = motion.HideAtRest ? "eq-loop eq-loop-rest-hidden" : "eq-loop",
             Style = style,
         };
-        if (Lower(motion.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
-            element.Children.Add(child);
+        if (child is not null) element.Children.Add(child);
         return element;
     }
 

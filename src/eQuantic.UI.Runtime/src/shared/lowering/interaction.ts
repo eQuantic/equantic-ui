@@ -28,7 +28,7 @@ import type { LoweringContext, LoweringStrategy } from './registry';
 import { PRESSABLE_RESET, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, atomicAttrs, bezier, chordId, controlAtRoot, element, pct, prependClass, px, sizeValue, towardEnd } from './styles';
 import { liveInEnclosingArms, lowerNode, pathScope, walkState } from './walk';
 import { containerSettle, semanticsHost } from './semantics';
-import { capsAt, drawsNoBox, fills } from './containers';
+import { asksForAll, capsAt, drawsNoBox, fills, fixedSize, takesTheWidthItIsGiven } from './containers';
 
 /** Spec §06 mirror: enter motion — NO wrapper; the mount-playing animation class rides the lowered
  * child's own root (identical DOM to the C# SSR realizer, so hydration adopts it untouched). */
@@ -192,11 +192,11 @@ export function lowerDragDismiss(
  * writes the mask's RESOLVED stops (`opacityGradientCss`).
  */
 export function lowerOpacityMask(node: OpacityMaskNode, context: LoweringContext, path: string): HtmlNode {
+  const child = lowerNode(node.child, context, null, path + '/0');
   const host = element('div', {
-    ...inPlaceOf(node.child),
+    ...inPlaceOf(node.child, child),
     'mask-image': opacityGradientCss(node.gradient as LinearOpacityGradient | RadialOpacityGradient),
   });
-  const child = lowerNode(node.child, context, null, path + '/0');
   if (child) host.children.push(child);
   return host;
 }
@@ -252,14 +252,20 @@ function gradientExtent(extent: RadialExtent): string {
   }
 }
 
-/** The size of a `div` that stands in for its child (C# twin: `InPlaceOf`): what the wrapper draws over its own box, a
- * mask's gradient, a slide's percentage or the centre a scale grows from, covers the child's bounds and no more. */
-function inPlaceOf(child: VisualNodeValue): Record<string, string | undefined> {
-  const fill = fills(child);
+/**
+ * The size of a `div` that stands in for its child (C# twin: `InPlaceOf`): what the wrapper draws over its own box, a
+ * mask's gradient, a slide's percentage or the centre a scale grows from, covers the child's bounds and no more. The
+ * 100% of a child that fills, with its cap, `fit-content` around one with a width of its own, and no width for one that
+ * takes the width it is given, a text or a box that hugs, so a centred text stays centred under a fade. Read off what
+ * the child lowered to, because a component says its width only once it has built.
+ */
+function inPlaceOf(child: VisualNodeValue, lowered: HtmlNode | null): Record<string, string | undefined> {
+  const asked = lowered ? asksForAll(lowered) : undefined;
+  const given = lowered !== null && !fixedSize(child).width && takesTheWidthItIsGiven(lowered);
   return {
-    width: fill.width ? '100%' : 'fit-content',
-    'max-width': sizeValue(capsAt(child)),
-    height: fill.height ? '100%' : undefined,
+    width: asked?.width ? '100%' : given ? undefined : 'fit-content',
+    'max-width': asked?.cap,
+    height: fills(child).height ? '100%' : undefined,
   };
 }
 
@@ -268,14 +274,14 @@ function inPlaceOf(child: VisualNodeValue): Record<string, string | undefined> {
  * opacity, and the shorthand carries the rest (`loopAnimation`). C# twin: `WebLoweringVisitor.LowerLoopMotion`. */
 export function lowerLoopMotion(node: LoopMotionNode, context: LoweringContext, path: string): HtmlNode {
   const slide = node.effect === 'slideX';
+  const child = lowerNode(node.child, context, null, path + '/0');
   const wrapper = element('div', {
-    ...inPlaceOf(node.child),
+    ...inPlaceOf(node.child, child),
     animation: loopAnimation(node),
     '--eq-loop-from': slide ? pct(node.from) : num(node.from),
     '--eq-loop-to': slide ? pct(node.to) : num(node.to),
   });
   prependClass(wrapper, node.hideAtRest === true ? 'eq-loop eq-loop-rest-hidden' : 'eq-loop');
-  const child = lowerNode(node.child, context, null, path + '/0');
   if (child) wrapper.children.push(child);
   return wrapper;
 }

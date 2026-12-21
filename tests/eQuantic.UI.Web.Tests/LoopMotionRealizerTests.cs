@@ -83,6 +83,45 @@ public class LoopMotionRealizerTests
             .Should().StartWith("width: 100%; height: 100%; max-width: 200px; animation:");
     }
 
+    /// <summary>A child that takes the width it is given takes it through a loop and a mask: with <c>fit-content</c> a
+    /// centred text inside a fade moved to the column's start. One with a width of its own keeps it, stated or by what it
+    /// is, and a component is read by what it built.</summary>
+    [Fact]
+    public void AChildThatTakesTheWidthItIsGiven_IsGivenItThroughALoopAndAMask()
+    {
+        string LoopStyle(VisualNode child) =>
+            Render(new LoopMotion(child, LoopEffect.Fade, 0.3f, 1, 900)).Attributes["style"]!;
+        string MaskStyle(VisualNode child) =>
+            Render(new OpacityMask(new LinearOpacityGradient(90, [new(0, 1), new(1, 0)]), child)).Attributes["style"]!;
+        var row = new Row(gap: 0);
+        row.Add(new Text("Live"));
+
+        foreach (var given in new VisualNode[]
+        {
+            new Text("Live") { Align = TextAlignment.Center }, row, new Box(new BoxStyle(), new Text("Live")),
+            new Hoverable(new Text("Live"), _ => { }), new Built(new Text("Live")),
+        })
+        {
+            LoopStyle(given).Should().StartWith("animation:", given.NodeKind);
+            MaskStyle(given).Should().StartWith("mask-image:", given.NodeKind);
+        }
+
+        VisualNode Dot() => new Box(new BoxStyle { Width = 8, Height = 8 });
+        foreach (var own in new[] { Dot(), new Hoverable(Dot(), _ => { }), new Built(Dot()), new Pressable(Dot()) })
+        {
+            LoopStyle(own).Should().StartWith("width: fit-content;", own.NodeKind);
+            MaskStyle(own).Should().StartWith("width: fit-content;", own.NodeKind);
+        }
+
+        LoopStyle(new Built(new Box(new BoxStyle { Width = SizeValue.Fill, MaxWidth = 200 })))
+            .Should().StartWith("width: 100%; max-width: 200px;", "a component fills when what it built fills");
+    }
+
+    private sealed class Built(VisualNode child) : StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context) => child;
+    }
+
     [Fact]
     public void ClippingBox_LowersToOverflowHidden()
     {

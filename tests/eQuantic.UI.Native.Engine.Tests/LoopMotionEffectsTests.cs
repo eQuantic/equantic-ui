@@ -1,5 +1,6 @@
 using eQuantic.UI.Native.Components;
 using eQuantic.UI.Native.Engine;
+using eQuantic.UI.Native.Framework;
 using eQuantic.UI.Primitives;
 using FluentAssertions;
 
@@ -63,6 +64,30 @@ public class LoopMotionEffectsTests
         var drawn = fill.Transform.Transform(Centre(fill.Shape.Rect));
         drawn.X.Should().BeApproximately(10, 1e-3f, "the dot is 20 wide in a column of 200");
         drawn.Y.Should().BeApproximately(10, 1e-3f);
+    }
+
+    /// <summary>A loop and a mask change what is drawn and not where: a child that takes the width it is given takes it
+    /// through them, from a box (block stretch) and from a column (flex stretch), as it does alone.</summary>
+    [Fact]
+    public void AChildThatTakesTheWidthItIsGiven_TakesItThroughALoopAndAMask()
+    {
+        var context = new LayoutContext(PhotonTheme.Instance, ApproximateTextMeasurer.Instance);
+        Text Centred() => new("Live", TypeRole.Label) { Align = TextAlignment.Center };
+        VisualNode[] wrappers =
+        [
+            Centred(),
+            new LoopMotion(Centred(), LoopEffect.Fade, 0.3f, 1, 900),
+            new OpacityMask(new LinearOpacityGradient(90, [new(0, 1), new(1, 0)]), Centred()),
+        ];
+
+        foreach (var wrapper in wrappers)
+        {
+            var column = new Column(gap: 0) { Width = SizeValue.Fixed(600) };
+            column.Add(wrapper);
+            LayoutEngine.Layout(column, 800, 400, context).Children[0].Bounds.Width.Should().Be(600, wrapper.NodeKind);
+            LayoutEngine.Layout(new Box(new BoxStyle { Width = 600 }, wrapper), 800, 400, context)
+                .Children[0].Bounds.Width.Should().Be(600, wrapper.NodeKind);
+        }
     }
 
     [Fact]

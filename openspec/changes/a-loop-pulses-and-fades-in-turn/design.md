@@ -81,13 +81,15 @@ included, which is the value `CurveSimulation` gives for `Reverse`, so the two t
 A `Scale` wrapper scales about its own centre (`transform-origin` is centred by default). A `Fade` wrapper animates its
 own `opacity`, which composites its subtree as one group, as Photon's layer does.
 
-The wrapper takes its child's bounds, by the rule every wrapper with an element of its own follows on the web:
-`fit-content`, or `100%` where the child fills, with the child's cap and a filling height. `SlideX` got away without it,
-because the shimmer and the bar both fill, and a block that spans its column is then the same box. A dot is not: in a
-column 600 wide the wrapper was 600 wide, so its scale grew from the column's centre and the dot flew across the page.
-`OpacityMask` had met the same defect and written the same three declarations, so the rule is one helper now, which both
-use. On Photon the wrapper's bounds are its child's already, and block stretch stops at a loop and at a mask, as it stops
-at every other wrapper the web writes an element for, so a row that hugs inside either is the same box on both targets.
+The wrapper takes its child's bounds, whatever the child is: `100%` with the cap where it fills, `fit-content` where it
+has a width of its own, stated or by what it is, and no width at all where it takes the one it is given, as a text or a
+row that hugs does. `SlideX` got away without it, because the shimmer and the bar both fill, and a block that spans its
+column is then the same box. A dot is not: in a column 600 wide the wrapper was 600 wide, so its scale grew from the
+column's centre and the dot flew across the page. `fit-content` on every child that does not fill is the opposite defect:
+a centred text wrapped in a fade moved to the column's start, where Photon, and the browser before, kept it centred. The
+width is read off what the child lowered to, as `SafeArea` reads it, because a component says it only once it has built.
+`OpacityMask` stands in for its child the same way, so both use one helper. On Photon neither changes: a loop and a mask
+draw, and pass the constraints through.
 
 ### 5. Every curve a loop takes is a cubic Bézier, by its type
 

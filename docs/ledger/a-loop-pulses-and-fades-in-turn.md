@@ -7,7 +7,7 @@
   own linear offset, and applies it as a translate, a scale about the centre or a group-opacity layer. The web keeps the
   browser's clock: the generated stylesheet gains `eq-scale` and `eq-fade`, and the shorthand carries the curve as
   `cubic-bezier()`, the phase as a negative delay and `Reverse` as `alternate`. The web's wrapper takes its child's
-  bounds, as every other wrapper's does: it spanned the column, so a dot in one would have pulsed about the column's
-  centre. `OpacityMask` shares the helper, and on Photon block stretch stops at both. A pin on `Curve`'s shape and a test
+  bounds, read off what the child lowered to: it spanned the column, so a dot in one would have pulsed about the column's
+  centre. `OpacityMask` shares the helper, so a text it wraps keeps the column's width in the browser, as on Photon. A pin on `Curve`'s shape and a test
   that evaluates every curve the vocabulary exposes on both targets hold the two equal. The parity table gains the row
   of Flutter's `ScaleTransition`, `FadeTransition` and `Interval`, DIFFERENT. Proposed and archived through OpenSpec.

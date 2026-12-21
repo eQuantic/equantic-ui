@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { photonTheme } from './design-system.generated';
 import { lowerVisualNode, tokenValue } from './lowering';
 import { setPhotonTheme } from './photon-context';
-import { Box, BoxStyle, CornerRadii, LoopMotion, Row, SizeValue } from '../index';
+import { Box, BoxStyle, CornerRadii, Hoverable, LoopMotion, Pressable, Row, SizeValue, Text } from '../index';
 import { Curve } from './design-system.generated';
 import { ProgressBar } from './components/ProgressBar';
 
@@ -78,6 +78,19 @@ describe('loop motion lowering (C# LoopMotionRealizerTests cross-pin)', () => {
     const filling = styleOf({ width: SizeValue.fill, maxWidth: 200, height: SizeValue.fill } as never);
     for (const declared of ['; width: 100%;', '; height: 100%;', '; max-width: 200px;'])
       expect(filling).toContain(declared);
+  });
+
+  // C# twin: AChildThatTakesTheWidthItIsGiven_IsGivenItThroughALoopAndAMask.
+  it('a child that takes the width it is given takes it through a loop', () => {
+    const styleOf = (child: unknown) => effectiveStyle(lower(new LoopMotion(child as never, 'fade', 0, 1, 900)));
+    const row = new Row(4);
+    row.add(new Text('Live'));
+
+    for (const given of [new Text('Live'), row, new Box(new BoxStyle({}), new Text('Live'))])
+      expect(styleOf(given)).toBe('animation: eq-fade 900ms linear infinite; --eq-loop-from: 0; --eq-loop-to: 1');
+    const dot = new Box(new BoxStyle({ width: 8, height: 8 }));
+    for (const own of [dot, new Hoverable(dot, () => {}), new Pressable(dot, () => {})])
+      expect(styleOf(own)).toContain('; width: fit-content;');
   });
 
   it('refuses a loop that does not repeat, and a phase outside its period', () => {
