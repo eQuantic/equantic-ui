@@ -839,6 +839,42 @@ sumproduct.two.dims.mismatch	=SUMPRODUCT(C{row}:D{row+1},E{row}:E{row+1})	1|2|5	
 sumproduct.two.dims.mismatch.r2	=C{row}&D{row}&E{row}	3|4|7	row 2 of the table sumproduct.two.dims.mismatch reads
 sumproduct.one.two.dims	=SUMPRODUCT(C{row}:D{row+1})	1|2	6
 sumproduct.one.two.dims.r2	=C{row}&D{row}	3|x	row 2 of the table sumproduct.one.two.dims reads
+sumproduct.array.condition	=SUMPRODUCT((C{row}:E{row}="a")*F{row}:H{row})	a|b|a|1|2|3	a condition times a column, the form people write it for: SUMPRODUCT reads its arguments as arrays: 4
+sumproduct.array.condition.two	=SUMPRODUCT((C{row}:E{row}="a")*(F{row}:H{row}>1))	a|b|a|1|2|3	two conditions, the cells that meet both counted: 1
+sumproduct.array.condition.three	=SUMPRODUCT((C{row}:E{row}="a")*(F{row}:H{row}>1)*I{row}:K{row})	a|b|a|1|2|3|10|20|30	30
+sumproduct.array.condition.or	=SUMPRODUCT(((C{row}:E{row}="a")+(C{row}:E{row}="b")>0)*F{row}:H{row})	a|b|c|1|2|3	either condition: 3
+sumproduct.array.condition.comma	=SUMPRODUCT((C{row}:E{row}="a")*1,F{row}:H{row})	a|b|a|1|2|3	4
+sumproduct.array.condition.case	=SUMPRODUCT((C{row}:E{row}="A")*F{row}:H{row})	a|b|A|1|2|3	a comparison of texts knows no case: 4
+sumproduct.array.negation	=SUMPRODUCT(--(C{row}:E{row}>1))	1|2|3	the double sign makes numbers of the truths: 2
+sumproduct.array.negation.comma	=SUMPRODUCT(--(C{row}:E{row}="a"),F{row}:H{row})	a|b|a|1|2|3	4
+sumproduct.array.truths.alone	=SUMPRODUCT(C{row}:E{row}>1)	1|2|3	truths that nothing makes numbers count as 0
+sumproduct.array.truths.comma	=SUMPRODUCT(C{row}:E{row}="a",F{row}:H{row})	a|b|a|1|2|3	0
+sumproduct.array.scalar.right	=SUMPRODUCT(C{row}:E{row}*2)	1|2|3	12
+sumproduct.array.scalar.left	=SUMPRODUCT(10-C{row}:E{row})	1|2|3	24
+sumproduct.array.product	=SUMPRODUCT(C{row}:E{row}*F{row}:H{row})	1|2|3|4|5|6	32
+sumproduct.array.product.text	=SUMPRODUCT(C{row}:E{row}*F{row}:H{row})	1|x|3|4|5|6	a text under an operator is #VALUE!, where between commas it is 0
+sumproduct.array.product.empty	=SUMPRODUCT(C{row}:E{row}*F{row}:H{row})	1||3|4|5|6	22
+sumproduct.array.product.error	=SUMPRODUCT(C{row}:E{row}*F{row}:H{row})	1|#N/A|3|4|5|6	#N/A
+sumproduct.array.divide	=SUMPRODUCT(C{row}:E{row}/F{row}:H{row})	1|2|3|2|4|6	1.5
+sumproduct.array.divide.zero	=SUMPRODUCT(C{row}:E{row}/F{row}:H{row})	1|2|3|2|0|6	#DIV/0!
+sumproduct.array.power	=SUMPRODUCT(C{row}:E{row}^2)	1|2|3	14
+sumproduct.array.percent	=SUMPRODUCT(C{row}:E{row}%)	100|200|300	6
+sumproduct.array.join	=SUMPRODUCT(--(C{row}:E{row}&F{row}:H{row}="a1"))	a|b|a|1|2|1	2
+sumproduct.array.blanks	=SUMPRODUCT(--(C{row}:G{row}=""))	a||b||	3
+sumproduct.array.shape.mismatch	=SUMPRODUCT((C{row}:E{row}>0)*F{row}:G{row})	1|2|3|4|5	an operator over two shapes answers #N/A past the shorter one
+sumproduct.array.dates	=SUMPRODUCT((C{row}:E{row}>=DATE(2024,2,1))*F{row}:H{row})	d:2024-01-31|d:2024-02-01|d:2024-03-01|1|2|3	5
+sumproduct.array.month	=SUMPRODUCT((MONTH(C{row}:E{row})=1)*F{row}:H{row})	d:2024-01-31|d:2024-02-01|d:2025-01-01|1|2|3	a function of one value over the array: 4
+sumproduct.array.len	=SUMPRODUCT(LEN(C{row}:E{row}))	abc|d|ef	6
+sumproduct.array.isnumber	=SUMPRODUCT(--ISNUMBER(C{row}:E{row}))	1|x|3	2
+sumproduct.array.isnumber.search	=SUMPRODUCT(--ISNUMBER(SEARCH("a",C{row}:E{row})))	bar|foo|A	the cells that hold a text: 2
+sumproduct.array.round	=SUMPRODUCT(ROUND(C{row}:E{row},0))	1.4|2.6|3.5	8
+sumproduct.array.unique	=SUMPRODUCT(1/COUNTIF(C{row}:G{row},C{row}:G{row}))	a|b|a|c|b	the distinct values counted, a criteria that is an array: 3
+sumproduct.array.if	=SUMPRODUCT(IF(C{row}:E{row}>1,C{row}:E{row},0))	1|2|3	IF reads its test as one value unless the formula is entered as an array: Excel decides
+sumproduct.array.grid	=SUMPRODUCT(C{row}:D{row}*E{row}:E{row+1})	1|2|10	a row times a column is the grid of the two: 90
+sumproduct.array.grid.r2	=C{row}&D{row}&E{row}	||20	row 2 of the table sumproduct.array.grid reads
+sumproduct.array.vertical	=SUMPRODUCT((C{row}:C{row+2}="a")*D{row}:D{row+2})	a|1	4
+sumproduct.array.vertical.r2	=C{row}&D{row}	b|2	row 2 of the table sumproduct.array.vertical reads
+sumproduct.array.vertical.r3	=C{row}&D{row}	a|3	row 3 of the table sumproduct.array.vertical reads
 
 # Tier 2: logic
 ifs.first	=IFS(TRUE,"a",TRUE,"b")		a
