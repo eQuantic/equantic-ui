@@ -216,8 +216,8 @@ no shadow and 79.0 ms with three layers each.
 
 This is the engine's defect and not a shadow's, and it is the difference between an author's list being affordable
 and not. The display list already computes what a command can reach (`DisplayList.Reach`, written for the layers).
-The fix is that both GPU command lists take that rectangle as a scissor before each draw. It is proposed as its own
-issue, ahead of this change's Photon group, because every screen gains from it and it has its own proof (the two
+The fix is that both GPU command lists take that rectangle as a scissor before each draw. It is its own
+issue, #2608, ahead of this change's Photon group, because every screen gains from it and it has its own proof (the two
 numbers above converging). This change's last Photon task measures the same scenes again.
 
 ### D9. What does not arrive
