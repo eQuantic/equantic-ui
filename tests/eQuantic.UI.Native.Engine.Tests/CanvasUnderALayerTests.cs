@@ -36,7 +36,7 @@ public class CanvasUnderALayerTests
             Background = Theme.Surface,
         }, new Text("42", TypeRole.Title, Theme.TextPrimary).Centered()), top: 70, start: 70));
 
-        var host = new PhotonHost(stack, Theme, ThemeMode.Light, 200, 200);
+        var host = new PhotonHost(stack, Theme, TestSettings.Light, 200, 200);
         host.RenderFrame(new DisplayListBuilder());
         return (host, moves, presses);
     }

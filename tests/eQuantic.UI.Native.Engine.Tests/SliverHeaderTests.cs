@@ -28,7 +28,7 @@ public class SliverHeaderTests
     private static PhotonHost Open(params Sliver[] slivers)
     {
         var host = new PhotonHost(new CustomScrollView(slivers) { Height = SizeValue.Fixed(Viewport) }, PhotonTheme.Instance,
-            ThemeMode.Light, 600, Viewport)
+            TestSettings.Light, 600, Viewport)
         {
             SmoothScroll = false,
         };

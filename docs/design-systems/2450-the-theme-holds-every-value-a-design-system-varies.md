@@ -20,7 +20,7 @@ summary, and not on the page itself, says so.
 
 | Child | What the issue says | What the tree has on 2026-12-16 |
 |---|---|---|
-| #1040 the app's own slots, and the spacing and motion scales | `IAppTheme` has nowhere to put a design system's other values; `Space` and `Motion` are static | Confirmed. `IAppTheme` (`src/eQuantic.UI.Primitives/Theme/IAppTheme.cs`) holds 18 colour roles, `Colors(variant)`, `Type(role)`, `Elevation(level)`, `Shape(scale)`, two faces, the data and code palettes and 20 component slots, and nothing an app or a design language adds. `eQuantic.UI.Material` keeps Material's `inverse-surface` and `surface-container-highest` in an `internal` class (`MaterialColors.cs InverseSurface`), "never a role of the vocabulary", so only its own slots can read them. `Space` and `Motion` are `const` and `static readonly` (both in the vocabulary's `Tokens.cs`): 213 reads of `Space.*` and 28 of `Motion.*` under `src/`. The web declares `--eq-space-s1` to `--eq-space-s16` from the static (in `ThemeStylesheet.cs`) and **nothing reads them** (`rg "eq-space-" src` finds the declaration alone). `theme.With(…)` for a subtree exists (#938, `AppThemeExtensions.With`), for 19 of the component slots and nothing else. |
+| #1040 the app's own slots, and the spacing and motion scales | `IAppTheme` has nowhere to put a design system's other values; `Space` and `Motion` are static | Confirmed. `IAppTheme` (`src/eQuantic.UI.Primitives/Theme/IAppTheme.cs`) holds 18 colour roles, `Colors(variant)`, `Type(role)`, `Elevation(level)`, `Shape(scale)`, two faces, the data and code palettes and 20 component slots, and nothing an app or a design language adds. `eQuantic.UI.Material` keeps Material's `inverse-surface` and `surface-container-highest` in an `internal` class (`MaterialColors.cs` on 2026-12-16; since #2464 it is the public `MaterialColorRoles.cs InverseSurface`), "never a role of the vocabulary", so only its own slots can read them. `Space` and `Motion` are `const` and `static readonly` (both in the vocabulary's `Tokens.cs`): 213 reads of `Space.*` and 28 of `Motion.*` under `src/`. The web declares `--eq-space-s1` to `--eq-space-s16` from the static (in `ThemeStylesheet.cs`) and **nothing reads them** (`rg "eq-space-" src` finds the declaration alone). `theme.With(…)` for a subtree exists (#938, `AppThemeExtensions.With`), for 19 of the component slots and nothing else. |
 | #1040, the consumer | Cura keeps 45 colours and 52 type styles outside its theme | 51 `ColorToken` fields in `Cura.Web.Common/Theme/CuraInk.cs` and 58 `TypeStyle` fields in `CuraType.cs`, all static, every ink the same in both modes (`Ink(hex)`). Its `SetBaseStyles` block is gone (#1038). |
 | #1039 spacing, sizes and offsets follow the window | only `TypeStyle` takes a `FluidSize` | Confirmed: `EdgeInsets` is four `float` (`LayoutTypes.cs EdgeInsets`), `Positioned`'s offsets are `float?`, `SizeValue` is `Fixed`, `Fill`, `Hug` or `WindowMinus`. Cura's `landing.css` is 145 lines today and holds 19 `clamp()` rules: 9 are font sizes a typed `WithFluidSize` can already say, 10 are paddings and two offsets nothing can. |
 | #343 type that grows per role | Photon grows every role by the OS factor up to `MaxScale` | The engine does (`Typography.cs ScaledSize`), and **no shell hands it a factor**: `PhotonHost`'s `typeScale` parameter defaults to 1 and only the tester passes one (`rg "new PhotonHost\(" src`: the iOS, Android, macOS and Windows shells pass none). The web writes every role in `px` (`TokenCss.FontSize`), which the person's font size does not move. So today no target follows the person's text size at all. |
@@ -255,7 +255,7 @@ Each row is a limit of ours, never of a target. None is answered by a narrower d
 | G9 | Hover is derived in the type, focus and dragged have no fill, and there is no dragged state | `VariantColors.Hover`; Material's state layers | M8 | 11 |
 | G10 | A motion role is a duration and a curve; Material's motion schemes are specs that may overshoot | `MotionSpec(int, Curve)`; Compose's `MotionScheme` | a motion role that may be a spring, run by both transition engines. The spring itself is #341's; slice 4 leaves the role ready for it and #341 lands before Material 3 complete (#1045) | 4, #341 |
 | G11 | An elevation level is one shadow; Fluent states two layers for every shadow token | `ShadowSpec`; Fluent's `shadows.ts` | `Elevation(level)` answers a list of shadows and Photon draws each. A paint primitive, filed under feature #2451 as #2482, ahead of #2456 and #1045 | #2482 |
-| G12 | A state diff cannot recolour what a box holds | #498 | #498, in feature #2451, ahead of slice 11's Material proof | #2451 |
+| G12 | A state diff cannot recolour what a box holds | #498 | already closed: #614 delivered `StyleDiff.Foreground` and `BoxStyle.Foreground` on both targets (`AForegroundDescendsTests`), found by #2451's plan | — |
 | G13 | Less transparency is read nowhere | epic #1035, done when 4 | a fifth member of `SystemSettings`, added by the slice that gives it a reader: materials, #1041 | #2451 |
 | G14 | The motion roles are static, their durations are constants copied into the caller, and a realizer's own animations read them where no component is | `Motion`, and `TransitionSpec`'s default duration; Photon's `PresenceClock` and `DragClock`; the web's presence rules | a motion role is a token the target resolves against the subtree's theme (M5) | 4 |
 | G15 | A type size that follows the window cannot state an intercept: `FluidSize` is a line through the origin | Utopia's example, 18px at a window of 360 to 20px at 1240, is `17.18px + 0.2273vw`; a line through the origin that starts at 18px reaches 20px at a window of 400 | `FluidSize` gains the form of two ends that a `Space` takes, as an init-only member, additive at any version, written by the one writer | 6 |
@@ -323,7 +323,7 @@ slices 1 and 4 and of #2448, which is the 1.0 lane's and is counted there (35 po
 
 | # | What holds | Type | Points | Issue | Depends on |
 |---|---|---|---|---|---|
-| 1 | A theme carries a design language's own values and an app's, typed, on the web and on Photon | Task | 8 | #2464, as filed | #2467 merges first: the two touch the same four files |
+| 1 | A theme carries a design language's own values and an app's, typed, on the web and on Photon | Task | 8 | #2464, as filed, **delivered** | #2467 merges first: the two touch the same four files |
 | 2 | The person's settings reach every frame, and a component can ask for less motion | User Story | 13 | #499, retitled and widened | none |
 | 3 | The macOS window follows the system's appearance, contrast and motion setting while it runs | Task | 3 | #1382, as it is, plus the motion setting | 2 |
 | 4 | The motion roles come from the theme, and a role is resolved where its subtree's theme is known | Task | 8, filed at 5 | #2465, as filed | #2467 (the scope it imitates), 1 (the same files) |
@@ -333,7 +333,7 @@ slices 1 and 4 and of #2448, which is the 1.0 lane's and is counted there (35 po
 | 8 | A row that cannot fit at a large text size stacks | User Story | 3 | #2479, split from #343 | 7 |
 | 9 | A token steps up at each contrast level its language defines | User Story | 5 | #2480 | 2 |
 | 10 | A surface's tone follows its level, as the theme states it | User Story | 5 | #344, narrowed to this | 1 |
-| 11 | Dragged is a state a box declares, and each state's look is the theme's to state | User Story | 8 | #2481, split from #344 | 10, #498 |
+| 11 | Dragged is a state a box declares, and each state's look is the theme's to state | User Story | 8 | #2481, split from #344 | 10 |
 
 72 points by this estimate (slice 2's own design put it at 13, against the 8 first planned), beside #2448's 35. The six children carried 37 before the split: the
 difference is what section 1 measured that the issues had not (no shell reads the text size, three
@@ -444,6 +444,10 @@ slice 2 and slice 3 observe, are each that slice's first task to measure on its 
 5. **The text size setting macOS gained.** A search result names a developer forum thread asking
    for a notification of it, which suggests there is none. Unverified: slice 3 reads Apple's
    reference before it states 1.
+   **Seen on 2026-12-19:** the setting exists, System Settings > Accessibility > Display > Text size,
+   "Set your preferred reading size for supported apps and system features". #1382 reads it and follows
+   it through the settings record, instead of stating 1.
+
 6. **Android's "Remove animations". Answered by slice 2's design:** AOSP's Settings writes 0 to the
    window, transition and animator scales, and `ValueAnimator.areAnimatorsEnabled()` (API 26) is false for
    it, for the developer option and for battery saver; its change listener is API 33. Chrome answers

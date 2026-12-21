@@ -19,9 +19,9 @@ namespace eQuantic.UI.Server;
 /// <para>
 /// Each is linked from the document by the hash of its text and answered from that address compressed and
 /// immutable, as the runtime's set is, so a browser reads it once for every page it visits. Written into
-/// every document, it was read again on every page, uncompressed, since a document is not compressed (it
-/// answers one visitor, and may hold a secret beside text that visitor put there). These hold neither:
-/// they are the same for every visitor.
+/// every document, it was read again on every page, and uncompressed for every visitor whose request carries a
+/// credential, since a document answers one visitor and may hold their secret beside text they put there (#2333).
+/// These hold neither: they are the same for every visitor.
 /// </para>
 /// <para>
 /// The stylesheet is written into every document by default (#2298). A link in the head blocks the first paint until the
@@ -210,12 +210,17 @@ internal sealed class ShellResources
 
     private static Resource? ThemeData(IAppTheme theme)
     {
-        var json = ThemeBridge.SerializeJson(theme);
+        // A record of the theme's own values is written as a Server Action's result is, which the browser revives
+        // with the record's hydration spec; its encoder escapes `<` there too.
+        var json = ThemeBridge.SerializeJson(theme, ThemeRecord);
         return json == ThemeBridge.SerializeJson(PhotonTheme.Instance)
             ? null
             // The serializer's encoder escapes every code unit a script cannot carry, `<` among them.
             : Resource.Of($"window.__EQ_THEME__ = {json};\n", "js", "text/javascript; charset=utf-8");
     }
+
+    /// <summary>One record of a theme's values, in the wire a Server Action's result crosses in (<see cref="Json.EqJson"/>).</summary>
+    private static string ThemeRecord(object record) => JsonSerializer.Serialize(record, record.GetType(), Json.EqJson.Options);
 
     /// <summary>How a page's format culture travels: the address of its file, or its data written into the document.</summary>
     /// <param name="Url">The script the shell links, for a culture whose data is .NET's own.</param>

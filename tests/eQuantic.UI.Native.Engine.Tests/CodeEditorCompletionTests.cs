@@ -34,7 +34,7 @@ public class CodeEditorCompletionTests
     }
 
     private static PhotonHost Host(VisualNode root, float width = 600, float height = 400) =>
-        new(root, PhotonTheme.Instance, ThemeMode.Light, width, height)
+        new(root, PhotonTheme.Instance, TestSettings.Light, width, height)
         {
             TextRasterizer = new FixedWidthRasterizer(),
             Density = Density.Compact,
@@ -570,7 +570,7 @@ public class CodeEditorCompletionTests
     {
         var editor = Editor(Lines(20), new CodeCompletionItem("Column"), new CodeCompletionItem("ColorToken"),
             new CodeCompletionItem("Count"));
-        var host = new PhotonHost(editor, PhotonTheme.Instance, ThemeMode.Light, 600, 400)
+        var host = new PhotonHost(editor, PhotonTheme.Instance, TestSettings.Light, 600, 400)
         {
             TextRasterizer = new FixedWidthRasterizer(),
             Density = Density.Comfortable,
@@ -897,7 +897,7 @@ public class CodeEditorCompletionTests
             new CodeCompletionItem("Count", CodeCompletionKind.Property) { Detail = "int" });
         using var backend = new ReferenceBackend();
         using var surface = backend.CreateSurface(360, 240);
-        var host = new PhotonHost(editor, PhotonTheme.Instance, mode, 360, 240) { Density = Density.Compact };
+        var host = new PhotonHost(editor, PhotonTheme.Instance, TestSettings.In(mode), 360, 240) { Density = Density.Compact };
         Settle(host);
         ClickAt(host, editor, 1, 0);
         Type(host, "Co");

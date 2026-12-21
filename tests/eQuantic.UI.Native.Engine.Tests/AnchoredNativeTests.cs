@@ -25,7 +25,7 @@ public class AnchoredNativeTests
         var root = new Column(gap: 0) { Width = SizeValue.Fill, Padding = EdgeInsets.All(24) };
         root.Add(new Anchored(anchor, panel, open: true, onDismiss: () => { }));
 
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 360, 400);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 360, 400);
         var frame = host.RenderFrame(new DisplayListBuilder());
 
         frame.HitRegions.Should().HaveCount(2, "the scrim and the panel item");
@@ -49,7 +49,7 @@ public class AnchoredNativeTests
         var root = new Column(gap: 0) { Width = SizeValue.Fill };
         root.Add(new Anchored(anchor, panel, open: true, onDismiss: () => dismissed = true));
 
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 360, 400);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 360, 400);
         var frame = host.RenderFrame(new DisplayListBuilder());
 
         // A tap INSIDE the panel routes to the item (topmost-last), never the scrim.
@@ -73,7 +73,7 @@ public class AnchoredNativeTests
         var root = new Column(gap: 0) { Width = SizeValue.Fill };
         root.Add(new Anchored(anchor, panel, open: true, matchAnchorWidth: true));
 
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 360, 400);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 360, 400);
         var frame = host.RenderFrame(new DisplayListBuilder());
 
         frame.HitRegions[^1].Bounds.Width.Should().BeGreaterThanOrEqualTo(200);
@@ -89,7 +89,7 @@ public class AnchoredNativeTests
         var root = new Column(gap: 0) { Padding = EdgeInsets.All(Space.S3) };
         root.Add(menu);
 
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 360, 400);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 360, 400);
         var frame = host.RenderFrame(new DisplayListBuilder());
         frame.HitRegions.Should().HaveCount(1, "closed: only the trigger is pressable");
 
@@ -117,7 +117,7 @@ public class AnchoredNativeTests
         var root = new Column(gap: 0) { Width = SizeValue.Fill, Padding = EdgeInsets.All(Space.S4) };
         root.Add(select);
 
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 360, 400);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 360, 400);
         var frame = host.RenderFrame(new DisplayListBuilder());
         var field = frame.HitRegions[0];
 

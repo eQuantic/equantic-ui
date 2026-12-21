@@ -282,7 +282,7 @@ public class UiaBridgeTests
     private static Opened Open()
     {
         var page = new UiaSettingsPage();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 600);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 600);
         var acted = 0;
         var tree = new UiaTree(host, () => Screen, () => acted++);
         Frame(host, tree);
@@ -456,7 +456,7 @@ public class UiaBridgeTests
                 : column == 0 ? TableCellRole.RowHeader
                 : TableCellRole.Cell,
         };
-        var host = new PhotonHost(table, PhotonTheme.Instance, ThemeMode.Light, 900, 600) { SmoothScroll = false };
+        var host = new PhotonHost(table, PhotonTheme.Instance, TestSettings.Light, 900, 600) { SmoothScroll = false };
         var tree = new UiaTree(host, () => Screen);
         Frame(host, tree);
         Frame(host, tree);

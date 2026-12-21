@@ -124,7 +124,7 @@ public class AFieldKeepsWhatWasTypedTests
         var builds = new List<string>();
         var recorder = new Recorder();
         var page = new Page(handler, initial, builds, wrapped);
-        var host = new PhotonHost(page, Theme, ThemeMode.Light, 480, 200, recorder) { TextRasterizer = recorder };
+        var host = new PhotonHost(page, Theme, TestSettings.Light, 480, 200, recorder) { TextRasterizer = recorder };
         Frame(host);
         var field = host.LastFrame!.TextRegions.Single().Bounds;
         host.PressDown(field.Right - 1, field.Center.Y);

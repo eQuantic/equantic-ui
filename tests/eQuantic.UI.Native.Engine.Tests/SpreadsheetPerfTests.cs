@@ -73,10 +73,9 @@ public class SpreadsheetPerfTests
         sheet.Selection = new SheetRange(new CellRef(Deep + 20, 1));
         var measurer = new CountingMeasurer();
         var host = new PhotonHost(new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill },
-            PhotonTheme.Instance, ThemeMode.Light, 1440, 900, measurer)
+            PhotonTheme.Instance, TestSettings.Light with { ReducedMotion = true }, 1440, 900, measurer)
         {
             SmoothScroll = false,
-            ReducedMotion = true,
         };
         for (var t = 0; t < 4; t++) host.RenderFrame(new DisplayListBuilder(), t * 16);
         return (host, sheet, measurer);

@@ -2,7 +2,10 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Off, and on purpose (#2520): the SDK hands these sources to eqc beside an app's own, and eqc binds them in the
+         app's compilation, whose global usings are the app's. Each file states the usings it reads, so it binds the same
+         in an app with implicit usings off, and this build fails on a file that forgets one. -->
+    <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <PackageId>eQuantic.UI.Charts</PackageId>
     <Description>Charts for eQuantic.UI, written once and drawn by every realizer — bars today, the rest of the chart layer as docs/CHARTS-PLAN.md lands it. Colour comes from the theme's data palette; marks are the engine's own shapes.</Description>

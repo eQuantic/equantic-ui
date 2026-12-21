@@ -19,6 +19,7 @@
 import { joinGestureArena, type ArenaMembership } from '../dom/arena-membership';
 import { clickGuards, type ClickGuards } from '../dom/click-guard';
 import { logger } from '../utils/logger';
+import { reducedMotion } from '../utils/reduced-motion';
 import { modifiersOf } from './css-values';
 import type { TableScrollModelLike, TableViewCellNode, TableViewportNode } from './nodes';
 import type { Element as Position } from './components/Element';
@@ -222,8 +223,7 @@ function glideMarks(view: TableElement): void {
   const declaration = view.__eqTableState?.declaration;
   if (!declaration) return;
   const { node } = declaration;
-  const reduceMotion =
-    typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduceMotion = reducedMotion();
   const bands = view.children;
   for (let i = 4; i < 8 && i < bands.length; i++) {
     const layer = bands[i].firstElementChild;
@@ -295,8 +295,7 @@ function arrange(view: TableElement, decide: boolean): void {
   const { node } = declaration;
   const width = fit(view, node, 'width', decide);
   const height = fit(view, node, 'height', decide);
-  const reduceMotion =
-    typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduceMotion = reducedMotion();
   node.scroll.arrange(
     { width, height },
     node.columns.total,
@@ -817,7 +816,7 @@ function passOn(around: PassedOn, scroll: TableScrollModelLike, travelledAcross:
 
 /** A flick of what passed on carries on, as Photon's `ScrollClock.Fling` does, unless motion is reduced. */
 function flingOn(around: PassedOn): void {
-  if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (reducedMotion()) return;
   for (const [axis, horizontal] of [
     [around.across, true],
     [around.down, false],

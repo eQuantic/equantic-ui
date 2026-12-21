@@ -178,7 +178,7 @@ public class PerfHarnessTests
     private static PhotonHost Open(VisualNode scene, bool recycleFrames)
     {
         var host = new PhotonHost(scene, PhotonTheme.Instance,
-            ThemeMode.Light, 1280, 900)
+            TestSettings.Light, 1280, 900)
         {
             RecycleFrames = recycleFrames,
         };
@@ -556,7 +556,7 @@ public class PerfHarnessTests
     public void DenseScene_ASteadyFrame_MeasuresEachTextAtMostOnce_AndWalksTheSameTree()
     {
         var measurer = new CountingMeasurer();
-        var host = new PhotonHost(DenseScene(PhotonTheme.Instance), PhotonTheme.Instance, ThemeMode.Light, 1280, 900, measurer);
+        var host = new PhotonHost(DenseScene(PhotonTheme.Instance), PhotonTheme.Instance, TestSettings.Light, 1280, 900, measurer);
         for (var frame = 0; frame < 10; frame++)
             host.RenderFrame(new DisplayListBuilder(), frame * 8f);
         var tree = Walked(host);

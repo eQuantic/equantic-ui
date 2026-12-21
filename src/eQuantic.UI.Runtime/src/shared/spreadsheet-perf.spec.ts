@@ -15,6 +15,7 @@ import { SheetController } from './components/SheetController';
 import { CellRef } from './components/CellRef';
 import { SheetRange } from './components/SheetRange';
 import { SizeValue } from './value-types';
+import { settledUnder } from '../utils/test-reduced-motion';
 
 /** Where the sheet's data and its window sit, deep under its first rows: a window found by a walk over the rows from
  * the first would ask its spans ninety thousand questions more there. */
@@ -92,14 +93,20 @@ function wheel(view: HTMLElement, deltaX: number, deltaY: number): void {
   view.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaX, deltaY }));
 }
 
-describe('a spreadsheet of 100 000 × 100 on the web', () => {
+/** How long a test here may run before it counts as a hang, and nothing more (#2544). The gates are the counts above, so a
+ * limit on the clock would be the one gate left that a shared runner decides: vitest's default of 5 s failed the typed
+ * entry in a merge queue's run that took 9.3 s over this file's work, about 2 s on a quiet machine, with every count in
+ * bounds. A test that never returns still ends here, named. */
+const HANG_MS = 120_000;
+
+describe('a spreadsheet of 100 000 × 100 on the web', { timeout: HANG_MS }, () => {
   const requestFrame = window.requestAnimationFrame;
 
   beforeEach(() => {
     document.body.innerHTML = '';
     frames.length = 0;
     window.requestAnimationFrame = ((callback: FrameRequestCallback) => frames.push(callback)) as never;
-    window.matchMedia = ((query: string) => ({ matches: query.includes('reduce'), media: query })) as never;
+    settledUnder(true);
   });
 
   afterEach(() => {

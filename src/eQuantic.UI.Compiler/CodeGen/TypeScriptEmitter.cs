@@ -2799,9 +2799,16 @@ public class TypeScriptEmitter
     /// An APP's own enum has no union in the runtime — it crosses as its member string, which is
     /// exactly what it is.
     /// </para>
+    /// <para>
+    /// Only an enum the runtime writes a union for is named by one (#2203): a top-level enum, as
+    /// <c>EnumUnionsTsGenerator.UnionsIn</c> chooses them. A nested enum is its owner's and has no union, and a
+    /// <c>file</c> enum's name is no TypeScript name, so each crosses as the member string it is: a private
+    /// <c>Kind</c> nested in a sheet's class was annotated and imported as a <c>$KindValue</c> nothing declares,
+    /// which the runtime's type check refused.
+    /// </para>
     /// </summary>
     internal static string? VocabularyUnionFor(ITypeSymbol type) =>
-        type.IsVocabulary()
+        type.IsVocabulary() && type is INamedTypeSymbol { ContainingType: null, IsFileLocal: false }
             ? UnionName(type.Name)
             : null;
 

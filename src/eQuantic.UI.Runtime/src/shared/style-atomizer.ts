@@ -92,8 +92,8 @@ function pairCss(lightLeg: ColorToken['light'], darkLeg: ColorToken['dark']): st
 /** The token as the realizer writes it, the C# `TokenCss.Value`: a More pair behind the contrast toggles (#1951). */
 function tokenCss(token: ColorToken): string {
   const standard = pairCss(token.light, token.dark);
-  if (!token.moreLight && !token.moreDark) return standard;
-  return `var(--eq-on-more, ${standard}) var(--eq-on-std, ${pairCss(token.moreLight ?? token.light, token.moreDark ?? token.dark)})`;
+  if (!token.differsAtMore) return standard;
+  return `var(--eq-on-more, ${standard}) var(--eq-on-std, ${pairCss(token.moreLight, token.moreDark)})`;
 }
 
 /** The value the realizer writes, and the theme variable it is read through with its Standard pair as the fallback. */

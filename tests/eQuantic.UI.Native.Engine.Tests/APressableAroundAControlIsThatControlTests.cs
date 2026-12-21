@@ -30,7 +30,7 @@ public class APressableAroundAControlIsThatControlTests
 
     private static IReadOnlyList<(string Name, bool? Expanded)> Photon(VisualNode tree)
     {
-        var host = new PhotonHost(tree, Theme, ThemeMode.Light, 800, 600);
+        var host = new PhotonHost(tree, Theme, TestSettings.Light, 800, 600);
         host.RenderFrame(new DisplayListBuilder());
         return [.. host.Semantics().Where(stop => stop.Role == SemanticRole.Button).Select(stop => (stop.Label, stop.Expanded))];
     }
@@ -100,7 +100,7 @@ public class APressableAroundAControlIsThatControlTests
             .Select(stop => (stop.Role, stop.Name))
             .Should().Equal([(SemanticRole.Checkbox, "Open")], "the web reads the checkbox, named by the outer pressable");
 
-        var host = new PhotonHost(Tree(), Theme, ThemeMode.Light, 800, 600);
+        var host = new PhotonHost(Tree(), Theme, TestSettings.Light, 800, 600);
         host.RenderFrame(new DisplayListBuilder());
         host.Semantics().Where(stop => stop.Role is SemanticRole.Button or SemanticRole.Checkbox)
             .Select(stop => (stop.Role, stop.Label))
@@ -121,7 +121,7 @@ public class APressableAroundAControlIsThatControlTests
         tester.Semantics.Where(stop => stop.Role == SemanticRole.Button).Select(stop => (stop.Name, stop.Disabled))
             .Should().Equal([("Open", false)], "the web reads the enabled pressable, which takes the press");
 
-        var host = new PhotonHost(Tree(), Theme, ThemeMode.Light, 800, 600);
+        var host = new PhotonHost(Tree(), Theme, TestSettings.Light, 800, 600);
         host.RenderFrame(new DisplayListBuilder());
         host.Semantics().Where(stop => stop.Role == SemanticRole.Button).Select(stop => (stop.Label, stop.Disabled))
             .Should().Equal([("Open", false)], "Photon reads the same button");

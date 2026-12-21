@@ -24,7 +24,7 @@ public class SpreadsheetTextDoorTests
     {
         sheet ??= new SheetController(rows: 40, cols: 6);
         var host = new PhotonHost(around ?? new Spreadsheet(sheet) { Width = SizeValue.Fill, Height = SizeValue.Fill },
-            PhotonTheme.Instance, ThemeMode.Light, 600, 300)
+            PhotonTheme.Instance, TestSettings.Light, 600, 300)
         {
             SmoothScroll = false,
         };

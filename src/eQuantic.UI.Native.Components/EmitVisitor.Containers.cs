@@ -17,10 +17,12 @@ internal sealed partial class EmitVisitor
         // Where the content actually is: layout clamps the offset to what the content can scroll.
         // The view's position keeps its offset, so a region with none would scroll nothing.
         var offset = 0f;
+        ScrollRegion? region = null;
         if (s.Node.Element is { } at)
         {
             var range = s.Node.ScrollRange;
-            s.Input.Add(new ScrollRegion(s.Node.Bounds, at, range, scrollView.Axis, scrollView.Offset));
+            region = new ScrollRegion(s.Node.Bounds, at, range, scrollView.Axis, scrollView.Offset);
+            s.Input.Add(region.Value);
             // The out channel: a component that windows its content needs both numbers, and
             // neither is knowable before layout. Reported from the realized frame, which is the
             // first moment either is true.
@@ -47,7 +49,14 @@ internal sealed partial class EmitVisitor
         // in a third channel, after paint and input.
         var outerSurface = s.Press.Surface;
         s.Press.Surface = Intersect(outerSurface, s.Node.Bounds);
+        var stops = s.Input.StopCount;
         EmitChildren(s with { Input = scrolled });
+        // A scroll view nothing inside of which takes the keyboard is a Tab stop itself, as it is on the web, so a person
+        // without a pointer can scroll it with the keys a focused scroller takes (#2433; the host's ScrollByKey). It is
+        // decided from the tree and not from the range, as the web decides it before anything is measured, so a view whose
+        // content fits is a stop on both targets alike.
+        if (region is { } own && s.Node.Children.Count > 0 && s.Input.StopCount == stops)
+            s.Input.Add(new FocusStop(own.Element.Id, own.Element, null, null, s.Node.Bounds, Scroller: own));
         s.Press.Surface = outerSurface;
         s.Press.SurfaceScrolled = outerScrolled;
         s.Builder.PopClip();

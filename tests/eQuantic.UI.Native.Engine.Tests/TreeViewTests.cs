@@ -91,7 +91,7 @@ public class TreeViewTests : IDisposable
             OnToggled = (node, open) => harness.Toggled.Add($"{node.Key}:{open}"),
             RevealPath = reveal,
         };
-        harness.Host = new PhotonHost(tree, PhotonTheme.Instance, ThemeMode.Light, 360, 480);
+        harness.Host = new PhotonHost(tree, PhotonTheme.Instance, TestSettings.Light, 360, 480);
         harness.Frame();
         // Tab reaches the tree, the one stop it is.
         harness.Key("Tab");
@@ -122,7 +122,7 @@ public class TreeViewTests : IDisposable
     public void AMountedTreeTakesNothing()
     {
         var page = new ShownLater();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 360, 480);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 360, 480);
         host.RenderFrame(new DisplayListBuilder());
         host.KeyDown("Tab");
         host.RenderFrame(new DisplayListBuilder());
@@ -242,7 +242,7 @@ public class TreeViewTests : IDisposable
     public void APathHandedBeforeItsNodesIsRevealedOnceTheyArrive()
     {
         var page = new LateRoots();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 360, 480);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 360, 480);
         host.RenderFrame(new DisplayListBuilder());
         page.Arrive(Files());
         host.RenderFrame(new DisplayListBuilder());

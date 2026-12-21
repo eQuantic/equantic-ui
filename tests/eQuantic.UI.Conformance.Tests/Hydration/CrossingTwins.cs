@@ -26,15 +26,19 @@ public sealed class CrossingTwins : IDisposable
             .Where(file => Path.GetFileName(file) != "CrossingTwins.cs")
             .ToList();
         var generated = Generated(project);
+        // Material, a package that carries its sources (#2464): its files and the usings its build generates, compiled
+        // with the fixtures as an app's build compiles such a package, so a fixture that names its types has their twins.
+        // Without its marker it is an assembly, as a package that carries none is, and a read of its record is refused.
+        var material = MaterialSources(root);
 
         var compiler = new ComponentCompiler();
         compiler.SetProjectCompilation(ProjectCompilationHelper.CreateCompilationFromSources(
-            sources.Concat(generated),
-            [typeof(eQuantic.UI.Primitives.VisualNode).Assembly.Location],
+            sources.Concat(generated).Concat(material.Sources).Concat(material.Usings),
+            [typeof(eQuantic.UI.Primitives.VisualNode).Assembly.Location, .. material.Assembly],
             "Crossing"));
 
         Directory.CreateDirectory(_folder);
-        foreach (var source in sources)
+        foreach (var source in sources.Concat(material.Sources))
         {
             var twins = compiler.CompileSource(File.ReadAllText(source), source).ToList();
             Refusal.Of(twins).Select(refusal => refusal.ToString())
@@ -73,6 +77,59 @@ public sealed class CrossingTwins : IDisposable
         return drawn.Length == payloads.Length
             ? drawn
             : throw new InvalidOperationException($"The twin drew no answer for each payload:\n{string.Join('\n', output)}");
+    }
+
+    /// <summary>
+    /// What a page's twin draws on a load under the theme the server sent (#2464): every text and every class its
+    /// first build writes, in order, each class as <c>class …</c>. The theme's script, as the server served it, runs
+    /// first, and the runtime is handed the theme it describes, as the boot hands it before it builds a page.
+    /// </summary>
+    public string[] DrawInTheme(string page, string themeScript)
+    {
+        var runtime = ConformanceRunner.RuntimeJsUrl() ?? throw new InvalidOperationException("No served runtime.js.");
+        var program = $$"""
+            import { {{page}} } from '{{new Uri(Path.Combine(_folder, page + ".ts")).AbsoluteUri}}';
+            import { materializeTheme, setPhotonTheme } from '{{runtime}}';
+            globalThis.window = globalThis;
+            {{themeScript}}
+            setPhotonTheme(materializeTheme(globalThis.__EQ_THEME__));
+            const draw = (node, into) => {
+              if (!node) return into;
+              if (node.tag === '#text') into.push(node.textContent);
+              else if (node.attributes?.class) into.push('class ' + node.attributes.class);
+              for (const child of node.children ?? []) draw(child, into);
+              return into;
+            };
+            for (const line of draw(new {{page}}().render(), [])) console.log('=' + line);
+            """;
+        var output = JsExecutor.Run(program, timeoutMs: 120_000).Split('\n');
+        var drawn = output.Where(line => line.StartsWith('=')).Select(line => line.TrimEnd('\r')[1..]).ToArray();
+        return drawn.Length > 0
+            ? drawn
+            : throw new InvalidOperationException($"The twin drew nothing:\n{string.Join('\n', output)}");
+    }
+
+    /// <summary>
+    /// Material as an app's build reads it beside the SDK's source tree (<c>Sdk.targets</c>): a project that holds
+    /// <c>EqSourceLibrary.marker</c> beside its project file is compiled from its sources, its C# files outside
+    /// <c>obj</c> and <c>bin</c> and the usings its build generated (<c>ImplicitUsings</c>); one that holds none is an
+    /// assembly, whose types have no twin.
+    /// </summary>
+    private static (IReadOnlyList<string> Sources, IReadOnlyList<string> Usings, IReadOnlyList<string> Assembly) MaterialSources(string root)
+    {
+        var project = Path.Combine(root, "src", "eQuantic.UI.Material");
+        if (!File.Exists(Path.Combine(project, "EqSourceLibrary.marker")))
+            return ([], [], [typeof(eQuantic.UI.Material.MaterialTheme).Assembly.Location]);
+        var sources = Directory.GetFiles(project, "*.cs", SearchOption.AllDirectories)
+            .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
+                           && !file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
+            .Order(StringComparer.Ordinal)
+            .ToList();
+        var usings = Directory.GetFiles(Path.Combine(project, "obj"), "*.GlobalUsings.g.cs", SearchOption.AllDirectories)
+            .OrderByDescending(File.GetLastWriteTimeUtc)
+            .Take(1)
+            .ToList();
+        return (sources, usings, []);
     }
 
     public void Dispose()

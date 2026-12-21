@@ -34,7 +34,7 @@ public class DocumentSlotsTests
     public void AFieldsPlaceholder_IsTheThemesPlaceholder()
     {
         var builder = new DisplayListBuilder();
-        PhotonRealizer.Realize(new TextEntry("", placeholder: "you@company.com"), 260, 200, Brand, ThemeMode.Light, ContrastLevel.Standard, builder);
+        PhotonRealizer.Realize(new TextEntry("", placeholder: "you@company.com"), 260, 200, Brand, TestSettings.Light, builder);
 
         builder.Build().Commands.ToArray().Single(c => c.Kind == DrawCommandKind.FillRRect).Paint.Color
             .Should().Be(Gold.Resolve(ThemeMode.Light, ContrastLevel.Standard).WithOpacity(0.30f),
@@ -66,7 +66,7 @@ public class DocumentSlotsTests
     {
         var editor = new CodeEditor("one two", "csharp") { ShowLineNumbers = false, MatchBrackets = false };
         editor.Editor.Selection = new CodeRange(new CodePosition(0, 4), new CodePosition(0, 7));
-        var host = new PhotonHost(editor, Brand, ThemeMode.Light, 500, 400) { TextRasterizer = new FixedWidthRasterizer() };
+        var host = new PhotonHost(editor, Brand, TestSettings.Light, 500, 400) { TextRasterizer = new FixedWidthRasterizer() };
 
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder, 0);
@@ -94,7 +94,7 @@ public class DocumentSlotsTests
     {
         var editor = new CodeEditor("one two", "csharp") { ShowLineNumbers = false, MatchBrackets = false };
         editor.Editor.Selection = new CodeRange(new CodePosition(0, 4), new CodePosition(0, 7));
-        var host = new PhotonHost(editor, theme, ThemeMode.Light, 500, 400) { TextRasterizer = new FixedWidthRasterizer() };
+        var host = new PhotonHost(editor, theme, TestSettings.Light, 500, 400) { TextRasterizer = new FixedWidthRasterizer() };
         host.RenderFrame(new DisplayListBuilder(), 0);
         host.RenderFrame(new DisplayListBuilder(), 16);
 
@@ -112,7 +112,7 @@ public class DocumentSlotsTests
     {
         var table = new TableView(new UniformTableSpans(1_000, 28), new UniformTableSpans(100, 96),
             (row, column) => new Text($"{row}:{column}", TypeRole.BodyM));
-        var host = new PhotonHost(table, theme, ThemeMode.Light, 400, 300) { SmoothScroll = false, ReducedMotion = true };
+        var host = new PhotonHost(table, theme, TestSettings.Light with { ReducedMotion = true }, 400, 300) { SmoothScroll = false };
         for (var frame = 0; frame < 4; frame++) host.RenderFrame(new DisplayListBuilder(), frame * 16);
 
         var builder = new DisplayListBuilder();
