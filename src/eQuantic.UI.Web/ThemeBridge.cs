@@ -259,8 +259,24 @@ public static class ThemeBridge
     internal static IEnumerable<(string Name, object Slot)> Slots(IAppTheme theme) =>
         SlotProperties()
             .Select(property => (Camel(property.Name), property.GetValue(theme)))
-            .Where(slot => slot.Item2 is not null)
+            .Where(slot => slot.Item2 is not null && !IsItsRecordsDefault(slot.Item2))
             .Select(slot => (slot.Item1, slot.Item2!));
+
+    /// <summary>
+    /// The slot records that state a fallback of their own: a record with a public static <c>Default</c> of its own type
+    /// (<see cref="ButtonTheme.Default"/>). The browser holds the same value, written once from the C# one by the design
+    /// system's generator, and a component merges it under whatever the theme's slot states.
+    /// </summary>
+    internal static IEnumerable<object> Defaults() =>
+        SlotProperties()
+            .Select(slot => slot.PropertyType.GetProperty("Default", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
+            .Where(fallback => fallback is not null && SlotProperties().Any(slot => slot.PropertyType == fallback.PropertyType))
+            .Select(fallback => fallback!.GetValue(null)!);
+
+    /// <summary>Whether the slot IS its record's <c>Default</c>, which is not written: the browser draws it from the same value.</summary>
+    private static bool IsItsRecordsDefault(object slot) =>
+        slot.GetType().GetProperty("Default", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static) is { } fallback
+        && fallback.PropertyType == slot.GetType() && slot.Equals(fallback.GetValue(null));
 
     /// <summary>The members of <see cref="IAppTheme"/> that are slots: a record of the vocabulary named
     /// for what it styles (<c>ButtonTheme</c>, <c>SheetTheme</c>…).</summary>
@@ -319,6 +335,21 @@ public static class ThemeBridge
             case IReadOnlyList<ColorToken> tokens:
                 Tokens(sb, tokens);
                 break;
+            case ThemeColor themeColor:
+                ThemeColorJson(sb, themeColor);
+                break;
+            case CornerRadii corners:
+                sb.Append('[').Append(Num(corners.TopLeft)).Append(',').Append(Num(corners.TopRight)).Append(',')
+                  .Append(Num(corners.BottomRight)).Append(',').Append(Num(corners.BottomLeft)).Append(']');
+                break;
+            case TransitionSpec transition:
+                sb.Append("{\"channels\":").Append(((int)transition.Channels).ToString(CultureInfo.InvariantCulture))
+                  .Append(",\"durationMs\":").Append(Num(transition.DurationMs))
+                  .Append(",\"delayMs\":").Append(Num(transition.DelayMs))
+                  .Append(",\"easing\":{\"x1\":").Append(Exact(transition.Easing.X1)).Append(",\"y1\":").Append(Exact(transition.Easing.Y1))
+                  .Append(",\"x2\":").Append(Exact(transition.Easing.X2)).Append(",\"y2\":").Append(Exact(transition.Easing.Y2)).Append('}')
+                  .Append('}');
+                break;
             case EdgeInsets insets:
                 sb.Append('[').Append(Num(insets.Start)).Append(',').Append(Num(insets.Top)).Append(',')
                   .Append(Num(insets.End)).Append(',').Append(Num(insets.Bottom)).Append(']');
@@ -337,6 +368,64 @@ public static class ThemeBridge
                     $"A slot member of type {value.GetType().Name} has no form in the theme's JSON: a slot holds "
                     + "numbers, enums, colours and lists of them, insets, type styles and records of them.");
         }
+    }
+
+    /// <summary>
+    /// A part look's colour: a literal as the tuple a slot colour always was, so its bytes do not change; none as
+    /// <c>"none"</c>; and anything else as an object, a role (<c>role</c>, with <c>of</c> for the variant it names) or a
+    /// colour it was made of (<c>color</c>), at an <c>opacity</c> and laid <c>over</c> another. The browser reads each as the
+    /// server resolves it (<c>slotThemeColor</c>).
+    /// </summary>
+    private static void ThemeColorJson(StringBuilder sb, ThemeColor color)
+    {
+        if (color.IsNone)
+        {
+            sb.Append("\"none\"");
+            return;
+        }
+        if (color is { Token: { } literal, Under: null } && color.Opacity == 1f)
+        {
+            Token(sb, literal);
+            return;
+        }
+
+        sb.Append('{');
+        var first = true;
+        if (color.Role is { } role)
+        {
+            Comma(sb, ref first);
+            Key(sb, "role");
+            sb.Append('"').Append(Camel(role.ToString())).Append('"');
+            if (color.RoleVariant is { } variant)
+            {
+                sb.Append(",\"of\":\"").Append(Camel(variant.ToString())).Append('"');
+            }
+        }
+        else if (color.Token is { } token)
+        {
+            Comma(sb, ref first);
+            Key(sb, "color");
+            Token(sb, token);
+        }
+        else if (color.Layer is { } layer)
+        {
+            Comma(sb, ref first);
+            Key(sb, "color");
+            ThemeColorJson(sb, layer);
+        }
+        if (color.Opacity != 1f)
+        {
+            Comma(sb, ref first);
+            Key(sb, "opacity");
+            sb.Append(Num(color.Opacity));
+        }
+        if (color.Under is { } under)
+        {
+            Comma(sb, ref first);
+            Key(sb, "over");
+            ThemeColorJson(sb, under);
+        }
+        sb.Append('}');
     }
 
     private static void Comma(ref bool first, StringBuilder sb) => Comma(sb, ref first);

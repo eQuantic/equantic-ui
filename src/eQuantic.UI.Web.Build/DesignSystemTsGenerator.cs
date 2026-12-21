@@ -43,9 +43,13 @@ public static class DesignSystemTsGenerator
         ts.AppendLine("import { MotionSpec } from './primitive-values';");
         // Each slot the theme fills is built by its family's builder, named for its record
         // (`ControlsTheme` → `controlsTheme`), from the JSON the bridge writes; imported only when used.
-        var builders = ThemeBridge.Slots(theme).Select(slot => Camel(slot.Slot.GetType().Name)).ToList();
-        if (builders.Count > 0)
-            ts.AppendLine($"import {{ {string.Join(", ", builders.Order(StringComparer.Ordinal))} }} from './theme-slots';");
+        // A record that states a fallback of its own (`ButtonTheme.Default`) is written below, whichever slots this theme fills.
+        var fallbacks = ThemeBridge.Defaults().Select(fallback => fallback.GetType()).ToList();
+        var builders = ThemeBridge.Slots(theme).Select(slot => Camel(slot.Slot.GetType().Name))
+            .Concat(fallbacks.Select(record => Camel(record.Name))).Distinct().ToList();
+        var imports = builders.Concat(fallbacks.Select(record => record.Name)).ToList();
+        if (imports.Count > 0)
+            ts.AppendLine($"import {{ {string.Join(", ", imports.Order(StringComparer.Ordinal))} }} from './theme-slots';");
         ts.AppendLine();
         ts.AppendLine("const c = (r: number, g: number, b: number, a: number): ColorValue => ({ r, g, b, a });");
         ts.AppendLine("const t = (light: ColorValue, dark: ColorValue): ColorToken => new ColorToken(light, dark);");
@@ -322,6 +326,16 @@ public static class DesignSystemTsGenerator
         ts.AppendLine();
         ts.AppendLine("/** The transpiled shape of `PhotonTheme.Instance` references. */");
         ts.AppendLine("export const PhotonTheme = { instance: photonTheme };");
+
+        // The fallback a slot record states of its own (C# `ButtonTheme.Default`), written once from the C# value and handed to
+        // the twin of its record, which a component merges under the theme's slot.
+        foreach (var fallback in ThemeBridge.Defaults())
+        {
+            var record = fallback.GetType();
+            ts.AppendLine();
+            ts.AppendLine($"/** C# `{record.Name}.Default`: what a theme that states no recipe is drawn by. */");
+            ts.AppendLine($"{record.Name}.defineDefault({Camel(record.Name)}({ThemeBridge.SlotJson(fallback)}));");
+        }
     }
 
     /// <summary>The data palette (C# <c>IAppTheme.Data</c>), emitted from the values the theme holds and

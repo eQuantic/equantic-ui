@@ -78,7 +78,10 @@ describe('AppThemeExtensions.with, the C# OverriddenTheme (E6a, #1241)', () => {
     const theme = AppThemeExtensions.with(photonTheme, null, button);
 
     expect(theme.button?.minWidth).toBe(88);
-    expect(theme.button?.labelWeight).toBe(photonTheme.button?.labelWeight);
+    // Photon's Button slot is the SDK's own (`ButtonTheme.default`), which the browser holds once and a button merges
+    // under the theme's slot: the theme carries none to lay the given one over.
+    expect(photonTheme.button).toBeUndefined();
+    expect(theme.button).toBe(button);
     expect(theme.controls).toBe(photonTheme.controls);
     expect(theme.colors('primary')).toBe(photonTheme.colors('primary'));
     expect(theme.code('keyword')).toEqual(photonTheme.code('keyword'));
