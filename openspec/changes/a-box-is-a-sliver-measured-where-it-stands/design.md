@@ -232,6 +232,17 @@ own callback resizes the box it measures. In the browser the ninth render of one
 (`render-scheduler.ts:42`, `:122`), so it costs a render a frame and never hangs the page; on Photon each turn is a
 frame already.
 
+The view's width is not free of what is built in one case: a scrollbar that takes space comes and goes with the
+content's extent (found by the review of #2617). A box of wrapped text above a grid of the maximum-extent delegate has
+both halves of it, since the bar changes the width, and the width changes the box's height and the grid's columns. What
+stops it is #2617's rule: when the room goes back to what it was with the view's own box unchanged, the width REPORTED
+settles on the narrower one. The grid is then laid out in one width whatever the bar does, and what is left to follow the
+real width is the box, which the browser lays out itself, bar and content together, as it does any page: the box's
+number reaches the spacers and the windows, and never the content's extent (Context, "What a wrong extent breaks").
+Until it settles the box may report each of its two heights twice, and the offset does not drift: each report corrects
+by the difference from the last extent, so the total is the last height less the first, however many came between.
+That is reasoning from the code and not a measurement, so task 6.3 counts what the page writes in that very case.
+
 How long it takes, read in the code:
 
 | | Web | Photon |
@@ -294,6 +305,7 @@ window and extent in the spec's scenarios. The wrong answers the tests must catc
 
 - That a wheel's smooth scroll goes on after `scrollTop` is moved: headless, both browsers jump to the end in one step,
   so there was no animation to move under (0.2). A touch fling in firefox, which Playwright cannot synthesize.
+- That a box of wrapped text above a grid settles under a scrollbar that takes space, with the offset where it was: 6.3.
 - How the displaced frame on Photon looks to a person: 6.4. That it is one, and one step of an animation, is a test: 4.1.
 - That a box above the offset is still walked by Photon's emit pass (a search found no culling there): 3.1.
 - WebKit, which the e2e does not run.
