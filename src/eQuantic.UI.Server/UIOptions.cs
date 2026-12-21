@@ -150,7 +150,7 @@ public class UIOptions
 
     /// <summary>
     /// Do not remember the theme at all — no cookie is written, and every visit starts from
-    /// <see cref="UseInitialThemeMode"/> or the operating system.
+    /// <see cref="UseInitialThemeMode(eQuantic.UI.Primitives.ThemeMode)"/> or the operating system.
     /// <para>
     /// For a site that must not set a cookie before consent. It is a build-time switch, so an app
     /// that wants to start persisting the moment a visitor accepts a banner needs its own hand on
