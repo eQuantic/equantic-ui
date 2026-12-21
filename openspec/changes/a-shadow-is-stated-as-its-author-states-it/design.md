@@ -313,11 +313,13 @@ of 2026-12-19); how SwiftUI's radius maps to a Gaussian.
 
 ## Open
 
-1. **The box's own shadows over its elevation's** (D2) reverses what the web writes today. It moves a pixel only
-   where a box has both and they overlap. The owner's eye.
-2. **`MaterialTheme`'s shadows change** to Google's pairs. An app on it sees softer, two-layer shadows.
+Settled on 2026-12-21 by the epic's session, unless the owner objects:
+
+1. **The box's own shadows paint over its elevation's** (D2), as the design states. It moves a pixel only where a box has both and they overlap.
+2. **`MaterialTheme`'s shadows change** to Google's two layers a level: fidelity to its author is the rule.
 3. **Offsets are physical** (D1). A mirrored offset is the component's to pick.
-4. **The names**: `Inner`, `ThemeShadow`.
+4. **The names** stand: `Inner`, `ThemeShadow`.
+5. **The engine's scissor** is [#2608](https://github.com/eQuantic/equantic-ui/issues/2608), a bug with the Bug Hunter, and a blocker of this slice. The tasks that do not need it go first.
 
 ## Sources, each read on 2026-12-21
 

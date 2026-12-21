@@ -306,13 +306,14 @@ first measurement of group 2.
 
 ## Open
 
-1. **A border's paint.** A side holds a colour, and a brush over the whole band is one member more after #2528
-   (D9). If a SIDE should hold a brush, this change waits for #2528 and takes its type. The owner's call.
-2. **A state says the whole border** (D4), so a recolour says the width again. `WithColor` is the short form.
+Settled on 2026-12-21 by the epic's session, unless the owner objects:
+
+1. **A border's paint**: a side holds a colour. A brush over the whole band is one additive member after #2528 (D9), so this slice does not wait for it.
+2. **A state says the whole border** (D4); `WithColor` is the short form.
 3. **An aligned or overlaid border has four sides alike** (D2). Lifting it is additive.
-4. **The names**: `Overlay`, `BorderAlign`, `BorderLine`, `Border.Only`, `ThemeBorder`.
-5. **The estimate.** The plan gave this slice 8 points before alignment and the room were in it. With them it is
-   13. Alignment and overlay (D2, and D7's outline) can leave as a slice of their own, additive to the surface.
+4. **The names** stand: `Overlay`, `BorderAlign`, `BorderLine`, `Border.Only`, `ThemeBorder`.
+5. **The estimate** is 13 points on the board, with alignment and overlay in it: Material's outlined field needs them exactly.
+6. **A dash array a handoff states** is [#2609](https://github.com/eQuantic/equantic-ui/issues/2609), after #2533. **The engine's scissor** is [#2608](https://github.com/eQuantic/equantic-ui/issues/2608), a blocker of this slice as of #2482.
 
 ## Sources, each read on 2026-12-21
 
