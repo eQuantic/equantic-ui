@@ -238,7 +238,9 @@ both halves of it, since the bar changes the width, and the width changes the bo
 stops it is #2617's rule: when the room goes back to what it was with the view's own box unchanged, the width REPORTED
 settles on the narrower one. The grid is then laid out in one width whatever the bar does, and what is left to follow the
 real width is the box, which the browser lays out itself, bar and content together, as it does any page: the box's
-number reaches the spacers and the windows, and never the content's extent (Context, "What a wrong extent breaks").
+number reaches the windows, and never the content's extent (Context, "What a wrong extent breaks"). The exception is a
+box in a group out of reach, whose last measurement IS in the content's extent, in the group's spacer (decision 4). That
+does not loop either, for another reason: a box that is not built reports nothing, so its number stands still.
 Until it settles the box may report each of its two heights twice, and the offset does not drift: each report corrects
 by the difference from the last extent, so the total is the last height less the first, however many came between.
 That is reasoning from the code and not a measurement, so task 6.3 counts what the page writes in that very case.
