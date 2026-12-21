@@ -29,7 +29,7 @@ public class LoopMotionRealizerTests
         node.Tag.Should().Be("div");
         node.Attributes["class"].Should().Be("eq-loop");
         node.Attributes["style"].Should().Be(
-            "animation: eq-slide-x 1200ms linear infinite; --eq-loop-from: -35%; --eq-loop-to: 105%",
+            "width: fit-content; animation: eq-slide-x 1200ms linear infinite; --eq-loop-from: -35%; --eq-loop-to: 105%",
             "endpoints ride custom properties at the style TAIL (the TS cross-pin)");
         node.Children.Should().HaveCount(1);
     }
@@ -39,7 +39,7 @@ public class LoopMotionRealizerTests
     {
         var node = Render(new LoopMotion(new Box(new BoxStyle { Width = 20, Height = 20 }), LoopEffect.Scale, 1, 2, 1000));
 
-        node.Attributes["style"].Should().Be("animation: eq-scale 1000ms linear infinite; --eq-loop-from: 1; --eq-loop-to: 2",
+        node.Attributes["style"].Should().Be("width: fit-content; animation: eq-scale 1000ms linear infinite; --eq-loop-from: 1; --eq-loop-to: 2",
             "a scale's endpoints are factors, not a percentage of the width");
     }
 
@@ -54,9 +54,9 @@ public class LoopMotionRealizerTests
         var dots = Render(row).Children.Select(dot => dot.Attributes["style"]).ToList();
 
         dots.Should().Equal(
-            "animation: eq-fade 900ms linear infinite alternate; --eq-loop-from: 0.3; --eq-loop-to: 1",
-            "animation: eq-fade 900ms linear -300ms infinite alternate; --eq-loop-from: 0.3; --eq-loop-to: 1",
-            "animation: eq-fade 900ms linear -600ms infinite alternate; --eq-loop-from: 0.3; --eq-loop-to: 1");
+            "width: fit-content; animation: eq-fade 900ms linear infinite alternate; --eq-loop-from: 0.3; --eq-loop-to: 1",
+            "width: fit-content; animation: eq-fade 900ms linear -300ms infinite alternate; --eq-loop-from: 0.3; --eq-loop-to: 1",
+            "width: fit-content; animation: eq-fade 900ms linear -600ms infinite alternate; --eq-loop-from: 0.3; --eq-loop-to: 1");
     }
 
     [Fact]
@@ -67,7 +67,20 @@ public class LoopMotionRealizerTests
 
         node.Attributes["class"].Should().Be("eq-loop eq-loop-rest-hidden");
         node.Attributes["style"].Should().Be(
-            "animation: eq-fade 400ms cubic-bezier(0.2, 0, 0, 1) -100ms infinite alternate; --eq-loop-from: 0; --eq-loop-to: 1");
+            "width: fit-content; animation: eq-fade 400ms cubic-bezier(0.2, 0, 0, 1) -100ms infinite alternate; --eq-loop-from: 0; --eq-loop-to: 1");
+    }
+
+    /// <summary>The wrapper's box is the child's, since a slide moves by a percentage of it and a scale grows from its
+    /// centre: a block would take the column's width, and a dot in a column would pulse about the column's centre.</summary>
+    [Fact]
+    public void ALoopTakesItsChildsBounds()
+    {
+        string StyleOf(BoxStyle child) =>
+            Render(new LoopMotion(new Box(child), LoopEffect.Scale, 1, 2, 1000)).Attributes["style"]!;
+
+        StyleOf(new BoxStyle { Width = 20, Height = 20 }).Should().StartWith("width: fit-content; animation:");
+        StyleOf(new BoxStyle { Width = SizeValue.Fill, MaxWidth = 200, Height = SizeValue.Fill })
+            .Should().StartWith("width: 100%; height: 100%; max-width: 200px; animation:");
     }
 
     [Fact]
@@ -120,6 +133,7 @@ public class LoopMotionRealizerTests
         layer.Attributes["class"].Should().Be("eq-loop");
         layer.Attributes["style"].Should().Contain("animation: eq-slide-x 1200ms linear infinite");
         layer.Attributes["style"].Should().EndWith("--eq-loop-from: -35%; --eq-loop-to: 105%");
+        layer.Attributes["style"].Should().StartWith("width: 100%;", "the sweep is a fraction of the whole track");
 
         // Segment: 30% by flex weight against the 70% spacer.
         var row = layer.Children[0];

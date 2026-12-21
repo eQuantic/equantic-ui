@@ -215,11 +215,11 @@ public class LayoutTransparencyTests
     /// to argue the defect did not exist.
     /// </para>
     /// <para>
-    /// THESE SIX AND NOT THE VOCABULARY, which is measured rather than assumed: the other
+    /// THESE AND NOT THE VOCABULARY, which is measured rather than assumed: the other
     /// transparent wrappers all answer 600 here, and that is not the same defect. They emit no host
     /// of their own — the child's element is what reaches the parent, so the child IS the box and
     /// the stretch is its to take — or they have geometry of their own on purpose (`SafeArea` pads,
-    /// `Pinned` sticks, `Flexible` is a flex item). The eleven below put an ELEMENT between parent and
+    /// `Pinned` sticks, `Flexible` is a flex item). The thirteen below put an ELEMENT between parent and
     /// child and give it a width, so what crosses them is theirs to answer for.
     /// </para>
     /// <para>
@@ -229,7 +229,9 @@ public class LayoutTransparencyTests
     /// own guard is worth nothing until the guard is asked. <see cref="Group"/> is the sixth, added
     /// with the node, <see cref="MergeSemantics"/> and <see cref="ExcludeSemantics"/> the seventh and the
     /// eighth, added with theirs, <see cref="LabelPart"/> and <see cref="DescriptionPart"/> the ninth and the tenth
-    /// (#1916), and <see cref="Semantics"/> the eleventh (#1935).
+    /// (#1916), and <see cref="Semantics"/> the eleventh (#1935). <see cref="LoopMotion"/> and
+    /// <see cref="OpacityMask"/> are the twelfth and the thirteenth (#713): they announce nothing, and draw over their own
+    /// bounds, so a mask 600 wide around a 40 dp row fades by a gradient the browser does not draw.
     /// </para>
     /// </summary>
     [Fact]
@@ -255,6 +257,8 @@ public class LayoutTransparencyTests
             new LabelPart(HuggingRow()),
             new DescriptionPart(HuggingRow()),
             new Semantics(HuggingRow()) { Label = "x" },
+            new LoopMotion(HuggingRow(), LoopEffect.Scale, 1, 2, 1000),
+            new OpacityMask(new LinearOpacityGradient(90, [new(0, 1), new(1, 0)]), HuggingRow()),
         ];
 
         var crossed = new List<string>();

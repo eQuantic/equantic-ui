@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { photonTheme } from './design-system.generated';
 import { lowerVisualNode, tokenValue } from './lowering';
 import { setPhotonTheme } from './photon-context';
-import { Box, BoxStyle, CornerRadii, LoopMotion, Row } from '../index';
+import { Box, BoxStyle, CornerRadii, LoopMotion, Row, SizeValue } from '../index';
 import { Curve } from './design-system.generated';
 import { ProgressBar } from './components/ProgressBar';
 
@@ -32,7 +32,7 @@ describe('loop motion lowering (C# LoopMotionRealizerTests cross-pin)', () => {
     expect(node.tag).toBe('div');
     expect(node.attributes['class']).toMatch(/^eq-loop(?: |$)/);
     expect(effectiveStyle(node)).toBe(
-      'animation: eq-slide-x 1200ms linear infinite; --eq-loop-from: -35%; --eq-loop-to: 105%',
+      'animation: eq-slide-x 1200ms linear infinite; width: fit-content; --eq-loop-from: -35%; --eq-loop-to: 105%',
     );
     expect(node.children).toHaveLength(1);
   });
@@ -40,7 +40,9 @@ describe('loop motion lowering (C# LoopMotionRealizerTests cross-pin)', () => {
   it('a dot that pulses animates the scale keyframes in its own unit', () => {
     const node = lower(new LoopMotion(new Box(new BoxStyle({ width: 20, height: 20 })), 'scale', 1, 2, 1000));
 
-    expect(effectiveStyle(node)).toBe('animation: eq-scale 1000ms linear infinite; --eq-loop-from: 1; --eq-loop-to: 2');
+    expect(effectiveStyle(node)).toBe(
+      'animation: eq-scale 1000ms linear infinite; width: fit-content; --eq-loop-from: 1; --eq-loop-to: 2',
+    );
   });
 
   it('three dots fade in turn by a negative delay, back and forth', () => {
@@ -51,9 +53,9 @@ describe('loop motion lowering (C# LoopMotionRealizerTests cross-pin)', () => {
         'reverse', Math.fround(phase)));
 
     expect(lower(row).children.map((dot) => effectiveStyle(dot))).toEqual([
-      'animation: eq-fade 900ms linear infinite alternate; --eq-loop-from: 0.3; --eq-loop-to: 1',
-      'animation: eq-fade 900ms linear -300ms infinite alternate; --eq-loop-from: 0.3; --eq-loop-to: 1',
-      'animation: eq-fade 900ms linear -600ms infinite alternate; --eq-loop-from: 0.3; --eq-loop-to: 1',
+      'animation: eq-fade 900ms linear infinite alternate; width: fit-content; --eq-loop-from: 0.3; --eq-loop-to: 1',
+      'animation: eq-fade 900ms linear -300ms infinite alternate; width: fit-content; --eq-loop-from: 0.3; --eq-loop-to: 1',
+      'animation: eq-fade 900ms linear -600ms infinite alternate; width: fit-content; --eq-loop-from: 0.3; --eq-loop-to: 1',
     ]);
   });
 
@@ -63,8 +65,19 @@ describe('loop motion lowering (C# LoopMotionRealizerTests cross-pin)', () => {
 
     expect(node.attributes['class']).toMatch(/^eq-loop eq-loop-rest-hidden(?: |$)/);
     expect(effectiveStyle(node)).toBe(
-      'animation: eq-fade 400ms cubic-bezier(0.2, 0, 0, 1) -100ms infinite alternate; --eq-loop-from: 0; --eq-loop-to: 1',
+      'animation: eq-fade 400ms cubic-bezier(0.2, 0, 0, 1) -100ms infinite alternate; width: fit-content; --eq-loop-from: 0; --eq-loop-to: 1',
     );
+  });
+
+  // The wrapper's box is the child's: a dot in a column pulses about its own centre, not the column's.
+  it('a loop takes its child bounds', () => {
+    const styleOf = (child: Partial<BoxStyle>) =>
+      effectiveStyle(lower(new LoopMotion(new Box(new BoxStyle(child)), 'scale', 1, 2, 1000)));
+
+    expect(styleOf({ width: 20, height: 20 } as never)).toContain('; width: fit-content;');
+    const filling = styleOf({ width: SizeValue.fill, maxWidth: 200, height: SizeValue.fill } as never);
+    for (const declared of ['; width: 100%;', '; height: 100%;', '; max-width: 200px;'])
+      expect(filling).toContain(declared);
   });
 
   it('refuses a loop that does not repeat, and a phase outside its period', () => {
@@ -104,6 +117,7 @@ describe('loop motion lowering (C# LoopMotionRealizerTests cross-pin)', () => {
     expect(layer.attributes['class']).toMatch(/^eq-loop(?: |$)/);
     expect(effectiveStyle(layer)).toContain('animation: eq-slide-x 1200ms linear infinite');
     expect(effectiveStyle(layer)).toMatch(/--eq-loop-from: -35%; --eq-loop-to: 105%$/);
+    expect(effectiveStyle(layer)).toContain('; width: 100%;');
 
     const row = layer.children[0];
     expect(effectiveStyle(row.children[0])).toContain('flex: 300 1 0%');

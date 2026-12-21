@@ -81,6 +81,14 @@ included, which is the value `CurveSimulation` gives for `Reverse`, so the two t
 A `Scale` wrapper scales about its own centre (`transform-origin` is centred by default). A `Fade` wrapper animates its
 own `opacity`, which composites its subtree as one group, as Photon's layer does.
 
+The wrapper takes its child's bounds, by the rule every wrapper with an element of its own follows on the web:
+`fit-content`, or `100%` where the child fills, with the child's cap and a filling height. `SlideX` got away without it,
+because the shimmer and the bar both fill, and a block that spans its column is then the same box. A dot is not: in a
+column 600 wide the wrapper was 600 wide, so its scale grew from the column's centre and the dot flew across the page.
+`OpacityMask` had met the same defect and written the same three declarations, so the rule is one helper now, which both
+use. On Photon the wrapper's bounds are its child's already, and block stretch stops at a loop and at a mask, as it stops
+at every other wrapper the web writes an element for, so a row that hugs inside either is the same box on both targets.
+
 ### 5. Every curve a loop takes is a cubic Bézier, by its type
 
 `cubic-bezier()` is exact only for a curve that is a cubic Bézier. One that is not, an elastic, a bounce, steps or a
@@ -127,6 +135,8 @@ to the new keyframes with no change, and the browser applies a media query the m
 
 - **The break.** `fromX`/`toX` and the `HideAtRest` initializer go. Two call sites of the SDK move, and an app's
   `LoopMotion` meets a compile error with a one-line migration.
+- **A slide of a child with a width of its own moves less on the web.** It moved by the column's width and moves by the
+  child's now, as Photon always drew it. Nothing reports it, so Upgrading says it.
 - **The web's clock starts when the wrapper is inserted.** Siblings inserted in one pass start together, so their
   phases hold. A sibling inserted later starts its own clock, as a CSS animation always has, and Photon's frame clock
   is global. The two agree on each loop's shape, and may differ by where in the period a late sibling begins.

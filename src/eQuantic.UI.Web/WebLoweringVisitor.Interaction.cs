@@ -446,27 +446,34 @@ internal sealed partial class WebLoweringVisitor
     /// </summary>
     private HtmlElement LowerOpacityMask(OpacityMask opacityMask)
     {
-        var fills = Fills(opacityMask.Child);
-        var element = new RealizedElement("div")
-        {
-            Style = new HtmlStyle
-            {
-                // A child that hugs leaves the wrapper to shrink around it: a block in a column would stretch to the
-                // column and draw the gradient across that width, where the node's bounds are the child's (found in
-                // Chrome and Firefox, 604 dp wide around a 400 dp box).
-                Width = fills.Width ? "100%" : "fit-content",
-                MaxWidth = Size(CapsAt(opacityMask.Child)),
-                Height = fills.Height ? "100%" : null,
-                MaskImage = opacityMask.Gradient.Accept(OpacityGradientCss.Instance, Nothing.Value),
-            },
-        };
+        var style = InPlaceOf(opacityMask.Child);
+        style.MaskImage = opacityMask.Gradient.Accept(OpacityGradientCss.Instance, Nothing.Value);
+        var element = new RealizedElement("div") { Style = style };
         if (Lower(opacityMask.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
             element.Children.Add(child);
         return element;
     }
 
     /// <summary>
-    /// Spec §06 loop motion (#713): a layout-transparent div carrying the GENERATED keyframes of its effect
+    /// The size of a <c>div</c> that stands in for <paramref name="child"/> in the parent's layout (TS twin:
+    /// <c>inPlaceOf</c>): the 100% of a child that fills, its cap, and otherwise the child's own width. What the wrapper
+    /// draws it draws over its own box, a mask's gradient, a slide's percentage, the centre a scale grows from, and the
+    /// node's bounds are the child's. A block in a column stretches to the column instead: a mask was 604 dp wide around
+    /// a 400 dp box (found in Chrome and Firefox), and a dot would pulse about the column's centre.
+    /// </summary>
+    private HtmlStyle InPlaceOf(VisualNode child)
+    {
+        var fills = Fills(child);
+        return new HtmlStyle
+        {
+            Width = fills.Width ? "100%" : "fit-content",
+            MaxWidth = Size(CapsAt(child)),
+            Height = fills.Height ? "100%" : null,
+        };
+    }
+
+    /// <summary>
+    /// Spec §06 loop motion (#713): a div with its child's own bounds (<see cref="InPlaceOf"/>) carrying the GENERATED keyframes of its effect
     /// (<c>eq-slide-x</c>, <c>eq-scale</c>, <c>eq-fade</c>), the endpoints in custom properties at the style tail, in
     /// the effect's unit: a percentage of the element's own width for a slide (CSS translateX(%) has the same base as
     /// the native realizer's offset), a number for a scale and an opacity. The shorthand carries the rest
@@ -476,19 +483,18 @@ internal sealed partial class WebLoweringVisitor
     private HtmlElement LowerLoopMotion(LoopMotion motion)
     {
         var slide = motion.Effect == LoopEffect.SlideX;
+        var style = InPlaceOf(motion.Child);
+        style.Animation = LoopAnimation(motion);
+        style.CustomProperties = new Dictionary<string, string>
+        {
+            ["--eq-loop-from"] = slide ? TokenCss.Percent(motion.From) : TokenCss.Number(motion.From),
+            ["--eq-loop-to"] = slide ? TokenCss.Percent(motion.To) : TokenCss.Number(motion.To),
+        };
         var element = new RealizedElement("div")
         {
             // Decorative loops additionally hide under prefers-reduced-motion (generated rule).
             ClassName = motion.HideAtRest ? "eq-loop eq-loop-rest-hidden" : "eq-loop",
-            Style = new HtmlStyle
-            {
-                Animation = LoopAnimation(motion),
-                CustomProperties = new Dictionary<string, string>
-                {
-                    ["--eq-loop-from"] = slide ? TokenCss.Percent(motion.From) : TokenCss.Number(motion.From),
-                    ["--eq-loop-to"] = slide ? TokenCss.Percent(motion.To) : TokenCss.Number(motion.To),
-                },
-            },
+            Style = style,
         };
         if (Lower(motion.Child, horizontalAxis: null, LoweringPath.Child) is { } child)
             element.Children.Add(child);

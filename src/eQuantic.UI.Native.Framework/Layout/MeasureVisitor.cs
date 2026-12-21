@@ -335,9 +335,10 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     public LayoutNode Visit(Simulated node, MeasureState s) =>
         MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
 
-    // A mask changes only what is DRAWN, so it takes no space of its own (#1938).
+    // A mask changes only what is DRAWN, so it takes no space of its own (#1938). Block stretch stops here, as the web's
+    // element stops it: the gradient covers the node's bounds, so the bounds are the picture (#713).
     public LayoutNode Visit(OpacityMask node, MeasureState s) =>
-        MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+        MeasureWrapper(node, node.Child, s.Constraints.Inline(), _ctx, s.At);
 
     // Reports presence; it neither takes space nor draws.
     public LayoutNode Visit(InView node, MeasureState s) =>
@@ -406,9 +407,10 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
         MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
 
     // Loop motion is layout-transparent: the offset is a REALIZE-time transform (spec §06 —
-    // transform-only frames never re-lay-out).
+    // transform-only frames never re-lay-out). Block stretch stops here, as at every wrapper the web writes an element
+    // of its own for: that element takes its child's width, and a loop slides and scales by its own bounds (#713).
     public LayoutNode Visit(LoopMotion node, MeasureState s) =>
-        MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+        MeasureWrapper(node, node.Child, s.Constraints.Inline(), _ctx, s.At);
 
     // Enter motion is layout-transparent too (opacity layer + paint-only translate) — but the
     // progress is resolved HERE, against the presence's position, and stamped on the node.

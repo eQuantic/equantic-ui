@@ -19,6 +19,23 @@ SHALL be the effect's own unit. Each period SHALL move on the loop's `curve`, li
   Photon
 - **THEN** the ring is drawn at a scale of 1.5 and an opacity of 0.3
 
+### Requirement: A loop has its child's bounds
+
+A loop SHALL take its child's bounds on both targets: the width of a child that states one, the whole width of one that
+fills, with its cap, and its height. A slide SHALL move by a fraction of those bounds and a scale SHALL grow from their
+centre, whatever width the parent has.
+
+#### Scenario: A dot in a column pulses about itself
+
+- **WHEN** a `Scale` loop around a dot 20 wide sits in a column 200 wide
+- **THEN** the dot is scaled about its own centre, 10 from the column's start, on Photon, and the web's wrapper is
+  `fit-content` wide
+
+#### Scenario: A child that fills
+
+- **WHEN** a loop's child fills its parent's width up to a cap of 200
+- **THEN** the web's wrapper is `100%` wide with a `max-width` of 200
+
 ### Requirement: Loops run in turn and back and forth
 
 A loop SHALL start `phase` of its period ahead, where `phase` is at least 0 and below 1, and with `repeat: Reverse`

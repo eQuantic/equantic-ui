@@ -192,12 +192,8 @@ export function lowerDragDismiss(
  * writes the mask's RESOLVED stops (`opacityGradientCss`).
  */
 export function lowerOpacityMask(node: OpacityMaskNode, context: LoweringContext, path: string): HtmlNode {
-  const fill = fills(node.child);
   const host = element('div', {
-    // A child that hugs leaves the wrapper to shrink around it (the C# twin): the gradient covers the child's bounds.
-    width: fill.width ? '100%' : 'fit-content',
-    'max-width': sizeValue(capsAt(node.child)),
-    height: fill.height ? '100%' : undefined,
+    ...inPlaceOf(node.child),
     'mask-image': opacityGradientCss(node.gradient as LinearOpacityGradient | RadialOpacityGradient),
   });
   const child = lowerNode(node.child, context, null, path + '/0');
@@ -256,12 +252,24 @@ function gradientExtent(extent: RadialExtent): string {
   }
 }
 
+/** The size of a `div` that stands in for its child (C# twin: `InPlaceOf`): what the wrapper draws over its own box, a
+ * mask's gradient, a slide's percentage or the centre a scale grows from, covers the child's bounds and no more. */
+function inPlaceOf(child: VisualNodeValue): Record<string, string | undefined> {
+  const fill = fills(child);
+  return {
+    width: fill.width ? '100%' : 'fit-content',
+    'max-width': sizeValue(capsAt(child)),
+    height: fill.height ? '100%' : undefined,
+  };
+}
+
 /** Spec §06 mirror (#713): the generated keyframes of the loop's effect animate the wrapper; the endpoints ride
  * custom properties at the style TAIL (the C# cross-pin), a percentage for a slide and a number for a scale and an
  * opacity, and the shorthand carries the rest (`loopAnimation`). C# twin: `WebLoweringVisitor.LowerLoopMotion`. */
 export function lowerLoopMotion(node: LoopMotionNode, context: LoweringContext, path: string): HtmlNode {
   const slide = node.effect === 'slideX';
   const wrapper = element('div', {
+    ...inPlaceOf(node.child),
     animation: loopAnimation(node),
     '--eq-loop-from': slide ? pct(node.from) : num(node.from),
     '--eq-loop-to': slide ? pct(node.to) : num(node.to),

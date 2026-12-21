@@ -52,6 +52,20 @@ public class LoopMotionEffectsTests
     }
 
     [Fact]
+    public void ADotInAColumn_PulsesAboutItsOwnCentre_NotTheColumns()
+    {
+        var column = new Column(gap: 0) { Width = SizeValue.Fill };
+        column.Add(new LoopMotion(Dot(), LoopEffect.Scale, 1, 2, 1000));
+
+        var (list, _) = RenderAt(column, timeMs: 500);
+
+        var fill = Fills(list).Single();
+        var drawn = fill.Transform.Transform(Centre(fill.Shape.Rect));
+        drawn.X.Should().BeApproximately(10, 1e-3f, "the dot is 20 wide in a column of 200");
+        drawn.Y.Should().BeApproximately(10, 1e-3f);
+    }
+
+    [Fact]
     public void ARingThatGrowsAndFades_IsTwoLoopsOneInsideTheOther()
     {
         var ring = new LoopMotion(new LoopMotion(Dot(), LoopEffect.Scale, 1, 2, 1000), LoopEffect.Fade, 0.6f, 0, 1000);
