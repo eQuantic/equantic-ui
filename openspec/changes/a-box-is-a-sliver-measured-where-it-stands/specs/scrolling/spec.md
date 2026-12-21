@@ -114,7 +114,7 @@ whenever the box changes size.
 
 A box's measurement SHALL be kept by the view, at the box's place: the places of the groups around it, and in its own
 parent its child's `Key` when it has one, or its index when it has none. It SHALL survive the app building the slivers
-again and a group leaving the build, and SHALL go when no sliver stands at its place any more. `SliverContext.At(index)`
+again and a group leaving the build, and SHALL go when no sliver stands at its place any more. `SliverContext.At(index, sliver)`
 SHALL give a group of the app's own the context of each sliver it holds. Two boxes measured at one place in one build
 SHALL be refused with an exception that names `SliverContext.At`.
 

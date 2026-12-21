@@ -105,7 +105,7 @@ measurement; no movement of what is read when a box above it resizes; the report
   and the second needs the sum of what follows. None is in the issue.
 - **A horizontal `CustomScrollView`.** The view is vertical today (`CustomScrollView.cs:89`). The adapter reads the
   height, and that line is what a horizontal view would change.
-- **A key on `Sliver` itself**, so a whole group keeps its identity when another is inserted before it. Open question 2.
+- **A key on `Sliver` itself**, so a whole group keeps its identity when another is inserted before it. Decided question 2.
 - **Holding the offset when a list's `count` changes above it.** No sliver but a box reports a change of extent.
 - **An estimate for a box never measured.** Decision 3.
 
@@ -157,7 +157,13 @@ same key on the node it builds, so the measurement, the position and what the bo
   out (`SliverMainAxisGroup.cs:31-42`), so its boxes keep theirs.
 
 How a sliver reaches it: through `SliverContext`, whose documentation now says it is the same for every sliver but for
-the place. Three public members: `MeasuredExtent(constraints)`, `Measure(child)` and `At(index, key = null)`.
+the place. Three public members: `MeasuredExtent(constraints)`, `Measure(child)` and `At(index, sliver)`. `At` takes the
+sliver and not a key, so that nobody can forget the key: it reads it from the sliver itself, through an internal member
+of `Sliver` that answers none and that the adapter answers with its child's. A group that wrote `At(i)` would have
+dropped the key in silence, its number following the index while its node followed the key. A key of the sliver's own,
+later, arrives through the same call. `MeasuredExtent` also RECORDS where the box stood, the constraints decision 5
+reads, and its documentation says so: a sliver that kept the answer instead of asking on every `Layout` would have the
+offset corrected from a place it is no longer in.
 `SliverSequence` calls `At` for each sliver. A group an app wrote calls it too, and one that hands on its own context to two
 boxes is refused by `Measure`, which knows it was asked twice for one place in one build.
 
@@ -235,7 +241,13 @@ How long it takes, read in the code:
 | Painted before it is right | none, measured (task 0.1) | one frame |
 
 On Photon that one frame is real for a box above the offset: the shell presents every frame it renders
-(`PhotonWindow.cs:248`, `:257`), so what is read is drawn `d` lower, then back. Open question 1.
+(`PhotonWindow.cs:248`, `:257`), so what is read is drawn `d` lower, then back. Decided question 1.
+
+A box that ANIMATES above the offset is a run of such frames. Each frame draws the step it has just taken and corrects the
+one before, so what is read stands displaced by the current step for as long as the animation lasts, never by the sum of
+them, and is right in the frame after the last step: a box that grows 200 points in 20 equal frames shows 10 points
+of displacement on each. In the browser each step is corrected before it is painted, and what is left is under one pixel,
+the part of the total a scroller of whole pixels cannot take yet.
 
 ### 7. The rest of the protocol
 
@@ -282,7 +294,7 @@ window and extent in the spec's scenarios. The wrong answers the tests must catc
 
 - That a wheel's smooth scroll goes on after `scrollTop` is moved: headless, both browsers jump to the end in one step,
   so there was no animation to move under (0.2). A touch fling in firefox, which Playwright cannot synthesize.
-- How the one displaced frame on Photon looks: 6.4.
+- How the displaced frame on Photon looks to a person: 6.4. That it is one, and one step of an animation, is a test: 4.1.
 - That a box above the offset is still walked by Photon's emit pass (a search found no culling there): 3.1.
 - WebKit, which the e2e does not run.
 
@@ -297,14 +309,17 @@ window and extent in the spec's scenarios. The wrong answers the tests must catc
 ## Migration Plan
 
 Nothing to migrate. Upgrading says what a group of an app's own does to hold boxes: `sliver.Layout(constraints,
-context.At(i))`, and the same in `Build`.
+context.At(i, sliver))`, and the same in `Build`.
 
-## Open Questions
+## Decided Questions
 
-1. **May Photon show one displaced frame when a box above the offset resizes?** Recommendation: yes for this change. It
-   is what the build-then-report protocol gives, it needs a box resizing by itself out of view, and the cure (a host that
-   draws again before presenting) changes every shell. Task 6.4 looks at it, and an issue is filed if it shows.
-2. **A key on `Sliver`?** Recommendation: a follow-up beside #2525, not here. It has to be honoured by every sliver, and
-   the child's key already covers the boxes this issue is about.
-3. **Are `MeasuredExtent`, `Measure` and `At` public?** Recommendation: yes. `At` must be, for the groups apps write
-   today; the other two let an app write a measured sliver of its own, which is the rule of #1557.
+Decided by the release's coordinator on 2026-12-21, and the maintainer may change any of them until the pull request merges.
+
+1. **Photon may show one displaced frame when a box above the offset resizes.** The native track is experimental in 1.0,
+   and the cure (a host that draws again before presenting) changes every shell. The limit is held by a test and not by
+   a look: consecutive frames drawn after the resize, exactly one displaced and the next right, and the same read over
+   an animated box, whose every frame is behind by its own step (decision 6).
+2. **A key on `Sliver` is a follow-up**, #2622, and not in this slice. It has to be honoured by every sliver, and the
+   child's key already covers the boxes this issue is about.
+3. **`MeasuredExtent`, `Measure` and `At` are public.** `At` must be, for the groups apps write today, and the other two let
+   an app write a measured sliver of its own, which is the rule of #1557. `At` takes the sliver (decision 2).

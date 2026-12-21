@@ -24,7 +24,7 @@ viewport and a custom layout's delegate is handed its child's size, but no node 
   offset has grown. The view moves by each change of it, so what the person is reading stays where it is. The adapter's
   view uses it when a box above the offset changes size.
 - **`SliverContext` carries a sliver's measurement**: `MeasuredExtent(constraints)` answers what the box measured,
-  `Measure(child)` writes the node that measures it, and `At(index)` is the context a group of the app's own hands each
+  `Measure(child)` writes the node that measures it, and `At(index, sliver)` is the context a group of the app's own hands each
   sliver it holds.
 - **`docs/FLUTTER-PARITY.md`** gains the rows for `SliverToBoxAdapter`, `SizeChangedLayoutNotifier` and
   `scrollOffsetCorrection`.
@@ -41,7 +41,7 @@ CustomScrollView(
 ```
 
 **No break.** Every member is new and no signature goes. `SliverContext` keeps its constructor. An app that wrote a
-group of its own keeps compiling. It writes `context.At(i)` where it handed on `context` once it holds more than one
+group of its own keeps compiling. It writes `context.At(i, sliver)` where it handed on `context` once it holds more than one
 box, and the view refuses two boxes at one place naming that call.
 
 ## Capabilities
