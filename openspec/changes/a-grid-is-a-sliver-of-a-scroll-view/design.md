@@ -304,8 +304,15 @@ its `clientWidth`:
   `scrollWidth > clientWidth` reads false, because both are rounded, so it is the wrong instrument for this overflow.
   macOS draws overlay scrollbars, so no bar showed there. A system with classic scrollbars would draw one.
 
-Fixed tracks are therefore refused (decision 5). Firefox, and a device pixel ratio of 1, are measured by a permanent
-e2e assertion on CI (task 5.2) rather than once here: no Firefox is installed on this machine.
+Fixed tracks are therefore refused (decision 5). Firefox and a device pixel ratio of 1 were measured for task 5.2, by
+the permanent e2e assertion (`tests/e2e/tests/sliver-grid.spec.ts`; no workflow runs the e2e, so it is run by hand), on
+the sample's page with its scroller 801.5 wide:
+
+- With the flexible tracks this change writes, the last plate ends inside the 801.5 edge and `scrollLeft` set to 50
+  reads 0, in chromium 145 and firefox 146, at a device pixel ratio of 1 and of 2.
+- With six fixed tracks that sum, gaps included, to the reported 802, the last plate ends at 801.97 in chromium and at
+  802 in firefox, at both ratios: past the edge, which is what the assertion catches. `scrollLeft` reads 0 there too, so
+  on this page it is the plate's edge, and not the scroll, that tells the two apart.
 
 The same browser, for the flex tracks decision 5 keeps: a grid 400 pixels wide, a gap of 10, four tracks, and a child
 300 pixels wide in the first. Written `1fr` four times, as both web lowerings write `GridTrack.Flex()`, the tracks are
@@ -322,8 +329,6 @@ pins what Photon draws today and is the test #197 flips. Nothing is filed agains
 
 Not measured, each with the task that measures it:
 
-- Whether the grid's flex tracks stay inside a fractional scroller in Firefox and at a device pixel ratio of 1:
-  UNMEASURED, task 5.2's e2e assertion, in chromium and firefox on CI.
 - Whether Photon presents the first frame, the one built against the cross-axis guess before the viewport report, in
   a window, and how the count's correction looks when the guess was wrong: UNMEASURED, task 5.4 (by eye in the Studio,
   and the host's frame count in the Photon test).

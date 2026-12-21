@@ -210,7 +210,7 @@ window would, and each case waits for the plates the table names to be built:
 3. **A scroller of a fractional width holds the last plate inside its edge, and cannot be scrolled across**: at a
    device pixel ratio of 1 and of 2, a scroller laid out 801.5 CSS pixels wide, which the browser reports as 802, has
    no plate ending past its edge at the top or at the end of the wall, and `scrollLeft` set to 50 reads 0. The
-   instrument is where a plate ends and what `scrollLeft` accepts: `scrollWidth` is not one, since it and `clientWidth`
+   instrument is where a plate ends: `scrollWidth` is not one, since it and `clientWidth`
    are both rounded and an overflow of half a pixel reads equal.
 
 Not asserted: that a plate holding a child wider than its column keeps its width. The web lowers `GridTrack.Flex()` as

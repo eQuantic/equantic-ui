@@ -20,7 +20,7 @@ import { join } from 'node:path';
  * `clientWidth` rounded (802), and tracks that summed to the rounded width would overflow the scroller by the rounding. The
  * grid's tracks are flexible ones, so the browser divides the true width: the last plate is inside the edge, and the
  * scroller cannot be scrolled across. `scrollWidth` is NOT the instrument, since it and `clientWidth` are both rounded and
- * a 0.5 px overflow reads equal; the position a plate ends at, and what `scrollLeft` accepts, are.
+ * a 0.5 px overflow reads equal; the position a plate ends at is.
  *
  * Not asserted here: that a plate holding a child wider than its column keeps the column's width. The web lowers
  * `GridTrack.Flex()` as `1fr`, which is `minmax(auto, 1fr)`, so such a column grows (#2554); the assertion goes in with its fix.
@@ -276,8 +276,9 @@ for (const ratio of [1, 2]) {
           reading.edge + 0.25,
         );
 
-        // Cannot be scrolled across: a position set past the start reads the start. An overflow of half a pixel is a
-        // position the browser accepts (it read 0.5), which `scrollWidth > clientWidth` cannot see.
+        // Cannot be scrolled across: a position set past the start reads the start. The edge above is what catches fixed
+        // tracks on this page: measured, six of them summing to 802 end at 801.97 in chromium and 802 in firefox, past the
+        // 801.5 edge at both ratios, while `scrollLeft` read 0 all the same.
         await page.locator('[data-eq-scroll]').evaluate((view) => {
           view.scrollLeft = 50;
         });
