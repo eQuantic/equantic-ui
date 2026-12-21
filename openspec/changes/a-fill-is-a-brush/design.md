@@ -526,11 +526,14 @@ descended again; `FlexNode`'s own style members get a stage; and the scenario th
 
 ## How it depends on what is open beside it
 
-- **#1947** (a raster source never decides an atomic class by its hash alone; open, not this lane's). This slice
-  does not wait for it. An image tile lowers to the same declaration through the same sheet, so the exposure is
-  the one `main` has. One thing widens: a state's `Background` can now hold an image tile, so an app-written
-  source can reach a STATE's rule, where today only the base's can. Whichever lands second carries that across:
-  #1947's "Done when" gains the state's rule, or this change's test of it stands on #1947's guard.
+- **#1947** (a raster source never decides an atomic class by its hash alone; open, not this lane's, designed on
+  2026-12-21 on `fix/a-raster-source-never-names-a-shared-class`). This slice does not wait for it. An image tile
+  lowers to the same declaration through the same sheet, so until #1947 lands the exposure is the one `main` has,
+  wider by one path: a state's `Background` can hold an image tile, so an app-written source can reach a STATE's
+  rule, where today only the base's can. #1947's design makes a declaration own its class where the class is
+  made, in both sinks, so a brush inherits the fix wherever it lowers, a state's rule included. Whichever lands
+  second keeps the test of that path (task 4.8). The image form of D13 holds stops and colours and no source an
+  app writes, and its gradient's id is local to its own document.
 - **#2558** closes here (D14).
 - **#2568** (`PartStyle`, `PartDiff`, `ThemeColor`; designed, being implemented). Every group of the tasks but 8
   stands on `main` as it is. Group 8 needs #2568 on `main`. If this lands first, #2568 takes `ThemeBrush` in its
