@@ -334,6 +334,12 @@ public class AnOptInPackageTakesTheSdksVersionTests : IDisposable
         exitCode.Should().Be(0, output);
         output.Should().NotContain("NETSDK1023");
         properties[property].Should().NotBeEmpty($"{property} is what the SDK's targets read the package's files by");
+
+        // And nothing leaked onto the ids the app did not write: a path property that every item carries passes the
+        // assertion above whatever the deduplication does with the app's own.
+        var untouched = ReferenceTo(restored, "eQuantic.UI.Primitives");
+        Metadata(untouched, "GeneratePathProperty").Should().BeEmpty("the SDK's reference to Primitives asks for none");
+        Metadata(untouched, "PrivateAssets").Should().BeEmpty();
     }
 
     [Theory, MemberData(nameof(EverySdkInBothModes))]

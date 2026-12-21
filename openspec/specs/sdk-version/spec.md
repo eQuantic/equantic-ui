@@ -71,6 +71,26 @@ tree, where the SDK has no package, nothing SHALL be filled in or compared, and 
   own reference carried, so `$(PkgeQuantic_UI_Server)` is set and the `PrivateAssets` and `Aliases` reach the
   restore, and no NETSDK1023 is raised
 
+#### Scenario: The same SDK id written twice
+
+- **WHEN** the project writes `<PackageReference Include="eQuantic.UI.Components" />` in `Directory.Build.props` and
+  `<PackageReference Include="eQuantic.UI.Components" PrivateAssets="all" />` in the csproj
+- **THEN** the copies are made one reference, the one that carries metadata, so the package is in the restore and in
+  `project.assets.json` with `PrivateAssets=all`, and no NETSDK1023 is raised
+
+#### Scenario: The same SDK id written twice with different metadata
+
+- **WHEN** one copy writes `PrivateAssets="all"` and another `PrivateAssets="none"`
+- **THEN** collecting its packages fails with EQ4013, naming the id and what each copy writes, and neither is picked in
+  silence; the same value on both copies is one reference with no error
+
+#### Scenario: An unrelated reference is none of the SDK's metadata
+
+- **WHEN** an app references `Third.Party.Icons` and writes `eQuantic.UI.Components` again with `PrivateAssets="all"`
+- **THEN** `Third.Party.Icons` carries no `PrivateAssets`, no `GeneratePathProperty` and no `IsImplicitlyDefined`, a library
+  packed on the SDK lists `Third.Party.Icons` and every `eQuantic.UI` package but Components in its dependencies, and a
+  project that references the app sees the third-party package's types
+
 #### Scenario: A central version of an id the SDK brings
 
 - **WHEN** a `Directory.Packages.props` shared with a plain class library lists

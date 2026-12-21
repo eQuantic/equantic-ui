@@ -55,6 +55,29 @@ internal sealed class FakeFeed : IDisposable
         }
     }
 
+    /// <summary>A package of <paramref name="id"/> that holds a real assembly compiled from <paramref name="source"/>, for a
+    /// case that uses a type of it (a project that references the one that references the package must still see it).</summary>
+    public void AddLibrary(string id, string version, string source)
+    {
+        var root = Directory.CreateTempSubdirectory("eq-feed-lib-").FullName;
+        try
+        {
+            File.WriteAllText(Path.Combine(root, id + ".csproj"),
+                """<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>""");
+            File.WriteAllText(Path.Combine(root, "Source.cs"), source);
+            var (exitCode, output, error) = ChildProcess.Dotnet(
+                ["build", Path.Combine(root, id + ".csproj"), "-nologo", "-o", Path.Combine(root, "built"), "-p:UseSharedCompilation=false"],
+                TimeSpan.FromMinutes(5), SdkProbe.RepoRoot());
+            exitCode.Should().Be(0, output + error);
+            Add(id, version, new Dictionary<string, string> { [$"lib/net10.0/{id}.dll"] = Path.Combine(root, "built", id + ".dll") });
+        }
+        finally
+        {
+            try { Directory.Delete(root, recursive: true); }
+            catch (IOException) { /* a temp dir */ }
+        }
+    }
+
     public void Dispose()
     {
         foreach (var folder in new[] { _feed, Packages })

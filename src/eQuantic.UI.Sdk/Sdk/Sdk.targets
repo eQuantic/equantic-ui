@@ -113,12 +113,20 @@
         <Error Code="EQ4010" Condition="'@(_EqWrongVersion)' != ''"
             Text="This project builds with eQuantic.UI.Sdk $(_EqVersion), the version global.json pins, and an eQuantic.UI package takes that version, one per app, since packages of one version under an SDK of another restore, build and then fail in odd ways. The project writes another: @(_EqWrongVersion->'%(Identity) %(Written)', '; '). Write no version, and the SDK gives the package its own; change the SDK's in global.json alone." />
 
-        <!-- An id the SDK already brings, written again by the app (a redundant Components kept from before, a Charts).
-             The SDK's reference is implicitly defined, and .NET's SDK removes such an item when the project writes the same
-             id (NETSDK1023), taking with it the metadata the SDK's targets read the package by (GeneratePathProperty). So
-             the app's item stays, as the app wrote it (PrivateAssets, ExcludeAssets, Aliases, NoWarn and the rest), with
-             the SDK's version, which has passed the check above, and with the two pieces of metadata the SDK's reference
-             carried and the app did not write (WhatTheSdksOwnReferencesCarry_IsWhatTheDeduplicationKnows holds the list).
+        <!-- An id the SDK already brings, written by the app (a redundant Components kept from before, a Charts), once
+             or several times (the same id in Directory.Build.props and in the csproj). The SDK's reference is implicitly
+             defined, and .NET's SDK removes such an item when the project writes the same id (NETSDK1023), and every
+             implicit item of an id when two are written (the id is then missing from the restore), taking with it the
+             metadata the SDK's targets read the package by (GeneratePathProperty). So the app's copies collapse into ONE
+             item, the one that carries metadata (a bare copy says nothing the carrying one does not), as the app wrote it
+             (PrivateAssets, ExcludeAssets, Aliases, NoWarn and the rest), with the SDK's version, which has passed the check
+             above, and with the two pieces of metadata the SDK's reference carried and the app did not write
+             (WhatTheSdksOwnReferencesCarry_IsWhatTheDeduplicationKnows holds the list). Two copies that both carry
+             metadata, and carry it differently, cannot be merged by MSBuild's items, and one of them picked in silence
+             would be the app's own setting lost: that is EQ4013, naming the id and what each copy writes. The metadata
+             read is the list NuGet defines for a package reference, the same on the signature below.
+             Nothing here modifies a PackageReference in place: inside a target an item Update is read as a batch
+             modification of EVERY item of the type, so the copies are rebuilt as private lists and included again.
              Under Central Package Management an implicitly defined reference takes no PackageVersion (NU1009), and a
              solution's file lists the id when a plain project of it references the package: the SDK's own ids are dropped
              from it, their version having passed the check above too. Only where the SDK has a version of its own. -->
@@ -133,26 +141,46 @@
             <_EqAppDup Include="@(_EqAppAll)" Exclude="@(_EqAppFresh)" />
             <_EqSdkAlone Include="@(_EqSdkOwn)" Exclude="@(_EqAppDup)" />
 
+            <!-- A copy that carries metadata, its signature (what it writes, as one identity), and the signatures once. -->
+            <_EqCopyCarrying Include="@(_EqAppDup)"
+                Condition="'%(_EqAppDup.IncludeAssets)%(_EqAppDup.ExcludeAssets)%(_EqAppDup.PrivateAssets)%(_EqAppDup.GeneratePathProperty)%(_EqAppDup.Aliases)%(_EqAppDup.NoWarn)%(_EqAppDup.Publish)' != ''" />
+            <_EqCopySignature Include="%(_EqCopyCarrying.Identity)|%(_EqCopyCarrying.IncludeAssets)|%(_EqCopyCarrying.ExcludeAssets)|%(_EqCopyCarrying.PrivateAssets)|%(_EqCopyCarrying.GeneratePathProperty)|%(_EqCopyCarrying.Aliases)|%(_EqCopyCarrying.NoWarn)|%(_EqCopyCarrying.Publish)">
+                <Id>%(_EqCopyCarrying.Identity)</Id>
+                <Written>IncludeAssets='%(_EqCopyCarrying.IncludeAssets)' ExcludeAssets='%(_EqCopyCarrying.ExcludeAssets)' PrivateAssets='%(_EqCopyCarrying.PrivateAssets)' GeneratePathProperty='%(_EqCopyCarrying.GeneratePathProperty)' Aliases='%(_EqCopyCarrying.Aliases)' NoWarn='%(_EqCopyCarrying.NoWarn)' Publish='%(_EqCopyCarrying.Publish)'</Written>
+            </_EqCopySignature>
+            <_EqCopySignatureOnce Include="@(_EqCopySignature->Distinct())" />
+        </ItemGroup>
+
+        <!-- Batched by the id: one error for each id whose carrying copies write more than one thing. -->
+        <Error Code="EQ4013" Condition="'$(_EqSourceTree)' != 'true' And '$(_EqSdkVersion)' != '' And '%(_EqCopySignatureOnce.Id)' != '' And '@(_EqCopySignatureOnce->Count())' != '1'"
+            Text="The project writes the eQuantic.UI package %(_EqCopySignatureOnce.Id) more than once, and the copies that carry metadata do not agree: @(_EqCopySignatureOnce->'%(Written)', ' and '). The SDK already references this package, so the project's copies are made one, and only one thing can be written for it: write the id once, with all its metadata, or write the same on each." />
+
+        <ItemGroup Condition="'$(_EqSourceTree)' != 'true' And '$(_EqSdkVersion)' != ''">
+            <!-- One item for each id: the copy that carries metadata, else the first bare one. -->
+            <_EqSurCarrying Include="@(_EqCopyCarrying->Distinct())" />
+            <_EqSurBare Include="@(_EqAppDup->Distinct())" Exclude="@(_EqSurCarrying)" />
+            <_EqSur Include="@(_EqSurCarrying);@(_EqSurBare)" />
+
             <_EqSdkPath Include="@(_EqSdkOwn->WithMetadataValue('GeneratePathProperty', 'true'))" />
             <_EqSdkPrivate Include="@(_EqSdkOwn->WithMetadataValue('PrivateAssets', 'all'))" />
-            <_EqNoPath Include="@(_EqAppDup)" Exclude="@(_EqSdkPath)" />
-            <_EqWantsPath Include="@(_EqAppDup)" Exclude="@(_EqNoPath)" />
-            <_EqNoPrivate Include="@(_EqAppDup)" Exclude="@(_EqSdkPrivate)" />
-            <_EqWantsPrivate Include="@(_EqAppDup)" Exclude="@(_EqNoPrivate)" />
+            <_EqNoPath Include="@(_EqSur)" Exclude="@(_EqSdkPath)" />
+            <_EqWantsPath Include="@(_EqSur)" Exclude="@(_EqNoPath)" />
+            <_EqWantsPath Condition="'%(_EqWantsPath.GeneratePathProperty)' == ''"><GeneratePathProperty>true</GeneratePathProperty></_EqWantsPath>
+            <_EqSur Remove="@(_EqWantsPath)" />
+            <_EqSur Include="@(_EqWantsPath)" />
+            <_EqNoPrivate Include="@(_EqSur)" Exclude="@(_EqSdkPrivate)" />
+            <_EqWantsPrivate Include="@(_EqSur)" Exclude="@(_EqNoPrivate)" />
+            <_EqWantsPrivate Condition="'%(_EqWantsPrivate.PrivateAssets)' == ''"><PrivateAssets>all</PrivateAssets></_EqWantsPrivate>
+            <_EqSur Remove="@(_EqWantsPrivate)" />
+            <_EqSur Include="@(_EqWantsPrivate)" />
 
             <PackageReference Remove="@(_EqSdkOwn)" />
-            <PackageReference Include="@(_EqAppDup)">
+            <PackageReference Include="@(_EqSur)">
                 <Version>$(_EqVersion)</Version>
                 <VersionOverride></VersionOverride>
                 <IsImplicitlyDefined>true</IsImplicitlyDefined>
             </PackageReference>
             <PackageReference Include="@(_EqSdkAlone)" />
-            <PackageReference Update="@(_EqWantsPath)">
-                <GeneratePathProperty Condition="'%(PackageReference.GeneratePathProperty)' == ''">true</GeneratePathProperty>
-            </PackageReference>
-            <PackageReference Update="@(_EqWantsPrivate)">
-                <PrivateAssets Condition="'%(PackageReference.PrivateAssets)' == ''">all</PrivateAssets>
-            </PackageReference>
             <PackageVersion Remove="@(_EqSdkOwn)" Condition="'$(ManagePackageVersionsCentrally)' == 'true'" />
             <_EqOptInVersionless Remove="@(_EqSdkOwn)" />
         </ItemGroup>
@@ -202,7 +230,7 @@
             <_EqAccessorsDir Condition="'$(_EqAccessorsDir)' == ''">$(IntermediateOutputPath)generated/eQuantic.UI.Resources/</_EqAccessorsDir>
         </PropertyGroup>
         <ItemGroup>
-            <EmbeddedResource Update="@(EmbeddedResource)"
+            <EmbeddedResource
                 Condition="'%(Extension)' == '.resx' AND '%(EmbeddedResource.WithCulture)' != 'true'
                            AND '%(EmbeddedResource.StronglyTypedLanguage)' == '' AND '%(EmbeddedResource.GenerateResource)' != 'false'
                            AND !Exists('%(RootDir)%(Directory)%(Filename).Designer.cs')
