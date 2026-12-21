@@ -105,10 +105,11 @@ public class StyleCoverageTests : StyleCoverageSuite
             node.Source.Key == StyleStage.BoxKey ? node : node.Children.Select(Find).FirstOrDefault(found => found is not null);
     }
 
-    /// <summary>A host at a text scale above 1, as an OS that enlarges text sets it, so a style's cap on that scale
+    /// <summary>A host at a text scale of 1.3, as an OS that enlarges text sets it (1.5 made Photon's own body roles, which now grow to 2,
+    /// taller than the minimums and the repeats the probes sample), so a style's scaling
     /// (<see cref="TypeStyle.Scaling"/>) has something to scale.</summary>
     private static PhotonHost Host(VisualNode root, ThemeMode mode) =>
-        new(root, Theme, TestSettings.In(mode) with { TypeScale = TypeScale.Proportional(1.5f) }, Width, Height)
+        new(root, Theme, TestSettings.In(mode) with { TypeScale = TypeScale.Proportional(1.3f) }, Width, Height)
     {
         TextRasterizer = new StyleEncodingRasterizer(),
         IconRasterizer = new PortableIconRasterizer(),

@@ -371,6 +371,16 @@ public class EmailReviewFindingsTests
         act.Should().Throw<NotSupportedException>();
     }
 
+    /// <summary>A message has no person's text size to read (#343): each style is written at its own size in px, and no
+    /// <c>var(--eq-rem)</c> reaches a mail client that would not know it.</summary>
+    [Fact]
+    public void ABodyText_IsWrittenAtItsOwnSizeInPx_WhateverItsScalingIs()
+    {
+        var html = Html(new Text("x", TypeRole.BodyL));
+
+        html.Should().Contain("font-size: 17px").And.NotContain("var(").And.NotContain("calc(").And.NotContain("clamp(");
+    }
+
     [Fact]
     public void FractionalSizesSurviveInvariantly()
     {

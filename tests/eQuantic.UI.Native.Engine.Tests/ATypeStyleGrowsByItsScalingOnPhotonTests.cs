@@ -1,5 +1,6 @@
 using eQuantic.UI.Native.Components;
 using eQuantic.UI.Native.Framework;
+using eQuantic.UI.Material;
 using eQuantic.UI.Native.Testing;
 using eQuantic.UI.Primitives;
 using FluentAssertions;
@@ -46,6 +47,30 @@ public class ATypeStyleGrowsByItsScalingOnPhotonTests
         LineBox(platform, 1.3f, Android13).Should().Be(26.857143f, "20 × 18.8 / 14: the platform sizes 14 at 18.8");
         LineBox(linear, 1.3f, Android13).Should().Be(26f, "a growth is the factor's, whatever the platform would answer");
         LineBox(platform, 1.3f).Should().Be(25.999998f, "a tester that states no function is the size times the factor");
+    }
+
+    /// <summary>
+    /// The two targets held together (7.3): the line box Photon lays a role out in is the one <c>ScaledLineHeight</c> answers, for every
+    /// role of the two shipped themes at three text sizes, and <c>TypeScaleInTheBrowserTests</c> holds the browser's computed line box to the
+    /// same answer: so Photon's and the web's agree within the hundredth the browser's computation allows.
+    /// </summary>
+    [Theory]
+    [InlineData("Photon", 1f)]
+    [InlineData("Photon", 1.3f)]
+    [InlineData("Photon", 53f / 17)]
+    [InlineData("Material", 1f)]
+    [InlineData("Material", 1.3f)]
+    [InlineData("Material", 53f / 17)]
+    public void EveryRoleOfAShippedTheme_IsLaidOutInTheLineBoxItsScalingAnswers(string themeName, float factor)
+    {
+        IAppTheme theme = themeName == "Photon" ? PhotonTheme.Instance : MaterialTheme.FromSeed(Color.FromRgb(0x67, 0x50, 0xA4));
+        foreach (var role in Enum.GetValues<TypeRole>())
+        {
+            using var tester = new PhotonTester(theme, typeScale: factor);
+            tester.Pump(new Text("Hello", role, maxLines: 1));
+            tester.Root.Bounds.Height.Should().BeApproximately(theme.Type(role).ScaledLineHeight(TypeScale.Proportional(factor)), 0.01f,
+                $"{themeName} {role} at {factor}");
+        }
     }
 
     [Fact]
