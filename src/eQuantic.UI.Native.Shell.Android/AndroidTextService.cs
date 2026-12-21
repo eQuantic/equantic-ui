@@ -21,7 +21,7 @@ namespace eQuantic.UI.Native.Shell.Android;
 /// </summary>
 public sealed class AndroidTextService : ITextMeasurer, ITextRasterizer
 {
-    private readonly Dictionary<(float Size, FontWeight Weight, bool Mono, bool Italic, FontFamily? Family), TextPaint> _paints = new();
+    private readonly Dictionary<(float Size, FontWeight Weight, bool Mono, bool Italic, FontFamily? Family, float Spacing), TextPaint> _paints = new();
 
     // A face the app SHIPS (#1055). Android opens a typeface from a FILE, so each one is written once
     // to the app's cache, whole or not at all (ShippedFaces.CacheFile), and opened there: one typeface
@@ -78,7 +78,7 @@ public sealed class AndroidTextService : ITextMeasurer, ITextRasterizer
         var lines = Break(content, style, typeScale, maxWidth, maxLines);
         if (lines.Count == 0) return null;
 
-        var paint = PaintFor(style.ScaledSize(typeScale) * scale, style.Weight, style.Mono, style.Italic, style.Family);
+        var paint = PaintFor(style.ScaledSize(typeScale) * scale, style.Weight, style.Mono, style.Italic, style.Family, Ems(style));
         // Measured with the SCALED paint, because a glyph's advance is not exactly linear in its
         // size: a width taken at 1x and multiplied comes out a hair short, and the last character
         // of every line is what gets sliced off.
@@ -142,7 +142,7 @@ public sealed class AndroidTextService : ITextMeasurer, ITextRasterizer
     /// <summary>Where the lines break, and what each one ends up saying.</summary>
     private List<Line> Break(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines)
     {
-        var paint = PaintFor(style.ScaledSize(typeScale), style.Weight, style.Mono, style.Italic, style.Family);
+        var paint = PaintFor(style.ScaledSize(typeScale), style.Weight, style.Mono, style.Italic, style.Family, Ems(style));
         // An unconstrained paragraph still needs a number; the text's own width is the smallest one
         // that changes nothing.
         var wrapAt = float.IsPositiveInfinity(maxWidth)
@@ -171,14 +171,19 @@ public sealed class AndroidTextService : ITextMeasurer, ITextRasterizer
         return lines;
     }
 
-    private TextPaint PaintFor(float size, FontWeight weight, bool mono, bool italic, FontFamily? family = null)
+    /// <summary>A style's tracking as Android takes it, in ems of the size it is drawn at (#2584): the ratio the web
+    /// writes as letter-spacing, the same at every scale.</summary>
+    private static float Ems(TypeStyle style) => style.Size > 0 ? style.Tracking / style.Size : 0;
+
+    private TextPaint PaintFor(float size, FontWeight weight, bool mono, bool italic, FontFamily? family, float spacing)
     {
-        if (_paints.TryGetValue((size, weight, mono, italic, family), out var cached)) return cached;
+        if (_paints.TryGetValue((size, weight, mono, italic, family, spacing), out var cached)) return cached;
 
         var paint = new TextPaint(PaintFlags.AntiAlias | PaintFlags.SubpixelText)
         {
             TextSize = size,
             TextAlign = Paint.Align.Left,
+            LetterSpacing = spacing,
         };
         // The FAMILY carries the face (the platform's own monospace), the STYLE carries the two
         // axes — and they are asked for together, because Android has one enum for the pair:
@@ -250,7 +255,7 @@ public sealed class AndroidTextService : ITextMeasurer, ITextRasterizer
         if (variable is not null)
             paint.SetFontVariationSettings(FormattableString.Invariant(
                 $"'wght' {Math.Clamp((int)weight, variable.MinWeight, variable.MaxWeight)}"));
-        _paints[(size, weight, mono, italic, family)] = paint;
+        _paints[(size, weight, mono, italic, family, spacing)] = paint;
         return paint;
     }
 }

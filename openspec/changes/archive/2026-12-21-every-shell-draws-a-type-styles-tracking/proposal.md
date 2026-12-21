@@ -1,0 +1,27 @@
+# Proposal
+
+Closes #2584, a Bug under #2498, found while #343's change was designed.
+
+## Why
+
+A type style's `Tracking` was drawn on the web and never on Photon. The web writes it as `letter-spacing`; on Photon only
+`ApproximateTextMeasurer` read it, to measure, and at the unscaled size. CoreText, DirectWrite and Android's text
+engine drew every role at the font's own spacing, so a role whose author states a tracking, Material 3's Label Large at
+0.1 or Display Large at -0.25, came out with the wrong spacing on Photon and was measured with one it was not drawn with.
+
+## What Changes
+
+- **`TypeStyle.ScaledTracking(factor)`**: the tracking in the same ratio to the scaled size as to the size, which is the
+  web's em.
+- **CoreText**: the kern attribute beside the font in the attributes every line of a block is built from, the
+  truncated last one included.
+- **DirectWrite**: the format carries the tracking, and every layout made from it takes `SetCharacterSpacing` through
+  `IDWriteTextLayout1`.
+- **Android**: the paint takes `LetterSpacing` in ems, part of the paint's key.
+- **The approximate measurer** measures the scaled tracking the shells draw.
+
+## Capabilities
+
+### Modified Capabilities
+
+- `typography`: a type style's tracking is drawn and measured on every target.

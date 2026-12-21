@@ -171,4 +171,11 @@ public readonly record struct TypeStyle(float Size, float LineHeight, FontWeight
         var scaled = LineHeight * MathF.Min(MathF.Max(osFactor, 0.5f), MaxScale);
         return MathF.Round(scaled * 2f) / 2f;
     }
+
+    /// <summary>
+    /// The letter spacing under the same factor, in dp: <see cref="Tracking"/> in the same ratio to the
+    /// <see cref="ScaledSize"/> as to the <see cref="Size"/>, which is what the web writes as
+    /// <c>letter-spacing</c> in em, so a person's larger type spaces its letters as the type grows (#2584).
+    /// </summary>
+    public float ScaledTracking(float osFactor) => Size > 0 ? Tracking * ScaledSize(osFactor) / Size : Tracking;
 }

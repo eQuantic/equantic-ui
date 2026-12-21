@@ -249,6 +249,9 @@ public sealed partial class CoreTextService : ITextMeasurer, ITextRasterizer
     private static partial IntPtr dlsym(IntPtr handle, string symbol);
 
     private static readonly IntPtr FontAttributeName = LoadGlobal(CoreTextLib, "kCTFontAttributeName");
+    // The space after every character, in points: a type style's tracking (#2584), which the web writes as
+    // letter-spacing. Set in the attributes every line of a block is built from, the truncated last one included.
+    private static readonly IntPtr KernAttributeName = LoadGlobal(CoreTextLib, "kCTKernAttributeName");
     private static readonly IntPtr FontFamilyNameAttribute = LoadGlobal(CoreTextLib, "kCTFontFamilyNameAttribute");
     private static readonly IntPtr FontTraitsAttribute = LoadGlobal(CoreTextLib, "kCTFontTraitsAttribute");
     private static readonly IntPtr FontWeightTrait = LoadGlobal(CoreTextLib, "kCTFontWeightTrait");
@@ -388,11 +391,18 @@ public sealed partial class CoreTextService : ITextMeasurer, ITextRasterizer
     /// <summary>The framesetter + laid-out frame for a block (caller releases all three handles).</summary>
     private (IntPtr Framesetter, IntPtr Frame, IntPtr Path, IntPtr Attributed, IntPtr CfText, IntPtr Dict)
         Layout(string content, float fontSize, FontWeight weight, float maxWidth, bool mono, bool italic,
-            FontFamily? family)
+            FontFamily? family, float tracking)
     {
         var cfText = CFStringCreateWithCString(IntPtr.Zero, content.Length == 0 ? " " : content, Utf8);
-        var dict = CFDictionaryCreateMutable(IntPtr.Zero, 1, KeyCallbacks, ValueCallbacks);
+        var dict = CFDictionaryCreateMutable(IntPtr.Zero, 2, KeyCallbacks, ValueCallbacks);
         CFDictionarySetValue(dict, FontAttributeName, FontFor(fontSize, weight, mono, italic, family));
+        if (tracking != 0)
+        {
+            double kern = tracking;
+            var number = CFNumberCreate(IntPtr.Zero, 13 /* kCFNumberDoubleType */, ref kern);
+            CFDictionarySetValue(dict, KernAttributeName, number);
+            CFRelease(number);
+        }
         var attributed = CFAttributedStringCreate(IntPtr.Zero, cfText, dict);
         var framesetter = CTFramesetterCreateWithAttributedString(attributed);
         var width = float.IsFinite(maxWidth) && maxWidth > 0 ? maxWidth : 100_000f;
@@ -536,7 +546,8 @@ public sealed partial class CoreTextService : ITextMeasurer, ITextRasterizer
     {
         var size = style.ScaledSize(typeScale);
         var lineHeight = style.ScaledLineHeight(typeScale);
-        var layout = Layout(content, size, style.Weight, maxWidth, style.Mono, style.Italic, style.Family);
+        var layout = Layout(content, size, style.Weight, maxWidth, style.Mono, style.Italic, style.Family,
+            style.ScaledTracking(typeScale));
         try
         {
             var ctLines = CTFrameGetLines(layout.Frame);
@@ -580,7 +591,8 @@ public sealed partial class CoreTextService : ITextMeasurer, ITextRasterizer
         if (content.Length == 0) return null;
         var size = style.ScaledSize(typeScale);
         var lineHeight = style.ScaledLineHeight(typeScale);
-        var layout = Layout(content, size, style.Weight, maxWidth, style.Mono, style.Italic, style.Family);
+        var layout = Layout(content, size, style.Weight, maxWidth, style.Mono, style.Italic, style.Family,
+            style.ScaledTracking(typeScale));
         // A truncated line is created +1 and must outlive the drawing, so it is released with the
         // layout rather than at the end of the loop that made it.
         var truncated = new List<IntPtr>(1);

@@ -60,7 +60,8 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
     private void* _memoryLoader;          // IDWriteInMemoryFontFileLoader, registered with the factory
     private readonly Dictionary<FontFile, ShippedFace> _shippedFaces = new();
 
-    private readonly record struct FormatKey(float Size, float LineHeight, FontWeight Weight, bool Mono, bool Italic, FontFamily? Family);
+    private readonly record struct FormatKey(float Size, float LineHeight, FontWeight Weight, bool Mono, bool Italic, FontFamily? Family,
+        float Tracking);
 
     /// <summary>One shipped file as DirectWrite holds it: a collection of that file alone (an
     /// IDWriteFontCollection1), and the family and the weight DirectWrite reads in it.</summary>
@@ -74,6 +75,9 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
         public float Descent;
         /// <summary>The height of one line on the style's grid, in dp.</summary>
         public float LineHeight;
+        /// <summary>The space after every character, in dp: the style's tracking (#2584), which DirectWrite takes on
+        /// a layout rather than on a format, so <see cref="Layout"/> sets it on each one made from this.</summary>
+        public float Tracking;
         /// <summary>The ellipsis a cut line in this format ends with (an IDWriteInlineObject), made the
         /// first time a line in it is cut.</summary>
         public void* Sign;
@@ -224,9 +228,9 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
     }
 
     private Format FormatFor(float size, float lineHeight, FontWeight weight, bool mono, bool italic,
-        FontFamily? named = null)
+        FontFamily? named, float tracking)
     {
-        var key = new FormatKey(size, lineHeight, weight, mono, italic, named);
+        var key = new FormatKey(size, lineHeight, weight, mono, italic, named, tracking);
         if (_formats.TryGetValue(key, out var cached)) return cached;
 
         // The app's face when it named one, the system's otherwise. DirectWrite substitutes for an
@@ -285,7 +289,7 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
         var baseline = (lineHeight - (ascent + descent)) / 2 + ascent;
         Com.Check(DWrite.SetLineSpacing(format, DWrite.LineSpacingUniform, lineHeight, baseline), "line spacing");
 
-        var created = new Format { Handle = format, Ascent = ascent, Descent = descent, LineHeight = lineHeight };
+        var created = new Format { Handle = format, Ascent = ascent, Descent = descent, LineHeight = lineHeight, Tracking = tracking };
         _formats[key] = created;   // per-process cache (the documented lifetime fence)
         return created;
     }
@@ -356,6 +360,25 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
         {
             Com.Check(DWrite.CreateTextLayout(_factory, text, (uint)content.Length, format.Handle,
                 width, maxHeight, &layout), "text layout creation");
+        }
+        if (format.Tracking != 0)
+        {
+            // Every character's trailing side, as the web's letter-spacing and CoreText's kern add it (#2584).
+            var layout1 = DWrite.QueryTextLayout1(layout);
+            if (layout1 is null)
+            {
+                Com.Release(layout);
+                throw new PlatformNotSupportedException("DirectWrite has no IDWriteTextLayout1 here, which letter spacing needs");
+            }
+            try
+            {
+                Com.Check(DWrite.SetCharacterSpacing(layout1, 0, format.Tracking, 0,
+                    new DWrite.TextRange(0, (uint)content.Length)), "character spacing");
+            }
+            finally
+            {
+                Com.Release(layout1);
+            }
         }
         return layout;
     }
@@ -494,7 +517,8 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
         if (content.Length == 0)
             return new TextMeasurement(0, lineHeight, lineHeight, [new MeasuredLine(0, false)]);
 
-        var format = FormatFor(size, lineHeight, style.Weight, style.Mono, style.Italic, style.Family);
+        var format = FormatFor(size, lineHeight, style.Weight, style.Mono, style.Italic, style.Family,
+            style.ScaledTracking(typeScale));
         var layout = Layout(content, format, maxWidth, 1_000_000f);
         try
         {
@@ -529,7 +553,8 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
         if (content.Length == 0) return null;
         var size = style.ScaledSize(typeScale);
         var lineHeight = style.ScaledLineHeight(typeScale);
-        var format = FormatFor(size, lineHeight, style.Weight, style.Mono, style.Italic, style.Family);
+        var format = FormatFor(size, lineHeight, style.Weight, style.Mono, style.Italic, style.Family,
+            style.ScaledTracking(typeScale));
 
         var layout = Layout(content, format, maxWidth, 1_000_000f);
         void* cut = null;

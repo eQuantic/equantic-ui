@@ -15,6 +15,15 @@ internal static unsafe partial class DWrite
     private static readonly Guid IID_IDWriteFactory = new("b859ee5a-d838-4b5b-a2e8-1adc7d93db48");
     private static readonly Guid IID_IDWriteFactory5 = new("958db99a-be2a-4f09-af7d-65189803d1d3");
     private static readonly Guid IID_IDWriteTextFormat3 = new("6d3b5641-e550-430d-a85b-b7bf48a93427");
+    private static readonly Guid IID_IDWriteTextLayout1 = new("9064d822-80a7-465c-a986-df65f78b8feb");
+
+    /// <summary>DWRITE_TEXT_RANGE: the first code unit and how many, passed by value.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public readonly struct TextRange(uint start, uint length)
+    {
+        public readonly uint Start = start;
+        public readonly uint Length = length;
+    }
 
     /// <summary>DWRITE_FONT_AXIS_TAG_WEIGHT, <c>wght</c> as DWRITE_MAKE_FONT_AXIS_TAG lays it out: the first
     /// character in the lowest byte.</summary>
@@ -319,4 +328,25 @@ internal static unsafe partial class DWrite
 
     public static int GetClusterMetrics(void* layout, ClusterMetrics* clusters, uint maxClusterCount, uint* actualClusterCount) =>
         ((delegate* unmanaged<void*, ClusterMetrics*, uint, uint*, int>)Com.Method(layout, 62))(layout, clusters, maxClusterCount, actualClusterCount);
+
+    // ---- IDWriteTextLayout1 -------------------------------------------------------------------
+    //
+    // IDWriteTextLayout's own run to 66 (HitTestTextRange); IDWriteTextLayout1 adds SetPairKerning (67),
+    // GetPairKerning (68) and SetCharacterSpacing (69).
+
+    /// <summary>The layout as an IDWriteTextLayout1 (Windows 8 and later), or null where the system has none. IUnknown's
+    /// QueryInterface; the caller releases what it answers.</summary>
+    public static void* QueryTextLayout1(void* layout)
+    {
+        void* layout1;
+        var iid = IID_IDWriteTextLayout1;
+        return ((delegate* unmanaged<void*, Guid*, void**, int>)Com.Method(layout, 0))(layout, &iid, &layout1) < 0
+            ? null
+            : layout1;
+    }
+
+    /// <summary>The space before and after every character of <paramref name="range"/>, and the least advance a
+    /// character keeps, in dp (#2584).</summary>
+    public static int SetCharacterSpacing(void* layout1, float leading, float trailing, float minimumAdvance, TextRange range) =>
+        ((delegate* unmanaged<void*, float, float, float, TextRange, int>)Com.Method(layout1, 69))(layout1, leading, trailing, minimumAdvance, range);
 }
