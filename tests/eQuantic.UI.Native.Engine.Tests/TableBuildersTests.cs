@@ -82,7 +82,7 @@ public class TableBuildersTests
     public void ADataTablesHeaderBuilder_DrawsTheHeadings_AndTheColumnsNameStaysThePresss_OnPhoton()
     {
         TextsOn(Sorting(i => new Text(Shown[i]))).Should().Contain(Shown).And.NotContain(["NAME", "AMOUNT"]);
-        var host = new PhotonHost(Sorting(i => new Text(Shown[i])), Theme, ThemeMode.Light, 800, 600);
+        var host = new PhotonHost(Sorting(i => new Text(Shown[i])), Theme, TestSettings.Light, 800, 600);
         host.RenderFrame(new DisplayListBuilder());
         host.Semantics().Where(stop => stop.Role == SemanticRole.Button).Select(stop => stop.Label)
             .Should().Contain(["Sort by Name", "Sort by Amount"]);

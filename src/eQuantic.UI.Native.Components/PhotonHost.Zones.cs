@@ -32,6 +32,14 @@ public sealed partial class PhotonHost
     /// <summary>The id of an item the keyboard just dropped, whose focus follows it to where the app builds it.</summary>
     private string? _zoneRefocus;
 
+    /// <summary>
+    /// The item the keyboard carries, or just put back, whose focus the next frame keeps (#2123): at every place a zone
+    /// reports an app may build the item again, one place further along, as a week that draws where it would land does,
+    /// and the focus left with the place it held. <c>Step</c> is a Tab that ended the carry, which moves on from the item
+    /// once the page is built as the cancel left it, as the browser's Tab moves after the write the cancel asked for.
+    /// </summary>
+    private (string Id, int Step)? _zoneKept;
+
     /// <summary>The most places a key passes over looking for one the zones accept, as the web's.</summary>
     private const int MostRefused = 500;
 
@@ -231,6 +239,14 @@ public sealed partial class PhotonHost
             _zoneRefocus = null;
             RefocusZoned(id);
         }
+        if (_zoneKept is { } kept)
+        {
+            _zoneKept = null;
+            // The focus goes back to the item when it is not inside it: the focus left with the item's place, or stayed at
+            // that place, which another item now holds, as a place is all Photon's focus knows an element by.
+            if (kept.Step != 0 || !FocusInsideZoned(kept.Id)) RefocusZoned(kept.Id);
+            if (kept.Step != 0) MoveFocus(kept.Step);
+        }
         if (_zone is not { Active: true, ByKeyboard: false } zone) return;
         if (scrolled) PlaceZone(zone);
         PaintCopy(builder, zone);
@@ -269,16 +285,25 @@ public sealed partial class PhotonHost
             // Photon lays out left to right, so the reading end is to the right.
             case "ArrowRight": MoveKeyed(zone, 1, 0); break;
             case "ArrowLeft": MoveKeyed(zone, -1, 0); break;
-            case " " or "Space" or "Enter": DropKeyed(zone); break;
+            case " " or "Space" or "Enter": DropKeyed(zone); return Handled();
             case "Escape": CancelZone(zone); break;
             case "Tab":
-                // The focus is leaving: the item goes back, and Tab goes on.
+                // The focus is leaving: the item goes back, and Tab goes on from it once the page is built as the cancel
+                // left it (#2123).
                 CancelZone(zone);
-                return false;
+                _zoneKept = (zone.ItemNode.Id, (_keyModifiers & KeyModifiers.Shift) != 0 ? -1 : 1);
+                return Handled();
             default: return false;
         }
-        NeedsRender = true;
-        return true;
+        // The carried item, or the one put back, keeps the keyboard however the app builds it again (#2123).
+        _zoneKept = (zone.ItemNode.Id, 0);
+        return Handled();
+
+        bool Handled()
+        {
+            NeedsRender = true;
+            return true;
+        }
     }
 
     /// <summary>Space on the focused item, or inside it, picks it up for the keyboard when its zone takes items. Answers
@@ -308,6 +333,7 @@ public sealed partial class PhotonHost
             var picked = DropAt(zone, node, bounds, box.X - bounds.X, box.Y - bounds.Y);
             Report(zone, (regions[zoneAt].Element, node, picked));
             Speak(zone, Words(zone, words => words.PickedUp, regions[zoneAt].Element, node, picked));
+            _zoneKept = (item.Id, 0);
             return true;
         }
         return false;
@@ -432,6 +458,19 @@ public sealed partial class PhotonHost
             if (ReferenceEquals(regions[i].Element, zone)) return regions[i].Bounds;
         }
         return default;
+    }
+
+    /// <summary>Whether the focus is on the item <paramref name="id"/> names in the last frame, or inside it.</summary>
+    private bool FocusInsideZoned(string id)
+    {
+        if (_focusedAt is not { IsActive: true } focused || _lastFrame is not { } frame) return false;
+        var regions = frame.SortRegions;
+        for (var i = 0; i < regions.Count; i++)
+        {
+            if (regions[i].Node is not DragItem item || item.Id != id) continue;
+            return ReferenceEquals(focused, regions[i].Element) || IsUnder(focused, regions[i].Element);
+        }
+        return false;
     }
 
     /// <summary>The item the keyboard dropped, where the app built it: the focus goes to the first stop inside it, as

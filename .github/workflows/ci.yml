@@ -215,9 +215,11 @@ jobs:
 
   # The docs guards read the wiki at a pull request's own wiki branch when there is one, and master
   # otherwise (#406), and the checkout that decides it is a script. This proves it against a fixture
-  # wiki, reading each run's page rather than its exit code: the branch it should read, a name that
-  # is only the tail of a branch, a wiki it cannot list (which must fail, not read master), and a
-  # branch name written to run, which must not.
+  # wiki, reading each run's page rather than its exit code: the branch it should read, for a pull
+  # request and for a run dispatched on a branch (#2516), a fork's branch, a name that is only the tail
+  # of a branch, a wiki it cannot list (which must fail, not read master), and a branch name written
+  # to run, which must not. It also reads this file, and fails when a step that checks the wiki out
+  # does not pass every fact the branch is decided from.
   wiki-checkout:
     runs-on: ubuntu-latest
     permissions:
@@ -312,6 +314,16 @@ jobs:
 
       - name: Type-check and test the runtime (embedded bun)
         run: dotnet build src/eQuantic.UI.Runtime -t:TestRuntime
+
+      # The architecture review's two instruments run once before each major (#2355), so nothing else
+      # compiles them between reviews. This does, with the library they share, in a job a pull request's
+      # own run takes and the ruleset requires, so a change that breaks one fails its pull request and not
+      # the day of the next review.
+      - name: The architecture review's instruments compile
+        shell: bash
+        run: |
+          dotnet build scripts/surface-inventory.cs -p:UseSharedCompilation=false
+          dotnet build scripts/registration-probe.cs -p:UseSharedCompilation=false
 
   # Build platform-specific runtime packages
   package-extension:
@@ -640,12 +652,15 @@ jobs:
         continue-on-error: true
         env:
           # A pull request that changes what the wiki must say carries its pages on a wiki branch
-          # named like its own, and the guards read that branch; anything else reads master (#406).
-          # Only this repository's pull requests: a branch name is unique here, and only here can
-          # anyone push a wiki branch, while a fork's branch can repeat one of ours and would read
-          # another pull request's pages. Through the environment: a branch name is text someone
-          # else wrote, and `${{ }}` substitution happens before the shell ever sees it.
-          EQ_WIKI_BRANCH: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.head_ref || '' }}
+          # named like its own, and the guards read that branch, as does a run dispatched on it;
+          # anything else reads master (#406, #2516). The script decides it from the run's facts,
+          # and its self-test proves each case and that every step like this one passes all four.
+          # Through the environment: a branch name is text someone else wrote, and `${{ }}`
+          # substitution happens before the shell ever sees it.
+          EQ_EVENT: ${{ github.event_name }}
+          EQ_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          EQ_HEAD_REF: ${{ github.head_ref }}
+          EQ_REF: ${{ github.ref }}
           # A merge queue's run reads master with the wiki branch of every pull request between main
           # and its head merged onto it (#1308, #2442); the script asks the API for them, with the
           # run's token.
@@ -670,6 +685,10 @@ jobs:
           # Conformance must FAIL (not skip) if no JS engine works on the runner.
           EQ_REQUIRE_JS: "1"
           EQ_TEST_GROUP: ${{ matrix.group }}
+          # The Windows runner's session is the job's own, so the person's settings tests may switch client-area
+          # animations and the high contrast feature there and put them back (#499). Measured on the runner: the
+          # broadcast arrives when the setting is written to the profile, as Settings writes it.
+          EQ_DRIVE_THE_SETTINGS: ${{ matrix.os == 'windows-latest' && '1' || '' }}
         run: |
           set -uo pipefail
           # EVERY project reports, and the step fails at the END. `set -e` with a plain loop stops at
@@ -781,7 +800,10 @@ jobs:
         shell: bash
         continue-on-error: true
         env:
-          EQ_WIKI_BRANCH: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.head_ref || '' }}
+          EQ_EVENT: ${{ github.event_name }}
+          EQ_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          EQ_HEAD_REF: ${{ github.head_ref }}
+          EQ_REF: ${{ github.ref }}
           # In a merge queue's run, the wiki as the group will leave it, as on the other legs (#1308).
           EQ_QUEUE_HEAD: ${{ github.event.merge_group.head_sha }}
           EQ_QUEUE_REF: ${{ github.event.merge_group.head_ref }}

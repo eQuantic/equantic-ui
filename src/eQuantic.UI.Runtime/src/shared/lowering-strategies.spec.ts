@@ -24,6 +24,7 @@ const OWNERS: Record<string, () => Promise<unknown>> = {
   'shared/canvas-node': () => import('./canvas-node'),
   'shared/code-surface-node': () => import('./code-surface-node'),
   'shared/custom-layout-nodes': () => import('./custom-layout-nodes'),
+  'shared/focus-nodes': () => import('./focus-nodes'),
   'shared/layout-builder-node': () => import('./layout-builder-node'),
   'shared/listener-node': () => import('./listener-node'),
   'shared/raw-gesture-detector-node': () => import('./raw-gesture-detector-node'),
@@ -85,7 +86,8 @@ describe('a deferred kind lowered before its owner has loaded', () => {
     await import('./runtime-exports'); // registers the element engine, as a page's boot does
     const { lowerVisualNode } = await import('./lowering');
     const { Text } = await import('./vocabulary');
-    const context = { textPrimary: { light: { r: 0, g: 0, b: 0, a: 255 }, dark: { r: 255, g: 255, b: 255, a: 255 } } };
+    const { ColorToken } = await import('./value-types');
+    const context = { textPrimary: new ColorToken({ r: 0, g: 0, b: 0, a: 255 }, { r: 255, g: 255, b: 255, a: 255 }) };
     // A plain object of the node's shape: its class is the module that never ran.
     const surface = { nodeKind: 'codeSurface', child: new Text('x'), options: null, notes: [] } as unknown as Parameters<typeof lowerVisualNode>[0];
 
@@ -165,7 +167,7 @@ describe('the core lowering reaches no deferred lowering', () => {
   }
 
   it('finds the deferred lowerings, by the kinds they register', () => {
-    expect(registrars.length).toBe(13);
+    expect(registrars.length).toBe(14);
     expect(registrars.flatMap(registeredBy).sort()).toEqual(deferred.map(({ kind }) => kind).sort());
   });
 

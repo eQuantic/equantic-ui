@@ -158,7 +158,11 @@ is not the owner's.
    Documentation below): the next pull request's guards read both, and a queue's run reads the wiki
    branches of its whole group already merged onto master.
 5. **A release is Edgar's call.** Merging a pull request never implies one; `CLAUDE.md`'s Version
-   Management section says what a bump touches.
+   Management section says what a bump touches. A release that opens a stable major line (1.0.0, then
+   each major after it) is preceded by the architecture review, run from
+   `.claude/skills/architecture-review` once the release's coordinator says every delivery that shapes a
+   contract is on `main`, and its tag waits while an issue the review filed for a contract finding is
+   open (#2355).
 
 Do not open thin pull requests: group a coherent body of work (a slice, a family of bugs, a refactor
 and the net that proves it). Commits inside it stay small; the pull request is the unit that must be
@@ -180,7 +184,8 @@ same pull request. The wiki reads in five languages, English at its root and Por
 French and German at `locale/<culture>/<Page>-<culture>.md`, and a wiki page changes in every one of
 them it is written in, a new page in all five, in one commit on a branch of the wiki repository named
 exactly like the pull request's own branch. CI checks that branch out for the
-docs guards when it exists (`scripts/checkout-wiki.sh`), so the pull request is checked against the
+docs guards when it exists (`scripts/checkout-wiki.sh`), on the pull request's run and on a run
+dispatched on its branch, so the pull request is checked against the
 pages it brings, while every other one still reads master, and so does a pull request from a fork,
 whose branch name can repeat one of this repository's. When the pull request merges, its wiki
 branch is merged into the wiki's master (rebased on master first if master has moved) and deleted.
@@ -257,6 +262,25 @@ of a page than its prose. So a page is written the way the site reads it (#2181)
   cut before a page was split (wiki `3ae92e6` for Code Editor and Photon, `3809ed9` for Components)
   that changes a section which moved conflicts where it rebases on master: its change goes, whole
   and in every language, on the page its section moved to (#2289).
+
+The company's site, [equantic.tech](https://equantic.tech), says what eQuantic.UI is too, and is
+itself an app built on a release of it. Its repository, `eQuantic/equantic-web`, is private and sits
+beside this one at `../equantic-web`. Its `/ui` page, the framework's line in its menu, products and
+search, the frontend section of its install page, its tutorials, its code samples and its Auth
+product's hosted screens describe the framework or show code written against it, in five languages,
+and that code is text nothing compiles: when this was written, the counter on `/code-samples` still
+built its tree with `new`, where an app writes factories. No release here moves that site, and
+nothing here fails when a sentence there stops being true (#2539). So a pull request that changes
+what the framework does or what an app writes to use it, a capability, a target, a public name, a
+setting, a template, a command, searches that site's `src/` on its `origin/main` for what it
+changes, and its body says what it found: the site's pull request that corrects it, opened beside
+this one, or that the site says nothing it changes. A sentence the change makes false is corrected
+at once, so the site never says what the framework no longer does. What the site can show only once
+the change is on nuget.org, an example of a new API or a capability to announce, goes into the
+site's bump to that release, which follows every release in a pull request of the site's own
+(`global.json` and `Directory.Build.props` together). The site's `UiCopyTests` lists the keys that
+describe the framework and holds them to carrying no number: a count, a size or a version is a link
+to ui.equantic.tech, never a copy.
 
 `docs/LEDGER.md` keeps the history, one entry per event, citing the issue. The entry is written as a
 file of its own under `docs/ledger/`, never into `docs/LEDGER.md`: every pull request used to add

@@ -47,10 +47,9 @@ public class TableViewportGlideTests
             Marks = marks,
             Scroll = scroll,
         };
-        var host = new PhotonHost(table, PhotonTheme.Instance, ThemeMode.Light, 900, 600)
+        var host = new PhotonHost(table, PhotonTheme.Instance, TestSettings.Light with { ReducedMotion = reducedMotion }, 900, 600)
         {
             SmoothScroll = false,
-            ReducedMotion = reducedMotion,
         };
         for (var t = 0; t < 4; t++) host.RenderFrame(new DisplayListBuilder(), t * 16);
         return (host, marks, scroll);

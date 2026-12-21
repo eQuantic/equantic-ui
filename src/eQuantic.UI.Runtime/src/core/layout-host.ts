@@ -80,7 +80,7 @@ export class LayoutHost {
    * again; the old page's position is replaced by the new one's.
    *
    * A page of the same type as the one it replaces is keyed apart, or the engine would keep the old
-   * instance at the position and hand it the new one's configuration (`Element.canUpdate`): a
+   * instance at the position and hand it the new one's configuration (`BuildOwner.canUpdate`): a
    * navigation is a new page, as it is without a layout, where each one is a fresh instance. A page
    * of another type needs no key, and keeps the DOM patched position by position.
    *

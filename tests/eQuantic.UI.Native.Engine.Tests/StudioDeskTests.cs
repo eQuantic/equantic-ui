@@ -32,7 +32,7 @@ public class StudioDeskTests
     [Fact]
     public void TheDesk_TilesTheCatalogsDrawing_AtTheArtworksAspect()
     {
-        var host = new PhotonHost(new DeskScreen(), PhotonTheme.Instance, ThemeMode.Light, 1180, 820)
+        var host = new PhotonHost(new DeskScreen(), PhotonTheme.Instance, TestSettings.Light, 1180, 820)
         {
             IconRasterizer = new PortableIconRasterizer(),
             SmoothScroll = false,

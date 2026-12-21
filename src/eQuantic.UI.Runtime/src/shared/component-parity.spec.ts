@@ -79,6 +79,7 @@ import {
   VectorShape,
 } from './vocabulary';
 import { AnimatedBuilder } from './animated-builder-node';
+import { Focus, FocusScope } from './focus-nodes';
 import { Listener } from './listener-node';
 import { RawGestureDetector } from './raw-gesture-detector-node';
 import { Sortable, SortableItem } from './sortable-nodes';
@@ -272,6 +273,47 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     return node;
   };
   const still = (node: unknown) => ({ node, presses: [] });
+  // The C# CollapsedBoxes: a collapsing header over a box that names every member a collapsed look can, over a resting
+  // look of its own and a transition that must leave the named members out, and a fill with a hover.
+  const collapsedBoxes = (simulated: boolean) => {
+    const header = new Pinned(
+      column(
+        0,
+        new Box(
+          new BoxStyle({
+            width: 96,
+            height: 96,
+            opacity: 0.8,
+            background: photonTheme.surface,
+            transition: new TransitionSpec(StyleChannels.colors | StyleChannels.opacity | StyleChannels.transform),
+            shadows: [new ShadowSpec(2, 4, 0, photonTheme.border)],
+            scrolled: new StyleDiff({ opacity: 0.3 }),
+            collapsed: new StyleDiff({
+              opacity: 0,
+              background: photonTheme.surfaceSubtle,
+              foreground: photonTheme.textPrimary,
+              borderColor: photonTheme.border,
+              backdropBlur: 12,
+              transform: new Transform2D(0, -8, 90, 0.5, 0.5),
+              shadows: [new ShadowSpec(4, 8, 0, photonTheme.focusRing), new ShadowSpec(1, 2, 3, photonTheme.border)],
+            }),
+          }),
+        ),
+        new Box(
+          new BoxStyle({
+            width: 80,
+            height: 32,
+            background: photonTheme.surfaceSubtle,
+            collapsed: new StyleDiff({ background: photonTheme.surface, elevation: 2 }),
+            hover: new StyleDiff({ background: photonTheme.surfaceHighlight }),
+          }),
+        ),
+      ),
+      0,
+      { collapseExtent: 144 },
+    );
+    return simulated ? new Simulated(1, header) : header;
+  };
   // The C# ControlStates: a raised surface with a hover, a focus and a press, and its pressed fill.
   const controlStates = () =>
     new Pressable(
@@ -511,6 +553,10 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'listener-translucent': still(new Listener(new Box(new BoxStyle({ height: 40 })), { behavior: 'translucent' })),
     'listener-holds': still(new Listener(new Box(new BoxStyle({ height: 40 })), { holdsPointer: true })),
     'raw-gesture-detector': still(new RawGestureDetector(new Box(new BoxStyle({ width: SizeValue.fill, height: 40 })), [])),
+    focus: still(new Focus(new Box(new BoxStyle({ width: SizeValue.fill, height: 40 })))),
+    'focus-around-a-control': still(new Focus(new Pressable(new Box(new BoxStyle({ width: 40, height: 40 })), () => {}))),
+    'focus-scope': still(new FocusScope(new Box(new BoxStyle({ width: SizeValue.fill, height: 40 })))),
+    'focus-that-may-not-take-the-focus': still(new Focus(new Box(new BoxStyle({ width: SizeValue.fill, height: 40 })), null, false, null, false)),
     // A subtree faded along a gradient (#1938): the C# cases of the same names, written by `opacityGradientCss`.
     'opacity-mask-linear': still(
       new OpacityMask(new LinearOpacityGradient(135, [new OpacityStop(0, 1), new OpacityStop(1, 0)]), new Box(new BoxStyle({ width: SizeValue.fill, height: 40 }))),
@@ -606,6 +652,11 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         ),
       ),
     ),
+    'pinned-collapsing': still(
+      new Pinned(new Box(new BoxStyle({ height: 200 })), 56, { collapseExtent: 144 }),
+    ),
+    'header-collapsed-boxes': still(collapsedBoxes(false)),
+    'header-collapsed-boxes-simulated': still(collapsedBoxes(true)),
     'box-hover-border-edge': still(
       new Box(
         new BoxStyle({
@@ -667,6 +718,37 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     pagination: still(new Pagination(5, 2)),
     'page-indicator': still(new PageIndicator(4, 1)),
     tooltip: still(new Tooltip(new Text('hover', 'bodyM', photonTheme.textPrimary), VisualNode.fromString('the tip'))),
+    'tooltip-around-a-lent-pressable': still(
+      new Tooltip(
+        new Pressable(new IconButton(new Icon(IconGlyph.fromIcons('info')), 'Help'), () => {}),
+        VisualNode.fromString('Opens the help'),
+      ),
+    ),
+    'pressable-with-an-empty-label-around-a-button': still(
+      new Pressable(new IconButton(new Icon(IconGlyph.fromIcons('info')), 'Help'), () => {}, { label: '' }),
+    ),
+    'pressable-around-a-link': still(
+      new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}, { label: 'Help' }),
+    ),
+    'pressable-around-a-pressable-around-a-link': still(
+      new Pressable(new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}), () => {}, {
+        label: 'Open',
+      }),
+    ),
+    'pressable-around-a-yielded-checkbox': still(
+      new Pressable(
+        new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}, { role: 'checkbox' }),
+        () => {},
+        { label: 'Open' },
+      ),
+    ),
+    'pressable-around-a-disabled-yielded-pressable': still(
+      new Pressable(
+        new Pressable(new Link('/help', new Icon(IconGlyph.fromIcons('info'))), () => {}, { disabled: true }),
+        () => {},
+        { label: 'Open' },
+      ),
+    ),
     'tooltip-escaped-message': still(
       new Tooltip(new Text('save', 'bodyM', photonTheme.textPrimary), VisualNode.fromString('Save & close <now>')),
     ),
@@ -1466,16 +1548,11 @@ function canonical(node: HtmlNode): unknown {
   // it emits neither the channel key nor the listener that reports back through it. Recognised by
   // the key itself rather than by tag, and only there — a scroll handler anywhere else still counts.
   const scrollView = 'data-eq-scroll' in (node.attributes ?? {});
-  // A COMPOSITE's mount hook is the client's alone: it keeps the host it gives the keyboard back to
-  // (Navigable.FocusVersion, #1532), and the server has no keyboard to give. Recognised by the composite's
-  // own role, and only there: a mount hook anywhere else still counts.
-  const composite = node.attributes?.role === 'tree' || node.attributes?.role === 'grid';
   result.events = Object.keys(node.events ?? {})
     .filter(
       (name) =>
         !(entry && CLIENT_ONLY_EVENTS.has(name)) &&
-        !(scrollView && name === 'scroll') &&
-        !(composite && name === 'eq:mounted'),
+        !(scrollView && name === 'scroll'),
     )
     .sort();
   result.children = (node.children ?? []).map(canonical);

@@ -1153,3 +1153,63 @@ method's parameters SHALL say their types.
 
 - **WHEN** a lambda is written `(_, _) => 7`
 - **THEN** its parameters cross as `_` and `__`, and the lambda answers 7 as C# does
+
+### Requirement: An unboxing refuses a value of another type
+
+An explicit unboxing conversion the bound tree shows SHALL refuse, with .NET's InvalidCastException and at the
+point C# runs it, a value that cannot be a boxed value of its target type: for an integer, a value that is not
+an integer of the target's kind inside its range; for a `double` and a `float`, a value that is not a number;
+for a `decimal`, a value that is not a decimal; for a `char`, a value that is not one UTF-16 code unit; for a
+`bool`, a value that is not a boolean; for an enum, a value that is not of its underlying type; and for a struct
+or a record struct of the app's, a value that is not an instance of it. A nullable target SHALL let null
+through and check a value as its underlying type is checked, and a target that is not nullable SHALL refuse
+null with a NullReferenceException. A value the browser holds alike for two types SHALL pass: an int and a
+double of one value are one number, and a char and a string of one character one string.
+
+#### Scenario: An unboxing named before an argument written after it
+
+- **WHEN** browser-side code runs `Calls.Pair(b: (int)o, a: Seq.Int(1))` over `object o = "text"`, inside a `try`
+  that catches the InvalidCastException
+- **THEN** the unboxing throws before `Seq.Int(1)` runs, as in .NET; the twin passed the string on and ran it
+
+#### Scenario: A fraction is no int
+
+- **WHEN** browser-side code unboxes `object o = 1.5;` with `(int)o`, `(int?)o` and `(Tone)o`
+- **THEN** each throws an InvalidCastException, as in .NET; each handed `1.5` on
+
+#### Scenario: A struct of the app's takes only itself
+
+- **WHEN** browser-side code unboxes `object o = new Duo(1);` with `(Point)o`, and `object p = new Point(3);` with `(Point)p`
+- **THEN** the first throws an InvalidCastException and the second gives the point, as in .NET
+
+#### Scenario: What the browser holds alike
+
+- **WHEN** browser-side code unboxes `object o = 2;` with `(double)o`
+- **THEN** it gives `2`, where .NET throws: an int and a double of one value are one number in the browser, the
+  limit the wiki states
+
+### Requirement: A method group of a call lowered by its type argument is the delegate its call is
+
+A method group of a method whose call the build lowers with what its type argument names, a read of a
+theme's value (`Value<T>`, `Get<T>`) and a lookup of an inherited value (`DependOn<T>`, `Find<T>`),
+SHALL be the delegate its call is: the call as the build translates it, made when the delegate is
+called, on the receiver read once when the delegate was made. Where the call is refused, the group
+SHALL be refused with the call's diagnostic, reported where the group is written.
+
+#### Scenario: A group of a theme's read
+
+- **WHEN** `Func<Inks> read = context.Theme.Value<Inks>` is made and called
+- **THEN** the browser's call carries the record's full name and its twin, and answers what
+  `context.Theme.Value<Inks>()` answers
+
+#### Scenario: A group of an inherited lookup
+
+- **WHEN** `Func<Theme?> scope = context.Find<Theme>` is made and called under a `Theme`
+- **THEN** it answers that `Theme` in the browser, where it answered nothing: the call it made named
+  no twin
+
+#### Scenario: A group whose call is refused
+
+- **WHEN** `Func<Tints> read = context.Theme.Value<Tints>` is made over a record of a package that
+  carries no sources
+- **THEN** the build fails with EQ2020 at the group

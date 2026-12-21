@@ -53,7 +53,7 @@ public class TextDirectionPhotonTests
             var log = new List<string>();
             var holder = new Holder(new Reader(log, "inside"));
             var host = new PhotonHost(new Column { new Reader(log, "page"), holder }, PhotonTheme.Instance,
-                ThemeMode.Light, 300, 200);
+                TestSettings.Light, 300, 200);
             Frame(host);
             log.Should().Equal("page RightToLeft", "inside LeftToRight");
 
@@ -100,7 +100,7 @@ public class TextDirectionPhotonTests
 
     private static PhotonHost Open(VisualNode root, float width = 360, float height = 200)
     {
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, width, height);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, width, height);
         host.RenderFrame(new DisplayListBuilder());
         return host;
     }
@@ -142,7 +142,7 @@ public class TextDirectionPhotonTests
         {
             var commands = UnderReading((string)reading[0]!, (TextDirection?)reading[1], root =>
             {
-                var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 120, 80) { IconRasterizer = rasterizer };
+                var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 120, 80) { IconRasterizer = rasterizer };
                 var builder = new DisplayListBuilder();
                 host.RenderFrame(builder);
                 return builder.Build().Commands.ToArray().Where(command => command.Kind == DrawCommandKind.Texture).ToArray();

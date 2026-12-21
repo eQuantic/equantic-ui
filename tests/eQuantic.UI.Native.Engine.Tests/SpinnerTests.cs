@@ -21,8 +21,8 @@ public class SpinnerTests
         float timeMs = 0, bool reducedMotion = false)
     {
         var builder = new DisplayListBuilder();
-        var frame = PhotonRealizer.Realize(root, 64, 64, Theme, ThemeMode.Light, ContrastLevel.Standard, builder,
-            timeMs: timeMs, reducedMotion: reducedMotion);
+        var frame = PhotonRealizer.Realize(root, 64, 64, Theme, TestSettings.Light with { ReducedMotion = reducedMotion }, builder,
+            timeMs: timeMs);
         return (frame, builder.Build().Commands.ToArray());
     }
 
@@ -96,7 +96,7 @@ public class SpinnerTests
 
         using var backend = new ReferenceBackend();
         using var surface = backend.CreateSurface(160, 48);
-        var host = new PhotonHost(row, PhotonTheme.Instance, mode, 160, 48);
+        var host = new PhotonHost(row, PhotonTheme.Instance, TestSettings.In(mode), 160, 48);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder, timeMs: 200); // phase 0.25 — bar 2 lit
         backend.Render(builder.Build(), surface);

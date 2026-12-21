@@ -463,7 +463,7 @@ public class SemanticsParityTests(ITestOutputHelper output)
         // differently would be the machine's culture talking, not the component.
         var (culture, uiCulture) = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
         CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
-        var host = new PhotonHost(subject.Build(), Theme, ThemeMode.Light, Width, Height);
+        var host = new PhotonHost(subject.Build(), Theme, TestSettings.Light, Width, Height);
         try
         {
             host.RenderFrame(new DisplayListBuilder());

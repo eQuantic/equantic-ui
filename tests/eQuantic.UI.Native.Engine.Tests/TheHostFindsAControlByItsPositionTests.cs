@@ -22,7 +22,7 @@ public class TheHostFindsAControlByItsPositionTests
 
     private static PhotonHost Open(VisualNode root)
     {
-        var host = new PhotonHost(root, Theme, ThemeMode.Light, 300, 200);
+        var host = new PhotonHost(root, Theme, TestSettings.Light, 300, 200);
         host.RenderFrame(new DisplayListBuilder());
         return host;
     }

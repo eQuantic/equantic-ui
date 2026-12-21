@@ -72,7 +72,7 @@ public class NodeStateTests
 
     private static PhotonHost Open(UiComponent root)
     {
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, Width, Height) { SmoothScroll = false };
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, Width, Height) { SmoothScroll = false };
         host.RenderFrame(new DisplayListBuilder());
         return host;
     }

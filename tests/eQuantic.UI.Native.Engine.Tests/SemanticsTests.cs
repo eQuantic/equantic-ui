@@ -51,7 +51,7 @@ public class SemanticsTests
     private static (PhotonHost Host, Page Page) Open(bool dialog = false)
     {
         var page = new Page { DialogOpen = dialog };
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 400);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 400);
         host.RenderFrame(new DisplayListBuilder());
         return (host, page);
     }
@@ -117,7 +117,7 @@ public class SemanticsTests
     public void SemanticsMatchFocusStops()
     {
         var page = new Page { DialogOpen = true };
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 400);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 400);
         var frame = host.RenderFrame(new DisplayListBuilder());
 
         var stopIds = frame.FocusStops.Select(s => s.Id).ToHashSet();
@@ -157,7 +157,7 @@ public class SemanticsTests
     [Fact]
     public void BeforeTheFirstFrame_ThereIsNothingToAnnounce()
     {
-        var host = new PhotonHost(new Page(), PhotonTheme.Instance, ThemeMode.Light, 400, 400);
+        var host = new PhotonHost(new Page(), PhotonTheme.Instance, TestSettings.Light, 400, 400);
 
         host.Semantics().Should().BeEmpty();
     }
@@ -181,7 +181,7 @@ public class SemanticsTests
     public void ATextEntry_AnnouncesItsLabel_OverThePlaceholder()
     {
         var (host, _) = Open();
-        var withLabel = new PhotonHost(new AxPage(), PhotonTheme.Instance, ThemeMode.Light, 400, 400);
+        var withLabel = new PhotonHost(new AxPage(), PhotonTheme.Instance, TestSettings.Light, 400, 400);
         withLabel.RenderFrame(new DisplayListBuilder());
 
         withLabel.Semantics().Single(s => s.Role == SemanticRole.TextField).Label
@@ -198,7 +198,7 @@ public class SemanticsTests
     public void ATextEntry_SaysWhetherItsValueFailsItsValidation(bool invalid)
     {
         var host = new PhotonHost(new TextEntry("ana@", _ => { }, label: "Email", invalid: invalid),
-            PhotonTheme.Instance, ThemeMode.Light, 400, 400);
+            PhotonTheme.Instance, TestSettings.Light, 400, 400);
         host.RenderFrame(new DisplayListBuilder());
 
         var field = host.Semantics().Single(s => s.Role == SemanticRole.TextField);
@@ -210,7 +210,7 @@ public class SemanticsTests
     public void Adjust_DrivesTheAdjustable_BothWays()
     {
         var page = new AxPage();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 400);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 400);
         host.RenderFrame(new DisplayListBuilder());
         var slider = host.Semantics().Single(s => s.Role == SemanticRole.Slider);
 
@@ -253,7 +253,7 @@ public class SemanticsTests
     public void ASlider_AnnouncesItsValue_AndTheWordsWhenTheCallerGivesThem()
     {
         var page = new VolumePage();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 400);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 400);
         host.RenderFrame(new DisplayListBuilder());
 
         var slider = host.Semantics().Single(s => s.Role == SemanticRole.Slider);
@@ -261,7 +261,7 @@ public class SemanticsTests
         slider.Value.Should().Be("0.4", "and the VALUE is what it holds");
 
         var spoken = new VolumePage { Spoken = "40%" };
-        var withWords = new PhotonHost(spoken, PhotonTheme.Instance, ThemeMode.Light, 400, 400);
+        var withWords = new PhotonHost(spoken, PhotonTheme.Instance, TestSettings.Light, 400, 400);
         withWords.RenderFrame(new DisplayListBuilder());
 
         withWords.Semantics().Single(s => s.Role == SemanticRole.Slider).Value
@@ -290,7 +290,7 @@ public class SemanticsTests
     [Fact]
     public void AProgressBar_AnnouncesItsName_AndHowFarAlong()
     {
-        var host = new PhotonHost(new UploadPage(), PhotonTheme.Instance, ThemeMode.Light, 400, 400);
+        var host = new PhotonHost(new UploadPage(), PhotonTheme.Instance, TestSettings.Light, 400, 400);
         host.RenderFrame(new DisplayListBuilder());
 
         var bar = host.Semantics().Single(s => s.Role == SemanticRole.ProgressIndicator);
@@ -309,7 +309,7 @@ public class SemanticsTests
     [Fact]
     public void AnIndeterminateBar_IsStillAnnounced_WithNoNumber()
     {
-        var host = new PhotonHost(new UploadPage { Done = null }, PhotonTheme.Instance, ThemeMode.Light, 400, 400);
+        var host = new PhotonHost(new UploadPage { Done = null }, PhotonTheme.Instance, TestSettings.Light, 400, 400);
         host.RenderFrame(new DisplayListBuilder());
 
         var bar = host.Semantics().Single(s => s.Role == SemanticRole.ProgressIndicator);
@@ -323,7 +323,7 @@ public class SemanticsTests
     public void AProgressBar_SpeaksTheWordsWhenTheCallerGivesThem()
     {
         var host = new PhotonHost(new UploadPage { Spoken = "3 of 7 files" },
-            PhotonTheme.Instance, ThemeMode.Light, 400, 400);
+            PhotonTheme.Instance, TestSettings.Light, 400, 400);
         host.RenderFrame(new DisplayListBuilder());
 
         host.Semantics().Single(s => s.Role == SemanticRole.ProgressIndicator).Value
@@ -346,7 +346,7 @@ public class SemanticsTests
     [InlineData(AdjustableRole.Radiogroup, SemanticRole.RadioGroup)]
     public void AGroupRoleAnnouncesNoValue_TheSameRuleTheWebApplies(AdjustableRole role, SemanticRole announcedAs)
     {
-        var host = new PhotonHost(new GroupPage { Role = role }, PhotonTheme.Instance, ThemeMode.Light, 400, 400);
+        var host = new PhotonHost(new GroupPage { Role = role }, PhotonTheme.Instance, TestSettings.Light, 400, 400);
         host.RenderFrame(new DisplayListBuilder());
 
         var announced = host.Semantics().Single(s => s.Role == announcedAs);

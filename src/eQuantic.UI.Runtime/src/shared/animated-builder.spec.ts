@@ -18,6 +18,8 @@ import { AnimatedBuilder } from './animated-builder-node';
 import { Curve, Column, MotionSpec, Text } from './runtime-exports';
 import type { AnimationRepeatValue } from './enums.generated';
 import type { VisualNodeValue } from './nodes';
+import { browserAnswering, settledUnder, type StubbedMotionQuery } from '../utils/test-reduced-motion';
+import { settleReducedMotion } from '../utils/reduced-motion';
 
 /** The standard curve's eased value at one half: bisection on the Bezier (0.2, 0, 0, 1), in Python. */
 const STANDARD_AT_HALF = 0.8778336048;
@@ -30,7 +32,7 @@ const endOfTask = () => new Promise<void>((resolve) => queueMicrotask(resolve));
 let queue: Array<{ id: number; run: (now: number) => void }> = [];
 let nextId = 1;
 let clock = 0;
-let reduced = false;
+let motion: StubbedMotionQuery;
 
 /** Runs the frames asked for before this call, at `now`, in the order they were asked for. */
 function frame(now: number): void {
@@ -44,7 +46,6 @@ beforeEach(() => {
   queue = [];
   nextId = 1;
   clock = 0;
-  reduced = false;
   document.body.innerHTML = '';
   vi.stubGlobal('requestAnimationFrame', (run: (now: number) => void) => {
     const id = nextId++;
@@ -55,10 +56,8 @@ beforeEach(() => {
     queue = queue.filter((entry) => entry.id !== id);
   });
   vi.spyOn(performance, 'now').mockImplementation(() => clock);
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: reduced && query.includes('prefers-reduced-motion'),
-    media: query,
-  }));
+  // The browser asks for no less motion, and the page has settled: the frame answers the browser (#499).
+  motion = settledUnder(false);
   getRootServiceProvider().registerInstance('IFrameTicker', new WebFrameTicker());
 });
 
@@ -369,7 +368,7 @@ describe('an AnimatedBuilder in the browser', () => {
 
   describe('under Reduce Motion', () => {
     it('draws the target on the first frame, ignoring from, and tells onEnd after it', () => {
-      reduced = true;
+      motion.report(true);
       const seen: number[] = [];
       let ended = 0;
       const holder: { container?: HTMLElement } = {};
@@ -393,10 +392,30 @@ describe('an AnimatedBuilder in the browser', () => {
       expect(ended).toBe(1);
       expect(seen).toEqual([1]);
       expect(queue).toHaveLength(0);
+      // The frame's answer, asked of the browser when the page settled and never again (#499).
+      expect(motion.asked).toBe(1);
+    });
+
+    it('moves as the server wrote it while the page hydrates, then is handed its target when the page settles (#499)', async () => {
+      motion = browserAnswering(true);
+      const page = new Page(1, { from: 0 });
+      const container = mount(page);
+      frame(0);
+      frame(50);
+      expect(shown(container), 'hydration builds with motion as the server wrote the page').toBeGreaterThan(0);
+      expect(shown(container)).toBeLessThan(1);
+
+      handed = [];
+      expect(settleReducedMotion(() => (page as unknown as { _scheduleRender(): void })._scheduleRender())).toBe(true);
+      await endOfTask();
+
+      expect(handed).toEqual([1]);
+      expect(shown(container)).toBe(1);
+      expect(motion.asked).toBe(1);
     });
 
     it('holds a repeating run at its target', () => {
-      reduced = true;
+      motion.report(true);
       const container = mount(new Page(1, { from: 0, repeat: 'restart' }));
 
       frame(0);
@@ -415,7 +434,7 @@ describe('an AnimatedBuilder in the browser', () => {
       expect(shown(container)).toBeLessThan(1);
 
       // No build runs: the setting changed under a page that holds still.
-      reduced = true;
+      motion.report(true);
       frame(60);
 
       expect(shown(container)).toBe(1);
@@ -428,7 +447,7 @@ describe('an AnimatedBuilder in the browser', () => {
       frame(0);
       frame(50);
 
-      reduced = true;
+      motion.report(true);
       frame(60);
       expect(shown(container)).toBe(1);
       frame(160);

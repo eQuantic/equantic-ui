@@ -48,7 +48,7 @@ public class AHoverInsideAControlTests
     [Fact]
     public void TheArrowNudges_WithThePointerOnTheLabel()
     {
-        var host = new PhotonHost(Button(), PhotonTheme.Instance, ThemeMode.Light, 400, 100);
+        var host = new PhotonHost(Button(), PhotonTheme.Instance, TestSettings.Light, 400, 100);
         var rest = FillIn(Frame(host), Arrow).Transform.M31;
 
         host.PointerMove(100, 20);
@@ -67,7 +67,7 @@ public class AHoverInsideAControlTests
             Width = 40, Height = 40, Background = Arrow,
             Hover = new StyleDiff { Transform = Transform2D.Translate(2, 0) },
         }));
-        var host = new PhotonHost(row, PhotonTheme.Instance, ThemeMode.Light, 400, 100);
+        var host = new PhotonHost(row, PhotonTheme.Instance, TestSettings.Light, 400, 100);
         var rest = FillIn(Frame(host), Arrow).Transform.M31;
 
         host.PointerMove(100, 20);
@@ -85,7 +85,7 @@ public class AHoverInsideAControlTests
             Width = 20, Height = 20, Background = Inner,
             Hover = new StyleDiff { Transform = Transform2D.Translate(0, 3) },
         }), () => { });
-        var host = new PhotonHost(Button(nested), PhotonTheme.Instance, ThemeMode.Light, 400, 100);
+        var host = new PhotonHost(Button(nested), PhotonTheme.Instance, TestSettings.Light, 400, 100);
         var rest = FillIn(Frame(host), Inner).Transform.M32;
 
         host.PointerMove(100, 20);
@@ -98,7 +98,7 @@ public class AHoverInsideAControlTests
     public void AControlWithNothingThatHovers_TakesNoHoverRegion()
     {
         static IReadOnlyList<HoverRegion> Regions(VisualNode node) =>
-            PhotonRealizer.Realize(node, 400, 100, PhotonTheme.Instance, ThemeMode.Light, ContrastLevel.Standard, new DisplayListBuilder()).HoverRegions;
+            PhotonRealizer.Realize(node, 400, 100, PhotonTheme.Instance, TestSettings.Light, new DisplayListBuilder()).HoverRegions;
 
         Regions(new Pressable(new Box(new BoxStyle { Width = 40, Height = 40, Background = Label }), () => { }))
             .Should().BeEmpty("nothing in it hovers");

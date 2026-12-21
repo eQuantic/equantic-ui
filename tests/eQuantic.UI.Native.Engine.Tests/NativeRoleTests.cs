@@ -285,7 +285,7 @@ public class NativeRoleTests
         page.Add(new SheetSurface(new Text("sheet", TypeRole.BodyM), new SheetController(rows: 2, cols: 2))
             { Label = "Budget" });
 
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 900);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 900);
         var frame = host.RenderFrame(new DisplayListBuilder());
         var reachable = frame.HitRegions.Select(region => region.Element.Id)
             .Concat(frame.FocusStops.Select(stop => stop.Id))
@@ -354,7 +354,7 @@ public class NativeRoleTests
         page.Add(new CodeSurface(new Text("code", TypeRole.BodyM), code) { Label = "Source" });
         page.Add(new SheetSurface(new Text("sheet", TypeRole.BodyM), sheet) { Label = "Budget" });
 
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 600);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 600);
         var frame = host.RenderFrame(new DisplayListBuilder());
 
         // The CODE surface: activate, then type — the controller is where the text has to land.
@@ -391,7 +391,7 @@ public class NativeRoleTests
         page.Add(new CodeSurface(new Text("code", TypeRole.BodyM), code) { Label = "Source" });
         page.Add(new Pressable(new Text("after", TypeRole.Label), () => { }) { Label = "After" });
 
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 400);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 400);
         var frame = host.RenderFrame(new DisplayListBuilder());
         var codeId = frame.CodeRegions[0].Element.Id;
 
@@ -423,7 +423,7 @@ public class NativeRoleTests
         var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
         page.Add(new CodeSurface(new Text("code", TypeRole.BodyM), code) { Label = "Source" });
 
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 400);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 400);
         host.RenderFrame(new DisplayListBuilder());
 
         host.FocusNext().Should().BeTrue();
@@ -456,7 +456,7 @@ public class NativeRoleTests
         var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
         page.Add(new Link("/home", new Text("home", TypeRole.Label)));
 
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 200);
         var frame = host.RenderFrame(new DisplayListBuilder());
         string? followed = null;
         host.NavigationRequested = destination => followed = destination;
@@ -488,7 +488,7 @@ public class NativeRoleTests
         var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
         page.Add(new Link("/pricing", new Text("pricing", TypeRole.Label)));
 
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 200);
         host.RenderFrame(new DisplayListBuilder());
         string? followed = null;
         host.NavigationRequested = destination => followed = destination;
@@ -520,7 +520,7 @@ public class NativeRoleTests
         var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
         page.Add(new Link("/outer", paragraph));
 
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 200);
         var frame = host.RenderFrame(new DisplayListBuilder());
 
         var outer = frame.Root.Element!.ChildAt(0)!;
@@ -555,7 +555,7 @@ public class NativeRoleTests
         var page = new Column(gap: 0) { Width = SizeValue.Fill };
         page.Add(new Navigable(_ => { }, [row]));
 
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 200);
         var frame = host.RenderFrame(new DisplayListBuilder());
         string? followed = null;
         host.NavigationRequested = destination => followed = destination;
@@ -582,7 +582,7 @@ public class NativeRoleTests
         var page = new Column(gap: 0) { Width = SizeValue.Fill };
         page.Add(new Link("", new Text("here", TypeRole.Label)));
 
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 200);
         var frame = host.RenderFrame(new DisplayListBuilder());
         var region = frame.LinkRegions.Should().ContainSingle().Subject;
 
@@ -635,7 +635,7 @@ public class NativeRoleTests
         var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
         page.Add(Control(outer, Control(inner, new Text("go", TypeRole.Label))));
 
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 200);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 200);
         var frame = host.RenderFrame(new DisplayListBuilder());
 
         var control = frame.Root.Element!.ChildAt(0)!;

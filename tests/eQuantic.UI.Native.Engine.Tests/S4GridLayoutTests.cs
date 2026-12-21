@@ -147,7 +147,7 @@ public class S4GridLayoutTests
 
         using var backend = new ReferenceBackend();
         using var surface = backend.CreateSurface(280, 140);
-        var host = new PhotonHost(grid, PhotonTheme.Instance, mode, 280, 140);
+        var host = new PhotonHost(grid, PhotonTheme.Instance, TestSettings.In(mode), 280, 140);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         backend.Render(builder.Build(), surface);

@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Components;
@@ -99,13 +102,14 @@ public static class UI
     public static Canvas Canvas(Action<ICanvasPainter> draw, SizeValue width = default,
         SizeValue height = default, Action<CanvasPointer>? onPointerDown = null,
         Action<CanvasPointer>? onPointerMove = null, Action<CanvasPointer>? onPointerUp = null,
-        Action? onPointerLeave = null, string? label = null) =>
+        Action? onPointerLeave = null, Action? onPointerCancel = null, string? label = null) =>
         new Canvas(draw, width, height)
         {
             OnPointerDown = onPointerDown,
             OnPointerMove = onPointerMove,
             OnPointerUp = onPointerUp,
             OnPointerLeave = onPointerLeave,
+            OnPointerCancel = onPointerCancel,
             Label = label,
         };
 
@@ -325,8 +329,12 @@ public static class UI
         new SafeArea(child, edges);
 
     /// <summary>Scroll-anchored chrome (spec S7): pins to the viewport start once scrolled.</summary>
-    public static Pinned Pinned(VisualNode child, float offset = 0) =>
-        new Pinned(child, offset);
+    /// <param name="child">The header.</param>
+    /// <param name="offset">Where the header pins, from the viewport's start.</param>
+    /// <param name="collapseExtent">How far the header scrolls past <paramref name="offset"/> before it pins, the
+    /// part of it that collapses (<see cref="Primitives.Pinned.CollapseExtent"/>).</param>
+    public static Pinned Pinned(VisualNode child, float offset = 0, float collapseExtent = 0) =>
+        new Pinned(child, offset) { CollapseExtent = collapseExtent };
 
     /// <summary>The viewport layer: the child escapes the page flow and paints above it.</summary>
     public static Overlay Overlay(VisualNode child, bool modal = true, string? label = null, bool alert = false,
@@ -434,9 +442,9 @@ public static class UI
     /// <summary>
     /// A part named by its author, on every target: <paramref name="child"/> is heard as one stop, a picture named
     /// <paramref name="label"/>, and nothing it draws is heard besides. For a composite with no words of its own, a
-    /// glyph and a decoration a builder draws, standing outside any control and any <see cref="LabelPart"/> or
-    /// <see cref="DescriptionPart"/> (#2096); wrap no control in it. An empty label names nothing and the part reads as
-    /// its child. It draws nothing and adds no geometry.
+    /// glyph and a decoration a builder draws; inside a control named by what it holds, a <see cref="LabelPart"/> or a
+    /// <see cref="DescriptionPart"/>, its label is the word it gives (#2096). Wrap no control in it. An empty label
+    /// names nothing and the part reads as its child. It draws nothing and adds no geometry.
     /// </summary>
     public static Semantics Semantics(VisualNode child, string label = "") => new Semantics(child) { Label = label };
 
@@ -668,11 +676,12 @@ public static class UI
         Action? onDismiss = null) =>
         new Banner(status, title, content, style, primaryAction, secondaryAction, onDismiss);
 
-    /// <summary>A check, with the tail a form row needs: the title beside the box, which names it, and the
-    /// disabled bit a batch operation turns on across a whole list.</summary>
+    /// <summary>A check, with the tail a form row needs: the title beside the box, which names it, the disabled bit
+    /// a batch operation turns on across a whole list, and the label a reader hears where no words are drawn beside
+    /// the box (#2432).</summary>
     public static Checkbox Checkbox(bool @checked, Action? onChanged = null, VisualNode? title = null,
-        SelectionControlsTheme? style = null, bool disabled = false) =>
-        new Checkbox(@checked, onChanged, title, style) { Disabled = disabled };
+        SelectionControlsTheme? style = null, bool disabled = false, string? label = null) =>
+        new Checkbox(@checked, onChanged, title, style) { Disabled = disabled, Label = label };
 
     /// <summary>One choice of several, every option a radio named by its entry in
     /// <paramref name="options"/>; <paramref name="optionBuilder"/> draws what an option shows, by its
@@ -1125,6 +1134,30 @@ public static class UI
         IReadOnlyList<GestureRecognizerFactory> gestures,
         HitTestBehavior behavior = HitTestBehavior.DeferToChild) =>
         new RawGestureDetector(child, gestures) { Behavior = behavior };
+
+    /// <summary>
+    /// <paramref name="child"/>, whose focus <paramref name="focusNode"/> holds (#1897): the node asks for the keyboard
+    /// on the child's first stop, tells when the child has it, and Tab reaches it in the tree's order. A child with no
+    /// control of its own becomes a stop itself. Given no node, the realizer keeps one at this position.
+    /// <paramref name="autofocus"/> asks for the keyboard once, when it first appears, unless it is already inside the
+    /// nearest <see cref="FocusScope"/>, and of several the first in the tree's order takes it;
+    /// <paramref name="onFocusChange"/> hears <see cref="FocusNode.HasFocus"/> when
+    /// it changes; <paramref name="canRequestFocus"/> and <paramref name="skipTraversal"/> are written onto the node
+    /// at every build when given.
+    /// </summary>
+    public static Focus Focus(VisualNode child, FocusNode? focusNode = null, bool autofocus = false,
+        Action<bool>? onFocusChange = null, bool? canRequestFocus = null, bool? skipTraversal = null) =>
+        new Focus(child, focusNode, autofocus, onFocusChange, canRequestFocus, skipTraversal);
+
+    /// <summary>
+    /// <paramref name="child"/>, a group of stops the focus walks inside, held by <paramref name="node"/> (#1897): Tab
+    /// goes through its traversable stops, and <paramref name="traversalEdgeBehavior"/> says what it does past the last
+    /// one: wrap (the default), stay, or go on in the scope around this one. Given no node, the realizer keeps one at
+    /// this position.
+    /// </summary>
+    public static FocusScope FocusScope(VisualNode child, FocusScopeNode? node = null, bool autofocus = false,
+        Action<bool>? onFocusChange = null, TraversalEdgeBehavior? traversalEdgeBehavior = null) =>
+        new FocusScope(child, node, autofocus, onFocusChange, traversalEdgeBehavior);
 
     /// <summary>
     /// A menu of <paramref name="items"/> for what <paramref name="child"/> is, opened where a person asks for it

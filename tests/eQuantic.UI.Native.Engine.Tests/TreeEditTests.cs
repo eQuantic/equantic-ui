@@ -116,7 +116,7 @@ public class TreeEditTests : IDisposable
     private static Harness Open(Page? page = null)
     {
         page ??= new Page();
-        var harness = new Harness(new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 360, 480), page);
+        var harness = new Harness(new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 360, 480), page);
         harness.Frame();
         harness.Key("Tab");
         return harness;
@@ -151,6 +151,33 @@ public class TreeEditTests : IDisposable
         harness.Key("ArrowDown");
         harness.Key("Enter");
         harness.Page.Pressed.Should().Equal("src/Ui.cs");
+    }
+
+    /// <summary>
+    /// The field's Enter asks the tree's focus node for the keyboard, and the request waits for the write that removes
+    /// the field (#1897): until the next frame the keyboard is where the field left it, and the frame that no longer
+    /// draws the field gives it to the tree's one stop. The web twin is <c>tree-view-edit.spec.ts</c>.
+    /// </summary>
+    [Fact]
+    public void Enter_GivesTheKeyboardBack_InTheFrameThatNoLongerDrawsTheField()
+    {
+        var harness = OnAppCs();
+        var tree = harness.Host.FocusedId;
+        tree.Should().NotBeNull("the tree's one stop has the keyboard");
+
+        harness.Key("F2");
+        var field = harness.Host.FocusedId;
+        field.Should().NotBe(tree, "the field over the label took the keyboard");
+        harness.Type("Main.cs");
+
+        harness.Host.KeyDown("Enter");
+        harness.Host.FocusedId.Should().Be(field, "nothing is written yet: the field is still drawn, and the request waits");
+        harness.Host.HasTextFocus.Should().BeTrue("the field is still being edited until the write that removes it");
+
+        harness.Frame();
+        harness.Page.Renamed.Should().Equal("src/App.cs>Main.cs");
+        harness.Host.HasTextFocus.Should().BeFalse("the field is gone");
+        harness.Host.FocusedId.Should().Be(tree, "the frame that no longer draws the field gives the tree the keyboard");
     }
 
     [Fact]

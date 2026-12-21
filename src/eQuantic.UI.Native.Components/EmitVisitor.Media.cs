@@ -180,7 +180,7 @@ internal sealed partial class EmitVisitor
         // painter is handed out for THIS frame only — it is the frame being built.
         canvas.Draw(new PhotonCanvasPainter(s.Builder, s.Node.Bounds, s.Mode, s.Contrast));
         if (canvas.OnPointerDown is not null || canvas.OnPointerMove is not null
-            || canvas.OnPointerUp is not null || canvas.OnPointerLeave is not null)
+            || canvas.OnPointerUp is not null || canvas.OnPointerLeave is not null || canvas.OnPointerCancel is not null)
         {
             s.Input.Add(new CanvasRegion(s.Node.Bounds, canvas, PositionOf(s.Node)));
         }

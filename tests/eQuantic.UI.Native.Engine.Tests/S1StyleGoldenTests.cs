@@ -65,7 +65,7 @@ public class S1StyleGoldenTests
     {
         using var backend = new ReferenceBackend();
         using var surface = backend.CreateSurface(320, 340);
-        var host = new PhotonHost(Gallery(), PhotonTheme.Instance, mode, 320, 340);
+        var host = new PhotonHost(Gallery(), PhotonTheme.Instance, TestSettings.In(mode), 320, 340);
         var builder = new DisplayListBuilder();
         host.RenderFrame(builder);
         backend.Render(builder.Build(), surface);

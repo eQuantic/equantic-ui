@@ -28,7 +28,7 @@ public class CameraPreviewTests
     private static (RealizeResult Frame, DrawCommand[] Commands) Render(VisualNode root)
     {
         var builder = new DisplayListBuilder();
-        var frame = PhotonRealizer.Realize(root, 400, 300, PhotonTheme.Instance, ThemeMode.Light, ContrastLevel.Standard, builder);
+        var frame = PhotonRealizer.Realize(root, 400, 300, PhotonTheme.Instance, TestSettings.Light, builder);
         return (frame, builder.Build().Commands.ToArray());
     }
 
@@ -88,7 +88,7 @@ public class CameraPreviewTests
         // which is what makes the renderer re-upload one GPU slot instead of minting a leak.
         session.FrameVersion = 2;
         var builder = new DisplayListBuilder();
-        PhotonRealizer.Realize(node, 400, 300, PhotonTheme.Instance, ThemeMode.Light, ContrastLevel.Standard, builder);
+        PhotonRealizer.Realize(node, 400, 300, PhotonTheme.Instance, TestSettings.Light, builder);
         var textures = builder.Build().Textures;
         textures.Should().HaveCount(1);
         textures[0].Version.Should().Be(2);
@@ -115,7 +115,7 @@ public class CameraPreviewTests
             session.FrameVersion = frame;
 
             var builder = new DisplayListBuilder();
-            PhotonRealizer.Realize(node, 400, 300, PhotonTheme.Instance, ThemeMode.Light, ContrastLevel.Standard, builder);
+            PhotonRealizer.Realize(node, 400, 300, PhotonTheme.Instance, TestSettings.Light, builder);
             var texture = builder.Build().Textures.Should().ContainSingle().Subject;
 
             texture.Alpha.Should().BeSameAs(session.FrameBytes, "the frame drawn is the one published");

@@ -1,0 +1,191 @@
+{
+  "values": {
+    "eQuantic.UI.Web.Tests.ThemeBridgeTests\u002BCuraInks": {
+      "forest": {
+        "light": {
+          "r": 27,
+          "g": 94,
+          "b": 75,
+          "a": 255
+        },
+        "dark": {
+          "r": 156,
+          "g": 203,
+          "b": 171,
+          "a": 255
+        },
+        "moreLight": {
+          "r": 11,
+          "g": 58,
+          "b": 46,
+          "a": 255
+        },
+        "moreDark": {
+          "r": 200,
+          "g": 236,
+          "b": 210,
+          "a": 255
+        }
+      },
+      "paper": {
+        "light": {
+          "r": 255,
+          "g": 255,
+          "b": 255,
+          "a": 255
+        },
+        "dark": {
+          "r": 28,
+          "g": 23,
+          "b": 21,
+          "a": 255
+        }
+      }
+    },
+    "eQuantic.UI.Web.Tests.ThemeBridgeTests\u002BCuraType": {
+      "lead": {
+        "size": 24,
+        "lineHeight": 34.285713,
+        "weight": "semiBold",
+        "tracking": 0.22857144,
+        "maxScale": 1.3,
+        "mono": false,
+        "italic": true,
+        "family": {
+          "name": "Fraunces",
+          "files": [
+            {
+              "italic": true,
+              "assembly": "Cura.App",
+              "resource": "eQuantic.UI.Fonts/Fraunces-Italic.ttf",
+              "minWeight": 300,
+              "maxWeight": 700
+            }
+          ]
+        },
+        "fluid": {
+          "min": 18,
+          "percentOfWindow": 2.5,
+          "max": 24
+        }
+      },
+      "motto": "\u003C/script\u003E\u003Cscript\u003Ealert(1)\u003C/script\u003E"
+    }
+  },
+  "twins": {
+    "eQuantic.UI.Web.Tests.ThemeBridgeTests\u002BCuraInks": {
+      "name": "CuraInks",
+      "hydration": "{ forest: { of: ColorToken, members: {} }, paper: { of: ColorToken, members: {} } }",
+      "runtime": [
+        "ColorToken"
+      ]
+    },
+    "eQuantic.UI.Web.Tests.ThemeBridgeTests\u002BCuraType": {
+      "name": "CuraType",
+      "hydration": "{ lead: { of: TypeStyle, members: { size: \u0027single\u0027, lineHeight: \u0027single\u0027, weight: \u0027enum\u0027, tracking: \u0027single\u0027, maxScale: \u0027single\u0027, family: { of: FontFamily, members: { files: [{ of: FontFile, members: {} }] } }, fluid: { of: FluidSize, members: { min: \u0027single\u0027, percentOfWindow: \u0027single\u0027, max: \u0027single\u0027 } } } } }",
+      "runtime": [
+        "FluidSize",
+        "FontFamily",
+        "FontFile",
+        "TypeStyle"
+      ]
+    }
+  },
+  "expected": {
+    "forest": {
+      "light": {
+        "r": 27,
+        "g": 94,
+        "b": 75,
+        "a": 255
+      },
+      "dark": {
+        "r": 156,
+        "g": 203,
+        "b": 171,
+        "a": 255
+      },
+      "moreLight": {
+        "r": 11,
+        "g": 58,
+        "b": 46,
+        "a": 255
+      },
+      "moreDark": {
+        "r": 200,
+        "g": 236,
+        "b": 210,
+        "a": 255
+      },
+      "differsAtMore": true
+    },
+    "paper": {
+      "light": {
+        "r": 255,
+        "g": 255,
+        "b": 255,
+        "a": 255
+      },
+      "dark": {
+        "r": 28,
+        "g": 23,
+        "b": 21,
+        "a": 255
+      },
+      "moreLight": {
+        "r": 255,
+        "g": 255,
+        "b": 255,
+        "a": 255
+      },
+      "moreDark": {
+        "r": 28,
+        "g": 23,
+        "b": 21,
+        "a": 255
+      },
+      "differsAtMore": false
+    },
+    "lead": {
+      "size": 24,
+      "lineHeight": 34.285713,
+      "italic": true,
+      "family": "Fraunces",
+      "files": [
+        "Cura.App/eQuantic.UI.Fonts/Fraunces-Italic.ttf/300/700/True"
+      ],
+      "fluid": [
+        18,
+        2.5,
+        24
+      ]
+    },
+    "motto": "\u003C/script\u003E\u003Cscript\u003Ealert(1)\u003C/script\u003E"
+  },
+  "slot": {
+    "lead": [
+      24,
+      34.285713,
+      "semiBold",
+      0.22857144,
+      1.3,
+      false,
+      true,
+      [
+        "Fraunces",
+        [
+          "Cura.App",
+          "eQuantic.UI.Fonts/Fraunces-Italic.ttf",
+          300,
+          700,
+          true
+        ]
+      ],
+      [
+        18,
+        2.5,
+        24
+      ]
+    ]
+  }
+}
