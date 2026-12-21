@@ -221,7 +221,7 @@ public sealed class AppBuild
                     if (projects.Count > 0)
                         projectCompilation = ProjectCompilations.Create(assemblyName, allSourceFiles, assemblyPaths,
                             addStandardReferences, projects, Graph(), _options.ReferenceReader,
-                            _appSources?.ParseOptions ?? ParseDefaults.Options, out built);
+                            _appSources?.ParseOptions ?? ParseDefaults.Options, ReferenceSourceFiles(), out built);
                 }
                 catch (Exception ex)
                 {
@@ -520,23 +520,26 @@ public sealed class AppBuild
         // Reference-only sources (icon packs etc.): their .cs enter the compilation so the semantic model
         // can reach constant initializers for inlining, but they are NOT in the source directories so
         // nothing here is transpiled to a module.
-        var refSourcesFile = _options.ReferenceSourcesFile;
-        if (!string.IsNullOrEmpty(refSourcesFile) && File.Exists(refSourcesFile))
-        {
-            var refSourceCount = 0;
-            foreach (var dir in File.ReadAllLines(refSourcesFile).Select(l => l.Trim()).Where(l => l.Length > 0))
-            {
-                if (!Directory.Exists(dir)) continue;
-                foreach (var file in ProjectCompilationHelper.GetProjectSourceFiles(dir))
-                {
-                    allSourceFiles.Add(file);
-                    refSourceCount++;
-                }
-            }
-            if (refSourceCount > 0)
-                narration.WriteLine($"   Including {refSourceCount} reference-source file(s) for constant inlining");
-        }
+        var referenceSources = ReferenceSourceFiles();
+        allSourceFiles.AddRange(referenceSources);
+        if (referenceSources.Count > 0)
+            narration.WriteLine($"   Including {referenceSources.Count} reference-source file(s) for constant inlining");
         return allSourceFiles;
+    }
+
+    /// <summary>
+    /// The reference-only sources, an icon pack's above all, from the directories the SDK listed: they join the app's
+    /// compilation and every referenced project's (#2594), so a glyph a library names is inlined from its initializer
+    /// as the app's own pages inline it.
+    /// </summary>
+    private List<string> ReferenceSourceFiles()
+    {
+        var files = new List<string>();
+        var refSourcesFile = _options.ReferenceSourcesFile;
+        if (string.IsNullOrEmpty(refSourcesFile) || !File.Exists(refSourcesFile)) return files;
+        foreach (var dir in File.ReadAllLines(refSourcesFile).Select(l => l.Trim()).Where(l => l.Length > 0))
+            if (Directory.Exists(dir)) files.AddRange(ProjectCompilationHelper.GetProjectSourceFiles(dir));
+        return files;
     }
 
     /// <summary>

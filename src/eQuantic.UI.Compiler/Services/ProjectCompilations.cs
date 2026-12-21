@@ -36,13 +36,19 @@ internal static class ProjectCompilations
     /// <param name="read">How an assembly is read; null reads each file anew.</param>
     /// <param name="appOptions">What the app's files are parsed with; each project's are its own
     /// (<see cref="ReferencedProject.ParseOptions"/>).</param>
+    /// <param name="referenceSources">The reference-only sources the app's compilation holds, an icon pack's above all:
+    /// each project's compilation holds them too, so a glyph a library names is read from its initializer and inlined
+    /// as the app's pages inline it, where the pack's assembly alone left a name no module declares (#2594).</param>
     /// <param name="built">Each project a compilation was built for, with that compilation. A project
     /// with no C# source (another language's) keeps its assembly and is not here.</param>
     public static Compilation Create(string assemblyName, IEnumerable<string> sourceFiles,
         IEnumerable<string> assemblyPaths, bool addStandardReferences,
         IReadOnlyList<ReferencedProject> projects, ProjectGraph graph, Func<string, MetadataReference>? read,
-        CSharpParseOptions appOptions, out IReadOnlyDictionary<ReferencedProject, Compilation> built)
+        CSharpParseOptions appOptions, IReadOnlyList<string> referenceSources,
+        out IReadOnlyDictionary<ReferencedProject, Compilation> built)
     {
+        // Parsed once and shared: a tree may belong to every compilation that holds it.
+        var packTrees = Parse(referenceSources, appOptions);
         var sources = projects.ToDictionary(project => project, project => project.SourceFiles());
         var compiled = projects.Where(project => project.Sources is { } listed
             ? listed.OwnFiles.Count > 0
@@ -100,6 +106,7 @@ internal static class ProjectCompilations
                     references.Add(Build(dependency).ToMetadataReference());
             var trees = Parse(sources[project], project.ParseOptions);
             trees.Add(Declarations(project));
+            trees.AddRange(packTrees);
             return compilations[project] = CSharpCompilation.Create(
                 project.AssemblyName, trees, references, ProjectCompilationHelper.Options);
         }
