@@ -2,9 +2,9 @@ Every build and test runs through the host's lock, exactly as `python3 scripts/o
 
 ## 1. The measurement that could overturn D4, before any code
 
-- [ ] 1.1 With the owner at the Mac: move System Settings > Accessibility > Display > Text size to its largest, then, in a process that is not one of the apps the setting lists (a Swift probe compiled with `swiftc`, as design.md D1's), log `NSFont.preferredFont(forTextStyle: .body).pointSize`, Large Title's and Caption 2's, `FontSizeCategory` from `com.apple.universalaccess`, what AppKit's undeclared `NSApp.preferredContentSizeCategory` answers, and whether `NSApplicationPreferredContentSizeCategoryDidChangeNotification` reached an observer of the default centre while the slider moved; put the slider back. This is a measurement for the record: no code of the SDK calls the undeclared members (D4). Write the numbers into design.md, D4, with the date and the macOS build.
-  - Partly measured on 2026-12-20 (design.md, D4, item 9): the values at `DEFAULT`, and that no process can move the slider (the domain refuses the write, and System Events sees no window of System Settings). The leg at the largest size waits for the owner, with task 4.3.
-- [ ] 1.2 Check: Body still answers 13 at the largest setting. If it answers more, stop: D4 is revisited with the owner before group 3 (the read would be Body's preferred size over the HIG's 13), and nothing ships on a guess.
+- [x] 1.1 With the owner at the Mac: move System Settings > Accessibility > Display > Text size to its largest, then, in a process that is not one of the apps the setting lists (a Swift probe compiled with `swiftc`, as design.md D1's), log `NSFont.preferredFont(forTextStyle: .body).pointSize`, Large Title's and Caption 2's, `FontSizeCategory` from `com.apple.universalaccess`, what AppKit's undeclared `NSApp.preferredContentSizeCategory` answers, and whether `NSApplicationPreferredContentSizeCategoryDidChangeNotification` reached an observer of the default centre while the slider moved; put the slider back. This is a measurement for the record: no code of the SDK calls the undeclared members (D4). Write the numbers into design.md, D4, with the date and the macOS build.
+  - Partly measured on 2026-12-20 (design.md, D4, item 9): the values at `DEFAULT`, and that no process can move the slider (the domain refuses the write, and System Events sees no window of System Settings). The leg at the largest size was measured with the owner on 2026-12-21: `AX5`, and Body still 13.
+- [x] 1.2 Check: Body still answers 13 at the largest setting. If it answers more, stop: D4 is revisited with the owner before group 3 (the read would be Body's preferred size over the HIG's 13), and nothing ships on a guess.
 
 ## 2. One observation of a notification by block, two centres
 
@@ -35,10 +35,11 @@ Every build and test runs through the host's lock, exactly as `python3 scripts/o
 
 ## 4. The person's check, against the real System Settings
 
-- [ ] 4.1 Run `samples/PhotonDesktop` from a terminal and leave it on a screen of the Studio.
-- [ ] 4.2 The owner switches, one at a time and back, System Settings > Appearance (Light, Dark), Accessibility > Display > Increase contrast, and Reduce motion. Each switch must write one `the system's settings reached the host` line naming the new value (`Mode`, `Contrast = More`, `ReducedMotion = True`), and the screen and its state stay as they were.
-- [ ] 4.3 The owner moves Text size: no line is written and the type scale stays 1 (D4).
-- [ ] 4.4 Check: the lines, the macOS build and the date are written into design.md beside D1 and D2; a switch that wrote no line is a defect of group 3, not a note.
+- [x] 4.1 Run `samples/PhotonDesktop` from a terminal and leave it on a screen of the Studio.
+- [x] 4.2 The owner switches, one at a time and back, System Settings > Appearance (Light, Dark), Accessibility > Display > Increase contrast, and Reduce motion. Each switch must write one `the system's settings reached the host` line naming the new value (`Mode`, `Contrast = More`, `ReducedMotion = True`), and the screen and its state stay as they were.
+  - 2026-12-21, macOS 27.3 (26C62): every switch wrote its line (design.md, D1). The same screen before and after, by photograph; a scrolled position was not read.
+- [x] 4.3 The owner moves Text size: no line is written and the type scale stays 1 (D4).
+- [x] 4.4 Check: the lines, the macOS build and the date are written into design.md beside D1 and D2; a switch that wrote no line is a defect of group 3, not a note.
 
 ## 5. Documentation
 

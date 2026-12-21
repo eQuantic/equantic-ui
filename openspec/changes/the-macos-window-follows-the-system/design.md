@@ -48,14 +48,25 @@ Two ways were weighed:
 
 **Chosen: the view's method.** It is the narrowest documented hook, the one Apple describes for a view, it costs no class, and it fires only on a change. The screenshot path builds no window and draws one frame, so it follows nothing, as today. The callback reads the four again through `MacSystemSettings.Read` (which asks `NSApp.effectiveAppearance`, unchanged) and hands them to the follower.
 
-**Measured** (2026-12-20, a Swift probe compiled with `swiftc` on this Mac, a window whose content view overrides the method, the system in dark mode): at the window's attach the view was told once (`view=DarkAqua app=DarkAqua`). Assigning `NSApp.appearance = darkAqua` while already dark called the KVO observer and not the view; assigning `aqua` called both, and inside the view's method `NSApp.effectiveAppearance` was already `NSAppearanceNameAqua`; assigning `nil` called both, back to `DarkAqua`. The KVO observer was also called once with no assignment at all. The system's own switch (System Settings > Appearance) was not moved: that it reaches the same method is Apple's sentence [A1] and is the person's check in task 4.2, **not driven**.
+**Measured** (2026-12-20, a Swift probe compiled with `swiftc` on this Mac, a window whose content view overrides the method, the system in dark mode): at the window's attach the view was told once (`view=DarkAqua app=DarkAqua`). Assigning `NSApp.appearance = darkAqua` while already dark called the KVO observer and not the view; assigning `aqua` called both, and inside the view's method `NSApp.effectiveAppearance` was already `NSAppearanceNameAqua`; assigning `nil` called both, back to `DarkAqua`. The KVO observer was also called once with no assignment at all. The system's own switch (System Settings > Appearance) was moved by hand on 2026-12-21, in the person's check below.
+
+**The person's check** (task 4.2, 2026-12-21, macOS 27.3, build 26C62): `samples/PhotonDesktop` ran on the Studio's Custom layout screen while the owner moved System Settings, one switch at a time. Times are UTC, and each line is the window's own log:
+
+| The switch | What reached the host | Through |
+|---|---|---|
+| Appearance, Light then Dark | `Mode = Light` at 21:42:09, `Mode = Dark` at 21:42:23 | the view's method |
+| Increase contrast, on then off | `Contrast = More` at 21:42:36, `Contrast = Standard` at 21:42:40 | the view's method |
+| Reduce motion, on then off, three times | `ReducedMotion = True` and `False` in turn, six lines from 21:43:23 to 21:43:47 | the workspace's notification |
+| Text size, to its largest and back | no line, `TypeScale` still 1 | nothing, as D4 says |
+
+A photograph of the window before the first switch and after the last shows the same screen in the same mode. Whether a scrolled position is kept was not read in this check.
 
 ### D2. The contrast and less motion: the workspace's notification, on the workspace's centre
 
 `NSWorkspace.accessibilityDisplayOptionsDidChangeNotification` is "A notification that the workspace posts when any of the accessibility display options change… The notification object is the shared `NSWorkspace` instance… To receive this notification, use `notificationCenter` to register for it. If you use a different notification center to register, you won't receive the notification" [A4]. Both `accessibilityDisplayShouldIncreaseContrast` [A5] and `accessibilityDisplayShouldReduceMotion` [A6] say "To receive updates when this setting changes, register for the `accessibilityDisplayOptionsDidChangeNotification` notification using `notificationCenter`". Of the workspace's `notificationCenter`: "You can access this object safely from any thread in your app in macOS 10.6 and later" [A7].
 
 - One observer, on `NSWorkspace.sharedWorkspace.notificationCenter`, with the name AppKit exports (`NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification`, read through `AppKitNotifications.Symbol`, which throws when AppKit exports no such name, as `MacLifecycleObserver` does).
-- Delivered on the main queue (`NSOperationQueue.mainQueue`), so the follower assigns the host's settings on the thread that draws, whichever thread the system posts from. Which thread that is was not measured for a real change.
+- Delivered on the main queue (`NSOperationQueue.mainQueue`), so the follower assigns the host's settings on the thread that draws, whichever thread the system posts from. The system posts it on the main thread, read by an observer with no queue at every real switch of the person's check (2026-12-21, eight posts).
 - The reaction is the same as the appearance's: read the four, hand them to the follower. The notification carries no `userInfo` [A4], so there is nothing to read from it.
 
 **Measured** (the same probe): the notification posted on the workspace's centre reached an observer registered there, on the main thread, with the shared `NSWorkspace` as its object; an observer of the same name on the default centre heard nothing. `MacLifecycleObserver` registers on the default centre, so the observer here cannot simply be another name in its list.
@@ -66,7 +77,7 @@ Two ways were weighed:
 - **The block observation is shared, not copied.** `MacLifecycleObserver.Observe` (a block, AppKit's exported name, the token kept, removed on dispose) moves into one internal type that takes its centre, and both observers hold one: the lifecycle on the default centre, the settings on the workspace's. Principle 11: the shared behaviour is an object, not a second copy of the method.
 - **`PhotonWindow.Run` takes `ThemeMode? mode`, with no default**, null following the system, as the Windows window does since #499; the old `ThemeMode mode = ThemeMode.Light` goes (principle 13). The window reads the system once, lays the app's mode over it when there is one, builds the host, then `new SystemSettingsFollower(host, system, followsMode: mode is null)`, and the observer's action is `follower.Follow(MacSystemSettings.Read())`. The runner passes `options.Mode` as it is.
 - **The log line.** When a read changed the host's settings, the window writes `[photon] the system's settings reached the host (<appearance | display options>): <settings>`, as the Windows window and the Android activity do. It is what the person's check reads, and it exists only when a change reached the host.
-- Both hooks may fire for one change, if Increase Contrast also changes the app's effective appearance (AppKit has high-contrast appearance names; whether a switch of the setting calls the view's method was not driven). The follower drops a read in which nothing changed (`SystemSettingsFollowerTests`), so the second asks for nothing.
+- Both hooks fire for one change of Increase Contrast: in the person's check (2026-12-21) the window's line named the appearance, so the view's method came first, and the workspace's notification was posted in the same second. The follower drops a read in which nothing changed (`SystemSettingsFollowerTests`), so the second asks for nothing.
 
 ### D4. The text size: macOS has the setting, and gives an app no way to read it
 
@@ -84,10 +95,11 @@ What was read, all on 2026-12-20:
 
 9. **Task 1.1, what a process outside the list reads (measured, 2026-12-20, macOS 27.2.1, build 26B131)**, with a Swift probe compiled with `swiftc`, run as a plain process with no bundle (so in no list), logging Body, Large Title and Caption 2 from the public `NSFont.preferredFont(forTextStyle:)`, `FontSizeCategory.global`, the undeclared `NSApp.preferredContentSizeCategory`, and every post of the undeclared `NSApplicationPreferredContentSizeCategoryDidChangeNotification` on the default centre, of the distributed `ApplePreferredContentSizeCategoryChangedNotification` and of the workspace's display options, re-read every half second:
    - **At `DEFAULT`**: Body 13, Large Title 26, Caption 2 10, `FontSizeCategory.global = DEFAULT`, `preferredContentSizeCategory = UICTContentSizeCategoryL`.
-   - **The slider at its largest was NOT driven.** A process cannot move it: `defaults write com.apple.universalaccess FontSizeCategory -dict-add global UICTContentSizeCategoryAccessibilityXXXL` answers "Could not write domain com.apple.universalaccess" (rewriting the value it already holds succeeds, and changes nothing), and System Events, asked to script System Settings, sees no window of it (this session's process is not trusted for accessibility). The leg at the largest size is the owner's, beside task 4.3.
+   - **No process can move the slider**: `defaults write com.apple.universalaccess FontSizeCategory -dict-add global UICTContentSizeCategoryAccessibilityXXXL` answers "Could not write domain com.apple.universalaccess" (rewriting the value it already holds succeeds, and changes nothing), and System Events, asked to script System Settings, sees no window of it (this session's process is not trusted for accessibility).
    - **The distributed `ApplePreferredContentSizeCategoryChangedNotification`**, the name System Settings' Accessibility extension carries, reaches an observer of the distributed centre when a process posts it; at `DEFAULT` it changed nothing the probe reads, and AppKit's own `NSApplicationPreferredContentSizeCategoryDidChangeNotification` was not posted after it.
    - **AppKit keeps the adjustment behind a default of its own.** The Accessibility extension (`AccessibilitySettingsExtension.appex`) carries the sentence "AppKit has some basic support for text size adjustment based on ContentSizeCategory which is guarded behind a default with this name that can be set in the global domain or in the domain of individual apps", beside `NSFontAdjustsForContentSizeCategory`, and "If this toggle is on, the global slider will influence any app that uses UIPreferredContentSizeCategory which includes any SwiftUI app that uses text style based fonts"; `NSFontAdjustsForContentSizeCategory` is in the dyld shared cache, and is set in neither the global domain nor any this session read. So, by the platform's own words, the slider does not reach an app's text styles unless an undocumented default turns that on: the same answer as D4's, from the other side.
-   - **So nothing measured overturns D4.** Whether Body answers more than 13 with the slider at its largest stays the owner's check (1.2); the extension's sentence says it does not while the guard default is unset.
+   - **At the largest size (measured with the owner at the slider, 2026-12-21, macOS 27.3, build 26C62)**: `FontSizeCategory.global` read `AX5`, then `AX2`, `M` and `DEFAULT` on the way back. Body stayed 13, Large Title 26 and Caption 2 10 at every one of them, and `preferredContentSizeCategory` stayed `UICTContentSizeCategoryL`. The distributed `ApplePreferredContentSizeCategoryChangedNotification` was posted 144 times while the slider moved, and AppKit's own `NSApplicationPreferredContentSizeCategoryDidChangeNotification` was never posted.
+   - **So D4 stands**: neither the public text styles nor the undeclared category move in an app outside the list.
 
 So the setting exists, applies to the apps Apple lists in System Settings and to the system's own surfaces (the desktop, the sidebars AppKit draws), and Apple documents no read and no announcement for any other app. What it has is private: App Review's guideline 2.5.1 says "Apps may only use public APIs", and 2.5.2 that they "may not read or write data outside the designated container area" [R1]. The list is the platform's, and it names no third-party app: an app outside it is, in Apple's words, not one of the "compatible apps".
 
@@ -121,10 +133,10 @@ That is a home-grown read of another product's internals where the platform's an
 
 ## Open
 
-1. **The thread a real change is posted on.** Measured only for a post this process made (main). The main queue makes it irrelevant to correctness; the person's check logs it once.
+1. **The thread a real change is posted on**: the main one (D2, the person's check).
 2. **Whether a sandboxed app can read `com.apple.universalaccess`.** Only matters if D4 is revisited.
-4. **Asking Apple.** The mechanism exists in AppKit and is kept private. Whether the owner files a request through Feedback Assistant for `preferredContentSizeCategory` to be declared is the owner's call; the SDK's side is ready (D4).
-3. **A person at System Settings** settles the three legs no process can drive (the appearance, Increase Contrast and Reduce Motion switched by hand while `samples/PhotonDesktop` runs, and the text size moved to its largest): task 4.
+4. **Asking Apple.** The mechanism exists in AppKit and is kept private. The owner decided on 2026-12-20 not to file a request through Feedback Assistant for now; the SDK's side is ready (D4).
+3. **A person at System Settings** settled the legs no process can drive on 2026-12-21: D1's table and D4's item 9.
 
 ## Sources
 
