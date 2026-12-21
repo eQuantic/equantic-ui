@@ -266,7 +266,7 @@ export class BuildOwner {
     }
 
     static frameValuesDiffer(before: BuildContext, now: BuildContext) {
-        return !(before.theme === now.theme) || before.density !== now.density || before.typeScale !== now.typeScale || before.reducedMotion !== now.reducedMotion;
+        return !(before.theme === now.theme) || before.density !== now.density || !$eq.equals(before.typeScale, now.typeScale) || before.reducedMotion !== now.reducedMotion;
     }
 
     readFrame(reader: ComponentElement) {

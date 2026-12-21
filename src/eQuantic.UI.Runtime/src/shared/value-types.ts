@@ -10,6 +10,7 @@ import { round as dotnetRound } from '../utils/dotnet-math';
 import { exception } from '../utils/exceptions';
 import { single as singleText } from '../utils/real-text';
 import type { ColorValue, SizeKindValue, TypeStyleValue } from './nodes';
+import type { TypeScalingKindValue } from './enums.generated';
 import type { DataPalette } from './data-palette';
 import type { SheetTheme } from './sheet-theme';
 import type {
@@ -709,38 +710,187 @@ export class FontFamily {
   }
 }
 
-/** Positional mirror of the C# `TypeStyle(Size, LineHeight, Weight, Tracking, MaxScale)` record. */
+/**
+ * C# `TypeStop` twin: the size and the line box a style has at one factor of the person's text size
+ * (`TypeScaling.Stops`). Single precision, as the C# floats are: the factors of Apple's table are
+ * quotients (`14f / 17`), and the style compares them against the one it is handed.
+ */
+export class TypeStop {
+  readonly scale: number;
+  readonly size: number;
+  readonly lineHeight: number;
+
+  constructor(scale = 0, size = 0, lineHeight = 0) {
+    this.scale = f(scale);
+    this.size = f(size);
+    this.lineHeight = f(lineHeight);
+  }
+
+  equals(other: unknown): boolean {
+    return (
+      other instanceof TypeStop && other.scale === this.scale && other.size === this.size && other.lineHeight === this.lineHeight
+    );
+  }
+}
+
+/**
+ * C# `TypeScaling` twin: how a style grows with the person's text size, as the platform's own curve
+ * (`platform`, what a style that states nothing has), a growth up to a ceiling (`linear`) or a table of
+ * sizes and line boxes (`stops`). It refuses what C# refuses, in the same words, and two scalings with the
+ * same table are equal.
+ */
+export class TypeScaling {
+  private constructor(
+    readonly kind: TypeScalingKindValue,
+    readonly growth: number,
+    readonly ceiling: number,
+    readonly table: readonly TypeStop[],
+  ) {}
+
+  /** The platform's own curve: C# `TypeScaling.Platform`, which is also `default(TypeScaling)`. */
+  static readonly platform = new TypeScaling('platform', 0, Number.POSITIVE_INFINITY, []);
+
+  /** A growth of 0: the style is set at its own size at every text size (C# `TypeScaling.Fixed`). */
+  static get fixed(): TypeScaling {
+    return TypeScaling.linear(0, 1);
+  }
+
+  /** `min(ceiling, 1 + growth × (s − 1))` of the factor `s`, which is never read under 0.5 (C# `TypeScaling.Linear`). */
+  static linear(growth: number, ceiling: number = Number.POSITIVE_INFINITY): TypeScaling {
+    if (!(growth >= 0) || !Number.isFinite(growth)) throw new RangeError('A growth must be a finite number, not negative.');
+    if (!(ceiling >= 1)) throw new RangeError('A ceiling must be at least 1.');
+    return new TypeScaling('linear', f(growth), Number.isFinite(ceiling) ? f(ceiling) : ceiling, []);
+  }
+
+  /** A size and a line box at each of a table's factors (C# `TypeScaling.Stops`, a `params` list). */
+  static stops(...stops: TypeStop[]): TypeScaling {
+    if (!stops || stops.length === 0) throw new Error('A table of stops needs at least one stop.');
+    let stated = false;
+    for (let i = 0; i < stops.length; i++) {
+      const stop = stops[i];
+      if (!(Number.isFinite(stop.scale) && stop.scale > 0))
+        throw new Error(`Stop ${i} states a factor that is not a finite number above 0.`);
+      if (!(Number.isFinite(stop.size) && stop.size > 0)) throw new Error(`Stop ${i} states a size that is not a finite number above 0.`);
+      if (!(Number.isFinite(stop.lineHeight) && stop.lineHeight > 0))
+        throw new Error(`Stop ${i} states a line height that is not a finite number above 0.`);
+      if (i > 0) {
+        const before = stops[i - 1];
+        if (!(stop.scale > before.scale)) throw new Error(`The factors of the stops must strictly ascend, and stop ${i} does not.`);
+        if (stop.size < before.size) throw new Error(`A size must not be smaller than the one before it, and stop ${i}'s is.`);
+        if (stop.lineHeight < before.lineHeight)
+          throw new Error(`A line height must not be smaller than the one before it, and stop ${i}'s is.`);
+      }
+      if (stop.scale === 1) stated = true;
+    }
+    if (!stated) throw new Error('The table states no size at a factor of 1.');
+    return new TypeScaling('stops', 0, Number.POSITIVE_INFINITY, stops.slice());
+  }
+
+  equals(other: unknown): boolean {
+    return (
+      other instanceof TypeScaling &&
+      other.kind === this.kind &&
+      other.growth === this.growth &&
+      other.ceiling === this.ceiling &&
+      other.table.length === this.table.length &&
+      this.table.every((stop, i) => stop.equals(other.table[i]))
+    );
+  }
+}
+
+/**
+ * C# `TypeScale` twin: the person's text size as the platform states it, the factor its body text grows
+ * by and the size it sets a text of a given size at. The browser's is proportional, since `rem` is linear;
+ * a test or a host states a function with `ofPlatform`.
+ */
+export class TypeScale {
+  readonly factor: number;
+  private readonly platformSize: ((size: number) => number) | null;
+
+  private constructor(factor: number, platformSize: ((size: number) => number) | null) {
+    if (!(Number.isFinite(factor) && factor > 0)) throw new RangeError('The type scale must be a finite number above 0.');
+    this.factor = f(factor);
+    this.platformSize = platformSize;
+  }
+
+  /** The platform's default text size: a factor of 1 (C# `TypeScale.None`). */
+  static readonly none = new TypeScale(1, null);
+
+  static proportional(factor: number): TypeScale {
+    return new TypeScale(factor, null);
+  }
+
+  static ofPlatform(factor: number, size: (size: number) => number): TypeScale {
+    if (size === null || size === undefined) throw new TypeError('Value cannot be null.');
+    return new TypeScale(factor, size);
+  }
+
+  /** The size the platform sets a text of `size` dp at: its own function, or the size times the factor. */
+  sizeOf(size: number): number {
+    return this.platformSize ? f(this.platformSize(size)) : f(size * this.factor);
+  }
+
+  equals(other: unknown): boolean {
+    return other instanceof TypeScale && other.factor === this.factor && other.platformSize === this.platformSize;
+  }
+}
+
+/** Positional mirror of the C# `TypeStyle(Size, LineHeight, Weight, Tracking, Scaling)` record. */
 export class TypeStyle implements TypeStyleValue {
+  readonly scaling: TypeScaling;
+
   constructor(
     readonly size: number,
     readonly lineHeight: number,
     readonly weight: string | number,
     readonly tracking = 0,
-    readonly maxScale = 1,
+    scaling: TypeScaling = TypeScaling.platform,
     /** The MONOSPACED face — code, keys, versions (C# `TypeStyle.Mono`). */
     readonly mono = false,
     /** The SLANTED cut — an AXIS, so it composes with weight and mono (C# `TypeStyle.Italic`). */
     readonly italic = false,
     /** The FACE (C# `TypeStyle.Family`), or undefined for the platform's own. */
     readonly family: FontFamily | undefined = undefined,
-  ) {}
+  ) {
+    // A table's stop at a factor of 1 is the style's own size and line box: refused otherwise (C# `Checked`).
+    if (scaling.kind === 'stops') {
+      for (const stop of scaling.table) {
+        if (stop.scale !== 1) continue;
+        if (stop.size !== size || stop.lineHeight !== lineHeight)
+          throw new Error(
+            `The table's stop at a factor of 1 is ${singleText(stop.size)} on ${singleText(stop.lineHeight)}, and the style is ${singleText(size)} on ${singleText(lineHeight)}: a style's own size is its size at the platform's default text size.`,
+          );
+      }
+    }
+    this.scaling = scaling;
+  }
 
   /**
    * The same style at another SIZE, with the line box following the ratio — the C# twin of
    * `TypeStyle.WithSize`. Patching only the size leaves a bigger glyph in the old box, which is
-   * how a descender ends up outside its line.
+   * how a descender ends up outside its line. A table of stops grows with the size: each stop scales by
+   * the ratio, and the stop at a factor of 1 is the new size and line box.
    */
   withSize(size: number): TypeStyle {
     const lineHeight =
       this.size <= 0
         ? this.lineHeight
         : dotnetRound(((this.lineHeight * size) / this.size) * 2) / 2;
+    let scaling = this.scaling;
+    if (this.size > 0 && scaling.kind === 'stops') {
+      const ratio = f(size / this.size);
+      scaling = TypeScaling.stops(
+        ...scaling.table.map((stop) =>
+          stop.scale === 1 ? new TypeStop(1, size, lineHeight) : new TypeStop(stop.scale, f(stop.size * ratio), f(stop.lineHeight * ratio)),
+        ),
+      );
+    }
     return new TypeStyle(
       size,
       lineHeight,
       this.weight,
       this.tracking,
-      this.maxScale,
+      scaling,
       this.mono,
       this.italic,
       // The face survives a resize. Dropping it here is invisible until a control that resizes its
@@ -748,6 +898,16 @@ export class TypeStyle implements TypeStyleValue {
       // did not resize and kept the brand's.
       this.family,
     );
+  }
+
+  /**
+   * The same style with the size and the line box of its table's stop at a factor of 1, whose stops are
+   * the ones given — the C# twin of `TypeStyle.WithStops`.
+   */
+  withStops(...stops: TypeStop[]): TypeStyle {
+    const scaling = TypeScaling.stops(...stops);
+    const own = scaling.table.find((stop) => stop.scale === 1)!;
+    return new TypeStyle(own.size, own.lineHeight, this.weight, this.tracking, scaling, this.mono, this.italic, this.family);
   }
 
   /**
@@ -759,6 +919,8 @@ export class TypeStyle implements TypeStyleValue {
 
   /** C# `TypeStyle.WithFluidSize` twin: `clamp(min, Nvw, max)`, the line box at the style's ratio. */
   withFluidSize(min: number, percentOfWindow: number, max: number): TypeStyle {
+    if (this.scaling.kind === 'stops')
+      throw new Error('A style that grows by stops states its own sizes, and a size that follows the window cannot state others.');
     // The C# refusals, word for word: an infinite one is `Infinityvw` or `Infinitypx`.
     if (!(min > 0) || !Number.isFinite(min)) throw new RangeError('A fluid size needs a positive, finite floor.');
     if (!(percentOfWindow > 0) || !Number.isFinite(percentOfWindow))
@@ -770,45 +932,99 @@ export class TypeStyle implements TypeStyleValue {
     // away from the server's, and that bit can change a ratio's last printed digit on hydration.
     const ratio = (value: number) => (this.size > 0 ? Math.fround(Math.fround(value * max) / this.size) : value);
     return Object.assign(
-      new TypeStyle(max, ratio(this.lineHeight), this.weight, ratio(this.tracking), this.maxScale, this.mono, this.italic, this.family),
+      new TypeStyle(max, ratio(this.lineHeight), this.weight, ratio(this.tracking), this.scaling, this.mono, this.italic, this.family),
       { fluid: new FluidSize(min, percentOfWindow, max) },
     );
   }
 
-  /** C# `TypeStyle.AtWindow` twin: the fluid size resolved at a window `windowWidth` dp wide. */
-  atWindow(windowWidth: number): TypeStyle {
-    if (!this.fluid || this.size <= 0) return this;
-    const size = this.fluid.at(windowWidth);
-    // The tracking follows the size at the style's own ratio, as the line box does.
-    return Object.assign(this.withSize(size), {
-      tracking: Math.fround(Math.fround(this.tracking * size) / this.size),
-    });
+  /**
+   * C# `TypeStyle.AtWindow` twin: the fluid size resolved at a window `windowWidth` dp wide, between its
+   * floor and its ceiling each grown as the style grows a size of that many dp. The answer is a style whose
+   * scaling is `fixed`, already grown, so the text service that sets it does not grow it a second time.
+   */
+  atWindow(windowWidth: number, scale: TypeScale): TypeStyle {
+    const fluid = this.fluid;
+    if (!fluid || this.size <= 0) return this;
+    const grown = (size: number) => Object.assign(new TypeStyle(size, this.lineHeight, this.weight, this.tracking, this.scaling), { fluid: null }).scaledSize(scale);
+    const floor = grown(fluid.min);
+    const ceiling = grown(fluid.max);
+    const share = Math.fround(Math.fround(windowWidth * fluid.percentOfWindow) / 100);
+    const size = Math.min(Math.max(share, floor), ceiling);
+    // The line box and the tracking keep their ratio to the size, whatever the scaling (C# twin).
+    return new TypeStyle(
+      size,
+      Math.fround(Math.fround(this.lineHeight * size) / this.size),
+      this.weight,
+      Math.fround(Math.fround(this.tracking * size) / this.size),
+      TypeScaling.fixed,
+      this.mono,
+      this.italic,
+      this.family,
+    );
   }
 
   /** A style from a SIZE alone, with the typographic default line box (1.25×). */
-  static ofSize(size: number, weight: string | number, tracking = 0, maxScale = 1.3): TypeStyle {
-    return new TypeStyle(size, dotnetRound(size * 1.25 * 2) / 2, weight, tracking, maxScale);
+  static ofSize(size: number, weight: string | number, tracking = 0, scaling: TypeScaling = TypeScaling.platform): TypeStyle {
+    return new TypeStyle(size, dotnetRound(size * 1.25 * 2) / 2, weight, tracking, scaling);
   }
 
-  /** The size under an OS text-scale factor: the C# twin of `TypeStyle.ScaledSize`. */
-  scaledSize(osFactor: number): number {
-    return scaledBy(this.size, osFactor, this.maxScale);
+  /** The size under the person's text size: the C# twin of `TypeStyle.ScaledSize`. */
+  scaledSize(scale: TypeScale): number {
+    return typeStyleAt(this, scale).size;
   }
 
-  /** The line box under the same factor: the C# twin of `TypeStyle.ScaledLineHeight`. */
-  scaledLineHeight(osFactor: number): number {
-    return scaledBy(this.lineHeight, osFactor, this.maxScale);
+  /** The line box under the person's text size: the C# twin of `TypeStyle.ScaledLineHeight`. */
+  scaledLineHeight(scale: TypeScale): number {
+    return typeStyleAt(this, scale).lineHeight;
+  }
+
+  /** The letter spacing under the person's text size: the C# twin of `TypeStyle.ScaledTracking`. */
+  scaledTracking(scale: TypeScale): number {
+    return typeStyleAt(this, scale).tracking;
   }
 }
 
 /**
- * `value` under an OS text-scale factor, as `TypeStyle` scales its size and its line box: the factor
- * clamped from 0.5 to the style's `maxScale`, and the result snapped to the 0.5dp step, in the single
- * precision the C# computes it in (`MathF`).
+ * The one resolution, as C#'s `TypeStyle.Resolve` computes it, for a style as the runtime holds it (a `TypeStyle`, or a node's
+ * plain `styleOverride`, whose absent scaling is the platform's), in the single precision it computes in:
+ * the platform's own size with the line box and the tracking at the style's ratio, a linear growth whose
+ * factor is never read under 0.5 nor over the ceiling, and the straight line between two stops. No step.
  */
-function scaledBy(value: number, osFactor: number, maxScale: number): number {
-  const scaled = f(value * f(Math.min(Math.max(osFactor, 0.5), maxScale)));
-  return f(dotnetRound(f(scaled * 2)) / 2);
+export function typeStyleAt(style: TypeStyleValue, scale: TypeScale): { size: number; lineHeight: number; tracking: number } {
+  const { size, lineHeight } = style;
+  const tracking = style.tracking ?? 0;
+  const scaling = style.scaling ?? TypeScaling.platform;
+  if (size <= 0) return { size, lineHeight, tracking };
+  if (scaling.kind === 'linear') {
+    const k = Math.min(scaling.ceiling, f(1 + f(scaling.growth * f(Math.max(scale.factor, 0.5) - 1))));
+    return { size: f(size * k), lineHeight: f(lineHeight * k), tracking };
+  }
+  if (scaling.kind === 'stops') {
+    const stops = scaling.table;
+    const factor = scale.factor;
+    let at: { size: number; lineHeight: number };
+    const first = stops[0];
+    const last = stops[stops.length - 1];
+    if (factor <= first.scale) at = first;
+    else if (factor >= last.scale) at = last;
+    else {
+      let i = 0;
+      while (stops[i + 1].scale <= factor) i++;
+      const from = stops[i];
+      if (factor === from.scale) at = from;
+      else {
+        const to = stops[i + 1];
+        const t = f(f(factor - from.scale) / f(to.scale - from.scale));
+        at = {
+          size: f(from.size + f(f(to.size - from.size) * t)),
+          lineHeight: f(from.lineHeight + f(f(to.lineHeight - from.lineHeight) * t)),
+        };
+      }
+    }
+    return { size: at.size, lineHeight: at.lineHeight, tracking: f(f(tracking * at.size) / size) };
+  }
+  const platform = scale.sizeOf(size);
+  return { size: platform, lineHeight: f(f(lineHeight * platform) / size), tracking: f(f(tracking * platform) / size) };
 }
 
 /**

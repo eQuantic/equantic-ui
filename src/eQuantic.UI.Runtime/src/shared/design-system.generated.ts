@@ -4,7 +4,7 @@
  * (DesignSystemTsGeneratorTests pins this file byte-for-byte against the generator).
  */
 
-import { ColorToken, ThemeValues, TypeStyle, VariantColors, codeTokenColor } from './value-types';
+import { ColorToken, ThemeValues, TypeScaling, TypeStyle, VariantColors, codeTokenColor } from './value-types';
 import type { AppTheme, ShadowSpec } from './value-types';
 import type { ColorValue, CurveValue } from './nodes';
 import { DataPalette, DivergingScale, StatusScale } from './data-palette';
@@ -271,16 +271,16 @@ const variantColors: Record<string, VariantColors> = {
 };
 
 const typeScale: Record<string, TypeStyle> = {
-  display: new TypeStyle(34, 40, 'extraBold', -0.4, 1.15),
-  heading: new TypeStyle(28, 34, 'bold', -0.3, 1.15),
-  title: new TypeStyle(20, 26, 'semiBold', -0.2, 1.25),
-  bodyL: new TypeStyle(17, 24, 'regular', 0, 1.3),
-  bodyM: new TypeStyle(15, 20, 'regular', 0, 1.3),
-  label: new TypeStyle(13, 16, 'semiBold', 0.1, 1.3),
-  caption: new TypeStyle(12, 16, 'medium', 0.2, 1.3),
-  titleSmall: new TypeStyle(15, 20, 'bold', -0.1, 1.3),
-  labelSmall: new TypeStyle(11, 15, 'medium', 0.1, 1.3),
-  overline: new TypeStyle(10, 14, 'extraBold', 1, 1.2),
+  display: new TypeStyle(34, 40, 'extraBold', -0.4, TypeScaling.linear(1, 1.15)),
+  heading: new TypeStyle(28, 34, 'bold', -0.3, TypeScaling.linear(1, 1.15)),
+  title: new TypeStyle(20, 26, 'semiBold', -0.2, TypeScaling.linear(1, 1.25)),
+  bodyL: new TypeStyle(17, 24, 'regular', 0, TypeScaling.linear(1, 1.3)),
+  bodyM: new TypeStyle(15, 20, 'regular', 0, TypeScaling.linear(1, 1.3)),
+  label: new TypeStyle(13, 16, 'semiBold', 0.1, TypeScaling.linear(1, 1.3)),
+  caption: new TypeStyle(12, 16, 'medium', 0.2, TypeScaling.linear(1, 1.3)),
+  titleSmall: new TypeStyle(15, 20, 'bold', -0.1, TypeScaling.linear(1, 1.3)),
+  labelSmall: new TypeStyle(11, 15, 'medium', 0.1, TypeScaling.linear(1, 1.3)),
+  overline: new TypeStyle(10, 14, 'extraBold', 1, TypeScaling.linear(1, 1.2)),
 };
 
 const elevations: ShadowSpec[] = [

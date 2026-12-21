@@ -15,12 +15,12 @@ import {
   ambientLoweringContext,
   faceNames,
   getPhotonTheme,
-  getPhotonTypeScale,
+  getAmbientTypeScale,
   setAmbientTheme,
   themedLoweringContext,
 } from './photon-context';
 import { scopeWhereFacesDiffer } from './lowering/tree';
-import type { AppTheme } from './value-types';
+import type { AppTheme, TypeScale } from './value-types';
 
 /**
  * Extends `HtmlElement`, not `Component`, because the C# type does (`VisualNodeComponent :
@@ -37,7 +37,7 @@ import type { AppTheme } from './value-types';
 export class VisualNodeComponent extends HtmlElement {
   private readonly node: VisualNodeValue | ComponentChild;
   private readonly theme?: AppTheme;
-  private readonly typeScale: number;
+  private readonly typeScale: TypeScale | undefined;
   /** The element trees this bridge builds through when it renders outside a page. Nothing renders it
    *  again but its own parent, so a mark in them waits for that render, as it always has. */
   private readonly _instances = new ElementRoots(null);
@@ -45,7 +45,7 @@ export class VisualNodeComponent extends HtmlElement {
   constructor(
     node: VisualNodeValue | ComponentChild,
     theme?: AppTheme,
-    typeScale = 1,
+    typeScale?: TypeScale,
     props?: unknown,
   ) {
     super(props);
@@ -63,7 +63,7 @@ export class VisualNodeComponent extends HtmlElement {
     // the length of this render. A stateless checkbox under a bridge with its own theme drew the
     // page's colours on the client, over the ones the server had drawn (#701).
     const ambientTheme = getPhotonTheme();
-    const ambientScale = getPhotonTypeScale();
+    const ambientScale = getAmbientTypeScale();
     // Inside a host page render this JOINS the page's pass: the page owns the element trees, since
     // bridges are rebuilt every render and cannot. Standalone (tests, direct embedding) this
     // instance's own trees keep what it composes across its renders, and every render builds.

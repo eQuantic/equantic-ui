@@ -35,6 +35,12 @@ export function floatText(value: number, places: number): string {
   return `${negative ? '-' : ''}${text.slice(0, -places)}${fraction === '' ? '' : `.${fraction}`}`;
 }
 
+/** dp → px, 1:1 on the web, two decimals — mirrors C# `TokenCss.Px`; a zero is written without a unit. */
+export function px(dp: number): string {
+  if (dp === 0) return '0';
+  return `${floatText(Math.fround(dp), 2)}px`;
+}
+
 /** Bare invariant number — mirrors C# `TokenCss.Number` ("0.####"). */
 export function num(value: number): string {
   return floatText(Math.fround(value), 4);

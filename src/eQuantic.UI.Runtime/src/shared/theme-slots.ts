@@ -9,7 +9,7 @@
  */
 
 import { hashesByValue } from '../utils/hash';
-import { ColorToken, EdgeInsets, FluidSize, FontFamily, FontFile, ThemeValues, TypeStyle, type AppTheme } from './value-types';
+import { ColorToken, EdgeInsets, FluidSize, FontFamily, FontFile, ThemeValues, TypeScaling, TypeStop, TypeStyle, type AppTheme } from './value-types';
 import type { HydratableConstructor } from '../utils/hydrate';
 import { exception } from '../utils/exceptions';
 import type { ColorValue } from './nodes';
@@ -737,7 +737,7 @@ type FontFileData = readonly [string, string, number, number, boolean];
 export type FontFamilyData = string | readonly [string, ...FontFileData[]];
 /**
  * A type style on the wire, a role of the scale and a slot's member alike (C# `ThemeBridge.TypeStyleJson`):
- * `[size, lineHeight, weight, tracking, maxScale]`, then `mono, italic, family, fluid` when it carries any of them —
+ * `[size, lineHeight, weight, tracking, scaling]`, then `mono, italic, family, fluid` when it carries any of them —
  * the tail rides only when it says something.
  */
 export type TypeTuple = readonly [
@@ -745,12 +745,30 @@ export type TypeTuple = readonly [
   number,
   string,
   number,
-  number,
+  ScalingData,
   boolean?,
   boolean?,
   (FontFamilyData | null)?,
   (readonly [number, number, number])?,
 ];
+
+/**
+ * A type style's scaling on the wire (C# `ThemeBridge.Scaling`): `0` for the platform's own curve,
+ * `[growth, ceiling]` for a linear one (`null` for no ceiling), and the list of its stops, each
+ * `[scale, size, lineHeight]`, for a table.
+ */
+export type ScalingData = 0 | readonly [number, number | null] | readonly (readonly [number, number, number])[];
+
+/** The scaling `data` names. */
+export function typeScaling(data: ScalingData): TypeScaling {
+  if (data === 0) return TypeScaling.platform;
+  if (Array.isArray(data[0]))
+    return TypeScaling.stops(
+      ...(data as readonly (readonly [number, number, number])[]).map(([scale, size, lineHeight]) => new TypeStop(scale, size, lineHeight)),
+    );
+  const [growth, ceiling] = data as readonly [number, number | null];
+  return TypeScaling.linear(growth, ceiling ?? Number.POSITIVE_INFINITY);
+}
 
 /**
  * The family `data` names, with its files when it ships them (C# `ThemeBridge.Family`): the family a
@@ -772,13 +790,13 @@ export function fontFamily(data: FontFamilyData): FontFamily {
  * slot's alike; without it the server rendered the brand and the client re-rendered the system font.
  */
 export function typeStyle(tuple: TypeTuple): TypeStyle {
-  const [size, lineHeight, weight, tracking, maxScale, mono, italic, family, fluid] = tuple;
+  const [size, lineHeight, weight, tracking, scaling, mono, italic, family, fluid] = tuple;
   const style = new TypeStyle(
     size,
     lineHeight,
     weight,
     tracking,
-    maxScale,
+    typeScaling(scaling),
     mono ?? false,
     italic ?? false,
     family ? fontFamily(family) : undefined,

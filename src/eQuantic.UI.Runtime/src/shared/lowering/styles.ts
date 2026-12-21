@@ -5,7 +5,7 @@
 
 import { assertNever } from '../../utils/assert-never';
 import type { HtmlNode } from '../../core/types';
-import { floatText, hex, num, tokenValue } from '../css-values';
+import { floatText, hex, num, px, tokenValue } from '../css-values';
 import { cssUrl, drawingInherits, svgDataUrl, tileArtwork } from '../tile-artwork';
 import { getPhotonTheme } from '../photon-context';
 import { ColorToken, StyleChannels } from '../value-types';
@@ -67,10 +67,7 @@ export function borderWidthEntries(width: number, sides: number): Record<string,
     : { 'border-width': sideWidths(width, sides) };
 }
 
-export function px(dp: number): string {
-  if (dp === 0) return '0';
-  return `${floatText(Math.fround(dp), 2)}px`;
-}
+export { px };
 
 /** Mirrors C# TokenCss.Transform: translate → rotate → scale, only non-neutral parts. */
 export function transformValue(t: TransformValue): string | undefined {

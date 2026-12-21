@@ -93,7 +93,7 @@ describe('theme bridge: a distinct theme materializes to distinct values', () =>
     const base = photonData as unknown as ThemeData;
     const fluid = materializeTheme({
       ...base,
-      type: { ...base.type, display: [54, 67.5, 'bold', 0, 1.3, false, false, null, [34, 4.2, 54]] },
+      type: { ...base.type, display: [54, 67.5, 'bold', 0, [1, 1.3], false, false, null, [34, 4.2, 54]] },
     } as ThemeData);
     expect(fluid.type('display').fluid?.at(1000)).toBe(42);
     expect(fluid.type('display').family).toBeUndefined();

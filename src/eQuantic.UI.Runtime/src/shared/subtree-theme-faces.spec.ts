@@ -11,7 +11,7 @@ import { StatefulComponent } from '../core/component';
 import { componentLowerings } from './lowered-records';
 import { atomicClass, declarationFor } from './style-atomizer';
 import { photonTheme } from './design-system.generated';
-import { FontFamily, type AppTheme } from './value-types';
+import { FontFamily, TypeScale, type AppTheme } from './value-types';
 import { Column, Directionality, LoopMotion, Pressable, Text, Theme } from './vocabulary';
 import type { VisualNodeValue } from './nodes';
 
@@ -370,7 +370,7 @@ describe('a section measures in its faces', () => {
     measurePhotonText(
       'let x = 1;',
       { size: 13, lineHeight: 20, weight: 'regular', tracking: 0, mono: true },
-      1,
+      TypeScale.none,
       plain,
     );
 

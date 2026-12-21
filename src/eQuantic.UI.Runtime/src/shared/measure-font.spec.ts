@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { cssFontWeight } from './value-types';
+import { cssFontWeight, TypeScale } from './value-types';
 
 /**
  * What the measurer TELLS the canvas.
@@ -52,7 +52,7 @@ describe('the measuring canvas is given a font it can parse', () => {
     // An emoji with its tone is one character to the browser, however many units it takes.
     expect(measurePhotonText('👍🏽', bodyM)).toBeCloseTo(4 * 7 + 0.25);
     // A fluid size draws its tracking as an em ratio, which follows the scale.
-    expect(measurePhotonText('ab', { ...bodyM, fluid: { min: 12, percentOfWindow: 2, max: 18 } }, 2))
+    expect(measurePhotonText('ab', { ...bodyM, fluid: { min: 12, percentOfWindow: 2, max: 18 } }, TypeScale.proportional(2)))
       .toBeCloseTo(2 * 7 + 2 * 0.25 * 2);
     expect(measurePhotonText('ab', { ...bodyM, tracking: 0 })).toBe(14);
   });

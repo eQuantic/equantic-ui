@@ -30,6 +30,7 @@ import {
   type CultureFormat,
 } from '../../eQuantic.UI.Runtime/src/utils/culture';
 import { settleReducedMotion } from '../../eQuantic.UI.Runtime/src/utils/reduced-motion';
+import { settleTypeScale } from '../../eQuantic.UI.Runtime/src/utils/type-scale';
 import { EscapeHatchPage, UiComponent, componentIdentity } from '../../eQuantic.UI.Runtime/src/core/component';
 import { LayoutHost, type LayoutClass } from '../../eQuantic.UI.Runtime/src/core/layout-host';
 import {
@@ -364,6 +365,7 @@ export async function boot(): Promise<void> {
     if (!hydrating) {
       holdOneArm();
       settleReducedMotion(renderPage);
+      settleTypeScale(renderPage);
     }
     await loadAndMountPage(root, pageName, config);
     settleDensity(ownDensity, renderPage);
@@ -371,6 +373,9 @@ export async function boot(): Promise<void> {
     // whole page now renders once at the browser's answer when it asks for less motion, and again on every
     // change it reports (#499). No cookie: the server cannot build at it, and the page corrects itself here.
     settleReducedMotion(renderPage);
+    // The same for the person's text size: the server built the page at the platform's default, and the type
+    // itself is right from the first byte, so what settles is what a component computes from it (#343).
+    settleTypeScale(renderPage);
     // A served page hydrates with every arm of its adaptive nodes, as the server wrote them behind their
     // gates; then the document holds the one arm each window resolves, as Photon does, so the arms it
     // hides stop running, and renders again when the window crosses a threshold (#1783).

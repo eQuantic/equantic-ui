@@ -36,7 +36,8 @@ public static class DesignSystemTsGenerator
             .Where(face => face is { Name.Length: > 0 } && FaceName.IsWellFormed(face.Name)).ToList();
         var named = written.Count > 0;
         var shipped = written.Any(face => face!.Files.Count > 0);
-        ts.AppendLine($"import {{ ColorToken, {(named ? "FontFamily, " : "")}{(shipped ? "FontFile, " : "")}ThemeValues, TypeStyle, VariantColors, codeTokenColor }} from './value-types';");
+        var stops = Enum.GetValues<TypeRole>().Any(role => theme.Type(role).Scaling.Kind == TypeScalingKind.Stops);
+        ts.AppendLine($"import {{ ColorToken, {(named ? "FontFamily, " : "")}{(shipped ? "FontFile, " : "")}ThemeValues, TypeScaling, {(stops ? "TypeStop, " : "")}TypeStyle, VariantColors, codeTokenColor }} from './value-types';");
         ts.AppendLine("import type { AppTheme, ShadowSpec } from './value-types';");
         ts.AppendLine("import type { ColorValue, CurveValue } from './nodes';");
         ts.AppendLine("import { DataPalette, DivergingScale, StatusScale } from './data-palette';");
@@ -236,10 +237,22 @@ public static class DesignSystemTsGenerator
             var style = theme.Type(role);
             ts.AppendLine(
                 $"  {Camel(role.ToString())}: new TypeStyle({Num(style.Size)}, {Num(style.LineHeight)}, " +
-                $"'{Camel(style.Weight.ToString())}', {Num(style.Tracking)}, {Num(style.MaxScale)}),");
+                $"'{Camel(style.Weight.ToString())}', {Num(style.Tracking)}, {Scaling(style.Scaling)}),");
         }
         ts.AppendLine("};");
     }
+
+    /// <summary>A scaling as its twin is built: the platform's own curve, a linear growth with its
+    /// ceiling when it has one, or a table whose every stop is written with every digit its single holds.</summary>
+    private static string Scaling(TypeScaling scaling) => scaling.Kind switch
+    {
+        TypeScalingKind.Linear => float.IsPositiveInfinity(scaling.Ceiling)
+            ? $"TypeScaling.linear({Num(scaling.Growth)})"
+            : $"TypeScaling.linear({Num(scaling.Growth)}, {Num(scaling.Ceiling)})",
+        TypeScalingKind.Stops => "TypeScaling.stops(" + string.Join(", ", scaling.Table.Select(stop =>
+            $"new TypeStop({Single(stop.Scale)}, {Single(stop.Size)}, {Single(stop.LineHeight)})")) + ")",
+        _ => "TypeScaling.platform",
+    };
 
     private static void AppendElevations(CodeWriter ts, IAppTheme theme)
     {
