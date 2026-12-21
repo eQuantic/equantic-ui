@@ -15,6 +15,7 @@ import { hydrate, type HydrationSpec } from '../utils/hydrate';
 import { adoptMember } from '../utils/adopt-member';
 import { getCurrentRoute } from '../router/current-route';
 import { activeTextDirection } from '../utils/culture';
+import { appMode } from '../utils/app-mode';
 import { reducedMotion } from '../utils/reduced-motion';
 import { ElementRoots, enterPass, exitPass, lowerRoot, relowerRoot, type Relowered } from '../shared/element-roots';
 import { partialCommitIsExact } from '../dom/shortcuts';
@@ -296,7 +297,7 @@ export abstract class UiComponent extends Component {
  * 17dp grid — a caret that drifts a line and a half down a screenful of code, for no reason anyone
  * can see.
  */
-function pageContext(serviceProvider: ServiceProvider): RenderContext {
+function pageContext(serviceProvider: ServiceProvider, roots: ElementRoots): RenderContext {
   return {
     getService: <T>(key: import('./types').ServiceKey<T>) => serviceProvider.getService<T>(key),
     serviceProvider,
@@ -308,6 +309,11 @@ function pageContext(serviceProvider: ServiceProvider): RenderContext {
     typeScale: getPhotonTypeScale(),
     // The frame's answer: motion as the server wrote the page until the page settles (#499).
     reducedMotion: reducedMotion(),
+    // Read, and noted as read: a page has no position to register, and builds again when the mode moves (#2613).
+    get appMode() {
+      roots.notePageReadsAppMode();
+      return appMode();
+    },
     // No `Theme` stands above a page, so its faces are the active theme's (#2300).
     measureText: (text, style, faces) => measurePhotonText(text, style, 1, faces ?? getPhotonTheme()),
     monoAdvance: (style) => photonMonoAdvance(style, 1, getPhotonTheme()),
@@ -343,6 +349,7 @@ function renderPage(
   return runComponentWalk(root, !mounted, () => {
     enterPass(roots, invalidate, !reuse);
     try {
+      if (!reuse) roots.beginPageBuild();
       const built = reuse ? (roots.last as Component | VisualNodeValue) : build();
       roots.remember(built);
       return (built as { nodeKind?: string }).nodeKind === undefined
@@ -422,10 +429,16 @@ export abstract class StatelessComponent extends UiComponent {
     // components across renders, so a nested `setState` renders this page again, exactly like a
     // stateful host. (The old "no invalidator" fence made every stateful child of a stateless page
     // render-once: the site's mega menu opened its state and nothing on screen ever changed.)
-    const context = pageContext(this.serviceProvider);
+    const context = pageContext(this.serviceProvider, this._instances);
     return renderPage(walkRoots.get(this) ?? this, this._mounted, this._instances, this._invalidate, () =>
       this.build(context),
     );
+  }
+
+  /** The app's mode changed (#2613): the page builds when its own build read it, and otherwise only the components
+   *  that did. The boot tells the page the document shows. */
+  _appModeChanged(): void {
+    if (this._instances.appModeChanged()) this._scheduleRender();
   }
 
   /**
@@ -675,7 +688,7 @@ export abstract class StatefulComponent extends UiComponent {
   render(): HtmlNode {
     // As a page root this component keeps its own element trees; rendered inside another page's
     // render (a Core tree composing it), it JOINS that page's pass and builds into its trees.
-    const context = pageContext(this.serviceProvider);
+    const context = pageContext(this.serviceProvider, this._instances);
     return renderPage(this, this._mounted, this._instances, this._invalidate, () => this.build(context));
   }
 
@@ -720,6 +733,12 @@ export abstract class StatefulComponent extends UiComponent {
     // here, and its nested components leave with the element trees that held them.
     this.notifyUnmounted();
     this._instances.unmountAll();
+  }
+
+  /** The app's mode changed (#2613): the page builds when its own build read it, and otherwise only the components
+   *  that did. The boot tells the page the document shows. */
+  _appModeChanged(): void {
+    if (this._instances.appModeChanged()) this._scheduleRender();
   }
 
   /**

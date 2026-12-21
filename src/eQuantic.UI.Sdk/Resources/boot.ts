@@ -29,6 +29,7 @@ import {
   setCultureInvalidator,
   type CultureFormat,
 } from '../../eQuantic.UI.Runtime/src/utils/culture';
+import { settleAppMode } from '../../eQuantic.UI.Runtime/src/utils/app-mode';
 import { settleReducedMotion } from '../../eQuantic.UI.Runtime/src/utils/reduced-motion';
 import { EscapeHatchPage, UiComponent, componentIdentity } from '../../eQuantic.UI.Runtime/src/core/component';
 import { LayoutHost, type LayoutClass } from '../../eQuantic.UI.Runtime/src/core/layout-host';
@@ -359,11 +360,15 @@ export async function boot(): Promise<void> {
     if (atHydration) setPhotonDensity(atHydration);
     const renderPage = () =>
       (currentComponent as unknown as { _scheduleRender?: () => void } | null)?._scheduleRender?.();
+    // The app's mode moved, by its switch or by the system's: what shows the mode builds, and nothing else (#2613).
+    const showMode = () =>
+      (currentComponent as unknown as { _appModeChanged?: () => void } | null)?._appModeChanged?.();
     // A page drawn here rather than adopted holds one arm of each adaptive node from its first render,
-    // and builds at the browser's answer for less motion from it (#499).
+    // and builds at the browser's answer for less motion (#499) and in its system's mode from it.
     if (!hydrating) {
       holdOneArm();
       settleReducedMotion(renderPage);
+      settleAppMode(showMode);
     }
     await loadAndMountPage(root, pageName, config);
     settleDensity(ownDensity, renderPage);
@@ -371,6 +376,9 @@ export async function boot(): Promise<void> {
     // whole page now renders once at the browser's answer when it asks for less motion, and again on every
     // change it reports (#499). No cookie: the server cannot build at it, and the page corrects itself here.
     settleReducedMotion(renderPage);
+    // The same for the mode, on a page that follows the system: the server built it light, and what shows the mode
+    // builds once at the browser's answer.
+    settleAppMode(showMode);
     // A served page hydrates with every arm of its adaptive nodes, as the server wrote them behind their
     // gates; then the document holds the one arm each window resolves, as Photon does, so the arms it
     // hides stop running, and renders again when the window crosses a threshold (#1783).

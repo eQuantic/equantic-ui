@@ -59,10 +59,8 @@ public sealed class StudioShell : StatefulComponent
         // OnMount: the reconciler builds a fresh instance every pass and keeps the retained one, so
         // a subscription started HERE is started again for an instance that is then thrown away.
         _deepLinks = deepLinks;
-        // The light/dark hand arrives like any capability. Seed from whatever the host opened
-        // with, so the toggle never starts out of step with the window.
+        // The light/dark hand arrives like any capability. What it says now is the context's to answer.
         _themeSwitch = themeSwitch;
-        _mode = themeSwitch?.Mode ?? ThemeMode.Light;
 
         if (camera?.IsAvailable == true)
         {
@@ -183,7 +181,6 @@ public sealed class StudioShell : StatefulComponent
         var picked = await library.PickImageAsync();
         if (picked is not null) SetState(() => _demo.PickedImage = picked);
     }
-    private ThemeMode _mode = ThemeMode.Light;
     private readonly IThemeController? _themeSwitch;
     private readonly ITextClipboard? _clipboard;
 
@@ -253,7 +250,7 @@ public sealed class StudioShell : StatefulComponent
         content.Add(Inspector(theme));
 
         var main = new Column(gap: 0) { Height = SizeValue.Fill };
-        main.Add(BreadcrumbBar(theme));
+        main.Add(BreadcrumbBar(theme, context.AppMode));
         main.Add(new Flexible(content, 1));
         // The status rail lives INSIDE the right column — the sidebar runs to the window's
         // bottom edge, exactly as the handoff draws it.
@@ -367,7 +364,7 @@ public sealed class StudioShell : StatefulComponent
     }
 
     /// <summary>Breadcrumb + the two per-page switches, exactly the handoff's second bar.</summary>
-    private VisualNode BreadcrumbBar(IAppTheme theme)
+    private VisualNode BreadcrumbBar(IAppTheme theme, ThemeMode mode)
     {
         var row = new Row(gap: Space.S2)
         {
@@ -379,15 +376,10 @@ public sealed class StudioShell : StatefulComponent
         row.Add(new Icon(Icons.ChevronRight, IconSize.Sm, theme.TextMuted));
         row.Add(new Text(Gallery.NameOf(_section), TypeRole.Label, theme.TextPrimary, maxLines: 1));
         row.Add(new Spacer(1));
-        row.Add(new SegmentedControl(["Light", "Dark"], _mode == ThemeMode.Dark ? 1 : 0,
-            i => SetState(() =>
-            {
-                _mode = i == 1 ? ThemeMode.Dark : ThemeMode.Light;
-                // The switch is the HOST's: the window repaints this same tree against the other
-                // palette (the browser flips color-scheme). Without a controller the toggle is a
-                // label of what it would do.
-                _themeSwitch?.Apply(_mode);
-            }))
+        // The switch is the HOST's: the window repaints this same tree against the other palette, and builds the shell
+        // again because it reads the mode here, whoever moved it, the switch or the system.
+        row.Add(new SegmentedControl(["Light", "Dark"], mode == ThemeMode.Dark ? 1 : 0,
+            i => _themeSwitch?.Apply(i == 1 ? ThemeMode.Dark : ThemeMode.Light))
         {
             Size = SizeVariant.Small,
             Stretch = false,

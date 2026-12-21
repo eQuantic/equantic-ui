@@ -426,7 +426,7 @@ public static class PhotonRealizer
         var (mode, contrast, reducedMotion, typeScale) =
             (settings.Mode, settings.Contrast, settings.ReducedMotion, settings.TypeScale);
         var context = new LayoutContext(theme, measurer ?? ApproximateTextMeasurer.Instance, typeScale,
-            density, reducedMotion)
+            density, reducedMotion, mode)
         {
             Pool = nodePool,
             // The HOST's cutouts. Zero on a desktop window, and the shell's real numbers on a phone

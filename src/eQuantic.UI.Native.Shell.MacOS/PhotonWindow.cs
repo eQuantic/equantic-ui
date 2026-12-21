@@ -228,9 +228,9 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
 
         // The app's hand on the light/dark switch, attached now that the host exists: flipping
         // the mode re-realizes the SAME tree against the other palette on the next frame.
-        themeController?.Attach(mode, next =>
+        themeController?.Attach(next =>
         {
-            host.Settings = host.Settings with { Mode = next };
+            host.Settings = host.Settings with { Mode = next ?? MacSystemSettings.Read().Mode };
         });
         // The culture hand's repaint: the statics are already the controller's job — the window
         // only lends the hand that makes a switch visible on the next frame.

@@ -1,7 +1,6 @@
 #nullable enable
 *REMOVED*eQuantic.UI.Primitives.ComponentContext.ComponentContext(eQuantic.UI.Primitives.IAppTheme! theme, float typeScale = 1, eQuantic.UI.Primitives.Density density = eQuantic.UI.Primitives.Density.Comfortable, System.Func<string!, eQuantic.UI.Primitives.TypeStyle, float>? measureText = null, eQuantic.UI.Primitives.RouteValues? route = null, bool inFlow = false) -> void
 eQuantic.UI.Primitives.ComponentContext.ReducedMotion.get -> bool
-eQuantic.UI.Primitives.ComponentContext.ComponentContext(eQuantic.UI.Primitives.IAppTheme! theme, float typeScale = 1, eQuantic.UI.Primitives.Density density = eQuantic.UI.Primitives.Density.Comfortable, System.Func<string!, eQuantic.UI.Primitives.TypeStyle, float>? measureText = null, eQuantic.UI.Primitives.RouteValues? route = null, bool inFlow = false, bool reducedMotion = false) -> void
 eQuantic.UI.Primitives.SystemSettings
 eQuantic.UI.Primitives.SystemSettings.<Clone>$() -> eQuantic.UI.Primitives.SystemSettings!
 eQuantic.UI.Primitives.SystemSettings.Equals(eQuantic.UI.Primitives.SystemSettings? other) -> bool

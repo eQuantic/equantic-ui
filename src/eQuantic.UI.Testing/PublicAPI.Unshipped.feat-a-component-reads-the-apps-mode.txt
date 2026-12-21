@@ -1,0 +1,5 @@
+#nullable enable
+eQuantic.UI.Testing.ComponentTester.ComponentTester(eQuantic.UI.Primitives.IAppTheme? theme = null, System.Globalization.CultureInfo? culture = null, float width = 1280, eQuantic.UI.Primitives.Density density = eQuantic.UI.Primitives.Density.Comfortable, System.IServiceProvider? services = null, bool reducedMotion = false, eQuantic.UI.Primitives.ThemeMode mode = eQuantic.UI.Primitives.ThemeMode.Light) -> void
+eQuantic.UI.Testing.ComponentTester.Mode.get -> eQuantic.UI.Primitives.ThemeMode
+eQuantic.UI.Testing.HydrationOptions.SystemMode.get -> eQuantic.UI.Primitives.ThemeMode
+eQuantic.UI.Testing.HydrationOptions.SystemMode.init -> void

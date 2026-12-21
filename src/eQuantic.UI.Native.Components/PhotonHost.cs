@@ -67,9 +67,9 @@ public sealed partial class PhotonHost
     /// <para>
     /// Assigning a record equal to the one the host holds asks for nothing. Assigning another asks for a
     /// frame and nothing more: the frame hands its builds the new values, and the owner builds again the
-    /// components that read one that changed (less motion and the type scale). A change of the mode or
-    /// the contrast builds no component, since no build can read either: a colour is a token, resolved
-    /// when the frame paints.
+    /// components that read one that changed (less motion and the type scale). A change of the contrast builds
+    /// no component, and a change of the mode only those that show it (<see cref="ComponentContext.AppMode"/>):
+    /// a colour is a token, resolved when the frame paints.
     /// </para>
     /// </summary>
     public SystemSettings Settings
