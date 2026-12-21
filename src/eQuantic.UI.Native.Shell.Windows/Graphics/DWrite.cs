@@ -34,8 +34,8 @@ internal static unsafe partial class DWrite
     }
 
     /// <summary>DWRITE_FONT_FEATURE_TAG_STANDARD_LIGATURES (<c>liga</c>), _CONTEXTUAL_LIGATURES (<c>clig</c>), _KERNING
-    /// (<c>kern</c>) and _CONTEXTUAL_ALTERNATES (<c>calt</c>), as DWRITE_MAKE_OPENTYPE_TAG lays a tag out: the first letter
-    /// in the lowest byte.</summary>
+    /// (<c>kern</c>) and _CONTEXTUAL_ALTERNATES (<c>calt</c>), as DWRITE_MAKE_OPENTYPE_TAG lays a tag out: the first
+    /// letter in the lowest byte.</summary>
     public const uint StandardLigatures = 'l' | 'i' << 8 | 'g' << 16 | 'a' << 24;
     public const uint ContextualLigatures = 'c' | 'l' << 8 | 'i' << 16 | 'g' << 24;
     public const uint Kerning = 'k' | 'e' << 8 | 'r' << 16 | 'n' << 24;

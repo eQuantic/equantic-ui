@@ -49,8 +49,11 @@ public class ATypeStylesTrackingIsDrawnTests
     /// <summary>
     /// A tracked run takes no optional ligature, as CSS asks of letter-spacing: each of the six letters of "office" is
     /// followed by the tracking, in a face that joins its ffi when it is untracked. A ligature left joined takes one
-    /// tracking for its three letters. The tracking is a role's own, Material 3's Body Medium at ten times its size: a
-    /// text engine may split the letters only past a larger one, as Android's does (0.03em, where this is 0.018em).
+    /// tracking for its three letters. The trackings are as small as a role's own, 2.5 at 140 being Material 3's Body
+    /// Medium at ten times its size: a text engine may split the letters only past a larger one, as Android's does
+    /// (0.03em, where these are 0.018em and 0.025em).
+    /// <para>Two tracked runs are compared, and never a tracked one with the plain one: three letters apart are not as
+    /// wide as the glyph that joins them, 3 wider in Calibri at this size.</para>
     /// </summary>
     private static void SpacesEveryLetterOfALigature(ITextMeasurer measurer, string family)
     {
@@ -58,15 +61,15 @@ public class ATypeStylesTrackingIsDrawnTests
         var plain = new TypeStyle(140, 200, FontWeight.Regular, 0f, 1.3f) { Family = new FontFamily(family) };
         float Width(TypeStyle style) => measurer.Measure("office", style, 1f, float.PositiveInfinity, 1).Width;
 
-        (Width(plain with { Tracking = 2.5f }) - Width(plain)).Should().BeApproximately(6 * 2.5f, 2f,
-            $"every letter of the word in {family} is followed by the tracking");
+        (Width(plain with { Tracking = 3.5f }) - Width(plain with { Tracking = 2.5f })).Should().BeApproximately(6, 0.5f,
+            $"every letter of the word in {family} is followed by the tracking, so one more adds six");
         FaceResolution.Unresolved.Should().BeEmpty($"the case says nothing in a face that is not {family}");
     }
 
     /// <summary>
     /// The tracking adds to the kerning and takes none of it, as in CSS: a word of kerned pairs is wider by its six
-    /// trackings and nothing else. On DirectWrite the features a run names replace the ones it is shaped with by itself,
-    /// so naming the ligatures alone drew "AVAVAV" unkerned.
+    /// trackings and nothing else. On DirectWrite the features a run names replace the ones it is shaped with by
+    /// itself, so naming the ligatures alone drew "AVAVAV" unkerned.
     /// </summary>
     private static void KeepsTheKerning(ITextMeasurer measurer, string family)
     {
@@ -74,9 +77,10 @@ public class ATypeStylesTrackingIsDrawnTests
         var plain = new TypeStyle(140, 200, FontWeight.Regular, 0f, 1.3f) { Family = new FontFamily(family) };
         float Width(string text, TypeStyle style) => measurer.Measure(text, style, 1f, float.PositiveInfinity, 1).Width;
 
-        Width("AVAVAV", plain).Should().BeLessThan(3 * (Width("A", plain) + Width("V", plain)) - 20,
+        var kerned = Width("AVAVAV", plain);
+        kerned.Should().BeLessThan(3 * (Width("A", plain) + Width("V", plain)) - 20,
             $"the case says nothing in a face that kerns none of these pairs, and {family} does");
-        (Width("AVAVAV", plain with { Tracking = 2.5f }) - Width("AVAVAV", plain)).Should().BeApproximately(6 * 2.5f, 0.5f,
+        (Width("AVAVAV", plain with { Tracking = 2.5f }) - kerned).Should().BeApproximately(6 * 2.5f, 0.5f,
             $"the pairs stay kerned in {family}");
         FaceResolution.Unresolved.Should().BeEmpty($"the case says nothing in a face that is not {family}");
     }
@@ -92,7 +96,8 @@ public class ATypeStylesTrackingIsDrawnTests
         KeepsTheKerning(service, "Calibri");
     }
 
-    /// <summary>Segoe Script joins its letters with contextual alternates, which a list of features also replaces.</summary>
+    /// <summary>Segoe Script joins its letters with contextual alternates, which a list of features also
+    /// replaces.</summary>
     [WindowsFact]
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     public void DirectWrite_KeepsTheContextualAlternates()

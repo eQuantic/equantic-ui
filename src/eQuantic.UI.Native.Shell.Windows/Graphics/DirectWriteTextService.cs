@@ -389,10 +389,10 @@ public sealed unsafe class DirectWriteTextService : ITextMeasurer, ITextRasteriz
     }
 
     /// <summary>The features a tracked run is shaped with: the ones DirectWrite shapes a run with by itself, less the
-    /// optional ligatures. A list replaces that set, so the kerning and the contextual alternates are named too: with the
-    /// ligatures alone, "AVAVAV" in Arial lost its kerning. Measured with these four, a run with no optional ligature is
-    /// drawn byte for byte as one shaped with no list, Arabic, Devanagari, Thai and combining marks included. Made the
-    /// first time a run is tracked.</summary>
+    /// optional ligatures. A list replaces that set, so the kerning and the contextual alternates are named too: with
+    /// the ligatures alone, "AVAVAV" in Arial lost its kerning. Measured with these four, a run with no optional
+    /// ligature is drawn byte for byte as one shaped with no list, in Latin, Arabic, Devanagari and Thai, and with
+    /// combining marks. Made the first time a run is tracked.</summary>
     private void* Unjoined()
     {
         if (_unjoined is not null) return _unjoined;
