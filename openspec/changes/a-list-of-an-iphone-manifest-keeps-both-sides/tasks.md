@@ -24,7 +24,7 @@
 
 ## 4. Documentation
 
-- [ ] 4.1 The wiki's Photon page says what an app's own `Info.plist` adds to what its C# declares, in every language, under the release's mark, and Upgrading has its entry
-- [ ] 4.2 The wiki's Capabilities page says how the network's state is declared, and its example of a reason is one the
+- [x] 4.1 The wiki's Photon page says what an app's own `Info.plist` adds to what its C# declares, in every language, under the release's mark, and Upgrading has its entry
+- [x] 4.2 The wiki's Capabilities page says how the network's state is declared, and its example of a reason is one the
   build reads, in every language
-- [ ] 4.3 One entry for the ledger citing #2658, #2689 and #2708, as a file of its own under `docs/ledger/`
+- [x] 4.3 One entry for the ledger citing #2658, #2689 and #2708, as a file of its own under `docs/ledger/`
