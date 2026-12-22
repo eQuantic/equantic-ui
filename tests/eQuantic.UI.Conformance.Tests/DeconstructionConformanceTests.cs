@@ -188,6 +188,11 @@ public class DeconstructionConformanceTests
         public record Pair<T, U>(T First, U Second);
         public record Counted(int Total) { public int Total = Total + 1; }
         public record Loud(int A, List<string> Log) { public int A { get { Log.Add("a"); return 3; } } }
+        public record Told(int A, int B, List<string> Log)
+        {
+            public int A { get { Log.Add("a"); return 1; } }
+            public int B { get { Log.Add("b"); return 2; } }
+        }
         public record struct Spot(int X);
         public record Holder(Spot At);
         """;
@@ -196,7 +201,8 @@ public class DeconstructionConformanceTests
     /// A record's own <c>Deconstruct</c> called by name, with its outs written: the compiler writes that method, so the
     /// record's twin carries none and the call named one that is not there, or the record's own overload of the name,
     /// whose outs left the variables with no value (#2561). It assigns every out, each once, and reads every part, a
-    /// discarded one too, as the method does.
+    /// discarded one too, in the parts' order whatever order names them, as the method does. The places the outs name are
+    /// taken in the order they are written.
     /// </summary>
     [SkippableTheory]
     [InlineData("var pair = new Point(1, 2); pair.Deconstruct(out var a, out var b); return a * 10 + b;")]                 // 12
@@ -211,6 +217,9 @@ public class DeconstructionConformanceTests
     [InlineData("new Pair<long, string>(5L, \"a\").Deconstruct(out var n, out var s); return s + (n + 1L);")]               // "a6"
     [InlineData("new Counted(4).Deconstruct(out var n); return n;")]                                                         // 5: a field in the property's place
     [InlineData("var log = new List<string>(); new Loud(1, log).Deconstruct(out _, out _); return log.Count;")]              // 1
+    [InlineData("var log = new List<string>(); new Told(1, 2, log).Deconstruct(Log: out _, B: out var b, A: out var a); return string.Join(\"\", log) + a + b;")] // "ab12"
+    [InlineData("int c; new Point(1, 2).Deconstruct(Y: out c, X: out c); return c;")]                                       // 2: the last part is assigned last
+    [InlineData("var p = new Point(3, 4); var xs = new int[2]; var i = 0; p.Deconstruct(Y: out xs[i++], X: out xs[i++]); return xs[0] * 100 + xs[1] * 10 + i;")] // 432
     [InlineData("var h = new Holder(new Spot(1)); h.Deconstruct(out var s); s.X = 9; return h.At.X * 10 + s.X;")]           // 19: a copy of the struct it holds
     [InlineData("var said = 0; Action<Point> take = p => { p.Deconstruct(out var a, out var b); said += a * 10 + b; }; take(new Point(1, 2)); take(new Point(3, 4)); return said;")] // 46
     public void ARecordsOwnDeconstruct_CalledByName_AssignsEveryOut(string statements)

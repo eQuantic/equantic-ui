@@ -20,7 +20,8 @@ nothing.
 ## What Changes
 
 - An explicit call of a record's own `Deconstruct` reads the record's members, as `var (a, b) = pair` does, into the outs
-  as they are written: named, discarded, declared or existing.
+  as they are written: named, discarded, declared or existing. The parts are read and assigned in the record's order, as
+  the method the compiler writes does.
 - A call of a method of the SDK's that has outs unwraps what its twin hands back, as a call of the app's own does.
 - A generic method's group written with its type arguments goes where its plain name goes.
 - The group of a record's own `Deconstruct` is refused with EQ2004, as every other group that has no function to be.

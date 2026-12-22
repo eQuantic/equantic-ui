@@ -6,13 +6,19 @@
 
 A call of a positional record's own `Deconstruct`, written with its outs, SHALL evaluate the record once and SHALL assign
 each out the record's member of that part's name, reading a discarded part too, whether the record is the build's or the
-SDK's. A `Deconstruct` the app wrote SHALL be called. A method group of a record's own `Deconstruct` SHALL fail the build
+SDK's. The places the outs name SHALL be taken in the order they are written, and the parts SHALL be read and assigned in
+the order the record declares them, whatever order names them. A `Deconstruct` the app wrote SHALL be called. A method group of a record's own `Deconstruct` SHALL fail the build
 with EQ2004.
 
 #### Scenario: A record's own Deconstruct
 
 - **WHEN** `pair.Deconstruct(out var a, out var b)` runs over `record Pair(int A, int B)` holding 1 and 2
 - **THEN** `a` is 1 and `b` is 2, as in .NET, where the browser threw
+
+#### Scenario: Outs named out of order
+
+- **WHEN** `new Pair(1, 2).Deconstruct(B: out c, A: out c)` runs
+- **THEN** `c` is 2, since `A` is read and assigned before `B`, as in .NET
 
 #### Scenario: Beside an overload the app wrote
 

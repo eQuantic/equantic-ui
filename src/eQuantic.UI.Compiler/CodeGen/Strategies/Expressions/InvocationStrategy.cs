@@ -80,19 +80,24 @@ public class InvocationStrategy : IExpressionIrStrategy
         // An `out` target counted from the end is held before the call, as C# evaluates it: what it reads
         // is a template no value can be assigned to, and the receiver would run again after the call.
         var pieces = new List<JsExpr>();
-        var assignments = byReference
+        string Assigned((ArgumentSyntax Argument, string Target, string Field, bool IsOut, JsExpr? Held) entry)
+        {
+            if (throughTemporary.TryGetValue(entry.Argument, out var held))
+                return $"{Place.ThroughHeld(held.Name)} = $o.{entry.Field}";
+            if (entry.Target.Length == 0) return $"$o.{entry.Field}";
+            if (entry.Held is null) return $"{entry.Target} = $o.{entry.Field}";
+            pieces.Add(entry.Held);
+            return $"{Place.ThroughHeld("{" + (pieces.Count - 1) + "}")} = $o.{entry.Field}";
+        }
+        var written = byReference
             // A record's part is read whether or not it is kept, as its Deconstruct reads it: a getter runs.
             .Where(entry => parts is not null || entry.Target.Length > 0)
-            .Select(entry =>
-            {
-                if (throughTemporary.TryGetValue(entry.Argument, out var held))
-                    return $"{Place.ThroughHeld(held.Name)} = $o.{entry.Field}";
-                if (entry.Target.Length == 0) return $"$o.{entry.Field}";
-                if (entry.Held is null) return $"{entry.Target} = $o.{entry.Field}";
-                pieces.Add(entry.Held);
-                return $"{Place.ThroughHeld("{" + (pieces.Count - 1) + "}")} = $o.{entry.Field}";
-            })
+            .Select(entry => (entry.Argument, Text: Assigned(entry)))
             .ToList();
+        // The places are taken in the order the arguments are written, and a record's own Deconstruct reads and
+        // assigns its parts in its parameters' order, whatever order names them.
+        var assignments = written.OrderBy(entry => parts is null ? 0 : PartOf(parts, entry.Argument).Ordinal)
+            .Select(entry => entry.Text).ToList();
         // What the call answers, after its outs: a Deconstruct answers nothing.
         if (parts is null) assignments.Add("$o.$");
         string Unwrapped(string result) => $"($o => ({string.Join(", ", assignments)}))({result})";
@@ -154,11 +159,7 @@ public class InvocationStrategy : IExpressionIrStrategy
                 : symbol is not null && index < symbol.Parameters.Length
                     ? symbol.Parameters[index].Name.ToJsIdentifier()
                     : $"$out{index}";
-            if (deconstruct is not null)
-            {
-                var name = argument.NameColon?.Name.Identifier.ValueText ?? deconstruct.Parameters[index].Name;
-                field = DeconstructionPattern.PartName(deconstruct, deconstruct.Parameters.First(part => part.Name == name));
-            }
+            if (deconstruct is not null) field = DeconstructionPattern.PartName(deconstruct, PartOf(deconstruct, argument));
             var held = Place.HeldFor(argument.Expression, context);
             if (held is not null && !HeldInItsPlace(invocation, index, heldBefore, context))
             {
@@ -174,6 +175,13 @@ public class InvocationStrategy : IExpressionIrStrategy
         }
         return result;
     }
+
+    /// <summary>The part of a record's own <c>Deconstruct</c> that <paramref name="argument"/> takes: the one it names,
+    /// or the one at its place in the list.</summary>
+    private static IParameterSymbol PartOf(IMethodSymbol deconstruct, ArgumentSyntax argument) =>
+        argument.NameColon?.Name.Identifier.ValueText is { } name
+            ? deconstruct.Parameters.First(part => part.Name == name)
+            : deconstruct.Parameters[((ArgumentListSyntax)argument.Parent!).Arguments.IndexOf(argument)];
 
     /// <summary>
     /// Whether holding the element of the argument at <paramref name="index"/> before the call takes it
