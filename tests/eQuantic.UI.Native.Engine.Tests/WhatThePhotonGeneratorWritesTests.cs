@@ -69,7 +69,9 @@ public class WhatThePhotonGeneratorWritesTests
             ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
                 .Where(path => path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
                 .Select(path => (MetadataReference)TestReferences.Of(path)),
-            new CSharpCompilationOptions(OutputKind.ConsoleApplication, nullableContextOptions: NullableContextOptions.Enable));
+            // The track is experimental, and the SDK that chose it says the app means to use it.
+            new CSharpCompilationOptions(OutputKind.ConsoleApplication, nullableContextOptions: NullableContextOptions.Enable,
+                specificDiagnosticOptions: [new("EQX0001", ReportDiagnostic.Suppress)]));
 
         var driver = CSharpGeneratorDriver.Create(Shipped().Select(generator => generator.AsSourceGenerator()))
             .RunGeneratorsAndUpdateCompilation(compilation, out var app, out var reported);

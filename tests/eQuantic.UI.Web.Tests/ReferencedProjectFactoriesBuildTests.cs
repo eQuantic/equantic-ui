@@ -114,10 +114,10 @@ public class ReferencedProjectFactoriesBuildTests
             }
 
             [FormModel]
-            public partial record Contact
+            public sealed class Contact
             {
                 [System.ComponentModel.DataAnnotations.Required]
-                public string Name { get; init; } = "";
+                public string Name { get; set; } = "";
             }
             """);
         File.WriteAllText(Path.Combine(dir, "App", "Tag.cs"), """
