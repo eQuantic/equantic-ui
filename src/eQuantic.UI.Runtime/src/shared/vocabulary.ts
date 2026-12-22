@@ -1043,13 +1043,16 @@ export class InView extends VisualNode {
   }
 }
 
-/** Mirror of the C# `Measured`: reports the size its child was laid out at, the first included. */
-export class Measured extends VisualNode {
-  readonly nodeKind = 'measured';
+/**
+ * A wrapper that tells the app something about its child and draws nothing of its own, which is all `Hoverable` and
+ * `Measured` are. A class that derives from it declares no field with a default: the default would be written after
+ * `config`, and over it.
+ */
+abstract class ReportingNode<T> extends VisualNode {
   child: VisualChild;
-  onChanged: (size: Size) => void;
+  onChanged: (value: T) => void;
 
-  constructor(child: VisualChild, onChanged: (size: Size) => void, config?: EqConfig) {
+  constructor(child: VisualChild, onChanged: (value: T) => void, config?: EqConfig) {
     super();
     this.child = child;
     this.onChanged = onChanged;
@@ -1057,18 +1060,14 @@ export class Measured extends VisualNode {
   }
 }
 
-/** Mirror of the C# `Hoverable` — pointer-presence callback (S5 programmable hover). */
-export class Hoverable extends VisualNode {
-  readonly nodeKind = 'hoverable';
-  child: VisualChild;
-  onChanged: (entered: boolean) => void;
+/** Mirror of the C# `Measured`: reports the size its child was laid out at, the first included. */
+export class Measured extends ReportingNode<Size> {
+  readonly nodeKind = 'measured';
+}
 
-  constructor(child: VisualChild, onChanged: (entered: boolean) => void, config?: EqConfig) {
-    super();
-    this.child = child;
-    this.onChanged = onChanged;
-    if (config) Object.assign(this, config);
-  }
+/** Mirror of the C# `Hoverable` — pointer-presence callback (S5 programmable hover). */
+export class Hoverable extends ReportingNode<boolean> {
+  readonly nodeKind = 'hoverable';
 }
 
 /** Mirror of the C# `DropTarget` — an area a person drops files onto. */
