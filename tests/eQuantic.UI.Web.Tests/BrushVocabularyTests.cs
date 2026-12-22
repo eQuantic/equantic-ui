@@ -59,7 +59,7 @@ public class BrushVocabularyTests
     public void LayersGivenAsALayer_AreTakenApart_AndAnAreaOfTheWholeIsSetOnEach()
     {
         var grid = new GridPattern(8, Blue);
-        var layered = Brush.Layers(Red, Brush.Layers(grid, White));
+        var layered = Brush.Layered(Red, Brush.Layered(grid, White));
 
         layered.Layers.Should().Equal(new SolidBrush(Red), grid, new SolidBrush(White));
         var clipped = layered with { ClipTo = BoxArea.Padding };
@@ -67,18 +67,18 @@ public class BrushVocabularyTests
         clipped.Layers.Select(layer => layer.Area).Should().Equal(BoxArea.Border, BoxArea.Padding, BoxArea.Border);
         layered.Layers[0].ClipTo.Should().Be(BoxArea.Border, "the brush it was made from keeps its own");
 
-        var none = () => Brush.Layers();
+        var none = () => Brush.Layered();
         none.Should().Throw<ArgumentOutOfRangeException>().Which.ParamName.Should().Be("layers");
     }
 
     [Fact]
     public void TwoBrushesOfTheSameParts_AreEqual()
     {
-        Brush one = Brush.Layers(Red, Brush.Linear(GradientDirection.ToBottom, Red, Blue));
-        Brush other = Brush.Layers(Red, Brush.Linear(GradientDirection.ToBottom, Red, Blue));
+        Brush one = Brush.Layered(Red, Brush.Linear(GradientDirection.ToBottom, Red, Blue));
+        Brush other = Brush.Layered(Red, Brush.Linear(GradientDirection.ToBottom, Red, Blue));
         one.Should().Be(other);
         one.GetHashCode().Should().Be(other.GetHashCode());
-        one.Should().NotBe(Brush.Layers(Red, Brush.Linear(GradientDirection.ToBottom, Red, White)));
+        one.Should().NotBe(Brush.Layered(Red, Brush.Linear(GradientDirection.ToBottom, Red, White)));
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public class BrushVocabularyTests
     {
         var linen = new ImagePattern("img/linen.png", 120);
         var drawing = new DrawingPattern(Art, 40, tint: White) { Opacity = 0.8f };
-        var faded = (LayeredBrush)Brush.Layers(Red, Brush.Linear(GradientDirection.ToRight, Blue, White), linen, drawing)
+        var faded = (LayeredBrush)Brush.Layered(Red, Brush.Linear(GradientDirection.ToRight, Blue, White), linen, drawing)
             .WithOpacity(0.5f);
 
         faded.Colors.Should().Equal(Red.WithOpacity(0.5f), Blue.WithOpacity(0.5f), White.WithOpacity(0.5f), White);
@@ -104,7 +104,7 @@ public class BrushVocabularyTests
         [
             new SolidBrush(Red), Brush.Linear(GradientDirection.ToRight, Red, Blue), Brush.Radial(Red, Blue),
             new GridPattern(8, Red), new DrawingPattern(Art, 40, tint: Red), new ImagePattern("img/linen.png", 120),
-            Brush.Layers(Red, Brush.Linear(GradientDirection.ToRight, Blue, White)),
+            Brush.Layered(Red, Brush.Linear(GradientDirection.ToRight, Blue, White)),
         ];
         samples.Select(sample => sample.GetType()).Should().BeEquivalentTo(
             typeof(Brush).Assembly.GetTypes().Where(type => !type.IsAbstract && typeof(Brush).IsAssignableFrom(type)),
@@ -123,7 +123,7 @@ public class BrushVocabularyTests
     [Fact]
     public void ABrushRepainted_TakesTheColoursInTheOrderItStatesThem_AndOneForEach()
     {
-        var layered = Brush.Layers(Red, new GridPattern(8, Blue), new ImagePattern("img/linen.png", 120),
+        var layered = Brush.Layered(Red, new GridPattern(8, Blue), new ImagePattern("img/linen.png", 120),
             Brush.Linear(GradientDirection.ToRight, Red, Blue));
         layered.Colors.Should().Equal(Red, Blue, Red, Blue);
 

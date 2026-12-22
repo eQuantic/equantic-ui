@@ -25,7 +25,7 @@ public class GradientShimmerRealizerTests
         {
             Width = 120,
             Height = 40,
-            Background = Brush.Layers(Theme.SurfaceSubtle, Brush.Linear(GradientDirection.ToRight, new ColorToken(Color.Transparent), Theme.SurfaceHighlight)),
+            Background = Brush.Layered(Theme.SurfaceSubtle, Brush.Linear(GradientDirection.ToRight, new ColorToken(Color.Transparent), Theme.SurfaceHighlight)),
         }));
 
         node.Attributes["style"].Should().Contain(
@@ -139,7 +139,7 @@ public class GradientShimmerRealizerTests
         {
             Width = 300,
             Height = 300,
-            Background = Brush.Layers(new GridPattern(56, Theme.Border),
+            Background = Brush.Layered(new GridPattern(56, Theme.Border),
                 Brush.Radial(new Point(0.5f, 0.5f), RadialExtent.Dp(200, 120), Theme.Colors(Variant.Info).Base, new ColorToken(Color.Transparent)),
                 Brush.Linear(GradientDirection.ToRight, Theme.Scrim, new ColorToken(Color.Transparent))),
         }));
@@ -163,7 +163,7 @@ public class GradientShimmerRealizerTests
         {
             Width = 200,
             Height = 200,
-            Background = Brush.Layers(new GridPattern(56, Theme.Border), Brush.Linear(GradientDirection.ToRight, Theme.Scrim, new ColorToken(Color.Transparent))),
+            Background = Brush.Layered(new GridPattern(56, Theme.Border), Brush.Linear(GradientDirection.ToRight, Theme.Scrim, new ColorToken(Color.Transparent))),
         }));
 
         var style = node.Attributes["style"];
@@ -189,7 +189,7 @@ public class GradientShimmerRealizerTests
         {
             Width = 200,
             Height = 200,
-            Background = patterns is [var one] ? one : Brush.Layers(patterns),
+            Background = patterns is [var one] ? one : Brush.Layered(patterns),
         })).Attributes["style"]!;
 
     [Fact]
@@ -218,7 +218,7 @@ public class GradientShimmerRealizerTests
         {
             Width = 300,
             Height = 300,
-            Background = Brush.Layers(new GridPattern(56, Theme.Border),
+            Background = Brush.Layered(new GridPattern(56, Theme.Border),
                 new DrawingPattern(Square, 40) { HorizontalRepeat = TileRepeat.Once }, glow, gradient),
         })).Attributes["style"]!;
 
@@ -272,7 +272,7 @@ public class GradientShimmerRealizerTests
     {
         var style = Render(new Box(new BoxStyle
         {
-            Background = Brush.Layers(new DrawingPattern(Square, 40) { Attachment = TileAttachment.Window },
+            Background = Brush.Layered(new DrawingPattern(Square, 40) { Attachment = TileAttachment.Window },
                 Brush.Linear(GradientDirection.ToRight, Theme.Scrim, new ColorToken(Color.Transparent))),
         })).Attributes["style"]!;
         style.Should().Contain("background-attachment: scroll, fixed");
@@ -342,7 +342,7 @@ public class GradientShimmerRealizerTests
         WebRealizer.Lower(new Box(new BoxStyle
         {
             Background = tile,
-            Hover = new StyleDiff { Background = Brush.Layers(tile, Brush.Linear(GradientDirection.ToRight, Theme.Scrim, new ColorToken(Color.Transparent))) },
+            Hover = new StyleDiff { Background = Brush.Layered(tile, Brush.Linear(GradientDirection.ToRight, Theme.Scrim, new ColorToken(Color.Transparent))) },
         }), Theme, 1f, sink);
         sink.Css.Should().Contain(":hover{background-repeat:repeat, no-repeat repeat}",
             "under the hover the gradient is the first layer, so the tile's entry is the second");
@@ -413,7 +413,7 @@ public class GradientShimmerRealizerTests
     {
         var colour = TokenCss.Value(Theme.Scrim);
 
-        Filled(Brush.Layers(Brush.Linear(GradientDirection.ToRight, Black, White), Theme.Scrim))
+        Filled(Brush.Layered(Brush.Linear(GradientDirection.ToRight, Black, White), Theme.Scrim))
             .Should().Contain($"background-image: linear-gradient({colour}, {colour}), linear-gradient(to right, ")
             .And.NotContain("background-color");
     }

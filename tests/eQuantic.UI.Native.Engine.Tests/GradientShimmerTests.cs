@@ -98,7 +98,7 @@ public class GradientShimmerTests
         {
             Width = 120,
             Height = 100,
-            Background = Brush.Layers(Theme.Surface, new GridPattern(50, Theme.Border)),
+            Background = Brush.Layered(Theme.Surface, new GridPattern(50, Theme.Border)),
         })).Where(c => c.Kind == DrawCommandKind.FillRRect).ToList();
 
         // 1 background + 3 vertical rules (x = 0, 50, 100) + 2 horizontal rules (y = 0, 50).
@@ -172,7 +172,7 @@ public class GradientShimmerTests
         {
             Width = 120,
             Height = 40,
-            Background = Brush.Layers(Theme.SurfaceSubtle,
+            Background = Brush.Layered(Theme.SurfaceSubtle,
                 Brush.Linear(GradientDirection.ToRight, new ColorToken(Color.Transparent), Theme.SurfaceHighlight)),
         });
 

@@ -66,7 +66,7 @@ describe('a box blends into its collapsed look as its header collapses', () => {
   // that image, under the layers; the C# `AColourWrittenAsTheBottomImage_BlendsInThatImage` pins the same literal.
   it('blends a colour written as the bottom image in that image', () => {
     const style = new BoxStyle({
-      background: Brush.layers(new SolidBrush(solid(0x10), { clipTo: 'padding' }), new GridPattern(8, solid(0x30))),
+      background: Brush.layered(new SolidBrush(solid(0x10), { clipTo: 'padding' }), new GridPattern(8, solid(0x30))),
       collapsed: new StyleDiff({ background: solid(0x90) }),
     });
     const line = css(0x30);

@@ -213,7 +213,7 @@ public class S5StateRealizerTests
         var gradient = Brush.Linear(GradientDirection.ToRight, Glow, Halo);
         var css = Css(new BoxStyle
         {
-            Background = pattern, Hover = new StyleDiff { Background = Brush.Layers(pattern, gradient) },
+            Background = pattern, Hover = new StyleDiff { Background = Brush.Layered(pattern, gradient) },
         });
 
         var line = TokenCss.Value(Halo);

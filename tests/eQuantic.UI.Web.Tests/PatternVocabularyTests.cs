@@ -270,7 +270,7 @@ public class PatternVocabularyTests
         ((Brush)black).Accept(names, 0).Should().Be("solid");
         ((Brush)Brush.Linear(GradientDirection.ToRight, black)).Accept(names, 0).Should().Be("linear");
         ((Brush)Brush.Radial(black)).Accept(names, 0).Should().Be("radial");
-        ((Brush)Brush.Layers(black)).Accept(names, 0).Should().Be("layered");
+        ((Brush)Brush.Layered(black)).Accept(names, 0).Should().Be("layered");
     }
 
     private sealed class KindNames : IBrushVisitor<int, string>

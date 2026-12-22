@@ -165,7 +165,7 @@ describe('a closed kind crosses as the kind it is', () => {
   // them, and no store of the twin's.
   it('writes a brush as the server reads it', () => {
     const color = new ColorToken({ r: 1, g: 2, b: 3, a: 255 });
-    const wire = JSON.parse(JSON.stringify(Brush.layers(Brush.solid(color), new GridPattern(8, color))));
+    const wire = JSON.parse(JSON.stringify(Brush.layered(Brush.solid(color), new GridPattern(8, color))));
 
     expect(wire).toMatchObject({
       brushKind: 'layered',

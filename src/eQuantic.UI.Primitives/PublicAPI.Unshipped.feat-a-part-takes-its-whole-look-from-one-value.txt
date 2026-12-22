@@ -53,7 +53,6 @@ override eQuantic.UI.Primitives.PartDiff.GetHashCode() -> int
 override eQuantic.UI.Primitives.PartDiff.ToString() -> string!
 static eQuantic.UI.Primitives.PartDiff.operator !=(eQuantic.UI.Primitives.PartDiff? left, eQuantic.UI.Primitives.PartDiff? right) -> bool
 static eQuantic.UI.Primitives.PartDiff.operator ==(eQuantic.UI.Primitives.PartDiff? left, eQuantic.UI.Primitives.PartDiff? right) -> bool
-eQuantic.UI.Primitives.PartDiff.Background.get -> eQuantic.UI.Primitives.ThemeColor?
 eQuantic.UI.Primitives.PartDiff.Background.init -> void
 eQuantic.UI.Primitives.PartDiff.Foreground.get -> eQuantic.UI.Primitives.ThemeColor?
 eQuantic.UI.Primitives.PartDiff.Foreground.init -> void
@@ -79,7 +78,6 @@ static eQuantic.UI.Primitives.PartStyle.operator !=(eQuantic.UI.Primitives.PartS
 static eQuantic.UI.Primitives.PartStyle.operator ==(eQuantic.UI.Primitives.PartStyle? left, eQuantic.UI.Primitives.PartStyle? right) -> bool
 eQuantic.UI.Primitives.PartStyle.Padding.get -> eQuantic.UI.Primitives.EdgeInsets?
 eQuantic.UI.Primitives.PartStyle.Padding.init -> void
-eQuantic.UI.Primitives.PartStyle.Background.get -> eQuantic.UI.Primitives.ThemeColor?
 eQuantic.UI.Primitives.PartStyle.Background.init -> void
 eQuantic.UI.Primitives.PartStyle.Foreground.get -> eQuantic.UI.Primitives.ThemeColor?
 eQuantic.UI.Primitives.PartStyle.Foreground.init -> void

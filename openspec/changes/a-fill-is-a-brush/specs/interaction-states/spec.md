@@ -29,7 +29,7 @@ colours, as it did. Any other change of fill SHALL apply at once on both targets
 #### Scenario: A hover gradient over a patterned box
 
 - **WHEN** a box whose fill is a grid over a colour declares `Hover = new StyleDiff { Background =
-  Brush.Layers(colour, grid, sheen) }`, `sheen` a linear gradient
+  Brush.Layered(colour, grid, sheen) }`, `sheen` a linear gradient
 - **THEN** the web's `:hover` writes the gradient and the grid as `background-image`, and `auto` and the grid's
   size as `background-size`
 

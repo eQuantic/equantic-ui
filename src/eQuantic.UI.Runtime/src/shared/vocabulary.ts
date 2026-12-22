@@ -1490,7 +1490,7 @@ export abstract class Brush {
   }
 
   /** C# `Brush.Layers`. */
-  static layers(...layers: Brush[]): LayeredBrush {
+  static layered(...layers: Brush[]): LayeredBrush {
     return new LayeredBrush(layers);
   }
 

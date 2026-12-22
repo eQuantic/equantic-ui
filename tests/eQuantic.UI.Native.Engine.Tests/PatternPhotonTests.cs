@@ -130,7 +130,7 @@ public class PatternPhotonTests
         {
             Width = 120,
             Height = 100,
-            Background = Brush.Layers(Theme.Surface, new GridPattern(50, Theme.Border), new DrawingPattern(Desk, 30),
+            Background = Brush.Layered(Theme.Surface, new GridPattern(50, Theme.Border), new DrawingPattern(Desk, 30),
                 Brush.Radial(new Point(0.5f, 0.5f), RadialExtent.Dp(60, 50), Theme.SurfaceHighlight, new ColorToken(Color.Transparent)),
                 Brush.Linear(GradientDirection.ToRight, new ColorToken(Color.Transparent), Theme.SurfaceHighlight)),
         }), 120, 100);
@@ -228,7 +228,7 @@ public class PatternPhotonTests
     {
         Width = SizeValue.Fill,
         Height = 1200,
-        Background = Brush.Layers(new ColorToken(Color.FromRgb(240, 236, 220)),
+        Background = Brush.Layered(new ColorToken(Color.FromRgb(240, 236, 220)),
             new DrawingPattern(Corner, 40) { Attachment = attachment }),
     };
 
@@ -305,7 +305,7 @@ public class PatternPhotonTests
         {
             Width = 200,
             Height = 100,
-            Background = Brush.Layers(new DrawingPattern(Desk, 50), new ImagePattern("img/linen.png", 50)),
+            Background = Brush.Layered(new DrawingPattern(Desk, 50), new ImagePattern("img/linen.png", 50)),
         }), Theme, TestSettings.Light, 200, 100);
 
         Tiled(Frame(host)).Should().BeEmpty();
@@ -346,7 +346,7 @@ public class PatternPhotonTests
         {
             Width = 100,
             Height = 60,
-            Background = Brush.Layers(new ColorToken(Color.FromRgb(0, 0, 0)), new DrawingPattern(new VectorDrawing(0, 0, 10, 10,
+            Background = Brush.Layered(new ColorToken(Color.FromRgb(0, 0, 0)), new DrawingPattern(new VectorDrawing(0, 0, 10, 10,
                 [new VectorShape("M0 0 H10 V10 H0 Z", VectorPaint.Solid(Color.White))]), 20) { Opacity = 0.5f }),
         }), 100, 60);
 

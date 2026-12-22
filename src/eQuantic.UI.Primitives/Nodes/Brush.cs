@@ -104,7 +104,7 @@ public abstract record Brush
 
     /// <summary>Brushes over one another, painted in the order given, the last on top.</summary>
     /// <exception cref="ArgumentOutOfRangeException">No layer.</exception>
-    public static LayeredBrush Layers(params Brush[] layers) => new(layers);
+    public static LayeredBrush Layered(params Brush[] layers) => new(layers);
 
     /// <summary>A fill about to be kept: a tile with neither a length nor a fit is refused here, since a fit is set
     /// after the tile's constructor, which therefore cannot refuse its absence.</summary>

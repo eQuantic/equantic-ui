@@ -65,7 +65,7 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
         new BoxStyle({
           width: 120,
           height: 40,
-          background: Brush.layers(
+          background: Brush.layered(
             Brush.solid(photonTheme.surfaceSubtle),
             linear('toRight', transparent, photonTheme.surfaceHighlight),
           ),
@@ -179,7 +179,7 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
         new BoxStyle({
           width: 300,
           height: 300,
-          background: Brush.layers(
+          background: Brush.layered(
             new GridPattern(56, photonTheme.border),
             spot(0.5, 0.5, 200, 120, photonTheme.colors('info').base, transparent),
             linear('toRight', photonTheme.scrim, transparent),
@@ -203,7 +203,7 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
         new BoxStyle({
           width: 200,
           height: 200,
-          background: Brush.layers(
+          background: Brush.layered(
             new GridPattern(56, photonTheme.border),
             linear('toRight', photonTheme.scrim, transparent),
           ),
@@ -232,7 +232,7 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
       new BoxStyle({
         width: 200,
         height: 200,
-        background: patterns.length === 1 ? patterns[0] : Brush.layers(...patterns),
+        background: patterns.length === 1 ? patterns[0] : Brush.layered(...patterns),
       }),
     );
   const styleOf = (...patterns: (Grid | Drawn | Imaged)[]): string => effectiveStyle(lower(filled(patterns)));
@@ -265,7 +265,7 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
           new BoxStyle({
             width: 300,
             height: 300,
-            background: Brush.layers(
+            background: Brush.layered(
               new GridPattern(56, photonTheme.border),
               new DrawingPattern(square, 40, undefined, null, { horizontalRepeat: 'once' }),
               glow,
@@ -321,7 +321,7 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
       lower(
         new Box(
           new BoxStyle({
-            background: Brush.layers(
+            background: Brush.layered(
               new DrawingPattern(square, 40, undefined, null, { attachment: 'window' }),
               linear('toRight', photonTheme.scrim, transparent),
             ),
@@ -381,7 +381,7 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
     stateStyle(lower(new Box(new BoxStyle({ background: rest, hover: new StyleDiff({ background: hover }) }))), ':hover');
 
   it('a hover fill of two layers writes every list for both', () => {
-    expect(hovered(once(), Brush.layers(once(), linear('toRight', photonTheme.scrim, transparent)))).toContain(
+    expect(hovered(once(), Brush.layered(once(), linear('toRight', photonTheme.scrim, transparent)))).toContain(
       'background-repeat: repeat, no-repeat repeat',
     );
   });

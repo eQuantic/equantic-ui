@@ -8,7 +8,7 @@ in ("A box's fill is a brush from a closed set that every realizer draws" and "L
 written", below).
 
 **Migration**: `Patterns = [p]` is `Background = p`, and a fill of several members is `Background =
-Brush.Layers(colour, patterns…, glow, gradient)`, the order they were painted in.
+Brush.Layered(colour, patterns…, glow, gradient)`, the order they were painted in.
 
 ## ADDED Requirements
 
@@ -54,7 +54,7 @@ and SHALL leave a raster tile as it is.
 
 #### Scenario: A brush at half opacity
 
-- **WHEN** `Brush.Layers(red, Brush.Linear(GradientDirection.ToRight, blue, white), linen).WithOpacity(0.5f)` is
+- **WHEN** `Brush.Layered(red, Brush.Linear(GradientDirection.ToRight, blue, white), linen).WithOpacity(0.5f)` is
   built, `linen` being an `ImagePattern`
 - **THEN** its colours are red, blue and white at half their alpha, in that order, and the raster tile is the one
   it was
@@ -68,7 +68,7 @@ and a solid anywhere else as an image layer of that one colour.
 
 #### Scenario: A colour, a grid, a spotlight and a sheen
 
-- **WHEN** a box sets `Background = Brush.Layers(surface, grid, glow, sheen)`, a radial and a linear gradient over a
+- **WHEN** a box sets `Background = Brush.Layered(surface, grid, glow, sheen)`, a radial and a linear gradient over a
   grid over a colour
 - **THEN** the web's `background-image` lists the sheen, the glow, then the grid's two layers, over
   `background-color`, and Photon draws the colour, the grid, the glow, then the sheen: what `Background`,
@@ -76,14 +76,14 @@ and a solid anywhere else as an image layer of that one colour.
 
 #### Scenario: A colour over a gradient
 
-- **WHEN** a box sets `Brush.Layers(Brush.Linear(GradientDirection.ToRight, black, white), red at half alpha)`
+- **WHEN** a box sets `Brush.Layered(Brush.Linear(GradientDirection.ToRight, black, white), red at half alpha)`
 - **THEN** both targets read (128, 0, 0) at the box's start and (255, 127, 127) at its end, within 2, as Chromium
   159 reads the two layers
 
 #### Scenario: Layers inside layers
 
-- **WHEN** `Brush.Layers(a, Brush.Layers(b, c))` is built
-- **THEN** it equals `Brush.Layers(a, b, c)`
+- **WHEN** `Brush.Layered(a, Brush.Layered(b, c))` is built
+- **THEN** it equals `Brush.Layered(a, b, c)`
 
 ### Requirement: A gradient takes any number of stops, resolved as CSS resolves them
 

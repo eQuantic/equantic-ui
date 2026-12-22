@@ -14,7 +14,7 @@ The browser SHALL revive each as its kind's twin. A solid brush SHALL cross as t
 
 #### Scenario: A layered brush
 
-- **WHEN** a page's state holds `Brush.Layers(colour, new GridPattern(56, line), Brush.Linear(GradientDirection.ToRight,
+- **WHEN** a page's state holds `Brush.Layered(colour, new GridPattern(56, line), Brush.Linear(GradientDirection.ToRight,
   a, b))`
 - **THEN** the browser's layers are a solid, a grid with its cell of 56 and a linear gradient with its two stops, in
   that order, and lowering it there writes the bytes the server wrote

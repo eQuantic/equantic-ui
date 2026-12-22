@@ -46,7 +46,7 @@ internal sealed class StyleStage
         [typeof(LinearGradient)] = Brush.Linear(GradientDirection.ToBottom,
             Wash, new GradientStop(Rule.WithOpacity(0.5f), 0.4f), Tide),
         [typeof(RadialGradient)] = Brush.Radial(new Point(0.3f, 0.4f), RadialExtent.Dp(60, 40), Wash, Tide),
-        [typeof(LayeredBrush)] = Brush.Layers(Fill, Brush.Linear(GradientDirection.ToBottom, Wash, Tide)),
+        [typeof(LayeredBrush)] = Brush.Layered(Fill, Brush.Linear(GradientDirection.ToBottom, Wash, Tide)),
         [typeof(StyleDiff)] = new StyleDiff(),
         [typeof(ContentStyle)] = new ContentStyle(),
         [typeof(TypeStyle)] = new TypeStyle(15, 20, FontWeight.Medium, 0.25f, 1.2f),

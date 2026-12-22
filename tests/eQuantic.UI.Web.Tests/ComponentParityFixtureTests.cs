@@ -198,7 +198,7 @@ public class ComponentParityFixtureTests
         {
             ScrolledStyle = new StyleDiff
             {
-                Background = Brush.Layers(Theme.Surface, Brush.Linear(GradientDirection.ToRight, Theme.Surface, Theme.SurfaceSubtle)),
+                Background = Brush.Layered(Theme.Surface, Brush.Linear(GradientDirection.ToRight, Theme.Surface, Theme.SurfaceSubtle)),
                 BorderWidth = 1, BorderColor = Theme.Border, Elevation = 2, Opacity = 0.9f, BackdropBlur = 24,
                 Transform = Transform2D.Translate(0, -2), Shadows = [new ShadowSpec(0, 12, 0, Theme.FocusRing)],
             },
@@ -735,7 +735,7 @@ public class ComponentParityFixtureTests
     {
         Width = 40,
         Height = 40,
-        Background = Brush.Layers(Theme.Surface, new GridPattern(16, Theme.Border)),
+        Background = Brush.Layered(Theme.Surface, new GridPattern(16, Theme.Border)),
         Elevation = 1,
         Shadow = new ShadowSpec(0, 24, 0, Theme.FocusRing),
         Shadows = [new ShadowSpec(2, 4, 0, Theme.Border), new ShadowSpec(0, 0, 0, Theme.Border)],
@@ -746,7 +746,7 @@ public class ComponentParityFixtureTests
             Elevation = 3,
             Shadows = [new ShadowSpec(4, 32, 2, Theme.FocusRing)],
             Transform = Transform2D.Translate(0, -2),
-            Background = Brush.Layers(Theme.Surface, new GridPattern(16, Theme.Border),
+            Background = Brush.Layered(Theme.Surface, new GridPattern(16, Theme.Border),
                 Brush.Linear(GradientDirection.ToRight, Theme.SurfaceSubtle, Theme.Surface)),
             BackdropBlur = 8,
             Opacity = 0.9f,
@@ -770,7 +770,7 @@ public class ComponentParityFixtureTests
         Height = 200,
         BorderWidth = 2,
         BorderColor = Theme.Border,
-        Background = Brush.Layers(
+        Background = Brush.Layered(
             new GridPattern(24, Theme.Border, 2) { Area = BoxArea.Border, ClipTo = BoxArea.Padding, Attachment = TileAttachment.Window },
             new DrawingPattern(TileArt, TileLength.Fraction(0.25f), 40, new ColorToken(Color.FromRgb(0x33, 0x44, 0x55)))
             {
@@ -799,7 +799,7 @@ public class ComponentParityFixtureTests
     {
         Width = 320,
         Height = 200,
-        Background = Brush.Layers(
+        Background = Brush.Layered(
             new DrawingPattern(TileArt, 48),
             new DrawingPattern(TileArt, 48, tint: Theme.TextMuted),
             new ImagePattern("img/linen.png", 120) { DarkSource = "img/linen-dark.png" }),

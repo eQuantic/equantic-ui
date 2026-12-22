@@ -367,7 +367,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       new BoxStyle({
         width: 40,
         height: 40,
-        background: Brush.layers(Brush.solid(photonTheme.surface), new GridPattern(16, photonTheme.border)),
+        background: Brush.layered(Brush.solid(photonTheme.surface), new GridPattern(16, photonTheme.border)),
         elevation: 1,
         shadow: new ShadowSpec(0, 24, 0, photonTheme.focusRing),
         shadows: [new ShadowSpec(2, 4, 0, photonTheme.border), new ShadowSpec(0, 0, 0, photonTheme.border)],
@@ -377,7 +377,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
           elevation: 3,
           shadows: [new ShadowSpec(4, 32, 2, photonTheme.focusRing)],
           transform: Transform2D.translate(0, -2),
-          background: Brush.layers(
+          background: Brush.layered(
             Brush.solid(photonTheme.surface),
             new GridPattern(16, photonTheme.border),
             toRight(photonTheme.surfaceSubtle, photonTheme.surface),
@@ -416,7 +416,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         height: 200,
         borderWidth: 2,
         borderColor: photonTheme.border,
-        background: Brush.layers(
+        background: Brush.layered(
           new GridPattern(24, photonTheme.border, 2, { area: 'border', clipTo: 'padding', attachment: 'window' }),
           new DrawingPattern(tileArt, TileLength.fraction(0.25), 40, new ColorToken(Color.fromRgb(0x33, 0x44, 0x55)), {
             horizontalRepeat: 'once',
@@ -450,7 +450,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       new BoxStyle({
         width: 320,
         height: 200,
-        background: Brush.layers(
+        background: Brush.layered(
           new DrawingPattern(tileArt, 48),
           new DrawingPattern(tileArt, 48, undefined, photonTheme.textMuted),
           new ImagePattern('img/linen.png', 120, undefined, { darkSource: 'img/linen-dark.png' }),
@@ -631,7 +631,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'pinned-scrolled': still(
       new Pinned(new Box(new BoxStyle({ height: 40 })), 0, {
         scrolledStyle: new StyleDiff({
-          background: Brush.layers(
+          background: Brush.layered(
             Brush.solid(photonTheme.surface),
             toRight(photonTheme.surface, photonTheme.surfaceSubtle),
           ),

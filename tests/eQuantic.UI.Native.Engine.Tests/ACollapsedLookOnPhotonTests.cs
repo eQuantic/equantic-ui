@@ -253,7 +253,7 @@ public class ACollapsedLookOnPhotonTests
         var box = new Box(new BoxStyle
         {
             Width = 80, Height = 32, BorderWidth = 4, BorderColor = Black,
-            Background = layered ? Brush.Layers(colour, new GridPattern(8, White)) : colour,
+            Background = layered ? Brush.Layered(colour, new GridPattern(8, White)) : colour,
             Collapsed = new StyleDiff { Background = new ColorToken(Color.FromRgb(200, 100, 0)) },
         });
 

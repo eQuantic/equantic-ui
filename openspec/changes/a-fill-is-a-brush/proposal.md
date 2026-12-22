@@ -51,7 +51,7 @@ and impossible after it.
   | `new LinearGradient(a, c, direction) { Via = b }` | `Brush.Linear(direction, a, b, c)` |
   | `Glow = new RadialGradient(a, b, cx, cy, rx, ry)` | `Brush.Radial(new Point(cx, cy), RadialExtent.Dp(rx, ry), a, b)` |
   | `Patterns = [p]` | `Background = p` |
-  | two or more of them | `Background = Brush.Layers(colour, patterns…, glow, gradient)`, the order they were painted in |
+  | two or more of them | `Background = Brush.Layered(colour, patterns…, glow, gradient)`, the order they were painted in |
   | `Hover = new StyleDiff { Gradient = g }` | `Hover = new StyleDiff { Background = … }`, the whole fill |
 
   A fill that is a colour alone is written as before.

@@ -224,13 +224,13 @@ public class EqJsonTests
                      (eQuantic.UI.Primitives.Brush.Radial(black, black), "radial"),
                      (grid, "grid"),
                      (new eQuantic.UI.Primitives.ImagePattern("img/linen.png", 120), "image"),
-                     (eQuantic.UI.Primitives.Brush.Layers(black, grid), "layered"),
+                     (eQuantic.UI.Primitives.Brush.Layered(black, grid), "layered"),
                  })
             JsonSerializer.Serialize(fill, EqJson.Options).Should().Contain($"\"brushKind\":\"{kind}\"", $"{kind}");
 
         var token = JsonSerializer.Serialize(black, EqJson.Options);
         JsonSerializer.Serialize<eQuantic.UI.Primitives.Brush>(black, EqJson.Options).Should().Be(token);
-        JsonSerializer.Serialize(eQuantic.UI.Primitives.Brush.Layers(black), EqJson.Options)
+        JsonSerializer.Serialize(eQuantic.UI.Primitives.Brush.Layered(black), EqJson.Options)
             .Should().Contain($"\"layers\":[{token}]", "a colour among layers is its token too");
 
         var clipped = new eQuantic.UI.Primitives.SolidBrush(black) { ClipTo = eQuantic.UI.Primitives.BoxArea.Padding };
@@ -257,8 +257,8 @@ public class EqJsonTests
         ["a drawing"] = new DrawingPattern(new VectorDrawing(0, 0, 8, 8, [new VectorShape("M0 0h8v8z", VectorPaint.Inherit)]),
             TileLength.Fraction(0.5f), tint: Paper) { Opacity = 0.5f, HorizontalRepeat = TileRepeat.Once },
         ["an image"] = new ImagePattern("img/linen.png", 120) { Anchor = new Point(1, 0), Offset = new Point(4, -4) },
-        ["layers"] = Brush.Layers(Ink, new GridPattern(8, Paper), Brush.Linear(GradientDirection.ToTop, Ink, Paper)),
-        ["layers clipped together"] = Brush.Layers(Ink, new GridPattern(8, Paper)) with { ClipTo = BoxArea.Padding },
+        ["layers"] = Brush.Layered(Ink, new GridPattern(8, Paper), Brush.Linear(GradientDirection.ToTop, Ink, Paper)),
+        ["layers clipped together"] = Brush.Layered(Ink, new GridPattern(8, Paper)) with { ClipTo = BoxArea.Padding },
     };
 
     public static IEnumerable<object[]> FillRows() => Fills.Keys.Select(name => new object[] { name });

@@ -3,7 +3,7 @@ namespace eQuantic.UI.Primitives;
 /// <summary>
 /// Brushes over one another (#2528): painted in the order given, the last on top, as a <see cref="Stack"/>
 /// orders its children and CSS paints its background layers. A layered brush among the layers is taken apart, so
-/// the list is one level. Written <c>Brush.Layers(colour, grid, glow, sheen)</c>.
+/// the list is one level. Written <c>Brush.Layered(colour, grid, glow, sheen)</c>.
 /// <para>
 /// An <see cref="Brush.Area"/> or a <see cref="Brush.ClipTo"/> set on the layered brush is set on every layer;
 /// each layer otherwise keeps its own.

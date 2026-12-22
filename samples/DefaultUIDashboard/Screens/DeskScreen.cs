@@ -61,7 +61,7 @@ public sealed class DeskScreen : StatelessComponent
             Width = SizeValue.Fill,
             Height = 300,
             Padding = EdgeInsets.All(Space.S5),
-            Background = Brush.Layers(Desk, new DrawingPattern(Vectors.DeskTile, 330) { Opacity = 0.35f }),
+            Background = Brush.Layered(Desk, new DrawingPattern(Vectors.DeskTile, 330) { Opacity = 0.35f }),
             CornerRadius = new CornerRadii(Radius.Md),
         }, Row(gap: Space.S4, children: [Sheet(theme, "Invoice 0412"), Sheet(theme, "Receipt 0089")])));
 
@@ -73,7 +73,7 @@ public sealed class DeskScreen : StatelessComponent
             Width = SizeValue.Fill,
             Height = 240,
             Padding = EdgeInsets.All(Space.S5),
-            Background = Brush.Layers(Desk, new ImagePattern(PaperLight, 120) { DarkSource = PaperDark }),
+            Background = Brush.Layered(Desk, new ImagePattern(PaperLight, 120) { DarkSource = PaperDark }),
             CornerRadius = new CornerRadii(Radius.Md),
         }, Sheet(theme, "Paper")));
 
@@ -85,7 +85,7 @@ public sealed class DeskScreen : StatelessComponent
             Width = SizeValue.Fill,
             Height = 240,
             Padding = EdgeInsets.All(Space.S5),
-            Background = Brush.Layers(Desk, new DrawingPattern(Vectors.DeskInk, 96, tint: Ink) { Opacity = 0.7f }),
+            Background = Brush.Layered(Desk, new DrawingPattern(Vectors.DeskInk, 96, tint: Ink) { Opacity = 0.7f }),
             CornerRadius = new CornerRadii(Radius.Md),
         }, Sheet(theme, "Ink")));
 
@@ -108,7 +108,7 @@ public sealed class DeskScreen : StatelessComponent
             {
                 Width = SizeValue.Fill,
                 Padding = EdgeInsets.All(Space.S4),
-                Background = Brush.Layers(Desk, new DrawingPattern(Vectors.DeskTile, 200) { Attachment = TileAttachment.Window, Opacity = 0.5f }),
+                Background = Brush.Layered(Desk, new DrawingPattern(Vectors.DeskTile, 200) { Attachment = TileAttachment.Window, Opacity = 0.5f }),
             }, Column(gap: Space.S3, children: [.. rows])), height: 300)));
     }
 
@@ -121,7 +121,7 @@ public sealed class DeskScreen : StatelessComponent
             Width = SizeValue.Fill,
             Height = 280,
             Padding = EdgeInsets.All(Space.S6),
-            Background = Brush.Layers(
+            Background = Brush.Layered(
                 Desk,
                 new DrawingPattern(Vectors.DeskTile, 120)
                 {
@@ -149,7 +149,7 @@ public sealed class DeskScreen : StatelessComponent
             Width = SizeValue.Fill,
             Height = 200,
             Padding = EdgeInsets.All(Space.S5),
-            Background = Brush.Layers(Desk, new GridPattern(24, theme.BorderStrong)),
+            Background = Brush.Layered(Desk, new GridPattern(24, theme.BorderStrong)),
             BorderWidth = 6,
             BorderColor = Ink,
             CornerRadius = new CornerRadii(28),

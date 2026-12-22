@@ -224,7 +224,7 @@ by a call per fill, and the transpiled pins of the 311 sites do not move.
 
 ### D3. Layers, in the order they are painted
 
-`Brush.Layers(a, b, c)` paints `a` first and `c` last, on top: the order `BoxStyle.Patterns` and a `Stack`
+`Brush.Layered(a, b, c)` paints `a` first and `c` last, on top: the order `BoxStyle.Patterns` and a `Stack`
 already have. A layered brush inside another is flattened where it is built, and an empty list is refused. The
 fixed order of today (colour, patterns, glow, gradient) is therefore written out:
 
@@ -232,7 +232,7 @@ fixed order of today (colour, patterns, glow, gradient) is therefore written out
 // before
 Background = theme.Surface, Patterns = [grid], Glow = glow, Gradient = sheen
 // after
-Background = Brush.Layers(theme.Surface, grid, glow, sheen)
+Background = Brush.Layered(theme.Surface, grid, glow, sheen)
 ```
 
 CSS writes its list the other way (the first is on top, read in Backgrounds 3), so the web's lowering reverses
@@ -530,7 +530,7 @@ descended again; `FlexNode`'s own style members get a stage; and the scenario th
 | `new LinearGradient(a, c, direction) { Via = b }` | `Brush.Linear(direction, a, b, c)`; with a `ViaPosition`, `new GradientStop(b, position)` |
 | `Glow = new RadialGradient(a, b, cx, cy, rx, ry)` | `Brush.Radial(new Point(cx, cy), RadialExtent.Dp(rx, ry), a, b)` |
 | `Patterns = [p]` | `Background = p` |
-| any two of them | `Background = Brush.Layers(colour, patterns…, glow, gradient)`, the old order written out |
+| any two of them | `Background = Brush.Layered(colour, patterns…, glow, gradient)`, the old order written out |
 | `Hover = new StyleDiff { Gradient = g }` | `Hover = new StyleDiff { Background = … }`, the whole fill |
 | `Text(…, gradient: new LinearGradient(a, b))` | `Text(…, gradient: Brush.Linear(GradientDirection.ToRight, a, b))` |
 

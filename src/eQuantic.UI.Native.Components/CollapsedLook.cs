@@ -132,9 +132,9 @@ internal readonly struct CollapsedLook
         null => Mix(to, null),
         SolidBrush solid => Blended(to, solid),
         LayeredBrush { Layers: var layers } when layers[0] is SolidBrush bottom =>
-            Brush.Layers([Blended(to, bottom), .. layers.Skip(1)]),
-        LayeredBrush { Layers: var layers } => Brush.Layers([Under(to, layers[0].ClipTo), .. layers]),
-        _ => Brush.Layers(Under(to, resting.ClipTo), resting),
+            Brush.Layered([Blended(to, bottom), .. layers.Skip(1)]),
+        LayeredBrush { Layers: var layers } => Brush.Layered([Under(to, layers[0].ClipTo), .. layers]),
+        _ => Brush.Layered(Under(to, resting.ClipTo), resting),
     };
 
     /// <summary>A resting colour on its way to <paramref name="to"/>, placed and clipped as it was.</summary>

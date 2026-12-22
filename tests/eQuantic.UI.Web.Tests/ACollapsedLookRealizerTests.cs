@@ -107,7 +107,7 @@ public class ACollapsedLookRealizerTests
     {
         var lowered = Lowered(new BoxStyle
         {
-            Background = Brush.Layers(new SolidBrush(Solid(0x10)) { ClipTo = BoxArea.Padding }, new GridPattern(8, Solid(0x30))),
+            Background = Brush.Layered(new SolidBrush(Solid(0x10)) { ClipTo = BoxArea.Padding }, new GridPattern(8, Solid(0x30))),
             Collapsed = new StyleDiff { Background = Solid(0x90) },
         });
         var line = Css(0x30);
