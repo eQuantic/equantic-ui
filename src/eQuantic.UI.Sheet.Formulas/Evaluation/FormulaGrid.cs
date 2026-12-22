@@ -27,8 +27,15 @@ internal sealed class FormulaGrid
     public List<SheetValue> Held(SheetRange area)
     {
         var values = new List<SheetValue>();
-        if (!_step.Awaits(area)) Walk(area, (_, value) => values.Add(value));
+        Each(area, (_, value) => values.Add(value));
         return values;
+    }
+
+    /// <summary>Hands <paramref name="read"/> each held cell of <paramref name="area"/>, row by row, without a list of
+    /// them.</summary>
+    public void Each(SheetRange area, Action<CellRef, SheetValue> read)
+    {
+        if (!_step.Awaits(area)) Walk(area, read);
     }
 
     /// <summary>The held cells of <paramref name="area"/>, each with its place in it, read once a step.</summary>

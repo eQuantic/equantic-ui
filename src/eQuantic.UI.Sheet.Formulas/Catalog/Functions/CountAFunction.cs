@@ -15,7 +15,7 @@ internal static class CountAFunction
     {
         var count = 0.0;
         for (var i = 0; i < args.Count; i++)
-            foreach (var run in args.Runs(i)) count += run.Times;
+            args.Each(i, (_, times) => count += times);
         return SheetValue.FromNumber(count);
     }
 }

@@ -21,8 +21,10 @@ internal static class CountFunction
                 if (args.ReadsAsNumber(i)) count++;
                 continue;
             }
-            foreach (var run in args.Runs(i))
-                if (run.Value.IsNumeric) count += run.Times;
+            args.Each(i, (value, times) =>
+            {
+                if (value.IsNumeric) count += times;
+            });
         }
         return SheetValue.FromNumber(count);
     }

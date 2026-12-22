@@ -17,11 +17,11 @@ internal static class AverageFunction
         var count = 0.0;
         for (var i = 0; i < args.Count; i++)
         {
-            foreach (var run in args.NumberRuns(i))
+            args.EachNumber(i, (number, times) =>
             {
-                total += run.Value.Number * run.Times;
-                count += run.Times;
-            }
+                total += number * times;
+                count += times;
+            });
         }
         return count == 0 ? SheetValue.FromError(SheetError.DivideByZero) : SheetValue.FromNumber(total / count);
     }

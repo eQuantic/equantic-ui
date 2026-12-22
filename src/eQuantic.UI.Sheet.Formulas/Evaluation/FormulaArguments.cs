@@ -301,31 +301,35 @@ public sealed class FormulaArguments
     /// <summary>Whether <see cref="Number"/> would read the argument without an error, which records nothing.</summary>
     internal bool ReadsAsNumber(int index) => _values.ToNumber(Value(index), out _) == SheetError.None;
 
-    /// <summary>The values the argument holds, each with how many places hold it: the held cells of a range, the places of
-    /// an array that hold something, or the value alone.</summary>
-    internal List<FormulaRun> Runs(int index)
+    /// <summary>Hands <paramref name="read"/> each value the argument holds with how many places hold it: the held cells of
+    /// a range, the places of an array that hold something, or the value alone. No list is made of a range's cells: a
+    /// column of running totals reads every cell above each total, and a list a total would cost more than its sum.</summary>
+    internal void Each(int index, Action<SheetValue, double> read)
     {
-        if (There(index) && At(index).Array is { } array) return array.Runs();
-        var runs = new List<FormulaRun>();
-        foreach (var value in Values(index)) runs.Add(new FormulaRun(value, 1));
-        return runs;
+        if (!There(index)) return;
+        var operand = At(index);
+        if (operand.IsReference) _grid.Each(operand.Area, (_, value) => read(value, 1));
+        else if (operand.Array is { } array)
+        {
+            foreach (var run in array.Runs()) read(run.Value, run.Times);
+        }
+        else read(operand.Value, 1);
     }
 
-    /// <summary>The numbers of the argument as <see cref="Numbers"/> reads them, each with how many places hold it.</summary>
-    internal List<FormulaRun> NumberRuns(int index)
+    /// <summary>Hands <paramref name="read"/> each number of the argument, read as <see cref="Numbers"/> reads it, with how
+    /// many places hold it.</summary>
+    internal void EachNumber(int index, Action<double, double> read)
     {
-        var runs = new List<FormulaRun>();
         if (!IsList(index))
         {
-            foreach (var number in Numbers(index)) runs.Add(new FormulaRun(SheetValue.FromNumber(number), 1));
-            return runs;
+            foreach (var number in Numbers(index)) read(number, 1);
+            return;
         }
-        foreach (var run in Runs(index))
+        Each(index, (value, times) =>
         {
-            if (run.Value.Kind == SheetValueKind.Error) Record(run.Value.Error);
-            else if (run.Value.IsNumeric) runs.Add(run);
-        }
-        return runs;
+            if (value.Kind == SheetValueKind.Error) Record(value.Error);
+            else if (value.IsNumeric) read(value.Number, times);
+        });
     }
 
     /// <summary>The truths of the argument as <see cref="Booleans"/> reads them, each a 1 or a 0 with how many places hold
@@ -338,11 +342,11 @@ public sealed class FormulaArguments
             foreach (var truth in Booleans(index)) runs.Add(new FormulaRun(SheetValue.FromBoolean(truth), 1));
             return runs;
         }
-        foreach (var run in Runs(index))
+        Each(index, (value, times) =>
         {
-            if (run.Value.Kind == SheetValueKind.Error) Record(run.Value.Error);
-            else if (run.Value.Kind == SheetValueKind.Boolean || run.Value.IsNumeric) runs.Add(run);
-        }
+            if (value.Kind == SheetValueKind.Error) Record(value.Error);
+            else if (value.Kind == SheetValueKind.Boolean || value.IsNumeric) runs.Add(new FormulaRun(value, times));
+        });
         return runs;
     }
 

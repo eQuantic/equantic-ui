@@ -17,11 +17,11 @@ internal static class ProductFunction
         var any = false;
         for (var i = 0; i < args.Count; i++)
         {
-            foreach (var run in args.NumberRuns(i))
+            args.EachNumber(i, (number, times) =>
             {
-                product *= run.Times == 1 ? run.Value.Number : Math.Pow(run.Value.Number, run.Times);
+                product *= times == 1 ? number : Math.Pow(number, times);
                 any = true;
-            }
+            });
         }
         return SheetValue.FromNumber(any ? product : 0);
     }

@@ -15,7 +15,7 @@ internal static class SumFunction
     {
         var total = 0.0;
         for (var i = 0; i < args.Count; i++)
-            foreach (var run in args.NumberRuns(i)) total += run.Value.Number * run.Times;
+            args.EachNumber(i, (number, times) => total += number * times);
         return SheetValue.FromNumber(total);
     }
 }

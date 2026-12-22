@@ -17,12 +17,11 @@ internal static class MinFunction
         var least = 0.0;
         for (var i = 0; i < args.Count; i++)
         {
-            foreach (var run in args.NumberRuns(i))
+            args.EachNumber(i, (number, _) =>
             {
-                var number = run.Value.Number;
                 if (!found || number < least) least = number;
                 found = true;
-            }
+            });
         }
         return SheetValue.FromNumber(least);
     }
