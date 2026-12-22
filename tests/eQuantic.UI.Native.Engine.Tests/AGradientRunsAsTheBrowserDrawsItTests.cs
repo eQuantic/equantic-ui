@@ -135,6 +135,91 @@ public class AGradientRunsAsTheBrowserDrawsItTests
         Near(Straight(pixels, 200, 150, 10), (255, 0, 0, 64), "red at a quarter of its alpha, three quarters out");
     }
 
+    // `linear-gradient(30deg, #f00, #ff0 20%, #0f0 50%, #00f 80%, #000)` on 400 by 240, measured in Chromium 159
+    // (#2528): a list of stops the paint does not hold, read from the stop table.
+    [SkippableTheory]
+    [InlineData(Target.Reference)]
+    [InlineData(Target.Metal)]
+    [InlineData(Target.Vulkan)]
+    public void FiveStopsOnAnAngle_AreEachDrawnWhereTheBrowserDrawsThem(Target target)
+    {
+        var pixels = Draw(target, 400, 240, Brush.Linear(GradientLine.Angle(30), Rgb(255, 0, 0),
+            new GradientStop(Rgb(255, 255, 0), 0.2f), new GradientStop(Rgb(0, 255, 0), 0.5f),
+            new GradientStop(Rgb(0, 0, 255), 0.8f), Black));
+
+        Reads(pixels, 400, 0, 239, (255, 2, 0), "the bottom-left corner");
+        Reads(pixels, 400, 200, 120, (0, 255, 0), "the centre");
+        Reads(pixels, 400, 100, 200, (249, 255, 0), "near the second stop");
+        Reads(pixels, 400, 300, 40, (0, 7, 248), "near the fourth");
+    }
+
+    [SkippableTheory]
+    [InlineData(Target.Reference)]
+    [InlineData(Target.Metal)]
+    [InlineData(Target.Vulkan)]
+    public void TwoStopsAtOneOffset_AreAHardStep(Target target)
+    {
+        var pixels = Draw(target, 400, 8, Brush.Linear(GradientDirection.ToRight,
+            new GradientStop(Rgb(255, 0, 0), 0), new GradientStop(Rgb(255, 0, 0), 0.5f),
+            new GradientStop(Rgb(0, 0, 255), 0.5f), new GradientStop(Rgb(0, 0, 255), 1)));
+
+        Reads(pixels, 400, 199, 4, (255, 0, 0), "the pixel before the middle is still the first colour");
+        Reads(pixels, 400, 200, 4, (0, 0, 255), "and the pixel at it the second, with nothing between");
+    }
+
+    [SkippableTheory]
+    [InlineData(Target.Reference)]
+    [InlineData(Target.Metal)]
+    [InlineData(Target.Vulkan)]
+    public void AThousandHardSteps_AreAThousandBandsInOneFill(Target target)
+    {
+        var stops = Enumerable.Range(0, 1000).SelectMany(band =>
+        {
+            var colour = band % 2 == 0 ? Black : White;
+            return new[] { new GradientStop(colour, band / 1000f), new GradientStop(colour, (band + 1) / 1000f) };
+        }).ToArray();
+
+        var pixels = Draw(target, 2000, 4, Brush.Linear(GradientDirection.ToRight, stops));
+
+        var wrong = Enumerable.Range(0, 2000)
+            .Where(x => Math.Abs(Gray(pixels, 2000, x, 2) - (x / 2 % 2 == 0 ? 0 : 255)) > Tolerance)
+            .ToList();
+        wrong.Should().BeEmpty("each band is two pixels of its own colour");
+    }
+
+    // `radial-gradient(circle closest-side at 25% 50%, #000, #fff)` on 400 by 240, measured in Chromium 159.
+    [SkippableTheory]
+    [InlineData(Target.Reference)]
+    [InlineData(Target.Metal)]
+    [InlineData(Target.Vulkan)]
+    public void ACircleToTheClosestSide_HasTheRadiusOfThatDistance(Target target)
+    {
+        var pixels = Draw(target, 400, 240,
+            Brush.Radial(new Point(0.25f, 0.5f), RadialExtent.ClosestSideCircle, Black, White));
+
+        Gray(pixels, 400, 150, 120).Should().BeInRange(128 - Tolerance, 128 + Tolerance, "50 dp to its right");
+        Gray(pixels, 400, 100, 170).Should().BeInRange(128 - Tolerance, 128 + Tolerance, "and 50 dp below it");
+        Gray(pixels, 400, 199, 120).Should().BeInRange(254 - Tolerance, 255, "and at 100 dp the last stop");
+    }
+
+    // A line between two corners keeps a colour constant ACROSS it, which a side or corner keyword does not
+    // (CSS's `to bottom right` reads 127 at these corners). Chromium 159 reads the same from an SVG paint server.
+    [SkippableTheory]
+    [InlineData(Target.Reference)]
+    [InlineData(Target.Metal)]
+    [InlineData(Target.Vulkan)]
+    public void BetweenTwoCorners_TheColourIsConstantAcrossTheLine(Target target)
+    {
+        var line = GradientLine.Between(new Point(0, 0), new Point(1, 1));
+
+        var wide = Draw(target, 400, 240, Brush.Linear(line, Black, White));
+        Gray(wide, 400, 399, 0).Should().BeInRange(188 - Tolerance, 188 + Tolerance, "the wide box's top-right corner");
+
+        var tall = Draw(target, 240, 400, Brush.Linear(line, Black, White));
+        Gray(tall, 240, 239, 0).Should().BeInRange(68 - Tolerance, 68 + Tolerance, "the tall box's top-right corner");
+        Gray(tall, 240, 0, 399).Should().BeInRange(187 - Tolerance, 187 + Tolerance, "and its bottom-left one");
+    }
+
     /// <summary>
     /// An artwork's runs are SVG paint servers on the web, and the browser mixes those straight: an SVG
     /// <c>linearGradient</c> from red into transparent black reads (129, 0, 0, 127) at its middle over nothing,
@@ -258,5 +343,13 @@ public class AGradientRunsAsTheBrowserDrawsItTests
     }
 
     private static int Gray(byte[] pixels, int width, int x, int y) => Pixel(pixels, width, x, y).G;
+
+    private static ColorToken Rgb(byte r, byte g, byte b) => new(Color.FromRgb(r, g, b));
+
+    private static void Reads(byte[] pixels, int width, int x, int y, (int R, int G, int B) browser, string where)
+    {
+        var (r, g, b) = Pixel(pixels, width, x, y);
+        Near((r, g, b, 255), (browser.R, browser.G, browser.B, 255), where);
+    }
 
 }

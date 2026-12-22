@@ -376,6 +376,97 @@ public class GradientShimmerRealizerTests
             .And.Contain($":hover{background-color:{TokenCss.Value(Theme.Surface)}}");
     }
 
+    private static string Filled(Brush fill, float borderWidth = 0) =>
+        Render(new Box(new BoxStyle
+        {
+            Width = 400,
+            Height = 240,
+            BorderWidth = borderWidth,
+            BorderColor = Theme.Border,
+            Background = fill,
+        })).Attributes["style"]!;
+
+    private static readonly ColorToken Black = new(Color.Black);
+    private static readonly ColorToken White = new(Color.White);
+
+    /// <summary>CSS lays a layer in the padding box and repeats it under the border, where Photon lays a fill in the
+    /// whole box (#2528): the origin says the whole box, and only a box with a border has two boxes to tell apart.</summary>
+    [Fact]
+    public void AGradientOnABorderedBox_IsLaidInTheBorderBox()
+    {
+        var gradient = Brush.Linear(GradientDirection.ToRight, Black, White);
+
+        Filled(gradient, borderWidth: 20).Should().Contain("background-origin: border-box");
+        Filled(gradient).Should().NotContain("background-origin");
+    }
+
+    [Fact]
+    public void AFillThatStopsAtThePadding_IsClippedThere()
+    {
+        Filled(new SolidBrush(Black) { ClipTo = BoxArea.Padding }, borderWidth: 20)
+            .Should().Contain("background-clip: padding-box");
+        Filled(Black, borderWidth: 20).Should().NotContain("background-clip");
+    }
+
+    [Fact]
+    public void AColourOverAGradient_IsALayerOfOneColour_AndTheFirstInCss()
+    {
+        var colour = TokenCss.Value(Theme.Scrim);
+
+        Filled(Brush.Layers(Brush.Linear(GradientDirection.ToRight, Black, White), Theme.Scrim))
+            .Should().Contain($"background-image: linear-gradient({colour}, {colour}), linear-gradient(to right, ")
+            .And.NotContain("background-color");
+    }
+
+    [Fact]
+    public void FiveStopsOnAnAngle_AreWrittenAsTheyWereStated()
+    {
+        ColorToken red = new(Color.FromRgb(255, 0, 0)), yellow = new(Color.FromRgb(255, 255, 0)),
+            lime = new(Color.FromRgb(0, 255, 0)), blue = new(Color.FromRgb(0, 0, 255));
+
+        Filled(Brush.Linear(GradientLine.Angle(30), red, new GradientStop(yellow, 0.2f), new GradientStop(lime, 0.5f),
+                new GradientStop(blue, 0.8f), Black))
+            .Should().Contain($"linear-gradient(30deg, {TokenCss.Value(red)}, {TokenCss.Value(yellow)} 20%, "
+                + $"{TokenCss.Value(lime)} 50%, {TokenCss.Value(blue)} 80%, {TokenCss.Value(Black)})");
+    }
+
+    [Fact]
+    public void TwoPointsAlongAnAxis_AreASideWithTheirOffsetsRescaled()
+    {
+        var black = TokenCss.Value(Black);
+        var white = TokenCss.Value(White);
+
+        Filled(Brush.Linear(GradientLine.Between(new Point(0.25f, 0), new Point(0.75f, 0)), Black, White))
+            .Should().Contain($"linear-gradient(to right, {black} 25%, {white} 75%)");
+        Filled(Brush.Linear(GradientLine.Between(new Point(0.75f, 0), new Point(0.25f, 0)), Black, White))
+            .Should().Contain($"linear-gradient(to left, {black} 25%, {white} 75%)");
+    }
+
+    [Fact]
+    public void TwoPointsOnADiagonal_AreAPictureStretchedOverTheBox()
+    {
+        var style = Filled(Brush.Linear(GradientLine.Between(new Point(0, 0), new Point(1, 1)), Black, White));
+
+        style.Should().Contain("data:image/svg+xml").And.Contain("userSpaceOnUse")
+            .And.Contain("background-size: 100% 100%").And.NotContain("linear-gradient(");
+    }
+
+    /// <summary>A state's rule writes the same layers a resting fill does: an image tile reached through a hover is
+    /// named by the same guarded source (#1947).</summary>
+    [Fact]
+    public void AStatesImageTile_IsWrittenInTheStatesRule()
+    {
+        var sink = new StyleSink();
+        WebRealizer.Lower(new Box(new BoxStyle
+        {
+            Background = Theme.Surface,
+            Hover = new StyleDiff { Background = new ImagePattern("img/linen.png", 120) },
+        }), Theme, 1f, sink);
+
+        sink.Css.Should().Contain(":hover{background-image:url(\"img/linen.png\")}")
+            .And.Contain(":hover{background-size:120px auto}");
+    }
+
     [Fact]
     public void SkeletonShimmer_ClippedTrack_RestHiddenGlint_MirroredGradients()
     {
