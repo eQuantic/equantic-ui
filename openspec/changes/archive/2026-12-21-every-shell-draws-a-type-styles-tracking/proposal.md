@@ -13,11 +13,13 @@ engine drew every role at the font's own spacing, so a role whose author states 
 
 - **`TypeStyle.ScaledTracking(factor)`**: the tracking in the same ratio to the scaled size as to the size, which is the
   web's em.
-- **CoreText**: the tracking attribute, which joins no optional ligature, beside the font in the attributes every line of a block is built from, the
-  truncated last one included.
+- **CoreText**: the tracking attribute, beside the font in the attributes every line of a block is built from, the
+  truncated last one included. It joins no optional ligature, where the kern attribute leaves them joined.
 - **DirectWrite**: the format carries the tracking, and every layout made from it takes `SetCharacterSpacing` through
-  `IDWriteTextLayout1`.
-- **Android**: the paint takes `LetterSpacing` in ems, part of the paint's key.
+  `IDWriteTextLayout1`, and the font features a run is shaped with by itself less the optional ligatures.
+- **Android**: the paint takes `LetterSpacing` in ems, part of the paint's key. A tracked paint turns the optional
+  ligatures off, which Android does by itself only past 0.03em, and is linear, without which Android 9 rounds the
+  tracking to a whole pixel.
 - **The approximate measurer** measures the scaled tracking the shells draw.
 
 ## Capabilities

@@ -181,6 +181,17 @@ public sealed class AndroidTextService : ITextMeasurer, ITextRasterizer
             TextAlign = Paint.Align.Left,
             LetterSpacing = spacing,
         };
+        if (spacing != 0)
+        {
+            // A tracked run takes no optional ligature, as in CSS and on the other shells (#2584). Android turns them
+            // off by itself only past 0.03em, and most roles track by less: at 0.018em, Material's Body Medium,
+            // "office" kept its ffi joined on Android 9 and on Android 16.
+            paint.FontFeatureSettings = "'liga' 0, 'clig' 0";
+            // And linear, so the tracking is the one asked for. Android 9 rounds it to a whole pixel otherwise, at 1x
+            // to measure and at the screen's density to draw: Body Medium's 0.25 measured as none and drew as a third
+            // of a dp, and Body Large's 0.5 measured as 1.
+            paint.LinearText = true;
+        }
         // The FAMILY carries the face (the platform's own monospace), the STYLE carries the two
         // axes — and they are asked for together, because Android has one enum for the pair:
         // BoldItalic is not Bold applied twice, it is a fourth value. The style is what a version
