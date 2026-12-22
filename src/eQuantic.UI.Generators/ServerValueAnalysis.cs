@@ -490,11 +490,21 @@ internal sealed class ServerValueAnalysis
     {
         if (invalid.Syntax is InvocationExpressionSyntax { Expression: IdentifierNameSyntax name } call
             && FactorySurface.Resolve(_compilation, name.Identifier.ValueText) is { } component
-            && FactorySurface.Elect(component, out _) is { } constructor
-            && ParameterOf(call, child.Syntax, FactorySurface.Parameters(constructor)) is { } parameter)
+            && FactorySurface.Elect(component, out _) is { } constructor)
         {
-            FollowParameter(parameter, root, path, component, invalid);
-            return;
+            var parameter = ParameterOf(call, child.Syntax, FactorySurface.Parameters(constructor),
+                FactorySurface.KeyAt(constructor), out var key);
+            if (parameter is not null)
+            {
+                FollowParameter(parameter, root, path, component, invalid);
+                return;
+            }
+            // The factory's key tail (#2500): the value is the node's key, which the browser reads as it is.
+            if (key)
+            {
+                Read(root).Value(path);
+                return;
+            }
         }
         Stop(invalid, root, "the call it is passed to does not bind");
     }
@@ -826,17 +836,32 @@ internal sealed class ServerValueAnalysis
         return false;
     }
 
-    /// <summary>The factory's parameter an argument of <paramref name="call"/> lands in, by position or by name.</summary>
+    /// <summary>
+    /// The factory's parameter an argument of <paramref name="call"/> lands in, by position or by name, among the
+    /// constructor's <paramref name="parameters"/> and the factory's key tail at <paramref name="keyAt"/>
+    /// (<see cref="FactorySurface.KeyAt"/>). <paramref name="key"/> says the argument is the key, which has no
+    /// parameter of the constructor.
+    /// </summary>
     private static IParameterSymbol? ParameterOf(
-        InvocationExpressionSyntax call, SyntaxNode value, IReadOnlyList<IParameterSymbol> parameters)
+        InvocationExpressionSyntax call, SyntaxNode value, IReadOnlyList<IParameterSymbol> parameters, int keyAt, out bool key)
     {
+        key = false;
         var arguments = call.ArgumentList.Arguments;
         for (var i = 0; i < arguments.Count; i++)
         {
             if (!arguments[i].Span.Contains(value.Span)) continue;
             if (arguments[i].NameColon is { } named)
+            {
+                key = keyAt >= 0 && named.Name.Identifier.ValueText == "key";
                 return parameters.FirstOrDefault(p => p.Name == named.Name.Identifier.ValueText);
-            return i < parameters.Count ? parameters[i] : null;
+            }
+            if (keyAt >= 0 && i == keyAt)
+            {
+                key = true;
+                return null;
+            }
+            var at = keyAt >= 0 && i > keyAt ? i - 1 : i;
+            return at < parameters.Count ? parameters[at] : null;
         }
         return null;
     }
