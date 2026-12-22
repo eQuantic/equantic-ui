@@ -1,0 +1,53 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Components.ListDetail.Detail.init -> void
+*REMOVED*eQuantic.UI.Components.ListDetail.List.init -> void
+*REMOVED*eQuantic.UI.Components.ListDetail.ListTitle.init -> void
+*REMOVED*eQuantic.UI.Components.ListDetail.ListWidth.init -> void
+*REMOVED*eQuantic.UI.Components.ListDetail.OnBack.init -> void
+*REMOVED*eQuantic.UI.Components.ListDetail.Placeholder.init -> void
+*REMOVED*eQuantic.UI.Components.ListDetail.Style.init -> void
+*REMOVED*eQuantic.UI.Components.ListDetail.Title.init -> void
+*REMOVED*eQuantic.UI.Components.ListDetail.TwoPaneFrom.init -> void
+*REMOVED*eQuantic.UI.Components.ListItem.Disabled.init -> void
+*REMOVED*eQuantic.UI.Components.ListItem.Leading.init -> void
+*REMOVED*eQuantic.UI.Components.ListItem.LeadingWidth.init -> void
+*REMOVED*eQuantic.UI.Components.ListItem.ListItem(eQuantic.UI.Primitives.VisualNode! title, eQuantic.UI.Primitives.VisualNode? subtitle = null, System.Action? onPressed = null, eQuantic.UI.Primitives.ListTheme? style = null) -> void
+*REMOVED*eQuantic.UI.Components.ListItem.OnPressed.init -> void
+*REMOVED*eQuantic.UI.Components.ListItem.Selected.init -> void
+*REMOVED*eQuantic.UI.Components.ListItem.Style.init -> void
+*REMOVED*eQuantic.UI.Components.ListItem.Subtitle.init -> void
+*REMOVED*eQuantic.UI.Components.ListItem.SubtitleLines.init -> void
+*REMOVED*eQuantic.UI.Components.ListItem.Title.init -> void
+*REMOVED*eQuantic.UI.Components.ListItem.Trailing.init -> void
+*REMOVED*eQuantic.UI.Components.ListView.Height.init -> void
+*REMOVED*eQuantic.UI.Components.ListView.ListView(int count, float itemExtent, System.Func<int, eQuantic.UI.Primitives.VisualNode!>! itemBuilder) -> void
+*REMOVED*eQuantic.UI.Components.ListView.Overscan.init -> void
+*REMOVED*eQuantic.UI.Components.ListView.Width.init -> void
+*REMOVED*eQuantic.UI.Components.TreeView.BusyKeys.init -> void
+*REMOVED*eQuantic.UI.Components.TreeView.CanMove.init -> void
+*REMOVED*eQuantic.UI.Components.TreeView.Edit.init -> void
+*REMOVED*eQuantic.UI.Components.TreeView.ExpandedKeys.init -> void
+*REMOVED*eQuantic.UI.Components.TreeView.Height.init -> void
+*REMOVED*eQuantic.UI.Components.TreeView.Label.init -> void
+*REMOVED*eQuantic.UI.Components.TreeView.LoadChildren.init -> void
+*REMOVED*eQuantic.UI.Components.TreeView.MenuBuilder.init -> void
+*REMOVED*eQuantic.UI.Components.TreeView.OnCreated.init -> void
+*REMOVED*eQuantic.UI.Components.TreeView.OnMenuSelect.init -> void
+*REMOVED*eQuantic.UI.Components.TreeView.OnMoved.init -> void
+*REMOVED*eQuantic.UI.Components.TreeView.OnRenamed.init -> void
+*REMOVED*eQuantic.UI.Components.TreeView.OnToggled.init -> void
+*REMOVED*eQuantic.UI.Components.TreeView.Reload.init -> void
+*REMOVED*eQuantic.UI.Components.TreeView.RevealPath.init -> void
+*REMOVED*eQuantic.UI.Components.TreeView.RowBuilder.init -> void
+*REMOVED*eQuantic.UI.Components.TreeView.TreeView(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Components.TreeNode!>! roots, string? selectedKey = null, System.Action<eQuantic.UI.Components.TreeNode!>? onPressed = null, eQuantic.UI.Primitives.ListTheme? style = null) -> void
+*REMOVED*eQuantic.UI.Components.TreeView.Width.init -> void
+eQuantic.UI.Components.ListItem.ListItem(eQuantic.UI.Primitives.VisualNode! title, eQuantic.UI.Primitives.VisualNode? subtitle = null, System.Action? onPressed = null, eQuantic.UI.Primitives.ListTheme? style = null, eQuantic.UI.Primitives.VisualNode? leading = null, eQuantic.UI.Primitives.VisualNode? trailing = null, float leadingWidth = 24, int subtitleLines = 1, bool selected = false, bool disabled = false) -> void
+eQuantic.UI.Components.ListView.ListView(int count, float itemExtent, System.Func<int, eQuantic.UI.Primitives.VisualNode!>! itemBuilder, eQuantic.UI.Primitives.SizeValue width = default(eQuantic.UI.Primitives.SizeValue), eQuantic.UI.Primitives.SizeValue height = default(eQuantic.UI.Primitives.SizeValue), int overscan = 3) -> void
+eQuantic.UI.Components.ListDetail.ListDetail(System.Func<eQuantic.UI.Primitives.VisualNode!>! list, System.Func<eQuantic.UI.Primitives.VisualNode!>? detail = null, System.Action? onBack = null, System.Func<eQuantic.UI.Primitives.VisualNode?>? listTitle = null, System.Func<eQuantic.UI.Primitives.VisualNode?>? title = null, eQuantic.UI.Primitives.ListTheme? style = null, eQuantic.UI.Primitives.VisualNode? placeholder = null, float listWidth = 360, float twoPaneFrom = 840) -> void
+eQuantic.UI.Components.TreeView.TreeView(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Components.TreeNode!>! roots, string? selectedKey = null, System.Action<eQuantic.UI.Components.TreeNode!>? onPressed = null, eQuantic.UI.Primitives.ListTheme? style = null, System.Func<eQuantic.UI.Components.TreeNode!, System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<eQuantic.UI.Components.TreeNode!>!>!>? loadChildren = null, System.Action<eQuantic.UI.Components.TreeNode!, bool>? onToggled = null, System.Collections.Generic.IReadOnlyList<string!>? expandedKeys = null, System.Collections.Generic.IReadOnlyList<string!>? revealPath = null, string! label = "", eQuantic.UI.Primitives.SizeValue? height = null, System.Func<eQuantic.UI.Components.TreeRowState!, eQuantic.UI.Primitives.VisualNode!>? rowBuilder = null, System.Func<eQuantic.UI.Components.TreeNode!, string!, System.Threading.Tasks.Task!>? onRenamed = null, System.Func<eQuantic.UI.Components.TreeNode!, string!, System.Threading.Tasks.Task!>? onCreated = null, eQuantic.UI.Components.TreeEditRequest? edit = null, eQuantic.UI.Components.TreeReloadRequest? reload = null, System.Collections.Generic.IReadOnlyList<string!>? busyKeys = null, System.Func<eQuantic.UI.Components.TreeNode!, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Components.MenuItem!>!>? menuBuilder = null, System.Action<eQuantic.UI.Components.TreeNode!, int>? onMenuSelect = null, System.Func<eQuantic.UI.Components.TreeMove!, System.Threading.Tasks.Task!>? onMoved = null, System.Func<eQuantic.UI.Components.TreeMove!, bool>? canMove = null, eQuantic.UI.Primitives.SizeValue? width = null) -> void
+static eQuantic.UI.Components.UI.ListItem(eQuantic.UI.Primitives.VisualNode! title, eQuantic.UI.Primitives.VisualNode? subtitle = null, System.Action? onPressed = null, eQuantic.UI.Primitives.ListTheme? style = null, eQuantic.UI.Primitives.VisualNode? leading = null, eQuantic.UI.Primitives.VisualNode? trailing = null, float leadingWidth = 24, int subtitleLines = 1, bool selected = false, bool disabled = false, string? key = null) -> eQuantic.UI.Components.ListItem!
+static eQuantic.UI.Components.UI.ListView(int count, float itemExtent, System.Func<int, eQuantic.UI.Primitives.VisualNode!>! itemBuilder, eQuantic.UI.Primitives.SizeValue width = default(eQuantic.UI.Primitives.SizeValue), eQuantic.UI.Primitives.SizeValue height = default(eQuantic.UI.Primitives.SizeValue), int overscan = 3, string? key = null) -> eQuantic.UI.Components.ListView!
+static eQuantic.UI.Components.UI.ListDetail(System.Func<eQuantic.UI.Primitives.VisualNode!>! list, System.Func<eQuantic.UI.Primitives.VisualNode!>? detail = null, System.Action? onBack = null, System.Func<eQuantic.UI.Primitives.VisualNode?>? listTitle = null, System.Func<eQuantic.UI.Primitives.VisualNode?>? title = null, eQuantic.UI.Primitives.ListTheme? style = null, eQuantic.UI.Primitives.VisualNode? placeholder = null, float listWidth = 360, float twoPaneFrom = 840, string? key = null) -> eQuantic.UI.Components.ListDetail!
+static eQuantic.UI.Components.UI.TreeView(System.Collections.Generic.IReadOnlyList<eQuantic.UI.Components.TreeNode!>! roots, string? selectedKey = null, System.Action<eQuantic.UI.Components.TreeNode!>? onPressed = null, eQuantic.UI.Primitives.ListTheme? style = null, System.Func<eQuantic.UI.Components.TreeNode!, System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<eQuantic.UI.Components.TreeNode!>!>!>? loadChildren = null, System.Action<eQuantic.UI.Components.TreeNode!, bool>? onToggled = null, System.Collections.Generic.IReadOnlyList<string!>? expandedKeys = null, System.Collections.Generic.IReadOnlyList<string!>? revealPath = null, string! label = "", eQuantic.UI.Primitives.SizeValue? height = null, System.Func<eQuantic.UI.Components.TreeRowState!, eQuantic.UI.Primitives.VisualNode!>? rowBuilder = null, System.Func<eQuantic.UI.Components.TreeNode!, string!, System.Threading.Tasks.Task!>? onRenamed = null, System.Func<eQuantic.UI.Components.TreeNode!, string!, System.Threading.Tasks.Task!>? onCreated = null, eQuantic.UI.Components.TreeEditRequest? edit = null, eQuantic.UI.Components.TreeReloadRequest? reload = null, System.Collections.Generic.IReadOnlyList<string!>? busyKeys = null, System.Func<eQuantic.UI.Components.TreeNode!, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Components.MenuItem!>!>? menuBuilder = null, System.Action<eQuantic.UI.Components.TreeNode!, int>? onMenuSelect = null, System.Func<eQuantic.UI.Components.TreeMove!, System.Threading.Tasks.Task!>? onMoved = null, System.Func<eQuantic.UI.Components.TreeMove!, bool>? canMove = null, eQuantic.UI.Primitives.SizeValue? width = null, string? key = null) -> eQuantic.UI.Components.TreeView!
+static eQuantic.UI.Components.UI.TableViewCell(int row, int column, eQuantic.UI.Primitives.VisualNode! child, bool mark = false, int rows = 1, int columns = 1, eQuantic.UI.Primitives.TableCellRole role = eQuantic.UI.Primitives.TableCellRole.Cell, bool selected = false, bool current = false, eQuantic.UI.Primitives.MotionSpec? glide = null, string? key = null) -> eQuantic.UI.Primitives.TableViewCell!
+static eQuantic.UI.Components.UI.Navigable(System.Action<eQuantic.UI.Primitives.NavigableMove>! onMove, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Primitives.VisualNode!>! rows, string! label = "", eQuantic.UI.Primitives.NavigableRole role = eQuantic.UI.Primitives.NavigableRole.Grid, bool hasHeaderRow = false, (int Row, int Item)? activeCell = null, System.Action<string!>? onTextSearch = null, string? key = null) -> eQuantic.UI.Primitives.Navigable!
