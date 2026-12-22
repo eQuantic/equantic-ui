@@ -169,8 +169,12 @@ internal sealed class EmailVisitor(ComponentContext context, StringBuilder html)
     {
         var cell = new StringBuilder("vertical-align: top");
 
-        if (node.Style.Background is { } background)
-            cell.Append($"; background-color: {Literal(background, context.Theme)}");
+        if (node.Style.Background is { } fill)
+        {
+            var (color, image) = fill.Accept(new EmailFill(context.Theme), default(Nothing));
+            if (color is not null) cell.Append($"; background-color: {color}");
+            if (image is not null) cell.Append($"; background-image: {image}");
+        }
         // Start/End resolve as left/right: an email body is LTR unless the document says otherwise,
         // and direction-aware layout is beyond what this medium can promise.
         if (node.Style.Padding is { } padding)

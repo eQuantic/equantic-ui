@@ -167,19 +167,18 @@ public sealed class Skeleton : StatelessComponent
             _ => theme.Shape(slot?.SkeletonShape ?? ShapeScale.Medium),
         };
 
-        // The glint: two mirrored 2-stop gradients make the symmetric highlight band inside the
-        // engine fence (no 3-stop gradients exist). The layer is full-size, so LoopMotion's
-        // own-width fractions equal placeholder fractions.
+        // The glint: two mirrored gradients, one per half, make the symmetric highlight band. The layer is
+        // full-size, so LoopMotion's own-width fractions equal placeholder fractions.
         var glint = new Row(gap: 0) { Width = SizeValue.Fill, Height = height };
         glint.Add(new Flexible(new Box(new BoxStyle
         {
             Height = height,
-            Gradient = new LinearGradient(new ColorToken(Color.Transparent), highlight),
+            Background = Brush.Linear(GradientDirection.ToRight, new ColorToken(Color.Transparent), highlight),
         }), 1));
         glint.Add(new Flexible(new Box(new BoxStyle
         {
             Height = height,
-            Gradient = new LinearGradient(highlight, new ColorToken(Color.Transparent)),
+            Background = Brush.Linear(GradientDirection.ToRight, highlight, new ColorToken(Color.Transparent)),
         }), 1));
 
         return new Box(new BoxStyle

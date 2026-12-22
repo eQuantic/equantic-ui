@@ -54,8 +54,7 @@ public sealed class KeptMask : StatefulComponent, IServerPrefetch
                 Width = 320,
                 Height = 80,
                 Padding = EdgeInsets.All(Space.S4),
-                Background = new ColorToken(Azulejo.Cream),
-                Patterns = [_grid],
+                Background = Brush.Layers(new ColorToken(Azulejo.Cream), _grid),
             }, Text($"Pressed {_presses}", TypeRole.Title, new ColorToken(Azulejo.Bark))),
                 () => SetState(() => _presses++), label: "Press the hidden half")))
             {
@@ -74,8 +73,7 @@ public sealed class KeptMask : StatefulComponent, IServerPrefetch
             {
                 Width = 120,
                 Height = 80,
-                Background = new ColorToken(Azulejo.Field),
-                Patterns = [_tile],
+                Background = Brush.Layers(new ColorToken(Azulejo.Field), _tile),
             })))
             {
                 Bookmark = "kept-hero",

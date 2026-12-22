@@ -169,7 +169,7 @@ public sealed class WalletApp : StatefulComponent
             Width = SizeValue.Fill,
             Padding = EdgeInsets.All(Space.S5),
             CornerRadius = new CornerRadii(Radius.Xl),
-            Gradient = new LinearGradient(primary.Base, primary.Pressed, GradientDirection.ToBottomRight),
+            Background = Brush.Linear(GradientDirection.ToBottomRight, primary.Base, primary.Pressed),
             Elevation = 2,
         }, column);
     }

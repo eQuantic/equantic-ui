@@ -61,9 +61,8 @@ public sealed class DeskScreen : StatelessComponent
             Width = SizeValue.Fill,
             Height = 300,
             Padding = EdgeInsets.All(Space.S5),
-            Background = Desk,
+            Background = Brush.Layers(Desk, new DrawingPattern(Vectors.DeskTile, 330) { Opacity = 0.35f }),
             CornerRadius = new CornerRadii(Radius.Md),
-            Patterns = [new DrawingPattern(Vectors.DeskTile, 330) { Opacity = 0.35f }],
         }, Row(gap: Space.S4, children: [Sheet(theme, "Invoice 0412"), Sheet(theme, "Receipt 0089")])));
 
     /// <summary>(b) An image tile whose dark source is another file.</summary>
@@ -74,9 +73,8 @@ public sealed class DeskScreen : StatelessComponent
             Width = SizeValue.Fill,
             Height = 240,
             Padding = EdgeInsets.All(Space.S5),
-            Background = Desk,
+            Background = Brush.Layers(Desk, new ImagePattern(PaperLight, 120) { DarkSource = PaperDark }),
             CornerRadius = new CornerRadii(Radius.Md),
-            Patterns = [new ImagePattern(PaperLight, 120) { DarkSource = PaperDark }],
         }, Sheet(theme, "Paper")));
 
     /// <summary>(c) A tile whose currentColor shapes take a token that differs between light and dark.</summary>
@@ -87,9 +85,8 @@ public sealed class DeskScreen : StatelessComponent
             Width = SizeValue.Fill,
             Height = 240,
             Padding = EdgeInsets.All(Space.S5),
-            Background = Desk,
+            Background = Brush.Layers(Desk, new DrawingPattern(Vectors.DeskInk, 96, tint: Ink) { Opacity = 0.7f }),
             CornerRadius = new CornerRadii(Radius.Md),
-            Patterns = [new DrawingPattern(Vectors.DeskInk, 96, tint: Ink) { Opacity = 0.7f }],
         }, Sheet(theme, "Ink")));
 
     /// <summary>(d) A tile attached to the window, on a box taller than the scroller that holds it.</summary>
@@ -111,8 +108,7 @@ public sealed class DeskScreen : StatelessComponent
             {
                 Width = SizeValue.Fill,
                 Padding = EdgeInsets.All(Space.S4),
-                Background = Desk,
-                Patterns = [new DrawingPattern(Vectors.DeskTile, 200) { Attachment = TileAttachment.Window, Opacity = 0.5f }],
+                Background = Brush.Layers(Desk, new DrawingPattern(Vectors.DeskTile, 200) { Attachment = TileAttachment.Window, Opacity = 0.5f }),
             }, Column(gap: Space.S3, children: [.. rows])), height: 300)));
     }
 
@@ -125,12 +121,8 @@ public sealed class DeskScreen : StatelessComponent
             Width = SizeValue.Fill,
             Height = 280,
             Padding = EdgeInsets.All(Space.S6),
-            Background = Desk,
-            BorderWidth = 6,
-            BorderColor = Ink,
-            CornerRadius = new CornerRadii(28),
-            Patterns =
-            [
+            Background = Brush.Layers(
+                Desk,
                 new DrawingPattern(Vectors.DeskTile, 120)
                 {
                     HorizontalRepeat = TileRepeat.Fitted,
@@ -143,8 +135,10 @@ public sealed class DeskScreen : StatelessComponent
                     VerticalRepeat = TileRepeat.Spaced,
                     Area = BoxArea.Content,
                     ClipTo = BoxArea.Padding,
-                },
-            ],
+                }),
+            BorderWidth = 6,
+            BorderColor = Ink,
+            CornerRadius = new CornerRadii(28),
         }, Sheet(theme, "Over both layers")));
 
     /// <summary>(e, #1939) A grid in a bordered, rounded box: placed inside the border, clipped to the corners.</summary>
@@ -155,11 +149,10 @@ public sealed class DeskScreen : StatelessComponent
             Width = SizeValue.Fill,
             Height = 200,
             Padding = EdgeInsets.All(Space.S5),
-            Background = Desk,
+            Background = Brush.Layers(Desk, new GridPattern(24, theme.BorderStrong)),
             BorderWidth = 6,
             BorderColor = Ink,
             CornerRadius = new CornerRadii(28),
-            Patterns = [new GridPattern(24, theme.BorderStrong)],
         }, Sheet(theme, "On the grid")));
 
     private static VisualNode Section(IAppTheme theme, string title, string note, VisualNode content) =>
