@@ -272,6 +272,31 @@ public class CodeActionViewTests : IDisposable
         screen.Changes.Should().Equal("all = 1;");
     }
 
+    /// <summary>A press in the code, where the caret is already too, and one that takes the keyboard elsewhere.</summary>
+    [Fact]
+    public void APressOutsideTheList_ClosesIt()
+    {
+        var screen = new Screen("total = 1;\nb;\nc;\nd;\ne;\nf;", new Offers(Writes("Fix it", "sum")));
+        screen.Click(0, 8);
+        screen.Ask();
+        screen.Rows.Should().HaveCount(1);
+        screen.Click(5, 1);
+        screen.Rows.Should().BeEmpty();
+
+        screen.Click(0, 8);
+        screen.Ask();
+        screen.Rows.Should().HaveCount(1);
+        screen.Click(0, 8);
+        screen.Rows.Should().BeEmpty("the press is not on the list, wherever the caret was");
+
+        screen.Ask();
+        screen.Editor.Editor.FocusChanged(false);
+        screen.Draw();
+        screen.Rows.Should().BeEmpty();
+        screen.Bulb.Should().BeNull();
+        screen.Text.Should().StartWith("total");
+    }
+
     [Fact]
     public void ALongList_ShowsAPage_WhichFollowsTheKeyboard()
     {

@@ -9,8 +9,8 @@ found it knows the fix. Nor can it format: an IDE built on the SDK has a formatt
 For a developer using the SDK, and for the person in the editor it gives them:
 
 - A light bulb stands by the caret's line when `ActionProviders` (`ICodeActionProvider`, LSP's `codeAction`) have
-  something to offer there. A press on it, or ⌘. (Ctrl+. elsewhere), lists the actions in the SDK's own menu, the
-  fixes of the problems under the caret first. With nothing to offer, ⌘. says so at the caret.
+  something to offer there. A press on it, or ⌘. (Ctrl+. elsewhere), lists the actions as the completion lists its
+  entries, the fixes of the problems under the caret first. With nothing to offer, ⌘. says so at the caret.
 - An action is a set of edits, written as one undo step, and may carry a callback of the app's. Its edits in other
   documents go to the app through `OnEditRequested`, as a rename's do.
 - An action that cannot run where it is asked says why, dimmed in the list.
@@ -37,6 +37,6 @@ already reads from the table.
 
 - The code engine gains two sessions, two provider interfaces and the types they answer with, all in the contract.
 - `CodeEditor` gains `ActionProviders` and `FormattingProviders`.
-- `Icons` gains a light bulb, at its end.
+- The light bulb is a glyph of the editor's own, so no page without an editor carries it.
 - The strings the list speaks are added in every language the SDK speaks.
 - An editor given neither provider draws, asks and claims nothing new.

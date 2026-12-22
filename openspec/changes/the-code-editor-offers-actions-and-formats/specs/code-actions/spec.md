@@ -64,9 +64,9 @@ the keyboard leaves the editor.
 ### Requirement: ⌘. lists the actions
 
 `CodeCommand.ShowActions`, ⌘. on an Apple keyboard and Ctrl+. elsewhere, SHALL ask the providers again, as asked by
-the person, and list what they answer in a menu at the caret, one action alone too. While the menu shows, the arrows
+the person, and list what they answer at the caret, one action alone too. While the list shows, the arrows
 SHALL move over the actions that can run, Enter SHALL run one, Escape and a press outside SHALL close it, and the
-keyboard SHALL stay in the code. A key that is not the menu's, an edit and a caret that moves SHALL close it. The key
+keyboard SHALL stay in the code. A key that is not the list's, an edit and a caret that moves SHALL close it. The key
 SHALL be claimed only when the editor can be edited, a provider was given and its host draws the list.
 
 #### Scenario: From the keyboard
@@ -81,7 +81,7 @@ SHALL be claimed only when the editor can be edited, a provider was given and it
 
 #### Scenario: Why one cannot run
 
-- **WHEN** the menu lists an action whose provider says it needs a selection
+- **WHEN** the list has an action whose provider says it needs a selection
 - **THEN** it is dimmed with that reason beside it, the arrows skip it, and a screen reader still hears both
 
 ### Requirement: An action is one undo step

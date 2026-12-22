@@ -80,6 +80,30 @@ public class CodeEditorAdoptConfigTests
         heard.Should().Be(1);
     }
 
+    /// <summary>What offers actions and what formats (#1122) are the page's as it is now.</summary>
+    [Fact]
+    public void WhatOffersActionsAndFormats_Travels()
+    {
+        var retained = Editor();
+        var fresh = Editor();
+        fresh.ActionProviders = [new Nothing()];
+        fresh.FormattingProviders = [new Nothing()];
+
+        retained.AdoptConfig(fresh);
+
+        retained.ActionProviders.Should().BeSameAs(fresh.ActionProviders);
+        retained.FormattingProviders.Should().BeSameAs(fresh.FormattingProviders);
+    }
+
+    private sealed class Nothing : ICodeActionProvider, ICodeFormattingProvider
+    {
+        public Task<IReadOnlyList<CodeAction>> ActionsAsync(CodeActionRequest request, CancellationToken cancellation) =>
+            Task.FromResult<IReadOnlyList<CodeAction>>([]);
+
+        public Task<IReadOnlyList<CodeTextEdit>?> FormatAsync(CodeFormattingRequest request, CancellationToken cancellation) =>
+            Task.FromResult<IReadOnlyList<CodeTextEdit>?>(null);
+    }
+
     private sealed class NoRename : ICodeRenameProvider
     {
         public Task<CodeRenameTarget?> PrepareAsync(CodeDocument document, CodePosition position, CancellationToken cancellation) =>
