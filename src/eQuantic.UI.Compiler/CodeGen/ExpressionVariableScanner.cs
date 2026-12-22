@@ -156,7 +156,8 @@ public static class ExpressionVariableScanner
     }
 
     /// <summary>An <c>out var</c>'s type, and whether the variable admits a null, which two declarations of one name
-    /// agree on or not. Its TypeScript is asked of it once it is known to be written (<see cref="TypeOf"/>).</summary>
+    /// agree on or not. Its TypeScript is asked of it once it is known to be written
+    /// (<see cref="TypeOf(OutVariable, ConversionContext)"/>).</summary>
     private sealed record OutVariable(ITypeSymbol Type, bool AdmitsNull)
     {
         public bool Equals(OutVariable? other) =>
@@ -179,7 +180,8 @@ public static class ExpressionVariableScanner
             : null;
 
     /// <summary>Each <c>out var</c> <paramref name="expression"/> declares outside a lambda, by its name: its type and
-    /// whether it admits a null, which <see cref="TypeOf"/> writes once the declaration is known to be written.</summary>
+    /// whether it admits a null, which <see cref="TypeOf(OutVariable, ConversionContext)"/> writes once the declaration is
+    /// known to be written.</summary>
     private static Dictionary<string, OutVariable> OutVariables(ExpressionSyntax? expression, ConversionContext context)
     {
         var typed = new Dictionary<string, OutVariable>(StringComparer.Ordinal);

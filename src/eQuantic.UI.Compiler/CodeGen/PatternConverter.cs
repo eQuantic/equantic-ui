@@ -691,9 +691,10 @@ public static class PatternConverter
     /// app's code, so the operation holds what it answers instead of reading it at every mention: a property
     /// the app declares with an accessor of its own, and one an override or an implementation may answer for
     /// (abstract, virtual, an override, an interface's) where the property or the value's type is the app's.
-    /// A field, an auto-property the twin keeps under its own name (<see cref="PropertyStore.IsKeptUnderItsName"/>)
-    /// and a property of the platform's read off a value of the platform's (a list's <c>Count</c>, a string's
-    /// <c>Length</c>) run none of it, and are written where the pattern reads them.
+    /// A field, an auto-property the twin keeps under its own name
+    /// (<see cref="PropertyStore.IsKeptUnderItsName(PropertyDeclarationSyntax)"/>) and a property of the platform's read
+    /// off a value of the platform's (a list's <c>Count</c>, a string's <c>Length</c>) run none of it, and are written
+    /// where the pattern reads them.
     /// </summary>
     private static bool ReadRunsTheAppsCode(ISymbol member, ITypeSymbol? receiver) => member switch
     {
