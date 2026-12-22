@@ -31,8 +31,11 @@ Every build and test runs through the host's lock, exactly as `python3 scripts/o
   - With the observer removed (`MacSettingsObserver` registering nothing): 3 of the 4 fail, the mode case (the host stays `Dark`), the fixed case (no read after the change) and the workspace case (no build after the post). The default-centre case passes, as it must: it asserts that nothing happens, and it exists for the wrong observer.
   - With the workspace observer on the DEFAULT centre: 2 of the 4 fail, the workspace case (no build) and the default-centre case (a read after the post).
   - With `followsMode: true` instead of `mode is null`: the fixed case fails, the other three pass.
+  - Measured on 2026-12-22 on 8e24a54cd, where the workspace case posts from another thread and the appearance case reads the app's theme controller. As shipped, 5 of 5 pass. With the main queue taken out of the registration, 1 of 5 fails, the post from another thread. With the line that hands the mode to the theme controller taken out, 1 of 5 fails, the appearance case.
 - [ ] 3.9 Check: `dotnet test tests/eQuantic.UI.Native.Engine.Tests`, whole, on this Mac; then `dotnet build samples/PhotonDesktop` and a run with `--Photon:MaxFrames 30`, which still logs `settings at start` with the system's mode.
   - 2026-12-20: the whole project, 6,033 passed, 69 skipped, 3 failed: the three `MacRealWindowLifecycleTests`, each at its one-minute deadline with "silent: locked=True asleep=False … occlusion=8192", the screen locked from before the run (the session's `CGSSessionScreenIsLocked` read 1 at 20:32Z; pmset's last "Display is turned on" is 19:46:24Z, and it logs no lock). The same three passed on this code at about 20:10Z (task 2.3's run: every lifecycle case passed, 22 of them, beside the settings cases); run again with the screen unlocked. `samples/PhotonDesktop` builds (0 warnings) and `--Photon:MaxFrames 30` logs `settings at start: SystemSettings { Mode = Dark, … }` on this Mac in dark mode, then `frames presented: 32`.
+
+  - 2026-12-22, on 8e24a54cd: the whole project, 6,051 passed, 69 skipped, 3 failed, the same three at their one-minute deadline with "silent: locked=True asleep=True ... occlusion=8192". The run was at 05:05Z and the display had been off since 01:56:10Z (`pmset -g log`), so no window could come into view.
 
 ## 4. The person's check, against the real System Settings
 
@@ -48,9 +51,9 @@ Every build and test runs through the host's lock, exactly as `python3 scripts/o
 - [x] 5.2 `docs/design-systems/2450-the-theme-holds-every-value-a-design-system-varies.md`: section 5's line on the text size on macOS and open question 5, answered by D4 with its sources.
 - [x] 5.3 `docs/FLUTTER-PARITY.md`, the `MediaQueryData` row: macOS follows all four, where Flutter's macOS embedder hands a constant text scale and no contrast or motion.
 - [x] 5.4 One entry for the ledger, a file of its own under `docs/ledger/`, citing #1382.
-- [ ] 5.5 Check: the docs guards with `EQ_WIKI_DIR` at a worktree of the wiki's branch (`dotnet test tests/eQuantic.UI.Web.Tests --filter "FullyQualifiedName~Wiki|FullyQualifiedName~Ledger|FullyQualifiedName~Docs"`), and `./scripts/check-openspec.sh`.
+- [x] 5.5 Check: the docs guards with `EQ_WIKI_DIR` at a worktree of the wiki's branch (`dotnet test tests/eQuantic.UI.Web.Tests --filter "FullyQualifiedName~Wiki|FullyQualifiedName~Ledger|FullyQualifiedName~Docs"`), and `./scripts/check-openspec.sh`.
 
 ## 6. Before the pull request
 
-- [ ] 6.1 `openspec archive the-macos-window-follows-the-system --yes`, so `openspec/specs/system-settings` says what the code does.
+- [x] 6.1 `openspec archive the-macos-window-follows-the-system --yes`, so `openspec/specs/system-settings` says what the code does.
 - [ ] 6.2 Check: `dotnet test tests/eQuantic.UI.Native.Engine.Tests` whole after the last merge from `main`, and `./scripts/check-openspec.sh`.
