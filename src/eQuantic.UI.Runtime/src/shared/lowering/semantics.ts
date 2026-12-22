@@ -194,6 +194,12 @@ function mergeReading(child: HtmlNode, prefix: string, heading = false): string 
       delete node.attributes['role'];
       return;
     }
+    if (heading && isLinkedText(node)) {
+      // The words of a link inside a text are the text's, as Photon announces the paragraph whole and then its
+      // links: the text names the heading and is not hidden, since hiding it would hide the link with it.
+      if (saysSomething(node)) ids.push(idOf(node, `${prefix}-${next++}`));
+      return;
+    }
     if (mergeHolds(node, control, namedByAuthor(node)) || !readsAsOne(node)) {
       for (const inner of node.children) collect(inner);
       return;
@@ -241,6 +247,18 @@ function firstMergeControl(node: HtmlNode): HtmlNode | null {
     if (found) return found;
   }
   return null;
+}
+
+/** Whether an element is a text with a run that links: runs and nothing else, one of them an `a` (C# twin:
+ *  IsLinkedText). A link of its own is a control and holds what it wraps. */
+function isLinkedText(node: HtmlNode): boolean {
+  return (
+    node.children.length > 0 &&
+    node.children.every(
+      (run) => (run.tag === 'span' || run.tag === 'a') && run.children.every((leaf) => leaf.tag === '#text'),
+    ) &&
+    node.children.some(isMergeControl)
+  );
 }
 
 /** Whether an element must be walked into rather than be a part: it holds a control, which a hidden part

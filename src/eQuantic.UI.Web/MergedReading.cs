@@ -63,7 +63,7 @@ internal static class MergedReading
         var control = heading ? null : FirstControl(child);
         var ids = new List<string>();
         var next = 0;
-        Collect(child, control, ids, idPrefix, ref next);
+        Collect(child, control, ids, idPrefix, heading, ref next);
         if (control is not null)
         {
             // Only its own name: nothing to join, so the control is read as it was.
@@ -73,7 +73,8 @@ internal static class MergedReading
         return ids.Count > 0 ? string.Join(" ", ids) : null;
     }
 
-    private static void Collect(IComponent node, RealizedElement? control, List<string> ids, string prefix, ref int next)
+    private static void Collect(IComponent node, RealizedElement? control, List<string> ids, string prefix, bool heading,
+        ref int next)
     {
         if (node is not RealizedElement element || Hidden(element)) return;
         if (ReferenceEquals(element, control))
@@ -97,15 +98,29 @@ internal static class MergedReading
             element.RawAttributes?.Remove("role");
             return;
         }
+        if (heading && IsLinkedText(element))
+        {
+            // The words of a link inside a text are the text's, as Photon announces the paragraph whole and then its
+            // links: the text names the heading and is not hidden, since hiding it would hide the link with it.
+            if (SaysSomething(element)) ids.Add(IdOf(element, $"{prefix}-{next++}"));
+            return;
+        }
         if (Holds(element, control, NamedByAuthor(element)) || !ReadsAsOne(element))
         {
-            foreach (var child in element.Children) Collect(child, control, ids, prefix, ref next);
+            foreach (var child in element.Children) Collect(child, control, ids, prefix, heading, ref next);
             return;
         }
         if (!SaysSomething(element)) return;
         ids.Add(IdOf(element, $"{prefix}-{next++}"));
         Set(element, "aria-hidden", "true");
     }
+
+    /// <summary>Whether an element is a <see cref="Text"/> with a run that links: runs and nothing else, one of them an
+    /// <c>a</c>. A <see cref="Link"/> is a control of its own, never a run, and it holds what it wraps.</summary>
+    private static bool IsLinkedText(RealizedElement element) =>
+        element.Children.Count > 0
+        && element.Children.All(child => child is RealizedElement { Tag: "span" or "a", Children.Count: 0 })
+        && element.Children.Any(child => child is RealizedElement run && IsControl(run));
 
     /// <summary>Whether an element must be walked into rather than be a part: it holds a control, the merge's
     /// or another, which a hidden part would hide with it, or something a reader already passes over, which a

@@ -117,6 +117,21 @@ public class MergeAsHeadingSemanticsTests
         presses.Should().Be(1);
     }
 
+    [Fact]
+    public void ATitleThatIsALink_IsAHeadingNamedByItsWords_AndTheLinkIsAStopAfterIt()
+    {
+        VisualNode Build() => new AppBar(new Text("", spans: [new TextRun("Acme") { Destination = "/home" }]));
+
+        Photon(Build()).Semantics().Select(stop => (stop.Role, stop.Label, stop.HeadingLevel)).Should()
+            .Equal((SemanticRole.StaticText, "Acme", 1), (SemanticRole.Link, "Acme", 0));
+
+        using var web = Web(Build());
+        web.Semantics.Select(stop => (stop.Role, stop.Name, stop.HeadingLevel)).Should()
+            .Equal((SemanticRole.StaticText, "Acme", 1), (SemanticRole.Link, "Acme", 0));
+        web.Html.Should().Contain("<h1", "a text with a link in it is phrasing content")
+            .And.NotContain("aria-hidden=\"true\"", "a hidden text would hide its link from a reader a keyboard still takes to it");
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(7)]

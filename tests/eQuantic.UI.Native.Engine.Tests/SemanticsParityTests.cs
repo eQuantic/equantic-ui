@@ -192,6 +192,8 @@ public class SemanticsParityTests(ITestOutputHelper output)
             leading: new IconButton(new Icon(Icons.ChevronLeft), "Back")));
         yield return new("case merge a heading of controls alone", () => new MergeSemantics(
             Line(new Button("Mute"), new Button("Leave")), headingLevel: 1));
+        yield return new("case merge a heading that is a link", () => new MergeSemantics(
+            new Text("", spans: [new TextRun("Acme") { Destination = "/home" }]), headingLevel: 1));
         yield return new("case merge around an exclusion", () => new MergeSemantics(Line(
             new ExcludeSemantics(new Text("JD", TypeRole.BodyM)), new Text("Jane Doe", TypeRole.BodyM))));
         yield return new("case merge inside a merge", () => new MergeSemantics(Line(

@@ -986,6 +986,22 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         2,
       ),
     ),
+    // And one that says nothing is no heading (#2060): an empty title, and one made only of controls.
+    'merge-a-heading-with-nothing-to-say': still(new MergeSemantics(new Text('', 'title', photonTheme.textPrimary), 1)),
+    'merge-a-heading-of-controls-alone': still(
+      new MergeSemantics(
+        line(false, new Pressable(new Text('Choose an account', 'bodyM', photonTheme.textPrimary), () => {})),
+        1,
+      ),
+    ),
+    'merge-a-heading-that-is-a-link': still(
+      new MergeSemantics(
+        new Text('', 'title', photonTheme.textPrimary, 0, null, false, false, null, 0, false, false, [
+          new TextRun('Acme', null, false, { destination: '/home' }),
+        ]),
+        1,
+      ),
+    ),
     'app-bar-row-title': still(
       new AppBar(line(false, new Text('Acme'), new Text('beta', 'caption')), null, [
         new IconButton(new Icon(IconGlyph.fromIcons('search')), 'Search'),

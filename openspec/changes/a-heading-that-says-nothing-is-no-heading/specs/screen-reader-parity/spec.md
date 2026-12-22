@@ -12,7 +12,8 @@ content (a `span`, an `a`, a `br`, an `img`, an `svg` with its descendants), and
 `aria-level` otherwise, decided from the realizer's own output, and the same on the server and in the browser.
 No `Text` inside SHALL be a heading of its own unless it names a level itself.
 A merge none of whose parts says anything SHALL be no heading on any target: the web SHALL write neither the heading's tag
-nor its role and level, and what the merge draws SHALL not change.
+nor its role and level, and what the merge draws SHALL not change. The words of a linked run are the words of the text
+that holds it: they name the heading, and the link stays a stop after it.
 
 #### Scenario: Two texts are one heading
 
@@ -47,6 +48,12 @@ nor its role and level, and what the merge draws SHALL not change.
 
 - **WHEN** `MergeSemantics(Row[Button("Choose an account")], headingLevel: 1)` is read on both targets
 - **THEN** both readings are `Button "Choose an account"` alone, and the web writes no `role="heading"` and no `aria-level`
+
+#### Scenario: A title that is a link
+
+- **WHEN** `MergeSemantics(Text("", spans: [TextRun("Acme", destination: "/home")]), headingLevel: 1)` is read on both
+  targets
+- **THEN** both readings are `StaticText "Acme" (level 1)` and then `Link "Acme"`, and the web hides neither
 
 #### Scenario: A level outside the six is refused
 

@@ -471,6 +471,8 @@ public class ComponentParityFixtureTests
         ("merge-a-heading-with-nothing-to-say", new MergeSemantics(new Text("", TypeRole.Title, Theme.TextPrimary), 1), NoPresses),
         ("merge-a-heading-of-controls-alone", new MergeSemantics(Line(false,
             new Pressable(new Text("Choose an account", TypeRole.BodyM, Theme.TextPrimary), () => { })), 1), NoPresses),
+        ("merge-a-heading-that-is-a-link", new MergeSemantics(new Text("", TypeRole.Title, Theme.TextPrimary,
+            spans: [new TextRun("Acme") { Destination = "/home" }]), 1), NoPresses),
         // The navigation's content half (#1611): a title that is not a string, and destinations that are nodes.
         ("app-bar-row-title", new AppBar(Line(false, new Text("Acme"), new Text("beta", TypeRole.Caption)),
             actions: [new IconButton(new Icon(Icons.Search), "Search"), new Text("Help")]), NoPresses),

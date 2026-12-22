@@ -3,7 +3,7 @@ import { lowerVisualNode } from './lowering';
 import type { LoweringContext } from './lowering';
 import { photonTheme } from './design-system.generated';
 import type { HtmlNode } from '../core/types';
-import { Image, MergeSemantics, Pressable, Row, Text } from './vocabulary';
+import { Image, MergeSemantics, Pressable, Row, Text, TextRun } from './vocabulary';
 import type { VisualNodeValue } from './nodes';
 
 /**
@@ -108,6 +108,18 @@ describe('a merged subtree that is one heading, in the browser', () => {
     const button = [...walk(tree)].find((node) => node.tag === 'button')!;
     expect(button.attributes['aria-hidden']).toBeUndefined();
     expect(button.attributes['aria-labelledby']).toBeUndefined();
+  });
+
+  it('a title that is a link is a heading named by its words, and the link is not hidden', () => {
+    const title = new Text('', 'title', photonTheme.textPrimary, 0, null, false, false, null, 0, false, false, [
+      new TextRun('Acme', null, false, { destination: '/home' }),
+    ]);
+    const tree = lower(new MergeSemantics(title, 1));
+
+    expect(tree.tag).toBe('h1');
+    expect(nameOf(tree, tree)).toBe('Acme');
+    expect([...walk(tree)].some((node) => node.tag === 'a')).toBe(true);
+    expect([...walk(tree)].some((node) => node.attributes['aria-hidden'] === 'true')).toBe(false);
   });
 
   it('no level is a merge that is no heading', () => {
