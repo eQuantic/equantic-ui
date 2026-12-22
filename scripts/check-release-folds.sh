@@ -191,6 +191,15 @@ grep -q 'eQuantic.UI.Probe.csproj' "$repo/out" || fail "the failure does not nam
 [ -n "$(find "$api/PublicAPI.Shipped.txt" -newermt 2021-01-01)" ] \
   || fail "a run that stopped left the project up to date, so its next build would report nothing"
 
+# Windows' dotnet ends a line with a carriage return, and the project is what the line ends with.
+scope_fixture carriage
+echo '// new' > "$api/New.cs"; echo 1 > "$repo/stub/exit"
+printf '%s\r\n' "@API@/New.cs(1,1): error CS1002: ; expected [@API@/eQuantic.UI.Probe.csproj]" >> "$repo/stub/diagnostics"
+sed -i.bak 's/^\[ "\$calls" -lt 1 \] || exit 0$//' "$repo/stub/dotnet"
+update env && fail "update passed over a project that did not compile, on Windows' line endings"
+grep -v 'error' "$repo/out" | grep -q 'eQuantic.UI.Probe.csproj' \
+  || fail "the failure is not listed under its project on Windows' line endings: $(tail -8 "$repo/out")"
+
 scope_fixture unnamed
 echo '// new' > "$api/New.cs"; echo 1 > "$repo/stub/exit"
 echo "error : PublicAPI.Shipped.txt is missing [@API@/eQuantic.UI.Probe.csproj]" >> "$repo/stub/diagnostics"

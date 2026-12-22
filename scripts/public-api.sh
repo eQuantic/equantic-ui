@@ -305,6 +305,7 @@ build_the_projects_read() {
     local said=0
     while IFS= read -r line; do
         said=1
+        line="${line%$'\r'}" # Windows' dotnet ends its lines with one
         code="$(printf '%s' "$line" | sed -nE 's/.*error ([A-Za-z]+[0-9]+).*/\1/p')"
         grep -qiE "$EXPECTED_ERROR" <<< "$code" && continue
         project="$(printf '%s' "$line" | sed -nE 's/.*\[([^][]*)\]$/\1/p')"
