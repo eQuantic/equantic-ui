@@ -904,6 +904,31 @@ internal sealed partial class WebLoweringVisitor
         && box.Style.Elevation == 0;
 
     /// <summary>
+    /// The box's <c>transition</c>. What its collapsed look names is left out, since it follows the scroll exactly (#1558).
+    /// A change to or from a fill that is not one colour applies at once (#2528), and CSS takes the transition from the
+    /// style arrived at, so a box that can show such a fill, at rest or in a state, leaves <c>background-color</c> out too:
+    /// entering the state and leaving it, the colour under the images changes with them. Where that leaves nothing and a
+    /// state sets the fill, it says so all the same, because the first child of a pressable glides <c>background-color</c>
+    /// by the theme's sheet. The twin is <c>boxTransition</c> in lowering/containers.ts.
+    /// </summary>
+    private static string? BoxTransition(in BoxStyle style, CollapsedLook? collapsed)
+    {
+        Brush?[] states = [style.Hover?.Background, style.Focus?.Background, style.Pressed?.Background, style.Scrolled?.Background];
+        var layered = !IsOneColor(style.Background) || states.Any(fill => !IsOneColor(fill));
+        if (!layered && collapsed is null)
+            return style.Transition is { } whole ? TokenCss.Transition(whole) : null;
+
+        var left = new HashSet<string>(collapsed?.Properties ?? (IEnumerable<string>)[], StringComparer.Ordinal);
+        if (layered) left.Add("background-color");
+        var kept = style.Transition is { } transition ? TokenCss.TransitionExcept(transition, left) : null;
+        var swaps = layered && (style.Transition is not null || states.Any(fill => fill is not null));
+        return kept ?? (swaps ? "background-color 0s" : null);
+    }
+
+    /// <summary>Whether a fill is nothing or one colour, which a <c>background-color</c> alone draws.</summary>
+    private static bool IsOneColor(Brush? fill) => fill is null or SolidBrush;
+
+    /// <summary>
     /// A custom layout (#1556): the room is a box that fills, as a builder's is, positioned so its children's
     /// wrappers are placed against it, and hidden until they are. Each child stands in a wrapper at the origin that
     /// passes the pointer through, and inside it the box its bounds are set on. The browser sets each wrapper to the
@@ -1039,10 +1064,7 @@ internal sealed partial class WebLoweringVisitor
                 AspectRatio = style.AspectRatio > 0 ? TokenCss.Number(style.AspectRatio) : null,
                 // Spec S6 — changes to the covered channels GLIDE (hover diffs, the scrolled
                 // variant, re-rendered values). Native fence: the style interpolator (snap).
-                // What the box's collapsed look names is left out: it follows the scroll exactly (#1558).
-                Transition = style.Transition is { } transition
-                    ? collapsed is null ? TokenCss.Transition(transition) : TokenCss.TransitionExcept(transition, collapsed.Properties)
-                    : null,
+                Transition = BoxTransition(style, collapsed),
                 // The CSS cursor mirror (Photon twin: a cursor region the host answers from).
                 Cursor = style.Cursor != PointerCursor.Default ? TokenCss.Cursor(style.Cursor) : null,
                 // "Draw nothing" means intercept nothing — see PaintsNothing. And the other

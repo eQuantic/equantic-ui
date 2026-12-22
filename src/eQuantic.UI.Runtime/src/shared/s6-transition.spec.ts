@@ -3,6 +3,7 @@ import { lowerVisualNode, tokenValue } from './lowering';
 import { atomicClass } from './style-atomizer';
 import { photonTheme } from './design-system.generated';
 import { StyleChannels } from './value-types';
+import { Brush, GradientLine, GradientStop } from './vocabulary';
 import type { LoweringContext } from './lowering';
 import type { AnchoredNode, ColorTokenValue, VisualNodeValue } from './nodes';
 
@@ -122,13 +123,12 @@ describe('S6 transitions (C# cross-pin)', () => {
       {
         nodeKind: 'box',
         style: {
-          gradient: {
-            from: photonTheme.surface,
-            to: photonTheme.background,
-            direction: 'toBottomRight',
-            via: photonTheme.surfaceSubtle,
-            viaPosition: 0.4,
-          },
+          background: Brush.linear(
+            new GradientLine({ direction: 'toBottomRight' }),
+            new GradientStop(photonTheme.surface),
+            new GradientStop(photonTheme.surfaceSubtle, 0.4),
+            new GradientStop(photonTheme.background),
+          ),
         },
       } as unknown as VisualNodeValue,
       ctx,
@@ -143,6 +143,37 @@ describe('S6 transitions (C# cross-pin)', () => {
       ` ${v('surface-subtle', photonTheme.surfaceSubtle)} 40%,` +
       ` ${v('background', photonTheme.background)})`;
     expect(classesOf(node)).toContain(atomicClass(`background-image:${value}`));
+  });
+
+  // A change to or from a fill that is not one colour applies at once (#2528): CSS takes the transition from the style
+  // arrived at, so the box leaves `background-color` out whether the other fill is at rest or in a state. The C#
+  // `AFillThatIsNotOneColour_LeavesTheColourOutOfTheTransition` pins the same list.
+  const gradient = Brush.linear(
+    new GradientLine(),
+    new GradientStop(photonTheme.surface),
+    new GradientStop(photonTheme.background),
+  );
+  const boxClasses = (style: Record<string, unknown>): string[] =>
+    classesOf(lowerVisualNode({ nodeKind: 'box', style } as unknown as VisualNodeValue, ctx));
+  const colors = { channels: StyleChannels.colors, durationMs: 150 };
+  const rest = ['background-image', 'border-color', 'color', 'fill', 'stroke']
+    .map((property) => `${property} 150ms cubic-bezier(0.2, 0, 0, 1)`)
+    .join(', ');
+
+  it.each([
+    ['at rest', { background: gradient, hover: { background: photonTheme.surface } }],
+    ['in a state', { background: photonTheme.surface, hover: { background: gradient } }],
+  ])('a fill that is not one colour %s leaves the colour out of the transition', (_, style) => {
+    expect(boxClasses({ ...style, transition: colors })).toContain(transitionClass(rest));
+  });
+
+  it('a state that swaps the fill of a box with no transition says the colour does not glide', () => {
+    expect(boxClasses({ background: photonTheme.surface, pressed: { background: gradient } })).toContain(
+      transitionClass('background-color 0s'),
+    );
+    expect(
+      boxClasses({ background: photonTheme.surface, pressed: { background: photonTheme.background } }),
+    ).not.toContain(transitionClass('background-color 0s'));
   });
 });
 
