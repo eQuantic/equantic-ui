@@ -150,10 +150,10 @@ SHALL finish fading in at its own box.
 
 `Motion.Flight` SHALL be the handoff's flight role, `new MotionSpec(Motion.SlowMs, Curve.Standard)`, published as
 `motion.roles.flight` in `docs/design/tokens.json` and compared with it by `HandoffTokenPinTests`. `IAppTheme.MotionRoles`
-SHALL default to null, and `MotionRoles.Flight`, when a theme sets it, SHALL be its flight role. `PhotonTheme` SHALL
+SHALL never be null, and SHALL default to `MotionRoles.Default`, whose `Flight` is `Motion.Flight`. `PhotonTheme` SHALL
 answer the handoff's role and `MaterialTheme` SHALL answer Material 3's, `new MotionSpec(500, Curve.Standard)`. A flight
 SHALL run on the arriving Hero's `motion` when it is given, else on the flight role of the theme in force where the
-arriving Hero stands, else on `Motion.Flight`, on Photon and in the browser, and the browser SHALL receive the theme's
+arriving Hero stands, on Photon and in the browser, and the browser SHALL receive the theme's
 role through the theme bridge.
 
 #### Scenario: The handoff's theme flies in 300 ms

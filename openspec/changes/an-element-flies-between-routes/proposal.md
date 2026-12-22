@@ -34,7 +34,8 @@ Photon is one build, so the element jumps. `docs/FLUTTER-PARITY.md` lists `Hero`
 - **A fifth motion role, `Flight`, in the handoff and in the theme.**
   - `Motion.Flight = new MotionSpec(Motion.SlowMs, Curve.Standard)`, 300 ms on the standard curve, on the handoff's
     ladder, published as `motion.roles.flight` in `docs/design/tokens.json` and pinned by `HandoffTokenPinTests`.
-  - `IAppTheme.MotionRoles` (a `MotionRoles?` slot record, null by default) lets a theme give its own:
+  - `IAppTheme.MotionRoles` (a `MotionRoles` record that states the handoff's value, as `SpaceScale` does, and that #2465
+    gives the other four roles) lets a theme give its own, and `With(motion: …)` gives one theme another's:
     `MaterialTheme` gives Material 3's container transform, 500 ms (`md.sys.motion.duration.long2`) on the emphasized
     easing, whose cubic is `Curve.Standard`. Where M3 and the handoff disagree (500 against 300), each theme answers
     for its own design system; the design says why.
@@ -79,7 +80,7 @@ Hero($"photo-{Id}", Image(item.Picture, ImageFit.Cover),
     placeholder: p => Box(new BoxStyle { Width = p.Size.Width, Height = p.Size.Height, Background = theme.SurfaceSubtle }))
 
 // A theme's own flight
-public MotionRoles? MotionRoles => new() { Flight = new MotionSpec(500, Curve.Standard) };
+public MotionRoles MotionRoles => new() { Flight = new MotionSpec(500, Curve.Standard) };
 ```
 
 ## Capabilities
@@ -91,27 +92,26 @@ None.
 ### Modified Capabilities
 
 - `motion`: ADDED requirements for the shared element's flight, its matching rules, its drawing on each target and
-  Reduce Motion. **Depends on #1559 / PR #2358**, which creates `openspec/specs/motion/spec.md`, `Simulation`,
-  `CurveSimulation`, `ValueAnimation` and `AnimatedBuilder`. The spec is not on `main` at the time of writing; this
-  change's delta only ADDS requirements, and it is applied after #2358 merges.
+  Reduce Motion. #1559, which created the capability, and #713 are on `main`, and this change's delta only ADDS
+  requirements.
 
 ## Impact
 
 Parts reached, in order:
 - **The design handoff** (`docs/design/`): `tokens.json` gains `motion.roles.flight` (300 ms, standard) with a note
   that Material's theme answers 500 ms; the Foundations page's motion roles (section 06) list the role.
-- **The vocabulary** (`eQuantic.UI.Primitives`): `Motion.Flight`; the `MotionRoles` record and
-  `IAppTheme.MotionRoles`, forwarded by `OverriddenTheme`; the `Hero` node (`NodeKind` `"hero"`) and its factory;
-  `FlightPath` with `Straight` and `Arc`; `HeroShuttle` and `HeroPlaceholder`; `Rect.Lerp`; `HeroFlights` and
+- **The vocabulary** (`eQuantic.UI.Primitives`): `Motion.Flight`; the `MotionRoles` record and `IAppTheme.MotionRoles`,
+  forwarded by `OverriddenTheme`; `AppThemeExtensions.With`'s `motion`; the `Hero` node (`NodeKind` `"hero"`) and its
+  factory; `FlightPath` with `Straight` and `Arc`; `HeroShuttle` and `HeroPlaceholder`; `Rect.Lerp`; `HeroFlights` and
   `HeroFlight` (client code, `[TwinIsTranspiled]`).
-- **The themes**: `PhotonTheme` takes the handoff's role by the slot's default; `MaterialTheme`
+- **The themes**: `PhotonTheme` takes the handoff's role by the record's default; `MaterialTheme`
   (`eQuantic.UI.Material`) sets `MotionRoles` to Material 3's flight.
 - **The runtime** (TypeScript): `Rect.lerp` on the hand-written twin in `shared/value-types.ts`; `motionRoles` on the
   browser's `AppTheme`, its default in `interface-defaults.ts` and its wire form in `theme-bridge.ts`; `Motion.flight` in
-  the generated design system; a `heroes` module that keeps each Hero's state on its position, reads the boxes before
-  a commit, matches after it, and flies each shuttle in a layer of its own on the frame ticker, rebuilding a
-  developer's shuttle builder per frame as `animated-builders.ts` does; the lowering strategy of the node; the seams in
-  the render flush and in `navigateToPage`.
+  the generated design system; a `heroes` module that keeps each Hero's state on its position, reads the boxes at the
+  end of a pass, matches after its write, and flies each shuttle in a layer of its own on the frame ticker, rebuilding a
+  developer's shuttle builder per frame as `animated-builders.ts` does; the lowering strategy of the node; the two calls
+  in `exitPass` and in `AnimatedBuilderState.redraw`.
 - **The web realizer and the server** (`eQuantic.UI.Web`): the server lowers a Hero to its child alone, with no
   wrapper; `ThemeBridge.SerializeJson` carries the theme's `MotionRoles`.
 - **Photon** (`eQuantic.UI.Native.Components`, `eQuantic.UI.Native.Framework`): a `HeroState` on the position, the
@@ -122,12 +122,15 @@ Parts reached, in order:
 - **The SDKs and the templates**: none.
 
 The public surface grows, and nothing is removed, so there is **no break** and no migration line:
-- `src/eQuantic.UI.Primitives/PublicAPI.Unshipped.txt`: `Hero` (its constructor and properties `Tag`, `Child`,
+- `eQuantic.UI.Primitives`: `Hero` (its constructor and properties `Tag`, `Child`,
   `Motion`, `Path`, `Shuttle`, `Placeholder`), `FlightPath` (`Straight`, `Arc`, `At`), `HeroShuttle`
   (`Progress`, `Size`, `From`, `To`), `HeroPlaceholder` (`Size`, `Child`), `MotionRoles` (`Flight`),
   `IAppTheme.MotionRoles`, `Motion.Flight`, `Rect.Lerp`, `HeroFlights`, `HeroFlight`;
 - the factory `UI.Hero`, in the file that declares the factories;
-- `src/eQuantic.UI.Material/PublicAPI.Unshipped.txt`: `MaterialTheme.MotionRoles`.
+- `eQuantic.UI.Material`: `MaterialTheme.MotionRoles`.
+
+Each project declares them in the file of this change's branch, `PublicAPI.Unshipped.feat-an-element-flies-between-routes.txt`,
+and the served runtime's growth is this change's own delta under `Budgets/served-runtime/`.
 
 The developer surface (`tests/eQuantic.UI.Web.Tests/developer-surface.baseline.txt`) does not move: a theme is C#.
 

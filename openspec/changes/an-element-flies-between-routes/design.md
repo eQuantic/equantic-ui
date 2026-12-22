@@ -90,7 +90,7 @@ Measured, not remembered:
 
 ## Context
 
-What the code says today, measured in this tree (`47ebd34c4`) and in #1559's (`equantic-ui-animated-value`):
+What the code says today, read on `main` at `5f78ab64f` (0.3.0-preview.2), which holds #1559 and #713:
 
 - **The web's navigation** (`navigateToPage`, `src/eQuantic.UI.Sdk/Resources/boot.ts`) loads the next page's bundle
   and its server state while the outgoing page stays on screen. Then it swaps in one synchronous step: either
@@ -114,6 +114,11 @@ What the code says today, measured in this tree (`47ebd34c4`) and in #1559's (`e
   `PhotonFrameTicker`. #1559's design said this slice "runs a `CurveSimulation` from 0 to 1 over a route change and
   lerps a Hero's rect from it". That holds with two corrections: it is a COMMIT, not a route change (above), and the
   lerp's END is not fixed at the start: it is the destination's box read on every frame, as Flutter's is.
+- **A render of the browser is a PASS** (`enterPass` and `exitPass`, `shared/element-roots.ts`). Its end disposes the
+  positions that left while the document is still the one before the write, and what has to read the written document
+  queues itself with `afterWrite` (`shared/after-write.ts`), as the focus traps and the anchored panels do. The one
+  write outside a pass is `AnimatedBuilderState.redraw`, which draws a builder's child on a frame of its own.
+- **The frame's time is a `double`** from the shell to the last clock once #2674 lands, as the browser's is.
 - **`Rect`** (`src/eQuantic.UI.Primitives/Geometry/Geometry.cs`) is a `float` record struct with a HAND-WRITTEN twin
   (`shared/value-types.ts`), and has no lerp.
 
@@ -142,15 +147,16 @@ notice for a duplicated tag (decision 2).
 public Hero(
     string tag,
     VisualNode child,
-    MotionSpec? motion = null,                          // null: the theme's MotionRoles.Flight, else Motion.Flight
+    MotionSpec? motion = null,                          // null: the theme's MotionRoles.Flight
     FlightPath? path = null,                            // null: FlightPath.Straight
     Func<HeroShuttle, VisualNode>? shuttle = null,      // null: the arriving Hero's picture (shuttle => shuttle.To)
     Func<HeroPlaceholder, VisualNode>? placeholder = null) // null: the child kept in place, drawn transparent
 ```
 
 A `SingleChildNode` whose `NodeKind` is `"hero"` (a string, as `Presence`'s `"presence"` is), and a factory of the same
-shape in `UI`. It is layout-transparent like `Presence`: its child lays out and draws where it stands, and the server
-lowers it to its child alone, with no wrapper and no attribute.
+shape in `UI`, whose last parameter is `string? key = null`, as every factory's is. It is layout-transparent like
+`Presence`: its child lays out and draws where it stands, and the server lowers it to its child alone, with no wrapper
+and no attribute.
 
 - **The name.** `Hero` would exist if the web did not: it is Flutter's, and the vocabulary's names come from Flutter
   when one is missing (`EdgeInsets`, `Positioned`). "Shared element" is Android's and Compose's name for the same idea
@@ -168,8 +174,8 @@ lowers it to its child alone, with no wrapper and no attribute.
 
 **The commit** is the unit both targets already have:
 - on Photon, one frame's build;
-- on the web, one reconcile the runtime runs: the render flush (`scheduleRenderFlush`), a navigation's swap in
-  `navigateToPage`, and the per-node commits that lower a subtree again (`animated-builders`, `layout-builders`).
+- on the web, one pass and the write that follows it (a render the page asked for, or a navigation's swap in
+  `navigateToPage`), and the redraw of an `AnimatedBuilder`'s child, which writes with no pass.
 
 **The identity** is the POSITION: a Hero whose position stays is the same Hero, wherever its box goes, and does not
 fly. A Hero whose position leaves the tree DEPARTS; one whose position is new ARRIVES. Within one commit, a tag with
@@ -216,10 +222,18 @@ So "a role in the theme" means two new things, and both are here:
 - **The handoff's role**, `Motion.Flight`, a fifth static beside the four, published as `motion.roles.flight` in
   `tokens.json` and in the Foundations page's motion roles (section 06), and pinned by `HandoffTokenPinTests` as the
   other four are. Its doc says what it is for, as theirs do: "A shared element flying between two places (a `Hero`)."
-- **The theme's slot**, `MotionRoles? IAppTheme.MotionRoles => null`, a sealed record with nullable `init` properties
-  in the shape of every slot record (`ButtonTheme`, `SortableTheme`): null means the handoff's role. It carries
-  `Flight` alone, because only a `Hero` reads a role from the theme in this change; a role joins the record when its
-  readers move to it (Follow-ups), and adding an `init` property to the record is not a break.
+- **The theme's roles**, `MotionRoles IAppTheme.MotionRoles => MotionRoles.Default`, a sealed record on the pattern of
+  `SpaceScale` (#2448): never null, each member stating the handoff's value as its default, so a theme that says
+  nothing moves as today and a reader needs no fallback. It carries `Flight` alone, because only a `Hero` reads a role
+  from the theme in this change, and a member nothing reads would be a setting ignored without a word.
+- **`AppThemeExtensions.With` takes `MotionRoles? motion = null`** beside `spacing`, and the record given replaces the
+  theme's whole, as a scale does: a caller that changes one role writes `theme.MotionRoles with { Flight = … }`. It is
+  here and not left to #2465, because after 1.0 a parameter added to a shipped signature takes that signature away.
+- **#2465 brings the other four roles to the same record** (M5 of
+  `docs/design-systems/2450-the-theme-holds-every-value-a-design-system-varies.md`), with the token by which a
+  transition, an animated value and a presence name a role, and a scope for a `Theme` whose roles differ. A member that
+  joins the record is no break. `Hero.motion` stays a `MotionSpec?`, as `AnimatedBuilder.motion` is, and no later
+  change moves either to another type.
 
 **The name of the role.** The four roles name what is happening, in one word: a press, a state change, an entrance, an
 exit. Flutter's code and docs call this one a FLIGHT (`_HeroFlight`, "in-flight", `flightShuttleBuilder`), Material 3
@@ -238,12 +252,14 @@ resolving: measured with the same app, a theme declaring `MotionRoles MotionRole
 `material-web`'s `tokens/versions/v0_192/_md-sys-motion.scss`) and its container transform
 (`MaterialContainerTransform.java` in material-components-android, which enters over `motionDurationLong2` and returns
 over `motionDurationMedium4`, eased by `motionEasingEmphasizedInterpolator`) give **500 ms** entering, 400 ms
-returning, on the emphasized easing, whose CSS token is `cubic-bezier(0.2, 0, 0, 1)`. That cubic is exactly
-`Curve.Standard`, so the curve agrees. The duration does not: the handoff's ladder stops at 300 ms ("nothing between
-the rungs"), and 500 ms is not on it.
+returning, on the emphasized easing, whose CSS token is `cubic-bezier(0.2, 0, 0, 1)`. Compose's
+[`MotionTokens.kt`](https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/MotionTokens.kt)
+(token version 41.1.19, read on 2026-12-22) says the same two, `DurationLong2 = 500.0` and `DurationMedium4 = 400.0`.
+That cubic is exactly `Curve.Standard`, so the curve agrees. The duration does not: the handoff's ladder stops at
+300 ms ("nothing between the rungs"), and 500 ms is not on it.
 - **`Motion.Flight` = `new MotionSpec(SlowMs, Curve.Standard)`, 300 ms on the standard curve**, the handoff's ladder.
   The handoff is the authority of the design system it describes (principle 7), its roles are rungs, and the slowest
-  rung is the one for a surface travelling the screen. `PhotonTheme` takes it by the slot's default.
+  rung is the one for a surface travelling the screen. `PhotonTheme` takes it by the record's default.
 - **`MaterialTheme.MotionRoles = new() { Flight = new MotionSpec(500, Curve.Standard) }`**, M3's `duration-long2` on
   the emphasized token's cubic, because `MaterialTheme` is Material 3 and answers M3's tokens wherever it answers at
   all. One spec, not two: neither target can tell a return from an arrival (decision 7), so M3's shorter return is not
@@ -253,10 +269,10 @@ So the disagreement is resolved by the theme, which is what putting the role in 
 system flies in 300 ms and Material's in 500. Recorded as a handoff decision in `tokens.json`'s note on the role.
 
 **Where it is resolved.** `Hero.motion` is a per-instance override. When it is null, the realizer reads
-`MotionRoles?.Flight` of the theme in force where the ARRIVING Hero stands, else `Motion.Flight`. The browser receives
-the slot through the theme bridge (`ThemeBridge.SerializeJson` and `materializeTheme`), the default through
+`MotionRoles.Flight` of the theme in force where the ARRIVING Hero stands. The browser receives
+the record through the theme bridge (`ThemeBridge.SerializeJson` and `materializeTheme`), the default through
 `interface-defaults.ts` (`VocabularyInterfaceDefaultsTests` holds every default to a twin), and `Motion.flight`
-through the generated design system. `OverriddenTheme` forwards the slot, or a `MaterialTheme` with a family override
+through the generated design system. `OverriddenTheme` forwards the record, or a `MaterialTheme` with a family override
 would lose its 500 ms.
 
 ### 4. The box over time: `HeroFlight`, a `CurveSimulation` from 0 to 1, and the path
@@ -396,10 +412,15 @@ coming, as a transition does. Proven through a `PhotonHost` stepped in time (`Re
 
 **The web.** A `heroes` module in the runtime, the twin of Photon's half:
 - the lowering strategy keeps a `HeroState` on the position, holding the element its child lowered to;
-- before a commit, when any Hero is mounted, it reads every mounted Hero's box (`getBoundingClientRect`, one read
-  pass before any write, so no layout is forced between writes);
-- the state's `dispose` reports a departure with the box read before the commit;
-- after the commit it reads the arrivals' boxes, asks `HeroFlights`, and flies each flight on the `WebFrameTicker`:
+- at the end of a pass, before the write, it reads the box of every earlier Hero whose tag ARRIVED in the pass
+  (`getBoundingClientRect`, one read pass while the document is still the old one). A pass in which no Hero arrived
+  reads nothing, so a page that holds Heroes and is not swapping them pays nothing for them;
+- it queues itself with `afterWrite`, where an earlier Hero has departed when its position was disposed or its element
+  left the document. Both are known by then, the outgoing page of a navigation with no kept layout included:
+  `navigateToPage` disposes that page after its write, in the same task;
+- `AnimatedBuilderState.redraw`, which runs no pass, makes the same two calls around its own write, so a Hero a
+  builder swaps flies in the browser as it does on Photon, where that swap is part of the frame;
+- after the write it reads the arrivals' boxes, asks `HeroFlights`, and flies each flight on the `WebFrameTicker`:
   one read of the destination's box and one write of the flight root's box per frame, and, when the flight's shuttle
   is a developer's builder, the builder's subtree lowered and reconciled under that root (decision 7);
 - hydration adopts the server's subtree and starts nothing, since nothing departed.
@@ -429,6 +450,9 @@ the vocabulary, if the measurement asks for it.
 "Reduce Motion replaces movement with crossfade" (`Presence`'s documentation, from the handoff, spec section 06).
 Edgar chose the arrival-only half: a matched tag does not move, no shuttle and no placeholder are built, the arriving
 Hero fades in at its own box over `Motion.ReducedCrossfadeMs` (120 ms), and nothing is drawn at the departed box.
+The setting is read on every frame where each target keeps it: `MotionScope.Reduced` on Photon, from the person's
+`SystemSettings` (#499), and `reducedMotion()` in the browser, the one reader of the media query.
+
 Turned on mid-flight, the shuttle is gone from the next frame, the placeholder gives way to the child, and the
 arriving Hero finishes the fade.
 
@@ -445,11 +469,11 @@ absence of `Hero` to its presence in the public surface.
 
 ## Risks / Trade-offs
 
-- **A commit seam missed on the web** is a flight that never starts. Every reconcile entry the runtime has is listed
-  in decision 2, and a runtime spec enumerates them; a new one added later without the seam is the risk, and the
-  spec's enumeration is what catches it.
-- **The pre-commit read** costs one `getBoundingClientRect` per mounted Hero per commit. A long, virtualized list
-  mounts tens, not thousands. Measured in the proof on the gallery sample.
+- **A write outside a pass is a flight that never starts.** One exists today, `AnimatedBuilderState.redraw`, and a
+  runtime spec reads the sources for a call of the reconciler outside `renderer.ts` and `animated-builders.ts`, so a
+  new writer fails it by name.
+- **The read before the write** costs one `getBoundingClientRect` for each earlier Hero of a tag that arrived, which is
+  one or two for a list that opens its detail. Measured in the proof on the gallery sample.
 - **The clone is not the element.** Styles inherited from a subtree theme, a canvas, a video: the copied properties
   and pixels cover the first two, and the third is a written limit.
 - **Two pictures on Photon** for the length of a flight: the copy's builder, as a sortable item's, and the departed
@@ -477,10 +501,7 @@ No question is open for Edgar.
 
 ## Follow-ups
 
-- **The four existing roles on the theme.** `MotionRoles` carries `Flight` alone because nothing else reads a role from
-  the theme yet. The 19 readers of `Motion.Press`, `State`, `Enter` and `Exit` (the catalog's `Slider`,
-  `SegmentedControl`, `DataTable`, `Pagination`, `PageIndicator`, the spreadsheet, `TransitionSpec`'s default, Photon's
-  `TransitionClock` and the samples) move to the theme in an issue of their own under #193, which adds each role to
-  the record as its readers move and gives `MaterialTheme` M3's values for them. It is its own change because it moves
-  the timing of every component under `MaterialTheme`, which needs its own proof and its own captures.
+- **The four existing roles on the theme are #2465**, a sub-issue of #1040, which adds each to `MotionRoles` as its
+  readers move (decision 3). It moves the timing of every component under a theme that states them, which needs its
+  own proof and its own captures.
 - **The transcription of the arc** is checked against Flutter's own numbers before its pin is written (decision 5).
