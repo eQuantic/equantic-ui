@@ -981,8 +981,8 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         2,
       ),
     ),
-    // And one that says nothing is no heading (#2060): an empty title, and one made only of controls.
-    'merge-a-heading-with-nothing-to-say': still(new MergeSemantics(new Text('', 'title', photonTheme.textPrimary), 1)),
+    // And one that says nothing is no heading (#2060): a title of spaces, and one made only of controls.
+    'merge-a-heading-with-nothing-to-say': still(new MergeSemantics(new Text('  ', 'title', photonTheme.textPrimary), 1)),
     'merge-a-heading-of-controls-alone': still(
       new MergeSemantics(
         line(false, new Pressable(new Text('Choose an account', 'bodyM', photonTheme.textPrimary), () => {})),
