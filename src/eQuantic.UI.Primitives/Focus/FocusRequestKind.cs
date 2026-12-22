@@ -14,4 +14,7 @@ internal enum FocusRequestKind : byte
 
     /// <summary>One stop back, as Shift+Tab goes: <see cref="FocusNode.PreviousFocus"/>.</summary>
     Previous = 3,
+
+    /// <summary>To the nearest stop in a direction: <see cref="FocusNode.FocusInDirection"/>.</summary>
+    Direction = 4,
 }

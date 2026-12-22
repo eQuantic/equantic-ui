@@ -25,6 +25,7 @@ IAppTheme.selection
 IAppTheme.selectionControls
 IAppTheme.sheet
 IAppTheme.sortable
+IAppTheme.spacing
 IAppTheme.table
 IAppTheme.textFamily
 IAppTheme.values

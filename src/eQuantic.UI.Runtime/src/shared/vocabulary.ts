@@ -1293,7 +1293,9 @@ export class KeyChord {
   static readonly escape = new KeyChord('Escape');
   static readonly enter = new KeyChord('Enter');
   static readonly arrowUp = new KeyChord('ArrowUp');
+  static readonly arrowRight = new KeyChord('ArrowRight');
   static readonly arrowDown = new KeyChord('ArrowDown');
+  static readonly arrowLeft = new KeyChord('ArrowLeft');
 }
 
 /** Mirror of the C# `[Flags] KeyModifiers` (numeric, like every flags enum). */
