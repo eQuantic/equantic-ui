@@ -10,34 +10,34 @@ export class ListDetail extends StatelessComponent {
     declare list: () => VisualNode;
     declare detail: (() => VisualNode) | null;
     declare onBack: (() => void) | null;
-    declare title: (() => VisualNode) | null;
-    declare listTitle: (() => VisualNode) | null;
+    declare title: (() => VisualNode | null) | null;
+    declare listTitle: (() => VisualNode | null) | null;
     declare listWidth: number;
     declare placeholder: any;
     declare twoPaneFrom: number;
     declare style: any;
 
-    constructor(list?: any, detail: any = null, listTitle: any = null, title: any = null, onBack: any = null, style: any = null, props?: any) {
+    constructor(list?: any, detail: any = null, onBack: any = null, listTitle: any = null, title: any = null, style: any = null, props?: any) {
         super();
         if (list !== undefined) this.list = list;
         if (detail !== undefined) this.detail = detail;
+        if (onBack !== undefined) this.onBack = onBack;
         if (listTitle !== undefined) this.listTitle = listTitle;
         if (title !== undefined) this.title = title;
-        if (onBack !== undefined) this.onBack = onBack;
         if (style !== undefined) this.style = style;
         if (this.listWidth === undefined) this.listWidth = 360;
         if (this.twoPaneFrom === undefined) this.twoPaneFrom = 840;
         this.list = list;
         this.detail = detail;
+        this.onBack = onBack;
         this.listTitle = listTitle;
         this.title = title;
-        this.onBack = onBack;
         this.style = style;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
     build(context: BuildContext) {
-        const pane = (title: (() => VisualNode) | null, body: VisualNode, leading?: IconButton | null): VisualNode => {
+        const pane = (title: (() => VisualNode | null) | null, body: VisualNode, leading?: IconButton | null): VisualNode => {
             let column = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill, height: SizeValue.fill });
             let heading = title == null ? null : title();
             if (!(heading == null)) column.add(new AppBar(heading, leading));
