@@ -42,9 +42,11 @@ public sealed class AStepIsReadAfterItsAnswerTests(TestPages pages) : IClassFixt
         var result = await pages.CheckAsync(answerLimit: null, "prompt.http", "refused.http");
 
         Assert.StartsWith("refused.http differs from prompt.http at 'form: submit'", result.Differences[0]);
-        var refused = Assert.Single(result.Browser["refused.http"].FailedRequests);
-        Assert.Equal(("form: submit", 413, (string?)null), (refused.Step, refused.Status, refused.Error));
-        Assert.StartsWith("POST https://refused.http.localhost:", refused.Request);
+        // The form's call and the link's, each under its own step.
+        Assert.Equal([("form: submit", 413, null), ("form: next page", 413, null)],
+            result.Browser["refused.http"].FailedRequests.Select(call => (call.Step, call.Status, call.Error)));
+        Assert.All(result.Browser["refused.http"].FailedRequests,
+            call => Assert.StartsWith("POST https://refused.http.localhost:", call.Request));
         Assert.Contains(result.Browser["refused.http"].Console,
             line => line is { Step: "form: submit", Type: "error", Text: "the server refused the form" });
         Assert.Empty(result.Browser["prompt.http"].FailedRequests);
