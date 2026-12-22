@@ -13,11 +13,12 @@ namespace eQuantic.UI.Code;
 public sealed class CodeFormatting
 {
     private readonly CodeEditorController _editor;
-    private CancellationTokenSource? _request;
+    private readonly ProviderQuestion _question;
 
     internal CodeFormatting(CodeEditorController editor)
     {
         _editor = editor;
+        _question = new ProviderQuestion(error => Failed?.Invoke(error));
         // What is out is about a text that is no longer there.
         editor.Changed += _ => Drop();
     }
@@ -26,7 +27,7 @@ public sealed class CodeFormatting
     public IList<ICodeFormattingProvider> Providers { get; } = [];
 
     /// <summary>Whether a formatter has been asked and has not answered.</summary>
-    public bool IsFormatting => _request is not null;
+    public bool IsFormatting => _question.IsOut;
 
     /// <summary>Raised when <see cref="IsFormatting"/> changes.</summary>
     public event Action? Changed;
@@ -52,10 +53,11 @@ public sealed class CodeFormatting
         // What an input method is still composing goes before the document is asked about.
         if (_editor.Composition is not null) _editor.SetComposition("");
         Drop();
-        var request = new CancellationTokenSource();
-        _request = request;
-        Changed?.Invoke();
-        _ = Ask([.. Providers], ranges, 0, 0, [], request);
+        _question.Start(TimeSpan.Zero, number =>
+        {
+            Changed?.Invoke();
+            Ask(number, [.. Providers], ranges, 0, []);
+        });
         return true;
     }
 
@@ -88,45 +90,27 @@ public sealed class CodeFormatting
         return apart;
     }
 
-    /// <summary>Asks the provider at <paramref name="by"/> to format the range at <paramref name="at"/>, and the one after
-    /// it when that one says it is not its own. After the last range, what they answered is written.</summary>
-    private async Task Ask(IReadOnlyList<ICodeFormattingProvider> providers, IReadOnlyList<CodeRange?> ranges, int at,
-        int by, List<CodeTextEdit> edits, CancellationTokenSource request)
+    /// <summary>Has the range at <paramref name="at"/> formatted by the first provider that says it is its own, and then each
+    /// after it. After the last range, what they answered is written.</summary>
+    private void Ask(int number, IReadOnlyList<ICodeFormattingProvider> providers, IReadOnlyList<CodeRange?> ranges, int at,
+        List<CodeTextEdit> edits)
     {
         var rules = _editor.Rules;
-        IReadOnlyList<CodeTextEdit>? answer = null;
-        try
-        {
-            answer = await providers[by].FormatAsync(
-                new CodeFormattingRequest(_editor.Document, ranges[at], rules.IndentWidth, rules.InsertSpaces), request.Token);
-        }
-        catch (OperationCanceledException) when (request.IsCancellationRequested)
-        {
-            return;
-        }
-        catch (Exception error)
-        {
-            UiThread.Run(() => Failed?.Invoke(error));
-        }
-        UiThread.Run(() =>
-        {
-            if (!ReferenceEquals(_request, request)) return;
-            if (answer is null && by + 1 < providers.Count)
+        var asked = new CodeFormattingRequest(_editor.Document, ranges[at], rules.IndentWidth, rules.InsertSpaces);
+        _question.First<ICodeFormattingProvider, IReadOnlyList<CodeTextEdit>>(number, providers,
+            (provider, cancellation) => provider.FormatAsync(asked, cancellation), (answer, _) =>
             {
-                _ = Ask(providers, ranges, at, by + 1, edits, request);
-                return;
-            }
-            if (answer is not null) edits.AddRange(answer);
-            if (at + 1 < ranges.Count) _ = Ask(providers, ranges, at + 1, 0, edits, request);
-            else Write(edits);
-        });
+                if (answer is not null) edits.AddRange(answer);
+                if (at + 1 < ranges.Count) Ask(number, providers, ranges, at + 1, edits);
+                else Write(edits);
+            });
     }
 
     /// <summary>Writes what differs, the carets on their text and the primary one's line where it stood in the
     /// view.</summary>
     private void Write(IReadOnlyList<CodeTextEdit> edits)
     {
-        _request = null;
+        _question.Over();
         if (CodeTextEdit.InOrder(edits, _editor.Document) is not { } ordered)
             Failed?.Invoke(new InvalidOperationException("A formatter answered edits that overlap, or that stand outside the document."));
         else if (CodeNarrowing.Of(ordered, _editor.Document) is { Count: > 0 } narrowed)
@@ -137,9 +121,8 @@ public sealed class CodeFormatting
     /// <summary>Drops what is out.</summary>
     private void Drop()
     {
-        if (_request is not { } request) return;
-        _request = null;
-        ProviderRequest.Cancel(request, Failed);
+        if (!_question.IsOut) return;
+        _question.Drop();
         Changed?.Invoke();
     }
 }

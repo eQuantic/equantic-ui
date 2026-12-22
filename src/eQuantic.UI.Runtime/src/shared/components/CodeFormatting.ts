@@ -1,32 +1,32 @@
-import { $eq, CancellationTokenSource } from "../runtime-exports";
+import { $eq } from "../runtime-exports";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodeFormattingRequest } from "./CodeFormattingRequest";
 import { CodeNarrowing$of } from "./CodeNarrowing$of";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
 import { CodeTextEdit } from "./CodeTextEdit";
-import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
-import { UiThread$run } from "./UiThread$run";
+import { ProviderQuestion } from "./ProviderQuestion";
 
 export class CodeFormatting {
     constructor(editor: CodeEditorController) {
         this._editor = null!;
-        this._request = null;
+        this._question = null!;
         this.providers = [];
         this.changed = null;
         this.failed = null;
         this._editor = editor;
+        this._question = new ProviderQuestion((error) => this.failed?.(error));
         editor.changed = $eq.delegates.combine(editor.changed, (_) => this.drop());
     }
 
     _editor!: CodeEditorController;
-    _request!: CancellationTokenSource | null;
+    _question!: ProviderQuestion;
     providers!: any[];
     changed!: (() => void) | null;
     failed!: ((exception: Error) => void) | null;
 
     get isFormatting(): boolean {
-        return !(this._request == null);
+        return this._question.isOut;
     }
 
     get canFormat(): boolean {
@@ -45,10 +45,10 @@ export class CodeFormatting {
         if (!this.canFormat) return false;
         if (!(this._editor.composition == null)) this._editor.setComposition('');
         this.drop();
-        let request = $eq.cancellation.source();
-        this._request = request;
-        this.changed?.();
-        this.ask([...this.providers], ranges, 0, 0, [], request);
+        this._question.start($eq.time.timeSpan.zero, (number: number) => {
+            this.changed?.();
+            this.ask(number, [...this.providers], ranges, 0, []);
+        });
         return true;
     }
 
@@ -74,42 +74,25 @@ export class CodeFormatting {
         return apart;
     }
 
-    async ask(providers: any[], ranges: (CodeRange | null)[], at: number, by: number, edits: CodeTextEdit[], request: CancellationTokenSource) {
+    ask(number: number, providers: any[], ranges: (CodeRange | null)[], at: number, edits: CodeTextEdit[]) {
         let rules = this._editor.rules;
-        let answer: any = null;
-        try {
-            answer = await $eq.collections.item(providers, by).formatAsync(new CodeFormattingRequest(this._editor.document, $eq.collections.item(ranges, at), rules.indentWidth, rules.insertSpaces), request.token);
-        } catch ($e: any) {
-            let error = $e;
-            if ($eq.exceptions.is($e, 'System.OperationCanceledException') && $eq.exceptions.filter(() => request.isCancellationRequested)) {
-                return;
-            } else {
-                UiThread$run(() => this.failed?.(error));
-            }
-        }
-        UiThread$run(() => {
-            if (!(this._request === request)) return;
-            if (answer == null && (by + 1 | 0) < $eq.collections.count(providers)) {
-                this.ask(providers, ranges, at, by + 1 | 0, edits, request);
-                return;
-            }
+        let asked = new CodeFormattingRequest(this._editor.document, $eq.collections.item(ranges, at), rules.indentWidth, rules.insertSpaces);
+        this._question.first(number, providers, (provider, cancellation) => provider.formatAsync(asked, cancellation), (answer, _: number) => {
             if (!(answer == null)) $eq.collections.addRange(edits, answer);
-            if ((at + 1 | 0) < $eq.collections.count(ranges)) this.ask(providers, ranges, at + 1 | 0, 0, edits, request); else this.write(edits);
+            if ((at + 1 | 0) < $eq.collections.count(ranges)) this.ask(number, providers, ranges, at + 1 | 0, edits); else this.write(edits);
         });
     }
 
     write(edits: CodeTextEdit[]) {
-        this._request = null;
+        this._question.over();
         let ordered: any; 
         if (!((ordered = CodeTextEdit.inOrder(edits, this._editor.document)) != null)) this.failed?.($eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], 'A formatter answered edits that overlap, or that stand outside the document.')); else { let narrowed: any; if ((($0) => (($0 != null && $eq.collections.count($0) > 0) && (narrowed = $0, true)))(CodeNarrowing$of(ordered, this._editor.document))) this._editor.holdingTheCaretsLine(() => this._editor.rewrite(narrowed, true)); }
         this.changed?.();
     }
 
     drop() {
-        let request: any; 
-        if (!((request = this._request) != null)) return;
-        this._request = null;
-        ProviderRequest$cancel(request, this.failed);
+        if (!this._question.isOut) return;
+        this._question.drop();
         this.changed?.();
     }
 
