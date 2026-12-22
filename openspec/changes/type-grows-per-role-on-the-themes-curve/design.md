@@ -155,7 +155,7 @@ public readonly record struct TypeScaling   // default(TypeScaling) is Platform
     public static TypeScaling Stops(params IReadOnlyList<TypeStop> stops);
     public TypeScalingKind Kind { get; }
     public float Growth { get; }
-    public float Ceiling { get; }
+    public float? Ceiling { get; }                               // null: none
     public IReadOnlyList<TypeStop> Table { get; }
 }
 public readonly record struct TypeStyle(float Size, float LineHeight, FontWeight Weight, float Tracking,
@@ -270,7 +270,7 @@ system's.
 becomes at the person's text size, and every type size is a function of `var(--eq-rem)`. One
 property, and not `rem` written out, because it is the one place a browser that needs another source
 is answered (iOS, below), and a host that lowers a tree at a stated scale (`MarkupHost(typeScale:
-1.3f)`) writes it on its root, so the parameter means on the web what it means on Photon.
+TypeScale.Proportional(1.3f))`) writes it on its root, so the parameter means on the web what it means on Photon.
 
 **The expressions**, `B` the size, `n` a number to six decimals:
 
@@ -482,8 +482,8 @@ is kept (a browser that does not know it ignores it) and the task is left unchec
    web `em`, also for `Linear`: the window sets the size, and the tracking follows it. A non-fluid `Linear` keeps `px` (the handoff).
 3. **`TypeStyle`'s constructor validates the table through the property's initializer**, so `style with { Scaling = … }` is refused as the
    constructor is, and `with { Size = … }` on a style by stops is not (use `WithSize`, which scales the table).
-4. **A `Platform` style's ceiling on the wire.** A scaling without a ceiling holds `+Infinity` in .NET; the theme's wire writes `null` for it
-   (`ThemeBridge`). A `TypeStyle` that crosses as component state is hydrated member by member and its scaling keeps what `EqJson` wrote; not
+4. **A `Platform` style's ceiling on the wire.** A scaling without a ceiling answers `null` in .NET (`Ceiling` is a `float?`), since JSON writes no
+   infinity and a theme record that carried a style was refused; the theme's wire writes the same `null` (`ThemeBridge`). A `TypeStyle` that crosses as component state is hydrated member by member and its scaling keeps what `EqJson` wrote; not
    exercised by any shipped path, and named as hardening.
 
 **Migration lines (the `*REMOVED*` lines of `eQuantic.UI.Primitives`):**
