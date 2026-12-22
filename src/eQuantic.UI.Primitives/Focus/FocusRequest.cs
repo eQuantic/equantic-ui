@@ -11,13 +11,20 @@ internal sealed class FocusRequest
     /// <param name="chained">Whether a walk was asked while an earlier ask had not landed yet, and so goes on from
     /// <paramref name="from"/>, where that one lands, instead of from the focus as the write finds it.</param>
     /// <param name="from">The position a chained walk goes on from, or null for none.</param>
-    public FocusRequest(FocusRequestKind kind, FocusNode node, int ticket, bool chained = false, object? from = null)
+    /// <param name="direction">The way a move by direction goes (#1898); read only for
+    /// <see cref="FocusRequestKind.Direction"/>.</param>
+    /// <param name="steps">The history a chained move by direction goes on with, the one the earlier ask leaves;
+    /// null for every other ask.</param>
+    public FocusRequest(FocusRequestKind kind, FocusNode node, int ticket, bool chained = false, object? from = null,
+        TraversalDirection direction = TraversalDirection.Up, IReadOnlyList<DirectionalStep>? steps = null)
     {
         Kind = kind;
         Node = node;
         Ticket = ticket;
         Chained = chained;
         From = from;
+        Direction = direction;
+        Steps = steps;
     }
 
     public FocusRequestKind Kind { get; }
@@ -32,4 +39,10 @@ internal sealed class FocusRequest
 
     /// <summary>Where a chained walk goes on from: the position the ask before it lands on, or null for none.</summary>
     public object? From { get; }
+
+    /// <summary>The way a move by direction goes.</summary>
+    public TraversalDirection Direction { get; }
+
+    /// <summary>The history a chained move by direction goes on with, or null.</summary>
+    public IReadOnlyList<DirectionalStep>? Steps { get; }
 }
