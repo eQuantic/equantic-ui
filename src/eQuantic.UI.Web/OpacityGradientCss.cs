@@ -45,6 +45,7 @@ internal sealed class OpacityGradientCss : IOpacityGradientVisitor<Nothing, stri
 
     private static string Stop(float opacity, string position) => $"rgb(0 0 0 / {TokenCss.Number(opacity)}) {position}";
 
-    /// <summary>A fraction as a CSS percentage, to the four decimals the runtime's twin writes.</summary>
-    private static string Percent(float fraction) => $"{TokenCss.Number(fraction * 100)}%";
+    /// <summary>A gradient's fraction as a CSS percentage, a fill's and a mask's, to the four decimals the runtime's twin
+    /// writes (<c>gradientFraction</c>).</summary>
+    internal static string Percent(float fraction) => $"{TokenCss.Number(fraction * 100)}%";
 }

@@ -46,7 +46,7 @@ internal sealed class BrushLayers(IAppTheme theme, Dictionary<string, string> va
     public IEnumerable<BackgroundLayer> Visit(RadialGradient gradient, int index) =>
     [
         Gradient(gradient, $"radial-gradient({OpacityGradientCss.Extent(gradient.Extent)} at "
-            + $"{Fraction(gradient.Center.X)} {Fraction(gradient.Center.Y)}, {Stops(gradient)})"),
+            + $"{OpacityGradientCss.Percent(gradient.Center.X)} {OpacityGradientCss.Percent(gradient.Center.Y)}, {Stops(gradient)})"),
     ];
 
     public IEnumerable<BackgroundLayer> Visit(GridPattern pattern, int index)
@@ -118,7 +118,7 @@ internal sealed class BrushLayers(IAppTheme theme, Dictionary<string, string> va
     private static string Stops(Gradient gradient)
     {
         var stops = gradient.Stops.Select(stop => stop.Offset is { } offset
-            ? $"{TokenCss.Value(stop.Color)} {Fraction(offset)}"
+            ? $"{TokenCss.Value(stop.Color)} {OpacityGradientCss.Percent(offset)}"
             : TokenCss.Value(stop.Color)).ToList();
         if (stops.Count == 1) stops.Add(stops[0]);
         return string.Join(", ", stops);
@@ -134,7 +134,7 @@ internal sealed class BrushLayers(IAppTheme theme, Dictionary<string, string> va
         // Toward the left or the top, CSS measures from the far edge.
         if (end < start) (start, end) = (1 - start, 1 - end);
         var stops = gradient.Resolved.Select(stop =>
-            $"{TokenCss.Value(stop.Color)} {Fraction(start + stop.Offset!.Value * (end - start))}").ToList();
+            $"{TokenCss.Value(stop.Color)} {OpacityGradientCss.Percent(start + stop.Offset!.Value * (end - start))}").ToList();
         if (stops.Count == 1) stops.Add(stops[0]);
         return string.Join(", ", stops);
     }
@@ -229,9 +229,6 @@ internal sealed class BrushLayers(IAppTheme theme, Dictionary<string, string> va
             (byte)Math.Clamp(Math.Floor((a * fromAlpha + (b * toAlpha - a * fromAlpha) * t) / alpha + 0.5), 0, 255);
         return new Color(Channel(from.R, to.R), Channel(from.G, to.G), Channel(from.B, to.B), byteAlpha);
     }
-
-    /// <summary>A fraction as a CSS percentage, to the four decimals a gradient's numbers take.</summary>
-    private static string Fraction(float fraction) => $"{TokenCss.Number(fraction * 100)}%";
 
     private static BackgroundLayer Tile(ArtworkPattern pattern, string image) => new(
         image,

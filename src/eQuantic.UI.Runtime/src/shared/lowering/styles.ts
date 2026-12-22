@@ -633,8 +633,11 @@ const SIDES = {
   toTopLeft: 'to top left',
 } as const;
 
-/** A fraction as a gradient's numbers take it (C# `BrushLayers.Fraction`), to four decimals. */
-function gradientFraction(fraction: number): string {
+/**
+ * A fraction as a gradient's numbers take it, to four decimals (C# `OpacityGradientCss.Percent`): the float product
+ * the C# writes, since the double product of two floats is exact and `num` narrows it to the float, one rounding.
+ */
+export function gradientFraction(fraction: number): string {
   return `${num(Math.fround(fraction) * 100)}%`;
 }
 
@@ -808,8 +811,8 @@ function brushLayers(
   }
 }
 
-/** The extent of a radial gradient, as CSS names it (C# `OpacityGradientCss.Extent`). */
-function gradientExtentName(extent: RadialExtent): string {
+/** The extent of a radial gradient, as CSS names it, a fill's and a mask's (C# `OpacityGradientCss.Extent`). */
+export function gradientExtentName(extent: RadialExtent): string {
   switch (extent.kind) {
     case 'fraction':
       return `${gradientFraction(extent.x)} ${gradientFraction(extent.y)}`;

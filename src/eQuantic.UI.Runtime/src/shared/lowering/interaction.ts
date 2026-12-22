@@ -10,7 +10,7 @@ import { installDraggableController } from '../../dom/draggable';
 import { dropHandlers, installDropGuard } from '../../dom/file-drop';
 import { installContextController } from '../../dom/context-request';
 import { installDragDismissController } from '../../dom/drag-dismiss';
-import type { LinearOpacityGradient, RadialExtent, RadialOpacityGradient } from '../vocabulary';
+import type { LinearOpacityGradient, RadialOpacityGradient } from '../vocabulary';
 import { declareInView } from '../in-view';
 import { controlLowered, otherLowered } from '../naming-parts';
 import type { ContextRequest } from '../value-types';
@@ -24,7 +24,7 @@ import { writtenDestination } from '../../utils/link-scheme';
 import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { PRESSABLE_RESET, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, atomicAttrs, chordId, controlAtRoot, element, pct, prependClass, px, sizeValue, towardEnd } from './styles';
+import { PRESSABLE_RESET, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, atomicAttrs, chordId, controlAtRoot, element, gradientExtentName, gradientFraction, pct, prependClass, px, sizeValue, towardEnd } from './styles';
 import { liveInEnclosingArms, lowerNode, pathScope, walkState } from './walk';
 import { containerSettle, semanticsHost } from './semantics';
 import { capsAt, drawsNoBox, fills } from './containers';
@@ -216,50 +216,14 @@ function opacityGradientCss(gradient: LinearOpacityGradient | RadialOpacityGradi
   const stops =
     resolved.length === 1
       ? `${stop(resolved[0].opacity, '0%')}, ${stop(resolved[0].opacity, '100%')}`
-      : resolved.map((s) => stop(s.opacity, gradientPercent(s.offset))).join(', ');
+      : resolved.map((s) => stop(s.opacity, gradientFraction(s.offset))).join(', ');
   switch (gradient.gradientKind) {
     case 'linear':
       return `linear-gradient(${num(gradient.angle)}deg, ${stops})`;
     case 'radial':
-      return `radial-gradient(${gradientExtent(gradient.extent)} at ${gradientPercent(gradient.center.x)} ${gradientPercent(gradient.center.y)}, ${stops})`;
+      return `radial-gradient(${gradientExtentName(gradient.extent)} at ${gradientFraction(gradient.center.x)} ${gradientFraction(gradient.center.y)}, ${stops})`;
     default:
       return assertNever(gradient, 'gradient kind');
-  }
-}
-
-/**
- * A fraction as a CSS percentage to four decimals, the float product the C# writes (`OpacityGradientCss.Percent`): the
- * double product of two floats is exact, and `num` narrows it to the float, one rounding, as C#'s `fraction * 100` is.
- */
-function gradientPercent(fraction: number): string {
-  return `${num(Math.fround(fraction) * 100)}%`;
-}
-
-/** The ellipse's size, as CSS names it (the C# `OpacityGradientCss.Extent`). */
-function gradientExtent(extent: RadialExtent): string {
-  switch (extent.kind) {
-    case 'fraction':
-      return `${gradientPercent(extent.x)} ${gradientPercent(extent.y)}`;
-    case 'dp':
-      return `${px(extent.x)} ${px(extent.y)}`;
-    case 'closestSide':
-      return 'closest-side';
-    case 'farthestSide':
-      return 'farthest-side';
-    case 'closestCorner':
-      return 'closest-corner';
-    case 'farthestCorner':
-      return 'farthest-corner';
-    case 'closestSideCircle':
-      return 'circle closest-side';
-    case 'farthestSideCircle':
-      return 'circle farthest-side';
-    case 'closestCornerCircle':
-      return 'circle closest-corner';
-    case 'farthestCornerCircle':
-      return 'circle farthest-corner';
-    default:
-      return assertNever(extent.kind, 'radial extent kind');
   }
 }
 
