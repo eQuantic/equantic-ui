@@ -30,6 +30,7 @@ public class SemanticModelProvider
         _projectCompilation = projectCompilation;
         _referencedTrees = null;
         _appTrees = null;
+        _walkedTrees = null;
     }
 
     /// <summary>
@@ -43,14 +44,41 @@ public class SemanticModelProvider
     /// <summary>The app's trees by their full paths, built once, for <see cref="Held"/>.</summary>
     private Dictionary<string, SyntaxTree>? _appTrees;
 
+    private IReadOnlyList<string> _walked = [];
+
+    /// <summary>The trees of the walked files the project's compilations do not hold, with the one compilation
+    /// that binds them: see <see cref="SetWalkedFiles"/>.</summary>
+    private Dictionary<string, (Compilation Compilation, SyntaxTree Tree)>? _walkedTrees;
+
+    /// <summary>
+    /// Every file the build is about to compile. The SDK hands eqc its libraries' sources beside the app's
+    /// directory, and the app's compilation reads those libraries as assemblies, so it holds none of those
+    /// files. They are bound together, in one compilation that is the app's with all of them beside its own
+    /// files: one made for each file, at each question, was 2,587 compilations for an app of eight files, and
+    /// in none of them was a class the library keeps internal in another of its files (#2729). It is made when
+    /// the first of them is asked for, so a save that compiles none of them reads none.
+    /// </summary>
+    internal void SetWalkedFiles(IReadOnlyList<string> files)
+    {
+        _walked = files;
+        _walkedTrees = null;
+    }
+
     /// <summary>
     /// The tree the build's compilations hold for the file at <paramref name="path"/>, and the compilation
-    /// that holds it: the app's, or the one of the referenced project the file belongs to. Null for a file
-    /// neither holds, and for a host with no project compilation.
+    /// that holds it: the app's, the one of the referenced project the file belongs to, or the one the
+    /// libraries' files are bound in. Null for a file none holds, and for a host with no project compilation.
     /// </summary>
     private (Compilation Compilation, SyntaxTree Tree)? Held(string? path)
     {
-        if (_projectCompilation is null || string.IsNullOrEmpty(path)) return null;
+        if (string.IsNullOrEmpty(path)) return null;
+        return ProjectTree(path) ?? WalkedTree(path);
+    }
+
+    /// <summary>The tree of a file of the project, the app's own or one of a project it references.</summary>
+    private (Compilation Compilation, SyntaxTree Tree)? ProjectTree(string path)
+    {
+        if (_projectCompilation is null) return null;
         if (_appTrees is null)
         {
             _appTrees = new(StringComparer.OrdinalIgnoreCase);
@@ -58,6 +86,19 @@ public class SemanticModelProvider
                 if (!string.IsNullOrEmpty(tree.FilePath)) _appTrees.TryAdd(FullPath(tree.FilePath), tree);
         }
         return _appTrees.TryGetValue(FullPath(path), out var own) ? (_projectCompilation, own) : ReferencedTree(path);
+    }
+
+    /// <summary>The tree of a file the build walks and the project does not hold.</summary>
+    private (Compilation Compilation, SyntaxTree Tree)? WalkedTree(string path)
+    {
+        if (_projectCompilation is null || _walked.Count == 0) return null;
+        if (_walkedTrees is null)
+        {
+            var trees = ProjectCompilationHelper.ParseSources(_walked.Where(file => ProjectTree(file) is null), JoinOptions);
+            var compilation = _projectCompilation.AddSyntaxTrees(trees);
+            _walkedTrees = trees.ToDictionary(tree => FullPath(tree.FilePath), tree => (compilation, tree), StringComparer.Ordinal);
+        }
+        return _walkedTrees.TryGetValue(FullPath(path), out var found) ? found : null;
     }
 
     /// <summary>
@@ -78,9 +119,10 @@ public class SemanticModelProvider
             : CSharpSyntaxTree.ParseText(source, OptionsFor(path), path: path ?? "");
 
     /// <summary>
-    /// How many compilations this provider had to make for a tree the build does not hold as it is, one a
-    /// question: none in a build whose files are read as its compilation read them. A count and never a time,
-    /// so a test holds a build to it on any machine (#2729).
+    /// How many compilations this provider had to make for ONE tree, which the build does not hold as it is, one
+    /// a question: none in a build whose files are read as its compilations read them. The one the libraries'
+    /// files share (<see cref="SetWalkedFiles"/>) is the build's, and no file's own. A count and never a time, so
+    /// a test holds a build to it on any machine (#2729).
     /// </summary>
     internal int CompilationsMade { get; private set; }
 
@@ -136,6 +178,7 @@ public class SemanticModelProvider
         _projectCompilation = null;
         _referencedTrees = null;
         _appTrees = null;
+        _walkedTrees = null;
     }
 
     /// <summary>

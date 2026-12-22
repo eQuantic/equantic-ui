@@ -42,6 +42,49 @@ public class ABuildBindsItsFilesOnceTests
         warm.AppBuild.CompilationsMade.Should().Be(0, "the saved file's new tree is the one the kept compilation holds now");
     }
 
+    /// <summary>
+    /// The SDK hands eqc its libraries' sources beside the app's directory, and the app's compilation holds none
+    /// of them: it reads the libraries as assemblies. Each was bound alone, in a compilation made at each question,
+    /// 2,587 of them for an app of eight files, and what the library keeps internal in another of its files was
+    /// bound to nothing.
+    /// </summary>
+    [Fact]
+    public void TheLibrariesASdkHandsWithTheApp_AreBoundTogether()
+    {
+        using var solution = SharedLibrary.Solution();
+        var kit = Path.Combine(solution.Root, "Kit");
+        Directory.CreateDirectory(kit);
+        File.WriteAllText(Path.Combine(kit, "Pitch.cs"),
+            "using eQuantic.UI.Primitives;\n\nnamespace Kit;\n\n[RuntimeProvided]\ninternal static class Pitch\n{\n    public static int Of(int step) => step * 4;\n}\n");
+        File.WriteAllText(Path.Combine(kit, "Panel.cs"),
+            """
+            using eQuantic.UI.Components;
+            using eQuantic.UI.Primitives;
+
+            namespace Kit;
+
+            [RuntimeProvided]
+            public sealed class Panel : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text($"{Pitch.Of(3)}", TypeRole.BodyM);
+            }
+            """);
+
+        var cold = solution.Build(libraryDirectories: [kit]);
+
+        cold.Failed.Should().BeFalse(cold.Errors);
+        cold.Module("Panel").Should().Contain("Pitch.of(3)", "the file beside it declares the class its library keeps internal")
+            .And.MatchRegex("import \\{[^}]*\\bPitch\\b[^}]*\\} from \"@equantic/runtime\"", "and the runtime provides it");
+        cold.AppBuild.CompilationsMade.Should().Be(0, "the libraries' files share one compilation");
+
+        solution.Write("App", "Screens/Home.cs", SharedLibrary.Home.Replace("? \"two\"", "? \"zwei\""));
+        var (warm, wasWarm) = solution.Rebuild(cold);
+
+        wasWarm.Should().BeTrue("only the text of a file changed");
+        warm.Module("Panel").Should().Be(cold.Module("Panel"));
+        warm.AppBuild.CompilationsMade.Should().Be(0);
+    }
+
     private const string Page = "public record Page(string Name) { public string Title() => Texts.Title; }";
     private const string Texts = "public static class Texts { public const string Title = \"shop\"; }";
 

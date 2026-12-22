@@ -4,7 +4,8 @@
 
 A build SHALL write each module from the tree its compilation holds for the file, the app's compilation or the one of the
 referenced project the file belongs to, and SHALL make no compilation for a file whose text and path are the ones it
-read. A text the build does not hold, an editor's buffer among them, SHALL be bound against the project in the place of
+read. The files of the libraries whose sources the SDK hands beside the app's SHALL be bound together in one more
+compilation, the app's with those files beside its own. A text the build does not hold, an editor's buffer among them, SHALL be bound against the project in the place of
 the file it is a text of. A save SHALL compile every file whose module was written from an answer another file's compile
 found, when what that answer read has changed.
 
@@ -18,6 +19,12 @@ found, when what that answer read has changed.
 
 - **WHEN** the build is handed the app's folder with a `./` in it and reads the folder itself
 - **THEN** each file is compiled with the tree the compilation holds, and no compilation is made
+
+#### Scenario: A library's sources handed beside the app
+
+- **WHEN** the build is handed the app's folder and a library's, and a component of the library calls a class another of
+  the library's files keeps internal
+- **THEN** the component's module calls that class, and no compilation is made for either file
 
 #### Scenario: An editor's buffer
 

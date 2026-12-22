@@ -1,0 +1,2 @@
+#nullable enable
+eQuantic.UI.Compiler.Services.AppBuild.CompilationsMade.get -> int

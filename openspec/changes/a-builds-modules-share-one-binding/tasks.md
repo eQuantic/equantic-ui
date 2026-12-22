@@ -6,6 +6,7 @@
 - [x] 1.2 The provider binds that tree in the compilation that holds it, the app's or the referenced project's
 - [x] 1.3 The build names every file by its full path
 - [x] 1.4 The build counts the compilations it had to make
+- [x] 1.5 The libraries' files the walk holds and the app's compilation does not are bound in one compilation
 
 ## 2. Proof
 
@@ -13,7 +14,8 @@
 - [x] 2.2 An editor's buffer and another spelling of a path keep the tree and the binding they had
 - [x] 2.3 A save compiles every file whose module takes an answer another one kept
 - [x] 2.4 Each wrong version of the change fails a test
-- [x] 2.5 The two web samples are written the same, file by file, by both versions
+- [x] 2.5 A build handed a library's directory beside the app's makes no compilation for its files, cold or after a save
+- [x] 2.6 The two web samples are written the same, file by file, by both versions
 
 ## 3. Documentation
 

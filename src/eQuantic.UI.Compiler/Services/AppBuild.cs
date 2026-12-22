@@ -615,9 +615,10 @@ public sealed class AppBuild
     /// already on disk (#1279). The edit-to-view measurement holds a save to it (#1909).</summary>
     public int ModulesWritten { get; private set; }
 
-    /// <summary>How many compilations this build made beside the project's own, to bind a file the project's
-    /// does not hold as it is: none, since a build compiles the files its compilation was read from. One a
-    /// module, as it was, has each module bind again every body the others bound (#2729).</summary>
+    /// <summary>How many compilations this build made to bind ONE file that none of its own holds as it is: none,
+    /// since a build compiles the files its compilations were read from, the app's, each referenced project's and
+    /// the one its libraries' sources are bound in. One a module, as it was, has each module bind again every body
+    /// the others bound (#2729).</summary>
     public int CompilationsMade => _compiler.CompilationsMade;
 
     /// <summary>How many files the last bundle wrote, and their bytes (<see cref="ModuleBundler.Written"/>).</summary>
@@ -680,9 +681,12 @@ public sealed class AppBuild
             // says whether it is generated. That is the whole of #244: this used to be a raw recursive
             // GetFiles filtered by the SHAPE of the path — obj/ and bin/ skipped "unless the path
             // contains /generated/" — so a Release build transpiled obj/Debug's factory surface too.
-            var compileUnits = ProjectCompilationHelper
-                .GetCompilationUnits(sourceDirs, _options.GeneratedDirectory, _appSources?.OwnFiles)
-                .GroupBy(unit => unit.Directory);
+            var walked = ProjectCompilationHelper
+                .GetCompilationUnits(sourceDirs, _options.GeneratedDirectory, _appSources?.OwnFiles).ToList();
+            var compileUnits = walked.GroupBy(unit => unit.Directory);
+            // The libraries' sources are in the walk and not in the app's compilation, which reads the libraries as
+            // assemblies: they are bound together, once (#2729).
+            _compiler.SetWalkedFiles(walked.ConvertAll(unit => unit.File));
 
             // What the written modules import of the projects the app references, still to be
             // compiled: each type's name with a file that declares it.

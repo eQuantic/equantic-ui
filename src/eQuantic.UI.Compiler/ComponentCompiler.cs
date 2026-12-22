@@ -193,7 +193,11 @@ public class ComponentCompiler
         _semanticModelProvider.SetProjectCompilation(projectCompilation);
     }
 
-    /// <summary>How many compilations this compiler had to make for a file the project's does not hold as it
+    /// <summary>Hands over every file the build is about to compile, so those the project's compilation does not
+    /// hold are bound together: see <see cref="Services.SemanticModelProvider.SetWalkedFiles"/>.</summary>
+    internal void SetWalkedFiles(IReadOnlyList<string> files) => _semanticModelProvider.SetWalkedFiles(files);
+
+    /// <summary>How many compilations this compiler had to make for one file that no compilation of the build holds as it
     /// is: see <see cref="Services.SemanticModelProvider.CompilationsMade"/>.</summary>
     internal int CompilationsMade => _semanticModelProvider.CompilationsMade;
 
