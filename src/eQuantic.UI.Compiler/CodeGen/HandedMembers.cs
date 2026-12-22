@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
+using eQuantic.UI.Compiler.Services;
 
 namespace eQuantic.UI.Compiler.CodeGen;
 
@@ -71,7 +72,7 @@ internal static class HandedMembers
         var keeps = property.ContainingType.GetMembers().OfType<IFieldSymbol>().Any(field =>
             field.IsImplicitlyDeclared && SymbolEqualityComparer.Default.Equals(field.AssociatedSymbol, property));
         if (!keeps) return null;
-        var guarded = property.DeclaringSyntaxReferences.Select(reference => reference.GetSyntax())
+        var guarded = property.ReadDeclarations().Select(reference => reference.GetSyntax())
             .OfType<PropertyDeclarationSyntax>()
             .Any(declaration => declaration.ExpressionBody is not null
                 || declaration.AccessorList?.Accessors.Any(a => a.Body is not null || a.ExpressionBody is not null) == true);
@@ -91,7 +92,7 @@ internal static class HandedMembers
     private static HashSet<ISymbol>? Fed(INamedTypeSymbol type, Compilation compilation)
     {
         var fed = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
-        foreach (var reference in type.DeclaringSyntaxReferences)
+        foreach (var reference in type.ReadDeclarations())
         {
             if (reference.GetSyntax() is not TypeDeclarationSyntax declaration) continue;
             if (!compilation.ContainsSyntaxTree(declaration.SyntaxTree)) return null;
@@ -159,6 +160,6 @@ internal static class HandedMembers
     /// <summary>The primary constructor's parameters.</summary>
     private static IEnumerable<IParameterSymbol> PrimaryParameters(INamedTypeSymbol type) =>
         type.InstanceConstructors
-            .Where(constructor => constructor.DeclaringSyntaxReferences.Any(reference => reference.GetSyntax() is TypeDeclarationSyntax))
+            .Where(constructor => constructor.ReadDeclarations().Any(reference => reference.GetSyntax() is TypeDeclarationSyntax))
             .SelectMany(constructor => constructor.Parameters);
 }
