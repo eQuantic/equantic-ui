@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using eQuantic.UI.Native.Components;
@@ -257,13 +258,30 @@ public unsafe class SystemSettingsWindowTests
         return contrast;
     }
 
-    /// <summary>Turns the high contrast feature on or off and broadcasts the change, keeping every other flag and the
-    /// scheme the session had.</summary>
+    /// <summary>The program Windows changes the contrast theme with, named as its process is.</summary>
+    private const string ContrastProgram = "sethc";
+
+    /// <summary>
+    /// Turns the high contrast feature on or off and broadcasts the change, keeping every other flag and the
+    /// scheme the session had, and returns once Windows has FINISHED it (#2628). The call only starts the change: it
+    /// leaves <see cref="ContrastProgram"/> running, which covers the whole screen while the theme moves and exits when
+    /// it has. A test that ended there left its cover over the next test's window, and of two changes under way at
+    /// once the last one asked for is not always the one that stays.
+    /// </summary>
     private static void SetHighContrast(HIGHCONTRASTW original, bool on)
     {
         var contrast = original;
         contrast.Flags = on ? original.Flags | HCF_HIGHCONTRASTON : original.Flags & ~HCF_HIGHCONTRASTON;
         SystemParametersInfoW(SPI_SETHIGHCONTRAST, contrast.Size, &contrast, SPIF_UPDATEINIFILE | SPIF_SENDCHANGE)
             .Should().BeTrue("the session takes the contrast setting");
+        Eventually(() => !IsRunning(ContrastProgram)).Should().BeTrue("Windows finishes changing the contrast theme");
+        ((HighContrast().Flags & HCF_HIGHCONTRASTON) != 0).Should().Be(on, "the session is left at the setting asked for");
+    }
+
+    private static bool IsRunning(string program)
+    {
+        var processes = Process.GetProcessesByName(program);
+        foreach (var process in processes) process.Dispose();
+        return processes.Length > 0;
     }
 }

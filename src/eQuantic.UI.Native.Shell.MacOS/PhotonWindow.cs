@@ -105,10 +105,31 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
     public int FramesPresented { get; private set; }
 
     /// <summary>
+    /// How the window reads what the person told the system: when it opens, and again whenever macOS announces a change
+    /// (#1382). <see cref="MacSystemSettings.Read"/>; a test replaces it, since no process can switch Increase Contrast or
+    /// Reduce Motion.
+    /// </summary>
+    internal Func<SystemSettings> ReadSettings { get; set; } = MacSystemSettings.Read;
+
+    /// <summary>The settings the window's frame draws at, for a test that drives the system's (#1382); null before the
+    /// window opens. Read on the main thread, the window's.</summary>
+    internal SystemSettings? Settings => _host?.Settings;
+
+    private PhotonHost? _host;
+
+    /// <summary>
     /// Opens the window and runs the event/render loop until the window closes (or
     /// <paramref name="maxFrames"/> presents, when positive — the self-test mode).
     /// </summary>
-    public void Run(VisualNode root, IAppTheme theme, ThemeMode mode = ThemeMode.Light, int maxFrames = 0,
+    /// <param name="root">The tree the window draws.</param>
+    /// <param name="theme">The theme its tokens resolve with.</param>
+    /// <param name="mode">The mode the app fixed, or null to follow the system's light or dark while the window is open.
+    /// Increase Contrast and Reduce Motion are followed either way.</param>
+    /// <param name="maxFrames">When positive, the frames presented before the window closes itself (the self-test).</param>
+    /// <param name="themeController">The app's hand on the light/dark switch, if any.</param>
+    /// <param name="cultureController">The app's hand on the culture, if any.</param>
+    /// <param name="boundary">The window's error boundary.</param>
+    public void Run(VisualNode root, IAppTheme theme, ThemeMode? mode, int maxFrames = 0,
         eQuantic.UI.Native.Hosting.PhotonThemeController? themeController = null,
         eQuantic.UI.Native.Hosting.PhotonCultureController? cultureController = null,
         ComponentBoundary? boundary = null)
@@ -194,11 +215,13 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
         // What the person told the system (#499), with the mode the frame draws in laid over it: the
         // system's, or the one the app fixed. Every token resolves with the contrast (#340), a transition
         // under Reduce Motion draws its target at once, and a component reads it from its context.
-        var settings = MacSystemSettings.Read() with { Mode = mode };
+        var read = ReadSettings;
+        var system = read();
+        var settings = mode is { } fixedMode ? system with { Mode = fixedMode } : system;
         // Beside the shell's other [photon] lines: the settings the first frame draws at, which the check of
         // #499 reads from a real launch (a constant written in their place would print the same line every time).
         Console.WriteLine($"[photon] settings at start: {settings}");
-        var host = new PhotonHost(root, theme, settings, _width, _height, textService, boundary: boundary)
+        var host = _host = new PhotonHost(root, theme, settings, _width, _height, textService, boundary: boundary)
         {
             // Production owns its frames: nothing retains a RealizeResult past the next render,
             // so each replaced tree feeds the next (LayoutNodePool).
@@ -226,15 +249,32 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
             IconRasterizer = new CoreGraphicsIconRasterizer(),
         };
 
+        // What lays each later read of the system over the host (#1382): the members the system changed, and the mode
+        // only while the app chose none.
+        var follower = new SystemSettingsFollower(host, system, chosen: mode);
+
         // The app's hand on the light/dark switch, attached now that the host exists: flipping
         // the mode re-realizes the SAME tree against the other palette on the next frame.
-        themeController?.Attach(next =>
-        {
-            host.Settings = host.Settings with { Mode = next ?? MacSystemSettings.Read().Mode };
-        });
+        themeController?.Attach(follower.Choose);
         // The culture hand's repaint: the statics are already the controller's job — the window
         // only lends the hand that makes a switch visible on the next frame.
         cultureController?.Attach(host.Invalidate);
+
+        // Reads the system again when macOS announces a change, and hands the read to the follower. The line exists only
+        // when a change reached the host: it is what the person's check at System Settings reads. A component that shows
+        // the mode reads it from the frame. The controller is not told: what it is given is the app's choice, and the
+        // system's mode handed to it would stop the window following the system (#2613).
+        void FollowSystem(string announced)
+        {
+            var before = host.Settings;
+            follower.Follow(read());
+            var now = host.Settings;
+            if (now == before) return;
+            Console.WriteLine($"[photon] the system's settings reached the host ({announced}): {now}");
+        }
+
+        // Followed from here until the run ends: a window that is closed follows nothing.
+        using var settingsObserver = new MacSettingsObserver(FollowSystem);
 
         var clock = Stopwatch.StartNew();
 

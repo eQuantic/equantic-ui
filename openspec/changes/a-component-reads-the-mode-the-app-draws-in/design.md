@@ -57,7 +57,7 @@ The visitor's choice and the declared mode it knows. A system's mode it does not
 ## Risks
 
 - **A component picks a color by it.** The documentation says not to, and the guard holds the SDK's own libraries. An app that does pays a build per switch and a first paint in the wrong color.
-- **The macOS shell** draws what the controller applies, and null asks the system once. It does not hear the system's own later changes yet: that is #1382, which hands the shell the same follower the other three have.
+- **The macOS shell** follows the system through the same follower since #1382, and the controller is attached to it as in the other three. Its window told the controller of each mode the system moved, so that the switch said what the frame drew: under this rule that would have been the app's choice, and the window would have missed the system's next change. It tells it nothing, and the switch reads the context.
 
 ## Sources
 

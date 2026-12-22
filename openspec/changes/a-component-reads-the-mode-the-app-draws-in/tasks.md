@@ -16,7 +16,7 @@
 
 - [x] 3.1 `SystemSettingsFollower` holds the choice; `PhotonThemeController` hands it over, one applied before the window included. Verify: the spec's scenarios on the engine
 - [x] 3.2 Windows, iOS and Android attach it, and a test fails for a shell that builds a host and does not. Verify: #2614 measured before and after, on an iOS simulator and an Android emulator
-- [x] 3.3 macOS draws what the controller applies, and null asks the system. Verify: the guard over the shells reads it attached. Hearing the system's later changes is #1382
+- [x] 3.3 macOS draws what the controller applies, and follows the system while the app chose nothing, through the follower #1382 gave its window. Verify: the guard over the shells reads it attached, and `MacSettingsWindowTests` turns the appearance under a window that chose, one that handed its choice back and one that follows, twice
 - [x] 3.4 The studio's switch reads the context. Verify: the sample opened dark marks Dark
 
 ## 4. Proof and documentation

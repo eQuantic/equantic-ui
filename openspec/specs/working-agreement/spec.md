@@ -323,13 +323,15 @@ three `build-platform-runtimes`, `build-packages`, `commit-messages`, `openspec`
 lands on: on its own head kept up to date with main, or, once the ruleset merges through GitHub's merge
 queue, on the queue's run of it together with every pull request ahead of it. The CI SHALL run every
 one of those jobs on a merge group, and no job that publishes. Every job in a dependency chain SHALL be
-required, since GitHub counts a job skipped for a failed dependency as passed. The four jobs that run on
-macOS (`test (macos-latest)`, `samples`, `build-packages` and the macOS `build-platform-runtimes`) SHALL
-run on a merge group, a push to main and a run by hand, and SHALL be skipped by their own condition on a
-pull request's run, where each reports as skipped under the name its required check names. On a tag,
-`build-packages` and the macOS `build-platform-runtimes` SHALL run on macOS, while `test (macos-latest)`
-and `samples` SHALL run on Linux under the same names and pass only on the proof of their commit's run on
-main or in the merge queue, as the `release-publishing` spec says.
+required, since GitHub counts a job skipped for a failed dependency as passed. The three jobs that run on
+macOS (`test (macos-latest)`, `samples` and `build-packages`) SHALL run on a merge group, a push to main and
+a run by hand, and SHALL be skipped by their own condition on a pull request's run, where each reports as
+skipped under the name its required check names. No other required job SHALL take a macOS runner: GitHub's
+pool sometimes gives a job none, and one job without a runner fails the whole group. The macOS
+`build-platform-runtimes`, which packs a committed zip, SHALL run on Linux under its check's name. On a tag,
+`build-packages` SHALL run on macOS, while `test (macos-latest)` and `samples` SHALL run on Linux under the
+same names and pass only on the proof of their commit's run on main or in the merge queue, as the
+`release-publishing` spec says.
 
 #### Scenario: main moved after the CI ran
 
@@ -355,7 +357,7 @@ main or in the merge queue, as the `release-publishing` spec says.
 #### Scenario: A pull request's own run
 
 - **WHEN** a push to a pull request runs the CI
-- **THEN** the four macOS jobs report as skipped under their check names, the required checks are
+- **THEN** the three macOS jobs report as skipped under their check names, the required checks are
   satisfied, and no macOS runner is taken
 
 #### Scenario: A red test in one group
@@ -367,8 +369,13 @@ main or in the merge queue, as the `release-publishing` spec says.
 
 - **WHEN** a `v*` tag runs the CI
 - **THEN** `test (macos-latest)` and `samples` run on Linux under their check names and read their
-  commit's proof, and of the four macOS jobs only `build-packages` and the macOS `build-platform-runtimes`
-  take a macOS runner
+  commit's proof, and of the three macOS jobs only `build-packages` takes a macOS runner
+
+#### Scenario: The macOS runtimes are packed
+
+- **WHEN** a merge group's run packs `eQuantic.UI.Runtime.Osx64` and `.OsxArm64`
+- **THEN** `build-platform-runtimes (macos-latest, Osx64, OsxArm64)` reports from a Linux runner, and each package
+  holds the committed bun zip byte for byte
 
 ### Requirement: A commit message carries no tool's attribution
 
@@ -1127,15 +1134,22 @@ its members.
 
 ### Requirement: A hung samples job ends within its limit
 
-The `samples` job SHALL stop at 60 minutes wherever it builds the samples, its edit-to-view step at 15 and its
-cross-target goldens step at 10, so a measurement that hangs on the macOS runner fails the merge group within a known
-time rather than holding the runner, and the queue behind it, until the runner dies. On a tag, where it builds nothing
-and reads its commit's proof on Linux, it SHALL stop at the proof reader's 240 minutes.
+The `samples` job SHALL stop at 60 minutes wherever it builds the samples and its edit-to-view step at 15, so a
+measurement that hangs on the macOS runner fails the merge group within a known time rather than holding the runner,
+and the queue behind it, until the runner dies. On a tag, where it builds nothing and reads its commit's proof on Linux,
+it SHALL stop at the proof reader's 240 minutes. The cross-target goldens step, which runs in
+`test (ubuntu-latest, rest)`, SHALL stop at 10 minutes. The edit-to-view step SHALL bound every wait it makes on Chrome,
+and SHALL fail naming the one that ran out.
 
 #### Scenario: The edit-to-view step hangs
 
 - **WHEN** the edit-to-view step does not end
 - **THEN** it is stopped 15 minutes after it started, and the job fails with the step's log
+
+#### Scenario: Chrome stops answering the edit-to-view step
+
+- **WHEN** Chrome accepts the connection and never completes the socket's handshake, or never answers a command
+- **THEN** the step fails within 30 seconds of that wait, saying what Chrome did not do
 
 #### Scenario: The cross-target goldens step hangs
 
@@ -1166,7 +1180,17 @@ that file, the two told apart by the file's name), remove a change's file left w
 and refuse on `main` or a detached HEAD unless `EQ_API_CHANGE` names the change. `update` SHALL read the path
 the build printed as the shell running it names that path, so it does the same on Windows under Git for
 Windows' bash as on Linux and macOS, and SHALL fail, listing them, when the build reports an entry it cannot
-place in a project's declaration files. `scripts/public-api.sh ship` SHALL fold every Unshipped file into
+place in a project's declaration files.
+
+`update` SHALL read the projects the change touched, those with a changed file in their folder, one a file moved out
+of included, and those that link one from another folder, each compiled once a round, and SHALL print which. It SHALL
+read every project when asked with `--all`, when a file every project imports changed, and when there is no main to
+compare with. A project it reads that does not build, for a reason other than a platform the host lacks, SHALL fail
+`update` with the build's own words, and a run that stops before the surface settles, by itself or interrupted, SHALL
+leave no project whose next build says nothing of what is undeclared. `update` SHALL read the analyzer's answer on a
+machine of any language, and SHALL fail while the build still reports an entry it declared nothing for.
+
+`scripts/public-api.sh ship` SHALL fold every Unshipped file into
 `Shipped` and remove the changes' files.
 
 #### Scenario: Two changes each add a public member
@@ -1197,6 +1221,31 @@ place in a project's declaration files. `scripts/public-api.sh ship` SHALL fold 
 
 - **WHEN** the build reports an RS0016 or RS0017 whose path names no project's declaration files
 - **THEN** `update` lists it and exits with a failure, never printing that it declared what changed
+
+#### Scenario: update on a change to one project
+
+- **WHEN** `update` runs on a branch that changed files of one project alone
+- **THEN** it builds that project's surface once a round, compiles no other project again, and prints its name
+
+#### Scenario: A shared source file changes
+
+- **WHEN** the change edits a file of `src/Shared` that a project links
+- **THEN** `update` reads that project, and a change to the root's `Directory.Build.props` reads every one
+
+#### Scenario: A machine that speaks another language
+
+- **WHEN** `update` runs where dotnet answers in Portuguese, on a change that adds a public member
+- **THEN** the member is declared, as on a machine that answers in English
+
+#### Scenario: A type moves from one project to another
+
+- **WHEN** the change moves a source file of a public type from one project's folder to another's
+- **THEN** `update` reads both, so the entry is retired in the one and declared in the other
+
+#### Scenario: A project that references one whose surface moved
+
+- **WHEN** a change adds a public type to one project and a public member that exposes it to another
+- **THEN** one round reads both, and declares the entries of each in its own project's file
 
 ### Requirement: A citation names the file and the code, never the line
 
@@ -1481,6 +1530,23 @@ readings of `scripts/surface-inventory.cs` and `scripts/registration-probe.cs` b
 naming the wait that ran out and the time it was given. Its run SHALL have a limit of its own, under the step's, that
 bounds the waits together. A DevTools socket that closes SHALL fail every command still waiting on it at once, by name.
 Every picture the browser draws SHALL be written the moment it is taken, so a run cut short leaves what was drawn.
+CI SHALL run it on Linux, in `test (ubuntu-latest, rest)`, wherever the change touches code, a pull request's own run
+included, and never on a macOS runner, where the browser took the machine with it. Its step
+SHALL run after a red test project too.
+
+The check SHALL state to Chrome what the machine would otherwise decide, a fine pointer and rasterization on the GPU's
+path, over SwiftShader, so the scenes are drawn alike on a machine with a mouse and a GPU and on one with neither. It SHALL
+ask Chrome whether it took them, and fail naming the one it did not before it compares a scene. No bound SHALL be widened for a machine.
+
+#### Scenario: The machine has no mouse and no GPU
+
+- **WHEN** the check runs on a CI runner, which has neither
+- **THEN** the page is drawn at a mouse's density and on the GPU's path, where the bounds were measured, as on a Mac
+
+#### Scenario: Chrome does not take what it was told
+
+- **WHEN** Chrome reports no fine pointer, or rasterizes or composites in software
+- **THEN** the run fails saying which, and what Chrome draws with, rather than reporting scenes that moved
 
 #### Scenario: Chrome stops answering
 
@@ -1502,6 +1568,11 @@ Every picture the browser draws SHALL be written the moment it is taken, so a ru
 - **WHEN** the self-check every run makes first holds a wait on work that never ends
 - **THEN** the wait fails at its bound and at the run's limit, by name, and a wait that held instead fails the
   self-check within 5 seconds rather than hanging it
+
+#### Scenario: A pull request changes what the browser draws
+
+- **WHEN** a pull request moves a scene past its golden's bounds in the browser alone
+- **THEN** `test (ubuntu-latest, rest)` fails on the pull request's own run, before it enters the merge queue
 
 ### Requirement: Two Upgrading entries under one release merge without a conflict
 

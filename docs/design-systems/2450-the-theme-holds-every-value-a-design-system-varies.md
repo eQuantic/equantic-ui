@@ -313,8 +313,17 @@ only fallbacks this plan declares:
 
 - **A middle contrast level** is reported by Android alone (a number from -1 to 1). Apple reports
   standard or increased. So `Medium` is selected on Android and nowhere else.
-- **The person's text size on macOS**: Apple's guidelines say "macOS doesn't support Dynamic Type".
-  The macOS shell states a text scale of 1.
+- **The person's text size on macOS**: macOS has the setting (System Settings > Accessibility >
+  Display > Text size) and gives an app no public read of it and no announcement of its change. It
+  applies to the apps the pane lists, all Apple's, and to the system's own surfaces
+  ([Apple's Mac User Guide](https://support.apple.com/guide/mac-help/increase-font-size-and-icons-mchld786f2cd/mac)),
+  the Human Interface Guidelines say "macOS doesn't support Dynamic Type"
+  ([Typography](https://developer.apple.com/design/human-interface-guidelines/typography)), and
+  AppKit keeps its content size category and the notification of its change out of the SDK's
+  headers, where App Review accepts only public API
+  ([guideline 2.5.1](https://developer.apple.com/app-store/review/guidelines/)). Read on 2026-12-20
+  and measured with the slider at its largest on 2026-12-21 (#1382, its design's D4). The macOS
+  shell states a text scale of 1.
 - **Android 14's curve** exists on Android alone. On every other target `TypeScaling.Platform` is a
   factor.
 - **The operating system's text scale in a mobile browser** reaches a page only where the browser
@@ -331,7 +340,7 @@ slices 1 and 4 and of #2448, which is the 1.0 lane's and is counted there (35 po
 |---|---|---|---|---|---|
 | 1 | A theme carries a design language's own values and an app's, typed, on the web and on Photon | Task | 8 | #2464, as filed, **delivered** | #2467 merges first: the two touch the same four files |
 | 2 | The person's settings reach every frame, and a component can ask for less motion | User Story | 13 | #499, retitled and widened | none |
-| 3 | The macOS window follows the system's appearance, contrast and motion setting while it runs | Task | 3 | #1382, as it is, plus the motion setting | 2 |
+| 3 | The macOS window follows the system's appearance, contrast and motion setting while it runs | Task | 3 | #1382, as it is, plus the motion setting, **delivered** | 2 |
 | 4 | The motion roles come from the theme, and a role is resolved where its subtree's theme is known | Task | 8, filed at 5 | #2465, as filed | #2467 (the scope it imitates), 1 (the same files) |
 | 5 | A padding, a gap, a size and an offset follow the window | User Story | 8 | #1039, as it is | #2468 (the layout members take a `Space`) |
 | 6 | A type size that follows the window states its size at two window widths | Task | 3 | #2478 | 5 |
@@ -369,7 +378,10 @@ notification and asserting the host asked for a build, a vitest spec that flips 
 the dashboard sample's clock screen (`samples/DefaultUIDashboard/Screens/ClockScreen.cs`, which
 advances on `IClock`) at rest under the setting on both targets.
 
-**Slice 3** is #1382 as written, with the motion setting beside the two it names.
+**Slice 3** is #1382 as written, with the motion setting beside the two it names. As built: the
+macOS window reads the settings again when AppKit tells its content view that the effective
+appearance changed, and when the workspace posts that the accessibility display options changed; the
+text size is settled by open question 5.
 
 **Slice 4** is #2465 and closes G14. Done when: a transition, an animated value and a presence carry
 a role or a literal; both shipped themes state the roles; a `Theme` whose roles differ changes the
@@ -457,12 +469,11 @@ slice 2 and slice 3 observe, are each that slice's first task to measure on its 
    the setting as a level. Whether Fluent's own behaviour there (the system's colours, whatever the
    theme says) needs a mode of its own is #2456's to settle, by reading Microsoft's pages on
    contrast themes.
-5. **The text size setting macOS gained.** A search result names a developer forum thread asking
-   for a notification of it, which suggests there is none. Unverified: slice 3 reads Apple's
-   reference before it states 1.
-   **Seen on 2026-12-19:** the setting exists, System Settings > Accessibility > Display > Text size,
-   "Set your preferred reading size for supported apps and system features". #1382 reads it and follows
-   it through the settings record, instead of stating 1.
+5. **The text size setting macOS gained. Answered by #1382:** the setting exists (seen on the owner's
+   Mac on 2026-12-19, System Settings > Accessibility > Display > Text size), and no public API hands
+   it to an app, so the macOS shell states 1. Section 5 gives the sources. AppKit holds the mechanism
+   privately (`preferredContentSizeCategory` and its notification); the day Apple declares it, the
+   shell reads it as the iOS shell reads the content size.
 
 6. **Android's "Remove animations". Answered by slice 2's design:** AOSP's Settings writes 0 to the
    window, transition and animator scales, and `ValueAnimator.areAnimatorsEnabled()` (API 26) is false for
