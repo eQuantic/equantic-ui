@@ -35,12 +35,13 @@ public class HtmlShellOptions
 
     /// <summary>
     /// Adds a head element as DATA — <see cref="HtmlTag"/> owns the quoting, encoding and closing.
-    /// This is the authoring API: app code never types markup.
+    /// This is the authoring API: app code never types markup. An element identical to one already added is written
+    /// once: the same <c>AddUI</c> lambda run by an app and by a library would otherwise write it twice (#2366).
     /// </summary>
     public HtmlShellOptions AddHeadTag(HtmlTag tag)
     {
         ArgumentNullException.ThrowIfNull(tag);
-        _headTags.Add(tag);
+        if (!_headTags.Exists(added => added.IsIdenticalTo(tag))) _headTags.Add(tag);
         return this;
     }
 

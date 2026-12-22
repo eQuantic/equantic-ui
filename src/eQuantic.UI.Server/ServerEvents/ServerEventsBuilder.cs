@@ -17,6 +17,13 @@ public sealed class ServerEventsBuilder
     private readonly List<Action<IEndpointConventionBuilder>> _endpoints = [];
     private Type? _backplane;
 
+    /// <summary>
+    /// The collection <see cref="Register"/> wrote to, once it has: a later <c>AddUI</c> call's lambda is run after the
+    /// registration, so what it chooses by type (a backplane, a handler) is written there when it is chosen, and what
+    /// the container reads by value (the limits, the templates) is read from this builder when it is first asked for.
+    /// </summary>
+    private IServiceCollection? _services;
+
     internal ServerEventsBuilder()
     {
     }
@@ -52,6 +59,7 @@ public sealed class ServerEventsBuilder
     public ServerEventsBuilder UseBackplane<TBackplane>() where TBackplane : class, IServerEventBackplane
     {
         _backplane = typeof(TBackplane);
+        if (_services is not null) RegisterBackplane(_services);
         return this;
     }
 
@@ -59,7 +67,10 @@ public sealed class ServerEventsBuilder
     /// released, resolved from each request's services.</summary>
     public ServerEventsBuilder AddHandler<THandler>() where THandler : class, IServerEventHandler
     {
+        // Once: the same handler added by a library and by the app, or by one lambda that runs twice, hears each event once.
+        if (_handlers.Contains(typeof(THandler))) return this;
         _handlers.Add(typeof(THandler));
+        _services?.AddScoped(typeof(IServerEventHandler), typeof(THandler));
         return this;
     }
 
@@ -89,20 +100,33 @@ public sealed class ServerEventsBuilder
 
     internal void Register(IServiceCollection services)
     {
-        var options = services.AddOptions<ServerEventsOptions>().BindConfiguration(ServerEventsOptions.SectionName);
-        foreach (var configure in _configurations) options.Configure(configure);
+        _services = services;
+        // One Configure that reads the list when the options are first asked for, so a limit a later AddUI call sets
+        // is the limit, after every other call's.
+        var options = services.AddOptions<ServerEventsOptions>().BindConfiguration(ServerEventsOptions.SectionName)
+            .Configure(limits =>
+            {
+                foreach (var configure in _configurations) configure(limits);
+            });
         // A limit the connections cannot run with stops the app from starting, instead of failing
         // each page that connects.
         options.ValidateOnStart();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<ServerEventsOptions>, ServerEventsOptionsValidator>());
 
-        if (_backplane is null) services.TryAddSingleton<IServerEventBackplane, InMemoryServerEventBackplane>();
-        else services.Replace(ServiceDescriptor.Singleton(typeof(IServerEventBackplane), _backplane));
+        RegisterBackplane(services);
 
         services.TryAddSingleton<ServerEventConnections>();
         services.TryAddSingleton<IServerEventPublisher, ServerEventPublisher>();
-        services.AddSingleton(new ServerTopicAuthorizer([.. _templates]));
+        // The templates are read when the first subscription is decided, after every call's Topic.
+        services.TryAddSingleton(_ => new ServerTopicAuthorizer([.. _templates]));
         services.AddHostedService<ServerEventsBackplaneListener>();
         foreach (var handler in _handlers) services.AddScoped(typeof(IServerEventHandler), handler);
+    }
+
+    /// <summary>The in-process backplane unless the app chose one, which takes the place of whatever was registered.</summary>
+    private void RegisterBackplane(IServiceCollection services)
+    {
+        if (_backplane is null) services.TryAddSingleton<IServerEventBackplane, InMemoryServerEventBackplane>();
+        else services.Replace(ServiceDescriptor.Singleton(typeof(IServerEventBackplane), _backplane));
     }
 }

@@ -21,7 +21,6 @@ app.UseRequestLocalization(options =>
 });
 
 app.UseStaticFiles();
-app.UseServerActions();
 app.MapUI();
 
 app.Run();
