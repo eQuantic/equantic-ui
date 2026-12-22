@@ -468,10 +468,11 @@ export function lowerPressable(
   // A pressable that may not take the keyboard (Flutter's canRequestFocus): out of the Tab order, as
   // the C# realizer writes it, and its press cancelled before the browser moves the focus to it, so
   // the code a person is typing into keeps the keyboard while they point. The click still comes. One that lent itself to
-  // its control has no place in that order to leave, and a press on a control inside it is that control's (#2646).
+  // its control has no place in that order to leave, and a press on that control is the control's (#2646). Any other, a
+  // menu's item, keeps every press inside it from moving the keyboard: its panel closes with what took it (#1812).
   if (pressable.canRequestFocus === false) {
     if (!lent) node.attributes['tabindex'] = '-1';
-    node.events['mousedown'] = keepTheKeyboard as unknown as EventHandler;
+    node.events['mousedown'] = (lent ? keepTheKeyboard : (event: MouseEvent) => event.preventDefault()) as unknown as EventHandler;
   }
 
   // Interaction states (spec §01): mechanics live in the generated stylesheet — every enabled

@@ -841,7 +841,7 @@ internal sealed partial class WebLoweringVisitor
 
         // A pressable that may not take the keyboard (Flutter's canRequestFocus) leaves the Tab
         // order, unless it lent itself to its control, whose place it is. The press's own focus move is
-        // cancelled by the runtime's mousedown, which lets a press on a control inside through, and which the
+        // cancelled by the runtime's mousedown, which lets a press on that control through, and which the
         // server never dispatches and declares all the same, so the parity net notices the client losing
         // it. TS twin: lowerPressable.
         if (!pressable.CanRequestFocus)

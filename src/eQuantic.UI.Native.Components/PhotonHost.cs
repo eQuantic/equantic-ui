@@ -2004,6 +2004,19 @@ public sealed partial class PhotonHost
         return region;
     }
 
+    /// <summary>Whether a press that lands on <paramref name="region"/> brings the keyboard to the control it is part of.
+    /// The control a pressable lent itself to answers for itself, whatever is around it. What a pressable shows around that
+    /// control is asked of the pressable and of every one around it, since on the web the press bubbles through them all and
+    /// any of them may keep the keyboard where it is, and it brings nothing to a control that may not take it (#2646).</summary>
+    private static bool BringsTheKeyboard(HitRegion region, IReadOnlyList<HitRegion> regions)
+    {
+        if (region.Lent is not { } lent) return region.Node.CanRequestFocus;
+        if (!lent.TakesKeyboard) return false;
+        for (HitRegion? at = region; at is { } wrapper; at = WrapperOf(wrapper, regions))
+            if (!wrapper.Node.CanRequestFocus) return false;
+        return true;
+    }
+
     /// <summary>Runs the focused control, the way Enter and Space do everywhere else. Answers false
     /// when nothing holds focus, so the shell can let the key travel on.</summary>
     public bool ActivateFocused()
@@ -3024,7 +3037,7 @@ public sealed partial class PhotonHost
             // pressable that may not take the keyboard, still takes it, as on the web (#2646).
             var stop = StopOf(region, regions);
             var under = inert is { } control && StopOf(control, regions).Id == stop.Id ? control : region;
-            if (under.TakesKeyboard)
+            if (BringsTheKeyboard(under, regions))
             {
                 EndEditing();
                 // Focused, but not RINGED: pressing Enter after clicking a button goes on working,

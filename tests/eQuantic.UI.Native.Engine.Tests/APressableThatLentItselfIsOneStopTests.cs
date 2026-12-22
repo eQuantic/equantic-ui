@@ -309,6 +309,38 @@ public class APressableThatLentItselfIsOneStopTests
         host.LastFrame.FocusStops.Should().ContainSingle(stop => stop.Id == host.FocusedId, "and Tab goes on from it");
     }
 
+    /// <summary>What a pressable in between shows around the button is inside the outer one too, which asked for the keyboard
+    /// to stay where it is, so a press there leaves it, whether the one in between has a press of its own or not (#2646).
+    /// The button still takes it.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ThePaddingOfAWrapperInBetween_AsksTheOneAroundItToo(bool betweenPresses)
+    {
+        var pressed = new List<string>();
+        var button = new Pressable(new Box(new BoxStyle { Width = 60, Height = 60 }), () => pressed.Add("button")) { Label = "Help" };
+        var between = new Pressable(new Box(new BoxStyle { Padding = EdgeInsets.All(70) }, button),
+            betweenPresses ? () => pressed.Add("between") : null);
+        var row = new Row(gap: 20);
+        row.Add(new Button("Before", onPressed: () => { }));
+        row.Add(new Pressable(between, () => pressed.Add("outer")) { CanRequestFocus = false });
+        var host = new PhotonHost(row, Theme, TestSettings.Light, 800, 600);
+        host.RenderFrame(new DisplayListBuilder());
+        host.FocusNext().Should().BeTrue();
+        var before = host.FocusedId;
+        var drawn = host.LastFrame!.HitRegions.Single(region => region.Node == between).Drawn;
+
+        host.PressDown(drawn.X + 6, drawn.Y + 6);
+        host.PressUp(drawn.X + 6, drawn.Y + 6);
+        string[] around = betweenPresses ? ["between", "outer"] : ["outer"];
+        pressed.Should().Equal(around);
+        host.FocusedId.Should().Be(before, "the outer one keeps the keyboard where it is, whatever stands inside it");
+
+        host.PressDown(drawn.X + drawn.Width / 2, drawn.Y + drawn.Height / 2);
+        host.PressUp(drawn.X + drawn.Width / 2, drawn.Y + drawn.Height / 2);
+        host.FocusedId.Should().Be(Trigger(host).Id, "the button may take it");
+    }
+
     /// <summary>One between the button and an outer pressable, that may not take the keyboard itself, still has a press of
     /// its own, and a key runs all three from the button out (#2646). It ran the two around the button and not the
     /// button's.</summary>

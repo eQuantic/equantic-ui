@@ -333,6 +333,26 @@ describe('lowering — cross-pinned with the C# WebRealizer', () => {
       .toEqual([true, false, false]);
   });
 
+  /** A menu's row is no such pair: the keyboard stays on the trigger, whatever the press lands on in the row (#1812). */
+  it('Pressable that may not take the keyboard and is not its content keeps every press inside from moving it (#2646)', () => {
+    const words = (content: string) => ({ nodeKind: 'text', content, role: 'label', maxLines: 1 });
+    const pin = { nodeKind: 'pressable', child: words('Pin'), onPressed: () => {}, label: 'Pin' };
+    const row = { nodeKind: 'row', gap: 0, children: [words('Report'), pin] };
+    for (const item of [{ child: pin, role: 'menuItem' }, { child: row, role: 'menuItem' }, { child: row }]) {
+      const node = lowerVisualNode(
+        { nodeKind: 'pressable', onPressed: () => {}, canRequestFocus: false, ...item } as unknown as VisualNodeValue,
+        ctx,
+      );
+      expect(node.attributes['tabindex']).toBe('-1');
+      const element = document.createElement('span');
+      const inside = document.createElement('button');
+      element.append(inside);
+      element.addEventListener('mousedown', node.events['mousedown'] as unknown as EventListener);
+      const moves = inside.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+      expect(moves, 'the browser would focus the button, and the menu closes with it').toBe(false);
+    }
+  });
+
   it('Pressable disabled swallows the handler and sets the attribute', () => {
     const pressable: VisualNodeValue = {
       nodeKind: 'pressable',

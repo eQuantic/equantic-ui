@@ -20,8 +20,9 @@ control may not take the keyboard (`CanRequestFocus = false`) SHALL be no stop, 
 pointer that presses it SHALL NOT bring the keyboard to it. The control that decides SHALL be the innermost one: a wrapper
 that may not take the keyboard itself, the outermost one or one in between, SHALL be read as the control all the same and
 SHALL NOT take the pair out of the Tab order when the control may take it (#2646). A pointer that presses the control SHALL
-then leave the focus on the pair, and one that presses what such a wrapper shows around it SHALL leave the focus where it
-was.
+then leave the focus on the pair, and one that presses what such a wrapper shows around it, another wrapper inside it
+included, SHALL leave the focus where it was. A pressable that may not take the keyboard and is not the one control it holds,
+a menu's item, SHALL go on keeping every press inside it from moving the focus on the web (#1812).
 Where a wrapper stands around another, every press SHALL run from the control out, and the outermost one's label, state
 and id SHALL stand, an inner one filling only what those around it left unsaid (#2492).
 
@@ -64,6 +65,17 @@ and id SHALL stand, an inner one filling only what those around it left unsaid (
 - **THEN** Tab stops at the pair, Enter and a press on the button run the button's press and then the card's, the press
   leaves the focus on the pair, and a press on the padding runs the card's alone and leaves the focus where it was, on both
   targets
+
+#### Scenario: A wrapper in between, inside one that may not take the keyboard
+
+- **WHEN** a pressable with padding stands around a button, inside a pressable whose `CanRequestFocus` is false, and the
+  padding is pressed
+- **THEN** the focus stays where it was, on both targets, and a press on the button leaves it on the pair
+
+#### Scenario: A button drawn in a menu's item
+
+- **WHEN** a menu's item whose content holds a button is pressed on that button on the web
+- **THEN** the button's press runs, then the item's, and the keyboard stays on the menu's trigger
 
 #### Scenario: Two pressables around one button
 
