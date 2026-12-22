@@ -119,7 +119,7 @@ public static class EffectiveTypeStyle
     /// default the way it does everywhere else here.
     /// <para>
     /// A paragraph takes the text face here, and a monospaced run inside it drops the inherited
-    /// family before it comes back (see <see cref="Resolve(TextRun, TypeStyle, IAppTheme)"/>), so the
+    /// family before it comes back (see <see cref="Resolve(TextRun, TypeStyle, TypeStyle, IAppTheme)"/>), so the
     /// run is set in the code face and the words around it in the text face.
     /// </para>
     /// </summary>
