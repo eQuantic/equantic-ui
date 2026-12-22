@@ -86,6 +86,14 @@ internal sealed partial class WebLoweringVisitor(
     /// </summary>
     private (string? Text, string? Mono) _faces = FacesOf(context.Theme);
 
+    /// <summary>
+    /// The spacing scale in effect where the node being lowered stands (#2448): the app theme's at the root, and the
+    /// nearest <see cref="Theme"/>'s under one. A field for the reason <see cref="_faces"/> is. The markup does not
+    /// resolve a step with it: a step is written as the variable the scale is declared through, and this decides where
+    /// a section's scale needs its own declaration (<see cref="LowerTheme"/>).
+    /// </summary>
+    private SpaceScale _spacing = context.Theme.Spacing;
+
     /// <summary>The faces <paramref name="theme"/> sets text and code in, by the names a page can spell.</summary>
     private static (string? Text, string? Mono) FacesOf(IAppTheme theme) =>
         (FaceName.Usable(theme.TextFamily?.Name), FaceName.Usable(theme.MonoFamily?.Name));
@@ -456,20 +464,24 @@ internal sealed partial class WebLoweringVisitor(
     /// A <see cref="Theme"/>'s subtree, lowered under the theme's faces (#2300). Where they differ from the faces
     /// in effect above it, the theme writes a FACE SCOPE on its child's own element, as a <see cref="Directionality"/>
     /// writes <c>dir</c> there and for the same reason, adding no element: <see cref="FaceScope"/>, and both face
-    /// variables, which the atomizer makes classes of (<see cref="StyleAtomizer.ThemeFaceVariables"/>). The scope is
+    /// variables, which the atomizer makes classes of (<see cref="StyleAtomizer.ThemeScopeVariables"/>). The scope is
     /// written WHOLE, the face that did not change included, so an outer section that finds one already on the
     /// element leaves it to the nearer section; and NOT AT ALL where the faces are the ones in effect, so a list's
     /// theme over its rows writes nothing and the markup of a page whose sections name no other faces does not change
     /// by a byte (the theme's stylesheet carries the scope's one rule on every page). Faces compare by the names a page
     /// spells: a family name names one family, so a section that names an app's family over other files declares none
     /// of them. A family of the theme that ships its files is declared in the head of the page the server renders, as
-    /// a family a text names is (#1056). TS twin: <c>lowerInherited</c>.
+    /// a family a text names is (#1056). The same goes for its spacing scale (#2448): where it differs from the one in
+    /// effect, the SPACE SCOPE, the ten variables a step is written through, on the same element, and nothing where it is
+    /// the same, so the page that names no other scale writes not a byte more. TS twin: <c>lowerInherited</c>.
     /// </summary>
     private HtmlElement? LowerTheme(Theme theme, bool? horizontalAxis)
     {
         var outer = _faces;
+        var outerSpacing = _spacing;
         var faces = FacesOf(theme.Value);
         _faces = faces;
+        _spacing = theme.Value.Spacing;
         HtmlElement? child;
         try
         {
@@ -478,8 +490,10 @@ internal sealed partial class WebLoweringVisitor(
         finally
         {
             _faces = outer;
+            _spacing = outerSpacing;
         }
         ScopeWhereFacesDiffer(child, theme.Value, faces, outer);
+        ScopeWhereSpacingDiffers(child, theme.Value.Spacing, outerSpacing);
         return child;
     }
 
@@ -488,8 +502,11 @@ internal sealed partial class WebLoweringVisitor(
     /// in effect (<see cref="MarkupHost.StandsIn"/>): a bridge drawn in a theme of its own carries the face scope of
     /// that theme on its root where its faces differ, as a <see cref="Theme"/>'s child does (review of #2315).
     /// </summary>
-    internal void ScopeRoot(HtmlElement root, IAppTheme around) =>
+    internal void ScopeRoot(HtmlElement root, IAppTheme around)
+    {
         ScopeWhereFacesDiffer(root, _context.Theme, FacesOf(_context.Theme), FacesOf(around));
+        ScopeWhereSpacingDiffers(root, _context.Theme.Spacing, around.Spacing);
+    }
 
     /// <summary>The face scope of <paramref name="theme"/>'s <paramref name="faces"/> on <paramref name="element"/>,
     /// the root of what is drawn in it, where they differ from <paramref name="outer"/>, the faces in effect where it
@@ -510,6 +527,27 @@ internal sealed partial class WebLoweringVisitor(
         element.Style.CustomProperties[TokenCss.FontMonoVariable] = TokenCss.FaceVariable(faces.Mono, mono: true);
         if (faces.Text is not null && theme.TextFamily is { Files.Count: > 0 } text) _channels?.Faces.Add(text);
         if (faces.Mono is not null && theme.MonoFamily is { Files.Count: > 0 } mono) _channels?.Faces.Add(mono);
+    }
+
+    /// <summary>The class of the element a section's spacing scale is declared on (#2448): a marker, which a nearer scope
+    /// on the same element leaves to be the one that stands, as <see cref="FaceScope"/> is (TS twin: <c>SPACE_SCOPE</c>).</summary>
+    internal const string SpaceScope = "eq-space-scope";
+
+    /// <summary>
+    /// The SPACE SCOPE of <paramref name="scale"/> on <paramref name="element"/>, the root of what is drawn in it, where it
+    /// differs from <paramref name="outer"/>, the scale in effect where it stands, and no nearer scope stands on it already:
+    /// the marker and the ten <c>--eq-space-*</c> variables, as atomic classes, WHOLE, so every step the subtree writes as
+    /// <c>var(--eq-space-s4)</c> resolves to the section's own dp where the cascade reads it. No element is added, and no
+    /// rule: a custom property inherits by itself (TS twin: <c>scopeWhereSpacingDiffers</c>).
+    /// </summary>
+    private static void ScopeWhereSpacingDiffers(HtmlElement? element, SpaceScale scale, SpaceScale outer)
+    {
+        if (scale == outer || element is null || Carries(element, SpaceScope)) return;
+        element.ClassName = string.IsNullOrEmpty(element.ClassName) ? SpaceScope : $"{SpaceScope} {element.ClassName}";
+        element.Style ??= new HtmlStyle();
+        element.Style.CustomProperties ??= new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var step in Enum.GetValues<SpaceStep>().Where(step => step != SpaceStep.None))
+            element.Style.CustomProperties[TokenCss.SpaceVariable(step)] = TokenCss.SpaceRung(scale.Of(step));
     }
 
     /// <summary>Whether <paramref name="element"/>'s class attribute holds <paramref name="className"/>.</summary>

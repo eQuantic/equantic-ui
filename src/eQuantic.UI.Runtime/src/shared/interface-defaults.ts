@@ -34,7 +34,7 @@ import type {
   SelectionControlsTheme,
   TableTheme,
 } from './theme-slots';
-import { codeTokenColor, ThemeValues, type AppTheme, type ColorToken, type FontFamily } from './value-types';
+import { codeTokenColor, SpaceScale, ThemeValues, type AppTheme, type ColorToken, type FontFamily } from './value-types';
 
 /** `IAppTheme`'s defaults. */
 export const IAppTheme = {
@@ -61,6 +61,8 @@ export const IAppTheme = {
   sheet: (_theme: AppTheme): SheetTheme | null => null,
   /** `ColorToken Code(CodeTokenKind kind)` — a token's colour from the theme's own roles. */
   code: (theme: AppTheme, kind: string): ColorToken => codeTokenColor(theme, kind),
+  /** `SpaceScale Spacing => SpaceScale.Default;` — the 4dp grid. */
+  spacing: (_theme: AppTheme): SpaceScale => SpaceScale.default,
   /** `ControlsTheme? Controls => null;` — `Sizing`'s ladder. */
   controls: (_theme: AppTheme): ControlsTheme | null => null,
   /** `ButtonTheme? Button => null;` — the button's own defaults. */
