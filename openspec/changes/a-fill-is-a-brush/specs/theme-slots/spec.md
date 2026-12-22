@@ -14,8 +14,8 @@ colour. No node SHALL hold a `ThemeBrush`, and a `Brush` SHALL hold tokens alone
 
 - **WHEN** a recipe states `Background = ColorRole.Base`, or `ColorRole.OnBase.WithOpacity(0.08f).Over(ColorRole.Base)`,
   or a `ColorToken`, or `ThemeColor.None`
-- **THEN** each compiles as it did when `Background` was a `ThemeColor`, resolves to the same colour, and crosses to
-  the browser as the same bytes
+- **THEN** each compiles as it did when `Background` was a `ThemeColor`, resolves to the same colour, and is written
+  into the theme's JSON as the same bytes
 
 #### Scenario: A gradient of two roles follows the theme
 

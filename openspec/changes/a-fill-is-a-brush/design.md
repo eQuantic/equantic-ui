@@ -102,7 +102,7 @@ and `StyleCoverageTests`, 94 tests, none skipped, all green, and the email's `St
 
 | Fill | The web's server | The web's twin | Reference | Metal | Vulkan | Email |
 |---|---|---|---|---|---|---|
-| `Background` | drawn | drawn | drawn | drawn | drawn | drawn (`bgcolor`, `EmailVisitor.cs`) |
+| `Background` | drawn | drawn | drawn | drawn | drawn | drawn (`background-color`, `EmailVisitor.cs`) |
 | `Gradient`, two stops, four directions | drawn | drawn | drawn | drawn | drawn | not drawn (fence #2528) |
 | `Gradient.Via`, `.ViaPosition` | drawn | drawn | **not drawn** | **not drawn** | **not drawn** | not drawn |
 | `Glow` | drawn | drawn | drawn | drawn | drawn | not drawn (fence #2528) |
@@ -341,6 +341,12 @@ it move up from `Pattern` to `Brush`, and every kind has them:
   SwiftUI and Compose lay a fill; the padding area by default for a tile, as #1937 and #1939 settled it. So the web
   writes `border-box` as a gradient layer's origin when its box has a border, and the wrapped gradient measured
   above goes. Photon does not change.
+- **One case differs between the targets, and is a gap**: a gradient whose author states `Area = BoxArea.Padding`
+  (or `Content`) and leaves `ClipTo` at the border area, on a box with a border. Photon holds the end colours under
+  the border, as D8's `Clamp` reads. The web writes `padding-box` as the layer's origin, and CSS repeats a
+  background image outside its positioning area, so under the border it draws the gradient again from its other
+  end. CSS has no clamp for a layer: drawing it there needs the stops rewritten against the border's width, which
+  neither a corner direction nor a radial extent can express. Nothing in the tree states it.
 - A tile's `Attachment` stays a pattern's.
 
 **The three areas against #712's border**, so the two designs say one thing. The border area is the box's edge,
@@ -412,8 +418,12 @@ sRGB stops.
 `EqJson` writes a value whose declared type is a closed set of the vocabulary as the kind it holds, a list of
 them element by element: System.Text.Json's own polymorphism, set by one resolver modifier that finds the closed
 sets in the assembly and names none. The browser already revives a closed hierarchy from the kind it writes as
-data (`$kindOf` in `utils/hydrate.ts`, `DeclaresItsKind` in `HydrationSpec.cs`). A solid crosses as the token it
-holds, so the bytes of every fill written before do not change.
+data (`$kindOf` in `utils/hydrate.ts`, `DeclaresItsKind` in `HydrationSpec.cs`). A solid whose `Area` and
+`ClipTo` are both the border area crosses as the token it holds, so the bytes of every fill written before do not
+change. A solid that states another area crosses as the other kinds do, with its kind, colour and areas: as a bare
+token it would arrive running under the border again. The crossing is one way, to the browser: the server cannot
+read a value typed `Brush` back (only a `SolidBrush` from its token), which no page's state or action asked of it
+before this slice.
 
 #2558's list of patterns no longer exists, a list of brushes (a layered brush's) crosses whole, and a crossing
 test writes every kind and reads it back. `TwinForm`'s loss check then finds nothing under `Background`, and the
@@ -421,7 +431,7 @@ web's baseline loses its `BoxStyle.Patterns.*` line.
 
 ### D15. An email draws a colour, and a gradient over its own colour
 
-An email writes a solid as it does today. A gradient is written twice on the cell: as one colour (`bgcolor`, the
+An email writes a solid as it does today. A gradient is written twice on the cell: as one colour (`background-color`, the
 gradient's mean over its stops, the colour CSS Images 3 gives a gradient too small to draw) and, over it, as
 `background-image` with the `Sampled` stops in the plain syntax. The plan said "a gradient's first stop"; this is
 closer to the author and costs nothing, since a client that cannot read the function drops it and keeps the
@@ -679,6 +689,11 @@ Still open:
   `view/foregroundstyle(_:).json`, `design/human-interface-guidelines/materials.json`,
   `design/human-interface-guidelines/color.json`, `documentation/uikit/ui-element-colors.json`
 - caniemail: <https://www.caniemail.com/api/data.json>
+
+Read on 2026-12-22, for the engine's stop table: Slang's texture types (`Load`)
+<https://docs.shader-slang.org/en/latest/external/stdlib-reference/types/0texture-01/index.html>, and Vulkan's
+formats chapter, which makes `VK_FORMAT_R32_SFLOAT` as a sampled image mandatory
+<https://docs.vulkan.org/spec/latest/chapters/formats.html>.
 
 What those pages did not say, so this design does not claim it: the colour space Flutter, SwiftUI, Compose or
 MAUI mixes a gradient in, or whether premultiplied; which space SwiftUI's `perceptual` is; the unit of SwiftUI's

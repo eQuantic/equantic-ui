@@ -23,3 +23,9 @@ The browser SHALL revive each as its kind's twin. A solid brush SHALL cross as t
 
 - **WHEN** a box's style with `Background = theme.Surface` crosses
 - **THEN** its background on the wire is the token's own form, byte for byte what it was before
+
+#### Scenario: A colour that stops elsewhere
+
+- **WHEN** a box's style with `Background = new SolidBrush(theme.Surface) { ClipTo = BoxArea.Padding }` crosses
+- **THEN** its background carries its kind, its colour and both areas, and the browser rebuilds a solid that stops
+  at the padding edge
