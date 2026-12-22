@@ -99,6 +99,7 @@ public sealed class ServerEventsBuilder
         if (_backplane is null) services.TryAddSingleton<IServerEventBackplane, InMemoryServerEventBackplane>();
         else services.Replace(ServiceDescriptor.Singleton(typeof(IServerEventBackplane), _backplane));
 
+        services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<ServerEventConnections>();
         services.TryAddSingleton<IServerEventPublisher, ServerEventPublisher>();
         services.AddSingleton(new ServerTopicAuthorizer([.. _templates]));

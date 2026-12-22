@@ -60,6 +60,14 @@ internal sealed class ServerEventStream : IAsyncDisposable
     public async Task<ServerEventFrame> NextAsync(TimeSpan? deadline = null) =>
         await NextOrEndAsync(deadline) ?? throw new InvalidOperationException("The server ended the stream.");
 
+    /// <summary>Reads what is left until the server ends the stream, and fails when it does not.</summary>
+    public async Task ReadToEndAsync()
+    {
+        while (await NextOrEndAsync() is not null)
+        {
+        }
+    }
+
     /// <summary>
     /// The next frame that is not a heartbeat, within one deadline for the whole wait. A deadline per frame
     /// started again at every heartbeat, so an event that never came kept a test waiting forever instead

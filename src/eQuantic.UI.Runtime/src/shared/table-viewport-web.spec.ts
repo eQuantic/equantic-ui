@@ -606,16 +606,32 @@ describe('TableViewport on the web', () => {
     expect(tab(true).defaultPrevented).toBe(false);
   });
 
-  it('keeps scrolling while a drag the composing component holds is past the cells', async () => {
-    const { scroll, view } = build();
-    scroll.autoScroll(new Point(400, scroll.viewport.height + 60));
-    // A pass, as the composing component's rebuild brings, starts the clock.
-    commitTableViewports();
-    await new Promise((resolve) => setTimeout(resolve, 120));
+  it('keeps scrolling while a drag the composing component holds is past the cells', () => {
+    // The test moves the clock: on the machine's own, a busy one read the offset after the frame that starts the
+    // clock and before the first that scrolls (#2668).
+    vi.useFakeTimers();
+    try {
+      const { scroll, view } = build();
+      scroll.autoScroll(new Point(400, scroll.viewport.height + 60));
+      // A pass, as the composing component's rebuild brings, starts the clock.
+      commitTableViewports();
+      vi.advanceTimersByTime(120);
 
-    expect(scroll.offset.down).toBeGreaterThan(0);
-    expect(layer(view, 0).style.transform).toContain(`-${scroll.offset.down}px`);
-    scroll.autoScroll(null);
+      const reached = scroll.offset.down;
+      expect(reached).toBeGreaterThan(0);
+      expect(layer(view, 0).style.transform).toContain(`-${reached}px`);
+
+      vi.advanceTimersByTime(120);
+      expect(scroll.offset.down, 'the drag is still held').toBeGreaterThan(reached);
+
+      const left = scroll.offset.down;
+      scroll.autoScroll(null);
+      vi.advanceTimersByTime(120);
+      expect(scroll.offset.down, 'the drag was let go').toBe(left);
+      expect(vi.getTimerCount(), 'and no frame is asked for').toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

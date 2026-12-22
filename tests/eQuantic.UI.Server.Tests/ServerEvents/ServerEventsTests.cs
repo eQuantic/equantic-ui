@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Time.Testing;
 using Xunit;
 
 namespace eQuantic.UI.Server.Tests.ServerEvents;
@@ -38,14 +39,25 @@ public class ServerEventsTests
         }
     }
 
-    private static Task<ServerEventsApp> AnonymousApp(Action<ServerEventsBuilder>? more = null) =>
+    /// <summary>
+    /// What was published before this reached no page: a topic the page hears is published to, and its event is the
+    /// first to come. A heartbeat shows nothing, since on a busy machine one is in the stream already (#2668).
+    /// </summary>
+    private static async Task NothingReached(ServerEventsApp app, ServerEventStream stream)
+    {
+        (await app.SubscribeAsync(stream.ConnectionId, "room:heard")).Should().BeNull();
+        await app.PublishAsync(Room("heard"), "heard");
+        JsonDocument.Parse((await stream.NextEventAsync()).Data!).RootElement.GetProperty("payload").GetString().Should().Be("heard");
+    }
+
+    private static Task<ServerEventsApp> AnonymousApp(Action<ServerEventsBuilder>? more = null, TimeProvider? clock = null) =>
         ServerEventsApp.StartAsync(events =>
         {
             events.Topic("prices", rule => rule.AllowAnonymous())
                 .Topic("room:{roomId}", rule => rule.AllowAnonymous())
                 .Configure(options => options.HeartbeatInterval = Quiet);
             more?.Invoke(events);
-        });
+        }, services => services.AddSingleton(clock ?? TimeProvider.System));
 
     [Fact]
     public async Task AStream_IsAnEventStream_ThatHandsItsConnectionIdFirst()
@@ -102,7 +114,7 @@ public class ServerEventsTests
         (await app.SubscribeAsync(stream.ConnectionId, "orders:7")).Should().Be("unknown");
         await app.PublishAsync(new ServerTopic<string>("orders:7"), "secret");
 
-        (await stream.NextAsync()).IsHeartbeat.Should().BeTrue("nothing was bound, so only the heartbeat arrives");
+        await NothingReached(app, stream);
     }
 
     [Fact]
@@ -297,7 +309,7 @@ public class ServerEventsTests
         (await app.ReleaseAsync(stream.ConnectionId, "room:a")).Should().Be(HttpStatusCode.NoContent);
         await app.PublishAsync(Room("a"), "after the release");
 
-        (await stream.NextAsync()).IsHeartbeat.Should().BeTrue();
+        await NothingReached(app, stream);
     }
 
     [Fact]
@@ -373,18 +385,20 @@ public class ServerEventsTests
         (await app.SubscribeAsync(stream.ConnectionId, "me")).Should().Be("forbidden");
     }
 
+    /// <summary>
+    /// Under a clock that stands still, so no heartbeat comes. The test counted them, and a busy machine put more in the
+    /// stream before the app was told to stop than it allowed after (#2668).
+    /// </summary>
     [Fact]
     public async Task AStoppingApp_EndsItsStreams_SoTheirPagesConnectAgain()
     {
-        await using var app = await AnonymousApp();
+        await using var app = await AnonymousApp(clock: new FakeTimeProvider());
         await using var stream = await app.OpenStreamAsync();
         (await app.SubscribeAsync(stream.ConnectionId, "room:a")).Should().BeNull();
 
         var stopping = app.StopAsync();
 
-        var frames = 0;
-        while (await stream.NextOrEndAsync(TimeSpan.FromSeconds(5)) is not null)
-            frames++.Should().BeLessThan(10, "the heartbeat must not outlive the app");
+        await stream.Awaiting(open => open.ReadToEndAsync()).Should().NotThrowAsync("the stream ends with its app");
         await stopping.WaitAsync(TimeSpan.FromSeconds(5));
     }
 
@@ -405,13 +419,30 @@ public class ServerEventsTests
         await waiting.Awaiting(wait => wait).Should().ThrowAsync<Exception>();
     }
 
+    /// <summary>
+    /// By the app's clock, which moves until the heartbeat comes: the stream may start to wait for one after the page
+    /// has read its first frame.
+    /// </summary>
     [Fact]
     public async Task AnIdleConnection_SendsAHeartbeat()
     {
-        await using var app = await AnonymousApp();
+        var clock = new FakeTimeProvider();
+        var interval = TimeSpan.FromMinutes(1);
+        await using var app = await AnonymousApp(events => events.Configure(options =>
+        {
+            options.HeartbeatInterval = interval;
+            options.MaxConnectionLifetime = TimeSpan.FromDays(40);
+        }), clock);
         await using var stream = await app.OpenStreamAsync();
 
-        (await stream.NextAsync(TimeSpan.FromSeconds(5))).Comment.Should().Be("ping");
+        var next = stream.NextAsync();
+        while (!next.IsCompleted)
+        {
+            clock.Advance(interval);
+            await Task.Delay(1);
+        }
+
+        (await next).Comment.Should().Be("ping");
     }
 
     [Fact]
@@ -618,7 +649,7 @@ public class ServerEventsTests
         }
 
         await app.PublishAsync(Room("a"), "not for this page");
-        (await stream.NextAsync()).IsHeartbeat.Should().BeTrue("nothing was bound");
+        await NothingReached(app, stream);
     }
 
     [Fact]
