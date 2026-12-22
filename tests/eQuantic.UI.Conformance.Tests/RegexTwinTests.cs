@@ -18,11 +18,13 @@ namespace eQuantic.UI.Conformance.Tests;
 /// Each case compares every match with its groups, the group names, two replacements and a split, or the refusal, type,
 /// message and offset, and what <c>Escape</c> and <c>Unescape</c> make of the pattern. A pattern the twin refuses as the
 /// browser cannot match it as .NET does is counted, never compared: the twin answers what .NET answers or says it cannot.
+/// What .NET itself refuses under <c>NonBacktracking</c> is compared, message and all.
 /// </para>
 /// <para>
-/// Another run puts every construct inside every other, and another is over patterns nobody meant to write: tokens in any order, and a sound pattern with one put in the
-/// middle. .NET reads a pattern twice, so the error it reports is not always the first a reader meets, and what it takes
-/// is wider than it looks: <c>[\w-.]</c> is a class, and a comment may stand between a letter and its <c>*</c>.
+/// Another run puts every construct inside every other, another every class under every option, and another is over
+/// patterns nobody meant to write: tokens in any order, and a sound pattern with one put in the middle. .NET reads a
+/// pattern twice, so the error it reports is not always the first a reader meets, and what it takes is wider than it
+/// looks: <c>[\w-.]</c> is a class, and a comment may stand between a letter and its <c>*</c>.
 /// </para>
 /// <para>
 /// Where .NET's two engines answer differently, .NET has no one answer: its backtracking engine makes some loops
@@ -66,7 +68,13 @@ public class RegexTwinTests
         0, (int)RegexOptions.IgnoreCase, (int)RegexOptions.Multiline, (int)RegexOptions.Singleline,
         (int)RegexOptions.ExplicitCapture, (int)(RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
         (int)(RegexOptions.IgnoreCase | RegexOptions.Multiline), (int)(RegexOptions.ECMAScript | RegexOptions.Multiline),
+        (int)(RegexOptions.ECMAScript | RegexOptions.IgnoreCase),
+        (int)(RegexOptions.ECMAScript | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
+        (int)RegexOptions.NonBacktracking, (int)(RegexOptions.NonBacktracking | RegexOptions.IgnoreCase),
     ];
+
+    /// <summary>How .NET's refusal under <c>NonBacktracking</c> begins, which the twin gives in the same words.</summary>
+    private const string NoBacktracking = "RegexOptions.NonBacktracking is not supported";
 
     private static readonly int[] MalformedOptionSets =
     [
@@ -236,7 +244,7 @@ public class RegexTwinTests
           try {
             return answer();
           } catch (error) {
-            if (error.name === 'NotSupportedException') throw error;
+            if (error.name === 'NotSupportedException' && !error.message.startsWith('{{NoBacktracking}}')) throw error;
             return `error: ${error.name}: ${error.message}`;
           }
         };
@@ -289,6 +297,12 @@ public class RegexTwinTests
                 // .NET's own reader failing inside, which is no behaviour to carry.
                 if (dotnet.Contains("error: IndexOutOfRangeException")) continue;
                 var threw = dotnet.Contains("|| error: ");
+                // A lookaround .NET reads away before it looks for one (`(?=^)`), which the twin refuses.
+                if (!threw && answer.Contains("|| error: NotSupportedException: " + NoBacktracking))
+                {
+                    tally = tally with { Refused = tally.Refused + 1 };
+                    continue;
+                }
                 tally = tally with
                 {
                     Compared = tally.Compared + 1,
@@ -343,6 +357,26 @@ public class RegexTwinTests
         var tally = Same(cases);
 
         tally.Matched.Should().BeGreaterThan(cases.Count / 3, "the constructs match often enough to compare");
+    }
+
+    /// <summary>
+    /// Every class, alone and in brackets, under every set of options, over the letters a case folding moves: no seed
+    /// met <c>\W</c> under ECMAScript and IgnoreCase over a <c>k</c>, which the Kelvin sign's lower case let in.
+    /// </summary>
+    [SkippableFact]
+    public void EveryClassUnderEveryOption_HoldsWhatDotNetsHolds()
+    {
+        var text = string.Concat(Enumerable.Range(0x20, 0x160).Concat(Enumerable.Range(0x391, 0x39)).Concat([0x130, 0x131, 0x1e9e, 0x2126, 0x212a, 0x212b])
+            .Select(unit => (char)unit));
+        var cases =
+            (from set in new[] { @"\w", @"\W", @"\d", @"\D", @"\s", @"\S", @"\p{L}", @"\P{L}", @"\p{Lu}", @"\P{Lu}", @"\p{Ll}", @"\p{Nd}", "k", "." }
+             from frame in new[] { "{0}", "[{0}]", "[^{0}]", "[{0}-[k]]", "[å{0}]" }
+             from options in OptionSets
+             select new Case(frame.Replace("{0}", set), options, text, "")).ToList();
+
+        var tally = Same(cases);
+
+        tally.Compared.Should().Be(cases.Count, "a class is never refused");
     }
 
     [SkippableFact]

@@ -18,7 +18,8 @@ the `u` flag, the culture's case).
   `NotSupportedException` naming it, never matched differently: `RightToLeft`, `\G`, a conditional, a balancing
   group, a Unicode block by name, a group name or number two groups share, a backreference under `IgnoreCase` or
   to a group that may not have matched, a capture a loop may leave unset, and a loop whose body may match
-  nothing. A pattern .NET cannot parse throws the `RegexParseException` .NET throws, at its offset.
+  nothing. A pattern .NET cannot parse throws the `RegexParseException` .NET throws, at its offset, and
+  `NonBacktracking` over a lookaround, an atomic group or a backreference throws what .NET throws.
 - A page that never uses a regex downloads none of it: the twin is a module of the runtime's set of its own, which a
   page imports where it reaches it, and the core is unchanged.
 - `Group.Captures` and `Match.Captures`, the span members (`EnumerateMatches`, `IsMatch(ReadOnlySpan<char>)`) and

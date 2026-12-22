@@ -48,10 +48,11 @@ ends, the group numbers and the case (measured in #1131).
     the complement, a subtraction the difference. The categories are the platform's property escapes, read once
     over the BMP, as `char.GetUnicodeCategory` already reads them: measured equal to .NET 10's but for the
     characters a later Unicode added;
-  - `IgnoreCase` takes in, for each letter and class, the units whose simple lower case is the same, with the
+  - `IgnoreCase` takes in, for each letter and `[…]`, the units whose simple lower case is the same, with the
     dotted and dotless `i` as the culture's `RegexCaseBehavior` has them, and the three cased categories read as
     all of them; measured equal to .NET's over the BMP in the invariant culture, en-US and tr-TR. So an inline
-    option scopes as .NET's does;
+    option scopes as .NET's does. A class that stands alone, `\w` or `\W`, takes none in, as in .NET: it shows under
+    `ECMAScript` alone, where the Kelvin sign is a `k` in `[\w]` and none in `\w`;
   - `.` as `[^\n]`, and `$`, `^`, `\A`, `\z`, `\Z` as lookarounds over `\n` alone;
   - `ECMAScript` as .NET reads it: ASCII's classes with the dotted capital I in `\w`, and its backreferences;
   - the groups numbered as .NET numbers them, unnamed before named, with a map from .NET's numbers to the
@@ -64,6 +65,11 @@ ends, the group numbers and the case (measured in #1131).
   before a backreference that comes earlier. A replacement is read with the same reader of numbers and names.
 - **What cannot be written is refused.** A `NotSupportedException` naming the construct, when the pattern is built:
   never a pattern that matches differently.
+- **`NonBacktracking` is refused what .NET refuses it.** The browser's engine could match a lookaround, an atomic
+  group or a backreference whatever the option says, and the page would answer where the server throws. So the twin
+  throws .NET's own refusal, in its words, for the construct .NET names. .NET reads a few lookarounds away before it
+  looks, `(?=^)` or the loop of `(?=a)?`, and the twin refuses those too: following it there would copy an optimizer's
+  rewrites to take a pattern that says nothing.
 - **Matching walks as .NET walks.** `Match`, `Matches`, `Replace`, `Split` and `NextMatch` drive the `RegExp` from a
   start, and step one code unit past an empty match, as .NET does.
 - **A replacement is read by .NET's rules.** `$1`, `${name}`, `$&`, `` $` ``, `$'`, `$+`, `$_` and `$$`, a group

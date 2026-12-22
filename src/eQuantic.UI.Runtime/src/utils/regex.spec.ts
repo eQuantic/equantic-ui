@@ -9,6 +9,7 @@ const MULTILINE = 2;
 const IGNORE_CASE = 1;
 const CULTURE_INVARIANT = 512;
 const ECMASCRIPT = 256;
+const NON_BACKTRACKING = 1024;
 
 describe('a pattern read as .NET reads it (#1131)', () => {
   it.each([
@@ -46,6 +47,13 @@ describe('a pattern read as .NET reads it (#1131)', () => {
   it('reads a cased category as all three under IgnoreCase, and ECMAScript’s \\w with the dotted capital I', () => {
     expect(spans('\\p{Lu}+', 'éiıéab', IGNORE_CASE | CULTURE_INVARIANT)).toBe('0:6');
     expect(spans('\\w', 'İ', ECMASCRIPT)).toBe('0:1');
+  });
+
+  it('folds no class that stands alone, and folds one in brackets', () => {
+    const both = ECMASCRIPT | IGNORE_CASE;
+    expect(spans('\\W', 'kK\u212a', both)).toBe('2:1');
+    expect(spans('\\w', 'kK\u212a', both)).toBe('0:1 1:1');
+    expect(spans('[\\w]', 'kK\u212a', both)).toBe('0:1 1:1 2:1');
   });
 
   it('takes a class’s case in before negating it', () => {
@@ -233,6 +241,24 @@ describe('what cannot cross is refused', () => {
   ])('%j, %s', (pattern, _why) => {
     const options = pattern === '(a)\\1' ? IGNORE_CASE : 0;
     expect(thrown(() => new Regex(pattern, options))).toMatch(/^NotSupportedException: /);
+  });
+
+  it.each([
+    ['(?=a)', 'positive lookahead (?= pattern) or positive lookbehind (?<= pattern)'],
+    ['(?<!a)b', 'negative lookahead (?! pattern) or negative lookbehind (?<! pattern)'],
+    ['(?>a+)b', 'atomic subexpressions (?> pattern)'],
+    ['(a)(?=b)\\1', 'backreference (\\ number)'],
+    ['((?>a)(?!b))', 'negative lookahead (?! pattern) or negative lookbehind (?<! pattern)'],
+    ['(?>(?=a))', 'atomic subexpressions (?> pattern)'],
+  ])('%j under NonBacktracking, as .NET refuses it', (pattern, construct) => {
+    expect(thrown(() => new Regex(pattern, NON_BACKTRACKING))).toBe(
+      `NotSupportedException: RegexOptions.NonBacktracking is not supported in conjunction with expressions containing: '${construct}'.`,
+    );
+    expect(thrown(() => new Regex(pattern))).toBe('no');
+  });
+
+  it('takes under NonBacktracking what .NET takes, a lookahead that never matches too', () => {
+    expect(spans('a+\\b|(?!)', 'b aa', NON_BACKTRACKING)).toBe('2:2');
   });
 
   it('refuses options .NET refuses', () => {

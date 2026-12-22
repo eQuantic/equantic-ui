@@ -14,7 +14,7 @@
 
 - [ ] 3.1 The conformance suite runs the measured cases and seeded patterns over seeded texts on both sides,
   comparing every match, group and replacement
-- [ ] 3.2 Every construct inside every other, compared on both sides
+- [ ] 3.2 Every construct inside every other, and every class under every option, compared on both sides
 - [ ] 3.3 Seeded malformed patterns on both sides, comparing what is taken and each error with its offset
 - [ ] 3.4 A page of the hydration site draws what patterns answer as the server drew it, and alone fetches `regex.js`
 

@@ -13,7 +13,7 @@
  *   `\s` its `[\f\n\r\t\v\x85\p{Z}]`, a negated class its complement, a subtraction its difference. The categories
  *   are the platform's, read through its property escapes, as `char.GetUnicodeCategory` already reads them
  *   (`unicode-category.ts`): equal to .NET 10's over the BMP but for the characters a later Unicode added.
- * - `IgnoreCase` is not JavaScript's `i`: each letter and each class takes in the characters .NET's case folding
+ * - `IgnoreCase` is not JavaScript's `i`: each letter and each `[…]` takes in the characters .NET's case folding
  *   makes equal to its own, those whose simple lower case is the same, with the Turkish and the other cultures'
  *   dotted and dotless `i` as `RegexCaseBehavior` has them. Measured equal to .NET's over the BMP in the invariant
  *   culture, en-US and tr-TR. So an inline `(?i)` scopes as .NET's does.
@@ -30,6 +30,7 @@
  * naming the construct, never matched differently: `RightToLeft`, `\G`, a conditional, a balancing group, a group
  * name or number used twice, a backreference under `IgnoreCase` or to a group that may not have matched where it
  * is read, and a capture in a loop that may leave it unset (JavaScript forgets it, .NET keeps the last one).
+ * `NonBacktracking` is refused what .NET refuses it, a lookaround, an atomic group or a backreference, in .NET's words.
  */
 import { activeCulture } from './culture';
 import { exception } from './exceptions';
@@ -742,8 +743,9 @@ class Parser extends Reader {
       case 'p':
       case 'P':
         this.pos++;
-        // The first reading leaves a property's name to the second.
-        return this.scanning ? NOTHING : { kind: 'set', set: this.caseless(this.classEscape(ch)) };
+        // The first reading leaves a property's name to the second. A class that stands alone takes in no case peer, as
+        // in .NET, which folds the members of a `[…]` only: ECMAScript's `\w` never holds the Kelvin sign, nor `\W` a `k`.
+        return this.scanning ? NOTHING : { kind: 'set', set: this.classEscape(ch) };
       default:
         return this.reference() ?? this.escapedLiteral();
     }
@@ -1041,22 +1043,66 @@ interface Placed {
   readonly path: readonly Node[];
 }
 
-function walk(node: Node, path: Node[], visit: (placed: Placed) => void): void {
-  visit({ node, path });
-  const below = [...path, node];
+/** The nodes a node holds, in the order they are written. */
+function below(node: Node): readonly Node[] {
   switch (node.kind) {
     case 'sequence':
-      for (const item of node.items) walk(item, below, visit);
-      break;
+      return node.items;
     case 'alternation':
-      for (const branch of node.branches) walk(branch, below, visit);
-      break;
+      return node.branches;
     case 'group':
     case 'look':
     case 'atomic':
     case 'repeat':
-      walk(node.body, below, visit);
-      break;
+      return [node.body];
+    default:
+      return [];
+  }
+}
+
+function walk(node: Node, path: readonly Node[], visit: (placed: Placed) => void): void {
+  visit({ node, path });
+  const under = [...path, node];
+  for (const child of below(node)) walk(child, under, visit);
+}
+
+/**
+ * What .NET's `NonBacktracking` engine takes no pattern with, by the words its refusal names it with, or null for a node
+ * it takes. A lookaround that holds nothing is none: .NET reads it as what always matches, or never does.
+ */
+function needsBacktracking(node: Node): string | null {
+  switch (node.kind) {
+    case 'look':
+      if (node.body.kind === 'sequence' && node.body.items.length === 0) return null;
+      return node.negate
+        ? 'negative lookahead (?! pattern) or negative lookbehind (?<! pattern)'
+        : 'positive lookahead (?= pattern) or positive lookbehind (?<= pattern)';
+    case 'atomic':
+      return 'atomic subexpressions (?> pattern)';
+    case 'backreference':
+      return 'backreference (\\ number)';
+    default:
+      return null;
+  }
+}
+
+/**
+ * .NET's own refusal of what `NonBacktracking` cannot match, in its words. The browser's engine could match it, and
+ * the page would then answer where the server throws. .NET names the outermost construct, and the last among siblings.
+ * It also reads a few of them away before it looks, a lookahead over an anchor alone (`(?=^)`) or a loop that never
+ * needs its lookaround (`(?=a)?`), and those are refused here.
+ */
+function refuseBacktracking(root: Node): void {
+  const waiting: Node[] = [root];
+  for (let node = waiting.pop(); node !== undefined; node = waiting.pop()) {
+    const construct = needsBacktracking(node);
+    if (construct !== null) {
+      throw exception(
+        'System.NotSupportedException',
+        `RegexOptions.NonBacktracking is not supported in conjunction with expressions containing: '${construct}'.`,
+      );
+    }
+    waiting.push(...below(node));
   }
 }
 
@@ -1242,6 +1288,7 @@ function compile(pattern: string, options: number): Compiled {
   const behavior = caseBehavior(options);
   const parser = new Parser(pattern, options, behavior);
   const root = parser.parse();
+  if ((options & NON_BACKTRACKING) !== 0) refuseBacktracking(root);
   if (new Set(parser.captures.map((capture) => capture.number)).size < parser.captures.length) {
     // The browser keeps each group apart.
     throw notSupported('A group number or name two groups share');
