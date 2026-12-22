@@ -7,7 +7,7 @@
 - [x] 1.2 Proof on mounted pages: a bar over the sections before and after it, nested sections, two headers of one parent,
   a bar a component builds, one in a wrapper that draws no box, a header inside a header, a floating one, and
   a page that changes. Eight wrong implementations of the first form, a `z-index` written by the runtime, were each caught
-- [ ] 1.3 In chromium and in firefox, the topmost element across the toolbar's band at the push-off offset is the bar, and
+- [x] 1.3 In chromium and in firefox, the topmost element across the toolbar's band at the push-off offset is the bar, and
   the case fails without the change
 - [x] 1.4 A layer open inside a section's header is over the bar, in chromium and in firefox, and the case fails without the
   sheet's rule
@@ -21,7 +21,7 @@
 
 - [ ] 3.1 A view of a fixed height hands its slivers that height before the report, taller and shorter than the guess, and
   one that states none hands the guess, on the web and on Photon. Both fail without the change
-- [ ] 3.2 The transpiled twin and the served documents' budgets are written again
+- [x] 3.2 The transpiled twin and the served documents' budgets are written again
 
 ## 4. Documentation
 
