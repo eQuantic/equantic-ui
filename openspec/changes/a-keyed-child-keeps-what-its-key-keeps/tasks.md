@@ -3,13 +3,16 @@
 ## 1. The reconciler (#2565)
 
 - [ ] 1.1 The keyed diff maps a matched key to the element at its index after the patch. Verify: four cases of `reconciler.spec.ts` fail on main's reconciler, and with a move pass that only skips a detached element
+- [ ] 1.2 Siblings that repeat a key are matched first to first. Verify: five cases of `reconciler.spec.ts` fail on a map of each key to its last new child, and three of them on one that matches a repeated key once
 
 ## 2. The children a container wraps (#2566)
 
 - [ ] 2.1 A grid's row, a stack's cell and a custom layout's wrapper carry their child's key on both producers. Verify: four cases of `keyed-wrapped-children.spec.ts` fail on main's lowerings, and the parity cases `navigable-keyed-rows`, `stack-keyed-layers` and `custom-layout-keyed-children` fail with either producer alone changed
+- [ ] 2.2 That key is the child's own, never one read from what it lowered to. Verify: the row that keyed its own root anew loses its elements with the key read from the lowered child, and the first two parity cases fail with either producer reading it there
 
 ## 3. Proof
 
-- [ ] 3.1 The runtime's whole suite and the .NET suites
-- [ ] 3.2 A page in a browser whose keyed grid rows rotate, on the bundle the build wrote. Verify: the focused cell is the same element after the rotation
-- [ ] 3.3 The ledger entry under `docs/ledger/`, citing #2565 and #2566
+- [ ] 3.1 The served runtime's delta, measured against the commit the branch leaves main at
+- [ ] 3.2 The runtime's whole suite and the .NET suites
+- [ ] 3.3 A page in a browser whose keyed grid rows rotate, on the bundle the build wrote. Verify: the focused cell is the same element after the rotation
+- [ ] 3.4 The ledger entry under `docs/ledger/`, citing #2565 and #2566

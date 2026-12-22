@@ -221,7 +221,7 @@ internal sealed partial class WebLoweringVisitor
         };
         cell.Children.Add(content);
         // The cell is the sibling a reorder of the layers matches, so it carries the layer's key (TS twin, #2566).
-        cell.Key = content.Key;
+        CarryKey(raw, cell);
         return cell;
     }
 

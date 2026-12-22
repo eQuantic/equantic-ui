@@ -19,6 +19,7 @@ import fixture from './component-parity.fixture.json';
 import { photonTheme } from './design-system.generated';
 import { lowerVisualNode } from './lowering';
 import { measurePhotonText, setPhotonTheme } from './photon-context';
+import { StatelessComponent } from '../core/component';
 import type { HtmlNode } from '../core/types';
 import { TAKES_KEY_FIRST } from '../dom/shortcuts';
 import { VisualNodeComponent } from './visual-node-component';
@@ -1046,12 +1047,17 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'navigable-keyed-rows': still(
       new Navigable(
         () => undefined,
-        [gridRow(null, 'Name'), gridRow('a', 'Ada'), gridRow('b', 'Bo')] as never,
+        [gridRow(null, 'Name'), gridRow('a', 'Ada'), gridRow('b', 'Bo'), new Building(gridRow('c', 'Cy'))] as never,
         { label: 'People', hasHeaderRow: true },
       ),
     ),
     'stack-keyed-layers': still(
-      stacked(keyed('a', word('Under')), word('Between'), keyed('b', new Positioned(word('Over') as never, 0))),
+      stacked(
+        keyed('a', word('Under')),
+        word('Between'),
+        keyed('b', new Positioned(word('Over') as never, 0)),
+        new Building(keyed('c', word('Built'))),
+      ),
     ),
     'custom-layout-keyed-children': still(
       placed(new LayoutId('first', word('First') as never, { key: 'a' } as never), new LayoutId('second', word('Second') as never)),
@@ -1391,6 +1397,17 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         ),
     ),
   };
+}
+
+/** A component of no key that builds `root`, which may carry one (the C# `Building`). */
+class Building extends StatelessComponent {
+  constructor(private readonly root: unknown) {
+    super();
+  }
+
+  build(): never {
+    return this.root as never;
+  }
 }
 
 /** A bridge rendered in a document of another theme (C# twin: `Bridged`'s `document`), the page's put back after it. */

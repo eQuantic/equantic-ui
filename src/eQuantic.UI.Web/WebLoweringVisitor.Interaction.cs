@@ -387,7 +387,7 @@ internal sealed partial class WebLoweringVisitor
             {
                 row.Children.Add(lowered);
                 // The wrapper is the sibling the browser's reconciler matches, so it carries the row's key (#2566).
-                row.Key = lowered.Key;
+                CarryKey(navigable.Rows[index], row);
                 if (navigable.HasHeaderRow && index == 0) MarkColumnHeaders(lowered);
             }
             // The cells are IDENTIFIED — an aria-activedescendant pointing at an id nothing

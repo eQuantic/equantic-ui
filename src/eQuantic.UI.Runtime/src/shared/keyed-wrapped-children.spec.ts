@@ -25,6 +25,41 @@ class KeyedItem extends StatelessComponent {
   }
 }
 
+/** A component of no key whose build keys its own root, every instance under the one key. */
+class KeyingItsRoot extends StatelessComponent {
+  constructor(
+    private readonly id: string,
+    private readonly root: (id: string, key: string) => unknown,
+  ) {
+    super();
+  }
+
+  build(): never {
+    return this.root(this.id, 'one for all') as never;
+  }
+}
+
+/** A grid's row that keys what it builds by a state of its own, and changes it. */
+class RekeyedRow extends StatefulComponent {
+  private rowKey = 'first';
+
+  constructor(private readonly id: string) {
+    super();
+  }
+
+  adoptConfig(): void {}
+
+  rekey(): void {
+    this.setState(() => {
+      this.rowKey = 'second';
+    });
+  }
+
+  build(): never {
+    return row(this.id, this.rowKey) as never;
+  }
+}
+
 /** A page that draws three items in its container's order, and rotates them. */
 class Page extends StatefulComponent {
   order = ['a', 'b', 'c'];
@@ -41,6 +76,10 @@ class Page extends StatefulComponent {
     this.setState(() => {
       this.order = [...this.order.slice(1), this.order[0]];
     });
+  }
+
+  redraw(): void {
+    this.setState(() => undefined);
   }
 
   build(): Column {
@@ -106,5 +145,37 @@ describe('keyed children a container wraps', () => {
 
   it.each(cases)('%s are drawn in their new order when none carries a key', async (_, drawn, item) => {
     await keptThroughARotation(drawn, item, false);
+  });
+
+  // The key a component's build gives its own root is no key of the component's: it names no sibling, and every
+  // instance repeats it.
+  const keyingTheirRoots: [string, (children: readonly unknown[]) => unknown, Item][] = [
+    ["a navigable grid's rows", grid, row],
+    ["a stack's layers", stack, (id, key) => press(id, key)],
+  ];
+
+  it.each(keyingTheirRoots)('%s that key their own roots alike are drawn once each when they reorder', async (_, drawn, root) => {
+    await keptThroughARotation(drawn, (id) => new KeyingItsRoot(id, root), false);
+  });
+
+  it('a row that keyed its own root anew keeps its elements when the page draws again', async () => {
+    document.body.innerHTML = '';
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const rows: RekeyedRow[] = [];
+    const page = new Page(grid, (id) => rows[rows.push(new RekeyedRow(id)) - 1], false);
+    page.mount(container);
+    await nextFrame();
+    const cell = () => container.querySelector('[aria-label="item b"]')!;
+    const mounted = cell();
+
+    rows[1].rekey();
+    await nextFrame();
+    const rekeyed = cell();
+    expect(rekeyed, 'the row is another one to its own component').not.toBe(mounted);
+    page.redraw();
+    await nextFrame();
+
+    expect(cell(), 'nothing of the row changed since').toBe(rekeyed);
   });
 });

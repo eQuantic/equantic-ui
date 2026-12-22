@@ -476,14 +476,17 @@ public class ComponentParityFixtureTests
             new(new Icon(new IconGlyph("pack", "M1 1h3v3H1z")), "Pack"),
             new(new Icon(Icons.Mail, color: Theme.TextPrimary), "Mail"),
         ], 0), NoPresses),
-        // The element each row of a grid is lowered inside carries the row's key, and none where the row has none (#2566).
-        ("navigable-keyed-rows", new Navigable(_ => { }, [GridRow(null, "Name"), GridRow("a", "Ada"), GridRow("b", "Bo")])
+        // The element each row of a grid is lowered inside carries the row's key, and none where the row has none: the key
+        // the build of a row that is a component gives its own root stays on that root (#2566).
+        ("navigable-keyed-rows", new Navigable(_ => { },
+                [GridRow(null, "Name"), GridRow("a", "Ada"), GridRow("b", "Bo"), new Building(GridRow("c", "Cy"))])
             { Label = "People", HasHeaderRow = true }, NoPresses),
         // So does the cell a stack lowers a layer in, and the wrapper a custom layout lowers a LayoutId in (#2566).
         ("stack-keyed-layers", Stacked(
             new Text("Under", TypeRole.BodyM, Theme.TextPrimary) { Key = "a" },
             new Text("Between", TypeRole.BodyM, Theme.TextPrimary),
-            new Positioned(new Text("Over", TypeRole.BodyM, Theme.TextPrimary), top: 0) { Key = "b" }), NoPresses),
+            new Positioned(new Text("Over", TypeRole.BodyM, Theme.TextPrimary), top: 0) { Key = "b" },
+            new Building(new Text("Built", TypeRole.BodyM, Theme.TextPrimary) { Key = "c" })), NoPresses),
         ("custom-layout-keyed-children", Placed(
             new LayoutId("first", new Text("First", TypeRole.BodyM, Theme.TextPrimary)) { Key = "a" },
             new LayoutId("second", new Text("Second", TypeRole.BodyM, Theme.TextPrimary))), NoPresses),
@@ -1019,6 +1022,12 @@ public class ComponentParityFixtureTests
     }
 
     private sealed class Unplaced : MultiChildLayoutDelegate;
+
+    /// <summary>A component of no key that builds <paramref name="root"/>, which may carry one.</summary>
+    private sealed class Building(VisualNode root) : StatelessComponent
+    {
+        public override VisualNode Build(ComponentContext context) => root;
+    }
 
     /// <summary>A row of one cell, under <paramref name="key"/>.</summary>
     private static Row GridRow(string? key, string cell)

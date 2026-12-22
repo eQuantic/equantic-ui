@@ -430,6 +430,17 @@ function setWalkAmbients(ambients: WalkAmbients): void {
 }
 
 /**
+ * Writes `node`'s Key on `element`, where the reconciler matches it among its siblings (C# twin: `CarryKey`). A
+ * container that lowers a child inside an element of its own writes the CHILD's key on that element with it, never the
+ * key it finds on what the child lowered to: a component's build may key its own root, and that key names it to nobody
+ * outside, repeats in every instance, and changes when the component is lowered alone (#2566).
+ */
+export function carryKey(node: VisualNodeValue, element: HtmlNode): void {
+  const { key } = node as { key?: string | null };
+  if (key) element.key = key;
+}
+
+/**
  * What the funnel writes on the element a node lowered to (the C# `WebLoweringVisitor.Decorate`
  * twin). A function of its own, apart from the dispatch, for the one place that builds a node's
  * element without dispatching the node: a container placing an AdaptiveNode's arms itself
@@ -442,8 +453,7 @@ export function decorate(node: VisualNodeValue, lowered: HtmlNode | null): HtmlN
   // row, not a rewritten one, and the focus, the hover and the scroll state on its element move
   // with it (the reconciler's moveKept, #2500). The C# twin (WebLoweringVisitor.Decorate) writes
   // the same field; SSR emits no attribute for it.
-  const keyed = node as { key?: string | null };
-  if (lowered && keyed.key) lowered.key = keyed.key;
+  if (lowered) carryKey(node, lowered);
 
   // The C# twin writes exactly this (WebRealizer.LowerNode), because an in-page link may point at
   // ANY node — and because SSR and hydration disagreeing by one attribute is a diverged tree.

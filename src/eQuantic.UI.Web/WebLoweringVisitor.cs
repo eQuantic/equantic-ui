@@ -215,6 +215,18 @@ internal sealed partial class WebLoweringVisitor(
     }
 
     /// <summary>
+    /// Writes <paramref name="node"/>'s key on <paramref name="element"/>, where the browser's reconciler matches it
+    /// among its siblings (TS twin: <c>carryKey</c>). A container that lowers a child inside an element of its own writes
+    /// the CHILD's key on that element with it, never the key it finds on what the child lowered to: a component's build
+    /// may key its own root, and that key names it to nobody outside, repeats in every instance, and changes when the
+    /// component is lowered alone (#2566).
+    /// </summary>
+    private static void CarryKey(VisualNode node, HtmlElement element)
+    {
+        if (node.Key is { Length: > 0 } key) element.Key = key;
+    }
+
+    /// <summary>
     /// What the funnel writes on the element a node lowered to. A method of its own, apart from the
     /// dispatch, for the one place that builds a node's element without dispatching the node: a
     /// container placing an AdaptiveNode's arms itself (<see cref="Place"/>), whose wrapper is still
@@ -228,7 +240,7 @@ internal sealed partial class WebLoweringVisitor(
         // from the third position to the first is a MOVED row, not a rewritten one. Written in the
         // funnel because it belongs to every node; SSR emits no attribute for it, so the DOM is
         // unchanged and the twin in lowering/walk.ts writes exactly the same field.
-        if (lowered is not null && node.Key is { Length: > 0 } key) lowered.Key = key;
+        if (lowered is not null) CarryKey(node, lowered);
 
         // The one funnel every node passes through, which is where a property that belongs to ALL
         // of them has to be written — an in-page link may point at any node, not at a chosen few.

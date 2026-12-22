@@ -25,7 +25,7 @@ import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
 import { PRESSABLE_RESET, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, atomicAttrs, chordId, controlAtRoot, element, pct, prependClass, px, sizeValue, towardEnd } from './styles';
-import { liveInEnclosingArms, lowerNode, pathScope, walkState } from './walk';
+import { carryKey, liveInEnclosingArms, lowerNode, pathScope, walkState } from './walk';
 import { containerSettle, semanticsHost } from './semantics';
 import { capsAt, drawsNoBox, fills } from './containers';
 
@@ -759,7 +759,7 @@ export function lowerNavigable(node: NavigableNode, context: LoweringContext, pa
       row.children.push(lowered);
       // The wrapper is the sibling the reconciler matches, so it is the wrapper that carries the row's key: one level
       // down, the key matched nothing, and a reorder rebuilt every row with the focus and the state in it (#2566).
-      if (lowered.key) row.key = lowered.key;
+      carryKey(rows[index], row);
       if (isHeader) markColumnHeaders(lowered);
     }
     // The cells are IDENTIFIED — an aria-activedescendant pointing at an id nothing carries is a

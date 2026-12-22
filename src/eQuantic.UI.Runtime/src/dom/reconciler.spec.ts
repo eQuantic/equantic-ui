@@ -177,6 +177,32 @@ describe('Reconciler Keyed Diffing', () => {
 
     expect(tagsOf(rootEl)).toEqual(['b', 'section', 'i']);
   });
+
+  // #2566: siblings that share a key are matched in order, as the element engine matches them. All of them matched one
+  // new child, so the parent kept the others beside a new one: four children for three, one of them drawn by nothing.
+  for (const [from, to, kept] of [
+    ['TTA', 'ATT', { 0: 2, 1: 0, 2: 1 }],
+    ['TTA', 'BTC', { 1: 0 }],
+    ['ATB', 'TCT', { 0: 1 }],
+    ['TUTU', 'UTUT', { 0: 1, 1: 0, 2: 3, 3: 2 }],
+    ['TTTA', 'BTTC', { 1: 0, 2: 1 }],
+  ] as [string, string, Record<number, number>][]) {
+    it(`matches the children that repeat a key in order, from ${from} to ${to}`, () => {
+      const list = (keys: string) => h('div', 'root', [...keys].map((key) => h(key.toLowerCase(), key)));
+      const oldV = list(from);
+      reconciler.reconcile(parent, null, oldV);
+      const rootEl = parent.childNodes[0] as HTMLElement;
+      const before = Array.from(rootEl.childNodes);
+
+      reconciler.reconcile(parent, oldV, list(to), 0);
+
+      expect(tagsOf(rootEl)).toEqual([...to].map((key) => key.toLowerCase()));
+      const keptFrom = Object.fromEntries(
+        Array.from(rootEl.childNodes).map((node, index) => [index, before.indexOf(node)]).filter(([, old]) => old >= 0),
+      );
+      expect(keptFrom).toEqual(kept);
+    });
+  }
 });
 
 const SVG_NS = 'http://www.w3.org/2000/svg';

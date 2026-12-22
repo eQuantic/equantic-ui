@@ -684,10 +684,16 @@ export class Reconciler {
       // s1 (old length) unused
       const s2 = newEndIdx - newStartIdx + 1;
 
+      // The new child each key names, and for one whose key repeats further on, where it repeats. Siblings that share
+      // a key are matched first to first and second to second, as the element engine matches them (C#
+      // `NodeElement.NextUnclaimed`): matched all to one new child, the others stayed in the parent, drawn by nothing.
       const keyMap = new Map<string | number, number>();
-      for (let i = newStartIdx; i <= newEndIdx; i++) {
+      const repeatsAt = new Int32Array(s2);
+      for (let i = newEndIdx; i >= newStartIdx; i--) {
         const key = newCh[i].key;
-        if (key != null) keyMap.set(key, i);
+        if (key == null) continue;
+        repeatsAt[i - newStartIdx] = keyMap.get(key) ?? 0;
+        keyMap.set(key, i);
       }
 
       // 0 means new node must be mounted
@@ -709,6 +715,12 @@ export class Reconciler {
 
         if (oldNode.key != null) {
           newIndex = keyMap.get(oldNode.key);
+          if (newIndex !== undefined) {
+            // Taken: the next old child of this key takes the next new one, and is removed where there is none.
+            const next = repeatsAt[newIndex - newStartIdx];
+            if (next > 0) keyMap.set(oldNode.key, next);
+            else keyMap.delete(oldNode.key);
+          }
         } else {
           // Try to find keyless match
           for (let j = 0; j < s2; j++) {
