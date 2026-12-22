@@ -22,6 +22,6 @@
 
 ## 3. Proof and archive
 
-- [x] 3.1 The full local suites, `TestRuntime` and the samples build and pass, the parity fixture and the variant
-  matrix unchanged
+- [ ] 3.1 The solution and its samples build, `TestRuntime` passes, the slice's tests pass and fail over the library
+  with knobs dropped or crossed, and the parity fixture and the variant matrix are unchanged. The full suites are CI's
 - [x] 3.2 `./scripts/check-openspec.sh`, then `openspec archive lists-and-trees-take-every-knob-through-their-factory --yes`
