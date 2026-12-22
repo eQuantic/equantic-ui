@@ -18,14 +18,16 @@ namespace eQuantic.UI.Native.Components;
 public sealed partial class PhotonHost
 {
     /// <summary>The one walk of this host. Photon wraps at the outermost edge, so a Tab from the last control goes to
-    /// the first.</summary>
-    private readonly FocusManager _focus = new(leavesViewAtRoot: false);
+    /// the first. A move by direction measures a stop by the box the frame drew it in (#1898), kept on its place.</summary>
+    private readonly FocusManager _focus = new(leavesViewAtRoot: false, boundsOf: position => ((FocusPlace)position).Bounds);
 
-    /// <summary>What the manager knows a stop by: the stop's id, and the frame that last held it.</summary>
+    /// <summary>What the manager knows a stop by: the stop's id, the frame that last held it, and the box it was drawn in
+    /// there, on screen (the input sink places a stop through the transforms and the scrolls above it).</summary>
     private sealed class FocusPlace(int id)
     {
         public int Id { get; } = id;
         public int Seen { get; set; }
+        public Rect Bounds { get; set; }
     }
 
     private readonly Dictionary<int, FocusPlace> _places = [];
@@ -60,6 +62,7 @@ public sealed partial class PhotonHost
             var stop = stops[i];
             if (!_places.TryGetValue(stop.Id, out var place)) _places.Add(stop.Id, place = new FocusPlace(stop.Id));
             place.Seen = _attachedFrames;
+            place.Bounds = stop.Bounds;
             _traversal.Add(new TraversalStop(place, frame.ChainOf(stop) ?? NoFocusNodes));
         }
         foreach (var (id, place) in _places)

@@ -42,7 +42,7 @@ The existing idioms this principle produced, to imitate rather than reinvent:
   `TypeRole`, `PhotonEntitlements.AllowJit`).
 - **`appsettings.json` + the standard configuration binder** for what varies per environment.
 - **MSBuild properties in the csproj** for build-time facts, named like .NET's own
-  (`EQuanticSigningIdentity` beside `PublishAot`).
+  (`EqSigningIdentity` beside `PublishAot`).
 
 ### The vocabulary speaks NO target's language
 
@@ -311,7 +311,7 @@ is not the owner's.
    request waits for the owner's: the owner's own pull requests, every session's included, are
    approved by `.github/workflows/approve-owner-pull-requests.yml` (#1847), which runs on
    `pull_request_target` as `main` holds it and approves only when the author, the actor of the event and
-   every commit are the owner's account. A pull request's own run skips the four macOS jobs, which hold the scarcest
+   every commit are the owner's account. A pull request's own run skips the three macOS jobs, which hold the scarcest
    runners and report as skipped, satisfying their checks: the queue's run is the one that runs them
    (#1385), and a pull request that changes the Apple track asks for them on its branch first with
    `gh workflow run ci.yml --ref <branch>`. Until the queue is on, when `main` moved after the CI ran, merge `main` into the
@@ -607,7 +607,7 @@ committed `metallib` untouched.
 ### Development Workflow (building the samples)
 
 The samples build against the framework PROJECTS, never against packages. `Sdk.props` sees the source
-tree beside it (`IsEQuanticDevMode`) and swaps every `PackageReference` for a `ProjectReference`;
+tree beside it (`_EqSourceTree`, the SDK's own switch) and swaps every `PackageReference` for a `ProjectReference`;
 `Sdk.targets` runs the `eqc` and `eqicon` the graph just built (`_EqSourceTree`). The two tools are
 `ProjectReference` edges with `ReferenceOutputAssembly=false`, so a cold `dotnet build` orders them
 itself — no bootstrap pack, no local feed, no cache step between an edit and the sample that shows it:
@@ -622,7 +622,7 @@ project's `BundleRuntime` target writes with the embedded bun (from
 since a sample references the Server. It is the one writer of the bundle (#335).
 
 To validate a change through the REAL consumer path — packages, `global.json`, restore — pack a local
-feed and consume it from an app; `dotnet msbuild -t:ClearEQuanticCache` clears every `equantic.*`
+feed and consume it from an app; `dotnet msbuild -t:EqClearCache` clears every `equantic.*`
 package from the NuGet cache between repacks. The recipe is the wiki's
 [BuildFlow](https://github.com/equantic/equantic-ui/wiki/BuildFlow) page, "Consuming an unreleased
 SDK from local packages". `artifacts/packages/` is part of neither flow: the Debug auto-pack that once
@@ -662,7 +662,10 @@ src/
 ├── eQuantic.UI.Templates/      # dotnet new equantic-app / equantic-native
 ├── eQuantic.UI.Codegen/        # Writers for generated files (one CodeWriter, one writer per file type)
 ├── eQuantic.UI.Web.Build/      # Generators of the runtime's TypeScript twins (design system, enum unions, icons, SDK strings)
-├── eQuantic.UI.Design*/        # The visual editor's design host
+├── eQuantic.UI.Design/         # The design engine: a library (surface `tool`) an editor or a server composes
+│                               # with AddDesignEngine(); every protocol method is an IDesignOperation
+├── eQuantic.UI.Design.Host/    # eqdesign, the engine's stdio host, which the VS Code extension starts
+├── eQuantic.UI.Design.Photon/  # eqphoton, the renderer the engine starts per native frame (packed inside it)
 └── eQuantic.UI.<Pack>/         # Icon catalogs (Lucide, Heroicons, …), Charts.ChartJs/.ApexCharts, Gtm, Images, Lottie, Email, Material
 ```
 
@@ -680,7 +683,7 @@ eQuantic.UI follows a **self-contained package architecture** where each package
 
 1. ✅ Each package is self-contained (no embedding of other packages' artifacts)
 2. ✅ SDK references packages via NuGet-generated `$(Pkg*)` properties
-3. ✅ Reads whatever version NuGet resolved — the packages ship at ONE version and the SDK pins its siblings to its own
+3. ✅ Reads whatever version NuGet resolved — the packages ship at ONE version and the SDK pins its siblings to its own, and an opt-in `eQuantic.UI.*` reference an app writes with no `Version` takes it too (another version is EQ4010)
 4. ✅ No artifact duplication across packages
 5. ✅ Clear interfaces between packages
 
@@ -703,13 +706,13 @@ See [wiki/PackageArchitecture](https://github.com/equantic/equantic-ui/wiki/Pack
 ```
 dotnet build
     ↓
-MSBuild: CompileEQuanticUI (BeforeTargets="Build")
+MSBuild: EqCompile (BeforeTargets="Build")
     ↓
 1. Roslyn parse /Pages/**/*.cs + Components source from $(PkgeQuantic_UI_Components) (or src/eQuantic.UI.Components beside a source tree)
 2. Detect StatefulComponent/StatelessComponent classes
 3. Generate TypeScript intermediate (.ts files)
 4. Invoke embedded Bun for bundling
-5. CopyEQuanticRuntime: Copy the runtime's set (runtime.js, the modules it does not carry, their chunks and runtime.modules.json) from $(PkgeQuantic_UI_Server)/tools/runtime (or the Server project's own wwwroot/runtime/ beside a source tree)
+5. EqCopyRuntime: Copy the runtime's set (runtime.js, the modules it does not carry, their chunks and runtime.modules.json) from $(PkgeQuantic_UI_Server)/tools/runtime (or the Server project's own wwwroot/runtime/ beside a source tree)
 6. Output: wwwroot/_equantic/
    ├─ runtime/ (the Server's set, byte for byte; runtime.js is its core)
    └─ *.js (compiled components)
@@ -866,7 +869,7 @@ request):
    page's fields around a hot reload) is `runtime.dev.js`, the same boot from `Resources/boot.dev.ts`,
    which the server names in the import map instead in Development and under hot reload (#1359)
 2. **`<Component>.js`**, and a **`.js.map`** only where a developer is debugging — one module per
-   page or component, flat. The map carries the C# it came from, so `EQuanticSourceMaps` is `full`
+   page or component, flat. The map carries the C# it came from, so `EqSourceMaps` is `full`
    in Debug and `none` everywhere else (`external` writes one without the C# for an error reporter),
    its sources are named inside the project, and a publish never takes one (#352). `boot.ts` imports
    the page's module dynamically on navigation, so per-route lazy loading falls out of the module
@@ -1080,11 +1083,12 @@ a surface class, derived in `Directory.Build.targets` from its name and written 
 - `contract`: what an app compiles against, and what the compatibility promise covers from 1.0. The
   vocabulary, the components, the charts, the web realizer, the server, the integrations and the
   icon packs, and every new project unless it says otherwise.
-- `tool`: the SDK's own tools, `eQuantic.UI.Compiler` and `eQuantic.UI.Codegen`. A package publishes
-  them (the site's playground compiles C# through the compiler's), and their surface serves the SDK,
-  so it is never promised and its removals are free at any version. The packages' descriptions say so.
-  eqc, eqicon, the MSBuild tasks inside the SDKs and the two source generators ship inside packages
-  without declaring an API, and each sets `_EqSurface` to `tool` itself. `scripts/check-package-surface.cs`,
+- `tool`: the SDK's own tools, `eQuantic.UI.Compiler`, `eQuantic.UI.Codegen` and `eQuantic.UI.Design`, the
+  design engine. A package publishes them (the site's playground compiles C# through the compiler's, an
+  editor or a server composes the design engine), and their surface serves the SDK's tools, so it is
+  never promised and its removals are free at any version. The packages' descriptions say so.
+  eqc, eqicon, eqphoton, the MSBuild tasks inside the SDKs and the two source generators ship inside
+  packages without declaring an API, and each sets `_EqSurface` to `tool` itself. `scripts/check-package-surface.cs`,
   in CI's packaging job, reads every assembly of this repository in every package and fails on one
   with no class.
 - `experimental`: the native track, `eQuantic.UI.Native.*`, which 1.0 does not promise yet (#324).
@@ -1155,9 +1159,9 @@ entry once the site is built from that release: the releases from .76 to .80 wro
 
 The analyzer holds C# signatures and nothing else, and the product principle puts the rest of what an
 app writes in its csproj, its appsettings and its `dotnet new` line. That surface is
-`tests/eQuantic.UI.Web.Tests/developer-surface.baseline.txt` — every `EQuantic…`/`Eqc…` property
-the two SDKs define or read, every configuration section the source binds, every template
-parameter and choice — pinned by `DeveloperSurfaceContractTests` and regenerated with
+`tests/eQuantic.UI.Web.Tests/developer-surface.baseline.txt` — every `Eq…`/`Eqc…` property
+and item metadata the two SDKs define or read, every configuration section the source binds (all under
+the root `Eq`), every template parameter and choice — pinned by `DeveloperSurfaceContractTests` and regenerated with
 `EQ_UPDATE_DEVELOPER_SURFACE=1`. A line that leaves it is a break an app meets as a setting silently
 ignored, so it goes in the notes beside the `*REMOVED*` lines: `git diff v<previous>..v<this> --
 tests/eQuantic.UI.Web.Tests/developer-surface.baseline.txt` is the rest of the change of surface.
