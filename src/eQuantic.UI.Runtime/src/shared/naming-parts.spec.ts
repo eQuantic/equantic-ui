@@ -217,7 +217,7 @@ describe('the parts that name and describe a field, a group and a check, on the 
 
   // A combobox is a nameable control (#2061; C# twin: NamingPartsNameAComboboxTests).
   const combobox = (label?: string) =>
-    new Anchored(new Pressable(text('Lisbon'), () => {}, label ? { label } : undefined), column(), 'bottomStart', null, 4, false, null, false, false, 'listbox');
+    new Anchored(new Pressable(text('Lisbon'), () => {}, label ?? null), column(), 'bottomStart', null, 4, false, null, false, false, 'listbox');
 
   it('names a combobox by the part beside it', () => {
     const tree = lower(column(new LabelPart(line(text('City'))), combobox()));
