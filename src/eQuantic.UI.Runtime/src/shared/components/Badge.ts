@@ -53,8 +53,8 @@ export class Badge extends StatelessComponent {
         return new Box(new BoxStyle({ height: height, minWidth: height, padding: EdgeInsets.symmetric(slot?.countPaddingX ?? 4, 0), background: fill, cornerRadius: new CornerRadii(theme.shape('full')), borderWidth: ring, borderColor: ringColor }), content);
     }
 
-    static asDot(variant: $VariantValue = 'destructive') {
-        return new Badge(0, 99, variant, null, false, true);
+    static asDot(variant: $VariantValue = 'destructive', key: any = null) {
+        return new Badge(0, 99, variant, null, false, true, false, { key: key });
     }
 
     static over(content: VisualNode, count: number) {

@@ -37,7 +37,8 @@ public sealed class Badge : StatelessComponent
     /// (attach via Stack + Positioned(top: −4, end: −4)).</summary>
     public bool Ring { get; }
 
-    public static Badge AsDot(Variant variant = Variant.Destructive) => new(0, 99, variant, dot: true);
+    public static Badge AsDot(Variant variant = Variant.Destructive, string? key = null) =>
+        new(0, 99, variant, dot: true) { Key = key };
 
     /// <summary>
     /// The badge OVERLAY of spec B7: the count pins to the content's top-end corner, ringed so it

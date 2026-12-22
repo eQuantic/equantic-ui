@@ -22,8 +22,8 @@ public static class ChartsUI
     public static BarChart BarChart(IReadOnlyList<ChartSeries> series, CategoryAxis categories,
         ValueAxis? values = null, BarLayout layout = BarLayout.Grouped,
         ChartOrientation orientation = ChartOrientation.Vertical, string? title = null,
-        string? subtitle = null, float plotHeight = Charts.BarChart.DefaultPlotHeight) =>
-        new(series, categories, values, layout, orientation, title, subtitle, plotHeight);
+        string? subtitle = null, float plotHeight = Charts.BarChart.DefaultPlotHeight, string? key = null) =>
+        new(series, categories, values, layout, orientation, title, subtitle, plotHeight) { Key = key };
 
     // The three below take PASCAL-CASE parameters, alone on either surface, because they mirror
     // POSITIONAL RECORDS: a record's positional parameters ARE its properties, so `Name` is the
