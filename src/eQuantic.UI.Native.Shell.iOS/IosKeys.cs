@@ -33,6 +33,13 @@ internal static class IosKeys
         _ => null,
     };
 
+    /// <summary>What a chord's key is named by: the character it types with ⌥, which is how a layout reaches some keys
+    /// (a German keyboard's ⌥5 is the bracket), and <see cref="Character"/> otherwise.</summary>
+    public static string Typed(UIKey key, KeyModifiers modifiers) =>
+        (modifiers & KeyModifiers.Alt) != 0 && key.Characters is { Length: > 0 } typed && !char.IsControl(typed[0])
+            ? typed
+            : Character(key);
+
     /// <summary>What the key types with no modifier held, lower-cased: the name a chord like ⌘K is
     /// written against.</summary>
     public static string Character(UIKey key) =>

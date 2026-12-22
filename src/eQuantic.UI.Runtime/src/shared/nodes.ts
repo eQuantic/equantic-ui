@@ -1373,6 +1373,7 @@ export interface CodeSurfaceModelLike {
     modifiers: number,
     convention: KeyboardConventionValue,
     clipboard: unknown,
+    unmodified?: string | null,
   ): boolean;
   handleText(text: string): boolean;
   setComposition(text: string): boolean;

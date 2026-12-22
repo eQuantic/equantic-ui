@@ -52,6 +52,28 @@ public static class MacKeys
     };
 
     /// <summary>
+    /// The character <see cref="NameOf"/> names a press by. With ⌃ held AppKit answers the control character the key
+    /// makes (⌃G is U+0007), where a browser answers the letter, so no chord written ⌃G could match (#2629): it is
+    /// the character the key types with ⇧ alone then, the event's <c>charactersIgnoringModifiers</c>.
+    /// </summary>
+    public static string CharacterOf(string characters, string ignoringModifiers) =>
+        characters.Length > 0 && char.IsControl(characters[0]) && ignoringModifiers.Length > 0
+            ? ignoringModifiers
+            : characters;
+
+    /// <summary>
+    /// The key a press with ⌥ stands on, where ⌥ changed the character it types, or null where <paramref name="name"/>
+    /// already says it: ⌥⌘C types "ç" on a US keyboard, and it is C (#2629). <paramref name="unmodified"/> is what the
+    /// key types with no modifier at all, which the layout answers, so the A of an AZERTY keyboard is A.
+    /// </summary>
+    public static string? UnmodifiedOf(ushort keyCode, Primitives.KeyModifiers modifiers, string name, string unmodified) =>
+        (modifiers & Primitives.KeyModifiers.Alt) == 0 || NameOf(keyCode, "").Length > 0
+            || unmodified.Length == 0 || char.IsControl(unmodified[0])
+            || string.Equals(name, unmodified, StringComparison.OrdinalIgnoreCase)
+            ? null
+            : unmodified;
+
+    /// <summary>
     /// Whether the key is one of F1 to F20. Such a key composes nothing, so it never goes through the
     /// input method: it is a command, and the input context would take it and answer for it.
     /// </summary>
