@@ -79,6 +79,24 @@ public class RegexConformanceTests
                 .Select(m => m.Index + ":" + m.Length));
             """);
 
+    /// <summary>.NET's first reading of a pattern closes <c>[a-[](]]</c> at its first <c>]</c> and counts the <c>(</c> that
+    /// follows, and its second reads the whole class. The group it counted has a number and never matches.</summary>
+    [SkippableTheory]
+    [InlineData(@"[a-[](]](?<n>x)")]
+    [InlineData(@"[a-[](]](x)\1")]
+    [InlineData(@"[a-[](b)]](?<n>x)(y)")]
+    [InlineData(@"[a-[](?<q>]](?<n>x)(y)")]
+    [InlineData(@"[a-[](?<5>]](?<n>x)(y)")]
+    [InlineData(@"[a-z-[](]](?<n>x)(y)")]
+    public void AGroupOnlyTheFirstReadingCounts_HasItsNumberAndNeverMatches(string pattern) =>
+        Same($"""
+            var regex = new Regex({Literal(pattern)});
+            return string.Join(",", regex.GetGroupNames()) + "|" + string.Join(",", regex.GetGroupNumbers()) + "|"
+                + string.Join(" ", regex.Matches("axxy axy (xy").Select(m => m.Index + ":" + m.Length + "("
+                    + string.Join(",", m.Groups.Select(g => g.Name + (g.Success ? g.Index : -1))) + ")"))
+                + "|" + regex.Replace("axxy axy", "[$1$2]");
+            """);
+
     [SkippableFact]
     public void TheGroups_AreNumberedAsDotNetNumbersThem() =>
         Same("""

@@ -77,8 +77,9 @@ internal sealed class RuntimeMetafile
             .Where(entry => entries.Contains(entry.Key) == asked && entry.Value.Contains(output))
             .Select(entry => entry.Key).Order(StringComparer.Ordinal));
 
-        // The same entries but for those asked about, which reach one of the outputs and not another.
-        return reached[CoreOutput].Where(output => output != CoreOutput)
+        // The same entries but for those asked about, which reach one of the outputs and not another. The core's own output is
+        // one of them: what it alone reached is in it, until an entry that reads it too takes it out.
+        return reached[CoreOutput]
             .GroupBy(output => Importers(output, asked: false), StringComparer.Ordinal)
             .Where(group => group.Select(output => Importers(output, asked: true)).Distinct(StringComparer.Ordinal).Count() > 1)
             .Select(group => string.Join(" and ", group.Order(StringComparer.Ordinal)))
