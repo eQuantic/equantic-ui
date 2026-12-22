@@ -1,4 +1,0 @@
-{
-  "deltaBytes": 4,
-  "bought": "SheetView, the base the spreadsheet\u0027s grid and bars share their lifecycle through, now that a component\u0027s twin carries an abstract component of its own (#2246)"
-}

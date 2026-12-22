@@ -1,3 +1,0 @@
-#nullable enable
-eQuantic.UI.Primitives.Canvas.OnPointerCancel.get -> System.Action?
-eQuantic.UI.Primitives.Canvas.OnPointerCancel.init -> void
