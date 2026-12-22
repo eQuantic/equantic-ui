@@ -1,3 +1,4 @@
+using eQuantic.UI.Compiler.Services;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -37,7 +38,7 @@ internal sealed class CallNames(InvocationExpressionSyntax invocation, Conversio
     }
 
     private static bool IsAPrimaryConstructors(ISymbol variable) =>
-        variable.DeclaringSyntaxReferences.Any(declared => declared.GetSyntax().Parent?.Parent is TypeDeclarationSyntax);
+        variable.ReadDeclarations().Any(declared => declared.GetSyntax().Parent?.Parent is TypeDeclarationSyntax);
 
     /// <summary>Whether the receiver or an argument other than <paramref name="argument"/> writes the variable:
     /// <c>Two(ref i, ref cells[i])</c>, <c>Set(ref cells[i], i++)</c>.</summary>
@@ -52,7 +53,7 @@ internal sealed class CallNames(InvocationExpressionSyntax invocation, Conversio
     private bool WrittenByAFunction(ISymbol variable)
     {
         var call = context.SemanticHelper.Original(invocation);
-        if (variable.DeclaringSyntaxReferences is not [var declared] || declared.SyntaxTree != call.SyntaxTree) return true;
+        if (variable.ReadDeclarations() is not [var declared] || declared.SyntaxTree != call.SyntaxTree) return true;
         var member = call.Ancestors().FirstOrDefault(node => node is MemberDeclarationSyntax and not GlobalStatementSyntax) ?? call.SyntaxTree.GetRoot();
         return member.DescendantNodes()
             .Where(node => node is AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax && !node.Span.Contains(declared.Span))
