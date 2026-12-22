@@ -6,11 +6,12 @@
 import { assertNever } from '../../utils/assert-never';
 import type { HtmlNode } from '../../core/types';
 import { floatText, hex, num, tokenValue } from '../css-values';
-import { cssUrl, drawingInherits, svgDataUrl, tileArtwork } from '../tile-artwork';
+import { cssUrl, dataUrlText, drawingInherits, svgDataUrl, tileArtwork } from '../tile-artwork';
 import { getPhotonTheme } from '../photon-context';
+import type { Brush, DrawingPattern, GradientLine, GradientStop, GridPattern, ImagePattern, LayeredBrush, LinearGradient, RadialExtent, RadialGradient, SolidBrush } from '../vocabulary';
 import { ColorToken, Space, StyleChannels } from '../value-types';
-import { atomizeEntries, atomizePseudo } from '../style-atomizer';
-import type { BoxStyleValue, ColorTokenValue, ColorValue, CornerRadiiValue, CurveValue, DrawingPatternValue, EdgeInsetsValue, ImagePatternValue, KeyChordValue, LinearGradientValue, PatternValue, RadialGradientValue, ShadowSpecValue, SizeValueValue, StyleDiffValue, TileLengthValue, TransformValue, TransitionSpecValue } from '../nodes';
+import { CONTROL_FOCUS, CONTROL_PRESSED, HEADER_SCROLLED, atomizeEntries, atomizePseudo } from '../style-atomizer';
+import type { BoxStyleValue, ColorTokenValue, ColorValue, CornerRadiiValue, CurveValue, EdgeInsetsValue, KeyChordValue, ShadowSpecValue, SizeValueValue, StyleDiffValue, TileLengthValue, TransformValue, TransitionSpecValue, VectorDrawingValue } from '../nodes';
 import type { BoxAreaValue, TileRepeatValue } from '../enums.generated';
 import { spaceVariable } from '../space-steps';
 import { Curve, Motion } from '../design-system.generated';
@@ -223,23 +224,6 @@ export function prependClass(node: HtmlNode, semanticClass: string): void {
   node.attributes['class'] = existing ? `${semanticClass} ${existing}` : semanticClass;
 }
 
-/** Mirror of C# TokenCss.Gradient: linear-gradient with light-dark() stops; a `via` midpoint
- * lands as the third stop at its percentage position. */
-export function gradientValue(gradient: LinearGradientValue): string {
-  const direction =
-    gradient.direction === 'toBottom'
-      ? 'to bottom'
-      : gradient.direction === 'toBottomRight'
-        ? 'to bottom right'
-        : gradient.direction === 'toBottomLeft'
-          ? 'to bottom left'
-          : 'to right';
-  const via = gradient.via
-    ? ` ${tokenValue(gradient.via)} ${num((gradient.viaPosition ?? 0.5) * 100)}%,`
-    : '';
-  return `linear-gradient(${direction}, ${tokenValue(gradient.from)},${via} ${tokenValue(gradient.to)})`;
-}
-
 /** Mirror of C# TokenCss.Bezier: the curve's own data, its four points in the record's order. */
 function bezier(easing: CurveValue | undefined): string {
   const c = easing ?? Curve.standard;
@@ -288,15 +272,6 @@ export function motionTransition(motion: TransitionSpecValue, withTransform: boo
   return withTransform
     ? `opacity ${timing}, transform ${timing}, visibility ${timing}`
     : `opacity ${timing}, visibility ${timing}`;
-}
-
-/** Mirror of C# TokenCss.Glow: the elliptical spotlight as a CSS radial-gradient(). */
-function glowValue(glow: RadialGradientValue): string {
-  return (
-    `radial-gradient(${px(glow.radiusX)} ${px(glow.radiusY)} at ` +
-    `${num(glow.centerX * 100)}% ${num(glow.centerY * 100)}%, ` +
-    `${tokenValue(glow.from)}, ${tokenValue(glow.to)})`
-  );
 }
 
 /** Fraction → CSS percentage, mirroring C# TokenCss.Percent ("0.##": -0.35 → "-35%"). */
@@ -420,7 +395,22 @@ export function laidOver(under: StyleDiffValue, over: StyleDiffValue): StyleDiff
 
 /** Spec S5 mirror of the C# AppendDiff — identical declaration strings, pseudo-hashed classes. */
 export function appendDiff(node: HtmlNode, pseudo: string, diff: StyleDiffValue, style: BoxStyleValue): void {
-  appendEntries(node, pseudo, diffEntries(diff, style));
+  appendEntries(node, pseudo, diffEntries(diff, style, variantsOf(pseudo)));
+}
+
+/** The letter of the custom properties a state's varying image reads (C# `VariantsOf`): one per state, since two
+ * states can apply at once. */
+function variantsOf(pseudo: string): string {
+  switch (pseudo) {
+    case CONTROL_FOCUS:
+      return 'f';
+    case CONTROL_PRESSED:
+      return 'a';
+    case HEADER_SCROLLED:
+      return 'c';
+    default:
+      return 'h';
+  }
 }
 
 /** The declarations of a family, as the classes it hashes them to, after the element's own. */
@@ -437,9 +427,8 @@ const NO_COLOR: ColorTokenValue = new ColorToken({ r: 0, g: 0, b: 0, a: 0 });
 
 /** The C# `DiffDeclarations`: the declarations a state's diff carries over the base it changes, in
  * the same order — one builder, so the pseudo path and the simulated path cannot drift apart. */
-export function diffEntries(diff: StyleDiffValue, style: BoxStyleValue): Record<string, string | undefined> {
+export function diffEntries(diff: StyleDiffValue, style: BoxStyleValue, variants = 's'): Record<string, string | undefined> {
   const entries: Record<string, string | undefined> = {};
-  if (diff.background) entries['background-color'] = tokenValue(diff.background);
   if (diff.foreground) entries['color'] = tokenValue(diff.foreground);
   // The border along the edges the BASE draws, in the base's own shape (C# twin, #506): the
   // shorthand for every edge, per-side widths for some, and a width alone in the base's colour.
@@ -459,11 +448,11 @@ export function diffEntries(diff: StyleDiffValue, style: BoxStyleValue): Record<
   const shadows = stateShadowList(style, diff);
   if (shadows !== undefined) entries['box-shadow'] = shadows;
   if (diff.opacity != null) entries['opacity'] = num(diff.opacity);
-  // Every list, padded for the gradient's layer: CSS repeats a short list from its start, so the
-  // base's lists would otherwise shift by one layer under the state (C# twin).
-  if (diff.gradient) {
-    for (const [name, value] of Object.entries(backgroundEntries({ ...style, gradient: diff.gradient })))
-      if (value !== undefined && !name.startsWith('--')) entries[name] = value;
+  // A state's fill replaces the base's whole: CSS replaces each background property on its own, so every list it
+  // writes is written again for the state's layers (C# twin, #2528).
+  if (diff.background) {
+    const bordered = drawsBorder(style) || (diff.borderWidth ?? 0) > 0;
+    Object.assign(entries, replacingEntries(diff.background, style.background, bordered, variants));
   }
   if (diff.backdropBlur != null) {
     const filter = diff.backdropBlur > 0 ? `blur(${px(diff.backdropBlur)})` : 'none';
@@ -496,7 +485,7 @@ const LAYER_DEFAULTS = {
   attachment: 'scroll',
 } as const;
 
-/** The legs a tile's image may vary by, in the order its variants chain (C# `PatternLayers.Legs`). */
+/** The legs an image may vary by, in the order its variants chain (C# `BrushLayers.Legs`). */
 const LEGS: readonly (readonly [dark: boolean, more: boolean])[] = [
   [false, false],
   [false, true],
@@ -515,12 +504,13 @@ function floatPercent(fraction: number): string {
 }
 
 /**
- * The C# `PatternLayers.Varying`: the layer's image directly when it is the same in every mode and
+ * The C# `BrushLayers.Varying`: the layer's image directly when it is the same in every mode and
  * contrast; otherwise one custom property per variant, valid only while the theme's toggles on
  * `:root` select it, read through nested fallbacks — the palette's own decision picks the artwork.
  */
 function varyingImage(
   index: number,
+  prefix: string,
   image: (dark: boolean, more: boolean) => string,
   variants: Record<string, string>,
 ): string {
@@ -531,7 +521,7 @@ function varyingImage(
   const names: string[] = [];
   LEGS.forEach(([dark, more], leg) => {
     if ((!byMode && dark) || (!byContrast && more)) return;
-    const name = `--eq-p${index}-${byMode ? (dark ? 'd' : 'l') : ''}${byContrast ? (more ? 'm' : 's') : ''}`;
+    const name = `--eq-${prefix}${index}-${byMode ? (dark ? 'd' : 'l') : ''}${byContrast ? (more ? 'm' : 's') : ''}`;
     const toggles =
       (byMode ? `var(--eq-on-${dark ? 'dark' : 'light'}) ` : '') + (byContrast ? `var(--eq-on-${more ? 'more' : 'std'}) ` : '');
     variants[name] = toggles + images[leg];
@@ -577,8 +567,8 @@ function tilePosition(anchor: number, offset: number): string {
     : `calc(${floatPercent(anchor)} - ${px(-offset)})`;
 }
 
-/** The C# `PatternLayers.Tile`: the entries a drawing tile and an image tile share. */
-function tileLayer(pattern: DrawingPatternValue | ImagePatternValue, image: string): BackgroundLayer {
+/** The C# `BrushLayers.Tile`: the entries a drawing tile and an image tile share. */
+function tileLayer(pattern: DrawingPattern | ImagePattern, image: string): BackgroundLayer {
   const fit = pattern.fit;
   const anchor = pattern.anchor ?? { x: 0, y: 0 };
   const offset = pattern.offset ?? { x: 0, y: 0 };
@@ -599,83 +589,358 @@ function tileLayer(pattern: DrawingPatternValue | ImagePatternValue, image: stri
   };
 }
 
+/** A fill as the lowering reads it: a brush, a bare token being the solid C#'s conversion made. */
+type Fill = Brush | ColorTokenValue;
+
+/** A brush that paints by itself: every kind but the layered one. */
+type PaintedBrush = SolidBrush | LinearGradient | RadialGradient | GridPattern | DrawingPattern | ImagePattern;
+
+/** The colour of a fill of one colour, or undefined for any other (C#'s `is SolidBrush`). */
+export function solidColor(fill: Fill): ColorTokenValue | undefined {
+  if (!('brushKind' in fill)) return fill;
+  return fill.brushKind === 'solid' ? (fill as SolidBrush).color : undefined;
+}
+
+/** A fill's layers in the order they are painted: a layered brush's own, or the brush itself. */
+function fillLayers(fill: Fill): readonly PaintedBrush[] {
+  if (!('brushKind' in fill)) return [{ brushKind: 'solid', color: fill } as unknown as SolidBrush];
+  return (fill.brushKind === 'layered' ? (fill as LayeredBrush).layers : [fill]) as PaintedBrush[];
+}
+
+/** A linear gradient's line as CSS names it (C# `BrushLayers.Toward`): a side or a corner, or an angle. */
+function toward(line: GradientLine): string {
+  switch (line.kind) {
+    case 'angle':
+      return `${num(line.degrees)}deg`;
+    case 'between':
+      if (line.start.y === line.end.y) return line.end.x > line.start.x ? 'to right' : 'to left';
+      return line.end.y > line.start.y ? 'to bottom' : 'to top';
+    case 'direction':
+      return SIDES[line.direction];
+    default:
+      return assertNever(line.kind, 'gradient line kind');
+  }
+}
+
+const SIDES = {
+  toRight: 'to right',
+  toBottom: 'to bottom',
+  toBottomRight: 'to bottom right',
+  toBottomLeft: 'to bottom left',
+  toLeft: 'to left',
+  toTop: 'to top',
+  toTopRight: 'to top right',
+  toTopLeft: 'to top left',
+} as const;
+
+/** A fraction as a gradient's numbers take it (C# `BrushLayers.Fraction`), to four decimals. */
+function gradientFraction(fraction: number): string {
+  return `${num(Math.fround(fraction) * 100)}%`;
+}
+
+/** A gradient's stops as written (C# `BrushLayers.Stops`), one stop written twice. */
+function writtenStops(stops: readonly GradientStop[]): string {
+  const written = stops.map((stop) =>
+    stop.offset == null ? tokenValue(stop.color) : `${tokenValue(stop.color)} ${gradientFraction(stop.offset)}`);
+  if (written.length === 1) written.push(written[0]);
+  return written.join(', ');
+}
+
+/** The stops of a line between two points on one axis, placed on the side the line runs toward (C# `AlongAxis`). */
+function alongAxis(gradient: LinearGradient): string {
+  const line = gradient.line;
+  const horizontal = line.start.y === line.end.y;
+  let [start, end] = horizontal ? [line.start.x, line.end.x] : [line.start.y, line.end.y];
+  if (end < start) [start, end] = [Math.fround(1 - start), Math.fround(1 - end)];
+  const length = Math.fround(end - start);
+  const written = gradient.resolved.map((stop) =>
+    `${tokenValue(stop.color)} ${gradientFraction(Math.fround(start + Math.fround(stop.offset! * length)))}`);
+  if (written.length === 1) written.push(written[0]);
+  return written.join(', ');
+}
+
+/** A line between two points on a diagonal, as an SVG image with no size of its own (C# `BrushLayers.Picture`). */
+function gradientPicture(gradient: LinearGradient, dark: boolean, more: boolean): string {
+  const line = gradient.line;
+  const stops = gradient.resolved;
+  const first = Math.min(0, stops[0].offset!);
+  const last = Math.max(1, stops[stops.length - 1].offset!);
+  const span = last - first;
+  const at = (from: number, to: number, offset: number): string => `${num((from + Math.fround(to - from) * offset) * 100)}%`;
+  let svg = '<svg xmlns="http://www.w3.org/2000/svg"><linearGradient id="g" gradientUnits="userSpaceOnUse"'
+    + ` x1="${at(line.start.x, line.end.x, first)}" y1="${at(line.start.y, line.end.y, first)}"`
+    + ` x2="${at(line.start.x, line.end.x, last)}" y2="${at(line.start.y, line.end.y, last)}">`;
+  for (const [offset, color] of straight(stops, dark, more)) {
+    svg += `<stop offset="${num((offset - first) / span)}" stop-color="${hex({ ...color, a: 255 })}"`;
+    if (color.a !== 255) svg += ` stop-opacity="${num(color.a / 255)}"`;
+    svg += '/>';
+  }
+  svg += '</linearGradient><rect width="100%" height="100%" fill="url(#g)"/></svg>';
+  return cssUrl(`data:image/svg+xml,${dataUrlText(svg)}`);
+}
+
+type Point2 = readonly [offset: number, color: ColorValue];
+
+/** The points a straight mix draws the premultiplied one with, within half a level (C# `BrushLayers.Straight`). */
+function straight(stops: readonly GradientStop[], dark: boolean, more: boolean): Point2[] {
+  const points: Point2[] = [];
+  const same = (a: ColorValue, b: ColorValue): boolean => a.r === b.r && a.g === b.g && a.b === b.b && a.a === b.a;
+  for (let i = 0; i + 1 < stops.length; i++) {
+    let from = tokenLeg(stops[i].color, dark, more);
+    let to = tokenLeg(stops[i + 1].color, dark, more);
+    if (from.a === 0 && to.a > 0) from = { ...to, a: 0 };
+    if (to.a === 0 && from.a > 0) to = { ...from, a: 0 };
+    const [a, b] = [stops[i].offset!, stops[i + 1].offset!];
+    const previous = points[points.length - 1];
+    if (!previous || previous[0] !== a || !same(previous[1], from)) points.push([a, from]);
+    if (from.a !== to.a && !same({ ...from, a: 0 }, { ...to, a: 0 })) halve(points, a, b, from, to, 0, 1, 6);
+    points.push([b, to]);
+  }
+  if (points.length === 0) {
+    const only = tokenLeg(stops[0].color, dark, more);
+    points.push([stops[0].offset!, only], [stops[0].offset!, only]);
+  }
+  return points;
+}
+
+/** The C# `BrushLayers.Halve`. */
+function halve(points: Point2[], a: number, b: number, from: ColorValue, to: ColorValue, t0: number, t1: number, depth: number): void {
+  const middle = (t0 + t1) / 2;
+  const low = premultiplied(from, to, t0);
+  const high = premultiplied(from, to, t1);
+  const exact = premultiplied(from, to, middle);
+  const close = (l: number, h: number, e: number): boolean => Math.abs((l + h) / 2 - e) <= 0.5;
+  if (depth === 0 || (close(low.r, high.r, exact.r) && close(low.g, high.g, exact.g) && close(low.b, high.b, exact.b))) return;
+  halve(points, a, b, from, to, t0, middle, depth - 1);
+  points.push([a + (b - a) * middle, exact]);
+  halve(points, a, b, from, to, middle, t1, depth - 1);
+}
+
+/** The C# `BrushLayers.Premultiplied`. */
+function premultiplied(from: ColorValue, to: ColorValue, t: number): ColorValue {
+  const fromAlpha = from.a / 255;
+  const toAlpha = to.a / 255;
+  const alpha = fromAlpha + (toAlpha - fromAlpha) * t;
+  const byteAlpha = Math.floor(from.a + (to.a - from.a) * t + 0.5);
+  if (alpha <= 0) return { r: 0, g: 0, b: 0, a: byteAlpha };
+  const channel = (a: number, b: number): number =>
+    Math.min(Math.max(Math.floor((a * fromAlpha + (b * toAlpha - a * fromAlpha) * t) / alpha + 0.5), 0), 255);
+  return { r: channel(from.r, to.r), g: channel(from.g, to.g), b: channel(from.b, to.b), a: byteAlpha };
+}
+
+/** A gradient's layer (C# `BrushLayers.Gradient`): laid in its area, a border box under a box that draws a border. */
+function gradientLayer(gradient: LinearGradient | RadialGradient, image: string, bordered: boolean): BackgroundLayer {
+  const area = gradient.area ?? 'border';
+  return {
+    image,
+    origin: area === 'border' ? (bordered ? 'border-box' : LAYER_DEFAULTS.origin) : boxArea(area, 'border'),
+    clip: boxArea(gradient.clipTo, 'border'),
+  };
+}
+
 /**
- * The C# `PatternLayers` visitor: each kind's layers, switched on `patternKind` and ended by an
- * exhaustive check, so a kind added to the set fails the type check until it is drawn here.
+ * The C# `BrushLayers` visitor: each kind's layers, switched on `brushKind` and ended by an exhaustive check, so a
+ * kind added to the set fails the type check until it is drawn here. A layered brush is its layers (`fillLayers`),
+ * which `backgrounds` writes the last first.
  */
-function patternLayers(pattern: PatternValue, index: number, variants: Record<string, string>): BackgroundLayer[] {
-  switch (pattern.patternKind) {
+function brushLayers(
+  brush: PaintedBrush,
+  index: number,
+  variants: Record<string, string>,
+  prefix: string,
+  bordered: boolean,
+): BackgroundLayer[] {
+  switch (brush.brushKind) {
+    case 'solid': {
+      const color = tokenValue(brush.color);
+      return [{ image: `linear-gradient(${color}, ${color})`, clip: boxArea(brush.clipTo, 'border') }];
+    }
+    case 'linear': {
+      const line = brush.line;
+      if (line.kind === 'between' && line.start.x !== line.end.x && line.start.y !== line.end.y) {
+        const picture = varyingImage(index, prefix, (dark, more) => gradientPicture(brush, dark, more), variants);
+        return [{ ...gradientLayer(brush, picture, bordered), size: '100% 100%' }];
+      }
+      const written = line.kind === 'between' ? alongAxis(brush) : writtenStops(brush.stops);
+      return [gradientLayer(brush, `linear-gradient(${toward(line)}, ${written})`, bordered)];
+    }
+    case 'radial':
+      return [gradientLayer(brush,
+        `radial-gradient(${gradientExtentName(brush.extent)} at ${gradientFraction(brush.center.x)} ${gradientFraction(brush.center.y)}, ${writtenStops(brush.stops)})`,
+        bordered)];
     case 'grid': {
-      const color = tokenValue(pattern.color);
-      const line = px(pattern.lineWidth);
-      const cell = px(pattern.cell);
+      const color = tokenValue(brush.color);
+      const line = px(brush.lineWidth);
+      const cell = px(brush.cell);
       return ['to right', 'to bottom'].map((direction) => ({
         image: `linear-gradient(${direction}, ${color} ${line}, transparent ${line})`,
         size: `${cell} ${cell}`,
-        origin: boxArea(pattern.area, 'padding'),
-        clip: boxArea(pattern.clipTo, 'border'),
-        attachment: pattern.attachment === 'window' ? 'fixed' : 'scroll',
+        origin: boxArea(brush.area, 'padding'),
+        clip: boxArea(brush.clipTo, 'border'),
+        attachment: brush.attachment === 'window' ? 'fixed' : 'scroll',
       }));
     }
     case 'drawing': {
-      const tint = pattern.tint ?? getPhotonTheme().textPrimary;
-      const inherits = drawingInherits(pattern.artwork);
-      const opacity = pattern.opacity ?? 1;
+      const tint = brush.tint ?? getPhotonTheme().textPrimary;
+      const inherits = drawingInherits(brush.artwork as unknown as VectorDrawingValue);
+      const opacity = brush.opacity ?? 1;
       const documents = new Map<string, string>();
       const image = (dark: boolean, more: boolean): string => {
         const color = inherits ? tokenLeg(tint, dark, more) : { r: 0, g: 0, b: 0, a: 0 };
         const key = hex(color);
         let url = documents.get(key);
         if (url === undefined) {
-          url = cssUrl(svgDataUrl(tileArtwork(pattern.artwork, opacity, color)));
+          url = cssUrl(svgDataUrl(tileArtwork(brush.artwork as unknown as VectorDrawingValue, opacity, color)));
           documents.set(key, url);
         }
         return url;
       };
-      return [tileLayer(pattern, varyingImage(index, image, variants))];
+      return [tileLayer(brush, varyingImage(index, prefix, image, variants))];
     }
     case 'image':
       return [
         tileLayer(
-          pattern,
-          varyingImage(index, (dark) => cssUrl(dark && pattern.darkSource ? pattern.darkSource : pattern.source), variants),
+          brush,
+          varyingImage(index, prefix, (dark) => cssUrl(dark && brush.darkSource ? brush.darkSource : brush.source), variants),
         ),
       ];
     default:
-      return assertNever(pattern);
+      return assertNever(brush);
   }
 }
 
-/**
- * Mirror of the C# `BackgroundLayers`: every layer above the box's colour in CSS's order, the FIRST
- * on top — the gradient, the glow, then the patterns from the last to the first. Each list is
- * written only when one of its entries is not CSS's default, and then padded for every layer; the
- * size list whenever the box has a pattern. The variants of a layer that differs by mode or contrast
- * are the custom properties it returns beside the lists.
- */
-export function backgroundEntries(style: BoxStyleValue): Record<string, string | undefined> {
-  const layers: BackgroundLayer[] = [];
-  if (style.gradient) layers.push({ image: gradientValue(style.gradient) });
-  if (style.glow) layers.push({ image: glowValue(style.glow) });
-  const patterns = style.patterns ?? [];
+/** The extent of a radial gradient, as CSS names it (C# `OpacityGradientCss.Extent`). */
+function gradientExtentName(extent: RadialExtent): string {
+  switch (extent.kind) {
+    case 'fraction':
+      return `${gradientFraction(extent.x)} ${gradientFraction(extent.y)}`;
+    case 'dp':
+      return `${px(extent.x)} ${px(extent.y)}`;
+    case 'closestSide':
+      return 'closest-side';
+    case 'farthestSide':
+      return 'farthest-side';
+    case 'closestCorner':
+      return 'closest-corner';
+    case 'farthestCorner':
+      return 'farthest-corner';
+    case 'closestSideCircle':
+      return 'circle closest-side';
+    case 'farthestSideCircle':
+      return 'circle farthest-side';
+    case 'closestCornerCircle':
+      return 'circle closest-corner';
+    case 'farthestCornerCircle':
+      return 'circle farthest-corner';
+    default:
+      return assertNever(extent.kind, 'radial extent kind');
+  }
+}
+
+/** A fill laid out as CSS backgrounds (C# `BackgroundLayers`). */
+interface Backgrounds {
+  readonly color?: string;
+  readonly colorClip: string;
+  readonly layers: BackgroundLayer[];
+  readonly variants: Record<string, string>;
+  readonly sized: boolean;
+}
+
+function backgrounds(fill: Fill | null | undefined, bordered: boolean, prefix = 'p'): Backgrounds {
   const variants: Record<string, string> = {};
-  for (let index = patterns.length - 1; index >= 0; index--) layers.push(...patternLayers(patterns[index], index, variants));
-  const list = (entry: keyof typeof LAYER_DEFAULTS): string | undefined =>
-    layers.some((layer) => (layer[entry] ?? LAYER_DEFAULTS[entry]) !== LAYER_DEFAULTS[entry])
-      ? layers.map((layer) => layer[entry] ?? LAYER_DEFAULTS[entry]).join(', ')
-      : undefined;
-  const clips = list('clip');
+  if (fill == null) return { colorClip: LAYER_DEFAULTS.clip, layers: [], variants, sized: false };
+  const brushes = fillLayers(fill);
+  let color: string | undefined;
+  let colorClip: string = LAYER_DEFAULTS.clip;
+  let first = 0;
+  const bottom = brushes[0];
+  if (bottom.brushKind === 'solid' && (brushes.length === 1 || boxArea(brushes[1].clipTo, 'border') === boxArea(bottom.clipTo, 'border'))) {
+    color = tokenValue(bottom.color);
+    colorClip = boxArea(bottom.clipTo, 'border');
+    first = 1;
+  }
+  const layers: BackgroundLayer[] = [];
+  let index = brushes.slice(first).filter((brush) => brush.brushKind !== 'solid').length;
+  for (let i = brushes.length - 1; i >= first; i--) {
+    if (brushes[i].brushKind !== 'solid') index--;
+    layers.push(...brushLayers(brushes[i], index, variants, prefix, bordered));
+  }
+  const patterned = brushes.some((brush) => brush.brushKind === 'grid' || brush.brushKind === 'drawing' || brush.brushKind === 'image');
+  const sized = patterned || layers.some((layer) => (layer.size ?? LAYER_DEFAULTS.size) !== LAYER_DEFAULTS.size);
+  return { color, colorClip, layers, variants, sized };
+}
+
+function every(layers: readonly BackgroundLayer[], entry: keyof typeof LAYER_DEFAULTS): string {
+  return layers.map((layer) => layer[entry] ?? LAYER_DEFAULTS[entry]).join(', ');
+}
+
+/** A list written only when one of its entries is not CSS's default, and then in full. */
+function listed(layers: readonly BackgroundLayer[], entry: keyof typeof LAYER_DEFAULTS): string | undefined {
+  return layers.some((layer) => (layer[entry] ?? LAYER_DEFAULTS[entry]) !== LAYER_DEFAULTS[entry]) ? every(layers, entry) : undefined;
+}
+
+function clipList(laid: Backgrounds): string | undefined {
+  if (laid.layers.length === 0) return laid.colorClip !== LAYER_DEFAULTS.clip ? laid.colorClip : undefined;
+  return listed(laid.layers, 'clip');
+}
+
+/**
+ * Mirror of the C# `BackgroundLayers.WriteInto`: the bottom colour, then every list, and the custom properties of an
+ * image that varies.
+ */
+export function backgroundEntries(fill: Fill | null | undefined, bordered = false): Record<string, string | undefined> {
+  const laid = backgrounds(fill, bordered);
+  const layers = laid.layers;
+  const clips = clipList(laid);
   return {
+    'background-color': laid.color,
     'background-image': layers.length === 0 ? undefined : layers.map((layer) => layer.image).join(', '),
-    'background-size': patterns.length > 0 ? layers.map((layer) => layer.size ?? LAYER_DEFAULTS.size).join(', ') : undefined,
-    'background-position': list('position'),
-    'background-repeat': list('repeat'),
-    'background-origin': list('origin'),
+    'background-size': laid.sized ? every(layers, 'size') : undefined,
+    'background-position': listed(layers, 'position'),
+    'background-repeat': listed(layers, 'repeat'),
+    'background-origin': listed(layers, 'origin'),
     '-webkit-background-clip': clips,
     'background-clip': clips,
-    'background-attachment': list('attachment'),
-    ...variants,
+    'background-attachment': listed(layers, 'attachment'),
+    ...laid.variants,
   };
+}
+
+/** Mirror of the C# `BackgroundLayers.Replacing`: what a state writes so nothing of the resting fill shows through. */
+function replacingEntries(
+  fill: Fill,
+  resting: Fill | null | undefined,
+  bordered: boolean,
+  variants: string,
+): Record<string, string | undefined> {
+  const laid = backgrounds(fill, bordered, variants);
+  const layers = laid.layers;
+  const entries: Record<string, string | undefined> = {
+    'background-color': laid.color ?? 'transparent',
+    ...laid.variants,
+  };
+  if (layers.length === 0) {
+    entries['background-image'] = 'none';
+    if (laid.colorClip !== LAYER_DEFAULTS.clip || clipList(backgrounds(resting, bordered)) !== undefined) {
+      entries['-webkit-background-clip'] = laid.colorClip;
+      entries['background-clip'] = laid.colorClip;
+    }
+    return entries;
+  }
+  entries['background-image'] = layers.map((layer) => layer.image).join(', ');
+  entries['background-size'] = every(layers, 'size');
+  entries['background-repeat'] = every(layers, 'repeat');
+  entries['background-position'] = every(layers, 'position');
+  entries['background-origin'] = every(layers, 'origin');
+  entries['-webkit-background-clip'] = every(layers, 'clip');
+  entries['background-clip'] = every(layers, 'clip');
+  entries['background-attachment'] = every(layers, 'attachment');
+  return entries;
+}
+
+/** Whether the box draws a border, under which CSS starts a gradient again (C# `DrawsBorder`). */
+export function drawsBorder(style: { borderWidth?: number; borderSides?: number }): boolean {
+  return (style.borderWidth ?? 0) > 0 && (style.borderSides ?? BORDER_ALL) !== 0;
 }
 
 /** The chord's wire form — the C# WebRealizer.ChordId twin (fixed modifier order). */

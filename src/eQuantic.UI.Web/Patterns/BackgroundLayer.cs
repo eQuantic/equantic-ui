@@ -2,8 +2,8 @@ namespace eQuantic.UI.Web;
 
 /// <summary>
 /// One layer of a box's CSS background (#1937): its entry in each of the seven
-/// <c>background-*</c> lists. A gradient and a glow take the defaults; a pattern says where it is
-/// placed, how it repeats and what it is clipped to.
+/// <c>background-*</c> lists: where a brush is placed, how it repeats and what it is clipped to, CSS's
+/// defaults for what it does not say.
 /// </summary>
 internal sealed record BackgroundLayer(
     string Image,

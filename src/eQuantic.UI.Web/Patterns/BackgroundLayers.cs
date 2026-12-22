@@ -3,32 +3,53 @@ using eQuantic.UI.Primitives;
 namespace eQuantic.UI.Web;
 
 /// <summary>
-/// A box's CSS background, every layer above its colour (#1937): the gradient, the glow and the
-/// patterns, in CSS's order, where the FIRST layer is on top. So the patterns are written from the
-/// last to the first, under the glow and the gradient, the reverse of the order Photon paints them
-/// in, and a box stacks its layers the same on both targets. The runtime's twin is
-/// <c>backgroundEntries</c> in lowering/styles.ts.
+/// A fill as a CSS background (#1937, #2528): the colour at the bottom as <c>background-color</c> and every
+/// layer above it, in CSS's order, where the FIRST layer is on top. So the layers are written from the last to the
+/// first, the reverse of the order Photon paints them in, and a box stacks its fill the same on both targets. The
+/// runtime's twin is <c>backgroundLayers</c> in lowering/styles.ts.
 /// <para>
 /// Each list is written only when one of its entries is not CSS's default, and then in full, padded
 /// with the default for every other layer, because CSS repeats a short list from its start. The size
-/// list keeps the rule it always had: written whenever the box has a pattern.
+/// list is written whenever the fill has artwork.
+/// </para>
+/// <para>
+/// CSS clips <c>background-color</c> as it clips the bottom image, so a bottom colour whose clip differs from the
+/// layer above it is written as an image of its own.
 /// </para>
 /// </summary>
 internal sealed class BackgroundLayers
 {
     private readonly List<BackgroundLayer> _layers = [];
-    private readonly bool _patterned;
+    private readonly bool _sized;
+    private readonly string _colorClip = BackgroundLayer.DefaultClip;
 
-    public BackgroundLayers(in BoxStyle style, IAppTheme theme)
+    /// <param name="fill">The box's, container's or text's fill.</param>
+    /// <param name="theme">The theme a drawing tile reads its ink from.</param>
+    /// <param name="bordered">Whether the box draws a border.</param>
+    /// <param name="prefix">The letter of the custom properties of an image that varies.</param>
+    public BackgroundLayers(Brush? fill, IAppTheme theme, bool bordered, string prefix = "p")
     {
-        if (style.Gradient is { } gradient) _layers.Add(new BackgroundLayer(TokenCss.Gradient(gradient)));
-        if (style.Glow is { } glow) _layers.Add(new BackgroundLayer(TokenCss.Glow(glow)));
-        if (style.Patterns is not { Count: > 0 } patterns) return;
-        _patterned = true;
-        var painter = new PatternLayers(theme, Variants);
-        for (var index = patterns.Count - 1; index >= 0; index--)
-            _layers.AddRange(patterns[index].Accept(painter, index));
+        if (fill is null) return;
+        IReadOnlyList<Brush> layers = fill is LayeredBrush layered ? layered.Layers : [fill];
+        var first = 0;
+        if (layers[0] is SolidBrush bottom && (layers.Count == 1 || layers[1].ClipTo == bottom.ClipTo))
+        {
+            Color = TokenCss.Value(bottom.Color);
+            _colorClip = BrushLayers.Area(bottom.ClipTo);
+            first = 1;
+        }
+        var painter = new BrushLayers(theme, Variants, prefix, bordered);
+        var index = layers.Skip(first).Count(layer => layer is not SolidBrush);
+        for (var i = layers.Count - 1; i >= first; i--)
+        {
+            if (layers[i] is not SolidBrush) index--;
+            _layers.AddRange(layers[i].Accept(painter, index));
+        }
+        _sized = layers.Any(layer => layer is Pattern) || _layers.Any(layer => layer.Size != BackgroundLayer.DefaultSize);
     }
+
+    /// <summary>The colour under every image, or null when the fill's bottom is not a colour.</summary>
+    public string? Color { get; }
 
     /// <summary>The per-element inputs of a layer whose image differs by mode or contrast: one custom
     /// property per variant, which stays inline on the element (<see cref="HtmlStyle.CustomProperties"/>).</summary>
@@ -36,7 +57,7 @@ internal sealed class BackgroundLayers
 
     public string? Images => _layers.Count == 0 ? null : string.Join(", ", _layers.Select(layer => layer.Image));
 
-    public string? Sizes => _patterned ? string.Join(", ", _layers.Select(layer => layer.Size)) : null;
+    public string? Sizes => _sized ? Every(layer => layer.Size) : null;
 
     public string? Repeats => List(layer => layer.Repeat, BackgroundLayer.DefaultRepeat);
 
@@ -44,29 +65,45 @@ internal sealed class BackgroundLayers
 
     public string? Origins => List(layer => layer.Origin, BackgroundLayer.DefaultOrigin);
 
-    public string? Clips => List(layer => layer.Clip, BackgroundLayer.DefaultClip);
+    public string? Clips => _layers.Count == 0
+        ? _colorClip != BackgroundLayer.DefaultClip ? _colorClip : null
+        : List(layer => layer.Clip, BackgroundLayer.DefaultClip);
 
     public string? Attachments => List(layer => layer.Attachment, BackgroundLayer.DefaultAttachment);
 
-    /// <summary>Every list this background writes, as the declarations a state's diff carries.</summary>
-    public IEnumerable<(string Property, string Value)> Declarations()
+    /// <summary>
+    /// What a state writes to replace <paramref name="resting"/>'s fill with this one: its colour, or
+    /// <c>transparent</c>, and its images with every list, or <c>none</c>, so nothing of the resting fill shows
+    /// through, whichever other state's rule applies beside it.
+    /// </summary>
+    public IEnumerable<(string Property, string Value)> Replacing(BackgroundLayers resting)
     {
-        if (Images is { } images) yield return ("background-image", images);
-        if (Sizes is { } sizes) yield return ("background-size", sizes);
-        if (Repeats is { } repeats) yield return ("background-repeat", repeats);
-        if (Positions is { } positions) yield return ("background-position", positions);
-        if (Origins is { } origins) yield return ("background-origin", origins);
-        if (Clips is { } clips)
+        yield return ("background-color", Color ?? "transparent");
+        foreach (var (name, value) in Variants) yield return (name, value);
+        if (_layers.Count == 0)
         {
-            yield return ("-webkit-background-clip", clips);
-            yield return ("background-clip", clips);
+            yield return ("background-image", "none");
+            if (_colorClip != BackgroundLayer.DefaultClip || resting.Clips is not null)
+            {
+                yield return ("-webkit-background-clip", _colorClip);
+                yield return ("background-clip", _colorClip);
+            }
+            yield break;
         }
-        if (Attachments is { } attachments) yield return ("background-attachment", attachments);
+        yield return ("background-image", Images!);
+        yield return ("background-size", Every(layer => layer.Size));
+        yield return ("background-repeat", Every(layer => layer.Repeat));
+        yield return ("background-position", Every(layer => layer.Position));
+        yield return ("background-origin", Every(layer => layer.Origin));
+        yield return ("-webkit-background-clip", Every(layer => layer.Clip));
+        yield return ("background-clip", Every(layer => layer.Clip));
+        yield return ("background-attachment", Every(layer => layer.Attachment));
     }
 
-    /// <summary>Writes every list and the variants into <paramref name="style"/>.</summary>
+    /// <summary>Writes the colour, every list and the variants into <paramref name="style"/>.</summary>
     public void WriteInto(HtmlStyle style)
     {
+        style.BackgroundColor = Color;
         style.BackgroundImage = Images;
         style.BackgroundSize = Sizes;
         style.BackgroundRepeat = Repeats;
@@ -79,6 +116,8 @@ internal sealed class BackgroundLayers
         foreach (var (name, value) in Variants) style.CustomProperties[name] = value;
     }
 
+    private string Every(Func<BackgroundLayer, string> entry) => string.Join(", ", _layers.Select(entry));
+
     private string? List(Func<BackgroundLayer, string> entry, string standard) =>
-        _layers.Any(layer => entry(layer) != standard) ? string.Join(", ", _layers.Select(entry)) : null;
+        _layers.Any(layer => entry(layer) != standard) ? Every(entry) : null;
 }

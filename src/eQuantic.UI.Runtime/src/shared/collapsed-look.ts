@@ -23,7 +23,7 @@
  */
 
 import { num, tokenValue } from './css-values';
-import { px, RING_SLOT, transformValue } from './lowering/styles';
+import { backgroundEntries, px, RING_SLOT, solidColor, transformValue } from './lowering/styles';
 import type { BoxStyleValue, ShadowSpecValue, StyleDiffValue, TransformValue } from './nodes';
 import { getPhotonTheme } from './photon-context';
 import { ColorToken } from './value-types';
@@ -89,8 +89,9 @@ export function collapsedDeclarations(
   };
 
   const entries: Record<string, string | undefined> = {};
-  if (named.background) {
-    entries['background-color'] = mix(tokenValue(named.background), style.background ? tokenValue(style.background) : 'transparent');
+  // A collapsed look's fill is one colour, blended under whatever the resting fill lays over its own (C# twin).
+  if (named.background && solidColor(named.background)) {
+    entries['background-color'] = mix(tokenValue(solidColor(named.background)!), backgroundEntries(style.background)['background-color'] ?? 'transparent');
   }
   // No foreground of its own is the one the box inherits, which only `currentcolor` can name.
   if (named.foreground) {

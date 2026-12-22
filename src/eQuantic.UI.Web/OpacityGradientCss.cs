@@ -10,8 +10,8 @@ namespace eQuantic.UI.Web;
 /// every engine accepts. The numbers go through <see cref="TokenCss.Number"/>, the four-decimal writer the
 /// runtime's <c>num</c> twins, so the server and the browser mint the same string byte for byte.
 /// <para>
-/// The shape keyword is left out of a radial gradient: two lengths, and any size keyword alone, mean an
-/// ellipse, which is the only shape a <see cref="RadialOpacityGradient"/> has.
+/// The shape keyword is left out of an ellipse, since two lengths and any size keyword alone mean one, and
+/// written for a circle.
 /// </para>
 /// </summary>
 internal sealed class OpacityGradientCss : IOpacityGradientVisitor<Nothing, string>
@@ -25,13 +25,17 @@ internal sealed class OpacityGradientCss : IOpacityGradientVisitor<Nothing, stri
     public string Visit(RadialOpacityGradient gradient, Nothing state) =>
         $"radial-gradient({Extent(gradient.Extent)} at {Percent(gradient.Center.X)} {Percent(gradient.Center.Y)}, {Stops(gradient)})";
 
-    private static string Extent(RadialExtent extent) => extent.Kind switch
+    internal static string Extent(RadialExtent extent) => extent.Kind switch
     {
         RadialExtentKind.Fraction => $"{Percent(extent.X)} {Percent(extent.Y)}",
         RadialExtentKind.Dp => $"{TokenCss.Px(extent.X)} {TokenCss.Px(extent.Y)}",
         RadialExtentKind.ClosestSide => "closest-side",
         RadialExtentKind.FarthestSide => "farthest-side",
         RadialExtentKind.ClosestCorner => "closest-corner",
+        RadialExtentKind.ClosestSideCircle => "circle closest-side",
+        RadialExtentKind.FarthestSideCircle => "circle farthest-side",
+        RadialExtentKind.ClosestCornerCircle => "circle closest-corner",
+        RadialExtentKind.FarthestCornerCircle => "circle farthest-corner",
         _ => "farthest-corner",
     };
 

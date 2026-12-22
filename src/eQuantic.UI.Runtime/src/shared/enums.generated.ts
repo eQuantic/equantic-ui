@@ -32,6 +32,8 @@ export type BiometricResultValue =
 
 export type BoxAreaValue = 'border' | 'padding' | 'content';
 
+export type BrushKindValue = 'solid' | 'linear' | 'radial' | 'grid' | 'drawing' | 'image' | 'layered';
+
 export type CodeCommandValue =
   'none' | 'cursorLeft' | 'cursorLeftSelect' | 'cursorRight' | 'cursorRightSelect' | 'cursorUp'
   | 'cursorUpSelect' | 'cursorDown' | 'cursorDownSelect' | 'cursorWordLeft' | 'cursorWordLeftSelect'
@@ -130,7 +132,10 @@ export type GestureArenaPhaseValue = 'open' | 'closed' | 'decided';
 
 export type GestureDispositionValue = 'accepted' | 'rejected';
 
-export type GradientDirectionValue = 'toRight' | 'toBottom' | 'toBottomRight' | 'toBottomLeft';
+export type GradientDirectionValue =
+  'toRight' | 'toBottom' | 'toBottomRight' | 'toBottomLeft' | 'toLeft' | 'toTop' | 'toTopRight' | 'toTopLeft';
+
+export type GradientLineKindValue = 'direction' | 'angle' | 'between';
 
 export type HitTestBehaviorValue = 'deferToChild' | 'opaque' | 'translucent';
 
@@ -177,8 +182,6 @@ export type OpacityGradientKindValue = 'linear' | 'radial';
 export type PasskeyOutcomeValue =
   'unavailable' | 'succeeded' | 'cancelled' | 'alreadyRegistered' | 'failed';
 
-export type PatternKindValue = 'grid' | 'drawing' | 'image';
-
 export type PermissionStateValue =
   'notDetermined' | 'granted' | 'denied' | 'limited' | 'unavailable';
 
@@ -196,7 +199,16 @@ export type PressableRoleValue =
   | 'gridCell' | 'treeItem';
 
 export type RadialExtentKindValue =
-  'farthestCorner' | 'closestSide' | 'farthestSide' | 'closestCorner' | 'fraction' | 'dp';
+  | 'farthestCorner'
+  | 'closestSide'
+  | 'farthestSide'
+  | 'closestCorner'
+  | 'fraction'
+  | 'dp'
+  | 'closestSideCircle'
+  | 'farthestSideCircle'
+  | 'closestCornerCircle'
+  | 'farthestCornerCircle';
 
 export type ScrollAxisValue = 'vertical' | 'horizontal' | 'both';
 
@@ -302,6 +314,7 @@ export type {
     AppLifecycleStateValue as $AppLifecycleStateValue,
     BiometricResultValue as $BiometricResultValue,
     BoxAreaValue as $BoxAreaValue,
+    BrushKindValue as $BrushKindValue,
     CodeCommandValue as $CodeCommandValue,
     CodeCompletionKindValue as $CodeCompletionKindValue,
     CodeCompletionTriggerValue as $CodeCompletionTriggerValue,
@@ -331,6 +344,7 @@ export type {
     GestureArenaPhaseValue as $GestureArenaPhaseValue,
     GestureDispositionValue as $GestureDispositionValue,
     GradientDirectionValue as $GradientDirectionValue,
+    GradientLineKindValue as $GradientLineKindValue,
     HitTestBehaviorValue as $HitTestBehaviorValue,
     HydratedMemberKindValue as $HydratedMemberKindValue,
     IconGlyphStyleValue as $IconGlyphStyleValue,
@@ -348,7 +362,6 @@ export type {
     NetworkKindValue as $NetworkKindValue,
     OpacityGradientKindValue as $OpacityGradientKindValue,
     PasskeyOutcomeValue as $PasskeyOutcomeValue,
-    PatternKindValue as $PatternKindValue,
     PermissionStateValue as $PermissionStateValue,
     PointerCursorValue as $PointerCursorValue,
     PointerKindValue as $PointerKindValue,

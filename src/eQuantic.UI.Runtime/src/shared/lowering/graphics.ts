@@ -9,7 +9,7 @@ import { artworkAspect } from '../value-types';
 import { atomizePseudo } from '../style-atomizer';
 import type { ColorTokenValue, DrawingNode, IconGlyphValue, IconNode, ImageNode, SpinnerNode, StyleDiffValue, VectorPaintValue, VectorShapeValue } from '../nodes';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { atomicAttrs, px, radiusValue, sizeValue } from './styles';
+import { atomicAttrs, px, radiusValue, sizeValue, solidColor } from './styles';
 
 /** Spec A11 mirror: explicitly sized <img> with object-fit and the rrect clip. */
 export function lowerImage(node: ImageNode): HtmlNode {
@@ -379,7 +379,8 @@ function makeShapeInput(path: HtmlNode, shape: VectorShapeValue): void {
 /** The C# `ShapeHoverDeclarations`, in its order: fill, stroke colour and width, opacity. */
 function shapeHoverEntries(hover: StyleDiffValue): Record<string, string | undefined> {
   const entries: Record<string, string | undefined> = {};
-  if (hover.background) entries['fill'] = tokenValue(hover.background);
+  const fill = hover.background ? solidColor(hover.background) : undefined;
+  if (fill) entries['fill'] = tokenValue(fill);
   if (hover.borderColor) entries['stroke'] = tokenValue(hover.borderColor);
   if (hover.borderWidth != null) entries['stroke-width'] = num(hover.borderWidth);
   if (hover.opacity != null) entries['opacity'] = num(hover.opacity);

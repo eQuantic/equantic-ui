@@ -379,29 +379,4 @@ public static class TokenCss
             yield return "max-height";
         }
     }
-
-    /// <summary>The token gradient as a CSS background-image value — `light-dark()` stops keep the
-    /// DOM mode-free exactly like solid fills. A <c>Via</c> midpoint lands as the third stop with
-    /// its percentage position (the design's from/via/to triple).</summary>
-    public static string Gradient(LinearGradient gradient)
-    {
-        var direction = gradient.Direction switch
-        {
-            GradientDirection.ToBottom => "to bottom",
-            GradientDirection.ToBottomRight => "to bottom right",
-            GradientDirection.ToBottomLeft => "to bottom left",
-            _ => "to right",
-        };
-        var via = gradient.Via is { } mid
-            ? $" {Value(mid)} {Number(gradient.ViaPosition * 100)}%,"
-            : "";
-        return $"linear-gradient({direction}, {Value(gradient.From)},{via} {Value(gradient.To)})";
-    }
-
-    /// <summary>The elliptical spotlight as a CSS <c>radial-gradient()</c> — explicit ellipse extent
-    /// and a percentage center, the exact shape <see cref="RadialGradient"/> models.</summary>
-    public static string Glow(RadialGradient glow) =>
-        $"radial-gradient({Px(glow.RadiusX)} {Px(glow.RadiusY)} at "
-        + $"{Number(glow.CenterX * 100)}% {Number(glow.CenterY * 100)}%, "
-        + $"{Value(glow.From)}, {Value(glow.To)})";
 }

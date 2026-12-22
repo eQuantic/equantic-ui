@@ -287,7 +287,7 @@ internal sealed partial class WebLoweringVisitor
     /// colour and width, and its opacity — the members of a <see cref="StyleDiff"/> a path has.</summary>
     private static IEnumerable<(string Property, string Value)> ShapeHoverDeclarations(StyleDiff hover)
     {
-        if (hover.Background is { } fill) yield return ("fill", TokenCss.Value(fill));
+        if (hover.Background is SolidBrush fill) yield return ("fill", TokenCss.Value(fill.Color));
         if (hover.BorderColor is { } stroke) yield return ("stroke", TokenCss.Value(stroke));
         if (hover.BorderWidth is { } width) yield return ("stroke-width", TokenCss.Number(width));
         if (hover.Opacity is { } opacity) yield return ("opacity", TokenCss.Number(opacity));

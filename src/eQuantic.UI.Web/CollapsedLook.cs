@@ -73,9 +73,10 @@ internal sealed class CollapsedLook
     /// <summary>The declarations, in the order a state's diff writes its own (<c>DiffDeclarations</c>).</summary>
     internal IEnumerable<(string Property, string Value)> Declarations()
     {
-        if (_collapsed.Background is { } background && !Shown(s => s.Background is not null))
-            yield return ("background-color", Mix(TokenCss.Value(background),
-                _resting.Background is { } fill ? TokenCss.Value(fill) : "transparent"));
+        // A collapsed look's fill is one colour, blended under whatever the resting fill lays over its own colour.
+        if (_collapsed.Background is SolidBrush background && !Shown(s => s.Background is not null))
+            yield return ("background-color", Mix(TokenCss.Value(background.Color),
+                new BackgroundLayers(_resting.Background, _theme, bordered: false).Color ?? "transparent"));
         // No foreground of its own is the one the box inherits, which only `currentcolor` can name.
         if (_collapsed.Foreground is { } foreground && !Shown(s => s.Foreground is not null))
             yield return ("color", Mix(TokenCss.Value(foreground),

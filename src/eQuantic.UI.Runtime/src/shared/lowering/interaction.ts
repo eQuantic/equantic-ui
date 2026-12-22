@@ -250,6 +250,14 @@ function gradientExtent(extent: RadialExtent): string {
       return 'closest-corner';
     case 'farthestCorner':
       return 'farthest-corner';
+    case 'closestSideCircle':
+      return 'circle closest-side';
+    case 'farthestSideCircle':
+      return 'circle farthest-side';
+    case 'closestCornerCircle':
+      return 'circle closest-corner';
+    case 'farthestCornerCircle':
+      return 'circle farthest-corner';
     default:
       return assertNever(extent.kind, 'radial extent kind');
   }
