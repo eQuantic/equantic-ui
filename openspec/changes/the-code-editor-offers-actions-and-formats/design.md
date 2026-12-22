@@ -1,0 +1,86 @@
+## Prior art
+
+- **Flutter**, **Blazor** and **MAUI** have neither: no text field of theirs knows a problem or a formatter, and each
+  leaves an editor of code to a package or to the browser. There is no shape of theirs to follow.
+- **VS Code** is the model, as in every slice of the editor. It asks 250 ms after the caret or the problems move,
+  asks every provider at once and joins the answers, the fixes first, then the preferred ones. Its bulb stands in
+  the line's indent where that has room, by the line otherwise, and its list takes the keyboard. An action's edits
+  are asked for when it is chosen, and written before its command runs. It formats with one formatter, makes the
+  edits smaller before writing them, and keeps the caret's distance to the top of the view. Only the ideas are here.
+- **The Language Server Protocol** gives the answers their shape: a title, a kind, the problems it fixes, whether it
+  is preferred, why it is disabled, its edits by document, and edits that may come later (`codeAction/resolve`). A
+  formatting answers edits, for a tab size and spaces or tabs.
+- What differs: an action here carries no command to be sent back to a server. What it does besides its edits is C#
+  the app wrote. And its kind is a closed list of ours, where LSP has a dotted string to look up.
+
+## Context
+
+Everything an editor asks of a language service is a session on the controller: providers in a list, an answer
+dropped when it comes too late, a failure raised apart. Edits by document, written as one undo step or refused
+whole, came with the rename (#1121). The SDK has a menu, whose panel, keys and accessible role `Menu` and
+`ContextMenu` already share. The diff engine (`CodeDiffer`) compares two texts by line.
+
+A controller is also a diff's side, a cell being edited and the sheet's name box, which draw no bulb.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- Both, from the same C#, on the web and on Photon, driven by keys in a test with no screen.
+- A provider written over a language server or over Roslyn maps its answers and nothing else.
+- Nothing asked, and no key taken, where the host draws nothing or was handed nothing.
+
+**Non-Goals:**
+
+- Running the preferred action with one key (VS Code's ⌥⌘.), and a fix offered in the problem's card: each is a
+  later reader of the same session.
+- Formatting as a person types, pastes or saves. An app that saves calls `Editor.Formatting.Format()` first.
+- Headings over the groups of the list. The SDK's menu has no sections yet, and the groups are in order without
+  them.
+
+## Decisions
+
+- **Two sessions, `CodeActions` and `CodeFormatting`.** They share nothing but the edits they write.
+- **The host says it draws the bulb and the list**, `CodeActions.Enabled`, off until it does, as `CodeOccurrences`
+  has it. Formatting draws nothing, so any host that is handed a provider has it.
+- **Every provider is asked at once and the answers are joined**, unlike the occurrences, where the first is taken:
+  two services offer different actions for one place, and an app adds its own beside the language's. The order is
+  the fixes first, then the preferred, then the kind, then as answered. The formatter is one: the first that
+  answers, since two would undo each other.
+- **⌘. always asks again, and the bulb lists what it stands for.** LSP tells a server which of the two asks, and a
+  server answers less when nobody pressed a key. An answer to the caret alone may leave something out that the
+  person asked for by hand.
+- **The bulb leaves when the caret changes line, and stays while the same line is asked about again.** Dropped at every step
+  it would blink along the line. An edit drops it and asks again after the pause, since a fix is what a person
+  looks for right after typing.
+- **The list is the SDK's menu**, `MenuPanel` in an `Anchored`, and not a third list of the editor's: it brings the
+  menu's role, the dimmed item that is still announced and the theme's own slot. The keyboard stays in the code and
+  the session takes the keys first while the list shows, as the go-to's field does, so nothing has to give the
+  keyboard back.
+- **The bulb never stands over the code.** It takes the line's indent when that has room for it, else the same place
+  on the line above or under when nothing is written there, else past the line's end. Where none of these is in
+  view there is no bulb, and ⌘. lists the same. The gutter is left to the problem's own marker, which is on the very lines
+  that have a fix.
+- **An action's edits may come when it is chosen.** `ResolveAsync` is asked only of an action with no edits and
+  nothing to run, and answers the action itself by default, so a provider that has everything writes one method. A
+  text that changed meanwhile drops it.
+- **The app's part of an action is `Run`, after the edits are written.** It does not run when they were refused.
+- **The rename's way of writing edits becomes the controller's**, one method for the two: the editor's own first,
+  overlapping ones refused whole, then the others to the app in one call.
+- **A formatting is narrowed to the lines that change before it is written.** Most formatters answer the whole text,
+  and one edit over the whole text has no caret to keep: it would go to the end. The diff engine finds the lines
+  that differ, and the caret is carried through those. An answer already in small edits is written as it came.
+- **The caret's line keeps its place in the view** after a formatting, by the scroll the controller already asks for.
+- **A formatter that says nothing is silent.** Null is "not my language" and an empty answer is "already so". Neither
+  is a problem to tell a person about, and `Format()` answers whether something was asked.
+- **⇧⌥F in both conventions.** VS Code's other choice, Ctrl+Shift+I, opens a browser's developer tools. A chord of ⌥
+  and a letter does not answer on a Mac until #2629 is fixed, so there the command runs from a palette until then.
+
+## Risks / Trade-offs
+
+- Asking every provider each time the caret rests costs a language service work. → After 250 ms, never in a
+  read-only editor, and the question that was out is cancelled.
+- Comparing two long texts costs time on the page's one thread. → Measured before it is kept: the diff of 50,000
+  lines, in .NET and in the browser's twin.
+- An action that ignores the edits in other documents leaves half a change. → `OnEditRequested` carries them all in
+  one call, as it does for a rename, and the wiki says so beside the provider.

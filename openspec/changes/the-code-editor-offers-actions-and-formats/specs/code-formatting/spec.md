@@ -1,0 +1,64 @@
+## ADDED Requirements
+
+### Requirement: ⇧⌥F formats the document
+
+`CodeCommand.FormatDocument`, ⇧⌥F in both conventions, SHALL ask the `ICodeFormattingProvider`s in order for the
+edits that format the whole document, with the editor's tab size and whether it indents with spaces, and write those
+of the first that answers as one undo step. The key SHALL be claimed only when the editor can be edited and a
+provider was given. A provider that fails SHALL be reported through `Failed`, and the next one asked.
+
+#### Scenario: One undo
+
+- **WHEN** a badly indented document is formatted and ⌘Z is pressed once
+- **THEN** the text is as it was
+
+#### Scenario: Already formatted
+
+- **WHEN** the provider answers no edits
+- **THEN** nothing is written and there is no step to undo
+
+#### Scenario: Not its language
+
+- **WHEN** the first provider answers null and the second answers edits
+- **THEN** the second's are written
+
+#### Scenario: A read-only editor
+
+- **WHEN** ⇧⌥F is pressed in a read-only editor
+- **THEN** no provider is asked and the key is not claimed
+
+### Requirement: ⌘K ⌘F formats the selection
+
+`CodeCommand.FormatSelection`, ⌘K ⌘F on an Apple keyboard and Ctrl+K Ctrl+F elsewhere, SHALL ask for the edits of each
+selection, those that touch as one, and of the caret's line where a selection is empty, and write them all as one
+undo step.
+
+#### Scenario: Two selections
+
+- **WHEN** two methods are selected with two carets and formatted
+- **THEN** both are formatted, nothing between them changes, and one ⌘Z brings both back
+
+#### Scenario: No selection
+
+- **WHEN** nothing is selected
+- **THEN** the caret's line is formatted
+
+### Requirement: The caret and the view stay on their code
+
+After a formatting the caret SHALL stand on the text it stood on, and its line at the height of the view it was at,
+whether the provider answered small edits or the whole text again.
+
+#### Scenario: The whole text again
+
+- **WHEN** the caret is inside `total` on line 40 and the provider answers one edit with the whole text formatted
+- **THEN** the caret is inside the same `total`, wherever its line went
+
+### Requirement: What cannot be written is dropped
+
+An answer to a text that changed meanwhile SHALL be dropped. Edits that overlap or fall outside the document SHALL
+write nothing and be reported through `Failed`.
+
+#### Scenario: An edit while the provider works
+
+- **WHEN** a character is typed before the provider answers
+- **THEN** the answer is dropped and the character stands
