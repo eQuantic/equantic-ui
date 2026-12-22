@@ -17,6 +17,7 @@ internal static unsafe class ScreenPoint
 {
     private const uint NoSize = 0x0001;
     private const uint NoMove = 0x0002;
+    private const uint Shown = 0x0040;
     private const uint RootAncestor = 2;
     private static readonly IntPtr Topmost = new(-1);
 
@@ -33,9 +34,9 @@ internal static unsafe class ScreenPoint
     private static extern int GetWindowTextW(IntPtr hwnd, char* text, int length);
 
     /// <summary>Puts <paramref name="hwnd"/> over every other window, the ones that stay on top included, where it is and
-    /// at its size.</summary>
+    /// at its size, and shows it: the shell creates its window hidden, and shows it once it can draw.</summary>
     public static void PutOnTop(IntPtr hwnd) =>
-        SetWindowPos(hwnd, Topmost, 0, 0, 0, 0, NoSize | NoMove).Should().BeTrue("the window goes on top");
+        SetWindowPos(hwnd, Topmost, 0, 0, 0, 0, NoSize | NoMove | Shown).Should().BeTrue("the window goes on top");
 
     /// <summary>The top-level window that answers at <paramref name="point"/>.</summary>
     public static IntPtr WindowAt(POINT point) => GetAncestor(WindowFromPoint(point), RootAncestor);
