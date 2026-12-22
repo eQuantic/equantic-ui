@@ -256,18 +256,18 @@ test.describe('the field guide, measured in the browser', () => {
         const host = document.createElement('div');
         host.innerHTML = markup;
         header.appendChild(host);
-        const layer = host.querySelector('[data-layer]')!;
+        const layer = host.querySelector<HTMLElement>('[data-layer]')!;
+        // The page's policy takes no inline style from markup, and a menu is the size of its content.
+        if (layer.closest('.eq-anchor-panel')) Object.assign(layer.style, { width: '80px', height: '60px' });
         const over = layer.contains(at(x, y));
         host.remove();
         return { over, barAfter: bar.contains(at(x, y)) };
       };
+      // A box, as a layer's content is: it takes the pointer, which the layer itself inherits from the rows above it.
+      const content = '<div class="eq-box" data-layer></div>';
       return {
-        dialog: read('<div class="eq-overlay" data-layer></div>', view.clientWidth / 2, 28),
-        menu: read(
-          '<div class="eq-anchorhost"><div class="eq-anchor-panel eq-anchor-t-start" data-layer style="width:80px;height:60px"></div></div>',
-          40,
-          44,
-        ),
+        dialog: read(`<div class="eq-overlay">${content}</div>`, view.clientWidth / 2, 28),
+        menu: read(`<div class="eq-anchorhost"><div class="eq-anchor-panel eq-anchor-t-start">${content}</div></div>`, 40, 44),
       };
     }, pushed.header.family);
 
