@@ -250,7 +250,7 @@ public class CatalogLookTests(ITestOutputHelper output)
         typeof(WritesBesideItsSlot), typeof(ReadsItsSlot), typeof(ShowsWhatItIsHanded), typeof(LeavesAMemberUnread),
         typeof(BuildsAnother), typeof(ReadsInOneVariantOnly), typeof(WritesAFoundationColour), typeof(ClampsItsSlot), typeof(RefusesMostSizes),
         typeof(ChangesShapeWithItsSlot), typeof(ReadsFromTheSecondItem), typeof(PlacesByItsData), typeof(RefusesItsFilledForm),
-        typeof(RefusesEverySize), typeof(WritesZeros),
+        typeof(RefusesEverySize), typeof(WritesZeros), typeof(ReadsAtAnIntegersDefault),
     ];
 
     private static readonly LookProbeSlot StatedByTheProbeTheme = new() { Gap = 8, Clamped = 5, IconSize = 24 };
@@ -435,6 +435,17 @@ public class CatalogLookTests(ITestOutputHelper output)
     public void AMemberReadOnlyBetweenTwoItems_IsNotDead()
     {
         Probe.Value.Dead.Select(dead => dead.Leaf).Should().NotContain("LookProbeSlot.SeparatorColor");
+    }
+
+    /// <summary>A member a component reads only while an integer it may go without is at its default, beside something to show, is no
+    /// dead member: a row of two lines whose filled form asks for three. (A/B: without the form that puts the optional integers back,
+    /// <c>LookProbeSlot.OneLinePadding</c> is named dead.)</summary>
+    [Fact]
+    public void AMemberReadOnlyAtAnOptionalIntegersDefault_IsNotDead()
+    {
+        Probe.Value.Census.Forms.Select(form => form.Label).Should().Contain(label =>
+            label.Contains(nameof(ReadsAtAnIntegersDefault)) && label.EndsWith("[filled, its optional integers at rest]"));
+        Probe.Value.Dead.Select(dead => dead.Leaf).Should().NotContain("LookProbeSlot.OneLinePadding");
     }
 
     /// <summary>
