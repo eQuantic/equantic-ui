@@ -66,13 +66,45 @@
           "kind": "linear",
           "growth": 1,
           "ceiling": 1.3,
-          "table": []
+          "table": null
         },
         "fluid": {
           "min": 18,
           "percentOfWindow": 2.5,
           "max": 24
         }
+      },
+      "caption": {
+        "size": 13.6,
+        "lineHeight": 16.4,
+        "weight": "regular",
+        "tracking": 0,
+        "mono": false,
+        "italic": false,
+        "family": null,
+        "scaling": {
+          "kind": "stops",
+          "growth": 0,
+          "ceiling": null,
+          "table": [
+            {
+              "scale": 0.8235294,
+              "size": 11.2,
+              "lineHeight": 14.1
+            },
+            {
+              "scale": 1,
+              "size": 13.6,
+              "lineHeight": 16.4
+            },
+            {
+              "scale": 3.1176472,
+              "size": 43.3,
+              "lineHeight": 50.2
+            }
+          ]
+        },
+        "fluid": null
       },
       "motto": "\u003C/script\u003E\u003Cscript\u003Ealert(1)\u003C/script\u003E"
     }
@@ -87,7 +119,7 @@
     },
     "eQuantic.UI.Web.Tests.ThemeBridgeTests\u002BCuraType": {
       "name": "CuraType",
-      "hydration": "{ lead: { of: TypeStyle, members: { size: \u0027single\u0027, lineHeight: \u0027single\u0027, weight: \u0027enum\u0027, tracking: \u0027single\u0027, family: { of: FontFamily, members: { files: [{ of: FontFile, members: {} }] } }, scaling: { of: TypeScaling, members: { kind: \u0027enum\u0027, growth: \u0027single\u0027, ceiling: \u0027single\u0027, table: [{ of: TypeStop, members: { scale: \u0027single\u0027, size: \u0027single\u0027, lineHeight: \u0027single\u0027 } }] } }, fluid: { of: FluidSize, members: { min: \u0027single\u0027, percentOfWindow: \u0027single\u0027, max: \u0027single\u0027 } } } } }",
+      "hydration": "{ lead: { of: TypeStyle, members: { size: \u0027single\u0027, lineHeight: \u0027single\u0027, weight: \u0027enum\u0027, tracking: \u0027single\u0027, family: { of: FontFamily, members: { files: [{ of: FontFile, members: {} }] } }, scaling: { of: TypeScaling, members: { kind: \u0027enum\u0027, growth: \u0027single\u0027, ceiling: \u0027single\u0027, table: [{ of: TypeStop, members: { scale: \u0027single\u0027, size: \u0027single\u0027, lineHeight: \u0027single\u0027 } }] } }, fluid: { of: FluidSize, members: { min: \u0027single\u0027, percentOfWindow: \u0027single\u0027, max: \u0027single\u0027 } } } }, caption: { of: TypeStyle, members: { size: \u0027single\u0027, lineHeight: \u0027single\u0027, weight: \u0027enum\u0027, tracking: \u0027single\u0027, family: { of: FontFamily, members: { files: [{ of: FontFile, members: {} }] } }, scaling: { of: TypeScaling, members: { kind: \u0027enum\u0027, growth: \u0027single\u0027, ceiling: \u0027single\u0027, table: [{ of: TypeStop, members: { scale: \u0027single\u0027, size: \u0027single\u0027, lineHeight: \u0027single\u0027 } }] } }, fluid: { of: FluidSize, members: { min: \u0027single\u0027, percentOfWindow: \u0027single\u0027, max: \u0027single\u0027 } } } } }",
       "runtime": [
         "FluidSize",
         "FontFamily",
@@ -167,6 +199,23 @@
         24
       ]
     },
+    "caption": [
+      [
+        0.8235294,
+        11.2,
+        14.1
+      ],
+      [
+        1,
+        13.6,
+        16.4
+      ],
+      [
+        3.1176472,
+        43.3,
+        50.2
+      ]
+    ],
     "motto": "\u003C/script\u003E\u003Cscript\u003Ealert(1)\u003C/script\u003E"
   },
   "slot": {
