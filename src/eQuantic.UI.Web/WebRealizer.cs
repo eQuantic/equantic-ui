@@ -88,7 +88,7 @@ public static class WebRealizer
     }
 
     /// <summary>
-    /// The id a run's text PROPOSES on <paramref name="probe"/>: the FNV hash of everything that makes the gradient what it
+    /// The id a run PROPOSES on <paramref name="probe"/>, from the hash's <paramref name="state"/> over its text: the FNV hash of everything that makes the gradient what it
     /// is. Content-addressed rather than counted, for the reason every other generated id here is — a counter depends on
     /// how many drawings came before, and SSR and the client twin do not agree about that. Probe 0 is the hash of the text,
     /// probe n the hash of the text, <c>\u0004</c> and n, as a class is named (<see cref="StyleAtomizer.AtomicClass"/>).
@@ -98,8 +98,7 @@ public static class WebRealizer
     /// run, and a cross-pin fixture holds the two to it.
     /// </para>
     /// </summary>
-    internal static string GradientId(string text, int probe) =>
-        $"eq-g-{StyleAtomizer.Hash(probe == 0 ? text : $"{text}\u0004{probe}")}";
+    internal static string GradientId(uint state, int probe) => $"eq-g-{StyleAtomizer.HashName(state, probe)}";
 
     /// <summary>
     /// Every run the DOCUMENT paints with, in one container the whole page references. See

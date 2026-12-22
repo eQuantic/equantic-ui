@@ -8,7 +8,7 @@
 
 import type { HtmlNode } from '../core/types';
 import { hex, num } from './css-values';
-import { hashDeclaration } from './style-atomizer';
+import { hashName, hashState } from './style-atomizer';
 import type { ColorValue, VectorDrawingValue, VectorGradientValue, VectorPaintValue } from './nodes';
 
 /** Whether a paint is a run of colours rather than one — the twin of `VectorPaint.IsGradient`. */
@@ -27,14 +27,14 @@ export function gradientText(run: VectorGradientValue): string {
 }
 
 /**
- * The id a run's text PROPOSES on `probe`, byte for byte with the C# `WebRealizer.GradientId`: the FNV hash of everything
+ * The id a run PROPOSES on `probe`, from the hash's `state` over its text, byte for byte with the C# `WebRealizer.GradientId`: the FNV hash of everything
  * that makes the run what it is. Content-addressed rather than counted — SSR and this twin do not agree about how many
  * drawings came before, and a mismatched id repaints every path that names it. Probe 0 is the hash of the text, probe n
  * the hash of the text, `\u0004` and n. A hash only proposes: the registry that holds the definitions owns the ids
  * ({@link GradientRegistry}, #1947).
  */
-export function gradientId(text: string, probe: number): string {
-  return `eq-g-${hashDeclaration(probe === 0 ? text : `${text}\u0004${probe}`)}`;
+export function gradientId(state: number, probe: number): string {
+  return `eq-g-${hashName(state, probe)}`;
 }
 
 /**
@@ -63,11 +63,15 @@ export class GradientRegistry {
     const identity = `${paint.kind}|${text}`;
     const owned = this.ids.get(identity);
     if (owned !== undefined) return owned;
+    const state = hashState(text);
+    // One definition for the walk, which only its id tells apart.
+    const definition = gradientElement('', paint);
     for (let probe = 0; ; probe++) {
-      const id = gradientId(text, probe);
+      const id = gradientId(state, probe);
       if (this.minted.has(id)) continue;
       const adopted = this.served.get(id);
-      if (adopted !== undefined && !sameDefinition(adopted, gradientElement(id, paint))) continue;
+      definition.attributes['id'] = id;
+      if (adopted !== undefined && !sameDefinition(adopted, definition)) continue;
       this.minted.add(id);
       this.ids.set(identity, id);
       if (adopted === undefined) this.onMint(id, paint);

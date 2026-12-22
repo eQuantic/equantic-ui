@@ -138,8 +138,9 @@ public static class StyleAtomizer
 
     /// <summary>
     /// The name a key PROPOSES for its atomic declaration on <paramref name="probe"/>: <c>eq-</c> and the
-    /// <see cref="Hash"/> of <paramref name="key"/> (the declaration, after its pseudo or scroll family), the one
-    /// spelling both twins mint (the TypeScript twin is <c>atomicClass</c>). Probe 0 is the key's own hash, as it has
+    /// <see cref="HashName"/> of the key (the declaration, after its pseudo or scroll family), whose
+    /// <see cref="HashState"/> is <paramref name="state"/>, the one spelling both twins mint (the TypeScript twin is
+    /// <c>atomicClass</c>). Probe 0 is the key's own hash, as it has
     /// always been; probe n is the hash of the key, <c>\u0004</c> and n, so a key that meets a name another declaration
     /// owns walks a sequence that is a pure function of the key.
     /// <para>
@@ -157,23 +158,36 @@ public static class StyleAtomizer
     /// server, and the page did not hydrate as served (#2133).
     /// </para>
     /// </summary>
-    internal static string AtomicClass(string key, int probe)
+    internal static string AtomicClass(uint state, int probe)
     {
-        var hash = Hash(probe == 0 ? key : $"{key}\u0004{probe}");
+        var hash = HashName(state, probe);
         return hash.Length > 1 && hash[0] == 'v' && (hash[1] is 'c' or 'm' or 'x') ? $"eq-_{hash}" : $"eq-{hash}";
     }
 
     /// <summary>FNV-1a 32-bit over UTF-16 code units, base36 — deterministic, tiny, and trivially
     /// mirrored in TypeScript (charCodeAt sees the same code units).</summary>
-    internal static string Hash(string text)
+    internal static string Hash(string text) => HashName(HashState(text), probe: 0);
+
+    /// <summary>What the hash holds after it read <paramref name="text"/>, going on from <paramref name="state"/>. A key
+    /// is read once, however many names it proposes: two keys that share a hash share every probe too, since the hash
+    /// goes on from the same 32 bits, so keys written to collide walk past each other's names one by one, and a walk
+    /// that read its key again at every step cost the square of their number times their length (#1947).</summary>
+    internal static uint HashState(string text, uint state = 2166136261u)
     {
-        var hash = 2166136261u;
         foreach (var ch in text)
         {
-            hash ^= ch;
-            hash *= 16777619u;
+            state ^= ch;
+            state *= 16777619u;
         }
 
+        return state;
+    }
+
+    /// <summary>The name the text behind <paramref name="state"/> proposes on <paramref name="probe"/>, in base 36: the
+    /// hash of the text, and past probe 0 the hash of the text, <c>\u0004</c> and the probe's number.</summary>
+    internal static string HashName(uint state, int probe)
+    {
+        var hash = probe == 0 ? state : HashState($"\u0004{probe}", state);
         const string digits = "0123456789abcdefghijklmnopqrstuvwxyz";
         Span<char> buffer = stackalloc char[8];
         var i = buffer.Length;
@@ -212,7 +226,11 @@ public interface IAdaptiveGated
 /// </summary>
 public sealed class StyleSink
 {
+    /// <summary>Name to the rule it was minted for.</summary>
     private readonly Dictionary<string, string> _rules = new();
+
+    /// <summary>Rule to the name it was given: a declaration the sink met before keeps its name without a walk.</summary>
+    private readonly Dictionary<string, string> _names = new(StringComparer.Ordinal);
 
     /// <summary>
     /// A vendor prefix is not a declaration of its own — it is the SAME declaration written for
@@ -256,19 +274,21 @@ public sealed class StyleSink
 
     /// <summary>
     /// The name of <paramref name="key"/>, which the sink hands out only for the declaration it was minted for (#1947).
-    /// The hash proposes a name and the rule that holds it decides: <paramref name="rule"/> is the declaration after its
-    /// family, as <see cref="_rules"/> keeps it, and a name whose rule is another's is never reused. The key takes the
-    /// first name of its probe sequence (<see cref="StyleAtomizer.AtomicClass"/>) that is free or already its own, so
-    /// the first key to reach a name keeps it and a page that collides nowhere names every key as it always did.
-    /// A key keeps the name it was given: it is looked up before it probes.
+    /// The hash only proposes a name: <paramref name="rule"/> is the declaration after its family, as
+    /// <see cref="_rules"/> keeps it, and a rule the sink met before is handed the name it was given. A new one takes the
+    /// first free name of its probe sequence (<see cref="StyleAtomizer.AtomicClass"/>), so the first key to reach a name
+    /// keeps it and a page that collides nowhere names every key as it always did.
     /// </summary>
     private string Own(string key, string rule)
     {
+        if (_names.TryGetValue(rule, out var owned)) return owned;
+        var state = StyleAtomizer.HashState(key);
         for (var probe = 0; ; probe++)
         {
-            var className = StyleAtomizer.AtomicClass(key, probe);
-            if (_rules.TryAdd(className, rule)) return className;
-            if (string.Equals(_rules[className], rule, StringComparison.Ordinal)) return className;
+            var className = StyleAtomizer.AtomicClass(state, probe);
+            if (!_rules.TryAdd(className, rule)) continue;
+            _names[rule] = className;
+            return className;
         }
     }
 

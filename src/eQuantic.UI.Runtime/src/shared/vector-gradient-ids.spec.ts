@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { hashState } from './style-atomizer';
 import { Drawing, VectorDrawing, VectorGradient, VectorPaint, VectorShape, VectorStop } from './vocabulary';
 import { gradientId, gradientText } from './lowering';
 import type { HtmlNode } from '../core/types';
@@ -39,7 +40,7 @@ describe('a gradient id names one run (#1947)', () => {
   });
 
   it('measures the runs against the hash', () => {
-    expect(gradientId(gradientText(ONE), 0)).toBe(gradientId(gradientText(TWO), 0));
+    expect(gradientId(hashState(gradientText(ONE)), 0)).toBe(gradientId(hashState(gradientText(TWO)), 0));
   });
 
   it.each([false, true])('declares two runs that share an id twice, each shape naming its own (reversed: %s)', (reversed) => {

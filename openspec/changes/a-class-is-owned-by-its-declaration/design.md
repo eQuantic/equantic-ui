@@ -126,6 +126,14 @@ spelled another key's probe 1, the comparison still sees two keys and walks on. 
 written today carries a control character (`DataUrl.Css` escapes every control in a source), so a probe never meets
 a real key by construction.
 
+A key is read once however many names it walks. FNV-1a goes on from 32 bits of state, so two keys that share a hash
+share every probe after it, and n keys written to share one walk n²/2 names between them. A walk that hashed the key
+again at each step read it n²/2 times as well: a page of data written for it cost the server the square of its sources
+times their length. `HashState` holds what the hash knows after the key, `HashName` goes on from it with the probe
+alone, so the names are the same and the reading is once. Two walks measured in a script, over 1,000 keys of 2,048
+characters: 9,039 ms hashing the key again, 92 ms going on from the state. Each registry also keeps the name it gave a
+rule, so a rule met before walks nothing.
+
 ### 3. The browser adopts the server's owners, not only its names
 
 Today the runtime reads the served `eq-atomic` text once and adds every `.eq-…{` name to `known`, owner unknown. It
@@ -135,7 +143,9 @@ The runtime instead reads the served text, once and before its first decision, i
 (split at depth zero of the braces; a source's braces are escaped by `DataUrl.Css`, and the adoption already relies on
 it). An adopted name is the key's when `atomicRuleText(name, key)`, written as the server's style element writes it
 (`</` as `\3c /`, the twin of `StyleElementText.Of`), is in that set; otherwise it is another key's, forever, and the
-key probes on.
+key probes on. The set is kept by content: each served rule with its name taken out of its selector, to the name. A key
+asks for its own rule once, instead of writing its text under every served name it walks to compare it (decision 2's
+cost, on the other side).
 
 Why hydration agrees whatever order either side meets the keys in: on the server, a key K on the page sits at the
 first probe that was free or K's in that render, say probe m, and probes 0 to m−1 were owned by other keys of the same

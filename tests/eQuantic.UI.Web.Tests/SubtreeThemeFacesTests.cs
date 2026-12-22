@@ -446,5 +446,5 @@ public class SubtreeThemeFacesTests
         new() { Tag = "children", Children = node.Children };
 
     /// <summary>The atomic class of one face variable's declaration, as both producers hash it.</summary>
-    private static string Variable(string name, string value) => StyleAtomizer.AtomicClass($"{name}:{value}", probe: 0);
+    private static string Variable(string name, string value) => StyleAtomizer.AtomicClass(StyleAtomizer.HashState($"{name}:{value}"), probe: 0);
 }

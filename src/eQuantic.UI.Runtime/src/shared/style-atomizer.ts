@@ -26,26 +26,40 @@ export const THEME_FACE_VARIABLES: readonly string[] = [FONT_FAMILY_VARIABLE, FO
 
 /** FNV-1a 32-bit over UTF-16 code units, base36 — the exact C# `StyleAtomizer.Hash`. */
 export function hashDeclaration(text: string): string {
-  let hash = 0x811c9dc5;
+  return hashName(hashState(text), 0);
+}
+
+/**
+ * What the hash holds after it read `text`, going on from `state` (C# `StyleAtomizer.HashState`). A key is read once,
+ * however many names it proposes: two keys that share a hash share every probe too, so keys written to collide walk past
+ * each other's names one by one, and a walk that read its key again at every step cost the square of their number (#1947).
+ */
+export function hashState(text: string, state = 0x811c9dc5): number {
   for (let i = 0; i < text.length; i++) {
-    hash ^= text.charCodeAt(i);
+    state ^= text.charCodeAt(i);
     // 32-bit FNV prime multiply without BigInt: split to keep precision.
-    hash = (hash + ((hash << 1) + (hash << 4) + (hash << 7) + (hash << 8) + (hash << 24))) >>> 0;
+    state = (state + ((state << 1) + (state << 4) + (state << 7) + (state << 8) + (state << 24))) >>> 0;
   }
-  return hash.toString(36);
+  return state;
+}
+
+/** The name the text behind `state` proposes on `probe`, in base 36 (C# `StyleAtomizer.HashName`): the hash of the text,
+ * and past probe 0 the hash of the text, `\u0004` and the probe's number. */
+export function hashName(state: number, probe: number): string {
+  return (probe === 0 ? state : hashState(`\u0004${probe}`, state)).toString(36);
 }
 
 /**
  * The name a key PROPOSES for its atomic declaration on `probe` — the exact C# `StyleAtomizer.AtomicClass`: `eq-` and the
- * hash of the key (its declaration after its pseudo or scroll family). Probe 0 is the key's own hash; probe n is the hash
+ * hash of the key (its declaration after its pseudo or scroll family), whose {@link hashState} is `state`. Probe 0 is the key's own hash; probe n is the hash
  * of the key, `\u0004` and n. A hash only proposes: `own` hands a name out only for the declaration it was minted for
  * (#1947). The names that start `eq-v` and a gate's kind (`c`, `m` or `x`) are the adaptive gates' alone, so a hash that
  * starts as one does is written after an underscore, which base 36 never spells: no declaration is named as a gate is,
  * nor looks like one. `height:38px`, whose hash is `vc191n`, was read as a compact gate's name, and its box as one that
  * draws none (#2133).
  */
-export function atomicClass(key: string, probe: number): string {
-  const hash = hashDeclaration(probe === 0 ? key : `${key}\u0004${probe}`);
+export function atomicClass(state: number, probe: number): string {
+  const hash = hashName(state, probe);
   return /^v[cmx]/.test(hash) ? `eq-_${hash}` : `eq-${hash}`;
 }
 
@@ -202,8 +216,10 @@ const known = new Set<string>();
  * survives document swaps (jsdom test remounts).
  */
 const ruleTexts = new Map<string, string>();
-/** The rules the server wrote, each whole, as its style element holds them: what a served name is checked against. */
-let served: ReadonlySet<string> = new Set();
+/** The same, read from the declaration: {@link ruleTexts}' owner to the class it was given (C# `StyleSink._names`). */
+const names = new Map<string, string>();
+/** The rules the server wrote, each with its name taken out, to that name: whose a served name is, read once. */
+const served = new Map<string, string>();
 let sheet: CSSStyleSheet | null = null;
 let adopted = false;
 
@@ -230,6 +246,18 @@ function topLevelRules(text: string): string[] {
 }
 
 /**
+ * Adopts a served rule: its text with its name taken out, which is what {@link own} asks for, to the name. The name is the
+ * last class of the selector in every family {@link stateSelector} writes, and is taken out of the selector alone, since a
+ * source can spell it too. Asked by content, the name of a key is one lookup, however many served names share its hash.
+ */
+function adopt(rule: string): void {
+  const open = rule.indexOf('{', rule.startsWith('@media') ? rule.indexOf('{') + 1 : 0);
+  const selector = rule.slice(0, open);
+  const name = [...selector.matchAll(/\.(eq-[0-9a-z_]+)/g)].pop()?.[1];
+  if (name) served.set(selector.split(name).join('') + rule.slice(open), name);
+}
+
+/**
  * The text a `<style>` element holds for a rule: every `</` written `\3c /` so the HTML parser cannot end the element
  * early, which CSS reads as the same two characters (the C# `StyleElementText.Of`, #1295).
  */
@@ -247,7 +275,7 @@ function registry(): CSSStyleSheet | null {
   if (el && !adopted) {
     adopted = true;
     const text = el.textContent ?? '';
-    served = new Set(topLevelRules(text));
+    topLevelRules(text).forEach(adopt);
     for (const match of text.matchAll(/\.(eq-[0-9a-z_]+)/g)) known.add(match[1]);
   }
   if (!el) {
@@ -259,33 +287,30 @@ function registry(): CSSStyleSheet | null {
 
 /**
  * The name of `key`, which the registry hands out only for the declaration it was minted for (#1947): the C#
- * `StyleSink.Own`. The hash proposes a name and the rule that holds it decides. A name this registry gave another key is
- * never reused; a name the server wrote is the key's when the rule text the key would be written with, under that
- * name, is one of the served rules, and another key's for good when it is not. The key takes the first name of its probe
- * sequence that is free or already its own, so the first key to reach a name keeps it, and a key the server named gets
- * the server's name whatever order either side met the keys in.
+ * `StyleSink.Own`. The hash only proposes a name. A key the registry met before is handed the name it was given, and one
+ * the server named, whose rule is among the served ones, gets the server's name, whatever order either side met the keys
+ * in. A new key takes the first name of its probe sequence that no rule holds, so the first key to reach a name keeps it,
+ * and a name another key holds, here or in the served sheet, is never reused.
  *
  * `family` is the key's state (`null` at rest, a pseudo or control state, or `scrolled` for a pinned header's own rule).
  */
 function own(key: string, family: string | null, declaration: string): string {
   registry();
   const owner = family === null ? declaration : `${family}\u0001${declaration}`;
-  for (let probe = 0; ; probe++) {
-    const className = atomicClass(key, probe);
-    const holder = ruleTexts.get(className);
-    if (holder === owner) return className;
-    if (holder !== undefined) continue;
-    const text = atomicRuleText(className, family, declaration);
-    if (known.has(className)) {
-      if (!served.has(inStyleElement(text))) continue;
-      ruleTexts.set(className, owner);
-      return className;
-    }
+  const given = names.get(owner);
+  if (given !== undefined) return given;
+  let className = served.get(inStyleElement(atomicRuleText('', family, declaration)));
+  if (className === undefined) {
+    const state = hashState(key);
+    let probe = 0;
+    do className = atomicClass(state, probe++);
+    while (known.has(className));
     known.add(className);
-    ruleTexts.set(className, owner);
-    insertRule(className, family, declaration, text);
-    return className;
+    insertRule(className, family, declaration);
   }
+  names.set(owner, className);
+  ruleTexts.set(className, owner);
+  return className;
 }
 
 /**
@@ -303,11 +328,11 @@ export function atomicRuleText(className: string, family: string | null, declara
   return family === ':hover' || family === CONTROL_HOVER ? `@media (hover: hover){${rule}}` : rule;
 }
 
-function insertRule(className: string, family: string | null, declaration: string, text: string): void {
+function insertRule(className: string, family: string | null, declaration: string): void {
   const target = registry();
   if (!target) return;
   try {
-    const index = target.insertRule(text, target.cssRules.length);
+    const index = target.insertRule(atomicRuleText(className, family, declaration), target.cssRules.length);
     if (family !== null) return;
     // A declaration the parser DROPS leaves an empty rule behind — the style silently vanishes.
     // Say so: this is the only place that knows the raw declaration.
@@ -345,7 +370,8 @@ export function resetAtomizerForTests(): void {
   atomizedByTheme = new WeakMap();
   known.clear();
   ruleTexts.clear();
-  served = new Set();
+  names.clear();
+  served.clear();
   sheet = null;
   adopted = false;
 }

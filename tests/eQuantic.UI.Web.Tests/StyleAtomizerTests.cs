@@ -287,6 +287,40 @@ public class StyleAtomizerTests
     }
 
     /// <summary>
+    /// Many declarations that share one hash share every name they are offered, so the last walks past all the others':
+    /// each is read once whatever it walks, since a walk that read its declaration again at every name cost a server the
+    /// square of their number times their length for one page. The bound is far over what the walk takes and far under
+    /// what reading again takes, four billion characters here.
+    /// </summary>
+    [Fact]
+    public void ManyDeclarationsThatShareAHash_AreEachReadOnce_AndNamedApart()
+    {
+        const int count = 400;
+        const uint inverseOfThePrime = 899433627;
+        var start = $"background-image:url(\"{new string('a', 50_000)}";
+        var state = StyleAtomizer.HashState(start);
+        var preimage = StyleAtomizer.HashState("z", state) * inverseOfThePrime;
+        var declarations = new List<string>();
+        for (var i = 0; declarations.Count < count; i++)
+        {
+            // The last character of the address is solved for: the one that brings it to the state they all share.
+            var middle = i.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var last = StyleAtomizer.HashState(middle, state) ^ preimage;
+            if (last is > 127 and < 0xD800) declarations.Add($"{start}{middle}{(char)last}\")"["background-image:".Length..]);
+        }
+        declarations.Select(value => StyleAtomizer.Hash($"background-image:{value}")).Distinct().Should().ContainSingle();
+
+        var sink = new StyleSink();
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var names = declarations.ConvertAll(value => sink.ClassFor("background-image", value));
+        clock.Stop();
+
+        names.Should().OnlyHaveUniqueItems();
+        clock.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(3));
+        declarations.ConvertAll(value => sink.ClassFor("background-image", value)).Should().Equal(names, "a declaration keeps its name");
+    }
+
+    /// <summary>
     /// A key walks as many names as it takes: the name it is offered second is another key's own, and it takes the
     /// third, in either order. The probe sequence is a pure function of the key.
     /// </summary>

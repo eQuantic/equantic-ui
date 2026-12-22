@@ -27,6 +27,14 @@
 - [ ] 2.4 Check: 1.1 passes, and every pin of the web suite (the component pins, `ComponentParityFixtureTests`, the
       atomic fixture) is unchanged byte for byte: no page of the suite collides, so no name moves.
 
+- [x] 2.5 A key is read once however many names it walks (`HashState`, `HashName`, in both twins): keys that share a
+      hash share every probe, since FNV goes on from the same 32 bits, so a walk that hashed its key again at every step
+      cost the square of their number times their length. Measured in a script of the two walks: 1,000 keys of 2,048
+      characters took 9,039 ms hashing whole and 92 ms going on from the state, with the same names. Each registry also
+      keeps the name it gave a rule, so a rule met before walks nothing, and the runtime finds a served name by its
+      rule's content instead of comparing the key under every name. The runtime's test fails with the key hashed again
+      (7,510 ms against its bound); the C# one is run against the same wrong version by the pull request's proof.
+
 ## 3. The runtime's registry owns its names (TypeScript twin of 2)
 
 - [x] 3.1 `atomicRuleText(className, family, declaration)`: the one writer of a hashed rule's text, used by

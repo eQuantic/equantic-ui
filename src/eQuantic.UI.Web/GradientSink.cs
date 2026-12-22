@@ -47,9 +47,10 @@ public sealed class GradientSink
         var text = WebRealizer.GradientText(paint.Gradient!.Value);
         var identity = $"{(int)paint.Kind}|{text}";
         if (_ids.TryGetValue(identity, out var owned)) return owned;
+        var state = StyleAtomizer.HashState(text);
         for (var probe = 0; ; probe++)
         {
-            var id = WebRealizer.GradientId(text, probe);
+            var id = WebRealizer.GradientId(state, probe);
             if (!_runs.TryAdd(id, paint)) continue;
             _ids[identity] = id;
             return id;

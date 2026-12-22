@@ -66,8 +66,8 @@ public class VectorGradientTests
     [Fact]
     public void TheRunsOfTheOwnershipTests_ShareTheIdTheyAreWrittenToShare()
     {
-        WebRealizer.GradientId(WebRealizer.GradientText(SharedHashOne), 0)
-            .Should().Be(WebRealizer.GradientId(WebRealizer.GradientText(SharedHashTwo), 0));
+        WebRealizer.GradientId(StyleAtomizer.HashState(WebRealizer.GradientText(SharedHashOne)), 0)
+            .Should().Be(WebRealizer.GradientId(StyleAtomizer.HashState(WebRealizer.GradientText(SharedHashTwo)), 0));
     }
 
     /// <summary>
@@ -341,7 +341,7 @@ public class VectorGradientTests
                  new VectorStop(1, Color.White)])),
         };
 
-        var lines = runs.Select(entry => $"{Serialize(entry.Run)}|{WebRealizer.GradientId(WebRealizer.GradientText(entry.Run), 0)}");
+        var lines = runs.Select(entry => $"{Serialize(entry.Run)}|{WebRealizer.GradientId(StyleAtomizer.HashState(WebRealizer.GradientText(entry.Run)), 0)}");
         var text = string.Join("\n", lines) + "\n";
         var path = FixturePath();
 

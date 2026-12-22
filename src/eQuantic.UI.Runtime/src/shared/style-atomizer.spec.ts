@@ -10,6 +10,7 @@ import {
   hashDeclaration,
   isAdaptiveGate,
   resetAtomizerForTests,
+  hashState,
 } from './style-atomizer';
 import { getPhotonTheme, setPhotonTheme } from './photon-context';
 import { sharedPairTheme } from './shared-pair-theme';
@@ -47,7 +48,7 @@ describe('style atomizer: C# ↔ TS twin (fixture cross-pin)', () => {
     for (const entry of fixture as FixtureEntry[]) {
       // Through declarationFor, not string concatenation: a vendor pair is ONE declaration written
       // twice, and the C# twin hashes the same paired text.
-      expect(atomicClass(declarationFor(entry.prop, entry.rewritten), 0)).toBe(entry.class);
+      expect(atomicClass(hashState(declarationFor(entry.prop, entry.rewritten)), 0)).toBe(entry.class);
     }
   });
 
@@ -81,13 +82,13 @@ describe('style atomizer: C# ↔ TS twin (fixture cross-pin)', () => {
     // site dogfood. The class is the hash of `prop:rewrittenValue`, so an intact value proves it.
     const extended = `${tokenCss}0a`;
     expect(atomizeEntries({ 'background-color': extended }).class).toBe(
-      atomicClass(`background-color:${extended}`, 0),
+      atomicClass(hashState(`background-color:${extended}`), 0),
     );
 
     // Same rule inside a composite value (the grid pattern's gradient layers).
     const gradient = `linear-gradient(to right, ${extended} 1px, transparent 1px)`;
     expect(atomizeEntries({ 'background-image': gradient }).class).toBe(
-      atomicClass(`background-image:${gradient}`, 0),
+      atomicClass(hashState(`background-image:${gradient}`), 0),
     );
   });
 
@@ -230,6 +231,38 @@ describe('a class is owned by its declaration (#1947)', () => {
     expect(ruleOf(scroll).join()).toContain(SOURCE_OF_A_SCROLLS_NAME);
     expect(atomicDeclaration(nodeOf(resting), 'display')).toBe('none');
     expect(atomicDeclaration(nodeOf(state), 'background-image')).toBeUndefined();
+  });
+
+  it('names many sources that share a hash apart, reading each once, and finds the served names by their content', () => {
+    // The last character of each address is solved for: the one that brings it to the hash they all share.
+    const start = `background-image:url("${'a'.repeat(5000)}`;
+    const state = hashState(start);
+    const preimage = Math.imul(hashState('z', state), 899433627) >>> 0;
+    const sources: string[] = [];
+    for (let i = 0; sources.length < 400; i++) {
+      const last = (hashState(`${i}`, state) ^ preimage) >>> 0;
+      if (last > 127 && last < 0xd800) sources.push(`${start}${i}${String.fromCharCode(last)}")`.slice('background-image:'.length));
+    }
+    expect(new Set(sources.map((source) => hashDeclaration(`background-image:${source}`))).size).toBe(1);
+    const lower = (source: string) => atomizeEntries({ 'background-image': source }).class;
+    // What reading a source again at every name it walks costs, far under what it took: 400 million characters each way.
+    const within = <T>(milliseconds: number, work: () => T): T => {
+      const from = performance.now();
+      const result = work();
+      expect(performance.now() - from).toBeLessThan(milliseconds);
+      return result;
+    };
+
+    const given = within(2000, () => sources.map(lower));
+    expect(new Set(given).size).toBe(sources.length);
+
+    resetAtomizerForTests();
+    document.getElementById('eq-atomic')?.remove();
+    const sheet = document.createElement('style');
+    sheet.id = 'eq-atomic';
+    sheet.textContent = sources.map((source, i) => `.${given[i]}{background-image:${source}}`).join('');
+    document.head.appendChild(sheet);
+    expect(within(2000, () => [...sources].reverse().map(lower)).reverse()).toEqual(given);
   });
 
   it('takes the names a served sheet gave, whatever order the browser lowers the keys in', () => {

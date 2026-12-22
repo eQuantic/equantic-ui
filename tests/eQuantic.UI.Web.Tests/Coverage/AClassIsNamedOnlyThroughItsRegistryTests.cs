@@ -36,8 +36,8 @@ public class AClassIsNamedOnlyThroughItsRegistryTests
     /// </summary>
     private sealed class HashCalls(string text, bool typeScript)
     {
-        private static readonly Regex CSharp = new(@"\bStyleAtomizer\s*\.\s*(Hash|AtomicClass)\s*\(", RegexOptions.Compiled);
-        private static readonly Regex TypeScript = new(@"(?<![\w.])(hashDeclaration|atomicClass)\s*\(", RegexOptions.Compiled);
+        private static readonly Regex CSharp = new(@"\bStyleAtomizer\s*\.\s*(Hash|HashName|AtomicClass)\s*\(", RegexOptions.Compiled);
+        private static readonly Regex TypeScript = new(@"(?<![\w.])(hashDeclaration|hashName|atomicClass)\s*\(", RegexOptions.Compiled);
 
         public List<(int Line, string Text)> Found()
         {
@@ -48,7 +48,7 @@ public class AClassIsNamedOnlyThroughItsRegistryTests
             {
                 var line = lines[i].TrimStart();
                 if (line.StartsWith("//") || line.StartsWith('*') || line.StartsWith("/*")) continue;
-                if (line.Contains("function hashDeclaration(") || line.Contains("function atomicClass(")) continue;
+                if (line.Contains("function hashDeclaration(") || line.Contains("function hashName(") || line.Contains("function atomicClass(")) continue;
                 if (pattern.IsMatch(line)) calls.Add((i + 1, line.TrimEnd()));
             }
             return calls;
@@ -93,15 +93,17 @@ public class AClassIsNamedOnlyThroughItsRegistryTests
             "  return text;",
             "}",
             "const named = `eq-${hashDeclaration(declaration)}`;",
-            "const probed = atomicClass(key, 1);",
-            "const read = isAtomicClass(cls);");
-        new HashCalls(typeScript, typeScript: true).Found().Select(call => call.Line).Should().Equal(5, 6);
+            "const probed = atomicClass(state, 1);",
+            "const read = isAtomicClass(cls);",
+            "const proposed = `eq-${hashName(state, 0)}`;");
+        new HashCalls(typeScript, typeScript: true).Found().Select(call => call.Line).Should().Equal(5, 6, 8);
 
         var csharp = string.Join('\n',
             "/// <see cref=\"StyleAtomizer.Hash\"/> and StyleAtomizer.Hash(text)",
             "var id = $\"eq-tip-{StyleAtomizer.Hash(words)}\";",
-            "var name = StyleAtomizer.AtomicClass(key, 0);");
-        new HashCalls(csharp, typeScript: false).Found().Select(call => call.Line).Should().Equal(2, 3);
+            "var name = StyleAtomizer.AtomicClass(state, 0);",
+            "var proposed = $\"eq-{StyleAtomizer.HashName(state, 0)}\";");
+        new HashCalls(csharp, typeScript: false).Found().Select(call => call.Line).Should().Equal(2, 3, 4);
     }
 
     /// <summary>The scan reads the sources it is about, or the test above asks about nothing and passes.</summary>

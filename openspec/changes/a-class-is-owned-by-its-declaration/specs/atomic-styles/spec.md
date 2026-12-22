@@ -7,7 +7,9 @@ registry SHALL each keep, for every atomic class they name, the key it was named
 state family), and SHALL compare a key with that owner, character for character, before handing out a name. A name
 owned by another key SHALL never be handed out: the key SHALL take the first name of its probe sequence (probe 0 is
 the hash of the key, probe n the hash of the key, `\u0004` and n, each through the `eq-_` escape) that is free or its
-own. This SHALL hold for the resting family, every state family and the scrolled family.
+own. This SHALL hold for the resting family, every state family and the scrolled family. A producer SHALL read a key once
+however many names it walks, so the work of naming a page's declarations does not grow with their length times the
+square of how many share a hash.
 
 #### Scenario: Two image sources that share a hash, on the server
 
@@ -27,6 +29,11 @@ own. This SHALL hold for the resting family, every state family and the scrolled
 - **WHEN** the runtime atomizes the two image sources of the first scenario, with no served sheet
 - **THEN** the CSSOM holds one rule for each URL under the name its element carries, and `atomicDeclaration` reads
   each element's own URL
+
+#### Scenario: Many declarations that share a hash
+
+- **WHEN** one render writes 400 declarations of 50,000 characters each that all hash to one name
+- **THEN** each has a name of its own, and the walk reads each declaration once
 
 ### Requirement: The browser takes the names the server gave
 
