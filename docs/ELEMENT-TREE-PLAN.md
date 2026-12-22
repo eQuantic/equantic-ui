@@ -357,6 +357,15 @@ label size, gap, icon and radius per `SizeVariant`, and per `Density` where `Siz
 so a theme that changes how tall a control is changes every control of that size at once, which is
 the rule `Sizing` states.
 
+**A part's whole look, and a colour that names a role (#2568).** A slot states a part of a component as one
+`PartStyle`: its padding, fill, ink, outline, shape, elevation, opacity, content type and icon size, transition,
+and a `PartDiff` for each of hover, focus, pressed and disabled. A colour in it is a `ThemeColor`, which names a role
+of the theme (`ColorRole`) or states a token, and is resolved where the component builds. So a recipe that means a
+role names it, where a single colour member of a slot is left null for the component to read. A component lays the
+look over the box it built with `PartStyle.ApplyTo`. A slot record's fallback is a static `Default` of the record,
+stated in roles, and never literals in the component. `ButtonTheme` is the first to take this shape: `Container` is a
+look per `Variant` (`VariantStyles`), and `Button` decides nothing by the variant.
+
 **The order.** A component resolves each value, and the first that answers wins:
 
 1. the instance's own argument, where the component has one;

@@ -145,18 +145,18 @@ retypes it with the rest.
 
 ## 9. Documentation, the ledger and the spec
 
-- [ ] 9.1 The wiki, on a branch of the wiki repository named exactly as this one, in English, Portuguese,
+- [x] 9.1 The wiki, on a branch of the wiki repository named exactly as this one, in English, Portuguese,
       Spanish, French and German: `DesignSystem` (a part look, a colour that names a role, a button's recipes,
       a named kind), `Styling` where it names a button's slot, and `Upgrading` (the six members and the line
       that replaces each, and the three things that change under `MaterialTheme`), under the version mark of
       the release it ships in. `WikiClaimsCompile` follows.
-- [ ] 9.2 `docs/design-systems/2452-…md`: slice 2's state, the line of C1 that said a state is a `StyleDiff`,
+- [x] 9.2 `docs/design-systems/2452-…md`: slice 2's state, the line of C1 that said a state is a `StyleDiff`,
       open question 4 answered, and the gaps this found added to its section 3 with their slices.
       `docs/design-systems/README.md`: the plan's state line.
-- [ ] 9.3 `docs/ELEMENT-TREE-PLAN.md` 3.10 and `docs/PRINCIPLES.md` 15, where each says a slot's colour is left
+- [x] 9.3 `docs/ELEMENT-TREE-PLAN.md` 3.10 and `docs/PRINCIPLES.md` 15, where each says a slot's colour is left
       null for the component to read: a recipe names the role.
-- [ ] 9.4 One ledger entry under `docs/ledger/`, citing #2568.
-- [ ] 9.5 The company site (`../equantic-web`) searched for `ButtonTheme` and for what it says of a button's
+- [x] 9.4 One ledger entry under `docs/ledger/`, citing #2568.
+- [x] 9.5 The company site (`../equantic-web`) searched for `ButtonTheme` and for what it says of a button's
       theme; its own pull request where a sentence no longer holds.
 - [ ] 9.6 `openspec archive a-part-takes-its-whole-look-from-one-value --yes`, then
       `./scripts/check-openspec.sh`.
