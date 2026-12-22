@@ -6,7 +6,7 @@ using Xunit;
 namespace eQuantic.UI.Native.Engine.Tests;
 
 /// <summary>
-/// The function catalogue is a registry an app adds to in C# (#989, 7b): the standard one holds the first tier exactly
+/// The function catalogue is a registry an app adds to in C# (#989, 7b): the standard one holds the tiers' lists, each
 /// as the spec lists it, an app's own function is one expression, a name already taken is refused with an exception
 /// that names it, and no catalogue changes what another holds.
 /// </summary>
@@ -22,19 +22,41 @@ public class FormulaCatalogTests
         "ISBLANK", "ISNUMBER", "ISTEXT", "ISERROR", "ISNA", "NA",
     ];
 
+    /// <summary>The logic, the text and the numbers of tier 2.</summary>
+    private static readonly string[] TierTwoText =
+    [
+        "IFS", "SWITCH", "XOR", "FIND", "SEARCH", "SUBSTITUTE", "REPLACE", "REPT", "EXACT", "VALUE", "TEXTJOIN", "PROPER",
+        "CEILING.MATH", "FLOOR.MATH", "EXP", "LN", "LOG", "LOG10", "RAND", "RANDBETWEEN",
+    ];
+
+    private static readonly string[] TierThree =
+    [
+        "DATE", "TIME", "YEAR", "MONTH", "DAY", "HOUR", "MINUTE", "SECOND", "TODAY", "NOW", "WEEKDAY", "WEEKNUM",
+        "EDATE", "EOMONTH", "DATEDIF", "DAYS", "NETWORKDAYS", "WORKDAY", "DATEVALUE", "TIMEVALUE",
+    ];
+
     private static FormulaFunction Commission() => new("COMMISSION", [new FormulaParameter("amount")],
         args => SheetValue.FromNumber(args.Number(0) * 0.05));
 
     [Fact]
-    public void TheStandardCatalogue_HoldsTierOne_AndNothingElse()
+    public void TheStandardCatalogue_HoldsTheTiers_AndNothingElse()
     {
         var names = FormulaCatalog.Standard.Functions.Select(function => function.Name).ToList();
 
-        names.Should().BeEquivalentTo(TierOne);
+        FormulaTierOne.Functions().Select(function => function.Name).Should().BeEquivalentTo(TierOne).And.HaveCount(42);
+        FormulaTierTwoText.Functions().Select(function => function.Name).Should().BeEquivalentTo(TierTwoText);
+        FormulaTierThree.Functions().Select(function => function.Name).Should().BeEquivalentTo(TierThree).And.HaveCount(20);
+        names.Should().BeEquivalentTo(FormulaTierOne.Functions().Concat(FormulaTierTwo.Functions()).Concat(FormulaTierTwoText.Functions())
+            .Concat(FormulaTierThree.Functions()).Concat(FormulaTierFour.Functions()).Select(function => function.Name));
         names.Should().OnlyHaveUniqueItems();
-        names.Should().HaveCount(42);
         names.Should().OnlyContain(name => name == name.ToUpperInvariant());
     }
+
+    [Fact]
+    public void TheVolatileFunctions_AreTheOnesThatReadTheClockOrTheDice() =>
+        FormulaTierOne.Functions().Concat(FormulaTierTwoText.Functions()).Concat(FormulaTierThree.Functions())
+            .Where(function => function.Volatile).Select(function => function.Name)
+            .Should().BeEquivalentTo(["RAND", "RANDBETWEEN", "TODAY", "NOW"]);
 
     [Fact]
     public void EveryFunction_IsFound_InAnyCase_AndKnowsItsFamily()

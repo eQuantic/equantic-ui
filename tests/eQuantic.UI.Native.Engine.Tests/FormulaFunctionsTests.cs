@@ -2,6 +2,7 @@ using eQuantic.UI.Sheet;
 using eQuantic.UI.Sheet.Formulas;
 using FluentAssertions;
 using Xunit;
+using static eQuantic.UI.Native.Engine.Tests.FormulaTestExpectation;
 
 namespace eQuantic.UI.Native.Engine.Tests;
 
@@ -16,16 +17,6 @@ public class FormulaFunctionsTests
     private static SheetValue Number(double number) => SheetValue.FromNumber(number);
 
     private static SheetValue Error(SheetError error) => SheetValue.FromError(error);
-
-    /// <summary>The value an expectation written in an attribute stands for: a double, a boolean, an error's code or a text.</summary>
-    private static SheetValue Is(object expected) => expected switch
-    {
-        double number => Number(number),
-        bool truth => SheetValue.FromBoolean(truth),
-        string code when SheetValue.ErrorOf(code) != SheetError.None => Error(SheetValue.ErrorOf(code)),
-        string text => SheetValue.FromText(text),
-        _ => throw new ArgumentException("An expectation is a number, a boolean, an error or a text."),
-    };
 
     [Theory]
     [InlineData("=ROUND(2.5,0)", 3d)]

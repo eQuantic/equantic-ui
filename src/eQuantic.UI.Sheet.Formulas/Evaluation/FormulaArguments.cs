@@ -261,6 +261,56 @@ public sealed class FormulaArguments
         return operand.Array is { } array ? array.Values() : new List<SheetValue> { operand.Value };
     }
 
+    /// <summary>The serial of the date or the time of day the argument's text is written as
+    /// (<see cref="FormulaCoercion.ToMoment"/>); 0, with the error recorded, when it is no such text.</summary>
+    internal double Moment(int index)
+    {
+        var error = _values.ToMoment(Value(index), out var serial);
+        if (error == SheetError.None) return serial;
+        Record(error);
+        return 0;
+    }
+
+    /// <summary>The text at every place the argument covers, row by row, the empty ones too, which <c>TEXTJOIN</c>
+    /// writes between its delimiters when it keeps them, and the first error it holds recorded.</summary>
+    internal List<string> PlaceTexts(int index)
+    {
+        var texts = new List<string>();
+        foreach (var value in Places(index))
+        {
+            var error = _values.ToText(value, out var text);
+            if (error == SheetError.None) texts.Add(text);
+            else Record(error);
+        }
+        return texts;
+    }
+
+    /// <summary>The value at every place the argument covers, row by row, the empty ones too.</summary>
+    private List<SheetValue> Places(int index)
+    {
+        var places = new List<SheetValue>();
+        if (!There(index)) return places;
+        var operand = At(index);
+        if (operand.IsReference)
+        {
+            var area = operand.Area;
+            for (var row = area.TopRow; row <= area.BottomRow; row++)
+                for (var col = area.LeftCol; col <= area.RightCol; col++)
+                    places.Add(_grid.Read(new CellRef(row, col)));
+        }
+        else if (operand.Array is { } array)
+        {
+            for (var row = 0; row < array.Rows.Length; row++)
+                for (var col = 0; col < array.Cols.Length; col++)
+                    places.Add(array.At(row, col));
+        }
+        else places.Add(operand.Value);
+        return places;
+    }
+
+    /// <summary>Whether two values are the same as <c>=</c> compares them (<see cref="FormulaCoercion.Compare"/>).</summary>
+    internal bool AreEqual(SheetValue a, SheetValue b) => _values.Compare(a, b) == 0;
+
     /// <summary>How many cells the argument covers, the empty ones too: one for a value.</summary>
     public long Size(int index) => There(index) ? (long)At(index).Size : 0;
 }

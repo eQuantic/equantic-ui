@@ -10,14 +10,19 @@ namespace eQuantic.UI.Sheet.Formulas;
 /// </summary>
 internal sealed class FormulaCoercion
 {
+    /// <summary>The most characters a cell holds in Excel, past which a function answers <c>#VALUE!</c>.</summary>
+    public const int TextLimit = 32767;
+
     private readonly SheetValueReader _reader;
 
     public FormulaCoercion(SheetValueReader reader) => _reader = reader;
 
     /// <summary>
     /// The number <paramref name="value"/> is in arithmetic: a number or a date as it is, a boolean as 1 or 0, an empty
-    /// cell as 0, a text the culture reads as a number or a date as that number. Any other text is <c>#VALUE!</c> (a
-    /// boolean's word included: <c>="TRUE"+1</c> is an error in Excel), and an error is itself.
+    /// cell as 0, a text the culture reads as a number or a date as that number, and so is an amount written with the
+    /// culture's currency symbol or as an accountant writes a negative one (<c>$1,234</c>, <c>-$5</c>, <c>(5)</c>).
+    /// Any other text is <c>#VALUE!</c> (a boolean's word included: <c>="TRUE"+1</c> is an error in Excel), and an error
+    /// is itself.
     /// </summary>
     public SheetError ToNumber(SheetValue value, out double number)
     {
@@ -35,11 +40,52 @@ internal sealed class FormulaCoercion
                 return value.Error;
             default:
                 var read = _reader.Read(value.Text);
-                if (read.Kind != SheetValueKind.Number && read.Kind != SheetValueKind.Date) return SheetError.Value;
+                if (read.Kind != SheetValueKind.Number && read.Kind != SheetValueKind.Date)
+                    return IsMoney(value.Text, out number) ? SheetError.None : SheetError.Value;
                 number = read.Number;
                 return SheetError.None;
         }
     }
+
+    /// <summary>
+    /// Whether <paramref name="text"/> is an amount of money in the culture, as .NET reads one. .NET takes a group
+    /// separator anywhere, so what is left without the symbol, the sign and the parentheses is asked of the reader too,
+    /// which is the one judge of how a number is grouped: <c>$7,01</c> is no number, as <c>7,01</c> is none.
+    /// </summary>
+    private bool IsMoney(string text, out double number)
+    {
+        if (!double.TryParse(text, NumberStyles.Currency, CultureInfo.CurrentCulture, out number) || double.IsInfinity(number))
+        {
+            number = 0;
+            return false;
+        }
+        var format = NumberFormatInfo.CurrentInfo;
+        var digits = text.Replace(format.CurrencySymbol, "").Replace("(", "").Replace(")", "")
+            .Replace(format.NegativeSign, "").Replace(format.PositiveSign, "").Trim();
+        if (_reader.Read(digits).Kind == SheetValueKind.Number) return true;
+        number = 0;
+        return false;
+    }
+
+    /// <summary>
+    /// The date or the time of day <paramref name="value"/> is written as, as its serial, which is what
+    /// <c>DATEVALUE</c> and <c>TIMEVALUE</c> read: a text the culture reads as one. Anything else is <c>#VALUE!</c>, a
+    /// date cell included, being a number, and an error is itself.
+    /// </summary>
+    public SheetError ToMoment(SheetValue value, out double serial)
+    {
+        serial = 0;
+        if (value.Kind == SheetValueKind.Error) return value.Error;
+        if (value.Kind != SheetValueKind.Text) return SheetError.Value;
+        var read = _reader.Read(value.Text);
+        if (read.Kind != SheetValueKind.Date) return SheetError.Value;
+        serial = read.Number;
+        return SheetError.None;
+    }
+
+    /// <summary><paramref name="text"/> as a function's answer: itself, or <c>#VALUE!</c> past what a cell holds.</summary>
+    public static SheetValue Held(string text) =>
+        text.Length > TextLimit ? SheetValue.FromError(SheetError.Value) : SheetValue.FromText(text);
 
     /// <summary>
     /// The text <paramref name="value"/> is when it is joined or asked for as text: a number as General writes it in
