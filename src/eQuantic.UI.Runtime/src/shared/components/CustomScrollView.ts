@@ -117,7 +117,9 @@ export class CustomScrollView extends StatefulComponent {
     }
 
     mainAxisExtent() {
-        return this._viewport.height > 0 ? this._viewport.height : this.viewportGuess;
+        if (this._viewport.height > 0) return this._viewport.height;
+        let height: any; 
+        return (($0) => (($0 != null && $0.kind === 'fixed') && (height = $0.value, true)))(this.height) ? height : this.viewportGuess;
     }
 
     crossAxisExtent() {
