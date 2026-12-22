@@ -221,8 +221,12 @@ public sealed class RuntimeSetBuild
         foreach (var name in plan.EntryOf.Keys.Where(name => !plan.TypeOnly.Contains(name) && !plan.Owners.Any(owner => owner.Exports.Contains(name))).Order(StringComparer.Ordinal))
             WriterOf(plan.EntryOf[name]).ReExport(name, Path.Combine(twins, name));
         foreach (var owner in plan.Owners) WriterOf(owner.Entry).ReExportAll(Path.Combine(source, owner.Module));
-        // A hand-written module of its own (standalone-modules.ts, #1131): its entry is the module, whole.
-        foreach (var module in plan.Standalone) WriterOf(module.Entry).ReExportAll(Path.Combine(source, module.Module));
+        // A hand-written module of its own (standalone-modules.ts, #1131): its entry is the module, whole. It reaches the
+        // aggregator besides, as every twin does: the bundler puts together what the same entries reach, so an entry that
+        // reached two or three modules of the core alone took them out of the core's chunk into one of their own, and every
+        // page of every app made one request more. A page has the core before it asks for an entry, so it fetches nothing new.
+        var aggregator = Path.Combine(source, "shared", "runtime-exports");
+        foreach (var module in plan.Standalone) WriterOf(module.Entry).Reach(aggregator).ReExportAll(Path.Combine(source, module.Module));
         foreach (var (entry, writer) in writers) Write(entry, writer);
         return names;
     }

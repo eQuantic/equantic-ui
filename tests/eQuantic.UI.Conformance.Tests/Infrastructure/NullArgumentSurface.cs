@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace eQuantic.UI.Conformance.Tests.Infrastructure;
 
@@ -47,7 +48,8 @@ internal static class NullArgumentSurface
     /// <summary>The namespaces a probe reads: the ones the audit's probe file opens, and the one the
     /// invariant culture a provider argument is handed lives in.</summary>
     internal static readonly string[] Namespaces =
-        ["System", "System.Collections.Generic", "System.Globalization", "System.Linq", "System.Text", "System.Threading"];
+        ["System", "System.Collections.Generic", "System.Globalization", "System.Linq", "System.Text",
+            "System.Text.RegularExpressions", "System.Threading"];
 
     /// <summary>
     /// The assemblies a label resolves in: the ones that declare what <see cref="Namespaces"/> name for a
@@ -58,6 +60,7 @@ internal static class NullArgumentSurface
         typeof(object).Assembly,
         typeof(Stack<>).Assembly,
         typeof(Enumerable).Assembly,
+        typeof(Regex).Assembly,
     ];
 
     private static readonly Lazy<ILookup<string, Type>> Exported = new(() => Declaring
@@ -195,7 +198,7 @@ internal static class NullArgumentSurface
     /// </summary>
     internal static IReadOnlyList<MethodBase>? Claimed(AuditLine line)
     {
-        var match = System.Text.RegularExpressions.Regex.Match(line.Id, @"^(?<owner>[^.]+)\.(?<name>[\w]+)(?:/(?<arity>\d+)|\((?<parameters>.*)\))?$");
+        var match = Regex.Match(line.Id, @"^(?<owner>[^.]+)\.(?<name>[\w]+)(?:/(?<arity>\d+)|\((?<parameters>.*)\))?$");
         if (!match.Success || TypeOf(match.Groups["owner"].Value) is not { } owner) return null;
         var name = match.Groups["name"].Value;
         if (match.Groups["arity"].Success)
@@ -491,6 +494,12 @@ internal static class NullArgumentSurface
         if (type == typeof(CancellationToken)) return "CancellationToken.None";
         if (type == typeof(CancellationTokenSource)) return "new CancellationTokenSource()";
         if (type == typeof(StringBuilder)) return "new StringBuilder(\"abc\")";
+        // A pattern with a group, matched, so a group's name and its number are there to ask for (#1131).
+        if (type == typeof(Regex)) return "new Regex(\"(?<abc>b)\")";
+        if (type == typeof(MatchCollection)) return "new Regex(\"(?<abc>b)\").Matches(\"abc\")";
+        if (type == typeof(Match)) return "new Regex(\"(?<abc>b)\").Match(\"abc\")";
+        if (type == typeof(GroupCollection)) return "new Regex(\"(?<abc>b)\").Match(\"abc\").Groups";
+        if (type == typeof(Group)) return "new Regex(\"(?<abc>b)\").Match(\"abc\").Groups[1]";
         if (type == typeof(Array)) return "new int[] { 2, 2, 2, 2 }";
         if (type == typeof(System.Collections.IEnumerable)) return "new List<int> { 2, 2, 2, 2 }";
         if (type.IsArray && type.GetArrayRank() == 1 && Value(type.GetElementType()!) is { } element)

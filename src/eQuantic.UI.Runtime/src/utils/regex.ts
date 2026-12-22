@@ -1365,7 +1365,7 @@ export class RegexGroupCollection {
   }
 
   containsKey(key: string): boolean {
-    if (key == null) throw argumentNull('key');
+    if (key == null) throw argumentNull('name');
     return this.numberOf(key) >= 0;
   }
 
