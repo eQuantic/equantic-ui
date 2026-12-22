@@ -24,11 +24,11 @@ export class SliverGrid extends Sliver {
     itemBuilder!: (value: number) => VisualNode;
 
     layout(constraints: SliverConstraints, context: SliverContext) {
-        return this.layOut(this.gridDelegate.getLayout(constraints, context), constraints);
+        return this.layOut(this.layoutFor(constraints, context), constraints);
     }
 
     build(constraints: SliverConstraints, context: SliverContext) {
-        let layout = this.gridDelegate.getLayout(constraints, context);
+        let layout = this.layoutFor(constraints, context);
         let geometry = this.layOut(layout, constraints);
         if (geometry.lastBuilt < geometry.firstBuilt) return SliverWindow.empty(geometry.scrollExtent);
         let firstRow = $eq.num.intDiv(geometry.firstBuilt, layout.crossAxisCount);
@@ -38,6 +38,13 @@ export class SliverGrid extends Sliver {
         for (let i = geometry.firstBuilt; i <= geometry.lastBuilt; i = i + 1 | 0) tiles.add(new Box(new BoxStyle({ width: SizeValue.fill, height: SizeValue.fixed(layout.childMainAxisExtent) }), this.itemBuilder(i)));
         rows.add(tiles);
         return rows.close(Math.fround(Math.fround((layout.rowsOf(this.count) - lastRow | 0) - 1 | 0) * layout.mainAxisStride));
+    }
+
+    layoutFor(constraints: SliverConstraints, context: SliverContext) {
+        let layout = this.gridDelegate.getLayout(constraints, context);
+        if (layout.crossAxisCount < 1) throw $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], `A SliverGrid's delegate answered ${$eq.text.format(layout.crossAxisCount, null, undefined, undefined, 'int32')} columns, and a row holds one tile or more: ` + 'count at least one, however narrow the view.');
+        if (layout.mainAxisStride < layout.childMainAxisExtent || layout.crossAxisStride < layout.childCrossAxisExtent) throw $eq.exceptions.create(['System.InvalidOperationException', 'System.SystemException', 'System.Exception'], 'A SliverGrid\'s delegate answered a stride shorter than its tile, and tiles do not overlap: a stride is the ' + 'tile\'s extent and the spacing after it.');
+        return layout;
     }
 
     layOut(layout: SliverGridLayout, constraints: SliverConstraints) {

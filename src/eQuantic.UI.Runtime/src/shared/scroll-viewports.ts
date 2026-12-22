@@ -66,6 +66,12 @@ export class ScrollViewportState implements NodeState {
   requested: number | undefined = undefined;
   /** The size last reported, both extents: a change of either reports again. */
   viewport: Size | undefined = undefined;
+  /** The size reported before that one, while the view's own box stayed as it was. */
+  before: Size | undefined = undefined;
+  /** The view's own box at the last report, a scrollbar that takes space included. */
+  box: Size | undefined = undefined;
+  /** Whether the room across the axis is held at the narrower of two it kept going between (`reportViewport`). */
+  held = false;
   observer: ResizeObserver | undefined = undefined;
 
   /** Adopts `view`: a new element is scrolled to the declared offset, and one another position held
@@ -79,6 +85,9 @@ export class ScrollViewportState implements NodeState {
     view.__eqScroll = this;
     this.requested = undefined;
     this.viewport = undefined;
+    this.before = undefined;
+    this.box = undefined;
+    this.held = false;
     const offset = declaration.offset ?? 0;
     if (offset || handedOver) scrollTo(view, declaration.horizontal, offset);
   }
@@ -224,10 +233,20 @@ export function commitScrollViewports(): void {
   declared.clear();
 }
 
+/** Whether both extents are the same, `other` being none before anything was read. */
+const sameSize = (size: Size, other: Size | undefined): boolean =>
+  other !== undefined && size.width === other.width && size.height === other.height;
+
 /**
  * Reports the viewport's size when its width or its height changed since it was last reported: a sliver that lays
  * tiles across a vertical view needs the width as much as a window of rows needs the height. Reported once the
  * view has an extent along its axis, which a view the browser has not laid out has not.
+ *
+ * A scrollbar that takes space can leave no width that is true: content laid out in the whole width overflows, the bar
+ * comes, and laid out in what the bar leaves it fits, so the bar goes. Reported each time, a grid built again for as long
+ * as the page stood open. So when the room goes back to what it was with the view's own box unchanged, the narrower of the
+ * two stands, as a browser keeps the bar for content of its own, until the box changes. What it costs is a list that
+ * goes short, long and short again in one box: it is laid out in the width beside the bar, and drawn across the whole.
  */
 function reportViewport(state: ScrollViewportState): void {
   // A scroll view that stopped asking lost its marker with its declaration: its old callback is
@@ -243,8 +262,21 @@ function reportViewport(state: ScrollViewportState): void {
   const viewport = new Size(view.clientWidth, view.clientHeight);
   const extent = declaration?.horizontal ? viewport.width : viewport.height;
   const last = state.viewport;
-  if (extent > 0 && (last === undefined || viewport.width !== last.width || viewport.height !== last.height)) {
-    state.viewport = viewport;
-    declaration?.onViewportChanged?.(viewport);
+  if (extent <= 0 || sameSize(viewport, last)) return;
+
+  const box = new Size(view.offsetWidth, view.offsetHeight);
+  if (!sameSize(box, state.box)) {
+    state.box = box;
+    state.before = undefined;
+    state.held = false;
   }
+  const across = declaration?.horizontal ? 'height' : 'width';
+  if (last !== undefined) {
+    if (state.held && viewport[across] > last[across]) return;
+    if (viewport[across] < last[across] && sameSize(viewport, state.before)) state.held = true;
+  }
+
+  state.before = last;
+  state.viewport = viewport;
+  declaration?.onViewportChanged?.(viewport);
 }

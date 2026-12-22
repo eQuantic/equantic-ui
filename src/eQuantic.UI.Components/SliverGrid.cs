@@ -41,11 +41,11 @@ public sealed class SliverGrid : Sliver
     public Func<int, VisualNode> ItemBuilder { get; }
 
     public override SliverGeometry Layout(SliverConstraints constraints, SliverContext context) =>
-        LayOut(GridDelegate.GetLayout(constraints, context), constraints);
+        LayOut(LayoutFor(constraints, context), constraints);
 
     public override VisualNode Build(SliverConstraints constraints, SliverContext context)
     {
-        var layout = GridDelegate.GetLayout(constraints, context);
+        var layout = LayoutFor(constraints, context);
         var geometry = LayOut(layout, constraints);
         if (geometry.LastBuilt < geometry.FirstBuilt) return SliverWindow.Empty(geometry.ScrollExtent);
         var firstRow = geometry.FirstBuilt / layout.CrossAxisCount;
@@ -59,6 +59,22 @@ public sealed class SliverGrid : Sliver
                 ItemBuilder(i)));
         rows.Add(tiles);
         return rows.Close((layout.RowsOf(Count) - lastRow - 1) * layout.MainAxisStride);
+    }
+
+    /// <summary>What the delegate answers for these constraints, refused here when it is no grid's layout: a delegate is the
+    /// app's own code, and a width under one tile is where a count by division answers no column at all.</summary>
+    private SliverGridLayout LayoutFor(SliverConstraints constraints, SliverContext context)
+    {
+        var layout = GridDelegate.GetLayout(constraints, context);
+        if (layout.CrossAxisCount < 1)
+            throw new InvalidOperationException(
+                $"A SliverGrid's delegate answered {layout.CrossAxisCount} columns, and a row holds one tile or more: "
+                + "count at least one, however narrow the view.");
+        if (layout.MainAxisStride < layout.ChildMainAxisExtent || layout.CrossAxisStride < layout.ChildCrossAxisExtent)
+            throw new InvalidOperationException(
+                "A SliverGrid's delegate answered a stride shorter than its tile, and tiles do not overlap: a stride is the "
+                + "tile's extent and the spacing after it.");
+        return layout;
     }
 
     /// <summary>The grid's geometry under <paramref name="layout"/>: what is in view, widened by the cache before it and

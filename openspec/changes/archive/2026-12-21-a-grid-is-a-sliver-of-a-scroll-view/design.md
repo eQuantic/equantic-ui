@@ -334,6 +334,21 @@ Not measured, each with the task that measures it:
   a window, and how the count's correction looks when the guess was wrong: UNMEASURED, task 5.4 (by eye in the Studio,
   and the host's frame count in the Photon test).
 
+## What the review of the pull request found
+
+Three defects of this change, each measured or read before it was fixed, and each with a test that fails without its fix:
+
+- **A scrollbar that takes space made the grid build for ever.** Chromium with a scrollbar of 15 pixels, the wall's
+  scroller 680 wide and 12900 tall: its content is 13046 tall laid out in 680 and 12776 in 665, so the bar came with the
+  first and went with the second, and each was reported. 91200 mutations in 1.5 seconds with nobody touching the page.
+  `reportViewport` now settles on the narrower width when the room goes back to what it was with the view's own box
+  unchanged. `scrollbar-gutter: stable` was refused: it keeps a strip of every windowed list empty on every system
+  whose scrollbars take space, for a case few contents meet.
+- **A grid made wider at its end stood empty for a frame.** 590 to 680 at the end, in chromium: 0 plates in view in the
+  frame after the resize, 30 in the next. The offset was past the new end until the browser's scroll event. The view now
+  lays its slivers out at the farthest offset there is when the content ends before the one it has.
+- **A delegate that answered no column divided by zero**, naming nothing. It is refused where its layout arrives.
+
 ## Risks / Trade-offs
 
 - **A width change rebuilds the view.** Every report that moves the width by half a point builds again, as a height

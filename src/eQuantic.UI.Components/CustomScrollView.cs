@@ -75,9 +75,23 @@ public sealed class CustomScrollView : StatefulComponent
         _crossAxisGuess = fresh.CrossAxisGuess;
     }
 
+    /// <summary>Each sliver's constraints and geometry at <paramref name="offset"/>, or at the farthest offset there is when
+    /// the content ends before it. A grid made wider draws more columns and fewer rows, and the scroller brings the offset
+    /// back only once that shorter content is drawn: laid out past its end, no row was in reach and the view stood empty
+    /// for a frame.</summary>
+    private List<(SliverConstraints Constraints, SliverGeometry Geometry)> LayOut(float offset, SliverContext context)
+    {
+        var laid = LayOutAt(offset, context);
+        if (_viewport.Height <= 0) return laid;
+        var extent = 0f;
+        foreach (var sliver in laid) extent += sliver.Geometry.ScrollExtent;
+        var farthest = Math.Max(0, extent - _viewport.Height);
+        return offset > farthest ? LayOutAt(farthest, context) : laid;
+    }
+
     /// <summary>Each sliver's constraints and geometry at <paramref name="offset"/>: the viewport is what a sliver
     /// starting at its top is handed.</summary>
-    private List<(SliverConstraints Constraints, SliverGeometry Geometry)> LayOut(float offset, SliverContext context)
+    private List<(SliverConstraints Constraints, SliverGeometry Geometry)> LayOutAt(float offset, SliverContext context)
     {
         var viewport = MainAxisExtent();
         return _sequence.LayOut(

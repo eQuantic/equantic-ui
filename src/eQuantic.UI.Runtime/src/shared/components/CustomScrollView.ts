@@ -103,6 +103,15 @@ export class CustomScrollView extends StatefulComponent {
     }
 
     layOut(offset: number, context: SliverContext) {
+        let laid = this.layOutAt(offset, context);
+        if (this._viewport.height <= 0) return laid;
+        let extent = 0;
+        for (const sliver of $eq.collections.listWalk(laid)) extent = Math.fround(extent + sliver[1].scrollExtent);
+        let farthest = Math.max(0, Math.fround(extent - this._viewport.height));
+        return offset > farthest ? this.layOutAt(farthest, context) : laid;
+    }
+
+    layOutAt(offset: number, context: SliverContext) {
         let viewport = this.mainAxisExtent();
         return this._sequence.layOut(new SliverConstraints(offset, 0, viewport, Math.fround(viewport + this.cacheExtent), viewport, this.cacheExtent, this.crossAxisExtent()), context);
     }
