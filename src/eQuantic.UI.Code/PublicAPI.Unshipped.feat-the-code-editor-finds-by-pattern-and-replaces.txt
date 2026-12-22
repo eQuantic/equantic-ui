@@ -1,0 +1,56 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Code.CodeEditorController.FindAll(string! needle, bool matchCase = false) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeRange>!
+*REMOVED*eQuantic.UI.Code.CodeEditorController.FindNext(string! needle, bool matchCase = false, bool backward = false) -> eQuantic.UI.Code.CodeRange?
+eQuantic.UI.Code.CodeCommand.Find = 93 -> eQuantic.UI.Code.CodeCommand
+eQuantic.UI.Code.CodeCommand.FindReplace = 94 -> eQuantic.UI.Code.CodeCommand
+eQuantic.UI.Code.CodeCommand.FindNext = 95 -> eQuantic.UI.Code.CodeCommand
+eQuantic.UI.Code.CodeCommand.FindPrevious = 96 -> eQuantic.UI.Code.CodeCommand
+eQuantic.UI.Code.CodeCommand.ToggleFindMatchCase = 97 -> eQuantic.UI.Code.CodeCommand
+eQuantic.UI.Code.CodeCommand.ToggleFindWholeWord = 98 -> eQuantic.UI.Code.CodeCommand
+eQuantic.UI.Code.CodeCommand.ToggleFindRegex = 99 -> eQuantic.UI.Code.CodeCommand
+eQuantic.UI.Code.CodeCommand.ReplaceOne = 100 -> eQuantic.UI.Code.CodeCommand
+eQuantic.UI.Code.CodeCommand.ReplaceAll = 101 -> eQuantic.UI.Code.CodeCommand
+eQuantic.UI.Code.CodeCommand.SelectAllMatches = 102 -> eQuantic.UI.Code.CodeCommand
+eQuantic.UI.Code.CodeEditorController.Find.get -> eQuantic.UI.Code.CodeFind!
+eQuantic.UI.Code.CodeEditorController.FindAll(eQuantic.UI.Code.CodeSearch! search) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeRange>!
+eQuantic.UI.Code.CodeEditorController.FindNext(eQuantic.UI.Code.CodeSearch! search, bool backward = false) -> eQuantic.UI.Code.CodeRange?
+static eQuantic.UI.Code.CodeKeymap.Bindings(eQuantic.UI.Code.CodeEditorController! editor, eQuantic.UI.Primitives.KeyboardConvention convention) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeKeyBinding>!
+eQuantic.UI.Code.CodeFind.Current.get -> int
+eQuantic.UI.Code.CodeFind.Changed -> System.Action?
+eQuantic.UI.Code.CodeFind.Opened -> System.Action?
+eQuantic.UI.Code.CodeFind.Open(bool replacing = false) -> void
+eQuantic.UI.Code.CodeFind
+eQuantic.UI.Code.CodeFind.Close() -> bool
+eQuantic.UI.Code.CodeFind.Next() -> bool
+eQuantic.UI.Code.CodeFind.Previous() -> bool
+eQuantic.UI.Code.CodeFind.SelectAll() -> bool
+eQuantic.UI.Code.CodeFind.Replace() -> bool
+eQuantic.UI.Code.CodeFind.ReplaceAll() -> bool
+eQuantic.UI.Code.CodeFind.IsOpen.get -> bool
+eQuantic.UI.Code.CodeFind.IsReplacing.get -> bool
+eQuantic.UI.Code.CodeFind.IsReplacing.set -> void
+eQuantic.UI.Code.CodeFind.Search.get -> eQuantic.UI.Code.CodeSearch!
+eQuantic.UI.Code.CodeFind.Search.set -> void
+eQuantic.UI.Code.CodeFind.Replacement.get -> string!
+eQuantic.UI.Code.CodeFind.Replacement.set -> void
+eQuantic.UI.Code.CodeFind.Matches.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeRange>!
+eQuantic.UI.Code.CodeFind.Error.get -> string?
+eQuantic.UI.Code.CodeSearch
+eQuantic.UI.Code.CodeSearch.<Clone>$() -> eQuantic.UI.Code.CodeSearch!
+eQuantic.UI.Code.CodeSearch.CodeSearch(string! Text, bool MatchCase = false, bool WholeWord = false, bool IsRegex = false) -> void
+eQuantic.UI.Code.CodeSearch.Deconstruct(out string! Text, out bool MatchCase, out bool WholeWord, out bool IsRegex) -> void
+eQuantic.UI.Code.CodeSearch.Equals(eQuantic.UI.Code.CodeSearch? other) -> bool
+override eQuantic.UI.Code.CodeSearch.Equals(object? obj) -> bool
+override eQuantic.UI.Code.CodeSearch.GetHashCode() -> int
+override eQuantic.UI.Code.CodeSearch.ToString() -> string!
+static eQuantic.UI.Code.CodeSearch.operator !=(eQuantic.UI.Code.CodeSearch? left, eQuantic.UI.Code.CodeSearch? right) -> bool
+static eQuantic.UI.Code.CodeSearch.operator ==(eQuantic.UI.Code.CodeSearch? left, eQuantic.UI.Code.CodeSearch? right) -> bool
+eQuantic.UI.Code.CodeSearch.Text.get -> string!
+eQuantic.UI.Code.CodeSearch.Text.init -> void
+eQuantic.UI.Code.CodeSearch.MatchCase.get -> bool
+eQuantic.UI.Code.CodeSearch.MatchCase.init -> void
+eQuantic.UI.Code.CodeSearch.WholeWord.get -> bool
+eQuantic.UI.Code.CodeSearch.WholeWord.init -> void
+eQuantic.UI.Code.CodeSearch.IsRegex.get -> bool
+eQuantic.UI.Code.CodeSearch.IsRegex.init -> void
+eQuantic.UI.Code.CodeSearch.Error.get -> string?
