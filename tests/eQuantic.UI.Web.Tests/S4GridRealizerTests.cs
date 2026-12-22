@@ -20,7 +20,7 @@ public class S4GridRealizerTests
         var style = element.Style!.ToCssString();
 
         style.Should().Contain("display: grid")
-            .And.Contain("grid-template-columns: 1fr 3fr 240px")
+            .And.Contain("grid-template-columns: minmax(0, 1fr) minmax(0, 3fr) 240px")
             .And.Contain("gap: 16px 12px", "row-gap then column-gap");
         ((HtmlElement)element.Children[0]).Style!.ToCssString().Should().Contain("grid-column: span 2");
         ((HtmlElement)element.Children[1]).Style!.ToCssString().Should().NotContain("grid-column");
@@ -51,6 +51,6 @@ public class S4GridRealizerTests
     {
         var grid = new Grid([GridTrack.Auto, GridTrack.Flex()], gap: 8);
         WebRealizer.Lower(grid, PhotonTheme.Instance).Style!.ToCssString()
-            .Should().Contain("grid-template-columns: auto 1fr").And.Contain("gap: 8px");
+            .Should().Contain("grid-template-columns: auto minmax(0, 1fr)").And.Contain("gap: 8px");
     }
 }
