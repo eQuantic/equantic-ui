@@ -33,6 +33,8 @@ The general capability: **the focus moves to the nearest stop in a direction, de
 - **`new FocusManager(leavesViewAtRoot)` becomes `new FocusManager(leavesViewAtRoot, boundsOf)`.** Not a break:
   the manager arrived with #1897 and no release has shipped it yet (its declaration is still unshipped), and a
   realizer makes it, never an app. The two realizers and the tests are every caller in the tree.
+- **`KeyChord.ArrowRight` and `KeyChord.ArrowLeft`** join `ArrowUp` and `ArrowDown`, so a component binds its four
+  arrows by name (`Shortcut(…, KeyChord.ArrowRight, …)`) and types no key's string.
 - **The dashboard's Focus screen** gains a keypad whose arrows move the keyboard by direction, proved in
   Chromium and through the Photon host.
 

@@ -20,6 +20,9 @@
 - [ ] 2.3 Web: the driver makes the manager with a function that reads an element's box; `focus-manager.spec.ts`
       holds that Tab and a report read no box, and that an arrow reads only its scope's
 
+- [ ] 2.4 `KeyChord.ArrowRight` and `KeyChord.ArrowLeft`, on the C# record and its twin, pressed by the keypad on both
+      targets
+
 ## 3. The sample
 
 - [ ] 3.1 The dashboard's Focus screen gains a keypad whose arrows call `FocusInDirection`

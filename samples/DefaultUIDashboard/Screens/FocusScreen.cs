@@ -1,3 +1,4 @@
+using eQuantic.UI.Components;
 using eQuantic.UI.Primitives;
 // The SDK puts the factories in scope in every file of an app. Named here as well because Photon's tests compile this
 // file outside the SDK (FocusNodeHostTests), the way they compile the dashboard's own gesture recognizer.
@@ -59,10 +60,10 @@ public sealed class FocusScreen : StatefulComponent
         results = Shortcut(results, KeyChord.Escape, _field.RequestFocus, focusScoped: true);
 
         VisualNode keypad = Box(new BoxStyle { Width = 216 }, Column(gap: Space.S2, children: [
-            Row(gap: Space.S2, children: [Key(0), Key(1), Key(2)]),
-            Row(gap: Space.S2, children: [Key(3), Key(4), Key(5)]),
-            Row(gap: Space.S2, children: [Key(6), Key(7), Key(8)]),
-            Key(9),
+            Row(gap: Space.S2, children: [KeyCap(0), KeyCap(1), KeyCap(2)]),
+            Row(gap: Space.S2, children: [KeyCap(3), KeyCap(4), KeyCap(5)]),
+            Row(gap: Space.S2, children: [KeyCap(6), KeyCap(7), KeyCap(8)]),
+            KeyCap(9),
         ]));
         keypad = Shortcut(keypad, KeyChord.ArrowUp, () => Move(TraversalDirection.Up), focusScoped: true);
         keypad = Shortcut(keypad, KeyChord.ArrowRight, () => Move(TraversalDirection.Right), focusScoped: true);
@@ -98,7 +99,7 @@ public sealed class FocusScreen : StatefulComponent
 
     /// <summary>A key of the keypad, wrapped in a <c>Focus</c> with the key's node: three to a row, filling it, and the
     /// 0 as wide as the rows.</summary>
-    private VisualNode Key(int key) =>
+    private VisualNode KeyCap(int key) =>
         Focus(new Button(Keys[key], Variant.Secondary, onPressed: () => SetState(() => _typed += Keys[key])) { Expand = true },
             focusNode: _keys[key], onFocusChange: hasFocus => Heard($"the key {Keys[key]}", hasFocus));
 

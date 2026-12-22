@@ -11,3 +11,5 @@ eQuantic.UI.Primitives.TraversalDirection
 eQuantic.UI.Primitives.FocusScope.FocusScope(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.FocusScopeNode? node = null, bool autofocus = false, System.Action<bool>? onFocusChange = null, eQuantic.UI.Primitives.TraversalEdgeBehavior? traversalEdgeBehavior = null, eQuantic.UI.Primitives.TraversalEdgeBehavior? directionalTraversalEdgeBehavior = null) -> void
 eQuantic.UI.Primitives.FocusScope.DirectionalTraversalEdgeBehavior.get -> eQuantic.UI.Primitives.TraversalEdgeBehavior?
 eQuantic.UI.Primitives.FocusScope.DirectionalTraversalEdgeBehavior.init -> void
+static readonly eQuantic.UI.Primitives.KeyChord.ArrowLeft -> eQuantic.UI.Primitives.KeyChord
+static readonly eQuantic.UI.Primitives.KeyChord.ArrowRight -> eQuantic.UI.Primitives.KeyChord

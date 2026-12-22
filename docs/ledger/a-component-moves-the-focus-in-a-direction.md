@@ -8,7 +8,8 @@
   Flutter does not have: the history holds only while the keyboard stays where the last move put it, and a move past
   a scope's edge starts it again. The manager is made with a function that measures a stop: Photon answers from the
   box its frame drew the stop in, and the web reads an element's box only while such a move is decided, so Tab still
-  reads no geometry. The dashboard's Focus screen gains a keypad whose arrows move the keyboard by direction, driven
+  reads no geometry. `KeyChord` names all four arrows, so a component binds them without typing a key's string. The
+  dashboard's Focus screen gains a keypad whose arrows move the keyboard by direction, driven
   in Chromium and through the Photon host ([#1898](https://github.com/eQuantic/equantic-ui/issues/1898), slice 2 of
   [#1565](https://github.com/eQuantic/equantic-ui/issues/1565)). Proposed and archived through OpenSpec
   (`openspec/specs/focus-traversal`).
