@@ -23,4 +23,4 @@
 ## 3. Measured
 
 - [x] 3.1 The #2482 program's scenes before and after, on Metal and on Vulkan, written into `design.md`.
-- [ ] 3.2 Check: the whole `Native.Engine.Tests` suite and `./scripts/check-openspec.sh`.
+- [x] 3.2 Check: the whole `Native.Engine.Tests` suite and `./scripts/check-openspec.sh`.
