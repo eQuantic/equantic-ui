@@ -16,12 +16,11 @@ import { drawnOver, hydration, limitFor, notAdopted, open, routesOf } from '../s
  */
 
 /**
- * The count of differences between what the server sent and what the client built that two pages hold today, each measured the
- * same on `main` before #2196 (147d61f9a) and so not this case's to judge. A page not named here holds none, and a number that
- * moves, up or down, fails: a fix removes its line. The pages the client draws over are `drawnOver`'s, held the same way.
+ * The count of differences between what the server sent and what the client built that a page holds today, measured the same on
+ * `main` before #2196 (147d61f9a) and so not this case's to judge. A page not named here holds none, and a number that moves, up
+ * or down, fails: a fix removes its line. The pages the client draws over are `drawnOver`'s, held the same way.
  */
 const known: Record<string, number> = {
-  '/azulejo': 1,
   '/recovery-codes': 3,
 };
 
