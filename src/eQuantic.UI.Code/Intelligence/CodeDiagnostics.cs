@@ -157,7 +157,7 @@ public sealed class CodeDiagnostics
     /// change that made it says once it is heard.</summary>
     private bool _moved;
 
-    /// <summary><paramref name="problems"/> where they stand once <paramref name="edit"/> is made.</summary>
+    /// <summary><paramref name="problems"/> where they stand once <paramref name="shift"/> is made.</summary>
     private static List<CodeDiagnostic> Carried(List<CodeDiagnostic> problems, CodeShift shift) =>
         problems.Select(problem => problem with { Range = shift.CarryProblem(problem.Range) }).ToList();
 
