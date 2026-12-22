@@ -73,6 +73,20 @@ public class FocusNode
     /// <returns>Whether the keyboard has somewhere to go, as <see cref="NextFocus"/> answers.</returns>
     public bool PreviousFocus() => Manager is { } manager && manager.AskToMove(this, false);
 
+    /// <summary>
+    /// Moves the keyboard to the nearest stop in <paramref name="direction"/> from the one that has it, after the next
+    /// write: Flutter's <c>focusInDirection</c> (#1898). The manager decides from the boxes the stops are drawn in,
+    /// among the stops of the scope the keyboard is in, and brings the stop into view as a walk does; past the last
+    /// stop that way, the scope's <see cref="FocusScopeNode.DirectionalTraversalEdgeBehavior"/> decides. A move the
+    /// other way on the same axis takes the same path back while the keyboard stays where the last move put it, and
+    /// moves asked before one write go on from each other, as <see cref="NextFocus"/>'s do.
+    /// </summary>
+    /// <param name="direction">The way the keyboard goes.</param>
+    /// <returns>Whether the keyboard has somewhere to go: false when the node is not shown, and when no stop lies
+    /// that way and the scope's edge keeps the keyboard where it is.</returns>
+    public bool FocusInDirection(TraversalDirection direction) =>
+        Manager is { } manager && manager.AskInDirection(this, direction);
+
     /// <summary>The manager that last showed the node, or null while no frame has.</summary>
     internal FocusManager? Manager { get; set; }
 

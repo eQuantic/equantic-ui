@@ -8,7 +8,7 @@ either SDK from the same assets folder, so nothing reads a file at runtime on an
 
 ### Requirement: An app's SVG artwork is its vector catalog on every target
 
-The build of an app SHALL write every `.svg` under its assets folder (`EQuanticAssetsDir`, `Assets` by default) into one C# class, `Vectors`, with a member of drawing data per file, whichever SDK the app is built with (`eQuantic.UI.Sdk` or `eQuantic.UI.Sdk.Native`). The catalog SHALL be written by the same eqicon command with the same arguments on both, to the same file (`EQuanticVectorsFile`) under the same namespace (`EQuanticVectorsNamespace`), and SHALL be compiled into the app, so a screen that names `Vectors.<Name>` compiles on both targets without a line of the developer's.
+The build of an app SHALL write every `.svg` under its assets folder (`EqAssetsDir`, `Assets` by default) into one C# class, `Vectors`, with a member of drawing data per file, whichever SDK the app is built with (`eQuantic.UI.Sdk` or `eQuantic.UI.Sdk.Native`). The catalog SHALL be written by the same eqicon command with the same arguments on both, to the same file (`EqVectorsFile`) under the same namespace (`EqVectorsNamespace`), and SHALL be compiled into the app, so a screen that names `Vectors.<Name>` compiles on both targets without a line of the developer's.
 
 #### Scenario: A web app gets its catalog
 
@@ -27,7 +27,7 @@ The build of an app SHALL write every `.svg` under its assets folder (`EQuanticA
 
 #### Scenario: The two SDKs cannot drift
 
-- **WHEN** the web SDK's `_EQuanticVectorInputs` or `EQuanticVectors` target, or the definitions of `EQuanticVectorsFile` and `EQuanticVectorsNamespace`, differ from the native SDK's in anything but a comment or the moment the catalog is written
+- **WHEN** the web SDK's `_EqVectorInputs` or `EqVectors` target, or the definitions of `EqVectorsFile` and `EqVectorsNamespace`, differ from the native SDK's in anything but a comment or the moment the catalog is written
 - **THEN** the suite fails, naming the target and showing both
 
 #### Scenario: A Photon screen draws the catalog's drawing

@@ -1240,8 +1240,9 @@ public class TypeScriptEmitter
                 // …unless the RUNTIME provides it. The list exists to stop `import { X } from
                 // "./X"` for a type no module declares; a compat value type is a different case —
                 // no local module, but a real export from @equantic/runtime, and an annotation
-                // that names it (`selected: DateOnly | null`) needs the name to resolve.
-                if (IsRuntimeComponent(cleanType)) coreImports.Add(cleanType);
+                // that names it (`selected: DateOnly | null`) needs the name to resolve. So does a name the
+                // CONVERSION wrote and said the runtime provides: `new Regex(…)` names the regex twin (#1131).
+                if (IsRuntimeComponent(cleanType) || _converter.UsedRuntimeTypes.Contains(cleanType)) coreImports.Add(cleanType);
                 continue;
             }
 

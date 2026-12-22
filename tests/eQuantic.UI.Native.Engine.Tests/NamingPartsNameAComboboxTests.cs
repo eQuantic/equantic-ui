@@ -139,8 +139,8 @@ public class NamingPartsNameAComboboxTests
         var reported = new List<Exception>();
         tester.Boundary.Report = (_, error) => reported.Add(error);
 
-        tester.Pump(new Select(["Lisbon"], 0, _ => { }, title: "City") { TitleHidden = true });
-        var host = new PhotonHost(new Select(["Lisbon"], 0, _ => { }, title: "City") { TitleHidden = true }, Theme,
+        tester.Pump(new Select(["Lisbon"], 0, _ => { }, title: "City", titleHidden: true));
+        var host = new PhotonHost(new Select(["Lisbon"], 0, _ => { }, title: "City", titleHidden: true), Theme,
             TestSettings.Light, 800, 600);
         host.RenderFrame(new DisplayListBuilder());
 
