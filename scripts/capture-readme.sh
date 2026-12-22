@@ -19,8 +19,8 @@
 # git ignores, and a capture that drew nothing is refused where it is taken.
 #
 # What each target needs: `web` a Google Chrome (EQ_CHROME names another), `desktop` and `ios` a Mac,
-# `ios` an iOS simulator runtime, `android` an emulator already booted, and every one a python3 with
-# Pillow, which reads each capture. The emulator is its owner's: `android` replaces no Wallet it
+# `ios` an iOS simulator runtime, `android` an emulator already booted with Android 12 or later, and
+# every one a python3 with Pillow, which reads each capture. The emulator is its owner's: `android` replaces no Wallet it
 # finds there, and photographs one only when EQ_README_ANDROID_INSTALLED=1 says it is this tree's.
 #
 # A capture that cannot be taken stops the target at once, saying why: a python3 with no Pillow before
@@ -325,7 +325,9 @@ android_stage() {
     android_demo -e command network -e mobile show -e datatype none -e level 4
     android_until "the emulator's status bar did not enter its demo mode in a minute, so a picture would show the real clock" \
         android_bar isInDemoMode
-    adb shell cmd statusbar send-disable-flag notification-icons > /dev/null
+    local said
+    said="$(adb shell cmd statusbar send-disable-flag notification-icons 2>&1)" \
+        || fail "the emulator did not hide the icons of its notifications: ${said:-it said nothing}"
 }
 
 # quoted <text>: the text as ONE word for the shell `adb shell` hands its command to. What is put
@@ -355,8 +357,15 @@ android_restore() {
 android() {
     command -v adb > /dev/null || fail "no adb on the PATH"
     [ "$(adb get-state 2> /dev/null)" = device ] || fail "no Android emulator is running. Boot one with a GPU the app can present through (-gpu host)"
-    local sample="$ROOT/samples/WalletMobile" apk there version answer activity
+    local sample="$ROOT/samples/WalletMobile" apk there version answer activity release
     ANDROID_PACKAGE=tech.equantic.wallet
+
+    # Android's status bar says whether it is staged from Android 12 (API 31) on. One older cannot be
+    # asked, and its picture could show the real clock with nothing to tell, so it is refused before
+    # anything is built.
+    release="$(adb shell getprop ro.build.version.release | tr -d '\r')"
+    [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 31 ] \
+        || fail "this emulator runs Android $release, whose status bar does not say whether it shows the staged clock. Boot one with Android 12 or later"
 
     # What is on the emulator is its owner's. A Wallet already there is never replaced: it is
     # photographed when the caller says it is this tree's build (EQ_README_ANDROID_INSTALLED=1),

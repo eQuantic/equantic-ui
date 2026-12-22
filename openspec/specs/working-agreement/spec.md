@@ -514,6 +514,11 @@ screen is not. What never comes SHALL fail the target by name, with what the scr
 - **WHEN** the system still shows the app's splash screen
 - **THEN** no picture is taken, and after a minute of it the target fails naming the splash screen
 
+#### Scenario: An Android that cannot say
+
+- **WHEN** the emulator runs an Android older than 12, whose status bar does not say whether it is in its demo mode
+- **THEN** the target fails before it builds anything, naming the emulator's Android and the one it needs
+
 ### Requirement: A docs guard reads every language a page is written in
 
 A docs guard that holds a wiki page to the tree SHALL read every copy of the page the wiki has: the

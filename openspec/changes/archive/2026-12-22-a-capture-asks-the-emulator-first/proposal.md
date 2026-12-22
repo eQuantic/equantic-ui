@@ -16,6 +16,7 @@ notification, which Android 16 no longer hides when the demo mode is told to.
 - It hides the notifications' icons with the status bar's own flag, and puts them back.
 - Each question is asked for up to a minute, and one that is never answered fails the target by name, with the
   emulator's settings put back.
+- It refuses an emulator older than Android 12, whose status bar cannot be asked, before it builds anything.
 
 ## Capabilities
 

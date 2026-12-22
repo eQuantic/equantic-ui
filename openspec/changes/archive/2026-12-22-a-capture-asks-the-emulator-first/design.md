@@ -17,5 +17,7 @@ The demo mode belongs to Android's SystemUI, which reads the setting that allows
 
 ## Risks
 
-- An emulator whose SystemUI has no `DemoModeController` fails the target, saying the demo mode was not allowed, where
-  it used to take the picture unasked. That is the outcome wanted: nothing else says whether the clock is staged.
+- An emulator older than Android 12 has no `DemoModeController`, so nothing says whether its clock is staged. It is
+  refused before anything is built, naming the Android it runs and the one it needs, where it used to be photographed
+  unasked. Asking the version, and not the controller, is what lets it be refused at once: a SystemUI still starting
+  does not answer either.

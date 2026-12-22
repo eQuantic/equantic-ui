@@ -11,6 +11,8 @@
 #   the emulator staged           its status bar commanded once it allows its demo mode, never before (#2654)
 #   a bar that never allows it    said by name, with no picture taken and the settings put back
 #   a splash screen               waited out, and said by name when it never goes
+#   an Android that cannot say    refused before anything is built, naming the one it needs
+#   a flag the emulator refuses   the emulator's own words, with no picture taken
 #
 # Both causes were found on a Mac with the repository on an external volume, where the simulator could
 # not write under /Volumes and the python3 had no Pillow. Each was sent to /dev/null, so the target ended
@@ -176,6 +178,8 @@ grep -qxF "simctl spawn probe-udid defaults write com.apple.keyboard.preferences
 emulator() {
   local notices="$1" splash="$2"
   : > "$case_dir/put"
+  echo 36 > "$case_dir/sdk"
+  echo 16 > "$case_dir/release"
   echo 0 > "$case_dir/checks"
   cat > "$stubs/adb" <<EOF
 #!/usr/bin/env bash
@@ -189,6 +193,10 @@ in_demo=false
 asked=\$(cat "$case_dir/asked" 2> /dev/null || echo 0)
 case "\$*" in
   get-state) echo device ;;
+  "shell getprop ro.build.version.sdk") cat "$case_dir/sdk" ;;
+  "shell getprop ro.build.version.release") cat "$case_dir/release" ;;
+  "shell cmd statusbar send-disable-flag notification-icons")
+    [ ! -f "$case_dir/flag-refused" ] || { echo "Unknown command: send-disable-flag"; exit 255; } ;;
   "shell pm path "*) echo "package:/data/app/base.apk" ;;
   "shell settings get global sysui_demo_allowed") echo null ;;
   "shell cmd uimode night") echo "Night mode: no" ;;
@@ -245,6 +253,27 @@ EQ_README_ANDROID_INSTALLED=1 captured android
 [ "$status" -ne 0 ] || failed "a splash screen that stays: the capture passed"
 said "did not take its splash screen away" || failed "a splash screen that stays: it was not said: $(cat "$case_dir/out")"
 grep -q '^exec-out' "$case_dir/calls/adb" && failed "a splash screen that stays: a picture was taken"
+
+# 5f. An Android whose status bar cannot say whether it is staged: refused at once, naming the one it
+#     needs, with nothing built and nothing changed on the emulator.
+fixture android-9
+emulator 0 0
+echo 28 > "$case_dir/sdk"
+echo 9 > "$case_dir/release"
+EQ_README_ANDROID_INSTALLED=1 captured android
+[ "$status" -ne 0 ] || failed "Android 9: the capture passed"
+said "runs Android 9" && said "Android 12 or later" || failed "Android 9: the version it needs was not said: $(cat "$case_dir/out")"
+[ "$(calls dotnet)" -eq 0 ] && [ "$(calls sleep)" -eq 0 ] || failed "Android 9: it was built or waited for before it was refused"
+grep -qE '^(exec-out|shell (settings put|cmd uimode night yes))' "$case_dir/calls/adb" && failed "Android 9: the emulator was changed or photographed"
+
+# 5g. A status bar that refuses the flag: the emulator's own words, not a script that ends in silence.
+fixture flag-refused
+emulator 0 0
+touch "$case_dir/flag-refused"
+EQ_README_ANDROID_INSTALLED=1 captured android
+[ "$status" -ne 0 ] || failed "a refused flag: the capture passed"
+said "Unknown command: send-disable-flag" || failed "a refused flag: the emulator's words were not said: $(cat "$case_dir/out")"
+grep -q '^exec-out' "$case_dir/calls/adb" && failed "a refused flag: a picture was taken"
 
 # 6. The exit the check gives a picture of nothing is one number in both files.
 in_shell="$(sed -n 's/^NOTHING_DRAWN=\([0-9]*\)$/\1/p' "$root/scripts/capture-readme.sh")"
