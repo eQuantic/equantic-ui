@@ -312,7 +312,7 @@ public class FlutterParityPinTests
             && RuntimeModule("shared/lowering/strategies.ts").Contains("satisfies { [K in NodeKind]: TableEntry<K> }")
             && RuntimeModule("shared/lowering/strategies.ts").Contains("deferredTo('shared/code-surface-node')")
             && RuntimeModule("shared/code-surface-node.ts").Contains("import './lowering/code-surface'"),
-        // The shapes, ONE of three named: SingleChildNode holds the twenty-two wrappers whose child
+        // The shapes, ONE of three named: SingleChildNode holds the forty-three wrappers whose child
         // is required, and FlexNode covers the flex containers only — nothing sits between VisualNode
         // and the four many-child nodes, or between it and the eleven leaves.
         //
@@ -320,12 +320,11 @@ public class FlutterParityPinTests
         // straight under VisualNode, and that wrapper then misses the arms written over the shape.
         // The COUNT was the first answer and is not enough either: swap a wrapper out for any other
         // node under the base and twenty-one is still twenty-one. So the row asks both — every node
-        // that wraps one required child IS one (the rule), and there are twenty-two of them (the
-        // measurement this PR's prose and the audit both quote; twenty-three nodes wrap one child and
-        // Box's is optional). WrapperNode and ProxyNode stay in the negative set they were in while this row
+        // that wraps one required child IS one (the rule), and there are forty-three of them (the
+        // measurement the audit's row quotes; Box wraps one child too, and its is optional). WrapperNode and ProxyNode stay in the negative set they were in while this row
         // was a GAP — a SECOND wrapper base would change the shape surface just as much as a first.
         ["SingleChildRenderObjectWidget"] = () => EveryOneChildNodeIsA("SingleChildNode")
-            && Descendants("SingleChildNode") == 42 && Has("FlexNode")
+            && Descendants("SingleChildNode") == 43 && Has("FlexNode")
             && Nothing("MultiChildNode", "LeafNode", "WrapperNode", "ProxyNode"),
 
         // 2 — layout

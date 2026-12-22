@@ -594,6 +594,7 @@
     "UI$liveRegion": "UI",
     "UI$loopMotion": "UI",
     "UI$markdown": "Markdown",
+    "UI$measured": "UI",
     "UI$menu": "Menu",
     "UI$mergeSemantics": "UI",
     "UI$mermaid": "Mermaid",

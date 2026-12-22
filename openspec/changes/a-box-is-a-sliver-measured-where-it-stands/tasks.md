@@ -8,25 +8,25 @@ implementations named) is run and recorded in the pull request.
 
 ## 1. The vocabulary: `Measured` and the correction (Primitives, with the TypeScript twins in the same commit)
 
-- [ ] 1.1 Failing tests: `Measured` around a box of 200 by 100 made 260 tall reports twice and then stays silent (Photon, a new `MeasuredTests`; vitest, a new `measured.spec.ts` with a stubbed observer and computed style); a correction of 200 moves a view at 1000 once, and a first value moves nothing (both targets). A/B: (a) silent for the first size, as Flutter's notifier; (b) a report on every pass; (c) the size read with `offsetHeight`, on 100.5; (d) a box not displayed reported as 0 by 0; (e) a correction recorded as asked and not as taken, on ten steps of 0.4, which a browser holding whole pixels drops one by one
-- [ ] 1.2 `Measured(child, onChanged)`, its `IVisualNodeVisitor.Visit`, its slot in `ChildSlots` and the generated node kinds. It is layout-transparent by default (`LayoutTransparency`), and says so in `WrapperLayoutTransparencyTests` and `LayoutTransparencyTests`
-- [ ] 1.3 `ScrollView.OffsetCorrection`, its documentation naming Flutter's `scrollOffsetCorrection` and saying it is a running total
-- [ ] 1.4 The TypeScript shapes in `nodes.ts`, `vocabulary.ts` and `runtime-exports.ts`, the primitives' types fixture, and the float seams' spec (a `Size` is two singles)
-- [ ] 1.5 `PublicAPI.Unshipped.feat-a-box-is-a-sliver-measured-where-it-stands.txt` of Primitives through `./scripts/public-api.sh update`, the diff read: additions only
+- [x] 1.1 Failing tests: `Measured` around a box of 200 by 100 made 260 tall reports twice and then stays silent (Photon, a new `MeasuredTests`; vitest, a new `measured.spec.ts` with a stubbed observer and computed style); a correction of 200 moves a view at 1000 once, and a first value moves nothing (both targets). A/B: (a) silent for the first size, as Flutter's notifier; (b) a report on every pass; (c) the size read with `offsetHeight`, on 100.5; (d) a box not displayed reported as 0 by 0; (e) a correction recorded as asked and not as taken, on ten steps of 0.4, which a browser holding whole pixels drops one by one
+- [x] 1.2 `Measured(child, onChanged)`, its `IVisualNodeVisitor.Visit`, its slot in `ChildSlots` and the generated node kinds. It is layout-transparent by default (`LayoutTransparency`), and says so in `WrapperLayoutTransparencyTests` and `LayoutTransparencyTests`
+- [x] 1.3 `ScrollView.OffsetCorrection`, its documentation naming Flutter's `scrollOffsetCorrection` and saying it is a running total
+- [x] 1.4 The TypeScript shapes in `nodes.ts`, `vocabulary.ts` and `runtime-exports.ts`, the primitives' types fixture, and the float seams' spec (a `Size` is two singles)
+- [x] 1.5 `PublicAPI.Unshipped.feat-a-box-is-a-sliver-measured-where-it-stands.txt` of Primitives through `./scripts/public-api.sh update`, the diff read: additions only
 - [ ] 1.6 Check: the Primitives and node-kind guards green, and every C# visitor the compiler named implemented in groups 2 and 3
 
 ## 2. The web
 
-- [ ] 2.1 `LowerMeasured` in `WebLoweringVisitor.Interaction.cs` and `lowerMeasured` in `lowering/interaction.ts`: a `div` that passes the child's fill and cap through as `Hoverable`'s does, with no pointer target; the marker `data-eq-measured` is the client's alone. The lists that look through a wrapper (`Fills`, `CapsAt`, `containers.ts`) name it
-- [ ] 2.2 `measured.ts` beside `in-view.ts`: a node state on the position, declared by the lowering, committed after the write with the read `scroll-viewports.ts` does, then a `ResizeObserver` of its own; released when its element leaves the document. It reads the computed size and reports nothing when that is no number
-- [ ] 2.3 `scroll-viewports.ts` applies the correction after the write, before a `Request`, keeping the total applied; an element newly adopted takes the total as its start and moves nothing
-- [ ] 2.4 Check: 1.1's specs in vitest, hydration of a served `Measured` as an attribute change only, and the parity spec of the two lowerings
+- [x] 2.1 `LowerMeasured` in `WebLoweringVisitor.Interaction.cs` and `lowerMeasured` in `lowering/interaction.ts`: a `div` that passes the child's fill and cap through as `Hoverable`'s does, with no pointer target; the marker `data-eq-measured` is the client's alone. The lists that look through a wrapper (`Fills`, `CapsAt`, `containers.ts`) name it
+- [x] 2.2 `measured.ts` beside `in-view.ts`: a node state on the position, declared by the lowering, committed after the write with the read `scroll-viewports.ts` does, then a `ResizeObserver` of its own; released when its element leaves the document. It reads the computed size and reports nothing when that is no number
+- [x] 2.3 `scroll-viewports.ts` applies the correction after the write, before a `Request`, keeping the total applied; an element newly adopted takes the total as its start and moves nothing
+- [x] 2.4 Check: 1.1's specs in vitest, hydration of a served `Measured` as an attribute change only, and the parity spec of the two lowerings
 
 ## 3. Photon
 
-- [ ] 3.1 `MeasureVisitor` lays it out as a wrapper, the intrinsics look through it, the semantics walk passes it by, and the emit walk reports when the size differs from the one the position kept, in a tree that is drawn again. A test puts it above the offset of a scroll view and resizes it, which proves it is walked there. A/B: the report made from the measure pass, on a box measured twice in a frame
-- [ ] 3.2 `MeasureScrollView` applies the change of the correction to the offset AND to a glide's target, once, and before a `Request`. Failing test first: a glide from 1000 toward 400 with a correction of 80 on the way rests at 480. A/B: the correction made with a `Request`, which stops the glide
-- [ ] 3.3 The email walk refuses `Measured`, as it refuses `InView`, with its test
+- [x] 3.1 `MeasureVisitor` lays it out as a wrapper, the intrinsics look through it, the semantics walk passes it by, and the emit walk reports when the size differs from the one the position kept, in a tree that is drawn again. A test puts it above the offset of a scroll view and resizes it, which proves it is walked there. A/B: the report made from the measure pass, on a box measured twice in a frame
+- [x] 3.2 `MeasureScrollView` applies the change of the correction to the offset AND to a glide's target, once, and before a `Request`. Failing test first: a glide from 1000 toward 400 with a correction of 80 on the way rests at 480. A/B: the correction made with a `Request`, which stops the glide
+- [x] 3.3 The email walk refuses `Measured`, as it refuses `InView`, with its test
 - [ ] 3.4 Check: the native suite, `MeasuredTests` and the frame count at rest (`NeedsRender` false after the second frame)
 
 ## 4. The sliver (Components, transpiled; the C# and its regenerated twins in the same commit)
@@ -37,7 +37,7 @@ implementations named) is run and recorded in the pull request.
 - [ ] 4.4 `SliverToBoxAdapter(child)`: `Layout` from the measured extent, always a built range of its one child; `Build` a `Measured` around a full-width column of the child, carrying the child's `Key`. One type per file
 - [ ] 4.5 `CustomScrollView`: on a report, store, correct, lay out again, and build when a range moved or half a point of correction is undelivered; hands the total to `ScrollView.OffsetCorrection`
 - [ ] 4.6 The twins regenerated (`EQ_UPDATE_TRANSPILED=1`) and read. The conformance suite gets the adapter's geometry, the places and the correction rule, executed on both sides, extents that are not exact as singles among them (100.1, 33.3)
-- [ ] 4.7 The factory `UI.Measured(child, onChanged)`, and `offsetCorrection` last on `UI.ScrollView` (`UiFactoryConformanceTests` asks for every knob), with the trailing `key` if #2598 merged first. `PublicAPI` of Components, additions only
+- [x] 4.7 The factory `UI.Measured(child, onChanged)`, and `offsetCorrection` last on `UI.ScrollView` (`UiFactoryConformanceTests` asks for every knob), with the trailing `key` if #2598 merged first. `PublicAPI` of Components, additions only
 - [ ] 4.8 Check: 4.1 green on both targets with the A/B recorded, the conformance cases equal, and the list, grid, header and group suites unchanged
 
 ## 5. The guards
