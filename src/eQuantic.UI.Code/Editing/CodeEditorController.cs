@@ -45,6 +45,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         GoTo = new CodeGoTo(this);
         JumpList = new CodeJumpList(this);
         Folding = new CodeFolding(this);
+        Find = new CodeFind(this);
         // Every editor folds, by its document's indentation until a language service says otherwise (#1119).
         Folding.Check();
     }
@@ -268,6 +269,10 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     /// <summary>The regions the document folds into and which of them are folded (#1119). An IDE adds its language
     /// service to <see cref="CodeFolding.Providers"/>.</summary>
     public CodeFolding Folding { get; }
+
+    /// <summary>The find and replace of this editor (#1120): what is looked for, its matches, the walk through them
+    /// and what replaces them. An app's menu runs its commands, or drives it here.</summary>
+    public CodeFind Find { get; }
 
     /// <summary>
     /// Raised when the person goes to a place in another document (#1084): a definition or a reference a language
@@ -863,6 +868,17 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     /// </summary>
     public void RequestFocus() => _focusVersion++;
 
+    /// <summary>What goes as the keyboard leaves the code for a field of the editor's own, the go-to's or the find's:
+    /// whatever was over the code (the completion's list, the card, the panel), and a composition in flight, whose
+    /// text is not the code's yet.</summary>
+    internal void LeaveCode()
+    {
+        Completion.Dismiss();
+        Hover.Dismiss();
+        SignatureHelp.Dismiss();
+        if (Composition is not null) SetComposition("");
+    }
+
     /// <summary>Where a caret at <paramref name="position"/> is drawn, in the surface's coordinates.</summary>
     public Rect CaretRect(CodePosition position)
     {
@@ -1003,6 +1019,29 @@ public sealed class CodeEditorController : ICodeSurfaceModel
             case CodeCommand.GoToSymbol:
                 GoTo.Open(CodeGoToMode.Symbol);
                 return true;
+            case CodeCommand.Find:
+                Find.Open();
+                return true;
+            case CodeCommand.FindReplace:
+                if (ReadOnly) return false;
+                Find.Open(replacing: true);
+                return true;
+            // Claimed while there is something to look for, though nothing matches it, so the key never reaches the
+            // browser's own find.
+            case CodeCommand.FindNext: return Find.Next() || Find.Search.Text.Length > 0;
+            case CodeCommand.FindPrevious: return Find.Previous() || Find.Search.Text.Length > 0;
+            case CodeCommand.ToggleFindMatchCase: return LookFor(Find.Search with { MatchCase = !Find.Search.MatchCase });
+            case CodeCommand.ToggleFindWholeWord: return LookFor(Find.Search with { WholeWord = !Find.Search.WholeWord });
+            case CodeCommand.ToggleFindRegex: return LookFor(Find.Search with { IsRegex = !Find.Search.IsRegex });
+            case CodeCommand.ReplaceOne:
+                if (!Find.IsReplacing) return false;
+                Find.Replace();
+                return true;
+            case CodeCommand.ReplaceAll:
+                if (!Find.IsReplacing) return false;
+                Find.ReplaceAll();
+                return true;
+            case CodeCommand.SelectAllMatches: return Find.IsOpen && Find.SelectAll();
             case CodeCommand.NavigateBack: return JumpList.Back();
             case CodeCommand.NavigateForward: return JumpList.Forward();
             case CodeCommand.GoToDefinition: return GoTo.Definition(CodeDefinitionKind.Definition);
@@ -1126,6 +1165,11 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         CodeCommand.NextTabStop => !ReadOnly && !TabMovesFocus && Snippet.IsActive,
         CodeCommand.PreviousTabStop => !ReadOnly && !TabMovesFocus && Snippet.HasPrevious,
         CodeCommand.LeaveSnippet => Snippet.IsActive,
+        CodeCommand.FindReplace => !ReadOnly,
+        CodeCommand.FindNext or CodeCommand.FindPrevious => Find.HasSomethingToLookFor,
+        CodeCommand.ToggleFindMatchCase or CodeCommand.ToggleFindWholeWord or CodeCommand.ToggleFindRegex => Find.IsOpen,
+        CodeCommand.ReplaceOne or CodeCommand.ReplaceAll => Find.IsReplacing,
+        CodeCommand.SelectAllMatches => Find.IsOpen && Find.Matches.Count > 0,
         CodeCommand.NavigateBack => JumpList.CanGoBack,
         CodeCommand.NavigateForward => JumpList.CanGoForward,
         CodeCommand.GoToDefinition or CodeCommand.GoToDeclaration or CodeCommand.GoToTypeDefinition
@@ -2786,7 +2830,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         }
         var needle = _document.TextIn(_selection);
         var whole = _occurrence == needle;
-        var matches = Occurrences(needle, whole);
+        var matches = FindAll(new CodeSearch(needle, MatchCase: true, WholeWord: whole));
         var taken = new HashSet<CodeRange>();
         foreach (var selection in Selections) taken.Add(new CodeRange(selection.Start, selection.End));
         CodeRange? next = null;
@@ -2822,7 +2866,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         if (target.IsEmpty) return false;
         var needle = _document.TextIn(target);
         var whole = _selection.IsEmpty || _occurrence == needle;
-        var matches = Occurrences(needle, whole);
+        var matches = FindAll(new CodeSearch(needle, MatchCase: true, WholeWord: whole));
         if (matches.Count == 0) return false;
         var primary = 0;
         for (var i = 0; i < matches.Count; i++)
@@ -2831,35 +2875,19 @@ public sealed class CodeEditorController : ICodeSurfaceModel
             primary = i;
             break;
         }
-        _others.Clear();
-        for (var i = 0; i < matches.Count; i++)
-            if (i != primary) _others.Add(new CodeCaret(matches[i], -1));
-        Placed(new CodeCaret(matches[primary], -1));
+        SelectEach(matches, primary);
         _occurrence = whole ? needle : null;
         return true;
     }
 
-    /// <summary>Every occurrence of <paramref name="needle"/>, by its case, in document order; when
-    /// <paramref name="whole"/>, only those that cut no word at either edge.</summary>
-    private List<CodeRange> Occurrences(string needle, bool whole)
+    /// <summary>Selects every one of <paramref name="ranges"/>, the one at <paramref name="primary"/> the primary: every
+    /// occurrence of a word, every match of a search.</summary>
+    internal void SelectEach(IReadOnlyList<CodeRange> ranges, int primary)
     {
-        var occurrences = new List<CodeRange>();
-        foreach (var match in FindAll(needle, matchCase: true))
-            if (!whole || Whole(match)) occurrences.Add(match);
-        return occurrences;
-    }
-
-    /// <summary>Whether <paramref name="match"/>, on one line, cuts no word at either of its edges.</summary>
-    private bool Whole(CodeRange match)
-    {
-        var line = _document.Line(match.Start.Line);
-        var start = match.Start.Column;
-        var end = match.End.Column;
-        var cutsStart = start > 0 && start < line.Length && CodeDocument.IsWordChar(line[start - 1])
-            && CodeDocument.IsWordChar(line[start]);
-        var cutsEnd = end > 0 && end < line.Length && CodeDocument.IsWordChar(line[end - 1])
-            && CodeDocument.IsWordChar(line[end]);
-        return !cutsStart && !cutsEnd;
+        _others.Clear();
+        for (var i = 0; i < ranges.Count; i++)
+            if (i != primary) _others.Add(new CodeCaret(ranges[i], -1));
+        Placed(new CodeCaret(ranges[primary], -1));
     }
 
     /// <summary>Escape with several carets: every caret but the primary taken away. False with one caret, so
@@ -3379,46 +3407,22 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     // ---- finding ------------------------------------------------------------------------------
 
     /// <summary>
-    /// Every match of <paramref name="needle"/> — what a find bar highlights and steps through.
-    /// Plain text, not a regular expression: an IDE that wants regex brings its own matcher and
-    /// hands the ranges back as decorations.
+    /// Every match of <paramref name="search"/> in the document, in document order, none over another: plain text or
+    /// a regular expression, by its case and by whole words as it says (#1120). A search with an error
+    /// (<see cref="CodeSearch.Error"/>) matches nothing.
     /// </summary>
-    public IReadOnlyList<CodeRange> FindAll(string needle, bool matchCase = false)
-    {
-        var matches = new List<CodeRange>();
-        if (needle.Length == 0) return matches;
-        // Case folded into the STRINGS rather than carried as a comparison flag: the flag is a .NET
-        // concept with no twin in `indexOf`, so a case-insensitive search would have quietly become
-        // a case-sensitive one on the web half. Folding means the same thing on both.
-        var pin = matchCase ? needle : needle.ToLowerInvariant();
+    public IReadOnlyList<CodeRange> FindAll(CodeSearch search) => new CodeSearchPattern(search).In(_document);
 
-        for (var line = 0; line < _document.LineCount; line++)
-        {
-            var raw = _document.Line(line);
-            var text = matchCase ? raw : raw.ToLowerInvariant();
-            var at = text.IndexOf(pin, StringComparison.Ordinal);
-            while (at >= 0)
-            {
-                matches.Add(new CodeRange(new CodePosition(line, at),
-                    new CodePosition(line, at + needle.Length)));
-                at = at + pin.Length <= text.Length
-                    ? text.IndexOf(pin, at + pin.Length, StringComparison.Ordinal)
-                    : -1;
-            }
-        }
-        return matches;
-    }
-
-    /// <summary>The match AFTER the caret, wrapping to the top — the Enter of a find bar.</summary>
-    public CodeRange? FindNext(string needle, bool matchCase = false, bool backward = false) =>
-        NextOf(FindAll(needle, matchCase), backward);
+    /// <summary>The match AFTER the selection, wrapping to the top, or before it when <paramref name="backward"/>.
+    /// <see cref="CodeFind.Next"/> walks the matches it holds, without a search a step.</summary>
+    public CodeRange? FindNext(CodeSearch search, bool backward = false) => NextOf(FindAll(search), backward);
 
     /// <summary>
     /// The one of <paramref name="matches"/> after the selection, wrapping to the first, or before
     /// it, wrapping to the last, when <paramref name="backward"/>. The matches are in document order
     /// and never overlap, as <see cref="FindAll"/> answers them, so they are searched by halving: a
     /// find bar steps through the list it already holds, where each Enter searched the whole file
-    /// again.
+    /// again. A caret on a match of no width (<c>^</c>) is on that match, and the step leaves it.
     /// </summary>
     public CodeRange? NextOf(IReadOnlyList<CodeRange> matches, bool backward = false)
     {
@@ -3434,6 +3438,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
                 if (matches[middle].End <= _selection.Start) low = middle + 1;
                 else high = middle;
             }
+            if (low > 0 && IsAt(matches[low - 1])) low--;
             return low > 0 ? matches[low - 1] : matches[matches.Count - 1];
         }
         // The first match that starts at or after the selection's end.
@@ -3443,7 +3448,71 @@ public sealed class CodeEditorController : ICodeSurfaceModel
             if (matches[middle].Start < _selection.End) low = middle + 1;
             else high = middle;
         }
+        if (low < matches.Count && IsAt(matches[low])) low++;
         return low < matches.Count ? matches[low] : matches[0];
+    }
+
+    /// <summary>Whether the selection is a caret standing on <paramref name="match"/>, a match of no width.</summary>
+    private bool IsAt(CodeRange match) => match.IsEmpty && _selection.IsEmpty && match.Start == _selection.Start;
+
+    /// <summary>How many matches are replaced one edit each. Past it they are one edit over the stretch they span:
+    /// an edit copies the document's list of lines, and 50,000 of them over 50,000 lines took 19 seconds.</summary>
+    private const int EditPerMatch = 1000;
+
+    /// <summary>
+    /// Writes every one of <paramref name="rewrites"/>, which are in document order and never overlap, as one undo
+    /// step, the primary caret where its text went and the others gone (#1120). Up to a thousand are an edit each,
+    /// which carries a mark between two of them exactly; more are one edit over the stretch they span, which writes
+    /// the same text and leaves the marks inside it to the next answer, as VS Code's large replacement does.
+    /// </summary>
+    internal bool Rewrite(IReadOnlyList<CodeRewrite> rewrites)
+    {
+        if (ReadOnly || rewrites.Count == 0) return false;
+        // Last first, so each is made where it was found: nothing before it has moved.
+        var kept = _selection;
+        for (var i = rewrites.Count - 1; i >= 0; i--)
+        {
+            var carried = new CodeEdit(rewrites[i].Range, "", rewrites[i].Text, kept, kept, false).Carry(kept);
+            // A caret inside a match stays a caret, after what was written: carried as a range, it selected it.
+            kept = kept.IsEmpty ? new CodeRange(carried.End) : carried;
+        }
+        return AsOneStep(() =>
+        {
+            _others.Clear();
+            var any = false;
+            if (rewrites.Count > EditPerMatch) any = Edit(Stretch(rewrites), Rewritten(rewrites), false);
+            else
+                for (var i = rewrites.Count - 1; i >= 0; i--)
+                    if (Edit(rewrites[i].Range, rewrites[i].Text, false)) any = true;
+            if (any) Select(kept, keepCell: false);
+            return any;
+        });
+    }
+
+    /// <summary>Has the bar look for <paramref name="search"/>. False with the bar closed, whose toggles no key
+    /// turns.</summary>
+    private bool LookFor(CodeSearch search)
+    {
+        if (!Find.IsOpen) return false;
+        Find.Search = search;
+        return true;
+    }
+
+    private static CodeRange Stretch(IReadOnlyList<CodeRewrite> rewrites) =>
+        new(rewrites[0].Range.Start, rewrites[rewrites.Count - 1].Range.End);
+
+    /// <summary>The text of the stretch <paramref name="rewrites"/> span with each of them written.</summary>
+    private string Rewritten(IReadOnlyList<CodeRewrite> rewrites)
+    {
+        var text = new StringBuilder();
+        var from = rewrites[0].Range.Start;
+        foreach (var rewrite in rewrites)
+        {
+            text.Append(_document.TextIn(new CodeRange(from, rewrite.Range.Start)));
+            text.Append(rewrite.Text);
+            from = rewrite.Range.End;
+        }
+        return text.ToString();
     }
 
     /// <summary>

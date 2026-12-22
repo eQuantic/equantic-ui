@@ -163,12 +163,8 @@ public sealed class CodeGoTo
         if (_open) return;
         _open = true;
         _view = _editor.View;
-        _editor.Completion.Dismiss();
-        _editor.Hover.Dismiss();
-        _editor.SignatureHelp.Dismiss();
+        _editor.LeaveCode();
         Unsay();
-        // A composition in flight goes with the keyboard: its text is not the code's yet.
-        if (_editor.Composition is not null) _editor.SetComposition("");
     }
 
     /// <summary>Whether <paramref name="mode"/> lists places, which the text filters and does not choose.</summary>

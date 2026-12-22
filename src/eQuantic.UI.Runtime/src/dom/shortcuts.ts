@@ -8,7 +8,9 @@
  * whether it takes the key first (see {@link TAKES_KEY_FIRST}).
  */
 
+import type { KeyboardConventionValue } from '../shared/enums.generated';
 import { openRecord } from '../shared/lowered-records';
+import { keyboardConvention } from './keyboard-convention';
 
 export interface ShortcutBinding {
   /** The wire chord (`command+shift+k`) — the C# WebRealizer.ChordId twin. */
@@ -21,6 +23,8 @@ export interface ShortcutBinding {
    * the keypress, because a resize flips it without a render.
    */
   live?: () => boolean;
+  /** The keyboard tradition the chord belongs to; absent or null is both. */
+  convention?: KeyboardConventionValue | null;
   /**
    * The component lowering that declared it (`lowered-records.ts`), set as it is declared: a render
    * that lowers some components alone replaces the bindings they declared and keeps the rest (#1455).
@@ -191,6 +195,9 @@ function install(): void {
       for (let i = active.length - 1; i >= 0; i--) {
         const binding = active[i];
         if (!spellings.includes(binding.chord)) continue;
+        // A chord of the other keyboard tradition is not this host's: the key goes on (C# twin:
+        // PhotonHost.BindingFor).
+        if (binding.convention && binding.convention !== keyboardConvention()) continue;
         if (binding.live && !binding.live()) continue;
         // A key the focus takes first is no binding's (a text door's Escape, #1181).
         if (focusTakesFirst(event)) return;

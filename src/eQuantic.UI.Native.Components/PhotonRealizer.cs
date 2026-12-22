@@ -83,8 +83,10 @@ public readonly record struct LinkRegion(Rect Bounds, string Destination, int Id
 /// <summary>Spec S8: a keyboard binding that is live because its subtree is on screen — the host
 /// dispatches a key press to the LAST registered match (the dialog on top wins the chord). A
 /// <see cref="Scope"/> is the position of the subtree a focus-scoped binding answers for: it is live
-/// only while the focus is inside it.</summary>
-public readonly record struct ShortcutBinding(KeyChord Chord, Action OnPressed, Element? Scope = null);
+/// only while the focus is inside it. A <see cref="Convention"/> is the keyboard tradition the chord belongs to,
+/// null for both: the host compares it with its own.</summary>
+public readonly record struct ShortcutBinding(KeyChord Chord, Action OnPressed, Element? Scope = null,
+    KeyboardConvention? Convention = null);
 
 /// <summary>An editable field. A text entry is not a pressable — a click puts a CARET in it and the
 /// keys that follow belong to it — so it registers its own kind of region, and the host keeps the

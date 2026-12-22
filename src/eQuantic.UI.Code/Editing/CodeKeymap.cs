@@ -144,8 +144,9 @@ public static class CodeKeymap
     /// <see cref="CodeCommand.None"/> is the host's, and the default ⌘K ⌘I started there all the same
     /// (Copilot's second round on #1027). A chord of the app's own that starts where a default's does
     /// leaves the default alone: both wait on the same first half.
+    /// <para>What an editor draws of its own around the code answers by it too: the find bar's fields (#1120).</para>
     /// </summary>
-    private static IReadOnlyList<CodeKeyBinding> Bindings(CodeEditorController editor, KeyboardConvention convention)
+    public static IReadOnlyList<CodeKeyBinding> Bindings(CodeEditorController editor, KeyboardConvention convention)
     {
         var defaults = Table(convention);
         var own = editor.KeyBindings;
@@ -350,11 +351,22 @@ public static class CodeKeymap
             new(new KeyChord("l", command), CodeCommand.ToggleFold) { First = new KeyChord("k", command) },
             new(new KeyChord("0", command), CodeCommand.FoldAll) { First = new KeyChord("k", command) },
             new(new KeyChord("j", command), CodeCommand.UnfoldAll) { First = new KeyChord("k", command) },
+
+            // ---- find and replace, as VS Code binds them in both conventions (#1120): ⌘F finds, F3 and ⇧F3 walk
+            // the matches, ⇧⌘1 replaces one and ⌥⌘Enter all, and ⌥Enter selects every match. ⇧ makes the 1 an
+            // exclamation mark in a browser, so the key is named both ways.
+            Bind("f", command, CodeCommand.Find),
+            Bind("F3", none, CodeCommand.FindNext),
+            Bind("F3", shift, CodeCommand.FindPrevious),
+            Bind("1", shift | command, CodeCommand.ReplaceOne),
+            Bind("!", shift | command, CodeCommand.ReplaceOne),
+            Bind("Enter", alt | command, CodeCommand.ReplaceAll),
+            Bind("Enter", alt, CodeCommand.SelectAllMatches),
         };
         if (apple)
         {
             // ⌃G goes to a line, and ⌃- and ⌃⇧- walk the jump list: the CONTROL key, which a Mac reports
-            // apart from ⌘ (the web's text door included), so ⌘G stays the browser's next match and ⌘- its
+            // apart from ⌘ (the web's text door included), so ⌘G stays the next match and ⌘- the browser's
             // zoom. ⌃⇧- arrives as "_" on a layout that types it with ⇧, and a host may name the key itself.
             bindings.Add(Bind("g", control, CodeCommand.GoToLine));
             bindings.Add(Bind("-", control, CodeCommand.NavigateBack));
@@ -384,6 +396,14 @@ public static class CodeKeymap
             bindings.Add(Bind("\u201C", alt | command, CodeCommand.Fold));
             bindings.Add(Bind("]", alt | command, CodeCommand.Unfold));
             bindings.Add(Bind("\u2018", alt | command, CodeCommand.Unfold));
+            // ⌥⌘F opens the replacement, ⌘G and ⇧⌘G walk the matches, and ⌥⌘C, ⌥⌘W and ⌥⌘R turn the find's three
+            // choices over.
+            bindings.Add(Bind("f", alt | command, CodeCommand.FindReplace));
+            bindings.Add(Bind("g", command, CodeCommand.FindNext));
+            bindings.Add(Bind("g", shift | command, CodeCommand.FindPrevious));
+            bindings.Add(Bind("c", alt | command, CodeCommand.ToggleFindMatchCase));
+            bindings.Add(Bind("w", alt | command, CodeCommand.ToggleFindWholeWord));
+            bindings.Add(Bind("r", alt | command, CodeCommand.ToggleFindRegex));
         }
         else
         {
@@ -398,6 +418,11 @@ public static class CodeKeymap
             bindings.Add(Bind("{", shift | command, CodeCommand.Fold));
             bindings.Add(Bind("]", shift | command, CodeCommand.Unfold));
             bindings.Add(Bind("}", shift | command, CodeCommand.Unfold));
+            // Ctrl+H opens the replacement, and Alt+C, Alt+W and Alt+R turn the find's three choices over.
+            bindings.Add(Bind("h", command, CodeCommand.FindReplace));
+            bindings.Add(Bind("c", alt, CodeCommand.ToggleFindMatchCase));
+            bindings.Add(Bind("w", alt, CodeCommand.ToggleFindWholeWord));
+            bindings.Add(Bind("r", alt, CodeCommand.ToggleFindRegex));
         }
         // Ctrl+↑ scrolls the view in every Standard editor; there is no view to scroll from here, so it
         // is left to the host rather than guessed at.

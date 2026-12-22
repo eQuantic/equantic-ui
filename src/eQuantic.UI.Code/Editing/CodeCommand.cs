@@ -249,4 +249,28 @@ public enum CodeCommand
     FoldAll,
     /// <summary>Every region unfolded. Claims nothing when none is folded.</summary>
     UnfoldAll,
+
+    // ---- find and replace (#1120) -----------------------------------------------------------------------
+
+    /// <summary>The find bar shown, its field with the keyboard, looking for a selection on one line.</summary>
+    Find,
+    /// <summary>The find bar shown with its replace field. Claims nothing in a read-only editor.</summary>
+    FindReplace,
+    /// <summary>The next match selected. Claims nothing with nothing to look for.</summary>
+    FindNext,
+    /// <summary>The match before selected. Claims nothing with nothing to look for.</summary>
+    FindPrevious,
+    /// <summary>Whether the find minds the case, turned over. Claims nothing with the bar closed.</summary>
+    ToggleFindMatchCase,
+    /// <summary>Whether the find takes whole words alone, turned over. Claims nothing with the bar closed.</summary>
+    ToggleFindWholeWord,
+    /// <summary>Whether the find reads a regular expression, turned over. Claims nothing with the bar closed.</summary>
+    ToggleFindRegex,
+    /// <summary>The match the selection is on replaced, and the next one selected. Claims nothing while the bar shows
+    /// no replace field.</summary>
+    ReplaceOne,
+    /// <summary>Every match replaced, as one undo step. Claims nothing while the bar shows no replace field.</summary>
+    ReplaceAll,
+    /// <summary>Every match selected, a caret each. Claims nothing with the bar closed, or with no match.</summary>
+    SelectAllMatches,
 }

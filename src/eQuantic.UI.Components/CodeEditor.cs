@@ -24,8 +24,8 @@ namespace eQuantic.UI.Components;
 public sealed class CodeEditor : StatefulComponent
 {
     private CodeEditorController? _editor;
-    private bool _findOpen;
-    private string _findText = "";
+    // The find bar's field, which every ⌘F gives the keyboard (#1120).
+    private readonly FocusNode _findField = new FocusNode();
     private float _offset;
     private float _viewport;
     private float _viewportWidth;
@@ -85,12 +85,10 @@ public sealed class CodeEditor : StatefulComponent
     /// it is how you find the end of a block without counting.</summary>
     public bool MatchBrackets { get; set; } = true;
 
-    /// <summary>What the APP searches for: an IDE with a find UI of its own sets it. Every match is
-    /// washed and the one the caret is on outlined, while the editor's own find bar is closed or its
-    /// field empty; null or empty marks nothing.</summary>
-    public string? Search { get; set; }
-
-    public bool SearchMatchCase { get; set; }
+    /// <summary>What the APP searches for: an IDE with a find UI of its own sets it (<c>new CodeSearch("total")</c>).
+    /// Every match is washed and the one the caret is on outlined, while the editor's own find bar is closed or its
+    /// field empty; null or an empty text marks nothing.</summary>
+    public CodeSearch? Search { get; set; }
 
     /// <summary>A press on a gutter row — where an IDE toggles a breakpoint.</summary>
     public Action<int>? OnGutterPressed { get; set; }
@@ -219,6 +217,9 @@ public sealed class CodeEditor : StatefulComponent
         editor.Definitions.Changed += () => SetState(() => { });
         // And the regions, which arrive after the text rests and fold and unfold by key (#1119).
         editor.Folding.Changed += () => SetState(() => { });
+        // And the find bar, which an app's menu opens with no key, its field taking the keyboard each time (#1120).
+        editor.Find.Changed += () => SetState(() => { });
+        editor.Find.Opened += () => _findField.RequestFocus();
         // And a paste, whose text the web's clipboard hands over after the key that asked: drawn, and heard by the
         // app as any edit is (#1028).
         editor.Pasted += () => SetState(() => Notify(editor));
@@ -657,7 +658,6 @@ public sealed class CodeEditor : StatefulComponent
         Decorations = fresh.Decorations;
         MatchBrackets = fresh.MatchBrackets;
         Search = fresh.Search;
-        SearchMatchCase = fresh.SearchMatchCase;
         OnGutterPressed = fresh.OnGutterPressed;
         Completions = fresh.Completions;
         Diagnostics = fresh.Diagnostics;
@@ -672,33 +672,27 @@ public sealed class CodeEditor : StatefulComponent
         KeyBindings = fresh.KeyBindings;
     }
 
-    /// <summary>What find is looking for: the bar's text while the bar is open, else what the app
-    /// asked for through <see cref="Search"/>.</summary>
-    private string? Needle => _findOpen && _findText.Length > 0 ? _findText : Search;
-
-    /// <summary>The matches of the last search, and what they were found for: the document, the
-    /// needle and the case rule. A document is immutable, so its reference says whether the text
-    /// changed.</summary>
+    /// <summary>The matches of the app's own <see cref="Search"/>, and the document and the search they were found
+    /// for. A document is immutable, so its reference says whether the text changed.</summary>
     private IReadOnlyList<CodeRange> _matches = [];
     private CodeDocument? _matchedIn;
-    private string? _matchedFor;
-    private bool _matchedCase;
+    private CodeSearch? _matchedFor;
 
     /// <summary>
-    /// Every match of <paramref name="needle"/>, found again only when the document, the needle or
-    /// the case rule changed. Every build scanned the whole file, and a build is a keystroke, a
-    /// caret blink's worth of state and every step of a scroll: over 50,000 lines, 4 ms a step before
-    /// anything was drawn.
+    /// The matches to mark: those of the find bar while it is open with something in its field, else those of what
+    /// the app asked for through <see cref="Search"/>, found again only when the document or the search changed.
+    /// Every build scanned the whole file, and a build is a keystroke, a caret blink's worth of state and every step
+    /// of a scroll: over 50,000 lines, 4 ms a step before anything was drawn.
     /// </summary>
-    private IReadOnlyList<CodeRange> MatchesOf(CodeEditorController editor, string? needle)
+    private IReadOnlyList<CodeRange> Marked(CodeEditorController editor)
     {
-        if (needle is not { Length: > 0 }) return [];
-        if (editor.Document != _matchedIn || needle != _matchedFor || SearchMatchCase != _matchedCase)
+        if (editor.Find.IsOpen && editor.Find.Search.Text.Length > 0) return editor.Find.Matches;
+        if (Search is not { } search) return [];
+        if (editor.Document != _matchedIn || search != _matchedFor)
         {
-            _matches = editor.FindAll(needle, SearchMatchCase);
+            _matches = editor.FindAll(search);
             _matchedIn = editor.Document;
-            _matchedFor = needle;
-            _matchedCase = SearchMatchCase;
+            _matchedFor = search;
         }
         return _matches;
     }
@@ -767,7 +761,7 @@ public sealed class CodeEditor : StatefulComponent
         var (first, last) = shown?.LinesIn(firstRow, lastRow) ?? (firstRow, lastRow);
 
         // Every match, found once per search: the marks and the bar's count both read it.
-        var matches = MatchesOf(editor, Needle);
+        var matches = Marked(editor);
 
         // The empty-string constructor + inits, NOT the (document, language) pair as arguments:
         // the transpiled twin has one constructor whose body is the string shape, and the property
@@ -950,13 +944,9 @@ public sealed class CodeEditor : StatefulComponent
         var layers = new Stack { Width = SizeValue.Fill, Height = SizeValue.Fill };
         layers.Add(surface);
         if (CodeBlock.Corner(Caption, null, Inverse, context.Theme) is { } corner) layers.Add(corner);
-        if (_findOpen)
-        {
-            // The bar counts what ITS field looks for: with the field empty, the matches of the app's own
-            // Search still mark the code, and are no count of anything typed.
-            IReadOnlyList<CodeRange> found = _findText.Length > 0 ? matches : [];
-            layers.Add(new Positioned(FindBar(context, editor, found), top: Space.S2, end: Space.S2));
-        }
+        if (editor.Find.IsOpen)
+            layers.Add(new Positioned(CodeFindBar.Build(context, editor, _viewportWidth, _findField, Act),
+                top: Space.S2, end: Space.S2));
         // The go-to field over the top of the code, centred, as VS Code's quick input stands over its editor
         // (#1083), over the find bar when both show.
         var goTo = editor.GoTo;
@@ -1010,15 +1000,13 @@ public sealed class CodeEditor : StatefulComponent
         // one in use closes its bar, and one that binds nothing while the bar is closed, so a dialog
         // around the editor keeps its Escape (#457). Page-wide, the last bar mounted closed wherever
         // the keyboard was.
-        var closable = new Shortcut(keyed, KeyChord.Escape, () => CloseFind(editor),
-            focusScoped: true, enabled: _findOpen);
-        // ⌘F is UI, not a model command, so it is not in the keymap: a chord of this editor's own,
-        // answered while the keyboard is in it (the code, the caption or the bar), so that of two
-        // editors on one page the one in use opens its find. Page-wide, the last editor mounted took
-        // it wherever the keyboard was. Both chords wrap the layers whether the bar is open or not,
-        // so nothing under them moves in the tree.
-        var findable = new Shortcut(closable, new KeyChord("f", KeyModifiers.Command),
-            () => SetState(() => _findOpen = true), focusScoped: true);
+        var closable = new Shortcut(keyed, KeyChord.Escape, () => Act(() => editor.Find.Close()),
+            focusScoped: true, enabled: editor.Find.IsOpen);
+        // The chords that open the bar, answered wherever the keyboard is in this editor: in the code, whose keymap
+        // names them, and on whatever stands over it, a chevron, the caption's button, the bar. Of two editors on one
+        // page the one in use opens its find: page-wide, the last editor mounted took ⌘F wherever the keyboard was.
+        // They wrap the layers whether the bar is open or not, so nothing under them moves in the tree.
+        var findable = CodeFindBar.Keyed(closable, editor, CodeFindBar.Opens, Act);
         // Code reads left to right in every language, and the notes, the caret's door and the go-to
         // field stand where the engine measured them, from the left (#1568).
         return new Directionality(TextDirection.LeftToRight, new Box(new BoxStyle
@@ -1040,90 +1028,11 @@ public sealed class CodeEditor : StatefulComponent
     private void ReportView(CodeEditorController editor, bool windowed) =>
         editor.View = new Rect(_scrollX, windowed ? _offset : 0, _viewportWidth, windowed ? _viewport : 0);
 
-    /// <summary>Closes the bar and gives the code the keyboard back, which is where it came from
-    /// or where it is anyway.</summary>
-    private void CloseFind(CodeEditorController editor) => SetState(() =>
+    /// <summary>Runs what a control or a chord of the editor's own does, draws the editor again, and tells the app
+    /// what it changed, as it is told of a key's.</summary>
+    private void Act(Action change) => SetState(() =>
     {
-        _findOpen = false;
-        _findText = "";
-        editor.RequestFocus();
+        change();
+        Notify(Editor);
     });
-
-    /// <summary>
-    /// The find bar: what to look for, how many there are, and the two ways through them. It floats
-    /// over the top-right corner rather than pushing the code down — code that jumps when you open
-    /// find has lost the line you were looking at.
-    /// </summary>
-    private VisualNode FindBar(ComponentContext context, CodeEditorController editor,
-        IReadOnlyList<CodeRange> matches)
-    {
-        var theme = context.Theme;
-        // Which match the caret is on, by halving: the matches are in document order, and a
-        // search over a long file has tens of thousands of them.
-        var index = 0;
-        var current = editor.Selection.Start;
-        var low = 0;
-        var high = matches.Count;
-        while (low < high)
-        {
-            var middle = (low + high) / 2;
-            if (matches[middle].Start.CompareTo(current) < 0) low = middle + 1;
-            else high = middle;
-        }
-        if (low < matches.Count && matches[low].Start.Equals(current)) index = low + 1;
-
-        // A STEP selects the match, which reveals it (the selection's own rule), and the app hears
-        // that the selection moved, as it does when a key moves it.
-        void Step(bool forward)
-        {
-            if (_findText.Length == 0) return;
-            // Through the matches of what the field holds NOW, which the cache answers without a
-            // search when the build saw the same: a key typed and Enter pressed before the next build
-            // would have stepped through the matches of the text before it.
-            if (editor.NextOf(MatchesOf(editor, _findText), backward: !forward) is not { } found) return;
-            SetState(() =>
-            {
-                editor.Selection = found;
-                Notify(editor);
-            });
-        }
-
-        var row = new Row(gap: Space.S2) { Cross = CrossAlign.Center };
-        row.Add(new Box(new BoxStyle { Width = 168 }, new TextEntry(_findText,
-            value => SetState(() => _findText = value),
-            label: SdkStrings.Find,
-            placeholder: SdkStrings.Find,
-            onSubmit: () => Step(true),
-            autofocus: true)));
-        row.Add(new Text(matches.Count == 0 ? (_findText.Length == 0 ? "" : "0") : $"{index}/{matches.Count}",
-            TypeRole.LabelSmall, theme.TextMuted, maxLines: 1)
-        {
-            Tabular = true,
-        });
-        row.Add(new IconButton(new Icon(Icons.ChevronUp), SdkStrings.PreviousMatch)
-        {
-            Size = SizeVariant.Small,
-            OnPressed = () => Step(false),
-        });
-        row.Add(new IconButton(new Icon(Icons.ChevronDown), SdkStrings.NextMatch)
-        {
-            Size = SizeVariant.Small,
-            OnPressed = () => Step(true),
-        });
-        row.Add(new IconButton(new Icon(Icons.Close), SdkStrings.CloseFind)
-        {
-            Size = SizeVariant.Small,
-            OnPressed = () => CloseFind(editor),
-        });
-
-        return new Box(new BoxStyle
-        {
-            Background = theme.Surface,
-            BorderWidth = 1,
-            BorderColor = theme.Border,
-            CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Medium)),
-            Padding = EdgeInsets.Symmetric(Space.S2, Space.S1),
-            Shadow = theme.Elevation(2),
-        }, row);
-    }
 }

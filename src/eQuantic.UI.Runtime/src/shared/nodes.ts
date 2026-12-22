@@ -309,6 +309,8 @@ export interface ShortcutNode extends VisualNodeValue {
   focusScoped?: boolean;
   /** Whether the chord answers at all (C# `Shortcut.Enabled`); absent is enabled. */
   enabled?: boolean;
+  /** The keyboard tradition the chord belongs to (C# `Shortcut.Convention`); absent or null is both. */
+  convention?: KeyboardConventionValue | null;
 }
 
 /** Spec S4 — the 2D grid container (auto-flow, explicit column tracks). */
