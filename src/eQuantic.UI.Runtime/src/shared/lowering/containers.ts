@@ -441,7 +441,7 @@ function cappedByTheStack(child: VisualNodeValue): { width: boolean; height: boo
 }
 
 /** Whether a layer declares a fixed size on each axis, through what takes its child's size (C# `FixedSize`). */
-function fixedSize(node: VisualNodeValue): { width: boolean; height: boolean } {
+export function fixedSize(node: VisualNodeValue): { width: boolean; height: boolean } {
   const { nodeKind, child, style, width, height } = node as VisualNodeValue & {
     child?: VisualNodeValue | null;
     style?: { width?: { kind?: string }; height?: { kind?: string } };
@@ -786,12 +786,14 @@ export function placeChild(
   }
 }
 
+/** The line's `justify-content`. Safe, because CSS's own center and flex-end push the start of what overflows
+ * out of any scroller's reach (#2596; C# twin: `LowerFlex`). */
 function mainAlign(value: FlexNodeValue['main']): string {
   switch (value) {
     case 'center':
-      return 'center';
+      return 'safe center';
     case 'end':
-      return 'flex-end';
+      return 'safe flex-end';
     case 'spaceBetween':
       return 'space-between';
     default:
@@ -1398,7 +1400,7 @@ export function lowerSafeArea(node: SafeAreaNode, context: LoweringContext, path
  * where every arm has to ask it — the page's media rules show one arm at a time, and the parent
  * cannot know which.
  */
-function asksForAll(node: HtmlNode): { width: boolean; height: boolean; cap?: string } {
+export function asksForAll(node: HtmlNode): { width: boolean; height: boolean; cap?: string } {
   reachedInto(node);
   const gate = (node.attributes['class'] ?? '').split(' ').some(isAdaptiveGate);
   if (gate || atomicDeclaration(node, 'display') === 'contents') {
@@ -1412,6 +1414,22 @@ function asksForAll(node: HtmlNode): { width: boolean; height: boolean; cap?: st
     height: atomicDeclaration(node, 'height') === '100%',
     cap: atomicDeclaration(node, 'max-width'),
   };
+}
+
+/**
+ * C# `TakesTheWidthItIsGiven`: whether a lowered element takes the width its parent gives it, as a block with no
+ * width of its own does: a `div`, or a text, which is a block whatever its tag. A button, a link, a picture and a
+ * drawing are as wide as what they hold. Read through every element that draws no box, as `asksForAll` reads it.
+ */
+export function takesTheWidthItIsGiven(node: HtmlNode): boolean {
+  reachedInto(node);
+  if (drawsNoBox(node)) {
+    const inner = node.children.filter((child) => child.textContent === undefined);
+    return inner.length > 0 && inner.every(takesTheWidthItIsGiven);
+  }
+  if (atomicDeclaration(node, 'width') !== undefined) return false;
+  const display = atomicDeclaration(node, 'display');
+  return node.tag === 'div' || display === 'block' || display === '-webkit-box';
 }
 
 /**

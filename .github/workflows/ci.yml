@@ -774,6 +774,12 @@ jobs:
           fi
           exit $status
 
+      # The rule of the edit-to-view step (`samples`), which only the merge queue runs: how many saves are made before a
+      # slow one is a slow machine's (#2710).
+      - name: The edit-to-view rule still discriminates
+        if: ${{ !cancelled() && env.EQ_RUN == 'true' && needs.changes.outputs.code != 'false' && matrix.os == 'ubuntu-latest' && matrix.group == 'rest' }}
+        run: dotnet run scripts/measure-edit-to-view.cs -- --self-test
+
       # One golden, two targets (#1938): the Reference backend draws Cura's azulejo from the same C# the
       # dashboard transpiles (AzulejoGoldenTests), and a headless Chrome opens the dashboard's /azulejo at
       # a device scale of 2 and is held to the same PNGs: the masks themselves within 2/255, the hero's
