@@ -226,7 +226,7 @@ public class SliverAppBarTests
         var box = TheBar(BuiltPinned(Bar()));
 
         box.Style.Height.Should().Be(SizeValue.Fixed(200));
-        box.Style.Background.Should().Be(Photon.Surface);
+        box.Style.Background.Should().Be(Brush.Solid(Photon.Surface));
         box.Style.Collapsed.Should().Be(new StyleDiff { Elevation = 2 });
     }
 
@@ -236,7 +236,7 @@ public class SliverAppBarTests
         var fill = new ColorToken(Color.FromRgb(0x12, 0x34, 0x56));
         var box = TheBar(BuiltPinned(Bar(style: new NavigationTheme { Background = fill, ScrolledElevation = 4 })));
 
-        box.Style.Background.Should().Be(fill);
+        box.Style.Background.Should().Be(Brush.Solid(fill));
         box.Style.Collapsed.Should().Be(new StyleDiff { Elevation = 4 });
     }
 

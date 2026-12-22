@@ -92,15 +92,12 @@ public class S6TransitionRealizerTests
     }
 
     [Fact]
-    public void Gradient_Via_LandsAsTheThirdStopAtItsPosition()
+    public void AGradientsMiddleStop_LandsAtItsOffset()
     {
         var element = WebRealizer.Lower(new Primitives.Box(new BoxStyle
         {
-            Gradient = new LinearGradient(Theme.Surface, Theme.Background, GradientDirection.ToBottomRight)
-            {
-                Via = Theme.SurfaceSubtle,
-                ViaPosition = 0.4f,
-            },
+            Background = Brush.Linear(GradientDirection.ToBottomRight,
+                Theme.Surface, new GradientStop(Theme.SurfaceSubtle, 0.4f), Theme.Background),
         }), Theme);
 
         element.Style!.BackgroundImage.Should().Contain("40%",
@@ -124,11 +121,11 @@ public class S6TransitionRealizerTests
     }
 
     [Fact]
-    public void Gradient_WithoutVia_StaysTwoStop()
+    public void AGradientWithNoOffsets_WritesNone()
     {
         var element = WebRealizer.Lower(new Primitives.Box(new BoxStyle
         {
-            Gradient = new LinearGradient(Theme.Surface, Theme.Background),
+            Background = Brush.Linear(GradientDirection.ToRight, Theme.Surface, Theme.Background),
         }), Theme);
 
         element.Style!.BackgroundImage.Should().NotContain("%");

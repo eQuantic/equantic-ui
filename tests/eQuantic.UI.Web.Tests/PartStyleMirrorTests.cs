@@ -9,7 +9,7 @@ namespace eQuantic.UI.Web.Tests;
 /// <summary>
 /// A part's look mirrors the style vocabulary, and a test holds the mirror (#2568, D2): every member of
 /// <see cref="BoxStyle"/>, <see cref="ContentStyle"/> and <see cref="StyleDiff"/> is a member of <see cref="PartStyle"/> or
-/// <see cref="PartDiff"/> under the same name, with the type it has there (a colour as a <see cref="ThemeColor"/>, a
+/// <see cref="PartDiff"/> under the same name, with the type it has there (a colour as a <see cref="ThemeColor"/>, a fill as a <see cref="ThemeBrush"/>, a
 /// <see cref="StyleDiff"/> as a <see cref="PartDiff"/>, every one nullable), or a line of
 /// <c>Coverage/part-style-mirror.baseline.txt</c> with its reason; and <see cref="PartStyle.ApplyTo"/> sets each one it
 /// mirrors. A member a later slice adds to one of the three fails here until it is mirrored or given a line, so a part look
@@ -44,12 +44,15 @@ public class PartStyleMirrorTests
             .Where(property => property.CanWrite && property.Name != "EqualityContract")
             .Where(property => !(source == typeof(BoxStyle) && property.Name == nameof(BoxStyle.Content)));
 
-    /// <summary>The type a source member has on the look: a colour as a <see cref="ThemeColor"/>, a diff as a
-    /// <see cref="PartDiff"/>, nullable.</summary>
+    /// <summary>The type a source member has on the look: a colour as a <see cref="ThemeColor"/>, a fill as a
+    /// <see cref="ThemeBrush"/>, a diff as a <see cref="PartDiff"/>, nullable.</summary>
     private static Type Mirrored(Type source)
     {
         var type = Nullable.GetUnderlyingType(source) ?? source;
-        var mirror = type == typeof(ColorToken) ? typeof(ThemeColor) : type == typeof(StyleDiff) ? typeof(PartDiff) : type;
+        var mirror = type == typeof(ColorToken) ? typeof(ThemeColor)
+            : type == typeof(Brush) ? typeof(ThemeBrush)
+            : type == typeof(StyleDiff) ? typeof(PartDiff)
+            : type;
         return mirror.IsValueType ? typeof(Nullable<>).MakeGenericType(mirror) : mirror;
     }
 
@@ -167,6 +170,7 @@ public class PartStyleMirrorTests
             object value = underlying switch
             {
                 _ when underlying == typeof(ThemeColor) => (ThemeColor)ColorRole.Surface,
+                _ when underlying == typeof(ThemeBrush) => (ThemeBrush)ColorRole.Surface,
                 _ when underlying == typeof(float) => property.Name == nameof(PartStyle.IconSize) ? 20f : 0.5f,
                 _ when underlying == typeof(int) => 3,
                 _ when underlying == typeof(EdgeInsets) => EdgeInsets.All(7),

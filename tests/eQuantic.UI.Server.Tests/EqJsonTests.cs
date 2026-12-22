@@ -190,7 +190,7 @@ public class EqJsonTests
     /// <summary>
     /// A closed vocabulary hierarchy carries the KIND it is as data (#1938), since the wire carries no type: the
     /// page's state is written by the value's runtime type, as <c>SerializeState</c> writes it, and the browser reads
-    /// <c>gradientKind</c> and <c>patternKind</c> to rebuild the kind that was sent (the twin's <c>$kindOf</c>). The
+    /// <c>gradientKind</c> and <c>brushKind</c> to rebuild the kind that was sent (the twin's <c>$kindOf</c>). The
     /// literal is the one <c>opacity-gradient-hydration.spec.ts</c> hydrates.
     /// </summary>
     [Fact]
@@ -205,7 +205,40 @@ public class EqJsonTests
         JsonSerializer.Serialize(linear, EqJson.Options).Should().Contain("\"gradientKind\":\"linear\"");
         JsonSerializer.Serialize(radial, EqJson.Options).Should().Contain("\"gradientKind\":\"radial\"")
             .And.Contain("\"extent\":{\"kind\":\"closestSide\"");
-        JsonSerializer.Serialize(grid, EqJson.Options).Should().Contain("\"patternKind\":\"grid\"");
+        JsonSerializer.Serialize(grid, EqJson.Options).Should().Contain("\"brushKind\":\"grid\"");
+    }
+
+    /// <summary>
+    /// A fill is declared as a <c>Brush</c>, and crosses as the kind it holds (#2528): written as the base, a gradient
+    /// arrived with no stop. A colour laid where every colour is crosses as the token alone, the bytes a fill wrote
+    /// when it was a colour; one laid or clipped elsewhere says so beside it, and both read back.
+    /// </summary>
+    [Fact]
+    public void AFill_CrossesAsTheKindItHolds_AndAColourAsItsToken()
+    {
+        var black = new eQuantic.UI.Primitives.ColorToken(eQuantic.UI.Primitives.Color.FromRgb(0x10, 0x14, 0x18));
+        var grid = new eQuantic.UI.Primitives.GridPattern(12, black);
+        foreach (var (fill, kind) in new (eQuantic.UI.Primitives.Brush Fill, string Kind)[]
+                 {
+                     (eQuantic.UI.Primitives.Brush.Linear(eQuantic.UI.Primitives.GradientDirection.ToBottom, black, black), "linear"),
+                     (eQuantic.UI.Primitives.Brush.Radial(black, black), "radial"),
+                     (grid, "grid"),
+                     (new eQuantic.UI.Primitives.ImagePattern("img/linen.png", 120), "image"),
+                     (eQuantic.UI.Primitives.Brush.Layers(black, grid), "layered"),
+                 })
+            JsonSerializer.Serialize(fill, EqJson.Options).Should().Contain($"\"brushKind\":\"{kind}\"", $"{kind}");
+
+        var token = JsonSerializer.Serialize(black, EqJson.Options);
+        JsonSerializer.Serialize<eQuantic.UI.Primitives.Brush>(black, EqJson.Options).Should().Be(token);
+        JsonSerializer.Serialize(eQuantic.UI.Primitives.Brush.Layers(black), EqJson.Options)
+            .Should().Contain($"\"layers\":[{token}]", "a colour among layers is its token too");
+
+        var clipped = new eQuantic.UI.Primitives.SolidBrush(black) { ClipTo = eQuantic.UI.Primitives.BoxArea.Padding };
+        var written = JsonSerializer.Serialize<eQuantic.UI.Primitives.Brush>(clipped, EqJson.Options);
+        written.Should().Contain("\"brushKind\":\"solid\"").And.Contain("\"clipTo\":\"padding\"");
+        JsonSerializer.Deserialize<eQuantic.UI.Primitives.SolidBrush>(written, EqJson.Options).Should().Be(clipped);
+        JsonSerializer.Deserialize<eQuantic.UI.Primitives.SolidBrush>(token, EqJson.Options)
+            .Should().Be(new eQuantic.UI.Primitives.SolidBrush(black));
     }
 
     public static IEnumerable<object[]> TokenShapeRows() => TokenShapes.Rows();

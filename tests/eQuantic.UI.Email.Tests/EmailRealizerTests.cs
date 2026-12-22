@@ -629,7 +629,7 @@ public class EmailThirdWaveTests
     public void GradientInkIsFencedNotApproximated()
     {
         var act = () => Html(new Text("Hero", TypeRole.Heading,
-            gradient: new LinearGradient(Theme.Colors(Variant.Primary).Base, Theme.Colors(Variant.Info).Base)));
+            gradient: Brush.Linear(GradientDirection.ToRight, Theme.Colors(Variant.Primary).Base, Theme.Colors(Variant.Info).Base)));
 
         // A solid stand-in would be a different ink nobody chose.
         act.Should().Throw<NotSupportedException>().WithMessage("*Gradient*");

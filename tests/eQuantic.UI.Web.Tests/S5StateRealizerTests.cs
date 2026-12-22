@@ -204,17 +204,20 @@ public class S5StateRealizerTests
             "an identity transform undoes the base's");
     }
 
-    /// <summary>The gradient is the first of the background's layers: a hover that wrote it alone
-    /// took the pattern (and the glow) away, and left their sizes on the gradient.</summary>
+    /// <summary>A gradient is the first of the background's layers: a hover that lays one over the pattern writes
+    /// every layer's image and size, so none of the gradient's lands on the pattern.</summary>
     [Fact]
-    public void AHoverGradient_KeepsTheBasesOtherLayers()
+    public void AHoverGradientOverThePattern_WritesEveryLayer()
     {
         var pattern = new GridPattern(16, Halo);
-        var gradient = new LinearGradient(Glow, Halo);
-        var css = Css(new BoxStyle { Patterns = [pattern], Hover = new StyleDiff { Gradient = gradient } });
+        var gradient = Brush.Linear(GradientDirection.ToRight, Glow, Halo);
+        var css = Css(new BoxStyle
+        {
+            Background = pattern, Hover = new StyleDiff { Background = Brush.Layers(pattern, gradient) },
+        });
 
         var line = TokenCss.Value(Halo);
-        css.Should().Contain($":hover{{background-image:{TokenCss.Gradient(gradient)}, "
+        css.Should().Contain($":hover{{background-image:linear-gradient(to right, {TokenCss.Value(Glow)}, {line}), "
             + $"linear-gradient(to right, {line} 1px, transparent 1px), linear-gradient(to bottom, {line} 1px, transparent 1px)}}");
         css.Should().Contain(":hover{background-size:auto, 16px 16px, 16px 16px}");
     }

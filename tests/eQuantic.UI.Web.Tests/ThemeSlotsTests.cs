@@ -202,6 +202,7 @@ public class ThemeSlotsTests
                 _ when type == typeof(TypeStyle) => TypeStyle.OfSize(12 + seed, FontWeight.SemiBold),
                 // A colour of a part look: a role, a different one for each seed, so a merge that keeps the wrong one shows.
                 _ when type == typeof(ThemeColor) => (ThemeColor)Enum.GetValues<ColorRole>()[seed - 1],
+                _ when type == typeof(ThemeBrush) => (ThemeBrush)Enum.GetValues<ColorRole>()[seed - 1],
                 _ when type == typeof(CornerRadii) => new CornerRadii(seed, seed + 1, seed + 2, seed + 3),
                 _ when type == typeof(TransitionSpec) => TransitionSpec.Colors(100f * seed),
                 _ when IsRecord(type) => Populated(type, seed),
@@ -612,9 +613,9 @@ public class ThemeSlotsTests
     }
 
     /// <summary>Each colour member of each slot that is one of the theme's roles, as <c>Slot.Member = Role</c>: a
-    /// <see cref="ColorToken"/> that is one, or a <see cref="ThemeColor"/> that states one as a literal (a recipe that
-    /// names the role is the rule's answer, and is no copy), in every record a slot holds and every part look and table of
-    /// them.</summary>
+    /// <see cref="ColorToken"/> that is one, or a <see cref="ThemeColor"/> that states one as a literal, alone or in a
+    /// <see cref="ThemeBrush"/> (a recipe that names the role is the rule's answer, and is no copy), in every record a slot
+    /// holds and every part look and table of them.</summary>
     private static List<string> RoleCopies(IAppTheme theme)
     {
         var roles = typeof(IAppTheme).GetProperties()
@@ -634,15 +635,25 @@ public class ThemeSlotsTests
             foreach (var member in record.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
             {
                 var value = member.GetValue(record);
-                var literal = value switch { ColorToken token => token, ThemeColor { Token: { } token, Under: null } => token, _ => (ColorToken?)null };
-                if (literal is { } colour)
+                IReadOnlyList<ColorToken> literals = value switch
+                {
+                    ColorToken token => [token],
+                    ThemeColor color => Literals(color),
+                    ThemeBrush brush => [.. brush.Colors.SelectMany(Literals)],
+                    _ => [],
+                };
+                foreach (var colour in literals)
                     copies.AddRange(roles.Where(role => role.Colour.Equals(colour)).Select(role => $"{path}.{member.Name} = {role.Name}"));
-                else if (member.PropertyType is { IsClass: true } nested && nested.Assembly == typeof(IAppTheme).Assembly
+                if (literals.Count == 0 && member.PropertyType is { IsClass: true } nested && nested.Assembly == typeof(IAppTheme).Assembly
                          && nested.Name != nameof(FontFamily) && !typeof(System.Collections.IEnumerable).IsAssignableFrom(nested))
                     Walk($"{path}.{member.Name}", value);
             }
         }
     }
+
+    /// <summary>The literal a colour of a look states, when it states one and lays it over nothing.</summary>
+    private static IReadOnlyList<ColorToken> Literals(ThemeColor color) =>
+        color is { Token: { } token, Under: null } ? [token] : [];
 
     private static string Lowered(VisualNode node, IAppTheme theme)
     {

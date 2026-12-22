@@ -117,7 +117,6 @@ Skeleton  Box.CornerRadius.BottomLeft  999  #2572
 Skeleton  Box.CornerRadius.BottomRight  999  #2572
 Skeleton  Box.CornerRadius.TopLeft  999  #2572
 Skeleton  Box.CornerRadius.TopRight  999  #2572
-Skeleton  Box.Gradient.ViaPosition  0.5  #2572
 Skeleton  LoopMotion.DurationMs  1400  #2572
 Skeleton  LoopMotion.FromX  -1  #2572
 Skeleton  LoopMotion.ToX  1  #2572

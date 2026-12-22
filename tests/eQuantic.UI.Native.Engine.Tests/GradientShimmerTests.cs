@@ -33,7 +33,7 @@ public class GradientShimmerTests
         {
             Width = 120,
             Height = 40,
-            Gradient = new LinearGradient(Theme.SurfaceHighlight, new ColorToken(Color.Transparent)),
+            Background = Brush.Linear(GradientDirection.ToRight, Theme.SurfaceHighlight, new ColorToken(Color.Transparent)),
         });
 
         var fill = Render(box).Single(c => c.Kind == DrawCommandKind.FillRRect);
@@ -52,7 +52,7 @@ public class GradientShimmerTests
         {
             Width = 120,
             Height = 40,
-            Gradient = new LinearGradient(Theme.Scrim, new ColorToken(Color.Transparent), GradientDirection.ToBottom),
+            Background = Brush.Linear(GradientDirection.ToBottom, Theme.Scrim, new ColorToken(Color.Transparent)),
         });
 
         var fill = Render(box).Single(c => c.Kind == DrawCommandKind.FillRRect);
@@ -98,8 +98,7 @@ public class GradientShimmerTests
         {
             Width = 120,
             Height = 100,
-            Background = Theme.Surface,
-            Patterns = [new GridPattern(50, Theme.Border)],
+            Background = Brush.Layers(Theme.Surface, new GridPattern(50, Theme.Border)),
         })).Where(c => c.Kind == DrawCommandKind.FillRRect).ToList();
 
         // 1 background + 3 vertical rules (x = 0, 50, 100) + 2 horizontal rules (y = 0, 50).
@@ -130,7 +129,7 @@ public class GradientShimmerTests
         {
             Width = 120,
             Height = 100,
-            Patterns = [new GridPattern(1, Theme.Border, 100_000)],
+            Background = new GridPattern(1, Theme.Border, 100_000),
         })).Where(c => c.Kind == DrawCommandKind.FillRRect).ToList();
 
         commands.Should().HaveCount(2, "the vertical rules fill the box, and so do the horizontal ones");
@@ -150,7 +149,7 @@ public class GradientShimmerTests
         {
             Width = 120,
             Height = 100,
-            Patterns = [new GridPattern(0.004f, Theme.Border, 0.001f)],
+            Background = new GridPattern(0.004f, Theme.Border, 0.001f),
         })).Where(c => c.Kind == DrawCommandKind.FillRRect).ToList();
 
         commands.Should().HaveCount(2, "120 dp hold 30,000 rules of a 0.004 dp cell, past the painter's cap of 4,096");
@@ -163,7 +162,7 @@ public class GradientShimmerTests
     {
         Width = 120,
         Height = 40,
-        Gradient = new LinearGradient(Theme.Scrim, new ColorToken(Color.Transparent), direction),
+        Background = Brush.Linear(direction, Theme.Scrim, new ColorToken(Color.Transparent)),
     })).Single(c => c.Kind == DrawCommandKind.FillRRect);
 
     [Fact]
@@ -173,8 +172,8 @@ public class GradientShimmerTests
         {
             Width = 120,
             Height = 40,
-            Background = Theme.SurfaceSubtle,
-            Gradient = new LinearGradient(new ColorToken(Color.Transparent), Theme.SurfaceHighlight),
+            Background = Brush.Layers(Theme.SurfaceSubtle,
+                Brush.Linear(GradientDirection.ToRight, new ColorToken(Color.Transparent), Theme.SurfaceHighlight)),
         });
 
         var fills = Render(box).Where(c => c.Kind == DrawCommandKind.FillRRect).ToList();

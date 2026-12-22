@@ -290,7 +290,7 @@ public class S5StateNativeTests
         var (rest, hovered) = RestAndHovered(new Box(new BoxStyle
         {
             Width = 40, Height = 40, Background = Fill,
-            Hover = new StyleDiff { Gradient = new LinearGradient(Fill, Glow) },
+            Hover = new StyleDiff { Background = Brush.Layers(Fill, Brush.Linear(GradientDirection.ToRight, Fill, Glow)) },
         }));
 
         rest.Commands.ToArray().Should().NotContain(c => c.Paint.Kind == PaintKind.LinearGradient);

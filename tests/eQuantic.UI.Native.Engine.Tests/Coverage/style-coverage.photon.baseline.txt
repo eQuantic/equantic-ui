@@ -11,16 +11,6 @@
 #
 # path  reason
 BoxStyle.Blur  fence #2529: Photon draws no element blur (BoxStyle.Blur's own comment calls it a fence); slice 4 of #2451 draws it through the pyramid BackdropBlur uses
-BoxStyle.Focus.Gradient.Via  fence #2528: Photon paints a gradient's first and last stop (EmitVisitor.Chrome: "native paints From→To until the 3-stop paint lands"); slice 3's brushes take any number of stops
-BoxStyle.Focus.Gradient.ViaPosition  fence #2528: Photon paints a gradient's first and last stop (EmitVisitor.Chrome: "native paints From→To until the 3-stop paint lands"); slice 3's brushes take any number of stops
-BoxStyle.Gradient.Via  fence #2528: Photon paints a gradient's first and last stop (EmitVisitor.Chrome: "native paints From→To until the 3-stop paint lands"); slice 3's brushes take any number of stops
-BoxStyle.Gradient.ViaPosition  fence #2528: Photon paints a gradient's first and last stop (EmitVisitor.Chrome: "native paints From→To until the 3-stop paint lands"); slice 3's brushes take any number of stops
-BoxStyle.Hover.Gradient.Via  fence #2528: Photon paints a gradient's first and last stop (EmitVisitor.Chrome: "native paints From→To until the 3-stop paint lands"); slice 3's brushes take any number of stops
-BoxStyle.Hover.Gradient.ViaPosition  fence #2528: Photon paints a gradient's first and last stop (EmitVisitor.Chrome: "native paints From→To until the 3-stop paint lands"); slice 3's brushes take any number of stops
-BoxStyle.Pressed.Gradient.Via  fence #2528: Photon paints a gradient's first and last stop (EmitVisitor.Chrome: "native paints From→To until the 3-stop paint lands"); slice 3's brushes take any number of stops
-BoxStyle.Pressed.Gradient.ViaPosition  fence #2528: Photon paints a gradient's first and last stop (EmitVisitor.Chrome: "native paints From→To until the 3-stop paint lands"); slice 3's brushes take any number of stops
-BoxStyle.Scrolled.Gradient.Via  fence #2528: Photon paints a gradient's first and last stop (EmitVisitor.Chrome: "native paints From→To until the 3-stop paint lands"); slice 3's brushes take any number of stops
-BoxStyle.Scrolled.Gradient.ViaPosition  fence #2528: Photon paints a gradient's first and last stop (EmitVisitor.Chrome: "native paints From→To until the 3-stop paint lands"); slice 3's brushes take any number of stops
 Text.gradient.Via  fence #2528: Photon paints a gradient's first and last stop (EmitVisitor.Chrome: "native paints From→To until the 3-stop paint lands"); slice 3's brushes take any number of stops
 Text.gradient.ViaPosition  fence #2528: Photon paints a gradient's first and last stop (EmitVisitor.Chrome: "native paints From→To until the 3-stop paint lands"); slice 3's brushes take any number of stops
 Text.spans[].StyleOverride.Family  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer

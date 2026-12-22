@@ -129,7 +129,7 @@ public class SimulatedStateTests
         var t when t == typeof(ColorToken) => Theme.FocusRing,
         var t when t == typeof(float) => 0.5f,
         var t when t == typeof(int) => 3,
-        var t when t == typeof(LinearGradient) => new LinearGradient(Theme.Surface, Theme.SurfaceSubtle),
+        var t when t == typeof(Brush) => Brush.Linear(GradientDirection.ToRight, Theme.Surface, Theme.SurfaceSubtle),
         var t when t == typeof(Transform2D) => Transform2D.Translate(0, -2),
         var t when t == typeof(IReadOnlyList<ShadowSpec>) => new[] { new ShadowSpec(4, 8, 0, Theme.Border) },
         var t => throw new InvalidOperationException(

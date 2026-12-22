@@ -20,7 +20,7 @@ import valuesFixture from './theme-values.fixture.json';
 // What C# resolves for a theme whose Button slot names a role, a role at an opacity over another and a literal: the theme as
 // the server writes it, and the colours each look comes to (PartStyleFixtureTests).
 import partStyleFixture from './part-style.fixture.json';
-import type { BoxStyle } from './vocabulary';
+import type { BoxStyle, SolidBrush } from './vocabulary';
 
 describe('theme bridge: materializeTheme ∘ ThemeBridge.SerializeJson === photonTheme', () => {
   const data = photonData as unknown as ThemeData;
@@ -552,15 +552,17 @@ describe('theme bridge: a part look crosses, and the browser resolves it as the 
       ? [token.light, token.dark, token.moreLight, token.moreDark, token.mediumLight, token.mediumDark].map(leg => [leg.r, leg.g, leg.b, leg.a])
       : null;
 
+  const solid = (fill: unknown): ColorToken | null => (fill == null ? null : (fill as SolidBrush).color);
+
   it('reads the recipe the server wrote: a role, a role at an opacity over another, and a literal', () => {
     const primary = theme.button!.container!.of('primary');
-    expect(primary.background?.role).toBe('base');
+    expect(primary.background?.colors[0].role).toBe('base');
     expect(primary.borderColor?.role).toBe('borderStrong');
     expect(primary.borderColor?.opacity).toBeCloseTo(0.5, 6);
     expect(primary.foreground?.token).toEqual(new ColorToken({ r: 0x12, g: 0xab, b: 0x34, a: 255 }, { r: 0x56, g: 0xcd, b: 0x78, a: 255 }));
-    expect(primary.hover?.background?.role).toBe('onBase');
-    expect(primary.hover?.background?.under?.role).toBe('base');
-    expect(primary.pressed?.background?.opacity).toBe(Math.fround(1 / 3));
+    expect(primary.hover?.background?.colors[0].role).toBe('onBase');
+    expect(primary.hover?.background?.colors[0].under?.role).toBe('base');
+    expect(primary.pressed?.background?.colors[0].opacity).toBe(Math.fround(1 / 3));
     expect(primary.disabled?.foreground?.role).toBe('onBase');
     expect(primary.disabled?.foreground?.roleVariant).toBe('info');
     expect(primary.disabled?.foreground?.opacity).toBeCloseTo(0.38, 6);
@@ -573,11 +575,11 @@ describe('theme bridge: a part look crosses, and the browser resolves it as the 
       const look = theme.button!.container!.of(variant);
       const box = look.applyTo({}, theme, variant, c.disabled) as BoxStyle;
       const where = `${c.variant}${c.disabled ? ' disabled' : ''}`;
-      expect(legs(box.background as ColorToken | null), `${where}: background`).toEqual(c.background);
+      expect(legs(solid(box.background)), `${where}: background`).toEqual(c.background);
       expect(legs(box.foreground as ColorToken | null), `${where}: foreground`).toEqual(c.foreground);
       expect(legs((box.borderColor as ColorToken | undefined) ?? null), `${where}: border colour`).toEqual(c.borderColor);
-      expect(legs(box.hover?.background as ColorToken | null | undefined), `${where}: hover`).toEqual(c.hoverBackground);
-      expect(legs(box.pressed?.background as ColorToken | null | undefined), `${where}: pressed`).toEqual(c.pressedBackground);
+      expect(legs(solid(box.hover?.background)), `${where}: hover`).toEqual(c.hoverBackground);
+      expect(legs(solid(box.pressed?.background)), `${where}: pressed`).toEqual(c.pressedBackground);
     }
   });
 
@@ -629,7 +631,8 @@ describe("theme bridge: a part look in a theme's own record revives with its col
 
     expect(ink).toBeInstanceOf(themeSlots.PartStyle);
     expect(ink.hover).toBeInstanceOf(themeSlots.PartDiff);
-    const hover = ink.hover!.background!;
+    expect(ink.hover!.background).toBeInstanceOf(themeSlots.ThemeBrush);
+    const hover = ink.hover!.background!.colors[0];
     expect(hover).toBeInstanceOf(themeSlots.ThemeColor);
     expect(hover.role).toBe(expected.hoverRole);
     expect(hover.opacity).toBe(expected.hoverOpacity);
@@ -647,9 +650,9 @@ describe("theme bridge: a part look in a theme's own record revives with its col
     const record = AppThemeExtensions.value(theme(), name, Looks) as { ink: themeSlots.PartStyle };
     const ink = record.ink;
 
-    expect(ink.pressed!.background!.opacity).toBe(looks.expected.pressedOpacity);
-    expect(ink.pressed!.background!.opacity).toBe(Math.fround(1 / 3));
-    expect(legs(ink.hover!.background!.resolve(photonTheme))).toEqual(looks.expected.hoverResolved);
+    expect(ink.pressed!.background!.colors[0].opacity).toBe(looks.expected.pressedOpacity);
+    expect(ink.pressed!.background!.colors[0].opacity).toBe(Math.fround(1 / 3));
+    expect(legs((ink.hover!.background!.resolve(photonTheme) as SolidBrush).color)).toEqual(looks.expected.hoverResolved);
     expect(legs(ink.foreground!.resolve(photonTheme))).toEqual(looks.expected.foregroundResolved);
   });
 });

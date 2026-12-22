@@ -101,11 +101,11 @@ public class GalleryComponentTests
     {
         var theme = PhotonTheme.Instance;
         var track = Frame(new SegmentedControl(["A", "B"], 0).Build(Ctx));
-        track.Style.Background.Should().Be(theme.SurfaceSubtle);
+        track.Style.Background.Should().Be(Brush.Solid(theme.SurfaceSubtle));
 
         var row = track.Child.Should().BeOfType<Row>().Subject;
         Segment(row, 0).Style.Elevation.Should().Be(1);
-        Segment(row, 0).Style.Background.Should().Be(theme.Surface);
+        Segment(row, 0).Style.Background.Should().Be(Brush.Solid(theme.Surface));
         Segment(row, 1).Style.Elevation.Should().Be(0);
         Segment(row, 1).Style.Background.Should().BeNull("an unselected segment is the track showing through");
 

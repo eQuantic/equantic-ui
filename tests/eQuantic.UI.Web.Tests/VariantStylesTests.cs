@@ -107,7 +107,7 @@ public class VariantStylesTests
 
         switch (member)
         {
-            case "background": look.Background.Should().Be((ThemeColor)ColorRole.Surface, "the theme's 'every kind' is nearer than the SDK's primary"); break;
+            case "background": look.Background.Should().Be((ThemeBrush)ColorRole.Surface, "the theme's 'every kind' is nearer than the SDK's primary"); break;
             case "padding": look.Padding.Should().Be(EdgeInsets.Symmetric(12, 0), "the theme's padding for every kind is nearer than the SDK's for the link"); break;
             default: look.BorderWidth.Should().Be(3, "the theme's outline width for every kind is nearer than the SDK's for the outline"); break;
         }
@@ -123,9 +123,9 @@ public class VariantStylesTests
         };
         var merged = VariantStyles.Merge(Beneath, over)!;
 
-        merged.Of(Variant.Primary).Background.Should().Be((ThemeColor)ColorRole.TextMuted, "over's own member is the nearest");
-        merged.Of(Variant.Ghost).Background.Should().Be((ThemeColor)ColorRole.Surface, "over's All beats beneath's All");
-        VariantStyles.Merge(Beneath, null)!.Of(Variant.Primary).Background.Should().Be((ThemeColor)ColorRole.Base,
+        merged.Of(Variant.Primary).Background.Should().Be((ThemeBrush)ColorRole.TextMuted, "over's own member is the nearest");
+        merged.Of(Variant.Ghost).Background.Should().Be((ThemeBrush)ColorRole.Surface, "over's All beats beneath's All");
+        VariantStyles.Merge(Beneath, null)!.Of(Variant.Primary).Background.Should().Be((ThemeBrush)ColorRole.Base,
             "beneath's own member beats beneath's All, as it did");
     }
 
@@ -145,7 +145,7 @@ public class VariantStylesTests
             other.Of(variant).Should().Be(reference, $"{variant}: and grouping them differently reads the same");
         }
         merged.Of(Variant.Link).Elevation.Should().Be(4);
-        merged.Of(Variant.Primary).Background.Should().Be((ThemeColor)ColorRole.Surface, "the middle layer's All beats the beneath's Primary");
+        merged.Of(Variant.Primary).Background.Should().Be((ThemeBrush)ColorRole.Surface, "the middle layer's All beats the beneath's Primary");
         merged.Of(Variant.Primary).Padding.Should().Be(EdgeInsets.All(5));
     }
 }

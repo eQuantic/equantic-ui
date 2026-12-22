@@ -45,6 +45,7 @@ describe('a config takes what its C# class lets an initializer set', () => {
     expect([text.role, text.maxLines]).toEqual(['title', 2]);
     expect(EmittedConfigs$reparented(first, second).child).toBe(second);
     expect(EmittedConfigs$inset(first).edges).toBe(3);
-    expect(EmittedConfigs$downward().direction).toBe('toBottom');
+    const downward = EmittedConfigs$downward();
+    expect([downward.line.direction, downward.clipTo]).toEqual(['toBottom', 'padding']);
   });
 });

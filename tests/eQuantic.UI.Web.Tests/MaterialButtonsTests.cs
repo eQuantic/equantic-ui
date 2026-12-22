@@ -90,14 +90,14 @@ public class MaterialButtonsTests
         var primary = M.Colors(Variant.Primary);
         var box = Drawn(Variant.Primary);
 
-        box.Background.Should().Be(primary.Base, "FilledButtonTokens.ContainerColor is Primary");
+        box.Background.Should().Be(Brush.Solid(primary.Base), "FilledButtonTokens.ContainerColor is Primary");
         box.Foreground.Should().Be(primary.OnBase, "its label is OnPrimary");
         box.Elevation.Should().Be(0);
-        box.Hover!.Background.Should().Be(primary.OnBase.WithOpacity(0.08f).Over(primary.Base), "StateLayerTokens.HoverOpacity over the container");
+        box.Hover!.Background.Should().Be(Brush.Solid(primary.OnBase.WithOpacity(0.08f).Over(primary.Base)), "StateLayerTokens.HoverOpacity over the container");
         box.Hover.Elevation.Should().Be(1, "HoveredContainerElevation is level 1");
-        box.Focus!.Background.Should().Be(primary.OnBase.WithOpacity(0.1f).Over(primary.Base), "StateLayerTokens.FocusOpacity");
+        box.Focus!.Background.Should().Be(Brush.Solid(primary.OnBase.WithOpacity(0.1f).Over(primary.Base)), "StateLayerTokens.FocusOpacity");
         box.Focus.Elevation.Should().Be(0);
-        box.Pressed!.Background.Should().Be(primary.OnBase.WithOpacity(0.1f).Over(primary.Base), "StateLayerTokens.PressedOpacity");
+        box.Pressed!.Background.Should().Be(Brush.Solid(primary.OnBase.WithOpacity(0.1f).Over(primary.Base)), "StateLayerTokens.PressedOpacity");
         box.Pressed.Elevation.Should().Be(0);
     }
 
@@ -107,9 +107,9 @@ public class MaterialButtonsTests
         var secondary = M.Colors(Variant.Secondary);
         var box = Drawn(Variant.Secondary);
 
-        box.Background.Should().Be(secondary.Subtle, "FilledTonalButtonTokens.ContainerColor is SecondaryContainer");
+        box.Background.Should().Be(Brush.Solid(secondary.Subtle), "FilledTonalButtonTokens.ContainerColor is SecondaryContainer");
         box.Foreground.Should().Be(secondary.OnSubtle, "OnSecondaryContainer");
-        box.Hover!.Background.Should().Be(secondary.OnSubtle.WithOpacity(0.08f).Over(secondary.Subtle));
+        box.Hover!.Background.Should().Be(Brush.Solid(secondary.OnSubtle.WithOpacity(0.08f).Over(secondary.Subtle)));
         box.Hover.Elevation.Should().Be(1);
     }
 
@@ -119,7 +119,7 @@ public class MaterialButtonsTests
         foreach (var variant in new[] { Variant.Primary, Variant.Secondary, Variant.Destructive, Variant.Tertiary })
         {
             var box = Drawn(variant, disabled: true);
-            box.Background.Should().Be(M.TextPrimary.WithOpacity(0.1f), $"{variant}: DisabledContainerColor OnSurface at DisabledContainerOpacity");
+            box.Background.Should().Be(Brush.Solid(M.TextPrimary.WithOpacity(0.1f)), $"{variant}: DisabledContainerColor OnSurface at DisabledContainerOpacity");
             box.Foreground.Should().Be(M.TextSecondary.WithOpacity(0.38f), $"{variant}: DisabledLabelTextColor OnSurfaceVariant at 0.38");
             box.Elevation.Should().Be(0, "DisabledContainerElevation is level 0");
             box.Hover.Should().BeNull("a disabled control has no hover");
@@ -135,7 +135,7 @@ public class MaterialButtonsTests
         box.BorderWidth.Should().Be(1, "ButtonSmallTokens.OutlinedOutlineWidth");
         box.BorderColor.Should().Be(M.Border, "OutlineVariant");
         box.Foreground.Should().Be(M.TextSecondary, "OnSurfaceVariant");
-        box.Hover!.Background.Should().Be(M.TextSecondary.WithOpacity(0.08f), "the label's colour at the hover layer, over nothing");
+        box.Hover!.Background.Should().Be(Brush.Solid(M.TextSecondary.WithOpacity(0.08f)), "the label's colour at the hover layer, over nothing");
 
         var disabled = Drawn(Variant.Outline, disabled: true);
         disabled.Background.Should().BeNull("an outlined button has no container to dim");
@@ -154,7 +154,7 @@ public class MaterialButtonsTests
         box.BorderWidth.Should().Be(0);
         box.Foreground.Should().Be(M.Colors(Variant.Primary).Base, "TextButtonTokens.LabelTextColor is Primary");
         box.Padding.Should().Be(EdgeInsets.Symmetric(12, 0), "ButtonDefaults.TextButtonContentPadding");
-        box.Hover!.Background.Should().Be(M.Colors(Variant.Primary).Base.WithOpacity(0.08f));
+        box.Hover!.Background.Should().Be(Brush.Solid(M.Colors(Variant.Primary).Base.WithOpacity(0.08f)));
         Drawn(variant, disabled: true).Foreground.Should().Be(M.TextSecondary.WithOpacity(0.38f));
     }
 
@@ -164,11 +164,11 @@ public class MaterialButtonsTests
         var primary = M.Colors(Variant.Primary);
         var box = Drawn(Variant.Link, style: MaterialButtons.Elevated);
 
-        box.Background.Should().Be(M.Surface, "ElevatedButtonTokens.ContainerColor is SurfaceContainerLow");
+        box.Background.Should().Be(Brush.Solid(M.Surface), "ElevatedButtonTokens.ContainerColor is SurfaceContainerLow");
         box.Foreground.Should().Be(primary.Base, "its label is Primary");
         box.Elevation.Should().Be(1);
         box.Hover!.Elevation.Should().Be(2, "HoveredContainerElevation is level 2");
-        box.Hover.Background.Should().Be(primary.Base.WithOpacity(0.08f).Over(M.Surface));
+        box.Hover.Background.Should().Be(Brush.Solid(primary.Base.WithOpacity(0.08f).Over(M.Surface)));
         box.Focus!.Elevation.Should().Be(1);
         box.Pressed!.Elevation.Should().Be(1);
         Drawn(Variant.Link, disabled: true, style: MaterialButtons.Elevated).Elevation.Should().Be(0);
@@ -181,9 +181,9 @@ public class MaterialButtonsTests
         {
             var colours = M.Colors(variant);
             var box = Drawn(variant);
-            box.Background.Should().Be(colours.Base, $"{variant}");
+            box.Background.Should().Be(Brush.Solid(colours.Base), $"{variant}");
             box.Foreground.Should().Be(colours.OnBase);
-            box.Hover!.Background.Should().Be(colours.OnBase.WithOpacity(0.08f).Over(colours.Base));
+            box.Hover!.Background.Should().Be(Brush.Solid(colours.OnBase.WithOpacity(0.08f).Over(colours.Base)));
         }
     }
 }

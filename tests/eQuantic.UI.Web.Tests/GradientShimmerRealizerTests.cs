@@ -6,7 +6,7 @@ using FluentAssertions;
 namespace eQuantic.UI.Web.Tests;
 
 /// <summary>
-/// The gradient + shimmer web half (animation slice 2): BoxStyle.Gradient lowers to
+/// The gradient + shimmer web half (animation slice 2): a box's gradient lowers to
 /// <c>background-image: linear-gradient(…)</c> with light-dark() stops (mode-free DOM, same as solid
 /// fills), and the Skeleton's decorative glint carries <c>eq-loop-rest-hidden</c> so
 /// prefers-reduced-motion yields the spec's plain placeholder. Cross-pinned byte-for-byte with the
@@ -25,8 +25,7 @@ public class GradientShimmerRealizerTests
         {
             Width = 120,
             Height = 40,
-            Background = Theme.SurfaceSubtle,
-            Gradient = new LinearGradient(new ColorToken(Color.Transparent), Theme.SurfaceHighlight),
+            Background = Brush.Layers(Theme.SurfaceSubtle, Brush.Linear(GradientDirection.ToRight, new ColorToken(Color.Transparent), Theme.SurfaceHighlight)),
         }));
 
         node.Attributes["style"].Should().Contain(
@@ -42,7 +41,7 @@ public class GradientShimmerRealizerTests
         {
             Width = 120,
             Height = 40,
-            Gradient = new LinearGradient(Theme.Scrim, new ColorToken(Color.Transparent), GradientDirection.ToBottom),
+            Background = Brush.Linear(GradientDirection.ToBottom, Theme.Scrim, new ColorToken(Color.Transparent)),
         }));
 
         node.Attributes["style"].Should().Contain("background-image: linear-gradient(to bottom, ");
@@ -62,7 +61,7 @@ public class GradientShimmerRealizerTests
         {
             Width = 32,
             Height = 32,
-            Gradient = new LinearGradient(Theme.Colors(Variant.Primary).Base, Theme.Colors(Variant.Tertiary).Base, direction),
+            Background = Brush.Linear(direction, Theme.Colors(Variant.Primary).Base, Theme.Colors(Variant.Tertiary).Base),
         }));
 
         node.Attributes["style"].Should().Contain($"background-image: linear-gradient({keyword}, ");
@@ -78,7 +77,7 @@ public class GradientShimmerRealizerTests
     [Fact]
     public void GradientText_ClipsTheBackgroundToTheGlyphs_KeepingAColorFallback()
     {
-        var gradient = new LinearGradient(Theme.TextPrimary, Theme.Colors(Variant.Primary).Base);
+        var gradient = Brush.Linear(GradientDirection.ToRight, Theme.TextPrimary, Theme.Colors(Variant.Primary).Base);
         var node = Render(new Text("Headline", TypeRole.Display, gradient: gradient));
 
         var style = node.Attributes["style"];
@@ -87,7 +86,8 @@ public class GradientShimmerRealizerTests
         Render(new Text("Headline", TypeRole.Display, Theme.TextSecondary, gradient: gradient))
             .Attributes["style"].Should().Contain($"color: {TokenCss.Value(Theme.TextSecondary)}",
                 "a colour of its own is written, and is the fallback");
-        style.Should().Contain($"background-image: {TokenCss.Gradient(gradient)}");
+        style.Should().Contain($"background-image: linear-gradient(to right, {TokenCss.Value(Theme.TextPrimary)}, "
+            + $"{TokenCss.Value(Theme.Colors(Variant.Primary).Base)})");
         style.Should().Contain("-webkit-background-clip: text; background-clip: text");
         style.Should().Contain("-webkit-text-fill-color: transparent");
     }
@@ -104,7 +104,7 @@ public class GradientShimmerRealizerTests
         {
             Width = 200,
             Height = 200,
-            Patterns = [new GridPattern(56, Theme.Border)],
+            Background = new GridPattern(56, Theme.Border),
         }));
 
         var line = TokenCss.Value(Theme.Border);
@@ -122,9 +122,8 @@ public class GradientShimmerRealizerTests
     [Fact]
     public void Glow_LowersToAnEllipticalRadialGradient_WithAPercentageCenter()
     {
-        var glow = new RadialGradient(Theme.Colors(Variant.Info).Base,
-            new ColorToken(Color.Transparent), CenterX: 0.2f, CenterY: 0f, RadiusX: 800, RadiusY: 500);
-        var node = Render(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 400, Glow = glow }));
+        var glow = Brush.Radial(new Point(0.2f, 0), RadialExtent.Dp(800, 500), Theme.Colors(Variant.Info).Base, new ColorToken(Color.Transparent));
+        var node = Render(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 400, Background = glow }));
 
         node.Attributes["style"].Should().Contain(
             $"background-image: radial-gradient(800px 500px at 20% 0%, "
@@ -140,10 +139,9 @@ public class GradientShimmerRealizerTests
         {
             Width = 300,
             Height = 300,
-            Gradient = new LinearGradient(Theme.Scrim, new ColorToken(Color.Transparent)),
-            Glow = new RadialGradient(Theme.Colors(Variant.Info).Base, new ColorToken(Color.Transparent),
-                0.5f, 0.5f, 200, 120),
-            Patterns = [new GridPattern(56, Theme.Border)],
+            Background = Brush.Layers(new GridPattern(56, Theme.Border),
+                Brush.Radial(new Point(0.5f, 0.5f), RadialExtent.Dp(200, 120), Theme.Colors(Variant.Info).Base, new ColorToken(Color.Transparent)),
+                Brush.Linear(GradientDirection.ToRight, Theme.Scrim, new ColorToken(Color.Transparent))),
         }));
 
         var style = node.Attributes["style"] ?? "";
@@ -165,14 +163,13 @@ public class GradientShimmerRealizerTests
         {
             Width = 200,
             Height = 200,
-            Gradient = new LinearGradient(Theme.Scrim, new ColorToken(Color.Transparent)),
-            Patterns = [new GridPattern(56, Theme.Border)],
+            Background = Brush.Layers(new GridPattern(56, Theme.Border), Brush.Linear(GradientDirection.ToRight, Theme.Scrim, new ColorToken(Color.Transparent))),
         }));
 
         var style = node.Attributes["style"];
         style.Should().Contain("background-image: linear-gradient(to right, ");
         style.Should().Contain("background-size: auto, 56px 56px, 56px 56px");
-        style.IndexOf(TokenCss.Gradient(new LinearGradient(Theme.Scrim, new ColorToken(Color.Transparent))), StringComparison.Ordinal)
+        style.IndexOf($"linear-gradient(to right, {TokenCss.Value(Theme.Scrim)}, #00000000)", StringComparison.Ordinal)
             .Should().BeLessThan(style.IndexOf("transparent 1px", StringComparison.Ordinal),
                 "the gradient layer is listed first, so it paints on top of the grid");
     }
@@ -188,7 +185,12 @@ public class GradientShimmerRealizerTests
         + "width='10' height='10' preserveAspectRatio='none' fill='none'%3E%3Cpath d='M0 0H10V10H0Z' fill='%23c8796b'/%3E%3C/svg%3E\")";
 
     private static string Style(params Pattern[] patterns) =>
-        Render(new Box(new BoxStyle { Width = 200, Height = 200, Patterns = patterns })).Attributes["style"]!;
+        Render(new Box(new BoxStyle
+        {
+            Width = 200,
+            Height = 200,
+            Background = patterns is [var one] ? one : Brush.Layers(patterns),
+        })).Attributes["style"]!;
 
     [Fact]
     public void ADefaultGrid_WritesNoListButTheImagesAndTheSizes()
@@ -210,19 +212,20 @@ public class GradientShimmerRealizerTests
     [Fact]
     public void TwoPatterns_UnderAGradientAndAGlow_KeepTheOrderAndPadEveryList()
     {
-        var gradient = new LinearGradient(Theme.Scrim, new ColorToken(Color.Transparent));
-        var glow = new RadialGradient(Theme.Colors(Variant.Info).Base, new ColorToken(Color.Transparent), 0.5f, 0.5f, 200, 120);
+        var gradient = Brush.Linear(GradientDirection.ToRight, Theme.Scrim, new ColorToken(Color.Transparent));
+        var glow = Brush.Radial(new Point(0.5f, 0.5f), RadialExtent.Dp(200, 120), Theme.Colors(Variant.Info).Base, new ColorToken(Color.Transparent));
         var style = Render(new Box(new BoxStyle
         {
             Width = 300,
             Height = 300,
-            Gradient = gradient,
-            Glow = glow,
-            Patterns = [new GridPattern(56, Theme.Border), new DrawingPattern(Square, 40) { HorizontalRepeat = TileRepeat.Once }],
+            Background = Brush.Layers(new GridPattern(56, Theme.Border),
+                new DrawingPattern(Square, 40) { HorizontalRepeat = TileRepeat.Once }, glow, gradient),
         })).Attributes["style"]!;
 
         var line = TokenCss.Value(Theme.Border);
-        style.Should().Contain($"background-image: {TokenCss.Gradient(gradient)}, {TokenCss.Glow(glow)}, {SquareUrl}, "
+        var scrim = $"linear-gradient(to right, {TokenCss.Value(Theme.Scrim)}, #00000000)";
+        var spot = $"radial-gradient(200px 120px at 50% 50%, {TokenCss.Value(Theme.Colors(Variant.Info).Base)}, #00000000)";
+        style.Should().Contain($"background-image: {scrim}, {spot}, {SquareUrl}, "
             + $"linear-gradient(to right, {line} 1px, transparent 1px), linear-gradient(to bottom, {line} 1px, transparent 1px)",
             "the last pattern is on top, so it comes first after the glow, as Photon paints it last");
         style.Should().Contain("background-size: auto, auto, 40px auto, 56px 56px, 56px 56px");
@@ -269,8 +272,8 @@ public class GradientShimmerRealizerTests
     {
         var style = Render(new Box(new BoxStyle
         {
-            Gradient = new LinearGradient(Theme.Scrim, new ColorToken(Color.Transparent)),
-            Patterns = [new DrawingPattern(Square, 40) { Attachment = TileAttachment.Window }],
+            Background = Brush.Layers(new DrawingPattern(Square, 40) { Attachment = TileAttachment.Window },
+                Brush.Linear(GradientDirection.ToRight, Theme.Scrim, new ColorToken(Color.Transparent))),
         })).Attributes["style"]!;
         style.Should().Contain("background-attachment: scroll, fixed");
     }
@@ -332,18 +335,45 @@ public class GradientShimmerRealizerTests
     }
 
     [Fact]
-    public void AHoverGradient_PadsEveryListTheBaseWrote()
+    public void AHoverFillOfTwoLayers_WritesEveryListForBoth()
     {
-        var gradient = new LinearGradient(Theme.Scrim, new ColorToken(Color.Transparent));
+        var tile = new DrawingPattern(Square, 40) { HorizontalRepeat = TileRepeat.Once };
         var sink = new StyleSink();
         WebRealizer.Lower(new Box(new BoxStyle
         {
-            Patterns = [new DrawingPattern(Square, 40) { HorizontalRepeat = TileRepeat.Once }],
-            Hover = new StyleDiff { Gradient = gradient },
+            Background = tile,
+            Hover = new StyleDiff { Background = Brush.Layers(tile, Brush.Linear(GradientDirection.ToRight, Theme.Scrim, new ColorToken(Color.Transparent))) },
         }), Theme, 1f, sink);
-        var css = sink.Css;
-        css.Should().Contain(":hover{background-repeat:repeat, no-repeat repeat}",
-            "under the hover the gradient is the first layer, so the base's entry moves to the second");
+        sink.Css.Should().Contain(":hover{background-repeat:repeat, no-repeat repeat}",
+            "under the hover the gradient is the first layer, so the tile's entry is the second");
+    }
+
+    /// <summary>A state's fill replaces the resting one whole (#2528): nothing of the tile or of its lists stays.</summary>
+    [Fact]
+    public void AHoverGradient_ReplacesTheTileAtRest()
+    {
+        var sink = new StyleSink();
+        WebRealizer.Lower(new Box(new BoxStyle
+        {
+            Background = new DrawingPattern(Square, 40) { HorizontalRepeat = TileRepeat.Once },
+            Hover = new StyleDiff { Background = Brush.Linear(GradientDirection.ToRight, Theme.Scrim, new ColorToken(Color.Transparent)) },
+        }), Theme, 1f, sink);
+        sink.Css.Should().Contain($":hover{background-image:linear-gradient(to right, {TokenCss.Value(Theme.Scrim)}, #00000000)}")
+            .And.Contain(":hover{background-repeat:repeat}").And.Contain(":hover{background-size:auto}")
+            .And.Contain(":hover{background-color:transparent}");
+    }
+
+    [Fact]
+    public void AHoverColourOverAGradient_WritesNoImage()
+    {
+        var sink = new StyleSink();
+        WebRealizer.Lower(new Box(new BoxStyle
+        {
+            Background = Brush.Linear(GradientDirection.ToRight, Theme.Scrim, new ColorToken(Color.Transparent)),
+            Hover = new StyleDiff { Background = Theme.Surface },
+        }), Theme, 1f, sink);
+        sink.Css.Should().Contain(":hover{background-image:none}", "or the gradient at rest would paint over the colour")
+            .And.Contain($":hover{background-color:{TokenCss.Value(Theme.Surface)}}");
     }
 
     [Fact]

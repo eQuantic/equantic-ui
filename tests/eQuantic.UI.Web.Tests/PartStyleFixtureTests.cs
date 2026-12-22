@@ -48,6 +48,9 @@ public class PartStyleFixtureTests
         return Path.Combine(here!.FullName, "src", "eQuantic.UI.Runtime", "src", "shared", "part-style.fixture.json");
     }
 
+    /// <summary>The colour of a look's fill, which the fixture's looks paint as one.</summary>
+    private static ColorToken? Solid(Brush? fill) => fill is null ? null : ((SolidBrush)fill).Color;
+
     private static string Legs(ColorToken? token)
     {
         if (token is not { } t) return "null";
@@ -68,8 +71,8 @@ public class PartStyleFixtureTests
                 var box = look.Of(variant).ApplyTo(default, theme, variant, disabled);
                 var name = char.ToLowerInvariant(variant.ToString()[0]) + variant.ToString()[1..];
                 cases.Add($"    {{\"variant\":\"{name}\",\"disabled\":{(disabled ? "true" : "false")},"
-                    + $"\"background\":{Legs(box.Background)},\"foreground\":{Legs(box.Foreground)},\"borderColor\":{Legs(box.BorderColor == default ? (ColorToken?)null : box.BorderColor)},"
-                    + $"\"hoverBackground\":{Legs(box.Hover?.Background)},\"pressedBackground\":{Legs(box.Pressed?.Background)}}}");
+                    + $"\"background\":{Legs(Solid(box.Background))},\"foreground\":{Legs(box.Foreground)},\"borderColor\":{Legs(box.BorderColor == default ? (ColorToken?)null : box.BorderColor)},"
+                    + $"\"hoverBackground\":{Legs(Solid(box.Hover?.Background))},\"pressedBackground\":{Legs(Solid(box.Pressed?.Background))}}}");
             }
         text.Append(string.Join(",\n", cases)).Append("\n  ]\n}\n");
         var json = text.ToString();
@@ -88,6 +91,6 @@ public class PartStyleFixtureTests
         // The cases say something: the primary kind's states differ from its rest, and a variant is read for the variant.
         cases.Distinct().Should().HaveCount(4);
         look.Of(Variant.Primary).ApplyTo(default, theme, Variant.Destructive).Background
-            .Should().Be(theme.Colors(Variant.Destructive).Base, "a role of a variant is read for the variant the part is drawn in");
+            .Should().Be(Brush.Solid(theme.Colors(Variant.Destructive).Base), "a role of a variant is read for the variant the part is drawn in");
     }
 }

@@ -61,7 +61,7 @@ public class SharedComponentTests
     {
         var box = (Box)((Pressable)new Button("Pay").Build(Ctx)).Child;
         var colors = PhotonTheme.Instance.Colors(Variant.Primary);
-        box.Style.Background.Should().Be(colors.Base, "components author TOKENS — realizers resolve the mode");
+        box.Style.Background.Should().Be(Brush.Solid(colors.Base), "components author TOKENS — realizers resolve the mode");
     }
 
     [Fact]
@@ -91,7 +91,7 @@ public class SharedComponentTests
         pressable.Disabled.Should().BeTrue();
         pressable.OnPressed.Should().BeNull("disabled presses are swallowed");
         var box = (Box)pressable.Child;
-        box.Style.Background!.Value.Light.A.Should().BeLessThan(255, "38% group applied at the token level");
+        ((SolidBrush)box.Style.Background!).Color.Light.A.Should().BeLessThan(255, "38% group applied at the token level");
         pressed.Should().BeFalse();
     }
 
@@ -109,17 +109,17 @@ public class SharedComponentTests
         var content = new Text("body");
 
         var elevated = (Box)new Card(content).Build(Ctx);
-        elevated.Style.Background.Should().Be(theme.Surface);
+        elevated.Style.Background.Should().Be(Brush.Solid(theme.Surface));
         elevated.Style.BorderWidth.Should().Be(1, "border fallback until the engine draws E1 shadows");
         elevated.Style.CornerRadius.TopLeft.Should().Be(Radius.Lg);
         elevated.Style.Padding.Start.Should().Be(Space.S4);
 
         var outlined = (Box)new Card(content, CardKind.Outlined).Build(Ctx);
-        outlined.Style.Background.Should().Be(theme.Surface);
+        outlined.Style.Background.Should().Be(Brush.Solid(theme.Surface));
         outlined.Style.BorderWidth.Should().Be(1);
 
         var filled = (Box)new Card(content, CardKind.Filled).Build(Ctx);
-        filled.Style.Background.Should().Be(theme.SurfaceSubtle);
+        filled.Style.Background.Should().Be(Brush.Solid(theme.SurfaceSubtle));
         filled.Style.BorderWidth.Should().Be(0);
     }
 

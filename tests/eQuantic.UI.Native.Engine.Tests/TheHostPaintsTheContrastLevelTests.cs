@@ -82,7 +82,7 @@ public class TheHostPaintsTheContrastLevelTests
         var page = new Column
         {
             new Text("Muted", TypeRole.BodyM, ink),
-            new Box(new BoxStyle { Width = 64, Height = 64, Patterns = [new GridPattern(16, ink)] }),
+            new Box(new BoxStyle { Width = 64, Height = 64, Background = new GridPattern(16, ink) }),
         };
         var host = new PhotonHost(page, Material.MaterialTheme.FromSeed(Color.FromRgb(0x67, 0x50, 0xA4)), TestSettings.Light with { Contrast = contrast }, 300, 200);
         var builder = new DisplayListBuilder();

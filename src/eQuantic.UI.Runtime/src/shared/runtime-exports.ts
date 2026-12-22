@@ -203,6 +203,12 @@ export {
   Simulated,
   Theme,
   TileLength,
+  Brush,
+  Gradient,
+  GradientLine,
+  GradientStop,
+  LayeredBrush,
+  SolidBrush,
 } from './vocabulary';
 export { VisualNodeExtensions } from './visual-node-extensions';
 // The Primitives VALUE types a page can name — same implicit promise, see primitive-values.ts.

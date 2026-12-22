@@ -41,7 +41,7 @@ public class AGradientRunsAsTheBrowserDrawsItTests
     [InlineData(Target.Vulkan)]
     public void ToBottomRight_OnAWideBox_PutsItsMiddleThroughTheOtherTwoCorners(Target target)
     {
-        var pixels = Draw(target, 400, 240, new LinearGradient(Black, White, GradientDirection.ToBottomRight));
+        var pixels = Draw(target, 400, 240, Brush.Linear(GradientDirection.ToBottomRight, Black, White));
 
         Gray(pixels, 400, 0, 0).Should().BeInRange(0, Tolerance, "the top-left corner is the first stop");
         Gray(pixels, 400, 399, 0).Should().BeInRange(127 - Tolerance, 127 + Tolerance,
@@ -58,7 +58,7 @@ public class AGradientRunsAsTheBrowserDrawsItTests
     [InlineData(Target.Vulkan)]
     public void ToBottomRight_OnATallBox_PutsItsMiddleThroughTheOtherTwoCorners(Target target)
     {
-        var pixels = Draw(target, 240, 400, new LinearGradient(Black, White, GradientDirection.ToBottomRight));
+        var pixels = Draw(target, 240, 400, Brush.Linear(GradientDirection.ToBottomRight, Black, White));
 
         Gray(pixels, 240, 239, 0).Should().BeInRange(127 - Tolerance, 127 + Tolerance, "the browser reads 127 at the top-right corner");
         Gray(pixels, 240, 0, 399).Should().BeInRange(128 - Tolerance, 128 + Tolerance, "and 128 at the bottom-left one");
@@ -72,7 +72,7 @@ public class AGradientRunsAsTheBrowserDrawsItTests
     [InlineData(Target.Vulkan)]
     public void ToBottomLeft_OnAWideBox_IsTheSameLineMirrored(Target target)
     {
-        var pixels = Draw(target, 400, 240, new LinearGradient(Black, White, GradientDirection.ToBottomLeft));
+        var pixels = Draw(target, 400, 240, Brush.Linear(GradientDirection.ToBottomLeft, Black, White));
 
         Gray(pixels, 400, 399, 0).Should().BeInRange(0, Tolerance, "the top-right corner is the first stop");
         Gray(pixels, 400, 0, 0).Should().BeInRange(127 - Tolerance, 127 + Tolerance, "the browser reads 127 at the top-left corner");
@@ -90,7 +90,7 @@ public class AGradientRunsAsTheBrowserDrawsItTests
     [InlineData(Target.Vulkan)]
     public void AColourIntoTransparent_KeepsItsColour_AsTheBrowserMixesIt(Target target)
     {
-        var pixels = DrawAlone(target, 201, 4, new LinearGradient(
+        var pixels = DrawAlone(target, 201, 4, Brush.Linear(GradientDirection.ToRight,
             new ColorToken(Color.FromRgb(255, 0, 0)), new ColorToken(Color.Transparent)));
 
         Near(Straight(pixels, 201, 50, 1), (255, 0, 0, 191), "red at three quarters of its alpha");
@@ -106,7 +106,7 @@ public class AGradientRunsAsTheBrowserDrawsItTests
     [InlineData(Target.Vulkan)]
     public void AHalfTransparentStopBesideAnOpaqueOne_WeighsByItsAlpha(Target target)
     {
-        var pixels = DrawAlone(target, 201, 4, new LinearGradient(
+        var pixels = DrawAlone(target, 201, 4, Brush.Linear(GradientDirection.ToRight,
             new ColorToken(new Color(0, 0, 255, 128)), new ColorToken(Color.FromRgb(255, 0, 0))));
 
         Near(Straight(pixels, 201, 100, 1), (170, 0, 85, 192),
@@ -125,9 +125,9 @@ public class AGradientRunsAsTheBrowserDrawsItTests
     [InlineData(Target.Vulkan)]
     public void ABoxGlowIntoTransparent_KeepsItsColour(Target target)
     {
-        var glow = new RadialGradient(new ColorToken(Color.FromRgb(255, 0, 0)), new ColorToken(Color.Transparent),
-            CenterX: 0, CenterY: 0.5f, RadiusX: 200, RadiusY: 200);
-        var pixels = DrawAlone(target, 200, 20, new BoxStyle { Glow = glow }, PaintKind.RadialGradient);
+        var glow = Brush.Radial(new Point(0, 0.5f), RadialExtent.Dp(200, 200),
+            new ColorToken(Color.FromRgb(255, 0, 0)), new ColorToken(Color.Transparent));
+        var pixels = DrawAlone(target, 200, 20, new BoxStyle { Background = glow }, PaintKind.RadialGradient);
 
         Near(Straight(pixels, 200, 50, 10), (255, 0, 0, 191), "red at three quarters of its alpha, a quarter out");
         Near(Straight(pixels, 200, 100, 10), (255, 0, 0, 127),
@@ -155,8 +155,8 @@ public class AGradientRunsAsTheBrowserDrawsItTests
         Near((middle.R, middle.G, middle.B, middle.A), (129, 0, 0, 127), "the browser's SVG mix, straight");
     }
 
-    private static DisplayList Frame(int width, int height, LinearGradient gradient) =>
-        Frame(width, height, new BoxStyle { Gradient = gradient });
+    private static DisplayList Frame(int width, int height, Brush gradient) =>
+        Frame(width, height, new BoxStyle { Background = gradient });
 
     private static DisplayList Frame(int width, int height, BoxStyle style)
     {
@@ -168,7 +168,7 @@ public class AGradientRunsAsTheBrowserDrawsItTests
         return builder.Build();
     }
 
-    private static byte[] Draw(Target target, int width, int height, LinearGradient gradient) =>
+    private static byte[] Draw(Target target, int width, int height, Brush gradient) =>
         Render(target, width, height, Frame(width, height, gradient));
 
     private static byte[] Render(Target target, int width, int height, DisplayList list)
@@ -200,7 +200,7 @@ public class AGradientRunsAsTheBrowserDrawsItTests
     public void AText_TakesTheSameLineAndTheSameMix()
     {
         var text = new Text("A gradient headline",
-            gradient: new LinearGradient(Black, new ColorToken(Color.Transparent), GradientDirection.ToBottomRight));
+            gradient: Brush.Linear(GradientDirection.ToBottomRight, Black, new ColorToken(Color.Transparent)));
         var host = new PhotonHost(text, PhotonTheme.Instance, TestSettings.Light, 480, 120)
         {
             TextRasterizer = new FixedWidthRasterizer(),
@@ -224,8 +224,8 @@ public class AGradientRunsAsTheBrowserDrawsItTests
     /// The realizer's own gradient command for the box, drawn alone on a surface of nothing, so what reads
     /// back is the paint's colour and alpha and no blend with anything under it.
     /// </summary>
-    private static byte[] DrawAlone(Target target, int width, int height, LinearGradient gradient) =>
-        DrawAlone(target, width, height, new BoxStyle { Gradient = gradient }, PaintKind.LinearGradient);
+    private static byte[] DrawAlone(Target target, int width, int height, Brush gradient) =>
+        DrawAlone(target, width, height, new BoxStyle { Background = gradient }, PaintKind.LinearGradient);
 
     private static byte[] DrawAlone(Target target, int width, int height, BoxStyle style, PaintKind kind)
     {

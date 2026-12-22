@@ -60,16 +60,16 @@ public class AHeaderCollapsesVocabularyTests
     }
 
     [Fact]
-    public void ACollapsedLookThatSetsAGradient_IsRefused_NamingGradient()
+    public void ACollapsedLookThatSetsAGradient_IsRefused_NamingBackground()
     {
         var refuse = () => new BoxStyle
         {
-            Collapsed = new StyleDiff { Gradient = new LinearGradient(Theme.Surface, Theme.TextPrimary) },
+            Collapsed = new StyleDiff { Background = Brush.Linear(GradientDirection.ToRight, Theme.Surface, Theme.TextPrimary) },
         };
 
         var thrown = refuse.Should().Throw<ArgumentException>().Which;
-        thrown.Message.Should().Contain("Gradient");
-        thrown.ParamName.Should().Be("Collapsed");
+        thrown.Message.Should().Contain("Background");
+        thrown.ParamName.Should().Be("Background");
     }
 
     [Fact]

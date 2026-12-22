@@ -1,6 +1,6 @@
 /**
  * Gradient + shimmer client half (animation slice 2) — byte-for-byte cross-pins with the C#
- * GradientShimmerRealizerTests: BoxStyle.gradient lowers to background-image linear-gradient with
+ * GradientShimmerRealizerTests: a box's gradient lowers to background-image linear-gradient with
  * light-dark() stops, and the transpiled Skeleton (REAL eqc output) carries the rest-hidden glint —
  * clipped track, mirrored gradient halves, the 1.4s loop.
  */
@@ -15,14 +15,16 @@ import { setPhotonTheme } from './photon-context';
 import {
   Box,
   BoxStyle,
+  Brush,
   Color,
   ColorToken,
   DrawingPattern,
+  GradientLine,
+  GradientStop,
   GridPattern,
   ImagePattern,
-  LinearGradient,
   Point,
-  RadialGradient,
+  RadialExtent,
   StyleDiff,
   Text,
   TileLength,
@@ -34,6 +36,21 @@ import type { DrawingPattern as Drawn, GridPattern as Grid, ImagePattern as Imag
 import { Skeleton } from './components/Skeleton';
 
 setPhotonTheme(photonTheme);
+
+/** C# `Brush.Linear(direction, colors…)`, with the conversions eqc writes. */
+const linear = (direction: string, ...colors: ColorToken[]) =>
+  Brush.linear(
+    GradientLine.fromGradientDirection(direction as never),
+    ...colors.map((color) => GradientStop.fromColorToken(color)),
+  );
+const transparent = new ColorToken(Color.transparent);
+/** C# `Brush.Radial(new Point(x, y), RadialExtent.Dp(width, height), colors…)`. */
+const spot = (x: number, y: number, width: number, height: number, ...colors: ColorToken[]) =>
+  Brush.radial(
+    new Point(x, y),
+    RadialExtent.dp(width, height),
+    ...colors.map((color) => GradientStop.fromColorToken(color)),
+  );
 
 const lower = (node: unknown) =>
   lowerVisualNode(node as never, {
@@ -48,10 +65,9 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
         new BoxStyle({
           width: 120,
           height: 40,
-          background: photonTheme.surfaceSubtle,
-          gradient: new LinearGradient(
-            new ColorToken(Color.transparent),
-            photonTheme.surfaceHighlight,
+          background: Brush.layers(
+            Brush.solid(photonTheme.surfaceSubtle),
+            linear('toRight', transparent, photonTheme.surfaceHighlight),
           ),
         }),
       ),
@@ -69,11 +85,7 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
         new BoxStyle({
           width: 120,
           height: 40,
-          gradient: new LinearGradient(
-            photonTheme.scrim,
-            new ColorToken(Color.transparent),
-            'toBottom',
-          ),
+          background: linear('toBottom', photonTheme.scrim, transparent),
         }),
       ),
     );
@@ -91,10 +103,10 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
         new BoxStyle({
           width: 32,
           height: 32,
-          gradient: new LinearGradient(
+          background: linear(
+            direction,
             photonTheme.colors('primary').base,
             photonTheme.colors('tertiary').base,
-            direction,
           ),
         }),
       ),
@@ -105,10 +117,7 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
 
   // GRADIENT TEXT — mirrors C# GradientText_ClipsTheBackgroundToTheGlyphs_KeepingAColorFallback.
   it('gradient text clips the background to the glyphs, keeping a color fallback', () => {
-    const gradient = new LinearGradient(
-      photonTheme.textPrimary,
-      photonTheme.colors('primary').base,
-    );
+    const gradient = linear('toRight', photonTheme.textPrimary, photonTheme.colors('primary').base);
     const node = lower(new Text('Headline', 'display', null, 0, null, false, false, null, 0, false, false, null, gradient));
 
     // effectiveStyle presents the atomic rules SORTED, so assert each declaration on its own
@@ -132,7 +141,7 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
         new BoxStyle({
           width: 200,
           height: 200,
-          patterns: [new GridPattern(56, photonTheme.border)],
+          background: new GridPattern(56, photonTheme.border),
         }),
       ),
     );
@@ -152,14 +161,7 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
         new BoxStyle({
           width: 300,
           height: 400,
-          glow: new RadialGradient(
-            photonTheme.colors('info').base,
-            new ColorToken(Color.transparent),
-            0.2,
-            0,
-            800,
-            500,
-          ),
+          background: spot(0.2, 0, 800, 500, photonTheme.colors('info').base, transparent),
         }),
       ),
     );
@@ -177,16 +179,11 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
         new BoxStyle({
           width: 300,
           height: 300,
-          gradient: new LinearGradient(photonTheme.scrim, new ColorToken(Color.transparent)),
-          glow: new RadialGradient(
-            photonTheme.colors('info').base,
-            new ColorToken(Color.transparent),
-            0.5,
-            0.5,
-            200,
-            120,
+          background: Brush.layers(
+            new GridPattern(56, photonTheme.border),
+            spot(0.5, 0.5, 200, 120, photonTheme.colors('info').base, transparent),
+            linear('toRight', photonTheme.scrim, transparent),
           ),
-          patterns: [new GridPattern(56, photonTheme.border)],
         }),
       ),
     );
@@ -206,8 +203,10 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
         new BoxStyle({
           width: 200,
           height: 200,
-          gradient: new LinearGradient(photonTheme.scrim, new ColorToken(Color.transparent)),
-          patterns: [new GridPattern(56, photonTheme.border)],
+          background: Brush.layers(
+            new GridPattern(56, photonTheme.border),
+            linear('toRight', photonTheme.scrim, transparent),
+          ),
         }),
       ),
     );
@@ -228,12 +227,19 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
   const squareUrl =
     `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' ` +
     `width='10' height='10' preserveAspectRatio='none' fill='none'%3E%3Cpath d='M0 0H10V10H0Z' fill='%23c8796b'/%3E%3C/svg%3E")`;
-  const styleOf = (...patterns: (Grid | Drawn | Imaged)[]): string =>
-    effectiveStyle(lower(new Box(new BoxStyle({ width: 200, height: 200, patterns }))));
+  const filled = (patterns: (Grid | Drawn | Imaged)[]) =>
+    new Box(
+      new BoxStyle({
+        width: 200,
+        height: 200,
+        background: patterns.length === 1 ? patterns[0] : Brush.layers(...patterns),
+      }),
+    );
+  const styleOf = (...patterns: (Grid | Drawn | Imaged)[]): string => effectiveStyle(lower(filled(patterns)));
   // The atomic class of a background-image declaration: effectiveStyle resolves a `var()` to its
   // fallback, which would hide the chain itself.
   const classesOf = (...patterns: (Grid | Drawn | Imaged)[]): string[] =>
-    (lower(new Box(new BoxStyle({ width: 200, height: 200, patterns }))).attributes['class'] ?? '').split(' ');
+    (lower(filled(patterns)).attributes['class'] ?? '').split(' ');
   const imageClass = (value: string): string =>
     atomicClass(declarationFor('background-image', value));
 
@@ -251,20 +257,20 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
   });
 
   it('two patterns under a gradient and a glow keep the order and pad every list', () => {
-    const gradient = new LinearGradient(photonTheme.scrim, new ColorToken(Color.transparent));
-    const glow = new RadialGradient(photonTheme.colors('info').base, new ColorToken(Color.transparent), 0.5, 0.5, 200, 120);
+    const gradient = linear('toRight', photonTheme.scrim, transparent);
+    const glow = spot(0.5, 0.5, 200, 120, photonTheme.colors('info').base, transparent);
     const style = effectiveStyle(
       lower(
         new Box(
           new BoxStyle({
             width: 300,
             height: 300,
-            gradient,
-            glow,
-            patterns: [
+            background: Brush.layers(
               new GridPattern(56, photonTheme.border),
               new DrawingPattern(square, 40, undefined, null, { horizontalRepeat: 'once' }),
-            ],
+              glow,
+              gradient,
+            ),
           }),
         ),
       ),
@@ -315,8 +321,10 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
       lower(
         new Box(
           new BoxStyle({
-            gradient: new LinearGradient(photonTheme.scrim, new ColorToken(Color.transparent)),
-            patterns: [new DrawingPattern(square, 40, undefined, null, { attachment: 'window' })],
+            background: Brush.layers(
+              new DrawingPattern(square, 40, undefined, null, { attachment: 'window' }),
+              linear('toRight', photonTheme.scrim, transparent),
+            ),
           }),
         ),
       ),
@@ -368,16 +376,30 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
     expect(style).toContain('--eq-p0-d: var(--eq-on-dark) url("img/linen-dark.png")');
   });
 
-  it('a hover gradient pads every list the base wrote', () => {
-    const node = lower(
-      new Box(
-        new BoxStyle({
-          patterns: [new DrawingPattern(square, 40, undefined, null, { horizontalRepeat: 'once' })],
-          hover: new StyleDiff({ gradient: new LinearGradient(photonTheme.scrim, new ColorToken(Color.transparent)) }),
-        }),
-      ),
+  const once = () => new DrawingPattern(square, 40, undefined, null, { horizontalRepeat: 'once' });
+  const hovered = (rest: Brush, hover: Brush): string =>
+    stateStyle(lower(new Box(new BoxStyle({ background: rest, hover: new StyleDiff({ background: hover }) }))), ':hover');
+
+  it('a hover fill of two layers writes every list for both', () => {
+    expect(hovered(once(), Brush.layers(once(), linear('toRight', photonTheme.scrim, transparent)))).toContain(
+      'background-repeat: repeat, no-repeat repeat',
     );
-    expect(stateStyle(node, ':hover')).toContain('background-repeat: repeat, no-repeat repeat');
+  });
+
+  // A state's fill replaces the resting one whole (#2528): nothing of the tile or of its lists stays.
+  it('a hover gradient replaces the tile at rest', () => {
+    const style = hovered(once(), linear('toRight', photonTheme.scrim, transparent));
+    expect(style).toContain(`background-image: linear-gradient(to right, ${standardTokenValue(photonTheme.scrim)}, #00000000)`);
+    expect(style).toContain('background-repeat: repeat');
+    expect(style).not.toContain('no-repeat');
+    expect(style).toContain('background-size: auto');
+    expect(style).toContain('background-color: transparent');
+  });
+
+  it('a hover colour over a gradient writes no image', () => {
+    const style = hovered(linear('toRight', photonTheme.scrim, transparent), Brush.solid(photonTheme.surface));
+    expect(style).toContain('background-image: none');
+    expect(style).toContain(`background-color: ${standardTokenValue(photonTheme.surface)}`);
   });
 
   it('refuses what the C# vocabulary refuses, naming the member', () => {
@@ -390,8 +412,8 @@ describe('gradient + shimmer lowering (C# GradientShimmerRealizerTests cross-pin
     expect(() => new ImagePattern('a.png', 120, undefined, { darkSource: '' })).toThrow("(Parameter 'DarkSource')");
     expect(() => TileLength.fraction(0)).toThrow("(Parameter 'fraction')");
     expect(() => new DrawingPattern(square, -1)).toThrow("(Parameter 'dp')");
-    expect(() => new BoxStyle({ patterns: [new DrawingPattern(square)] })).toThrow("(Parameter 'Fit')");
-    expect(() => new BoxStyle({ patterns: [new DrawingPattern(square, undefined, undefined, null, { fit: 'contain' })] })).not.toThrow();
+    expect(() => new BoxStyle({ background: new DrawingPattern(square) })).toThrow("(Parameter 'Fit')");
+    expect(() => new BoxStyle({ background: new DrawingPattern(square, undefined, undefined, null, { fit: 'contain' }) })).not.toThrow();
     // A grid's cell and rule are finite and above 0, or Photon's loop over its rules has no end
     // (security review P1).
     for (const bad of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {

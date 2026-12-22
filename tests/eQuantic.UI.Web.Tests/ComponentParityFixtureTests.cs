@@ -198,8 +198,8 @@ public class ComponentParityFixtureTests
         {
             ScrolledStyle = new StyleDiff
             {
-                Background = Theme.Surface, BorderWidth = 1, BorderColor = Theme.Border, Elevation = 2,
-                Opacity = 0.9f, BackdropBlur = 24, Gradient = new LinearGradient(Theme.Surface, Theme.SurfaceSubtle),
+                Background = Brush.Layers(Theme.Surface, Brush.Linear(GradientDirection.ToRight, Theme.Surface, Theme.SurfaceSubtle)),
+                BorderWidth = 1, BorderColor = Theme.Border, Elevation = 2, Opacity = 0.9f, BackdropBlur = 24,
                 Transform = Transform2D.Translate(0, -2), Shadows = [new ShadowSpec(0, 12, 0, Theme.FocusRing)],
             },
             Transition = new TransitionSpec(StyleChannels.Colors),
@@ -735,19 +735,19 @@ public class ComponentParityFixtureTests
     {
         Width = 40,
         Height = 40,
-        Background = Theme.Surface,
+        Background = Brush.Layers(Theme.Surface, new GridPattern(16, Theme.Border)),
         Elevation = 1,
         Shadow = new ShadowSpec(0, 24, 0, Theme.FocusRing),
         Shadows = [new ShadowSpec(2, 4, 0, Theme.Border), new ShadowSpec(0, 0, 0, Theme.Border)],
         InsetHighlight = Theme.SurfaceSubtle,
-        Patterns = [new GridPattern(16, Theme.Border)],
         Transform = Transform2D.Rotate(2),
         Hover = new StyleDiff
         {
             Elevation = 3,
             Shadows = [new ShadowSpec(4, 32, 2, Theme.FocusRing)],
             Transform = Transform2D.Translate(0, -2),
-            Gradient = new LinearGradient(Theme.SurfaceSubtle, Theme.Surface),
+            Background = Brush.Layers(Theme.Surface, new GridPattern(16, Theme.Border),
+                Brush.Linear(GradientDirection.ToRight, Theme.SurfaceSubtle, Theme.Surface)),
             BackdropBlur = 8,
             Opacity = 0.9f,
         },
@@ -770,10 +770,7 @@ public class ComponentParityFixtureTests
         Height = 200,
         BorderWidth = 2,
         BorderColor = Theme.Border,
-        Gradient = new LinearGradient(Theme.Scrim, new ColorToken(Color.Transparent)),
-        Glow = new RadialGradient(Theme.Colors(Variant.Info).Base, new ColorToken(Color.Transparent), 0.5f, 0.5f, 200, 120),
-        Patterns =
-        [
+        Background = Brush.Layers(
             new GridPattern(24, Theme.Border, 2) { Area = BoxArea.Border, ClipTo = BoxArea.Padding, Attachment = TileAttachment.Window },
             new DrawingPattern(TileArt, TileLength.Fraction(0.25f), 40, new ColorToken(Color.FromRgb(0x33, 0x44, 0x55)))
             {
@@ -794,19 +791,18 @@ public class ComponentParityFixtureTests
                 Area = BoxArea.Border,
                 ClipTo = BoxArea.Content,
             },
-        ],
+            Brush.Radial(new Point(0.5f, 0.5f), RadialExtent.Dp(200, 120), Theme.Colors(Variant.Info).Base, new ColorToken(Color.Transparent)),
+            Brush.Linear(GradientDirection.ToRight, Theme.Scrim, new ColorToken(Color.Transparent))),
     });
 
     private static Box BoxPatternThemed() => new(new BoxStyle
     {
         Width = 320,
         Height = 200,
-        Patterns =
-        [
+        Background = Brush.Layers(
             new DrawingPattern(TileArt, 48),
             new DrawingPattern(TileArt, 48, tint: Theme.TextMuted),
-            new ImagePattern("img/linen.png", 120) { DarkSource = "img/linen-dark.png" },
-        ],
+            new ImagePattern("img/linen.png", 120) { DarkSource = "img/linen-dark.png" }),
     });
 
     /// <summary>The stack of the directionality cases: a box with more padding at its start and a border at its

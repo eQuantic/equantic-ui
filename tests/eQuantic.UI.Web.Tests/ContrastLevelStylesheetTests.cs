@@ -78,7 +78,7 @@ public class ContrastLevelStylesheetTests
         var page = new Column(gap: Space.S2)
         {
             new Text("Muted", TypeRole.BodyM, ink),
-            new Box(new BoxStyle { Width = 64, Height = 64, Patterns = [new GridPattern(16, ink)] }),
+            new Box(new BoxStyle { Width = 64, Height = 64, Background = new GridPattern(16, ink) }),
         };
         using var tester = new eQuantic.UI.Testing.ComponentTester(MaterialTheme.FromSeed(Color.FromRgb(0x67, 0x50, 0xA4)));
         tester.Pump(page);

@@ -59,8 +59,8 @@ public class VocabularyValueConformanceTests
     /// (<c>ThemeColor.fromColorToken</c>, <c>fromColorRole</c>), as <c>IconGlyph.fromIcons</c> is.
     /// </summary>
     [SkippableTheory]
-    [InlineData("var brand = new ColorToken(Color.FromRgb(0x12, 0xAB, 0x34)); var box = new PartStyle { Background = brand, BorderColor = ColorRole.BorderStrong, BorderWidth = 1 }.ApplyTo(new BoxStyle(), PhotonTheme.Instance); return box.Background!.Value.Light.G + \" \" + box.BorderColor.Light.B + \" \" + box.BorderWidth;")]
-    [InlineData("var look = new PartStyle { Background = ColorRole.Base, Hover = new PartDiff { Background = ColorRole.OnBase.WithOpacity(0.08f).Over(ColorRole.Base) } }; var box = look.ApplyTo(new BoxStyle(), PhotonTheme.Instance, Variant.Success); return box.Background!.Value.Dark.R + \" \" + box.Hover!.Background!.Value.Dark.R + \" \" + box.Hover.Background!.Value.Light.A;")]
+    [InlineData("var brand = new ColorToken(Color.FromRgb(0x12, 0xAB, 0x34)); var box = new PartStyle { Background = brand, BorderColor = ColorRole.BorderStrong, BorderWidth = 1 }.ApplyTo(new BoxStyle(), PhotonTheme.Instance); return ((SolidBrush)box.Background!).Color.Light.G + \" \" + box.BorderColor.Light.B + \" \" + box.BorderWidth;")]
+    [InlineData("var look = new PartStyle { Background = ColorRole.Base, Hover = new PartDiff { Background = ColorRole.OnBase.WithOpacity(0.08f).Over(ColorRole.Base) } }; var box = look.ApplyTo(new BoxStyle(), PhotonTheme.Instance, Variant.Success); return ((SolidBrush)box.Background!).Color.Dark.R + \" \" + ((SolidBrush)box.Hover!.Background!).Color.Dark.R + \" \" + ((SolidBrush)box.Hover.Background!).Color.Light.A;")]
     // The theme's own Button slot is the SDK's default, in the browser as on the server (#2568's review).
     [InlineData("return PhotonTheme.Instance.Button!.MinWidth;")]
     [InlineData("return PhotonTheme.Instance.Button!.Container!.Of(Variant.Outline).BorderWidth;")]

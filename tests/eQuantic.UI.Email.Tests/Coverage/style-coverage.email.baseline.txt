@@ -23,8 +23,6 @@ BoxStyle.Elevation  fence #2556: an email writes no shadow; whether a mail clien
 BoxStyle.Collapsed.*  ladder: a message has no pointer, no focus and no scroll, so no header collapses in it, and an email refuses Simulated, Pressable and Pinned (EmailRefusalParityTests)
 BoxStyle.Focus.*  ladder: a message has no pointer, no focus and no scroll, and an email refuses Simulated, Pressable and Pinned (EmailRefusalParityTests)
 BoxStyle.Foreground  fence #2556: an email draws a text that names no colour in the theme's TextPrimary, never in the box's foreground (EmailVisitor.Visit(Text))
-BoxStyle.Glow.*  fence #2528: slice 3's brushes give a message a solid colour and a gradient's first stop
-BoxStyle.Gradient.*  fence #2528: slice 3's brushes give a message a solid colour and a gradient's first stop
 BoxStyle.Height  fence #2556: an email writes no size on the box's cell (EmailVisitor.Visit(Box)), which a table cell takes
 BoxStyle.Hover.*  ladder: a message has no pointer, no focus and no scroll, and an email refuses Simulated, Pressable and Pinned (EmailRefusalParityTests)
 BoxStyle.InsetHighlight  fence #2556: an email writes no shadow; whether a mail client draws one is #2556's to decide from the clients' documentation or a measured render
@@ -33,7 +31,6 @@ BoxStyle.MaxWidth  fence #2556: an email writes no size on the box's cell (Email
 BoxStyle.MinHeight  fence #2556: an email writes no size on the box's cell (EmailVisitor.Visit(Box)), which a table cell takes
 BoxStyle.MinWidth  fence #2556: an email writes no size on the box's cell (EmailVisitor.Visit(Box)), which a table cell takes
 BoxStyle.Opacity  fence #2556: an email writes nothing for it on the box's cell (EmailVisitor.Visit(Box))
-BoxStyle.Patterns.*  fence #2528: slice 3's brushes give a message a solid colour and a gradient's first stop
 BoxStyle.Pressed.*  ladder: a message has no pointer, no focus and no scroll, and an email refuses Simulated, Pressable and Pinned (EmailRefusalParityTests)
 BoxStyle.Scrolled.*  ladder: a message has no pointer, no focus and no scroll, and an email refuses Simulated, Pressable and Pinned (EmailRefusalParityTests)
 BoxStyle.Shadow.*  fence #2556: an email writes no shadow; whether a mail client draws one is #2556's to decide from the clients' documentation or a measured render

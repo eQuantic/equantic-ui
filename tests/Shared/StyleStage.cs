@@ -42,8 +42,11 @@ internal sealed class StyleStage
     /// <summary>The value a path goes below when the stage leaves it null, by type.</summary>
     private static readonly Dictionary<Type, object> Seeds = new()
     {
-        [typeof(LinearGradient)] = new LinearGradient(Wash, Tide, GradientDirection.ToBottom) { Via = Rule.WithOpacity(0.5f), ViaPosition = 0.4f },
-        [typeof(RadialGradient)] = new RadialGradient(Wash, Tide, 0.3f, 0.4f, 60, 40),
+        [typeof(SolidBrush)] = Brush.Solid(Wash),
+        [typeof(LinearGradient)] = Brush.Linear(GradientDirection.ToBottom,
+            Wash, new GradientStop(Rule.WithOpacity(0.5f), 0.4f), Tide),
+        [typeof(RadialGradient)] = Brush.Radial(new Point(0.3f, 0.4f), RadialExtent.Dp(60, 40), Wash, Tide),
+        [typeof(LayeredBrush)] = Brush.Layers(Fill, Brush.Linear(GradientDirection.ToBottom, Wash, Tide)),
         [typeof(StyleDiff)] = new StyleDiff(),
         [typeof(ContentStyle)] = new ContentStyle(),
         [typeof(TypeStyle)] = new TypeStyle(15, 20, FontWeight.Medium, 0.25f, 1.2f),
@@ -261,6 +264,8 @@ internal sealed class StyleStage
                 : value is null ? null : Member(value, step.Member).GetValue(value);
             if (value is null) return null;
             if (step.Each) value = ElementIn((System.Collections.IEnumerable)value, step);
+            // A member that holds another kind of its closed set holds nothing a path of this one can reach.
+            else if (step.Kind is not null && !step.Kind.IsInstanceOfType(value)) return null;
         }
         return value;
     }

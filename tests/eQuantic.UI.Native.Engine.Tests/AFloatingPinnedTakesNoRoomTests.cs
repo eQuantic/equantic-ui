@@ -157,7 +157,7 @@ public class AFloatingPinnedTakesNoRoomTests
 
         frame.FocusStops.Should().HaveCountGreaterThan(1);
         frame.FocusStops[0].Pressable!.Child.Should().BeOfType<Box>()
-            .Which.Style.Background.Should().Be(Header, "the header is the first stop, as it is the first in the document");
+            .Which.Style.Background.Should().Be(Brush.Solid(Header), "the header is the first stop, as it is the first in the document");
     }
 
     /// <summary>A sticky header raised over its column, a floating header beside it and another inside it: each is
