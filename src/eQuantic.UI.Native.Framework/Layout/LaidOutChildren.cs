@@ -9,9 +9,9 @@ namespace eQuantic.UI.Native.Framework;
 /// measure and never paint — so whatever a line or a grid asks of a direct child, it asks of that
 /// arm: whether it is a Spacer or a Flexible, how it aligns itself, how many tracks it spans. Asked
 /// of the AdaptiveNode, every answer was "none of those", and a Spacer arm took no space in its
-/// column (#670). A Stack asks its one question, whether a child is Positioned, of the node the
-/// child measured to, which is already the arm (#671). The web's twin is every container placing
-/// each arm by its own rule, behind the arm's gate.
+/// column (#670). A Stack asks its one question, whether a child is Positioned, of the same arm, by a
+/// reading of its own that also sees through a moving value (<c>MeasureVisitor.BuiltAt</c>, #671 and
+/// #2595). The web's twin is every container placing each arm by its own rule, behind the arm's gate.
 /// </para>
 /// <para>
 /// A component is what it builds, so one that builds a node only its parent can place (a Spacer, a

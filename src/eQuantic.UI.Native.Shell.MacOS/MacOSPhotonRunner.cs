@@ -29,7 +29,7 @@ public sealed class MacOSPhotonRunner : IPhotonRunner
             throw new InvalidOperationException(
                 "A Photon window must be created on the MAIN thread — AppKit requires it. Call "
                 + "Run() from Main (the SDK's generated entry point already does), or dispatch to "
-                + "the main queue first. For a headless render use --Photon:ScreenshotPath, which "
+                + "the main queue first. For a headless render use --Eq:Photon:ScreenshotPath, which "
                 + "needs no window at all.");
         }
 
@@ -65,13 +65,13 @@ public sealed class MacOSPhotonRunner : IPhotonRunner
         // The concrete controller only — an app that registered its own IThemeController has
         // taken over the switch, and this attach quietly steps aside.
         var themeController = app.Services.GetService(typeof(IThemeController)) as PhotonThemeController;
-        // Null MEANS follow the system, which is what the option has always documented and what
-        // iOS and Android have always done. This shell answered Light regardless, so a Mac in dark
-        // mode opened every Photon app light.
+        // Null MEANS follow the system, which is what the option has always documented: handed to the window as it
+        // is, so the window can tell a mode the app fixed from the system's, and follows the system's while it is
+        // open (#1382).
         // The window's error boundary (#1452), armed with the app's report and read for the summary.
         var boundary = new eQuantic.UI.Primitives.ComponentBoundary();
         app.ArmBoundary(boundary);
-        window.Run(app.Root(), app.Theme, options.Mode ?? MacSystemSettings.Read().Mode, options.MaxFrames,
+        window.Run(app.Root(), app.Theme, options.Mode, options.MaxFrames,
             themeController, cultureController, boundary);
         ReportFrames($"frames presented: {window.FramesPresented}", app, boundary);
     }

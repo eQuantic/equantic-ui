@@ -76,6 +76,13 @@ public class ConversionContext
     internal Compilation? ProjectCompilation { get; set; }
 
     /// <summary>
+    /// The initializer being written where its member is read, an icon pack's glyph
+    /// (<see cref="Strategies.Expressions.InlinedConstantStrategy"/>); null anywhere else. A constant it names bare is one
+    /// of the class that declares it, which the code it lands in cannot reach by that name: it is written as its value.
+    /// </summary>
+    internal ExpressionSyntax? InlinedInitializer { get; set; }
+
+    /// <summary>
     /// The catalogue ids of the build, when it compiles the projects the app references beside the
     /// app: one answer for every file, where <see cref="Services.ResourceClasses.IdFor"/> answers for
     /// the one compilation a file is in (#624). Null for a host with a single compilation, which

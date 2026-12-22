@@ -1,6 +1,6 @@
 # Inputs, pickers and segmented controls. Their slice is #1548. The format is README.md's.
 # owns: Calendar CultureSwitcher DatePicker DateTimePicker FileUpload FormInput MoneyInput NumberInput SearchField SegmentedControl Select Stepper TextInput TimePicker CultureOption Currency OptionGroup
-Calendar.Label  text  kept: the grid's accessible name
+Calendar(label)  text  kept: the grid's accessible name
 CultureOption.Flag  text  kept: a flag's emoji, a glyph every target draws as text
 CultureOption.Label  text  kept: the language's name in itself, an option's name and its accessible name
 CultureOption.Name  text  kept: the culture's name, an identifier
@@ -27,8 +27,8 @@ SearchField.Query  text  kept: the field's value
 SegmentedControl.Segments  text  kept: a segment's name, its accessible name; the segment builder draws it (#1548)
 Select(options)  text  kept: an option's name, its accessible name, typeahead key and the closed field's text; the option builder draws it (#1548)
 Select(semanticLabel)  text  kept: the field's accessible name, never drawn, for a form that draws its label in a cell of its own (#1609)
-Stepper.Label  text  kept: what the stepper counts, its accessible name
-Stepper.Suffix  text  kept: part of the value, written and announced with the number
+Stepper(label)  text  kept: what the stepper counts, its accessible name
+Stepper(suffix)  text  kept: part of the value, written and announced with the number
 TextInput(placeholder)  text  kept: a text field's placeholder is drawn by the field itself, as text
 TextInput(prefix)  text  kept: part of the value, drawn beside it and announced with the field's name, as Stepper.Suffix is (#1761)
 TextInput(semanticLabel)  text  kept: the field's accessible name, never drawn, for a form that draws its label in a cell of its own (#1609)
