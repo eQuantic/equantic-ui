@@ -102,6 +102,28 @@ public class FlexibleWeightTests
         if (!fixedBox) Declared(style, "width").Should().BeNull("a hugging wrapper would leave the share empty beside it");
     }
 
+    /// <summary>
+    /// The page shows one arm of an <see cref="AdaptiveNode"/>, so a button in an arm is sized by that arm alone, whatever the
+    /// arm before it holds, and what wraps the node fills the axes any arm fills (#2590). TS twin: <c>flex-weight.spec.ts</c>.
+    /// </summary>
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void AnArm_IsSizedAlone_AndWhatWrapsTheArmsByThemAll(params bool[] fixedArms)
+    {
+        VisualNode Button(bool fixedBox) =>
+            new Pressable(fixedBox ? new Box(new BoxStyle { Width = 60, Height = 24 }) : new Box(), () => { });
+        var row = new Row(gap: 0);
+        row.Add(new Flexible(
+            new Group(new AdaptiveNode(Button(fixedArms[0]), expanded: Button(fixedArms[1]))) { Label = "group" }));
+
+        var group = WebRealizer.Lower(row, PhotonTheme.Instance).Render().Children[0].Children[0];
+
+        Declared(group.Attributes["style"]!, "align-self").Should().BeNull("one arm fills the share");
+        group.Children[0].Children.Select(gate => Declared(gate.Children[0].Attributes["style"]!, "justify-self"))
+            .Should().Equal(fixedArms.Select(fixedArm => fixedArm ? "start" : null));
+    }
+
     /// <summary>Outside a share a wrapper is what it was: the cell is the slot's, never the wrapper's.</summary>
     [Fact]
     public void AWrapperOutsideAShare_IsNoCell()

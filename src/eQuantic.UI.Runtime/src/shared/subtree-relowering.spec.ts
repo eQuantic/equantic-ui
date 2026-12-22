@@ -12,7 +12,7 @@ import { componentLowerings } from './lowered-records';
 import { RenderManager } from '../dom/renderer';
 import type { HtmlNode } from '../core/types';
 import { effectiveStyle } from './style-atomizer';
-import { Anchored, Box, Column, Flexible, Group, Overlay, Presence, Pressable, Row, Shortcut, Text } from './vocabulary';
+import { Anchored, Box, Column, Flexible, Group, InView, Overlay, Presence, Pressable, Row, Shortcut, Text } from './vocabulary';
 import type { VisualNodeValue } from './nodes';
 
 const nextFrame = () =>
@@ -131,6 +131,25 @@ class Resizing extends StatefulComponent {
   }
 }
 
+/** A button as large as the box it holds, whose size a press leaves as it was. */
+class Sized extends StatefulComponent {
+  presses = 0;
+
+  constructor(
+    public label: string,
+    public size: object,
+  ) {
+    super();
+  }
+
+  build(): VisualNodeValue {
+    const box = new Box(this.size as never, new Text(`${this.presses}`, 'label') as never);
+    return new Pressable(box as never, () => this.setState(() => this.presses++), {
+      label: this.label,
+    }) as unknown as VisualNodeValue;
+  }
+}
+
 describe('a component in a share, inside a wrapper that takes its size (#2590)', () => {
   it('is not lowered without the wrapper, whose element fills the axes the component leaves free', async () => {
     const page = new Page(() => row(new Flexible(new Group(new Resizing() as never, { label: 'group' }) as never)));
@@ -139,6 +158,28 @@ describe('a component in a share, inside a wrapper that takes its size (#2590)',
     expect(patched).toBe(whole);
     const group = container.querySelector('[role="group"]') as HTMLElement;
     expect(effectiveStyle({ attributes: { class: group.className } } as never)).toContain('justify-self: start');
+  });
+
+  it('nor when a wrapper that draws no box stands between the two', async () => {
+    const observed = new InView(new Resizing() as never, () => {});
+    const page = new Page(() => row(new Flexible(new Group(observed as never, { label: 'group' }) as never)));
+    const container = mount(page);
+    const { patched, whole } = await pressAndCompare(page, container, 'resize');
+    expect(patched).toBe(whole);
+    const group = container.querySelector('[role="group"]') as HTMLElement;
+    expect(effectiveStyle({ attributes: { class: group.className } } as never)).toContain('justify-self: start');
+  });
+
+  it('is lowered alone with nothing left of the share another component stands in', async () => {
+    const fixed = { width: { kind: 'fixed', value: 60 }, height: { kind: 'fixed', value: 24 } };
+    const page = new Page(() => row(new Flexible(new Sized('fills', {})), new Flexible(new Sized('keeps', fixed))));
+    const container = mount(page);
+    await press(container, 'fills');
+    const { lowered, patched, whole } = await pressAndCompare(page, container, 'keeps');
+    expect(lowered).toBe(1);
+    expect(patched).toBe(whole);
+    const button = container.querySelector('[aria-label="keeps"]') as HTMLElement;
+    expect(effectiveStyle({ attributes: { class: button.className } } as never)).toContain('align-self: start');
   });
 });
 

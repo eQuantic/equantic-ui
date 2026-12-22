@@ -26,6 +26,7 @@ public sealed class SharesScreen : StatelessComponent
         "row: a box", "row: a fixed box", "row: a pressable", "row: a pressable around a fixed box",
         "row: a hoverable", "row: a column of shares", "row: a scroller taller than its share", "row: at the centre",
         "column: a pinned box", "row: a pinned box", "row: a pinned box and no share",
+        "column: a pinned box in a scroller that fills",
         "column: an anchor", "row: an anchor", "row: an anchor around a fixed box",
         "row: a row", "row: a column at the start", "row: a stack at the centre",
         "row: a group", "row: a group around a fixed box", "row: a pressable around a hoverable",
@@ -82,6 +83,11 @@ public sealed class SharesScreen : StatelessComponent
         "a column of shares" => Column(children: [Flexible(Painted(context), 3), Flexible(Painted(context), 1)]),
         "a scroller taller than its share" => ScrollView(Painted(context, 60, 400)),
         "a pinned box" or "a pinned box and no share" => Pinned(Painted(context)),
+        "a pinned box in a scroller that fills" => new ScrollView(Pinned(Box(new BoxStyle
+        {
+            Height = SizeValue.Fill,
+            Background = context.Theme.TextPrimary,
+        }, Box(new BoxStyle { Width = 60, Height = 24 })))) { FillViewport = true },
         _ => Painted(context),
     };
 

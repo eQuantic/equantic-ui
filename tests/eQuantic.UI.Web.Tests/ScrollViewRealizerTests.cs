@@ -77,6 +77,21 @@ public class ScrollViewRealizerTests
         node.Children[0].Attributes["style"].Should().Contain("height: 100vh").And.NotContain("flex-grow");
     }
 
+    /// <summary>A <see cref="Pinned"/> is as tall as its content whatever holds it, a viewport that is filled included, as on
+    /// Photon (#2590). CROSS-PIN with the TS twin.</summary>
+    [Fact]
+    public void AViewportFilledByAPinned_LeavesItAsTallAsItsContent()
+    {
+        var node = Render(new ScrollView(new Pinned(new Primitives.Box(new BoxStyle { Height = SizeValue.Fill })))
+        {
+            Height = SizeValue.Fixed(100),
+            FillViewport = true,
+        });
+
+        node.Children[0].Attributes["style"].Should().Contain("height: fit-content").And.Contain("flex-shrink: 0")
+            .And.NotContain("flex-grow");
+    }
+
     /// <summary>Each arm of an adaptive child is the line's item, since the gates are display:contents and a
     /// grow on one does nothing (found by Copilot reviewing #1158). CROSS-PIN with the TS twin.</summary>
     [Fact]

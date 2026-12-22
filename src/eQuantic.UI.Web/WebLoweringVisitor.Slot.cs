@@ -18,12 +18,11 @@ internal sealed partial class WebLoweringVisitor
     /// <summary>Whether the node being lowered stands in a slot, there or through what takes its child's size.</summary>
     private bool _inSlot;
 
-    /// <summary>
-    /// What was lowered in the slot so far: the element nearest the slot, and the axes on which it keeps a size of its own.
-    /// An <see cref="AdaptiveNode"/>'s arms are all lowered and the page shows one, so an axis is kept only when every arm
-    /// keeps it: around arms that differ, the wrapper fills the slot and each arm still takes its own size inside it.
-    /// </summary>
-    private (HtmlElement? Element, bool KeepsWidth, bool KeepsHeight) _slotted;
+    /// <summary>What was lowered in the slot so far: the element nearest the slot, and the axes on which it keeps a size of
+    /// its own.</summary>
+    private (HtmlElement? Element, bool KeepsWidth, bool KeepsHeight) _slotted = Empty;
+
+    private static readonly (HtmlElement? Element, bool KeepsWidth, bool KeepsHeight) Empty = (null, true, true);
 
     /// <summary>A slot's own declarations, on the item and on each wrapper's element. The row is <c>minmax(0, 1fr)</c>, so it is
     /// the slot's height and not the content's where the content is taller. The column is <c>100%</c> and not <c>1fr</c>, which
@@ -39,7 +38,7 @@ internal sealed partial class WebLoweringVisitor
     private HtmlElement? LowerSlotted(VisualNode child, bool? horizontalAxis)
     {
         var outer = (_inSlot, _slotted);
-        (_inSlot, _slotted) = (true, (null, true, true));
+        (_inSlot, _slotted) = (true, Empty);
         try
         {
             return Lower(child, horizontalAxis, LoweringPath.Child);
@@ -50,16 +49,31 @@ internal sealed partial class WebLoweringVisitor
         }
     }
 
+    /// <summary>
+    /// One arm of an <see cref="AdaptiveNode"/>. The arms are all lowered and the page shows one, so what an arm holds is
+    /// sized by that arm alone, and what wraps the node keeps an axis only when every arm keeps it: around arms that differ,
+    /// the wrapper fills the slot and each arm still takes its own size inside it.
+    /// </summary>
+    private HtmlElement? LowerArm(Func<HtmlElement?> lower)
+    {
+        if (!_inSlot) return lower();
+        var before = _slotted;
+        _slotted = Empty;
+        var lowered = lower();
+        _slotted.KeepsWidth &= before.KeepsWidth;
+        _slotted.KeepsHeight &= before.KeepsHeight;
+        return lowered;
+    }
+
     /// <summary>Runs <paramref name="lower"/> with the slot carried to what <paramref name="node"/> holds, or ended there.</summary>
     private HtmlElement? InSlot(VisualNode node, Func<HtmlElement?> lower)
     {
         if (!_inSlot) return lower();
-        var before = _slotted;
         _inSlot = CarriesTheSlot(node);
         try
         {
             var lowered = lower();
-            SettleSlot(node, lowered, before);
+            SettleSlot(node, lowered);
             return lowered;
         }
         finally
@@ -98,18 +112,15 @@ internal sealed partial class WebLoweringVisitor
         _ => false,
     };
 
-    private void SettleSlot(
-        VisualNode node, HtmlElement? lowered, (HtmlElement? Element, bool KeepsWidth, bool KeepsHeight) before)
+    private void SettleSlot(VisualNode node, HtmlElement? lowered)
     {
         if (!CarriesTheSlot(node))
         {
-            _slotted = (lowered,
-                before.KeepsWidth && DeclaredSize.IsKept(node, horizontal: true),
-                before.KeepsHeight && DeclaredSize.IsKept(node, horizontal: false));
+            _slotted = (lowered, DeclaredSize.IsKept(node, horizontal: true), DeclaredSize.IsKept(node, horizontal: false));
             return;
         }
         // One in flow is as tall as its content, because it travels inside what holds it: so is what wraps it.
-        if (node is Pinned) _slotted.KeepsHeight = before.KeepsHeight;
+        if (node is Pinned) _slotted.KeepsHeight = true;
         // A wrapper that marks its child's element draws none of its own, and one that draws no box (`display: contents`)
         // lets its child stand in the cell around it.
         if (node is not (SingleChildNode or Anchored) || lowered is null || ReferenceEquals(lowered, _slotted.Element)

@@ -15,9 +15,10 @@ import { StatefulComponent } from '../core/component';
 import { getRootServiceProvider } from '../core/service-provider';
 import { WebFrameTicker } from './devices/frame-ticker';
 import { AnimatedBuilder } from './animated-builder-node';
-import { Curve, Column, MotionSpec, Text } from './runtime-exports';
+import { Box, Curve, Column, Flexible, Group, MotionSpec, Row, Text } from './runtime-exports';
 import type { AnimationRepeatValue } from './enums.generated';
 import type { VisualNodeValue } from './nodes';
+import { effectiveStyle } from './style-atomizer';
 import { browserAnswering, settledUnder, type StubbedMotionQuery } from '../utils/test-reduced-motion';
 import { settleReducedMotion } from '../utils/reduced-motion';
 
@@ -233,6 +234,64 @@ describe('an AnimatedBuilder in the browser', () => {
     expect(siblingBuilds).toBe(siblingBefore);
     expect(ringBuilds).toBe(ringBefore);
     expect(queue).toHaveLength(0);
+  });
+
+  describe('in a share (#2590)', () => {
+    const fixed = { width: { kind: 'fixed', value: 60 }, height: { kind: 'fixed', value: 24 } };
+
+    /** A row of shares, each holding what `make` answers for a value that goes from 0 to 1. */
+    class Shares extends StatefulComponent {
+      constructor(private readonly made: Array<(moving: (child: (value: number) => unknown) => unknown) => unknown>) {
+        super();
+      }
+
+      rebuild(): void {
+        this.setState(() => {});
+      }
+
+      build(): VisualNodeValue {
+        const moving = (child: (value: number) => unknown) =>
+          new AnimatedBuilder(1, child as never, new MotionSpec(200, Curve.standard), 0, 'none', null);
+        const row = new Row(0);
+        for (const make of this.made) row.add(new Flexible(make(moving) as never) as never);
+        return row as unknown as VisualNodeValue;
+      }
+    }
+
+    const styleOf = (container: HTMLElement, label: string) =>
+      effectiveStyle({
+        attributes: { class: container.querySelector(`[aria-label="${label}"]`)!.className },
+      } as never);
+    const group = (label: string, size: object) => new Group(new Box(size as never) as never, { label });
+
+    it('draws a frame as the page drew it, whatever moves in the share beside it', () => {
+      const container = mount(
+        new Shares([
+          (moving) => moving(() => group('fills', {})),
+          (moving) => moving(() => group('keeps', fixed)),
+        ]) as never,
+      );
+      const drawn = styleOf(container, 'keeps');
+      expect(drawn).toContain('justify-self: start');
+
+      frame(0);
+      frame(100);
+      expect(styleOf(container, 'keeps')).toBe(drawn);
+    });
+
+    it('sizes what wraps the value again when a frame starts to state a size', async () => {
+      const page = new Shares([
+        (moving) =>
+          new Group(moving((value) => new Box((value > 0.5 ? fixed : {}) as never)) as never, { label: 'around' }),
+      ]);
+      const container = mount(page as never);
+      expect(styleOf(container, 'around')).not.toContain('justify-self');
+
+      frame(0);
+      frame(100);
+      await endOfTask();
+      expect(styleOf(container, 'around')).toContain('justify-self: start');
+    });
   });
 
   it('changes the DOM it drew in place: the wrapper and the sibling stay the same elements', () => {

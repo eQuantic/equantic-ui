@@ -4,7 +4,7 @@
  */
 
 import type { HtmlNode } from '../../core/types';
-import { reachedInto } from '../lowered-records';
+import { openRecord, reachedFrom, type LoweredRecord } from '../lowered-records';
 import type { VisualNodeValue } from '../nodes';
 import {
   atomicDeclaration,
@@ -12,14 +12,22 @@ import {
   removeAtomicDeclaration,
 } from '../style-atomizer';
 
-/** What was lowered in the slot so far (C# `_slotted`): the element nearest the slot, and the axes it keeps a size on. */
-interface Slotted {
+/** What a slot's sizes were read from: the component it was lowered in, and whether a wrapper's element was sized by it. */
+interface Leaf {
+  readonly within: LoweredRecord | null;
+  read: boolean;
+}
+
+/** What was lowered in the slot so far (C# `_slotted`): the element nearest the slot, the axes it keeps a size on, and
+ * what those were read from, one leaf or one of each arm. */
+export interface Slotted {
   readonly element: HtmlNode | null;
   readonly keepsWidth: boolean;
   readonly keepsHeight: boolean;
+  readonly leaves: readonly Leaf[];
 }
 
-const EMPTY: Slotted = { element: null, keepsWidth: true, keepsHeight: true };
+const EMPTY: Slotted = { element: null, keepsWidth: true, keepsHeight: true, leaves: [] };
 
 let standing = false;
 let slotted: Slotted = EMPTY;
@@ -27,10 +35,6 @@ let slotted: Slotted = EMPTY;
 /** Whether the node being lowered stands in a slot: one of the walk's ambients, so a component lowered alone stands there too. */
 export function standsInSlot(): boolean {
   return standing;
-}
-
-export function standInSlot(value: boolean): void {
-  standing = value;
 }
 
 /** Runs `lower` with the slot standing or not, and puts it back. */
@@ -51,23 +55,62 @@ export const CELL = {
   'grid-template-rows': 'minmax(0, 1fr)',
 } as const;
 
-/** What a `Flexible` holds, lowered in its slot. */
-export function lowerSlotted(lower: () => HtmlNode | null): HtmlNode | null {
+/** What a `Flexible` holds, lowered in its slot, or what is lowered alone where it `stands`, in a slot or in none: either
+ * starts with nothing of what was lowered before it. */
+export function lowerSlotted<T>(lower: () => T, stands = true): T {
   const outer = slotted;
   slotted = EMPTY;
   try {
-    return withSlot(true, lower);
+    return withSlot(stands, lower);
   } finally {
     slotted = outer;
+  }
+}
+
+/**
+ * One arm of an adaptive node (C# `LowerArm`): the page shows one, so what an arm holds is sized by that arm alone, and
+ * what wraps the node keeps an axis only when every arm keeps it.
+ */
+export function lowerArm(lower: () => HtmlNode | null): HtmlNode | null {
+  if (!standing) return lower();
+  const before = slotted;
+  slotted = EMPTY;
+  const lowered = lower();
+  slotted = {
+    element: slotted.element,
+    keepsWidth: before.keepsWidth && slotted.keepsWidth,
+    keepsHeight: before.keepsHeight && slotted.keepsHeight,
+    leaves: [...before.leaves, ...slotted.leaves],
+  };
+  return lowered;
+}
+
+/** What a node that draws again on its own just drew in the slot it stands in, or null in none (`outgrows`). */
+export function drawnInSlot(): Slotted | null {
+  return standing ? slotted : null;
+}
+
+/** Whether what was just drawn in the place of `drawn` keeps other axes than it, so that a wrapper sized by `drawn`, which
+ * was not lowered with it, has to be. */
+export function outgrows(drawn: Slotted | null): boolean {
+  if (!drawn?.leaves.some((leaf) => leaf.read)) return false;
+  markRead(slotted.leaves);
+  return slotted.keepsWidth !== drawn.keepsWidth || slotted.keepsHeight !== drawn.keepsHeight;
+}
+
+/** What a wrapper keeps was read from `leaves`, so no component between the two is lowered without it. */
+function markRead(leaves: readonly Leaf[]): void {
+  for (const leaf of leaves) {
+    leaf.read = true;
+    reachedFrom(leaf.within, openRecord());
   }
 }
 
 /** Runs `lower` with the slot carried to what `node` holds, or ended there. */
 export function inSlot(node: VisualNodeValue, lower: () => HtmlNode | null): HtmlNode | null {
   if (!standing) return lower();
-  const before = slotted;
   const lowered = withSlot(carriesTheSlot(node), lower);
-  settleSlot(node, lowered, before);
+  settleSlot(node, lowered);
   return lowered;
 }
 
@@ -192,17 +235,14 @@ function keptSize(node: VisualNodeValue): { width: boolean; height: boolean } {
   }
 }
 
-function settleSlot(node: VisualNodeValue, lowered: HtmlNode | null, before: Slotted): void {
+function settleSlot(node: VisualNodeValue, lowered: HtmlNode | null): void {
   if (!carriesTheSlot(node)) {
-    const kept = keptSize(node);
-    slotted = {
-      element: lowered,
-      keepsWidth: before.keepsWidth && kept.width,
-      keepsHeight: before.keepsHeight && kept.height,
-    };
+    const { width, height } = keptSize(node);
+    const leaves = [{ within: openRecord(), read: false }];
+    slotted = { element: lowered, keepsWidth: width, keepsHeight: height, leaves };
     return;
   }
-  if (node.nodeKind === 'pinned') slotted = { ...slotted, keepsHeight: before.keepsHeight };
+  if (node.nodeKind === 'pinned') slotted = { ...slotted, keepsHeight: true };
   const wraps = node.nodeKind === 'anchored' || isLayoutTransparent(node);
   if (
     !wraps ||
@@ -212,8 +252,7 @@ function settleSlot(node: VisualNodeValue, lowered: HtmlNode | null, before: Slo
   )
     return;
 
-  // What the wrapper keeps is read from what it holds, so a component there is not lowered without it.
-  reachedInto(lowered.children[0]);
+  markRead(slotted.leaves);
   for (const [property, value] of Object.entries(CELL))
     mergeAtomicDeclaration(lowered, property, value);
   if (slotted.keepsWidth) mergeAtomicDeclaration(lowered, 'justify-self', 'start');

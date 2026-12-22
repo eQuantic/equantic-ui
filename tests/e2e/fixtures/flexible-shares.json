@@ -20,6 +20,7 @@
     "column: a pinned box": ["0 40 240 24"],
     "row: a pinned box": ["40 0 200 24"],
     "row: a pinned box and no share": ["40 0 60 24"],
+    "column: a pinned box in a scroller that fills": ["0 40 240 24"],
     "column: an anchor": ["0 40 240 120"],
     "row: an anchor": ["40 0 200 160"],
     "row: an anchor around a fixed box": ["40 0 60 24"],

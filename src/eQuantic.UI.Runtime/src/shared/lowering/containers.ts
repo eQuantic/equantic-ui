@@ -22,7 +22,7 @@ import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
 import { BORDER_ALL, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderWidthEntries, chordId, comboboxOf, cssCursor, diffEntries, edge, element, isZeroRadii, laidOver, motionTransition, paddingEntries, partialBorder, prependClass, px, radiusValue, rigid, shadowList, shift, sidesAreAll, sizeValue, textControlOf, lentControlOf, transformValue, transitionValue, type StyleEntries } from './styles';
-import { CELL, isLayoutTransparent, lowerSlotted, outsideTheSlot, standsInForItsWidth } from './slot';
+import { CELL, isLayoutTransparent, lowerArm, lowerSlotted, outsideTheSlot, standsInForItsWidth } from './slot';
 import { buildsItsOwnNode, decorate, frameOf, liveInEnclosingArms, lowerNode, pathScope, showLayer, walkState, type PlaceRule } from './walk';
 
 /** The C# `Anchored.MotionLiftDp` twin — the open/close nudge toward the anchor. */
@@ -87,7 +87,8 @@ export function lowerOverlay(node: OverlayNode, context: LoweringContext, path: 
 /**
  * An item of a scroller's line that fills its viewport (C# twin: FillsViewport): it never shrinks under its
  * content, and it grows to the viewport on the scroll axis unless it states a length there, a fixed size or
- * the window's (`px`, `100vh` or `calc`), which stands, as it does on Photon and across under the line's stretch.
+ * the window's (`px`, `100vh` or `calc`), which stands, as it does on Photon and across under the line's stretch. So does
+ * a `Pinned`'s height, its content's (#2590); a WIDTH of the content's is a wrapper's, whose child may fill.
  * Through a wrapper that draws no box, the items are the first descendants that draw one (#1158).
  * The shrink is REPLACED, not added: a rigid child already says `flex-shrink: 0`, and two classes for one
  * property would leave the winner to the stylesheet's order and write a class set the C# side does not.
@@ -100,7 +101,8 @@ function fillsViewport(lowered: HtmlNode | null, horizontal: boolean): HtmlNode 
     return lowered;
   }
   const own = atomicDeclaration(lowered, horizontal ? 'width' : 'height')?.trim();
-  if (!own || !/(px|vh|vw)$|^calc\(/.test(own)) mergeAtomicDeclaration(lowered, 'flex-grow', '1');
+  const states = own && (/(px|vh|vw)$|^calc\(/.test(own) || (!horizontal && own === 'fit-content'));
+  if (!states) mergeAtomicDeclaration(lowered, 'flex-grow', '1');
   replaceAtomicDeclaration(lowered, 'flex-shrink', '0');
   return lowered;
 }
@@ -1409,9 +1411,10 @@ function mergeScrolledClasses(node: HtmlNode, classes: string): void {
 export function lowerAdaptive(
   node: AdaptiveNodeValue,
   path: string,
-  place: (arm: VisualNodeValue, path: string) => HtmlNode | null,
+  placeArm: (arm: VisualNodeValue, path: string) => HtmlNode | null,
   context: LoweringContext,
 ): HtmlNode {
+  const place = (arm: VisualNodeValue, armPath: string) => lowerArm(() => placeArm(arm, armPath));
   if (!node.medium && !node.expanded) {
     return place(node.compact, path + '/0') ?? element('div', { display: 'contents' });
   }

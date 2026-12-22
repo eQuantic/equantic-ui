@@ -479,3 +479,21 @@ child that keeps its content's size is put in a container that fills the slot an
 
 - **WHEN** a stack 90 tall positions, at `bottom: 10`, a `Pinned` around a box that fills its height and holds 12 of content
 - **THEN** the box is 12 tall and ends 10 above the stack's bottom, on the web and on Photon
+
+#### Scenario: A control in an arm of an adaptive node
+
+- **WHEN** the share holds an `AdaptiveNode` whose one arm is a box without a size and whose other is a `Pressable` around a
+  box of 60 by 24
+- **THEN** the pressable is 60 by 24 at the slot's start wherever its arm is shown, whichever of the two is written first
+
+#### Scenario: What a component or a moving value holds changes size
+
+- **WHEN** the share holds a control around a component, or an `AnimatedBuilder`, whose box starts or stops stating a size,
+  directly or through a wrapper that draws no box
+- **THEN** the control is as large as it is when the whole page is laid out again, and the rest of the page is as it was
+
+#### Scenario: A pinned child of a scroller whose content fills it
+
+- **WHEN** a `ScrollView` 100 tall whose content fills its viewport holds a `Pinned` around a box that fills its height and
+  holds 24 of content
+- **THEN** both are 24 tall, on the web and on Photon

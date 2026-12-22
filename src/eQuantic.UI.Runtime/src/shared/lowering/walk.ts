@@ -23,7 +23,7 @@ import { adaptiveGateOpen, atomizeEntries, hashDeclaration } from '../style-atom
 import type { VisualNodeValue } from '../nodes';
 import { collectBuilds, declarerAmong, lowerRecorded, patchableAt, replay, type LoweredRecord } from '../lowered-records';
 import { strategyOf, type LoweringContext } from './registry';
-import { inSlot, standInSlot, standsInSlot } from './slot';
+import { inSlot, lowerSlotted, standsInSlot } from './slot';
 
 /**
  * The contained failure as DOM — for the seams that own a whole tree rather than a node inside one:
@@ -272,9 +272,7 @@ function relowerRecord(record: LoweredRecord, frame: ElementFrame): HtmlNode | n
   const inputs = record.inputs as LoweringInputs;
   const node = record.position.configuration as unknown as VisualNodeValue;
   const drawn = { root: record.root, snapshot: record.snapshot };
-  const outer = walkAmbients();
-  setWalkAmbients(inputs.ambients);
-  try {
+  return lowerAlone(inputs.ambients, () => {
     const context: LoweringContext = { ...inputs.context, frame };
     // From the component position above the record's, where a lowering from the root stands when it
     // reaches it, so the record's own position is the one found (#1544).
@@ -287,6 +285,15 @@ function relowerRecord(record: LoweredRecord, frame: ElementFrame): HtmlNode | n
       ),
     );
     return replay(drawn, fresh);
+  });
+}
+
+/** Runs `lower` where `ambients` say it stands, for what is lowered alone, and puts the walk back. */
+function lowerAlone<T>(ambients: WalkAmbients, lower: () => T): T {
+  const outer = walkAmbients();
+  setWalkAmbients(ambients);
+  try {
+    return lowerSlotted(lower, ambients.inSlot);
   } finally {
     setWalkAmbients(outer);
   }
@@ -303,17 +310,22 @@ export function standAt(context: LoweringContext, horizontalAxis: boolean | null
 /**
  * Lowers `node` again where `stand` was, in `frame`, outside any render: a node that moves a subtree of its own on a
  * frame of the browser's, without a build of the component above it, lowers what it built so, and the caller
- * reconciles the result (the C# twin has no such door: the server draws once).
+ * reconciles the result (the C# twin has no such door: the server draws once). `drew` runs where the node stands, once it
+ * is lowered.
  */
-export function lowerAgain(stand: LoweringStand, frame: ElementFrame, node: VisualNodeValue, path: string): HtmlNode | null {
-  const outer = walkAmbients();
-  setWalkAmbients(stand.ambients);
-  try {
+export function lowerAgain(
+  stand: LoweringStand,
+  frame: ElementFrame,
+  node: VisualNodeValue,
+  path: string,
+  drew: () => void,
+): HtmlNode | null {
+  return lowerAlone(stand.ambients, () => {
     const context: LoweringContext = { ...stand.context, frame };
-    return runLoweringWalk(() => inPartsWalk(() => lowerNode(node, context, stand.horizontalAxis, path)));
-  } finally {
-    setWalkAmbients(outer);
-  }
+    const lowered = runLoweringWalk(() => inPartsWalk(() => lowerNode(node, context, stand.horizontalAxis, path)));
+    drew();
+    return lowered;
+  });
 }
 
 // Registered here rather than imported by the page bases: see `setRootLowering`.
@@ -430,7 +442,6 @@ function setWalkAmbients(ambients: WalkAmbients): void {
   walkState.inDisabledControl = ambients.inDisabledControl;
   walkState.inControl = ambients.inControl;
   walkState.enclosingGates = ambients.enclosingGates;
-  standInSlot(ambients.inSlot);
 }
 
 /**

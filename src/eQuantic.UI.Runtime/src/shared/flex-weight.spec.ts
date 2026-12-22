@@ -6,7 +6,7 @@ import { photonTheme } from './design-system.generated';
 import { lowerVisualNode } from './lowering';
 import type { LoweringContext } from './lowering';
 import { effectiveStyle } from './style-atomizer';
-import { Theme } from './vocabulary';
+import { AdaptiveNode, Theme } from './vocabulary';
 
 /**
  * The weight an app writes is the weight that renders (#680), on the twin. C# cross-pin:
@@ -81,6 +81,27 @@ describe('a Flexible of weight zero (C# cross-pin)', () => {
     const pinned = slotOf(new Pinned(new Box()));
     expect(pinned).toContain('align-self: start');
     expect(pinned).not.toContain('justify-self');
+  });
+
+  it('sizes what an arm holds by that arm alone, and what wraps the arms by them all (#2590)', () => {
+    const fixed = new Box({ width: { kind: 'fixed', value: 60 }, height: { kind: 'fixed', value: 24 } } as never);
+    const button = (box: Box) => new Pressable(box, () => {});
+    for (const boxes of [
+      [new Box(), fixed],
+      [fixed, new Box()],
+    ]) {
+      const arms = new AdaptiveNode(button(boxes[0]) as never, null, button(boxes[1]) as never);
+      const row = new Row(0);
+      row.add(new Flexible(new Group(arms as never, { label: 'group' }) as never));
+      const group = lowerVisualNode(row as never, ctx).children[0].children[0];
+      expect(effectiveStyle(group)).not.toContain('align-self');
+      const styles = group.children[0].children.map((gate) => effectiveStyle(gate.children[0]) ?? '');
+      expect(styles).toHaveLength(2);
+      styles.forEach((style, arm) => {
+        if (boxes[arm] === fixed) expect(style).toContain('justify-self: start');
+        else expect(style).not.toContain('justify-self');
+      });
+    }
   });
 
   it('leaves a wrapper outside a share as it was (#2590)', () => {

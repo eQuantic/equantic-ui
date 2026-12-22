@@ -19,7 +19,7 @@
 
 import { BoxConstraints } from './value-types';
 import { num } from './css-values';
-import { elementEngine } from './element-engine';
+import { buildAbove } from './build-above';
 import type { Element as Position } from './components/Element';
 import type { VisualNodeValue } from './nodes';
 import { DISPOSABLE, nodeStateFor, type NodeState } from './node-states';
@@ -152,21 +152,6 @@ export function roomOf(view: HTMLElement): BoxConstraints {
 function restore(style: CSSStyleDeclaration, property: string, value: string): void {
   if (value) style.setProperty(property, value);
   else style.removeProperty(property);
-}
-
-/**
- * Marks the nearest component above `position` to build: the one whose build holds the builder. A
- * builder no component holds stands in the page's own tree, whose page renders it again.
- */
-function buildAbove(position: Position | null, renderPage: (() => void) | null): void {
-  const { ComponentElement } = elementEngine();
-  for (let at = position?.parent ?? null; at; at = at.parent) {
-    if (at instanceof ComponentElement) {
-      at.markNeedsBuild();
-      return;
-    }
-  }
-  renderPage?.();
 }
 
 /** The builders the latest passes declared, by their position's id, until the commit reads them. */
