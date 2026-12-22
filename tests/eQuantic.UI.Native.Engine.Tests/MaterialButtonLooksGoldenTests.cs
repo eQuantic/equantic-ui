@@ -147,14 +147,13 @@ public class MaterialButtonLooksGoldenTests
             var ink = TokenCss.ValueAt(token.Label.WithOpacity(token.LabelOpacity), ContrastLevel.Standard);
             if (!css.Contains(ink, StringComparison.Ordinal)) failures.Add($"{Kinds[i].Name}: the label is not {ink}");
 
-            // The elevation's shadow: the theme's level, and none of the others (a focus ring is a shadow too, so a rule that
-            // merely says box-shadow proves nothing of the level).
-            foreach (var level in new[] { 1, 2 })
+            // The elevation's shadow: the theme's level is among the rules. A state's rules are written beside the rest, so the
+            // other levels may be too; the exact level of each state is held on the box itself (MaterialButtonsTests) and on
+            // Photon's pixels above, and level 0 has no shadow of its own to find.
+            if (token.Elevation > 0)
             {
-                var shadow = TokenCss.Shadow(M.Elevation(level));
-                var has = css.Contains(shadow, StringComparison.Ordinal);
-                if (level == token.Elevation && !has) failures.Add($"{Kinds[i].Name}: no shadow of level {level} ({shadow})");
-                if (level != token.Elevation && has) failures.Add($"{Kinds[i].Name}: a shadow of level {level}, where the token says {token.Elevation}");
+                var shadow = TokenCss.Shadow(M.Elevation(token.Elevation));
+                if (!css.Contains(shadow, StringComparison.Ordinal)) failures.Add($"{Kinds[i].Name}: no shadow of level {token.Elevation} ({shadow})");
             }
         }
         failures.Should().BeEmpty($"{look}: the web draws each kind as Material states it");

@@ -293,11 +293,11 @@ it apart from the label, arrives as `Icon` and reshapes nothing.
 
 | Member | The look |
 |---|---|
-| `All` | `Role = Label`, `Type = TypeStyle.OfSize(13, FontWeight.SemiBold, 0.1f)` |
-| `Primary`, `Secondary`, `Destructive`, `Success`, `Warning`, `Info`, `Tertiary` | `Background = Base`, `Foreground = OnBase`, `Hover = { Background = Hover }`, `Pressed = { Background = Pressed }` |
-| `Outline` | `Foreground = OnBase`, `BorderWidth = 1`, `BorderColor = BorderStrong`, `Hover` and `Pressed` `{ Background = SurfaceSubtle }` |
-| `Ghost` | `Foreground = OnBase`, `Hover` and `Pressed` `{ Background = SurfaceSubtle }` |
-| `Link` | `Foreground = OnBase`, `Padding = EdgeInsets.Symmetric(6, 0)` |
+| `All` | `Foreground = OnBase`, `Role = Label`, `Type = TypeStyle.OfSize(13, FontWeight.SemiBold, 0.1f)`: the ink on the container is every kind's, so it is stated once (the census read a `Foreground` each kind restated as a member nothing moves) |
+| `Primary`, `Secondary`, `Destructive`, `Success`, `Warning`, `Info`, `Tertiary` | `Background = Base`, `Hover = { Background = Hover }`, `Pressed = { Background = Pressed }` |
+| `Outline` | `BorderWidth = 1`, `BorderColor = BorderStrong`, `Hover` and `Pressed` `{ Background = SurfaceSubtle }` |
+| `Ghost` | `Hover` and `Pressed` `{ Background = SurfaceSubtle }` |
+| `Link` | `Padding = EdgeInsets.Symmetric(6, 0)` |
 
 with `MinWidth = Sizing.ButtonMinWidth`. `PhotonTheme.Button` answers it, which is the issue's "PhotonTheme
 states the ten recipes", and a `Button` resolves

@@ -38,7 +38,7 @@ internal sealed class SlotLeaf(ThemeSlot slot, string path, IReadOnlyList<Proper
         else if (type == typeof(ThemeColor)) found = [.. StyleSample.Tokens.Select(token => (object)(ThemeColor)token)];
         else if (type == typeof(CornerRadii)) found = [new CornerRadii(7), new CornerRadii(3, 5, 7, 9)];
         else if (type == typeof(TransitionSpec)) found = [TransitionSpec.Colors(123), TransitionSpec.All(321)];
-        else if (type == typeof(TypeStyle)) found = [TypeStyle.OfSize(19, FontWeight.Bold, 0.5f), TypeStyle.OfSize(23, FontWeight.Light, 0.25f)];
+        else if (type == typeof(TypeStyle)) found = [TypeStyle.OfSize(19, FontWeight.Bold, 0.5f, 1.1f), TypeStyle.OfSize(23, FontWeight.Light, 0.25f, 1.2f)];
         else if (StyleSample.IsWhole(type) || StyleSurface.ElementOf(type) is not null)
         {
             var step = new StyleStep(chain[^1].Name, chain[^1].DeclaringType!, chain[^1].PropertyType);

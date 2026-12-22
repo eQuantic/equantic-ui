@@ -45,7 +45,6 @@ public sealed record ButtonTheme
         var filled = new PartStyle
         {
             Background = ColorRole.Base,
-            Foreground = ColorRole.OnBase,
             Hover = new PartDiff { Background = ColorRole.Hover },
             Pressed = new PartDiff { Background = ColorRole.Pressed },
         };
@@ -56,7 +55,8 @@ public sealed record ButtonTheme
             MinWidth = Sizing.ButtonMinWidth,
             Container = new VariantStyles
             {
-                All = new PartStyle { Role = TypeRole.Label, Type = TypeStyle.OfSize(13, FontWeight.SemiBold, 0.1f) },
+                // Every kind's label is the ink on its container, in the label's type.
+                All = new PartStyle { Foreground = ColorRole.OnBase, Role = TypeRole.Label, Type = TypeStyle.OfSize(13, FontWeight.SemiBold, 0.1f) },
                 Primary = filled,
                 Secondary = filled,
                 Destructive = filled,
@@ -66,15 +66,14 @@ public sealed record ButtonTheme
                 Tertiary = filled,
                 Outline = new PartStyle
                 {
-                    Foreground = ColorRole.OnBase,
                     BorderWidth = 1,
                     BorderColor = ColorRole.BorderStrong,
                     Hover = quiet,
                     Pressed = quiet,
                 },
-                Ghost = new PartStyle { Foreground = ColorRole.OnBase, Hover = quiet, Pressed = quiet },
+                Ghost = new PartStyle { Hover = quiet, Pressed = quiet },
                 // Link is an inline-text control: no fill ever, minimal padding (spec A12).
-                Link = new PartStyle { Foreground = ColorRole.OnBase, Padding = EdgeInsets.Symmetric(6, 0) },
+                Link = new PartStyle { Padding = EdgeInsets.Symmetric(6, 0) },
             },
         };
     }
