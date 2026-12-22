@@ -14,6 +14,7 @@
 ## 3. The pins
 
 - [x] 3.1 The transpiled pins (`EQ_UPDATE_TRANSPILED=1`) were regenerated and none moved: no call the shipped sources write passes a `static readonly` field out of order today, since the spacing steps are still constants. Slice 5 of #2448 is the first to meet the rule in a pin. The IR migration baseline does not grow. Verify: the Compiler and Conformance suites pass in full.
+- [x] 3.2 From the review of the pull request: a reference assembly, a constructed type with a static constructor, a constructor that reads or writes an object that may be null, and a conversion to a nullable tuple each keep the temporary. Verify: the four cases of `AStaticReadonlyReadKeepsItsPlaceTests` that name them fail before the fix.
 
 ## 4. The record
 

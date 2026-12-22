@@ -54,8 +54,12 @@ read once from the first access on and never again assigned, so it joins them wh
    `ConstructionsOnly` reads the IL of the static constructor and of every constructor it calls, and accepts
    literals, reads and writes of the type's own statics, stores into the object being built, and calls of
    constructors of the assembly or of `System.Object`'s. A call to any other method, a read or write of another
-   type's field, an exception region, an array or a division answers no, and so does an image with no file to read
-   (a reference assembly). No is always safe: it keeps the temporary. The vocabulary's statics an app passes
+   type's field or of another object's, a branch, an exception region, an array or a division answers no, and so
+   does the construction of a type that declares a static constructor, which the first construction runs. An image
+   with no file to read answers no, and so does a reference assembly, which says it is one with
+   `ReferenceAssemblyAttribute`: it is what a build hands eqc for a project it references, and it leaves the static
+   constructor out, so its types read as ones that initialize nothing (measured on a library written both ways).
+   No is always safe: it keeps the temporary. The vocabulary's statics an app passes
    (`SizeValue.Fill`, `EdgeInsets.Zero`, `Color.Black`, and the spacing steps of #2448) are held by a test that
    fails when one of them stops being built from values, naming it.
 4. **The argument is the one the bound tree passes.** The operation asked is the `IArgumentOperation`'s value,

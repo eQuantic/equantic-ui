@@ -15,13 +15,16 @@ argument that runs nothing and that nothing written after it changes SHALL be pa
 held in no temporary: a lambda, a compile-time constant, and a read of a `static readonly` field whose
 type shows no initialization. A type of source shows none when the emitter keeps its statics as plain fields; a
 type read from an assembly when it is `beforefieldinit` and its static constructor only builds values, which is
-read from its IL. That is decided from the bound tree and the metadata, never from a name, on the argument the
+read from its IL: none of the types it builds declares a static constructor, and no constructor reads or writes an
+object other than the one it builds. A reference assembly holds no static constructor to read, so none of its types
+does. That is decided from the bound tree and the metadata, never from a name, on the argument the
 call passes: through the implicit identity, numeric, reference, boxing and nullable conversions, and no other. An
 argument SHALL keep its place when reading it runs code or can throw where it stands: a read of a field of a type
 that declares a static constructor, which runs at the first read; of a type whose initializer is not a constant
 (the twin runs it at the first read, and .NET never after the arguments written later); of a field that is not
 read-only; a read inside the type's own initializers; and a value converted by a user-defined conversion, which
-C# inserts at the parameter, by a tuple conversion, or by an explicit conversion. A constructor call read from the
+C# inserts at the parameter, by a tuple conversion, one to a nullable tuple included, or by an explicit conversion. A
+constructor call read from the
 bound tree (`new`, `: base(...)`, `: this(...)`) SHALL hold every argument that does something, as it does.
 
 #### Scenario: Named arguments out of order
@@ -84,6 +87,11 @@ bound tree (`new`, `: base(...)`, `: this(...)`) SHALL hold every argument that 
   static constructor builds values only
 - **THEN** it is held in no temporary, and a type that declares a static constructor, calls a method in its
   initializer, or builds a value through a constructor that does something, keeps its place among the arguments
+
+#### Scenario: A static readonly field of a type read from a reference assembly
+
+- **WHEN** `Pair(b: Lib.Small, a: Log(1))` runs, `Lib` read from the reference assembly of a project the app references
+- **THEN** it keeps its place among the arguments, whatever its initializer does
 
 #### Scenario: A conversion that can throw
 

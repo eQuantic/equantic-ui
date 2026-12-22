@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Emit;
 using Xunit;
 
 namespace eQuantic.UI.Compiler.Tests;
@@ -23,6 +24,7 @@ public class AStaticReadonlyReadKeepsItsPlaceTests
             public static readonly int Small = 4;
             public static readonly int Big = 300;
             public static readonly object Boxed = "text";
+            public static readonly (int, int) Both = (1, 2);
             public static int Moving = 4;
             public const int Fixed = 5;
         }
@@ -52,6 +54,7 @@ public class AStaticReadonlyReadKeepsItsPlaceTests
             public static string PairLong(long a, long b) => a + "," + b;
             public static string Pay(int a, Money b) => a + ":" + b.Value;
             public static string Hold(int a, object b) => a + ":" + b;
+            public static string PayBoth(int a, (Money, int)? b) => a + ":" + b.HasValue;
         }
         """;
 
@@ -135,8 +138,14 @@ public class AStaticReadonlyReadKeepsItsPlaceTests
             .Should().Contain(Held, "the constant is converted by a call at the parameter");
     }
 
-    /// <summary>A library written to a file and read as a package's assembly is, since the IL is read from it.</summary>
-    private static readonly PortableExecutableReference Library = Compile("""
+    [Fact]
+    public void ATupleWhoseElementsConvertAtANullableParameter_KeepsItsTemporary()
+    {
+        Emit("Pairs.PayBoth(b: Steps.Both, a: Pairs.Log(1))")
+            .Should().Contain(Held, "an element of the tuple is converted by a call, which the conversion to a nullable tuple does not say");
+    }
+
+    private const string LibrarySource = """
         public static class Probe
         {
             public static int Hits;
@@ -181,9 +190,51 @@ public class AStaticReadonlyReadKeepsItsPlaceTests
         {
             public static readonly Noisy Origin = new(1);
         }
-        """);
 
-    private static PortableExecutableReference Compile(string source)
+        public sealed class Announced
+        {
+            static Announced() { Probe.Hit(); }
+            public readonly int X;
+            public Announced(int x) { X = x; }
+        }
+
+        public static class LibBuildsAnnounced
+        {
+            public static readonly Announced Origin = new(1);
+        }
+
+        public sealed class Copy
+        {
+            public int X;
+            public Copy(Copy other) { X = other.X; }
+        }
+
+        public static class LibReadsNull
+        {
+            public static readonly Copy Origin = new(null);
+        }
+
+        public sealed class Mark
+        {
+            public int X;
+            public Mark(Mark other) { other.X = 1; }
+        }
+
+        public static class LibWritesNull
+        {
+            public static readonly Mark Origin = new(null);
+        }
+        """;
+
+    /// <summary>A library written to a file and read as a package's assembly is, since the IL is read from it.</summary>
+    private static readonly PortableExecutableReference Library = Compile(LibrarySource, new EmitOptions());
+
+    /// <summary>The same library as a build hands it to eqc when the app references its project: the assembly the
+    /// compiler writes under <c>obj/ref</c>, with no body and no private member.</summary>
+    private static readonly PortableExecutableReference LibraryOfAProject =
+        Compile(LibrarySource, new EmitOptions(metadataOnly: true, includePrivateMembers: false));
+
+    private static PortableExecutableReference Compile(string source, EmitOptions options)
     {
         var compilation = CSharpCompilation.Create("Library", [CSharpSyntaxTree.ParseText(source)],
             ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
@@ -192,13 +243,16 @@ public class AStaticReadonlyReadKeepsItsPlaceTests
                 .Select(path => (MetadataReference)TestReferences.Of(path)),
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
         var path = Path.Combine(Directory.CreateTempSubdirectory("eq-static-readonly-").FullName, "Library.dll");
-        var emitted = compilation.Emit(path);
-        emitted.Success.Should().BeTrue(string.Join("\n", emitted.Diagnostics));
+        using (var file = File.Create(path))
+        {
+            var emitted = compilation.Emit(file, options: options);
+            emitted.Success.Should().BeTrue(string.Join("\n", emitted.Diagnostics));
+        }
         return (PortableExecutableReference)TestReferences.Of(path);
     }
 
-    private static string EmitAgainstTheLibrary(string body) => TestHelper.ConvertClass(
-        $"{Types}\npublic string Run() {{ return {body}; }}", references: [Library]);
+    private static string EmitAgainstTheLibrary(string body, PortableExecutableReference? library = null) => TestHelper.ConvertClass(
+        $"{Types}\npublic string Run() {{ return {body}; }}", references: [library ?? Library]);
 
     [Fact]
     public void AStaticReadonlyFieldOfAnAssemblysTypeThatOnlyHoldsAConstant_IsPassedWhereItIsWritten()
@@ -233,6 +287,23 @@ public class AStaticReadonlyReadKeepsItsPlaceTests
     {
         EmitAgainstTheLibrary("Pairs.Hold(b: LibNoisy.Origin, a: Pairs.Log(1))")
             .Should().Contain(Held, "the constructor the initializer calls does something");
+    }
+
+    [Theory]
+    [InlineData("LibBuildsAnnounced", "the first construction of the type runs its static constructor")]
+    [InlineData("LibReadsNull", "the constructor reads a field of an object that is null, which throws")]
+    [InlineData("LibWritesNull", "the constructor writes a field of an object that is null, which throws")]
+    public void AStaticReadonlyFieldBuiltByAConstructorThatCanBeSeen_KeepsItsTemporary(string type, string why)
+    {
+        EmitAgainstTheLibrary($"Pairs.Hold(b: {type}.Origin, a: Pairs.Log(1))").Should().Contain(Held, why);
+    }
+
+    /// <summary>A reference assembly holds no static constructor, whatever the type's initializer does.</summary>
+    [Fact]
+    public void AStaticReadonlyFieldReadFromAReferenceAssembly_KeepsItsTemporary()
+    {
+        EmitAgainstTheLibrary("Pairs.Pair(b: LibLazy.Small, a: Pairs.Log(1))", LibraryOfAProject)
+            .Should().Contain(Held, "nothing in the image says that the initializer calls a method");
     }
 
     /// <summary>

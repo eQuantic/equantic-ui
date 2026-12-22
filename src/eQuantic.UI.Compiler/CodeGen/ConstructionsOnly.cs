@@ -13,11 +13,13 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// at or before the first read, so a call that passes one of its statics may read it where it is written only if
 /// WHEN the initializer runs shows nowhere. That holds for an initializer made of literals, reads of the type's
 /// own fields and the construction of values, whose constructors do the same: each is read from the IL of the
-/// assembly, and the first instruction that could do anything else (a call, a read or a write of a field of
-/// another type, a throw, a division, an array) answers no.
+/// assembly, and the first instruction that could do anything else (a call, a read of another object's field, a
+/// write to one that is not the object being built, a throw, a division, an array) answers no.
 /// <para>
-/// The answer is conservative, and no is always safe: it keeps the argument in its place. An assembly whose
-/// bodies cannot be read (a reference assembly, an image with no file) answers no too.
+/// The answer is conservative, and no is always safe: it keeps the argument in its place. An image with no file
+/// answers no too, and so does a reference assembly, which is what a build hands eqc for a project it references:
+/// it leaves every private member out, the static constructor among them, so each of its types reads as one
+/// whose initializer does nothing.
 /// </para>
 /// </summary>
 internal sealed class ConstructionsOnly(PEReader image)
@@ -32,7 +34,7 @@ internal sealed class ConstructionsOnly(PEReader image)
         .ToDictionary(code => (ushort)code.Value);
 
     /// <summary>What a body that only builds values may do: load constants and locals, move between them, take the
-    /// address of a local to initialize it, add and compare, branch, and return.</summary>
+    /// address of a local to initialize it, add and compare, and return. It branches nowhere, so what is read is what runs.</summary>
     private static readonly HashSet<ILOpCode> Plain =
     [
         ILOpCode.Nop, ILOpCode.Ldnull, ILOpCode.Ldstr, ILOpCode.Ldc_i4, ILOpCode.Ldc_i4_s, ILOpCode.Ldc_i8,
@@ -46,7 +48,6 @@ internal sealed class ConstructionsOnly(PEReader image)
         ILOpCode.Conv_u1, ILOpCode.Conv_u2, ILOpCode.Conv_u4, ILOpCode.Conv_u8, ILOpCode.Conv_r_un,
         ILOpCode.Add, ILOpCode.Sub, ILOpCode.Mul, ILOpCode.Neg, ILOpCode.Not, ILOpCode.And, ILOpCode.Or, ILOpCode.Xor,
         ILOpCode.Shl, ILOpCode.Shr, ILOpCode.Shr_un, ILOpCode.Ceq, ILOpCode.Cgt, ILOpCode.Clt, ILOpCode.Cgt_un, ILOpCode.Clt_un,
-        ILOpCode.Br, ILOpCode.Br_s, ILOpCode.Brtrue, ILOpCode.Brtrue_s, ILOpCode.Brfalse, ILOpCode.Brfalse_s,
     ];
 
     /// <summary>Whether the static constructor of the type that <paramref name="type"/> names does nothing but
@@ -54,6 +55,7 @@ internal sealed class ConstructionsOnly(PEReader image)
     public bool Holds(TypeDefinitionHandle type)
     {
         var reader = image.GetMetadataReader();
+        if (IsReferenceAssembly(reader)) return false;
         var definition = reader.GetTypeDefinition(type);
         foreach (var handle in definition.GetMethods())
             if (reader.GetString(reader.GetMethodDefinition(handle).Name) == ".cctor")
@@ -72,21 +74,31 @@ internal sealed class ConstructionsOnly(PEReader image)
         if (body.ExceptionRegions.Length > 0) return false;
 
         var il = body.GetILReader();
+        // What the statement being read loaded first, which a store that ends it writes to.
+        ILOpCode? loadedFirst = null;
         while (il.RemainingBytes > 0)
         {
             var first = il.ReadByte();
             var value = first == 0xFE ? (ushort)(0xFE00 | il.ReadByte()) : first;
             if (!Table.TryGetValue(value, out var code)) return false;
             var opcode = (ILOpCode)value;
-            if (Plain.Contains(opcode)) Skip(ref il, code);
+            loadedFirst ??= opcode;
+            if (opcode == ILOpCode.Stfld)
+            {
+                // The object being built is never null, and nothing else holds it yet. Another one may be null.
+                if (owner is not null || loadedFirst != ILOpCode.Ldarg_0) return false;
+                Skip(ref il, code);
+            }
+            else if (Plain.Contains(opcode)) Skip(ref il, code);
             else if (!Allowed(opcode, ref il, reader, owner, depth)) return false;
+            // What leaves nothing on the stack ends the statement, or takes from it what was loaded first.
+            if (code.StackBehaviourPush == StackBehaviour.Push0 || opcode == ILOpCode.Call) loadedFirst = null;
         }
         return true;
     }
 
     /// <summary>Whether <paramref name="opcode"/>, which is not a plain one, is one a body may have, reading its
-    /// operand: a construction, a read or a write of a field of the type itself (a static constructor) or of the
-    /// object being built (a constructor).</summary>
+    /// operand: a construction, or a read or a write of a static of the type itself (a static constructor).</summary>
     private bool Allowed(ILOpCode opcode, ref BlobReader il, MetadataReader reader, TypeDefinitionHandle? owner, int depth)
     {
         switch (opcode)
@@ -96,22 +108,24 @@ internal sealed class ConstructionsOnly(PEReader image)
             case ILOpCode.Stsfld or ILOpCode.Ldsfld or ILOpCode.Ldsflda:
                 return owner is { } type && MetadataTokens.EntityHandle(il.ReadInt32()) is { Kind: HandleKind.FieldDefinition } field
                     && reader.GetFieldDefinition((FieldDefinitionHandle)field).GetDeclaringType() == type;
-            case ILOpCode.Stfld or ILOpCode.Ldfld:
-                return owner is null && MetadataTokens.EntityHandle(il.ReadInt32()) is { Kind: HandleKind.FieldDefinition };
             default:
                 return false;
         }
     }
 
     /// <summary>Whether the call's target is the constructor of a type of this assembly that only builds values, or
-    /// the one of <c>System.Object</c>, which a constructor calls first and which does nothing.</summary>
+    /// the one of <c>System.Object</c>, which a constructor calls first and which does nothing. The first construction
+    /// of a type that declares a static constructor runs it, so that one is no construction alone.</summary>
     private bool IsConstruction(EntityHandle target, MetadataReader reader, int depth)
     {
         switch (target.Kind)
         {
             case HandleKind.MethodDefinition:
                 var method = (MethodDefinitionHandle)target;
-                return reader.GetString(reader.GetMethodDefinition(method).Name) == ".ctor" && Holds(method, null, depth + 1);
+                var definition = reader.GetMethodDefinition(method);
+                return reader.GetString(definition.Name) == ".ctor"
+                    && reader.GetTypeDefinition(definition.GetDeclaringType()).Attributes.HasFlag(TypeAttributes.BeforeFieldInit)
+                    && Holds(method, null, depth + 1);
             case HandleKind.MemberReference:
                 var member = reader.GetMemberReference((MemberReferenceHandle)target);
                 return reader.GetString(member.Name) == ".ctor" && member.Parent.Kind == HandleKind.TypeReference
@@ -122,7 +136,14 @@ internal sealed class ConstructionsOnly(PEReader image)
         }
     }
 
-    /// <summary>Moves past the operand of a plain opcode.</summary>
+    /// <summary>Whether the image is a reference assembly, which says so of itself with <c>ReferenceAssemblyAttribute</c>.</summary>
+    private static bool IsReferenceAssembly(MetadataReader reader) =>
+        reader.IsAssembly && reader.GetAssemblyDefinition().GetCustomAttributes().Any(handle =>
+            reader.GetCustomAttribute(handle).Constructor is { Kind: HandleKind.MemberReference } constructor
+            && reader.GetMemberReference((MemberReferenceHandle)constructor).Parent is { Kind: HandleKind.TypeReference } attribute
+            && reader.GetString(reader.GetTypeReference((TypeReferenceHandle)attribute).Name) == "ReferenceAssemblyAttribute");
+
+    /// <summary>Moves past the operand of an opcode.</summary>
     private static void Skip(ref BlobReader il, OpCode code)
     {
         var bytes = code.OperandType switch
