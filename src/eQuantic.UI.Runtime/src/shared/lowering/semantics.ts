@@ -200,6 +200,12 @@ function mergeReading(child: HtmlNode, prefix: string, heading = false): string 
       if (saysSomething(node)) ids.push(idOf(node, `${prefix}-${next++}`));
       return;
     }
+    if (heading && namedByAuthor(node) && mergeHolds(node, control, true)) {
+      // A part its author named over a control names the heading by that name and is not hidden, for the same reason. A
+      // group says its name and is then read into.
+      ids.push(idOf(node, `${prefix}-${next++}`));
+      if (readsAsOne(node)) return;
+    }
     if (mergeHolds(node, control, namedByAuthor(node)) || !readsAsOne(node)) {
       for (const inner of node.children) collect(inner);
       return;
@@ -250,12 +256,16 @@ function firstMergeControl(node: HtmlNode): HtmlNode | null {
 }
 
 /** Whether an element is a text with a run that links: runs and nothing else, one of them an `a` (C# twin:
- *  IsLinkedText). A link of its own is a control and holds what it wraps. */
+ *  IsLinkedText). A link of its own is a control and holds what it wraps. A run bears an id only when an inner merge
+ *  took it, and that text names nothing any more. */
 function isLinkedText(node: HtmlNode): boolean {
   return (
     node.children.length > 0 &&
     node.children.every(
-      (run) => (run.tag === 'span' || run.tag === 'a') && run.children.every((leaf) => leaf.tag === '#text'),
+      (run) =>
+        (run.tag === 'span' || run.tag === 'a') &&
+        run.attributes['id'] === undefined &&
+        run.children.every((leaf) => leaf.tag === '#text'),
     ) &&
     node.children.some(isMergeControl)
   );

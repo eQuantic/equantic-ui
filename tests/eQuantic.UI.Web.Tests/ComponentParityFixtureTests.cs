@@ -501,6 +501,14 @@ public class ComponentParityFixtureTests
             new Pressable(new Text("Choose an account", TypeRole.BodyM, Theme.TextPrimary), () => { })), 1), NoPresses),
         ("merge-a-heading-that-is-a-link", new MergeSemantics(new Text("", TypeRole.Title, Theme.TextPrimary,
             spans: [new TextRun("Acme") { Destination = "/home" }]), 1), NoPresses),
+        // Named by its author over a control, and a linked text an inner merge took first.
+        ("merge-a-heading-named-over-a-link", new MergeSemantics(new Semantics(
+            new Link("/", new Image("/logo.png", 96, 24))) { Label = "Acme" }, 1), NoPresses),
+        ("merge-a-heading-of-a-named-group", new MergeSemantics(new Group(Line(false,
+            new Text("beta", TypeRole.Caption, Theme.TextPrimary),
+            new Pressable(new Text("Choose", TypeRole.BodyM, Theme.TextPrimary), () => { }))) { Label = "Acme" }, 1), NoPresses),
+        ("merge-a-heading-around-a-merged-link", new MergeSemantics(new MergeSemantics(new Text("", TypeRole.Title, Theme.TextPrimary,
+            spans: [new TextRun("Welcome to "), new TextRun("Acme") { Destination = "/home" }])), 1), NoPresses),
         // The navigation's content half (#1611): a title that is not a string, and destinations that are nodes.
         ("app-bar-row-title", new AppBar(Line(false, new Text("Acme"), new Text("beta", TypeRole.Caption)),
             actions: [new IconButton(new Icon(Icons.Search), "Search"), new Text("Help")]), NoPresses),

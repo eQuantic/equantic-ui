@@ -3,7 +3,7 @@ import { lowerVisualNode } from './lowering';
 import type { LoweringContext } from './lowering';
 import { photonTheme } from './design-system.generated';
 import type { HtmlNode } from '../core/types';
-import { Image, MergeSemantics, Pressable, Row, Text, TextRun } from './vocabulary';
+import { Group, Image, Link, MergeSemantics, Pressable, Row, Semantics, Text, TextRun } from './vocabulary';
 import type { VisualNodeValue } from './nodes';
 
 /**
@@ -90,8 +90,8 @@ describe('a merged subtree that is one heading, in the browser', () => {
     expect(button.attributes['aria-labelledby']).toBeUndefined();
   });
 
-  it('a heading with nothing to say is no heading: neither the tag nor the role', () => {
-    const tree = lower(new MergeSemantics(text('', 'title'), 1));
+  it.each(['', '  '])('a heading with nothing to say (%j) is no heading: neither the tag nor the role', (title) => {
+    const tree = lower(new MergeSemantics(text(title, 'title'), 1));
 
     expect(tree.tag).toBe('div');
     expect(headings(tree)).toHaveLength(0);
@@ -120,6 +120,30 @@ describe('a merged subtree that is one heading, in the browser', () => {
     expect(nameOf(tree, tree)).toBe('Acme');
     expect([...walk(tree)].some((node) => node.tag === 'a')).toBe(true);
     expect([...walk(tree)].some((node) => node.attributes['aria-hidden'] === 'true')).toBe(false);
+  });
+
+  it.each([
+    ['a part', Semantics],
+    ['a group', Group],
+  ])('%s its author named over a control names the heading, and is not hidden', (_, Named) => {
+    const tree = lower(new MergeSemantics(new Named(new Link('/', new Image('/logo.png', 96, 24)), { label: 'Acme' }), 1));
+
+    expect(tree.attributes['role']).toBe('heading');
+    expect(tree.attributes['aria-level']).toBe('1');
+    expect(nameOf(tree, tree)).toBe('Acme');
+    expect([...walk(tree)].some((node) => node.attributes['aria-hidden'] === 'true')).toBe(false);
+  });
+
+  it('a linked text an inner merge took names no heading around it', () => {
+    const linked = new Text('', 'title', photonTheme.textPrimary, 0, null, false, false, null, 0, false, false, [
+      new TextRun('Welcome to '),
+      new TextRun('Acme', null, false, { destination: '/home' }),
+    ]);
+    const tree = lower(new MergeSemantics(new MergeSemantics(linked), 1));
+
+    expect(headings(tree)).toHaveLength(0);
+    const link = [...walk(tree)].find((node) => node.tag === 'a')!;
+    expect(nameOf(link, tree)).toBe('Welcome to Acme');
   });
 
   it('no level is a merge that is no heading', () => {

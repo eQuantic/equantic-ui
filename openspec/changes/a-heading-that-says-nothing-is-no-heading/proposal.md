@@ -11,6 +11,9 @@ names from its content, so the button's words were the heading's name on the web
 - The web decides that a merge's host is a heading after it has read the merge's parts, and only when one of them says
   something. Otherwise the host is a plain one around what it draws: no `h1`-`h6`, no `role="heading"`, no `aria-level`.
   It is the rule `SemanticsVisitor` already applies on Photon, and the server and the browser apply it alike.
+- A text with a link in it, and a part or a group its author named over a control, name the heading and are not hidden.
+  Hiding either would hide the control, and leaving it out would take the heading from a title Photon announces.
+- Photon leaves a name of spaces out of a merge, as the web does, so a title of spaces is no heading there either.
 - The host keeps its size and its cap, so nothing draws differently.
 
 Nothing an app writes changes, and the public surface does not move.
@@ -25,6 +28,7 @@ Nothing an app writes changes, and the public surface does not move.
 
 - `src/eQuantic.UI.Web`: `LowerMergeSemantics` and `MergedReading`, which answers the ids that name the host instead of
   writing them on it.
+- `src/eQuantic.UI.Native.Components`: the names `SemanticsVisitor` joins for a merge.
 - `src/eQuantic.UI.Runtime`: `lowerMergeSemantics` and `mergeReading`, their twins. The served runtime's size record.
 - `MergeAsHeadingSemanticsTests`, `SemanticsParityTests` and `navigation-content.spec.ts` hold the two shapes, and the
   component parity fixture compares what the two producers write for them.

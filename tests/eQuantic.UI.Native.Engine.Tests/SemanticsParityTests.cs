@@ -191,6 +191,7 @@ public class SemanticsParityTests(ITestOutputHelper output)
         // A merge that is a heading and says nothing: an empty title, and one made only of controls (#2060).
         yield return new("case merge a heading with nothing to say", () => new AppBar("",
             leading: new IconButton(new Icon(Icons.ChevronLeft), "Back")));
+        yield return new("case merge a heading of spaces", () => new MergeSemantics(new Text("  "), headingLevel: 1));
         yield return new("case merge a heading of controls alone", () => new MergeSemantics(
             Line(new Button("Mute"), new Button("Leave")), headingLevel: 1));
         yield return new("case merge a heading that is a link", () => new MergeSemantics(

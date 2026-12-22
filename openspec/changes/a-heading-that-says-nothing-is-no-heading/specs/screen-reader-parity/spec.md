@@ -12,8 +12,10 @@ content (a `span`, an `a`, a `br`, an `img`, an `svg` with its descendants), and
 `aria-level` otherwise, decided from the realizer's own output, and the same on the server and in the browser.
 No `Text` inside SHALL be a heading of its own unless it names a level itself.
 A merge none of whose parts says anything SHALL be no heading on any target: the web SHALL write neither the heading's tag
-nor its role and level, and what the merge draws SHALL not change. The words of a linked run are the words of the text
-that holds it: they name the heading, and the link stays a stop after it.
+nor its role and level, and what the merge draws SHALL not change. A name of spaces says nothing. The words of a linked
+run are the words of the text that holds it: they name the heading, and the link stays a stop after it. A part or a group
+its author named over a control names the heading by that name. The web SHALL hide neither, since a hidden part would hide
+the control with it.
 
 #### Scenario: Two texts are one heading
 
@@ -43,6 +45,7 @@ that holds it: they name the heading, and the link stays a stop after it.
 
 - **WHEN** `AppBar("", leading: IconButton(Icon(Icons.ChevronLeft), "Back"))` is read on both targets
 - **THEN** both readings are `Button "Back"` alone, and the web has no `h1` and no `role="heading"`
+- **AND** a title of spaces reads the same
 
 #### Scenario: A title made only of controls
 
@@ -54,6 +57,17 @@ that holds it: they name the heading, and the link stays a stop after it.
 - **WHEN** `MergeSemantics(Text("", spans: [TextRun("Acme", destination: "/home")]), headingLevel: 1)` is read on both
   targets
 - **THEN** both readings are `StaticText "Acme" (level 1)` and then `Link "Acme"`, and the web hides neither
+
+#### Scenario: A title its author named over a control
+
+- **WHEN** `AppBar(Semantics(Link("/", Image(logo))) { Label = "Acme" })`, or the same with a `Group`, is read on both
+  targets
+- **THEN** both readings start with `StaticText "Acme" (level 1)`, and the web does not hide the part
+
+#### Scenario: A linked text an inner merge took
+
+- **WHEN** a heading merge holds a merge with no level around `Text("", spans: ["Welcome to ", link "Acme"])`
+- **THEN** both targets read the link and no heading, and the web names the link "Welcome to Acme"
 
 #### Scenario: A level outside the six is refused
 

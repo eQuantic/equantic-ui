@@ -997,6 +997,34 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         1,
       ),
     ),
+    // Named by its author over a control, and a linked text an inner merge took first.
+    'merge-a-heading-named-over-a-link': still(
+      new MergeSemantics(new Semantics(new Link('/', new Image('/logo.png', 96, 24)), { label: 'Acme' }), 1),
+    ),
+    'merge-a-heading-of-a-named-group': still(
+      new MergeSemantics(
+        new Group(
+          line(
+            false,
+            new Text('beta', 'caption', photonTheme.textPrimary),
+            new Pressable(new Text('Choose', 'bodyM', photonTheme.textPrimary), () => {}),
+          ),
+          { label: 'Acme' },
+        ),
+        1,
+      ),
+    ),
+    'merge-a-heading-around-a-merged-link': still(
+      new MergeSemantics(
+        new MergeSemantics(
+          new Text('', 'title', photonTheme.textPrimary, 0, null, false, false, null, 0, false, false, [
+            new TextRun('Welcome to '),
+            new TextRun('Acme', null, false, { destination: '/home' }),
+          ]),
+        ),
+        1,
+      ),
+    ),
     'app-bar-row-title': still(
       new AppBar(line(false, new Text('Acme'), new Text('beta', 'caption')), null, [
         new IconButton(new Icon(IconGlyph.fromIcons('search')), 'Search'),
