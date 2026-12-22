@@ -68,20 +68,6 @@ describe('the runtime hands C# a single wherever C# says float', () => {
     expect(seen[0]).not.toBe(240 + RAW);
   });
 
-  it('ScrollView.OnViewportChanged', () => {
-    const seen: number[] = [];
-    const lowered = lowerVisualNode(scrollNode({ onViewportChanged: (extent) => seen.push(extent) }), context());
-    const view = document.createElement('div');
-    view.setAttribute('data-eq-scroll', (lowered as { attributes: Record<string, string> }).attributes['data-eq-scroll']);
-    // A browser reports an integer here; the seam rounds whatever it is given all the same.
-    Object.defineProperty(view, 'clientHeight', { value: 300 + RAW });
-    document.body.appendChild(view);
-
-    commitScrollViewports();
-
-    expect(seen).toEqual([Math.fround(300 + RAW)]);
-  });
-
   it('Draggable.OnMoved', () => {
     const seen: number[] = [];
     const lowered = lowerVisualNode(draggableNode({ onMoved: (offset) => seen.push(offset) }), context());
@@ -124,12 +110,29 @@ describe('the runtime hands C# a single wherever C# says float', () => {
 
   // A carried block and the zone it is over (#2117): the controller builds both sizes from what the browser measured,
   // and the twin rounds them as the C# `Size` holds them before `ZonePlacement.Place` keeps the block inside the zone.
+  // And a scroll view's viewport (#2066): `ScrollView.OnViewportChanged` takes a `Size`, which the after-pass sweep
+  // builds from the client extents, so the seam is this twin's rounding, reached the way the browser reaches it.
   it('Size', () => {
     const size = new Size(100 + RAW, 48 + RAW);
 
     expect(size.width).toBe(Math.fround(100 + RAW));
     expect(size.height).toBe(Math.fround(48 + RAW));
     expect(size.width).not.toBe(100 + RAW);
+
+    const seen: Size[] = [];
+    const lowered = lowerVisualNode(scrollNode({ onViewportChanged: (viewport) => seen.push(viewport as Size) }), context());
+    const view = document.createElement('div');
+    view.setAttribute('data-eq-scroll', (lowered as { attributes: Record<string, string> }).attributes['data-eq-scroll']);
+    // A browser reports integers here; the seam rounds whatever it is given all the same.
+    Object.defineProperty(view, 'clientWidth', { value: 630 + RAW });
+    Object.defineProperty(view, 'clientHeight', { value: 300 + RAW });
+    document.body.appendChild(view);
+
+    commitScrollViewports();
+
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toBeInstanceOf(Size);
+    expect([seen[0].width, seen[0].height]).toEqual([Math.fround(630 + RAW), Math.fround(300 + RAW)]);
   });
 
   // A list's own look of a carried item (#1602): the controller builds it from the numbers the list's element says,
