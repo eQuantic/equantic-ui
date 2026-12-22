@@ -67,6 +67,7 @@ public class FormulaLookupFunctionsTests
     [InlineData("=MATCH(\"\",C1:F1,0)", "a|=\"\"|c|d", 2)]
     [InlineData("=MATCH(C1,D1:G1,0)", "|a|0|c|d", 2)]
     [InlineData("=MATCH(NA(),C1:F1,0)", "a|b|c|d", "#N/A")]
+    [InlineData("=MATCH(1/0,C1:F1,0)", "a|b|c|d", "#DIV/0!")]
     [InlineData("=MATCH(#N/A,C1:F1,0)", "a|#N/A|c|d", 2)]
     [InlineData("=MATCH(\"b?\",C1:F1,0)", "abc|bcd|bc|d", 3)]
     [InlineData("=MATCH(\"a~*\",C1:F1,0)", "ab|a*|c|d", 2)]
@@ -108,6 +109,7 @@ public class FormulaLookupFunctionsTests
     [InlineData("=XMATCH(3,C1:F1,3)", "1|3|5|7", "#VALUE!")]
     [InlineData("=XMATCH(3,C1:F1,,1)", "1|3|5|7", 2)]
     [InlineData("=XMATCH(#N/A,C1:F1)", "1|#N/A|5|7", 2)]
+    [InlineData("=XMATCH(1/0,C1:F1)", "1|#N/A|5|7", "#DIV/0!")]
     [InlineData("=XMATCH(C1,D1:G1)", "|1|0|5|7", 2)]
     [InlineData("=XMATCH(2,C1:D2)", "1|2;3|4", "#VALUE!")]
     public void XMatch_AnswersThePlace_AsItsModesSay(string formula, string inputs, object expected) =>
@@ -133,6 +135,7 @@ public class FormulaLookupFunctionsTests
     [InlineData("=XLOOKUP(\"b\",C1:F1,G1:H1)", "a|b|c|d|1|2", "#VALUE!")]
     [InlineData("=XLOOKUP(\"a\",C1,D1)", "a|5", 5)]
     [InlineData("=XLOOKUP(NA(),C1:F1,G1:J1,\"x\")", Keys, "#N/A")]
+    [InlineData("=XLOOKUP(1/0,C1:F1,G1:J1,\"x\")", Keys, "#DIV/0!")]
     [InlineData("=XLOOKUP(#N/A,C1:F1,G1:J1,\"x\")", "a|#N/A|c|d|1|2|3|4", 2)]
     [InlineData("=XLOOKUP(\"b\",C1:C3,D1:D3)", Table, 2)]
     [InlineData("=XLOOKUP(\"b\",C1:C3,D1:F1)", "a|1|2|3;b;c", "#VALUE!")]

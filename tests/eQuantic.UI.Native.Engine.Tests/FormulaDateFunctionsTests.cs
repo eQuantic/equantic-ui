@@ -170,4 +170,29 @@ public class FormulaDateFunctionsTests
         At("=NOW()").Should().Be(SheetValue.FromDate(now));
         At("=HOUR(NOW())").Should().Be(Is(18));
     }
+
+    /// <summary>The calculator hands every formula of a step the moment the document read once, so two cells agree while
+    /// the clock runs, and the next step reads it again.</summary>
+    [Fact]
+    public void TwoFormulasOfAStep_ReadTheSameMoment()
+    {
+        var reads = 0;
+        var document = new SheetDocument
+        {
+            Calculator = new FormulaCalculator(),
+            Now = () => new DateTime(2024, 1, 31).AddDays(reads++),
+        };
+        using (document.BeginStep())
+        {
+            document.SetCell(new CellRef(0, 0), "=NOW()");
+            document.SetCell(new CellRef(1, 0), "=NOW()");
+        }
+
+        document.GetValue(new CellRef(1, 0)).Should().Be(document.GetValue(new CellRef(0, 0)));
+        reads.Should().Be(1);
+
+        document.SetCell(new CellRef(0, 1), "1");
+        document.GetValue(new CellRef(0, 0)).Number.Should().Be(45323, "a volatile cell is calculated in every step");
+        document.GetValue(new CellRef(1, 0)).Number.Should().Be(45323);
+    }
 }

@@ -50,6 +50,14 @@ public class FormulaLogicFunctionsTests
     public void Xor_IsTrue_ForAnOddNumberOfTruths(string formula, object expected) =>
         new FormulaTestSupport().Evaluate(formula).Should().Be(Is(expected));
 
+    /// <summary>The empty rows past the last held one are kept as one place that stands for them all, and each of them
+    /// still counts.</summary>
+    [Theory]
+    [InlineData("=XOR(C1:C4=\"\")", false)]
+    [InlineData("=XOR(C1:C5=\"\")", true)]
+    public void Xor_CountsEachEmptyPlaceOfAnArray(string formula, object expected) =>
+        new FormulaTestSupport().Evaluate(formula).Should().Be(Is(expected));
+
     [Fact]
     public void Xor_SkipsTheTextsAndEmptyCellsOfARange() =>
         new FormulaTestSupport().Has(("C1", "TRUE"), ("D1", "x"), ("E1", "TRUE"), ("F1", "1"))
