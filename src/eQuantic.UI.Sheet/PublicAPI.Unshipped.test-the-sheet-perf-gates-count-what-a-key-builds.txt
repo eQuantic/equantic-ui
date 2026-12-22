@@ -1,2 +1,0 @@
-#nullable enable
-eQuantic.UI.Sheet.SheetSpans.Asked.get -> int
