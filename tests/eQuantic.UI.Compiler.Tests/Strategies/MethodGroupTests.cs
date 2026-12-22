@@ -116,7 +116,21 @@ public class MethodGroupTests
                 d => d.Code == "EQ2004" && d.Message.Contains("'Pair.Deconstruct' has no JavaScript translation as a delegate"));
         var (js, diagnostics) = Convert(parts + "public class Sample { public object Run() { new Pair(1, 2).Deconstruct(out var a, out _); return a; } }");
         diagnostics.Should().BeEmpty();
-        js.Should().Contain("($o => (a = $o.a, $o.b))(new Pair(1, 2))").And.NotContain("deconstruct");
+        js.Should().Contain("(($o) => (a = $o.a, $o.b))(new Pair(1, 2))").And.NotContain("deconstruct");
+    }
+
+    /// <summary>The group is refused on <c>base</c> and on <c>this</c> as on any other receiver: bound to
+    /// <c>super.deconstruct</c>, it threw when the delegate was made (#2684).</summary>
+    [Theory]
+    [InlineData("base")]
+    [InlineData("this")]
+    public void AGroupOfARecordsOwnDeconstruct_OnTheRecordItself_IsRefused(string receiver)
+    {
+        var (js, diagnostics) = Convert("public record Pair(int A, int B); public delegate void Parts(out int a, out int b); "
+            + $"public record Named(int A, int B, string Name) : Pair(A, B) {{ public object Run() {{ Parts take = {receiver}.Deconstruct; take(out var a, out _); return a; }} }}");
+        diagnostics.Should().ContainSingle().Which.Should().Match<ConversionDiagnostic>(
+            d => d.Code == "EQ2004" && d.Message.Contains("'Pair.Deconstruct' has no JavaScript translation as a delegate"));
+        js.Should().NotContain("super");
     }
 
     /// <summary>A delegate built from another is .NET's new delegate over its Invoke: a new function, its

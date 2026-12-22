@@ -60,9 +60,13 @@ public class MethodGroupStrategy : IExpressionIrStrategy
         if (node.Parent is MemberAccessExpressionSyntax owner && owner.Name == node) return null;
         if (node.Parent is InvocationExpressionSyntax call && call.Expression == node) return null;
         if (node.Parent is MemberBindingExpressionSyntax) return null;
-        // `base.M` is the base's method on this object, which the member-access path binds.
-        if (node is MemberAccessExpressionSyntax { Expression: BaseExpressionSyntax }) return null;
-        if (context.SemanticHelper.GetSymbol(node) is not IMethodSymbol { ContainingType: { } declaring } method
+        var symbol = context.SemanticHelper.GetSymbol(node);
+        // `base.M` is the base's method on this object, which the member-access path binds. A record's own Deconstruct has
+        // none there to bind (#2684).
+        if (node is MemberAccessExpressionSyntax { Expression: BaseExpressionSyntax }
+            && !(symbol is IMethodSymbol inherited && DeconstructionPattern.IsTheCompilers(inherited)))
+            return null;
+        if (symbol is not IMethodSymbol { ContainingType: { } declaring } method
             || !(declaring.IsTwinless() || context.Converter.LowersByTypeArgument(method, context)
                 || DeconstructionPattern.IsTheCompilers(method)))
             return null;

@@ -94,12 +94,14 @@ internal static class DeconstructionPattern
     /// Whether an assignment's targets hold something C# evaluates before the value: an element's
     /// receiver and index, a member's receiver other than <c>this</c>. C# evaluates the targets, then
     /// the value, then writes, where destructuring evaluates the value first and each target as it
-    /// writes it: <c>(xs[i++], xs[i++]) = new Point(i, i)</c> stored [2, 2] in .NET and [0, 0] here.
+    /// writes it: <c>(xs[i++], xs[i++]) = new Point(i, i)</c> stored [2, 2] in .NET and [0, 0] here. A ref parameter that
+    /// holds a mutable value is one too, for it is written in place, by a call (<see cref="ValueCopies.Assigned"/>).
     /// </summary>
-    internal static bool Captures(SyntaxNode left) => Parts(left) is { } parts && parts.Any(part =>
+    internal static bool Captures(SyntaxNode left, ConversionContext context) => Parts(left) is { } parts && parts.Any(part =>
         part is ElementAccessExpressionSyntax
             or MemberAccessExpressionSyntax { Expression: not (ThisExpressionSyntax or BaseExpressionSyntax) }
-        || Captures(part));
+        || part is ExpressionSyntax target && ValueCopies.IsByReference(target, context)
+        || Captures(part, context));
 
     /// <summary>The value a deconstruction reads, through the <c>Deconstruct</c> the app wrote: an
     /// instance method on the value, or an extension's static with the value first.</summary>
@@ -263,7 +265,10 @@ internal static class DeconstructionPattern
             if (target is MemberAccessExpressionSyntax { Expression: not (ThisExpressionSyntax or BaseExpressionSyntax) } piece
                 && context.SemanticHelper.GetType(piece.Expression) is { IsValueType: true }
                 && context.SemanticHelper.GetSymbol(piece) is IFieldSymbol { IsStatic: false } or IPropertySymbol { IsStatic: false })
-                return OutArgument.Place(piece, context, part => Capture(JsExprWriter.Write(part)), holders);
+                return OutArgument.Place(piece, context,
+                    // `this` is read as it stands, and `super` can be named nowhere else: handed to the arrow, it is a
+                    // syntax error that stops every type of the module from loading.
+                    part => JsExprWriter.IsFixed(part) ? JsExprWriter.Write(part) : Capture(JsExprWriter.Write(part)), holders);
             if (target is ElementAccessExpressionSyntax { ArgumentList.Arguments: [var argument] } element)
             {
                 var receiver = context.Converter.ConvertExpression(element.Expression);
@@ -422,7 +427,7 @@ internal static class DeconstructionPattern
             if (temporaries)
             {
                 var placed = Fresh();
-                Assignments.Add((placed, $"{Copies(written, targetType, holders)}{place} = {InPlace(placed)}"));
+                Assignments.Add((placed, $"{Copies(written, targetType, holders)}{ValueCopies.Assigned(written, place, InPlace(placed), context)}"));
                 return (placed, placed);
             }
             return (place, place);

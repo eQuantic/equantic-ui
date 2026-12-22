@@ -78,18 +78,26 @@ public class SwitchStatementStrategy : IStatementStrategy
     {
         // The switch block's own declarations, in a block that is the switch's scope and no wider.
         var declared = ExpressionVariableScanner.Declarations(SectionNames(switchStmt), Declaring(switchStmt), context);
+        var inFront = InFront(switchStmt, declared.Length == 0 ? [] : [JsStatement.Raw(declared.TrimEnd())], context);
         // A section's statements sit two levels in, one more inside that block: converted there, so
         // what they lay out (a lambda's block) indents as they do (found in review, #384).
-        var cases = Deeper(context, declared.Length == 0 ? 2 : 3, () => switchStmt.Sections.Select(section => new JsCase(
+        var cases = Deeper(context, inFront.Count == 0 ? 2 : 3, () => switchStmt.Sections.Select(section => new JsCase(
             section.Labels.Select(label => label switch
             {
                 CaseSwitchLabelSyntax caseLabel => $"case {context.Converter.ConvertExpression(caseLabel.Value)}",
                 _ => "default",
             }).ToList(),
-            section.Statements.Select(context.Converter.ConvertStatementIr).ToList())).ToList());
+            section.Statements.Where(statement => statement is not LocalFunctionStatementSyntax)
+                .Select(context.Converter.ConvertStatementIr).ToList())).ToList());
         var switchStatement = JsStatement.Switch(expr, cases);
-        return declared.Length == 0 ? switchStatement : JsStatement.Block([JsStatement.Raw(declared.TrimEnd()), switchStatement]);
+        return inFront.Count == 0 ? switchStatement : JsStatement.Block([.. inFront, switchStatement]);
     }
+
+    /// <summary>What the block the switch opens declares ahead of its sections: <paramref name="names"/>, what their expressions
+    /// declare, then the locals they share and their local functions (<see cref="SwitchBlockScope"/>).</summary>
+    private static List<JsStatement> InFront(SwitchStatementSyntax switchStmt, IEnumerable<JsStatement> names, ConversionContext context) =>
+        Deeper(context, 1, () => names.Concat(SwitchBlockScope.InFront(switchStmt, context))
+            .Concat(SwitchBlockScope.Functions(switchStmt).Select(function => context.Converter.ConvertStatementIr(function))).ToList());
 
     /// <summary><paramref name="convert"/> run <paramref name="levels"/> levels deeper than the switch.</summary>
     private static T Deeper<T>(ConversionContext context, int levels, Func<T> convert)
@@ -191,6 +199,7 @@ public class SwitchStatementStrategy : IStatementStrategy
         // Annotated in TypeScript, as every declaration the scanner writes is: a section's `out var`
         // may be assigned inside an arrow (a dictionary's TryGetValue), which TypeScript cannot follow.
         if (hoist.Count > 0) statements.Add(JsStatement.Raw($"let {ExpressionVariableScanner.List(hoist, Declaring(switchStmt), context, bound.Concat(held))};"));
+        statements.AddRange(InFront(switchStmt, [], context));
         statements.Add(JsStatement.Const(Subject, expr));
         if (chain is not null) statements.Add(chain);
         return JsStatement.Block(statements);
@@ -200,7 +209,7 @@ public class SwitchStatementStrategy : IStatementStrategy
     /// where they sit, two levels in: the block of the chain, then the branch's own.</summary>
     private static JsStatement ConvertSectionBody(SwitchSectionSyntax section, ConversionContext context) =>
         JsStatement.Block(Deeper(context, 2, () => section.Statements
-            .Where(stmt => stmt is not BreakStatementSyntax)
+            .Where(stmt => stmt is not (BreakStatementSyntax or LocalFunctionStatementSyntax))
             .Select(context.Converter.ConvertStatementIr)
             .ToList()));
 

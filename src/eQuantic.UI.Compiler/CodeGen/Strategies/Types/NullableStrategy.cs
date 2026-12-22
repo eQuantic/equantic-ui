@@ -87,9 +87,10 @@ public class NullableStrategy : IConversionStrategy
                 }
 
                 // GetValueOrDefault() -> (x ?? default(T)), by the one table of defaults: its own answered null for a
-                // date, a Guid, a char and a struct, whose first read threw (#408).
+                // date, a Guid, a char and a struct, whose first read threw (#408). A type parameter's is null, as it was:
+                // the method is not told its argument, and null counts as 0 where undefined makes any sum NaN.
                 var underlying = UnderlyingType(context.SemanticHelper.GetType(ma.Expression));
-                return $"({expr} ?? {DefaultValue.Of(underlying, context)})";
+                return $"({expr} ?? {DefaultValue.Of(underlying, context, _ => "null")})";
             }
 
             default:

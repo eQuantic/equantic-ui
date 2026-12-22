@@ -125,6 +125,22 @@ public class LocalTypeAnnotationTests
         Assert.Contains("let x0 = null;", js);
     }
 
+    /// <summary>
+    /// A local the sections of a switch share is declared in front of them (#2687), apart from its value, so it is
+    /// typed as an <c>out var</c> is, by the name its type has and as <c>any</c> where it has none: TypeScript would type it by
+    /// the first value it meets, and refuses a <c>let</c> read before one where a lambda names it. One its own section alone names is declared there, as before.
+    /// </summary>
+    [Theory]
+    [InlineData("switch (flag) { case true: int a = 1; break; default: a = 2; break; }", "let a: any;")]
+    [InlineData("switch (flag) { case true: Base? a = null; break; default: a = new B(); break; }", "let a!: Base | null;")]
+    [InlineData("switch (flag) { case true: Base a = new A(); break; default: a = new B(); break; }", "let a!: Base;")]
+    [InlineData("switch (flag) { case true: var a = 1; break; default: a = 2; break; }", "let a: any;")]
+    [InlineData("switch (flag) { case true: Dot a; a.X = 1; break; default: a.X = 2; break; }", "= Dot.$zero();")]
+    [InlineData("switch (flag) { case true: const int a = 1; break; default: System.Console.Write(a); break; }", "const a = 1;")]
+    [InlineData("switch (flag) { case true: int a = 1; System.Console.Write(a); break; default: break; }", "let a = 1;")]
+    public void ALocalTheSectionsOfASwitchShare_IsDeclaredInFrontOfThem(string body, string declared) =>
+        Assert.Contains(declared, Convert(body));
+
     [Fact]
     public void ANullableBase_CrossesAsTheUnionItIs()
     {

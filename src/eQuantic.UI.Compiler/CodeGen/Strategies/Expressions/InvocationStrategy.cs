@@ -61,40 +61,59 @@ public class InvocationStrategy : IExpressionIrStrategy
                 throughTemporary[entry.Argument] = (name, entry.Held);
             }
         }
-        var call = ConvertCall(invocation, context,
-            throughTemporary.ToDictionary(pair => pair.Key, pair => JsExpr.Opaque(Place.ThroughHeld(pair.Value.Name))));
+        var readThrough = throughTemporary.ToDictionary(pair => pair.Key, pair => JsExpr.Opaque(Place.ThroughHeld(pair.Value.Name)));
+        var call = ConvertCall(invocation, context, readThrough);
+        var operation = context.SemanticHelper.GetOperation(invocation) as IInvocationOperation;
+        if (operation is not null) call = ValueCopies.Called(operation, invocation, call, readThrough, context);
 
         // A generic method builds its record where the type arguments are only known at run time, and the value
-        // comes back unmarked to the code that knows them: the call's own type closes it (#687).
-        if (symbol is { OriginalDefinition.ReturnType: var open } bound
-            && ObjectCreationStrategy.ContainsTypeParameter(open)
-            && ObjectCreationStrategy.ClosureOf(bound.ReturnType) is { } typeArguments)
+        // comes back unmarked to the code that knows them: the call's own type closes it (#687), and the type of
+        // each value it hands back closes that one (#2683).
+        JsExpr Closed(JsExpr value, ITypeSymbol open, ITypeSymbol bound)
         {
+            if (!ObjectCreationStrategy.ContainsTypeParameter(open) || ObjectCreationStrategy.ClosureOf(bound) is not { } typeArguments)
+                return value;
             context.UsedHelpers.Add(Eq.Import);
-            call = JsExpr.Call(JsExpr.Identifier(Eq.Closing), call, JsExpr.Literal($"'{typeArguments}'"));
+            return JsExpr.Call(JsExpr.Identifier(Eq.Closing), value, JsExpr.Literal($"'{typeArguments}'"));
         }
 
-        if (!unwraps) return call;
+        if (!unwraps) return symbol is null ? call : Closed(call, symbol.OriginalDefinition.ReturnType, symbol.ReturnType);
 
         // An `out` target counted from the end is held before the call, as C# evaluates it: what it reads
         // is a template no value can be assigned to, and the receiver would run again after the call.
         var parts = new List<JsExpr>();
-        // The value an out writes a member of is given its copy here where an earlier out of the call replaces it.
-        string Copied(ArgumentSyntax argument) => context.SemanticHelper.GetOperation(argument) is IArgumentOperation handed
-            ? ValueCopies.CopiedAtTheWrite(handed, ValueCopies.HoldersOf(handed, context))
+        // The value an out writes a member of is given its copy here, once the call has answered.
+        var copies = new ValueCopies.WrittenBack();
+        IArgumentOperation? Handed(ArgumentSyntax argument) => context.SemanticHelper.GetOperation(argument) as IArgumentOperation;
+        string Copied(ArgumentSyntax argument) => Handed(argument) is { } handed
+            ? copies.Before(ValueCopies.HoldersOf(handed, context), handed.Parameter?.Type)
             : "";
+        string Given(ArgumentSyntax argument, string field) => Handed(argument)?.Parameter is { } parameter
+            ? JsExprWriter.Write(Closed(JsExpr.Callish($"$o.{field}"), parameter.OriginalDefinition.Type, parameter.Type))
+            : $"$o.{field}";
         var assignments = byReference
             .Where(entry => entry.Target.Length > 0)
             .Select(entry =>
             {
                 if (throughTemporary.TryGetValue(entry.Argument, out var held))
-                    return $"{Place.ThroughHeld(held.Name)} = $o.{entry.Field}, ";
-                if (entry.Held is null) return $"{Copied(entry.Argument)}{entry.Target} = $o.{entry.Field}, ";
+                    return $"{Place.ThroughHeld(held.Name)} = {Given(entry.Argument, entry.Field)}, ";
+                // A ref parameter handed over by ref is written in place by the method itself.
+                if (entry.Held is null)
+                {
+                    var given = Given(entry.Argument, entry.Field);
+                    var written = entry.IsOut
+                        ? ValueCopies.Assigned(entry.Argument.Expression, entry.Target, given, context)
+                        : $"{entry.Target} = {given}";
+                    return $"{Copied(entry.Argument)}{written}, ";
+                }
                 parts.Add(entry.Held);
-                return $"{Place.ThroughHeld("{" + (parts.Count - 1) + "}")} = $o.{entry.Field}, ";
+                return $"{Place.ThroughHeld("{" + (parts.Count - 1) + "}")} = {Given(entry.Argument, entry.Field)}, ";
             })
             .ToList();
-        string Unwrapped(string result) => $"($o => ({string.Concat(assignments)}$o.$))({result})";
+        var answered = JsExprWriter.Write(symbol is null
+            ? JsExpr.Callish("$o.$")
+            : Closed(JsExpr.Callish("$o.$"), symbol.OriginalDefinition.ReturnType, symbol.ReturnType));
+        string Unwrapped(string result) => $"($o => ({string.Concat(assignments)}{answered}))({result})";
         // Each temporary takes its receiver and position first, in the order the arguments are written.
         var holds = throughTemporary.Values.Select(held =>
         {
@@ -120,14 +139,31 @@ public class InvocationStrategy : IExpressionIrStrategy
     private static JsExpr Deconstructed(InvocationExpressionSyntax invocation, IMethodSymbol deconstruct, ConversionContext context)
     {
         ReportIfUntranslatable(deconstruct, deconstruct.Name, invocation, context);
-        List<JsExpr> taken = [invocation.Expression is MemberAccessExpressionSyntax { Expression: not BaseExpressionSyntax } access
-            ? context.Converter.ConvertIr(access.Expression)
-            : JsExpr.This];
+        List<JsExpr> taken = [];
+        List<string> names = [];
         string Taken(JsExpr part)
         {
             if (JsExprWriter.IsFixed(part)) return JsExprWriter.Write(part);
             taken.Add(part);
-            return $"$p{taken.Count - 1}";
+            names.Add($"$p{names.Count(name => name != "$o") + 1}");
+            return names[^1];
+        }
+        // A struct is called where it is kept, which a place or an earlier part can have written by the time a part is read
+        // (#2685): its variable is read then, by its own place. A record class, and a value no variable holds, is taken first.
+        string record;
+        if (invocation.Expression is MemberAccessExpressionSyntax { Expression: not BaseExpressionSyntax } access)
+        {
+            if (ValueCopies.IsVariable(access.Expression, context)) record = OutArgument.Place(access.Expression, context, Taken, holders: null);
+            else
+            {
+                taken.Add(context.Converter.ConvertIr(access.Expression));
+                names.Add(record = "$o");
+            }
+        }
+        else
+        {
+            taken.Add(JsExpr.This);
+            names.Add(record = "$o");
         }
         var places = new (ArgumentSyntax Argument, string Target, List<ValueCopies.Holder> Holders)[deconstruct.Parameters.Length];
         foreach (var argument in invocation.ArgumentList.Arguments)
@@ -135,22 +171,22 @@ public class InvocationStrategy : IExpressionIrStrategy
             var holders = new List<ValueCopies.Holder>();
             places[PartOf(deconstruct, argument).Ordinal] = (argument, OutArgument.IsDiscard(argument, context)
                 ? ""
-                : OutArgument.Place(argument, context, Taken, holders) + " = ", holders);
+                : OutArgument.Place(argument, context, Taken, holders), holders);
         }
-        // The value a part is written into is given its copy here, by the places taken, where an earlier part replaces it.
-        string Copied(IParameterSymbol part) =>
-            context.SemanticHelper.GetOperation(places[part.Ordinal].Argument) is IArgumentOperation handed
-            && ValueCopies.HoldersOf(handed, context).Count > 0
-                ? ValueCopies.CopiedAtTheWrite(handed, places[part.Ordinal].Holders)
-                : "";
+        // The value a part is written into is given its copy here, by the places taken.
+        var copies = new ValueCopies.WrittenBack();
+        string Copied(IParameterSymbol part) => copies.Before(
+            ValueCopies.WritesACopy(places[part.Ordinal].Argument.Expression, context) ? places[part.Ordinal].Holders : [],
+            places[part.Ordinal].Target.Length > 0 ? part.Type : null);
         var assigned = deconstruct.Parameters.Select(part =>
         {
             DeconstructionPattern.PartMember(deconstruct, part)?.ReportIfHostOnly(invocation, context);
-            return $"{Copied(part)}{places[part.Ordinal].Target}$o.{part.Name.ToCamelCase()}";
-        });
-        var names = string.Join(", ", taken.Select((_, at) => at == 0 ? "$o" : $"$p{at}"));
-        return JsExpr.Template($"({(taken.Count == 1 ? names : $"({names})")} => ({string.Join(", ", assigned)}))"
-            + $"({string.Join(", ", taken.Select((_, at) => "{" + at + "}"))})", taken);
+            var (argument, target, _) = places[part.Ordinal];
+            var read = $"{record}.{part.Name.ToCamelCase()}";
+            return $"{Copied(part)}{(target.Length == 0 ? read : ValueCopies.Assigned(argument.Expression, target, read, context))}";
+        }).ToList();
+        if (taken.Count == 0) return JsExpr.Callish($"({string.Join(", ", assigned)})");
+        return JsExpr.Call(JsExpr.Arrow(string.Join(", ", names), JsExpr.Opaque($"({string.Join(", ", assigned)})")), taken);
     }
 
     /// <summary>The part of a record's own <c>Deconstruct</c> that <paramref name="argument"/> takes: the one it names,
@@ -182,7 +218,7 @@ public class InvocationStrategy : IExpressionIrStrategy
                     => single.Identifier.ValueText.ToJsIdentifier(),
                 // A discard, written either way: `out int _` carries a type, plain `out _` does not.
                 DeclarationExpressionSyntax => "",
-                IdentifierNameSyntax { Identifier.ValueText: "_" } => "",
+                _ when OutArgument.IsDiscard(argument, context) => "",
                 var expression => context.Converter.ConvertExpression(expression),
             };
             var field = argument.NameColon is { } named

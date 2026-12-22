@@ -1,0 +1,46 @@
+using eQuantic.UI.Conformance.Tests.Infrastructure;
+using Xunit;
+
+namespace eQuantic.UI.Conformance.Tests;
+
+/// <summary>
+/// Conformance for what the sections of a <c>switch</c> share. C# gives the whole block one scope, so a local declared in one
+/// section is assigned and read in another, and a local function of one is called from any (#2687). Written with a
+/// <c>let</c> in its own section, such a local was in its temporal dead zone for the others.
+/// </summary>
+public class SwitchConformanceTests
+{
+    private const string Types = "public struct Cell { public int Value; public int Other; }\npublic record Point(int X, int Y);\n";
+
+    [SkippableTheory]
+    [InlineData("string Of(int k) { switch (k) { case 1: int a = 1; return $\"{a}\"; default: a = 2; return $\"{a}\"; } } return Of(1) + \"|\" + Of(2);")] // "1|2"
+    [InlineData("string Of(int k) { switch (k) { case 1: var a = \"x\"; return a; case 2: a = \"y\"; return a + a; default: return \"z\"; } } return Of(1) + Of(2) + Of(3);")] // "xyyz"
+    // Two of one declaration, one of them its section's alone, and one declared with no value.
+    [InlineData("string Of(int k) { switch (k) { case 1: int a = 1, b = 5; return $\"{a}{b}\"; default: a = 2; return $\"{a}\"; } } return Of(1) + \"|\" + Of(2);")] // "15|2"
+    [InlineData("string Of(int k) { switch (k) { case 1: int a; a = 7; return $\"{a}\"; default: a = 2; return $\"{a}\"; } } return Of(1) + \"|\" + Of(2);")] // "7|2"
+    // A constant is read in a section whether or not its own ran.
+    [InlineData("int Of(int k) { switch (k) { case 1: const int Step = 4; return Step; default: return Step + 1; } } return Of(1) + \"|\" + Of(2);")] // "4|5"
+    // A struct is filled one member at a time, from its zero, in each run.
+    [InlineData("string Of(int k) { switch (k) { case 1: Cell c; c.Value = 1; c.Other = 2; return $\"{c.Value}{c.Other}\"; default: c.Value = 5; c.Other = 6; return $\"{c.Value}{c.Other}\"; } } return Of(1) + \"|\" + Of(2) + \"|\" + Of(1);")] // "12|56|12"
+    // A lambda keeps the one of its own turn.
+    [InlineData("var all = new List<Func<int>>(); for (var i = 0; i < 3; i++) { switch (i) { case 0: int n = 10; all.Add(() => n); break; default: n = i; all.Add(() => n); break; } } return all[0]() + \"|\" + all[1]() + \"|\" + all[2]();")] // "10|1|2"
+    // A local function of one section is called from another, and names a local of its own.
+    [InlineData("int Of(int k) { switch (k) { case 1: int Twice(int x) => x * 2; return Twice(4); default: return Twice(5); } } return Of(1) + \"|\" + Of(2);")] // "8|10"
+    [InlineData("int Of(int k) { switch (k) { case 1: int n = 3; int Add(int x) => x + n; return Add(1); default: n = 8; return Add(1); } } return Of(1) + \"|\" + Of(2);")] // "4|9"
+    // The same names in a switch inside a section, which is a block of its own.
+    [InlineData("string Of(int k) { switch (k) { case 1: switch (k + 1) { case 2: int a = 1; return $\"i{a}\"; default: a = 2; return $\"j{a}\"; } default: { int a = 3; return $\"k{a}\"; } } } return Of(1) + Of(2);")] // "i1k3"
+    // A deconstruction that declares them, of a tuple, of a record and of one inside the other.
+    [InlineData("string Of(int k) { switch (k) { case 1: var (a, b) = (1, 2); return $\"{a}{b}\"; default: a = 5; return $\"{a}\"; } } return Of(1) + \"|\" + Of(2);")] // "12|5"
+    [InlineData("string Of(int k) { switch (k) { case 1: var (a, b) = new Point(1, 2); return $\"{a}{b}\"; default: a = 5; b = 6; return $\"{a}{b}\"; } } return Of(1) + \"|\" + Of(2);")] // "12|56"
+    [InlineData("string Of(int k) { switch (k) { case 1: var (a, (b, _)) = (1, new Point(3, 4)); return $\"{a}{b}\"; default: b = 6; return $\"{b}\"; } } return Of(1) + \"|\" + Of(2);")] // "13|6"
+    // One its own section alone names.
+    [InlineData("string Of(int k) { switch (k) { case 1: int a = 1; return $\"{a}\"; default: int b = 2; return $\"{b}\"; } } return Of(1) + \"|\" + Of(2);")] // "1|2"
+    // The sections of a switch over patterns, which is a chain of ifs.
+    [InlineData("string Of(object o) { switch (o) { case int i when i > 5: int a = i; return $\"{a}\"; case string s: a = s.Length; return $\"s{a}\"; default: a = -1; return $\"{a}\"; } } return Of(9) + \"|\" + Of(\"abc\") + \"|\" + Of(1);")] // "9|s3|-1"
+    [InlineData("int Of(object o) { switch (o) { case int i when i > 5: int Twice(int x) => x * 2; return Twice(i); case string s: return Twice(s.Length); default: return -1; } } return Of(9) + \"|\" + Of(\"abc\") + \"|\" + Of(1);")] // "18|6|-1"
+    public void ALocalOfASwitchBlock_IsEverySections(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertStatementsSameAsDotNet(statements, Types);
+    }
+}

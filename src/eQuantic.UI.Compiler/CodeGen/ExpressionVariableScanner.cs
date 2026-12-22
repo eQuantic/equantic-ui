@@ -169,9 +169,13 @@ public static class ExpressionVariableScanner
     /// a list or an array of a named item (<c>GestureRecognizer[]</c>), or null where the type has nothing to say there
     /// and the name keeps <c>any</c>. Asked only of a variable that is written, since naming a type is a write of it.</summary>
     private static string? TypeOf(OutVariable variable, ConversionContext context) =>
-        (TsNamedType.For(variable.Type, context) ?? Strategies.Statements.LocalDeclarationStrategy.ListType(variable.Type, context))
+        TypeOf(variable.Type, variable.AdmitsNull, context);
+
+    /// <summary>As <see cref="TypeOf(OutVariable, ConversionContext)"/>, for a variable that is no <c>out var</c>.</summary>
+    internal static string? TypeOf(ITypeSymbol declared, bool admitsNull, ConversionContext context) =>
+        (TsNamedType.For(declared, context) ?? Strategies.Statements.LocalDeclarationStrategy.ListType(declared, context))
             is { } type && type != "any"
-            ? variable.AdmitsNull ? TypeScriptEmitter.OrNull(type) : type
+            ? admitsNull ? TypeScriptEmitter.OrNull(type) : type
             : null;
 
     /// <summary>Each <c>out var</c> <paramref name="expression"/> declares outside a lambda, by its name: its type and

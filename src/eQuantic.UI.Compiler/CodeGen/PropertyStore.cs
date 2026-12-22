@@ -69,6 +69,21 @@ internal static class PropertyStore
         && IsAuto(property) && !KeepsAStore(property);
 
     /// <summary>
+    /// Whether <paramref name="property"/> is kept under its own name on each object
+    /// (<see cref="IsKeptUnderItsName(PropertyDeclarationSyntax)"/>), asked of the symbol: a positional record's member is,
+    /// and one read from an assembly is where its getter is the compiler's.
+    /// </summary>
+    public static bool IsKeptUnderItsName(IPropertySymbol property)
+    {
+        if (property.IsStatic || property.IsAbstract || property.IsVirtual || property.IsOverride || property.IsIndexer) return false;
+        var declarations = property.ReadDeclarations().Select(reference => reference.GetSyntax()).ToList();
+        return declarations.Count == 0
+            ? property.GetMethod?.GetAttributes().Any(attribute => attribute.AttributeClass?.Name == "CompilerGeneratedAttribute") == true
+            : declarations.Any(declaration => declaration is ParameterSyntax
+                || declaration is PropertyDeclarationSyntax written && IsKeptUnderItsName(written));
+    }
+
+    /// <summary>
     /// The accessors an override inherits: C# lets it declare only the getter, or only the setter, of a
     /// property whose base has both, and the other is the base's. A JavaScript accessor is one property
     /// with both halves, so a getter alone on the derived prototype hides the base's setter, and the twin

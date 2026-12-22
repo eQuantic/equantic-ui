@@ -38,12 +38,12 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
     {
         var info = context.SemanticHelper.GetDeconstructionInfo(assignment);
         var type = context.SemanticHelper.GetType(assignment.Right);
-        var captures = assignment.Left is TupleExpressionSyntax && DeconstructionPattern.Captures(assignment.Left);
+        var captures = assignment.Left is TupleExpressionSyntax && DeconstructionPattern.Captures(assignment.Left, context);
         if (DeconstructionPattern.Of(assignment.Left, info, type, context, capture: captures) is not { } lowered) return null;
         var value = context.Converter.ConvertIr(assignment.Right);
         if (lowered.Called is { } called) value = DeconstructionPattern.Through(called, lowered.Receiver, assignment.Left, value, context);
         var written = JsExprWriter.Write(value);
-        if (assignment.Left is DeclarationExpressionSyntax)
+        if (assignment.Left is DeclarationExpressionSyntax && !Statements.SwitchBlockScope.Shares(assignment, context))
             return $"let {lowered.Pattern} = {written}{DeconstructionPattern.StepDeclarators(lowered, context)}";
         if (lowered.Steps.Count == 0 && !ValueIsRead(assignment) && !captures && !lowered.Converts)
             return $"({lowered.Pattern} = {written})";
@@ -81,6 +81,10 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
         // once a struct constructor's body ran (#413).
         if (assignment.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.SimpleAssignmentExpression) && assignment.Left is ThisExpressionSyntax)
             return JsExpr.Call(JsExpr.Identifier("Object.assign"), JsExpr.This, context.Converter.ConvertIr(assignment.Right));
+
+        // So is a ref parameter's, which is the caller's variable (#2686).
+        if (assignment.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.SimpleAssignmentExpression) && ValueCopies.IsByReference(assignment.Left, context))
+            return Stored(assignment.Left, context.Converter.ConvertIr(assignment.Right), context);
 
         // A deconstruction a record, a struct or any type with a Deconstruct takes part in, declared
         // (`var (a, b) = point` -> `let { x: a, y: b } = point`) or assigned (`(a, b) = point`,
@@ -121,6 +125,11 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
         // Handle discard _ = ...
         if (left == "_" || left == "this._") return rightIr;
 
+        // One whose names the sections of a switch share is declared in front of them (#2687), and assigned here.
+        if (assignment.Left is DeclarationExpressionSyntax { Designation: ParenthesizedVariableDesignationSyntax names }
+            && Statements.SwitchBlockScope.Shares(assignment, context))
+            return $"({ExpressionVariableScanner.BindingPattern(names)} = {right})";
+
         // If it's a declaration deconstruction, prefix with 'let ' if not already handled
         if (assignment.Left is DeclarationExpressionSyntax && !left.StartsWith("let "))
         {
@@ -130,9 +139,11 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
         // Every compound this strategy spells out as `target = next(target, value)` evaluates the
         // target once, as JavaScript's own `op=` and C# both do (ReadModifyWrite): the text names it
         // twice, so `values[i++] += x` would otherwise step `i` twice.
+        // A member of a struct whose value the right side can hand to another name is written once that side has run (#2686).
         JsExpr Compound(Func<JsExpr, JsExpr, JsExpr> next) => place is not null
             ? place.Modify([rightIr], (current, operands) => next(current, operands[0]), answerOld: false)
-            : ReadModifyWrite.Assign(
+            : ValueCopies.IsByReference(assignment.Left, context) ? Stored(assignment.Left, next(leftIr!, rightIr), context)
+            : ValueCopies.WrittenLast(assignment, () => next(leftIr!, rightIr), context) ?? ReadModifyWrite.Assign(
                 leftIr!, [rightIr], (current, operands) => next(current, operands[0]), answerOld: false, context);
 
         // COMPOUND assignment through a USER-DEFINED operator: `m += other` is `m = Money.opAdd(m, other)`,
@@ -203,10 +214,18 @@ public class AssignmentExpressionStrategy : IExpressionIrStrategy
         if (place is not null)
             return Compound((current, operand) => JsExpr.Binary(current, op[..^1], operand));
 
+        if (ValueCopies.WrittenLast(assignment, () => op == "=" ? rightIr : JsExpr.Binary(leftIr!, op[..^1], rightIr), context) is { } last)
+            return last;
+
         // An assignment NODE: right-associative at the loosest level, so `a = b = c` chains and
         // an assignment used as an operand is fenced by whoever places it.
         return JsExpr.Binary(leftIr!, op, rightIr);
     }
+
+    /// <summary>The state of <paramref name="value"/> written into the one <paramref name="target"/>, a ref parameter, holds
+    /// (<see cref="ValueCopies.Assigned"/>).</summary>
+    private static JsExpr Stored(ExpressionSyntax target, JsExpr value, ConversionContext context) =>
+        JsExpr.Callish(ValueCopies.Assigned(target, context.Converter.ConvertExpression(target), JsExprWriter.Write(value), context));
 
     /// <summary>
     /// The value a compound computes on a target of <paramref name="type"/> where JavaScript's own

@@ -131,7 +131,15 @@ public class MemberAccessStrategy : IExpressionIrStrategy
         // A field is read in its slot, which moves a case apart from another member (#396).
         if (symbol is IFieldSymbol field) name = field.TwinSlot();
 
-        var member = JsExpr.Member(receiver, name);
+        // `base.At` names the field this object holds: `super` reads the base's prototype, which holds none, and holds no
+        // automatic property either, whose value is the object's too (#2684). One an override can reach has an accessor there.
+        var heldHere = memberAccess.Expression is BaseExpressionSyntax && symbol switch
+        {
+            IFieldSymbol { IsStatic: false } => true,
+            IPropertySymbol property => PropertyStore.IsKeptUnderItsName(property),
+            _ => false,
+        };
+        var member = JsExpr.Member(heldHere ? JsExpr.This : receiver, name);
 
         // A method REFERENCE (not being called) is a method group: bind it to its receiver.
         if (symbol is IMethodSymbol method)

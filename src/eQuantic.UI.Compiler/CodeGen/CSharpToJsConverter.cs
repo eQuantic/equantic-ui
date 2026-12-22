@@ -626,7 +626,9 @@ public class CSharpToJsConverter
         // any strategy is (#964).
         if (PlatformMemberRead.ReportIfPackageStatic(expression, _context)) return JsExpr.Identifier("undefined");
 
-        var strategy = _strategyRegistry.FindStrategy(expression, _context);
+        // The strategies read the call as C# does, with no parentheses around its method (#2682).
+        var written = Strategies.ParenthesizedCallee.Freed(expression, _context);
+        var strategy = _strategyRegistry.FindStrategy(written, _context);
         if (strategy != null)
         {
             var mark = _context.Temporaries.Mark();
@@ -638,13 +640,13 @@ public class CSharpToJsConverter
             try
             {
                 result = strategy is IExpressionIrStrategy ir
-                    ? StampIr(expression, ir.ConvertIr(expression, _context))
-                    : JsExpr.Opaque(Stamp(expression, strategy.Convert(expression, _context)));
+                    ? StampIr(expression, ir.ConvertIr(written, _context))
+                    : JsExpr.Opaque(Stamp(expression, strategy.Convert(written, _context)));
                 // The bound tree has the last word: the implicit conversion C# applied around this
                 // expression, the string it flows into — settled once here, for every site.
                 result = ValueFlow.Settle(expression, result, _context);
                 // A write of a mutable struct or tuple copies the value first, as C# copies it (#560).
-                result = ValueCopies.Settle(expression, result, _context);
+                result = ValueCopies.Settle(expression, result, calledHere: strategy is InvocationStrategy, _context);
             }
             finally
             {

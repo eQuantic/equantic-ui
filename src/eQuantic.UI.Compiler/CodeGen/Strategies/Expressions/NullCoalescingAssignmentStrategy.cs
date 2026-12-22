@@ -37,7 +37,10 @@ public class NullCoalescingAssignmentStrategy : IExpressionIrStrategy
         // x ??= y converts to: x ?? (x = y) — the target is named twice but evaluated once, and
         // assigned only when null/undefined. Built as a `??` NODE so the writer knows to fence it
         // off from a surrounding && or ||, which JavaScript refuses to parse beside it.
-        return JsExpr.Binary(JsExpr.Opaque(left), "??", JsExpr.Opaque($"({left} = {right})"));
+        // A member of a struct whose value the right side can hand to another name is written once that side has run (#2686).
+        return JsExpr.Binary(JsExpr.Opaque(left), "??",
+            ValueCopies.WrittenLast(assignment, () => JsExpr.Opaque(right), context)
+            ?? JsExpr.Opaque($"({left} = {right})"));
     }
 
     public int Priority => 15; // Higher than AssignmentExpressionStrategy (10)

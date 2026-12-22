@@ -59,6 +59,11 @@ internal static class BoolLogic
                 JsExpr.Callish(Combine(op, JsExprWriter.Write(current), JsExprWriter.Write(operands[0]))), answerOld: false);
 
         var left = context.Converter.ConvertIr(assignment.Left);
+        // A member of a struct whose value the right side can hand to another name is written once that side has run (#2686).
+        if (ValueCopies.WrittenLast(assignment, () => op == "^"
+                ? JsExpr.Binary(left, "!==", right)
+                : JsExpr.Call(JsExpr.Identifier(op == "|" ? Eq.LogicOr : Eq.LogicAnd), left, right), context) is { } last)
+            return last;
         return left switch
         {
             // A bound part becomes a parameter of the writer's arrow, which a type-checked module

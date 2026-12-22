@@ -61,4 +61,91 @@ public class ValueCopyConformanceTests
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
         ConformanceRunner.AssertStatementsSameAsDotNet(statements, Types);
     }
+
+    private const string Cells =
+        "public struct Cell { public int Value; public Pt In; public void Add(int by) { Value += by; } public int Sum(int by) => Value + by; public static Cell operator +(Cell a, int by) { a.Value += by; return a; } "
+        + "public int TakeFrom(ref Cell other) { other.Value -= 1; Value += 1; return Value; } }\n"
+        + "public struct Pt { public int X; public int Y; }\n"
+        + "public record Put { public Cell At; public Cell[] All = new Cell[2]; public int Keep(Cell c) { At = c; return 5; } public int Store(int by) { At = All[0]; return by; } "
+        + "public void Own() { All[0].Value = 1; All[0].Value = Store(4); } }\n";
+
+    /// <summary>
+    /// A <c>ref</c> parameter is the caller's variable: what its method writes changes that variable, at once, and no other
+    /// name that holds the value (#2686). Written in place on the object the names share, it changed them all.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("void Step(ref Cell c) { c.Value++; } var a = new Cell { Value = 1 }; var b = a; Step(ref a); return b.Value + \"|\" + a.Value;")] // "1|2"
+    [InlineData("void Step(ref Cell c) { c.In.X = 7; } var a = new Cell(); var b = a; Step(ref a); return b.In.X + \"|\" + a.In.X;")] // "0|7"
+    [InlineData("var put = new Put { At = new Cell { Value = 1 } }; void Set(ref Cell c) { c = put.At; c.Value = 5; } var a = new Cell(); Set(ref a); return put.At.Value + \"|\" + a.Value;")] // "1|5"
+    [InlineData("void Step(ref Cell c) { var was = c; c.Value = 9; c.In.X = was.Value; } var a = new Cell { Value = 1 }; Step(ref a); return a.Value + \"|\" + a.In.X;")] // "9|1": what leaves the method is a copy
+    [InlineData("var put = new Put(); void Step(ref Cell c) { c.Value = put.Keep(c); } var a = new Cell { Value = 1 }; Step(ref a); return put.At.Value + \"|\" + a.Value;")] // "1|5"
+    [InlineData("Cell Step(ref Cell c) { var next = c.Value > 0 ? c : new Cell(); c.Value = 9; return next; } var a = new Cell { Value = 1 }; return Step(ref a).Value + \"|\" + a.Value;")] // "1|9": by way of a choice
+    [InlineData("void Swap(ref Cell x, ref Cell y) { var t = x; x = y; y = t; } var a = new Cell { Value = 1 }; var b = new Cell { Value = 2 }; var c = a; Swap(ref a, ref b); a.Value += 10; return a.Value + \"|\" + b.Value + \"|\" + c.Value;")] // "12|1|1"
+    [InlineData("void Swap(ref Cell x, ref Cell y) { (x, y) = (y, x); } var a = new Cell { Value = 1 }; var b = new Cell { Value = 2 }; Swap(ref a, ref b); a.Value += 10; return a.Value + \"|\" + b.Value;")] // "12|1"
+    [InlineData("void Step(ref Cell x, ref Cell y) { x.Value++; y.Value += 10; } var a = new Cell { Value = 1 }; var b = a; Step(ref a, ref a); return a.Value + \"|\" + b.Value;")] // "12|1": one variable twice
+    [InlineData("void Step((int, int) given, ref (int, int) t) { t = given; t.Item1 = 9; } var u = (1, 2); var v = (3, 4); Step(u, ref v); return u.Item1 + \"|\" + v.Item1 + \"|\" + v.Item2;")] // "1|9|2"
+    [InlineData("var put = new Put { At = new Cell { Value = 1 } }; void Set(ref Cell c) { (c, _) = (put.At, 1); c.Value = 5; } var a = new Cell(); Set(ref a); return put.At.Value + \"|\" + a.Value;")] // "1|5"
+    [InlineData("var put = new Put { At = new Cell { Value = 1 } }; void Get(out Cell c) { c = put.At; } void Set(ref Cell c) { Get(out c); c.Value = 5; } var a = new Cell(); Set(ref a); return put.At.Value + \"|\" + a.Value;")] // "1|5"
+    [InlineData("var map = new Dictionary<string, Cell> { [\"k\"] = new Cell { Value = 1 } }; void Set(ref Cell c) { map.TryGetValue(\"k\", out c); c.Value = 5; } var a = new Cell(); Set(ref a); return map[\"k\"].Value + \"|\" + a.Value;")] // "1|5"
+    [InlineData("void Inner(ref Cell c) { c.Value = 3; } void Outer(ref Cell c) { var was = c; Inner(ref c); c.Value += was.Value; } var a = new Cell { Value = 1 }; var b = a; Outer(ref a); return a.Value + \"|\" + b.Value;")] // "4|1"
+    [InlineData("void Plus(ref Cell c) { c += 4; } var a = new Cell { Value = 1 }; var b = a; Plus(ref a); return a.Value + \"|\" + b.Value;")] // "5|1"
+    // An element, a field, and one whose position runs code.
+    [InlineData("void Step(ref Cell c) { c.Value++; } var all = new Cell[2]; var b = all[1]; Step(ref all[1]); return b.Value + \"|\" + all[1].Value;")] // "0|1"
+    [InlineData("void Step(ref Cell c) { c.Value++; } var put = new Put(); var b = put.At; Step(ref put.At); return b.Value + \"|\" + put.At.Value;")] // "0|1"
+    [InlineData("void Step(ref Cell c) { c.Value++; } var all = new Cell[2]; var i = 0; var b = all[0]; Step(ref all[i++]); return b.Value + \"|\" + all[0].Value + \"|\" + i;")] // "0|1|1"
+    // A lambda reads the variable while the method runs.
+    [InlineData("var a = new Cell { Value = 1 }; Func<int> read = () => a.Value; int Step(ref Cell c) { c.Value = 7; return read(); } return Step(ref a) + \"|\" + a.Value;")] // "7|7"
+    [InlineData("var a = new Cell { Value = 1 }; Func<int> read = () => a.Value; int Set(ref Cell c) { c = new Cell { Value = 7 }; return read(); } return Set(ref a) + \"|\" + a.Value;")] // "7|7"
+    // A method that writes both its own value and one it is handed.
+    [InlineData("var a = new Cell { Value = 1 }; var b = new Cell { Value = 5 }; var c = a; var d = b; a.TakeFrom(ref b); return a.Value + \"|\" + b.Value + \"|\" + c.Value + \"|\" + d.Value;")] // "2|4|1|5"
+    public void ARefParameter_IsTheCallersVariable(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertStatementsSameAsDotNet(statements, Cells);
+    }
+
+    /// <summary>The receiver of an extension over a <c>ref</c> is the caller's variable too, and no call hands it back.</summary>
+    [SkippableTheory, InlineData(true), InlineData(false)]
+    public void TheReceiverOfARefExtension_IsTheCallersVariable(bool annotate)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ModuleGraph.AssertSameAsDotNet("using System;\n" + Cells
+            + "public static class CellParts { public static void Bump(this ref Cell c) { c.Value++; } public static void Reset(this ref Cell c, Cell to) { c = to; c.Value++; } }\n",
+            annotate,
+            ("a member written", "var a = new Cell { Value = 1 }; var b = a; a.Bump(); return b.Value + \"|\" + a.Value;"),             // "1|2"
+            ("the whole value written", "var a = new Cell { Value = 1 }; var b = new Cell { Value = 4 }; a.Reset(b); return b.Value + \"|\" + a.Value;"), // "4|5"
+            ("an element's", "var all = new Cell[2]; var b = all[1]; all[1].Bump(); return b.Value + \"|\" + all[1].Value;"),                // "0|1"
+            ("a field's", "var put = new Put(); var b = put.At; put.At.Bump(); return b.Value + \"|\" + put.At.Value;"));                       // "0|1"
+    }
+
+    /// <summary>
+    /// A value is copied when it is written, once the value written or the arguments of the call have been evaluated: any of
+    /// them can store the value, and what they stored was the very copy written next (#2686).
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("var a = new Cell { Value = 1 }; Cell b; a.Value = (b = a).Value + 4; return b.Value + \"|\" + a.Value;")] // "1|5"
+    [InlineData("var put = new Put(); var a = new Cell { Value = 1 }; a.Value = put.Keep(a); return put.At.Value + \"|\" + a.Value;")] // "1|5"
+    [InlineData("var put = new Put(); var a = new Cell { Value = 1 }; a.Value += put.Keep(a); return put.At.Value + \"|\" + a.Value;")] // "1|6"
+    [InlineData("var put = new Put(); var a = new Cell { Value = 1 }; a.In.X = put.Keep(a); return put.At.In.X + \"|\" + a.In.X;")] // "0|5"
+    [InlineData("var put = new Put(); var a = (1, 2); (int, int) b; a.Item1 = (b = a).Item2 + 4; return b.Item1 + \"|\" + a.Item1;")] // "1|6"
+    [InlineData("var put = new Put(); put.Own(); return put.At.Value + \"|\" + put.All[0].Value;")]                 // "1|4": by a path of its own
+    [InlineData("var a = new Cell { Value = 1 }; Cell b = default; Func<int> keep = () => { b = a; return 5; }; a.Value = keep(); return b.Value + \"|\" + a.Value;")] // "1|5": through a capture
+    // The place is found before the value runs, and read before it too.
+    [InlineData("var put = new Put(); var i = 0; int Next(Cell c) { put.At = c; i = 1; return 5; } put.All[i].Value = Next(put.All[i]); return put.At.Value + \"|\" + put.All[0].Value + \"|\" + put.All[1].Value;")] // "0|5|0"
+    [InlineData("var a = new Cell { Value = 1 }; Func<int> twice = () => { a.Value *= 10; return 2; }; a.Value += twice(); return a.Value;")] // 3
+    // The value a mutating method is called on, and the argument it takes.
+    [InlineData("var put = new Put(); var a = new Cell { Value = 1 }; a.Add(put.Keep(a)); return put.At.Value + \"|\" + a.Value;")] // "1|6"
+    [InlineData("var put = new Put(); var i = 0; int Next(Cell c) { put.At = c; i = 1; return 5; } put.All[i].Add(Next(put.All[i])); return put.At.Value + \"|\" + put.All[0].Value + \"|\" + put.All[1].Value;")] // "0|5|0"
+    [InlineData("var put = new Put(); void Step(ref Cell c, int by) { c.Value += by; } var a = new Cell { Value = 1 }; Step(ref a, put.Keep(a)); return put.At.Value + \"|\" + a.Value;")] // "1|6"
+    [InlineData("var put = new Put(); void Step(int by, ref Cell c) { c.Value += by; } var a = new Cell { Value = 1 }; Step(c: ref a, by: put.Keep(a)); return put.At.Value + \"|\" + a.Value;")] // "1|6"
+    [InlineData("var put = new Put(); int Both(ref Cell c, Cell was, out int seen) { c.Value = 9; seen = was.Value; return seen; } var a = new Cell { Value = 1 }; return Both(ref a, a, out var seen) + \"|\" + a.Value + \"|\" + seen;")] // "1|9|1"
+    [InlineData("int Seen(ref Cell c, in Cell now) { c.Value = 9; return now.Value; } var a = new Cell { Value = 1 }; return Seen(ref a, in a) + \"|\" + a.Value;")] // "9|9": an in is read when it is read
+    // What a call hands back is written into copies taken once it has answered.
+    [InlineData("var put = new Put(); void Read(Cell c, out int x) { put.At = c; x = 5; } var a = new Cell { Value = 1 }; Read(a, out a.Value); return put.At.Value + \"|\" + a.Value;")] // "1|5"
+    [InlineData("var put = new Put(); void Read(Cell c, ref int x) { put.At = c; x += 5; } var a = new Cell { Value = 1 }; Read(a, ref a.Value); return put.At.Value + \"|\" + a.Value;")] // "1|6"
+    public void AValue_IsCopiedWhenItIsWritten(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertStatementsSameAsDotNet(statements, Cells);
+    }
 }

@@ -27,6 +27,13 @@ public class LocalDeclarationStrategy : IStatementStrategy
             // A reserved JS word takes a trailing underscore — declaration and references go
             // through the same rule, so `var package = …` stays one identifier on both sides.
             var name = variable.Identifier.ValueText.ToJsIdentifier();
+            // One another section of a switch names is declared in front of them all, and only given its value here.
+            if (SwitchBlockScope.Shares(variable, context))
+            {
+                if (variable.Initializer is { } given && !decl.IsConst)
+                    statements.Add(JsStatement.Expression(JsExpr.Binary(JsExpr.Identifier(name), "=", context.Converter.ConvertIr(given.Value))));
+                continue;
+            }
             var declared = ExpressionVariableScanner.InFrontOf(decl, variable.Initializer?.Value, context);
             var init = variable.Initializer != null
                 ? context.Converter.ConvertIr(variable.Initializer.Value)
