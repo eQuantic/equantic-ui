@@ -134,6 +134,7 @@ public class CodeFindTwinTests
     private static List<string> RunOnDotNet(string text, Session session)
     {
         var editor = new CodeEditorController(text, CodeLanguages.CSharp);
+        editor.Find.HasBar = true;
         var convention = session.Apple ? KeyboardConvention.Apple : KeyboardConvention.Standard;
         return session.Steps.Select(step => State(editor, Run(editor, step, convention))).ToList();
     }
@@ -252,6 +253,7 @@ public class CodeFindTwinTests
             };
             for (const session of sessions) {
               const editor = new CodeEditorController(files[session.file], CodeLanguages.cSharp);
+              editor.find.hasBar = true;
               const convention = session.apple ? 'apple' : 'standard';
               console.log('=' + JSON.stringify(session.steps.map((step) => state(editor, run(editor, step, convention)))));
             }

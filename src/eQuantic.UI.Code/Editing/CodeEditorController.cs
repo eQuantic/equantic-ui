@@ -1020,16 +1020,23 @@ public sealed class CodeEditorController : ICodeSurfaceModel
                 GoTo.Open(CodeGoToMode.Symbol);
                 return true;
             case CodeCommand.Find:
+                if (!Find.HasBar) return false;
                 Find.Open();
                 return true;
             case CodeCommand.FindReplace:
-                if (ReadOnly) return false;
+                if (!Find.HasBar || ReadOnly) return false;
                 Find.Open(replacing: true);
                 return true;
             // Claimed while there is something to look for, though nothing matches it, so the key never reaches the
             // browser's own find.
-            case CodeCommand.FindNext: return Find.Next() || Find.Search.Text.Length > 0;
-            case CodeCommand.FindPrevious: return Find.Previous() || Find.Search.Text.Length > 0;
+            case CodeCommand.FindNext:
+                if (!Find.HasSomethingToLookFor) return false;
+                Find.Next();
+                return true;
+            case CodeCommand.FindPrevious:
+                if (!Find.HasSomethingToLookFor) return false;
+                Find.Previous();
+                return true;
             case CodeCommand.ToggleFindMatchCase: return LookFor(Find.Search with { MatchCase = !Find.Search.MatchCase });
             case CodeCommand.ToggleFindWholeWord: return LookFor(Find.Search with { WholeWord = !Find.Search.WholeWord });
             case CodeCommand.ToggleFindRegex: return LookFor(Find.Search with { IsRegex = !Find.Search.IsRegex });
@@ -1165,7 +1172,8 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         CodeCommand.NextTabStop => !ReadOnly && !TabMovesFocus && Snippet.IsActive,
         CodeCommand.PreviousTabStop => !ReadOnly && !TabMovesFocus && Snippet.HasPrevious,
         CodeCommand.LeaveSnippet => Snippet.IsActive,
-        CodeCommand.FindReplace => !ReadOnly,
+        CodeCommand.Find => Find.HasBar,
+        CodeCommand.FindReplace => Find.HasBar && !ReadOnly,
         CodeCommand.FindNext or CodeCommand.FindPrevious => Find.HasSomethingToLookFor,
         CodeCommand.ToggleFindMatchCase or CodeCommand.ToggleFindWholeWord or CodeCommand.ToggleFindRegex => Find.IsOpen,
         CodeCommand.ReplaceOne or CodeCommand.ReplaceAll => Find.IsReplacing,

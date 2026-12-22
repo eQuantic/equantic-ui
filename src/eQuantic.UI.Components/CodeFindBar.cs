@@ -81,17 +81,21 @@ internal static class CodeFindBar
                 new Text(error, TypeRole.LabelSmall, theme.Colors(Variant.Destructive).Base))));
         if (replacing) bar.Add(Replacement(editor, act));
 
-        VisualNode keyed = new Box(new BoxStyle
-        {
-            Background = theme.Surface,
-            BorderWidth = 1,
-            BorderColor = theme.Border,
-            CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Medium)),
-            Padding = EdgeInsets.Symmetric(Space.S2, Space.S1),
-            Shadow = theme.Elevation(2),
-        }, bar);
-        return Keyed(keyed, editor, IsFind, act);
+        return Keyed(Coat(theme, bar, SizeValue.Hug), editor, IsFind, act);
     }
+
+    /// <summary>What a field over the code wears, the find's and the go-to's: a surface of its own, so the code under
+    /// it does not show through.</summary>
+    internal static Box Coat(IAppTheme theme, VisualNode child, SizeValue width) => new(new BoxStyle
+    {
+        Width = width,
+        Background = theme.Surface,
+        BorderWidth = 1,
+        BorderColor = theme.Border,
+        CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Medium)),
+        Padding = EdgeInsets.Symmetric(Space.S2, Space.S1),
+        Shadow = theme.Elevation(2),
+    }, child);
 
     /// <summary>
     /// <paramref name="child"/> with the chords <paramref name="editor"/> answers the commands <paramref name="which"/>

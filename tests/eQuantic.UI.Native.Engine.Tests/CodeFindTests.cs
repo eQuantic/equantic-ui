@@ -9,9 +9,22 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// the matches, what a replacement writes and where it leaves the caret, and the commands that drive it. The bar's
 /// own tests press its keys.
 /// </summary>
-public class CodeFindTests
+public class CodeFindTests : IDisposable
 {
-    private static CodeEditorController Editor(string text) => new(text, CodeLanguages.CSharp);
+    private readonly IUiDispatcher? _outer = UiDispatcher.Current;
+
+    // What folds is asked for behind the dispatcher, and another test's host may have left its own.
+    public CodeFindTests() => UiDispatcher.Current = null;
+
+    public void Dispose() => UiDispatcher.Current = _outer;
+
+    /// <summary>An editor whose host draws the find bar, as the ready-made one does.</summary>
+    private static CodeEditorController Editor(string text)
+    {
+        var editor = new CodeEditorController(text, CodeLanguages.CSharp);
+        editor.Find.HasBar = true;
+        return editor;
+    }
 
     private static string Show(CodeRange range) =>
         $"{range.Start.Line}:{range.Start.Column}-{range.End.Line}:{range.End.Column}";
@@ -124,6 +137,7 @@ public class CodeFindTests
     public void AStepUnfoldsWhatHidesTheMatch()
     {
         var editor = Editor("void F()\n{\n    needle();\n}\nend");
+        editor.Folding.Delay = TimeSpan.Zero;
         editor.Folding.Check();
         editor.Folding.Fold(1).Should().BeTrue();
         editor.Folding.Collapses.Should().NotBeEmpty();
@@ -347,20 +361,46 @@ public class CodeFindTests
             foreach (var bar in new[] { "closed", "open", "replacing" })
                 foreach (var text in new[] { "", "one", "absent" })
                     foreach (var readOnly in new[] { false, true })
+                    foreach (var drawn in new[] { false, true })
                     {
                         var editor = Editor("one two one");
+                        editor.Find.HasBar = drawn;
                         editor.ReadOnly = readOnly;
                         if (bar != "closed") editor.Find.Open(replacing: bar == "replacing");
                         editor.Find.Search = new CodeSearch(text);
 
                         var said = editor.CanExecute(command);
-                        editor.Execute(command).Should().Be(said, $"{command}, {bar}, '{text}', read-only {readOnly}");
+                        editor.Execute(command).Should().Be(said, $"{command}, {bar}, '{text}', read-only {readOnly}, a bar to draw {drawn}");
                     }
     }
 
-    /// <summary>With no bar, F3 looks for the selection and goes on to the next one of it.</summary>
+    /// <summary>
+    /// Where the host draws no bar (a diff's side, a cell being edited), no key opens one or takes a selection for
+    /// something to look for. A search the app gave it is still walked by F3.
+    /// </summary>
     [Fact]
-    public void TheNextMatchOfASelection_NeedsNoBar()
+    public void AHostWithNoBar_AnswersNoKeyOfTheFinds_UntilItIsGivenASearch()
+    {
+        var editor = Editor("one two one");
+        editor.Find.HasBar = false;
+        editor.Selection = On(0, 0, 3);
+
+        bool Press(string key, KeyModifiers modifiers = KeyModifiers.None) =>
+            editor.HandleKey(key, modifiers, KeyboardConvention.Standard, null);
+
+        Press("f", KeyModifiers.Command).Should().BeFalse();
+        Press("h", KeyModifiers.Command).Should().BeFalse();
+        Press("F3").Should().BeFalse();
+        editor.Find.IsOpen.Should().BeFalse();
+
+        editor.Find.Search = new CodeSearch("one");
+        Press("F3").Should().BeTrue();
+        Show(editor.Selection).Should().Be("0:8-0:11");
+    }
+
+    /// <summary>With the bar closed, F3 looks for the selection and goes on to the next one of it.</summary>
+    [Fact]
+    public void TheNextMatchOfASelection_NeedsNoOpenBar()
     {
         var editor = Editor("one two one");
         editor.Selection = On(0, 0, 3);

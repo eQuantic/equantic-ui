@@ -25,6 +25,13 @@ public sealed class CodeFind
 
     internal CodeFind(CodeEditorController editor) => _editor = editor;
 
+    /// <summary>
+    /// Whether the host draws the find's bar. The ready-made <c>CodeEditor</c> says it does, and an app that draws one
+    /// of its own over a controller says so too. Off, as in a diff's sides and in a cell being edited, no key opens a
+    /// bar nobody would see, and the chord goes on to the browser's own find or to the app.
+    /// </summary>
+    public bool HasBar { get; set; }
+
     /// <summary>Whether the bar shows.</summary>
     public bool IsOpen { get; private set; }
 
@@ -115,8 +122,8 @@ public sealed class CodeFind
         }
     }
 
-    /// <summary>Raised whenever what the bar shows changes: it opened or closed, the search or the replacement
-    /// changed.</summary>
+    /// <summary>Raised whenever what the find shows or does changes: the bar opened or closed, the search or the
+    /// replacement changed, a step or a selection of every match moved the carets, a replacement wrote.</summary>
     public event Action? Changed;
 
     /// <summary>Raised by every <see cref="Open"/>, the bar shown already or not: its field takes the keyboard.</summary>
@@ -162,6 +169,7 @@ public sealed class CodeFind
         if (Matches.Count == 0) return false;
         _editor.SelectEach(Matches, Math.Max(0, Current));
         _editor.RequestFocus();
+        Changed?.Invoke();
         return true;
     }
 
@@ -180,7 +188,8 @@ public sealed class CodeFind
         // A pattern near its limit may pass it on this run and not on the one that found the matches.
         if (at >= rewrites.Count) return false;
         _editor.Apply(rewrites[at].Range, rewrites[at].Text);
-        Next();
+        // The step says what changed, unless what was written was the last match.
+        if (!Next()) Changed?.Invoke();
         return true;
     }
 
@@ -190,7 +199,9 @@ public sealed class CodeFind
     {
         if (_editor.ReadOnly) return false;
         var rewrites = _pattern.Rewrites(_editor.Document, _replacement);
-        return rewrites.Count > 0 && _editor.Rewrite(rewrites);
+        if (rewrites.Count == 0 || !_editor.Rewrite(rewrites)) return false;
+        Changed?.Invoke();
+        return true;
     }
 
     private bool Step(bool backward)
@@ -198,11 +209,13 @@ public sealed class CodeFind
         if (_search.Text.Length == 0) Seed();
         if (_editor.NextOf(Matches, backward) is not { } found) return false;
         _editor.Selection = found;
+        Changed?.Invoke();
         return true;
     }
 
-    /// <summary>Whether a step has something to look for: the search, or the selection it would start from.</summary>
-    internal bool HasSomethingToLookFor => _search.Text.Length > 0 || Seeds(_editor.Selection);
+    /// <summary>Whether a step's key has something to look for: the search, or, where the host draws the bar, the
+    /// selection it would start from.</summary>
+    internal bool HasSomethingToLookFor => _search.Text.Length > 0 || (HasBar && Seeds(_editor.Selection));
 
     /// <summary>Whether <paramref name="selection"/> is one to look for: some text, on one line.</summary>
     private static bool Seeds(CodeRange selection) => !selection.IsEmpty && selection.Start.Line == selection.End.Line;

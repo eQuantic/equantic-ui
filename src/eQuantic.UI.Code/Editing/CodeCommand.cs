@@ -252,9 +252,11 @@ public enum CodeCommand
 
     // ---- find and replace (#1120) -----------------------------------------------------------------------
 
-    /// <summary>The find bar shown, its field with the keyboard, looking for a selection on one line.</summary>
+    /// <summary>The find bar shown, its field with the keyboard, looking for a selection on one line. Claims nothing
+    /// where the host draws no bar (<see cref="CodeFind.HasBar"/>).</summary>
     Find,
-    /// <summary>The find bar shown with its replace field. Claims nothing in a read-only editor.</summary>
+    /// <summary>The find bar shown with its replace field. Claims nothing in a read-only editor, or where the host
+    /// draws no bar.</summary>
     FindReplace,
     /// <summary>The next match selected. Claims nothing with nothing to look for.</summary>
     FindNext,

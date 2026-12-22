@@ -215,7 +215,8 @@ export class CodeEditor extends StatefulComponent {
         editor.scrollRequested = $eq.delegates.combine(editor.scrollRequested, () => this.setState(() => {}));
         editor.definitions.changed = $eq.delegates.combine(editor.definitions.changed, () => this.setState(() => {}));
         editor.folding.changed = $eq.delegates.combine(editor.folding.changed, () => this.setState(() => {}));
-        editor.find.changed = $eq.delegates.combine(editor.find.changed, () => this.setState(() => {}));
+        editor.find.hasBar = true;
+        editor.find.changed = $eq.delegates.combine(editor.find.changed, () => this.setState(() => this.notify(editor)));
         editor.find.opened = $eq.delegates.combine(editor.find.opened, () => this._findField.requestFocus());
         editor.pasted = $eq.delegates.combine(editor.pasted, () => this.setState(() => this.notify(editor)));
         editor.openRequested = $eq.delegates.combine(editor.openRequested, $eq.delegates.bound(this, this.opened));

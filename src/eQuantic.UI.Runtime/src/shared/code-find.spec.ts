@@ -8,7 +8,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HtmlNode } from '../core/types';
 import { Reconciler } from '../dom/reconciler';
 import { resetShortcuts } from '../dom/shortcuts';
+import { CodeDiff } from './components/CodeDiff';
 import { CodeEditor } from './components/CodeEditor';
+import { CodeSearch } from './components/CodeSearch';
 import { ElementRoots, enterPass, exitPass } from './element-roots';
 import { lowerVisualNode } from './lowering';
 import { setPhotonTheme } from './photon-context';
@@ -31,7 +33,12 @@ class Page {
   private readonly reconciler = new Reconciler();
   private mounted: HtmlNode | null = null;
 
-  constructor(text: string, configure: (editor: CodeEditor) => void = () => {}) {
+  /** `shown` stands in the page in the editor's place, when it is something else that holds code. */
+  constructor(
+    text: string,
+    configure: (editor: CodeEditor) => void = () => {},
+    private readonly shown?: CodeDiff,
+  ) {
     this.editor = new CodeEditor(text, 'csharp');
     configure(this.editor);
     document.body.appendChild(this.parent);
@@ -42,7 +49,8 @@ class Page {
     enterPass(new ElementRoots(null), null, true);
     let next: HtmlNode;
     try {
-      next = lowerVisualNode(this.editor.build(context as never) as never, context as never);
+      const shown = this.shown ?? this.editor;
+      next = lowerVisualNode(shown.build(context as never) as never, context as never);
     } finally {
       exitPass();
     }
@@ -243,5 +251,31 @@ describe('the find bar in the browser', () => {
     expect(page.press(page.code, 'f', { ctrlKey: true })).toBe(true);
     expect(page.field('Find')).not.toBeNull();
     expect(page.button('Show or hide the replacement')).toBeNull();
+  });
+
+  it("tells the app what its own menu's replacement wrote, with no key", () => {
+    const told: string[] = [];
+    const page = open('one two one', (editor) => (editor.onChanged = (text) => told.push(text)));
+    const { find } = page.editor.editor;
+    find.search = new CodeSearch('one');
+    find.replacement = 'six';
+
+    expect(find.next()).toBe(true);
+    expect(told).toEqual([]);
+    expect(find.replaceAll()).toBe(true);
+    expect(told).toEqual(['six two six']);
+  });
+
+  it("leaves Ctrl+F and F3 to the browser in a diff, whose sides draw no bar", () => {
+    keyboardOf('Win32');
+    const diff = new CodeDiff('one two one', 'one two one', 'plaintext');
+    const page = new Page('', undefined, diff);
+    pages.push(page);
+    diff.editor.selectAll();
+
+    expect(page.press(page.code, 'f', { ctrlKey: true })).toBe(false);
+    expect(page.press(page.code, 'h', { ctrlKey: true })).toBe(false);
+    expect(page.press(page.code, 'F3')).toBe(false);
+    expect(diff.editor.find.isOpen).toBe(false);
   });
 });

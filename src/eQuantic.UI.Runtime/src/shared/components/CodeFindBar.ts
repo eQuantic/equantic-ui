@@ -1,4 +1,4 @@
-import { $CodeCommandValue, $eq, $IconsValue, $KeyboardConventionValue, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Icon, IconGlyph, KeyChord, LiveRegion, Row, Shortcut, Text, TextEntry, VisualNode } from "../runtime-exports";
+import { $CodeCommandValue, $eq, $IconsValue, $KeyboardConventionValue, Box, BoxStyle, BuildContext, Column, CornerRadii, EdgeInsets, Icon, IconGlyph, KeyChord, LiveRegion, Row, Shortcut, SizeValue, Text, TextEntry, VisualNode } from "../runtime-exports";
 import { Button } from "./Button";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodeFind } from "./CodeFind";
@@ -60,8 +60,11 @@ export class CodeFindBar {
         let error: any; 
         if ((error = find.error) != null) bar.add(new LiveRegion(new Box(new BoxStyle({ maxWidth: Math.fround(CodeFindBar.oneRowWidth - Math.fround(2 * 16)) }), new Text(error, 'labelSmall', theme.colors('destructive').base))));
         if (replacing) bar.add(CodeFindBar.replacement(editor, act));
-        let keyed: VisualNode = new Box(new BoxStyle({ background: theme.surface, borderWidth: 1, borderColor: theme.border, cornerRadius: new CornerRadii(theme.shape('medium')), padding: EdgeInsets.symmetric(8, 4), shadow: theme.elevation(2) }), bar);
-        return CodeFindBar.keyed(keyed, editor, CodeFindBar.isFind, act);
+        return CodeFindBar.keyed(CodeFindBar.coat(theme, bar, SizeValue.hug), editor, CodeFindBar.isFind, act);
+    }
+
+    static coat(theme: any, child: VisualNode, width: SizeValue) {
+        return new Box(new BoxStyle({ width: width, background: theme.surface, borderWidth: 1, borderColor: theme.border, cornerRadius: new CornerRadii(theme.shape('medium')), padding: EdgeInsets.symmetric(8, 4), shadow: theme.elevation(2) }), child);
     }
 
     static keyed(child: VisualNode, editor: CodeEditorController, which: (value: $CodeCommandValue) => boolean, act: (action: () => void) => void) {

@@ -370,6 +370,73 @@ public class CodeFindBarTests : IDisposable
         Marked().Should().Be(2);
     }
 
+    /// <summary>
+    /// What an app's own menu does to the find, with no key and no control of the bar: each is drawn, and the app hears
+    /// of the selection and of the text as it hears of a key's.
+    /// </summary>
+    [Fact]
+    public void WhatAnAppsMenuDoes_IsDrawnAndTold()
+    {
+        var screen = new Screen("one two one", KeyboardConvention.Apple);
+        screen.Find.Search = new CodeSearch("one");
+        screen.Find.Replacement = "six";
+        screen.Draw();
+
+        void Does(string what, Func<bool> run, string text, int told, int changed)
+        {
+            screen.Told.Clear();
+            screen.Changes.Clear();
+            screen.Host.NeedsRender.Should().BeFalse($"nothing is owed before {what}");
+            run().Should().BeTrue(what);
+            screen.Host.NeedsRender.Should().BeTrue($"{what} is drawn");
+            screen.Draw();
+            screen.Text.Should().Be(text, what);
+            screen.Told.Should().HaveCount(told, what);
+            screen.Changes.Should().Equal(changed == 0 ? [] : [text], what);
+        }
+
+        Does("the next", screen.Find.Next, "one two one", told: 1, changed: 0);
+        Does("the one before", screen.Find.Previous, "one two one", told: 1, changed: 0);
+        Does("a replacement", screen.Find.Replace, "one two six", told: 1, changed: 1);
+        Does("every match selected", screen.Find.SelectAll, "one two six", told: 0, changed: 0);
+        // "six" stands where "one" did, so the selection over it is where it was.
+        Does("every replacement", screen.Find.ReplaceAll, "six two six", told: 0, changed: 1);
+    }
+
+    /// <summary>
+    /// A diff's sides are editors with no find bar, so the find's keys are not theirs: ⌘F goes on to the browser's own
+    /// find, or to the app's. Every controller answered them, and the key opened a bar nobody drew.
+    /// </summary>
+    [Theory]
+    [InlineData(KeyboardConvention.Apple)]
+    [InlineData(KeyboardConvention.Standard)]
+    public void ADiff_LeavesTheFindsKeysToWhateverIsAroundIt(KeyboardConvention convention)
+    {
+        var app = 0;
+        var diff = new CodeDiff("one two one", "one two one", "plaintext");
+        var host = new PhotonHost(new Shortcut(diff, new KeyChord("f", Command), () => app++), PhotonTheme.Instance,
+            TestSettings.Light, 700, 400)
+        {
+            TextRasterizer = new FixedWidthRasterizer(),
+            KeyboardConvention = convention,
+        };
+        var frame = host.RenderFrame(new DisplayListBuilder(), 0);
+        var region = frame.CodeRegions.Single(r => ReferenceEquals(r.Surface.Model, diff.Editor));
+        host.PressDown(region.Bounds.X + 60, region.Bounds.Y + 6);
+        host.PressUp(region.Bounds.X + 60, region.Bounds.Y + 6);
+        host.RenderFrame(new DisplayListBuilder(), 1100);
+        host.CodeTarget!.Model.Should().BeSameAs(diff.Editor);
+        diff.Editor.Selection = new CodeRange(new CodePosition(0, 0), new CodePosition(0, 3));
+
+        host.KeyDown("f", Command).Should().BeTrue();
+        app.Should().Be(1);
+        foreach (var (key, modifiers) in new[] { ("F3", None), ("F3", Shift), ("h", Command), ("f", Alt | Command), ("Enter", Alt) })
+            diff.Editor.HandleKey(key, modifiers, convention, null).Should().BeFalse($"{modifiers} {key}");
+        diff.Editor.HandleKey("f", Command, convention, null).Should().BeFalse();
+        diff.Editor.Find.IsOpen.Should().BeFalse();
+        diff.Editor.Selection.Focus.Column.Should().Be(3, "nothing moved the selection");
+    }
+
     private static IEnumerable<T> All<T>(VisualNode node) where T : VisualNode
     {
         if (node is T match) yield return match;

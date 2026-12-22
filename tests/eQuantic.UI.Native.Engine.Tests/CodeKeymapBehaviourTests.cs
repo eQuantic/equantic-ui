@@ -63,6 +63,8 @@ public class CodeKeymapBehaviourTests : IDisposable
         editor.Diagnostics.Delay = TimeSpan.Zero;
         editor.Hover.Delay = TimeSpan.Zero;
         editor.SignatureHelp.Delay = TimeSpan.Zero;
+        // The ready-made editor draws the find bar, and these are its keys.
+        editor.Find.HasBar = true;
         editor.Selection = new CodeRange(caret);
         return editor;
     }

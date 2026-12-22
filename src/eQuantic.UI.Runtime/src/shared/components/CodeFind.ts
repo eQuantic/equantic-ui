@@ -16,6 +16,7 @@ export class CodeFind {
         this._replacing = false;
         this._matches = [];
         this._matchedIn = null;
+        this.hasBar = false;
         this.isOpen = false;
         this.changed = null;
         this.opened = null;
@@ -29,6 +30,7 @@ export class CodeFind {
     _replacing!: boolean;
     _matches!: CodeRange[];
     _matchedIn!: CodeDocument | null;
+    hasBar!: boolean;
     isOpen!: boolean;
     changed!: (() => void) | null;
     opened!: (() => void) | null;
@@ -91,7 +93,7 @@ export class CodeFind {
     }
 
     get hasSomethingToLookFor(): boolean {
-        return this._search.text.length > 0 || CodeFind.seeds(this._editor.selection);
+        return this._search.text.length > 0 || this.hasBar && CodeFind.seeds(this._editor.selection);
     }
 
     open(replacing: boolean = false) {
@@ -123,6 +125,7 @@ export class CodeFind {
         if ($eq.collections.count(this.matches) === 0) return false;
         this._editor.selectEach(this.matches, Math.max(0, this.current));
         this._editor.requestFocus();
+        this.changed?.();
         return true;
     }
 
@@ -133,14 +136,16 @@ export class CodeFind {
         let rewrites = this._pattern.rewrites(this._editor.document, this._replacement);
         if (at >= rewrites.length) return false;
         this._editor.apply(rewrites[at].range, rewrites[at].text);
-        this.next();
+        if (!this.next()) this.changed?.();
         return true;
     }
 
     replaceAll() {
         if (this._editor.readOnly) return false;
         let rewrites = this._pattern.rewrites(this._editor.document, this._replacement);
-        return rewrites.length > 0 && this._editor.rewrite(rewrites);
+        if (rewrites.length === 0 || !this._editor.rewrite(rewrites)) return false;
+        this.changed?.();
+        return true;
     }
 
     step(backward: boolean) {
@@ -148,6 +153,7 @@ export class CodeFind {
         let found: any; 
         if (!((found = this._editor.nextOf(this.matches, backward)) != null)) return false;
         this._editor.selection = found;
+        this.changed?.();
         return true;
     }
 
