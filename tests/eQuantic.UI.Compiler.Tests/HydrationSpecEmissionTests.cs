@@ -173,6 +173,7 @@ public class HydrationSpecEmissionTests
             {
                 private ThemeColor? _ink;
                 private PartStyle _look = new();
+                private Brush? _fill;
 
                 [ServerOnly]
                 public System.Threading.Tasks.Task PrefetchAsync(System.IServiceProvider services, System.Threading.CancellationToken cancellationToken)
@@ -188,8 +189,13 @@ public class HydrationSpecEmissionTests
         Assert.True(page.Success, string.Join("\n", page.Errors.Select(e => e.Message)));
 
         page.TypeScript.Should().Contain("_ink: ThemeColor", "the colour is its twin's own to revive, nested colours included");
-        page.TypeScript.Should().Contain("background: ThemeColor", "a part look's colours are revived on that twin");
+        page.TypeScript.Should().Contain("colors: [ThemeColor]", "a part look's colours are revived on that twin");
         page.TypeScript.Should().NotContain("of: ThemeColor", "described member by member the colour was cut where it nested");
+        // A brush's hierarchy holds itself too (a layered brush holds brushes, #2528), so its twin is named and each
+        // payload is rebuilt on the twin of the kind it says, as a field and as the shape of a look's fill.
+        page.TypeScript.Should().Contain("_fill: Brush");
+        page.TypeScript.Should().Contain("shape: Brush");
+        page.TypeScript.Should().NotContain("of: Brush", "described kind by kind the spec that reached Brush again was cut");
     }
 
     /// <summary>
