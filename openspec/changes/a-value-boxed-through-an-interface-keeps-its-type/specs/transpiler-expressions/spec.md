@@ -11,9 +11,10 @@ ArgumentException, and so SHALL `CompareTo` of a member or a float handed a boxe
 relates after it has narrowed a boxed value to an enum or a float SHALL be the value out of its box, and an order by a
 boxed key SHALL be by its number. A spread SHALL convert each element to the collection's element type, a static that
 starts as a constant SHALL be boxed as any other value is, and so SHALL the receiver of an extension over `Enum`,
-`object` or an interface called through `?.`. A value held as `ValueType` or `Enum` SHALL never equal a string or
-another reference type's value, which the type of the argument says. `IComparable.CompareTo` SHALL be refused by the build, since a char and a string of one character
-are one text in the browser and .NET orders them apart. A `List<T>` and a `T[]` held as `object` SHALL compare and hash by
+`object` or an interface called through `?.`. A value held as `ValueType` or `Enum` SHALL equal a string or another
+reference type's value, which the type of the argument says it is, only where an `Equals(object)` the app wrote for its
+struct says so. `IComparable.CompareTo` SHALL be refused by the build, since a char and a string of one character are one
+text in the browser and .NET orders them apart. A `List<T>` and a `T[]` held as `object` SHALL compare and hash by
 reference, and a value tuple by its elements. An anonymous object SHALL never equal a value of another type that
 has the same members.
 
@@ -71,6 +72,11 @@ has the same members.
 
 - **WHEN** browser-side code runs `v.Equals("a")` and `v.Equals('a')` over `ValueType v = 'a';`
 - **THEN** the first answers false and the second true, as in .NET
+
+#### Scenario: A struct whose Equals takes a text
+
+- **WHEN** browser-side code runs `v.Equals("a")` over `ValueType v = new Code("a");`, where `Code` overrides `Equals(object)` and accepts a string of its text
+- **THEN** it answers true, as in .NET: the struct's own `Equals` is asked
 
 #### Scenario: A member held as Enum
 

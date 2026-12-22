@@ -387,6 +387,13 @@ public static class PatternConverter
         context.SemanticHelper.GetOperation(label) is ITypePatternOperation
             or IPatternCaseClauseOperation { Pattern: ITypePatternOperation };
 
+    /// <summary>Whether what a value is held as, <paramref name="input"/>, says that an array it is holds what
+    /// <paramref name="array"/> does: the sequence is of that type, or of one C# converts to it by reference.</summary>
+    private static bool HoldsElementsOf(ITypeSymbol? input, IArrayTypeSymbol array, ConversionContext context) =>
+        input.GetEnumerableElementType() is { } element
+        && context.SemanticModel?.Compilation is CSharpCompilation compilation
+        && compilation.ClassifyConversion(element, array.ElementType) is { IsIdentity: true } or { IsReference: true, IsImplicit: true };
+
     /// <summary>The test that <paramref name="access"/> is a <paramref name="typeSyntax"/>: a type's name, or the
     /// expression a type pattern's label parsed as when the name is qualified.</summary>
     public static string TypeCheck(ExpressionSyntax typeSyntax, string access, ConversionContext context) =>
@@ -485,13 +492,28 @@ public static class PatternConverter
             return "false";
         }
 
-        // A LIST or an ARRAY is a JavaScript array, so a value that is none is neither. Which of the two it is, and of
-        // what, the browser does not carry: `o is List<int>` holds for an array of ints and a list of strings. It holds
-        // for a value tuple too, which is a JavaScript array and which no mark tells from a list the server sent.
-        // The bytes a file or a passkey hands over are a Uint8Array, a `byte[]` too.
-        if (type is IArrayTypeSymbol { ElementType.SpecialType: SpecialType.System_Byte })
-            return $"(Array.isArray({access}) || {access} instanceof Uint8Array)";
-        if (type is IArrayTypeSymbol || type?.OriginalDefinition.ToDisplayString() == "System.Collections.Generic.List<T>")
+        // An ARRAY is a JavaScript array, and what its elements are only the type the value is held as says: over an
+        // `object`, `string[]` would take an `int[]`, and the first array arm of a switch every array.
+        if (type is IArrayTypeSymbol array)
+        {
+            if (!HoldsElementsOf(input, array, context))
+            {
+                context.Report(typeSyntax, ConversionSeverity.Error, "EQ2004",
+                    $"A type test of '{array.ToDisplayString()}' over a value held as '{input?.ToDisplayString() ?? "object"}' has no "
+                    + "JavaScript translation: every array is one JavaScript array in the browser, which does not say what its elements "
+                    + $"are. Test a value whose type says it, such as an 'IEnumerable<{array.ElementType.ToDisplayString()}>', or ask the elements.");
+                return "false";
+            }
+            // The bytes a file or a passkey hands over are a Uint8Array, a `byte[]` too.
+            return array.ElementType.SpecialType == SpecialType.System_Byte
+                ? $"(Array.isArray({access}) || {access} instanceof Uint8Array)"
+                : $"Array.isArray({access})";
+        }
+
+        // A LIST is a JavaScript array too, so a value that is none is no list. Which list it is, and that it is a list,
+        // the browser does not carry: `o is List<int>` holds for an array of ints and a list of strings, and for a value
+        // tuple, which no mark tells from a list the server sent.
+        if (type?.OriginalDefinition.ToDisplayString() == "System.Collections.Generic.List<T>")
             return $"Array.isArray({access})";
 
         return $"{access} != null";

@@ -89,6 +89,12 @@ public class CastOfTypeLinqTests
     [InlineData("((IReadOnlyList<int>)numbers).OfType<DayOfWeek>()", "may be an array")]
     [InlineData("((IEnumerable<DayOfWeek>)null).OfType<int>()", "may be an array")]
     [InlineData("new List<int[]>().OfType<uint[]>()", "OfType<uint[]>")]
+    [InlineData("new List<int[]>().OfType<IEnumerable<uint>>()", "held as int[]")]
+    [InlineData("new List<int[]>().OfType<IReadOnlyList<DayOfWeek>>()", "held as int[]")]
+    [InlineData("new List<IEnumerable<int>>().OfType<uint[]>()", "held as System.Collections.Generic.IEnumerable<int>")]
+    [InlineData("new List<IList<int>>().OfType<ICollection<uint>>()", "held as System.Collections.Generic.IList<int>")]
+    [InlineData("new List<int[][]>().OfType<uint[][]>()", "held as int[][]")]
+    [InlineData("new List<int[][]>().OfType<IEnumerable<IEnumerable<uint>>>()", "held as int[][]")]
     public void OfType_WhereOnlyAnArrayHoldsThem_IsABuildError(string call, string said) =>
         TestHelper.DiagnosticsFor(call).Should().Contain(d => d.Code == "EQ1004" && d.Message.Contains(said));
 
@@ -97,6 +103,9 @@ public class CastOfTypeLinqTests
     [InlineData("items.OfType<int>()")]
     [InlineData("items.OfType<char>()")]
     [InlineData("numbers.OfType<double>()")]
+    [InlineData("new List<int[]>().OfType<long[]>()")]
+    [InlineData("new List<int[]>().OfType<List<uint>>()")]
+    [InlineData("new List<char[]>().OfType<IEnumerable<ushort>>()")]
     public void OfType_OfAnUnrelatedType_KeepsNothing(string call) =>
         TestHelper.ConvertExpression(call).Should().EndWith("($x) => false)");
 

@@ -36,8 +36,8 @@ public class OfTypeStrategy : IExpressionIrStrategy
 
         var wanted = context.SemanticHelper.GetType(written);
         // To the CLR an array of an integer is a sequence of the other sign of its width and of every enum over either,
-        // and .NET hands such a source back before it asks any element.
-        if (CastStrategy.IsOneArray(HeldByAnArray(source, context), wanted)) return CastStrategy.Of(source, written, context);
+        // and .NET hands such a source back before it asks any element. One of its own type is walked as any other is.
+        if (CastStrategy.IsAnotherOfOneArray(HeldByAnArray(source, context), wanted)) return CastStrategy.Of(source, written, context, query: true);
 
         var element = ElementType(source, context);
         // A sequence that says nothing of its elements may hold a list's members as they are or an object's in their
@@ -48,10 +48,14 @@ public class OfTypeStrategy : IExpressionIrStrategy
                 ? "OfType of an enum or a float over a sequence with no element type"
                 : $"OfType of an enum or a float over elements of the type parameter '{element.Name}'"));
         // An `IEnumerable<int>` may be an array, which is a sequence of uints too, or a list, which holds none.
-        if (context.SemanticHelper.GetType(source) is { TypeKind: TypeKind.Interface } && CastStrategy.IsOneArray(element, wanted)
-            && !SymbolEqualityComparer.Default.Equals(element, wanted))
+        if (context.SemanticHelper.GetType(source) is { TypeKind: TypeKind.Interface } && CastStrategy.IsAnotherOfOneArray(element, wanted))
             return JsExpr.Opaque(context.Unhandled(node,
                 $"OfType<{written.ValueText()}> over a sequence of {element!.Name} that may be an array, whose elements are {written.ValueText()} to .NET, or a list, whose elements are not"));
+        // So is each element that is an array, or a sequence that may be one: an `int[]` is an `IEnumerable<uint>`, whose
+        // elements the browser may hold another way, and C# itself has no conversion between the two.
+        if (CastStrategy.HoldOneArray(element, wanted))
+            return JsExpr.Opaque(context.Unhandled(node,
+                $"OfType<{written.ValueText()}> over elements held as {element!.ToDisplayString()}, an array of which is one of the other's numbers to .NET"));
 
         var walked = LinqSource.Lazy(source, context);
         if (Read(written, element, context) is not var (test, value))
@@ -79,13 +83,9 @@ public class OfTypeStrategy : IExpressionIrStrategy
             if (SymbolEqualityComparer.Default.Equals(element.UnwrapNullable(), type.UnwrapNullable()))
                 return (JsExpr.Literal($"{ElementFunction.Name} != null"), item);
             // A type parameter is whatever the call gives it, so neither type answers for it (#1846).
-            if (element.TypeKind != TypeKind.Error && type.TypeKind != TypeKind.Error && !element.MentionsTypeParameter() && !type.MentionsTypeParameter())
-            {
-                // An `int[]` is a `uint[]` to the CLR and an array of its enum, whose elements the browser holds another way.
-                if (element is IArrayTypeSymbol { ElementType: var held } && type is IArrayTypeSymbol { ElementType: var asked } && CastStrategy.IsOneArray(held, asked))
-                    return null;
-                if (element.IsValueType || !conversion.Exists || conversion.IsUserDefined) return (JsExpr.Literal("false"), item);
-            }
+            if (element.TypeKind != TypeKind.Error && type.TypeKind != TypeKind.Error && !element.MentionsTypeParameter() && !type.MentionsTypeParameter()
+                && (element.IsValueType || !conversion.Exists || conversion.IsUserDefined))
+                return (JsExpr.Literal("false"), item);
         }
         var test = PatternConverter.TypeCheck(written, element, ElementFunction.Name, context);
         if (test == $"{ElementFunction.Name} != null" && context.SemanticHelper.GetType(written) is { SpecialType: not SpecialType.System_Object, TypeKind: not TypeKind.Dynamic })

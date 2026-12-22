@@ -15,7 +15,7 @@ Closes #2499, a Bug under #2498.
 - **What meets a box beside a typed value asks it**: `CompareTo` handed one, `Convert.ToDecimal`, a sort by a key held as `IComparable`.
 - **A spread converts its elements** to the collection's element type, which boxes a member into a `List<IComparable>` and makes an int spread into longs a long.
 - **A static that starts as a constant is boxed**, though it is written as its value and not as the expression, and so is an extension's receiver under `?.`, which C# converts inside the tail where no syntax names it.
-- **A value held as `ValueType` or `Enum` is never a string**: a char is a string of one character in the browser, and the argument's type says which one was asked about.
+- **A value held as `ValueType` or `Enum` equals a string only by an `Equals` the app wrote**: a char is a string of one character in the browser, and the argument's type says which one was asked about. A struct whose own `Equals(object)` accepts a string is asked.
 - **A typed call through a generic interface** (`IEquatable<float> q = 0.5f; q.Equals(0.5f)`) compares the value the box holds.
 - **`IComparable.CompareTo` stays refused.** A `char` and a `string` of one character are one text in the browser, and .NET orders `'a'` after `'B'` and `"a"` before `"B"`, so any translation would be wrong for one of them with nothing to say so.
 

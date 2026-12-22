@@ -6,8 +6,11 @@ A type pattern with nothing bound (`o is int`, `int => …`, `case int:`, either
 `and`) SHALL test the value's type as a declaration pattern does, read off the type's symbol: a
 string, a bool, a long as a BigInt, an integral type as a whole number, a real as a number, and a
 decimal and the dates as the runtime's classes. A nullable type (`o is int?`, `o as Tone?`) SHALL be tested as the
-type of its value. A `List<T>` and an array SHALL be tested as a JavaScript array, which is what both are, so one is
-not told from the other, nor either from a value tuple held as `object`, which is a JavaScript array too. A type test against a type parameter (`x is T`, `x as T`,
+type of its value. A `List<T>` SHALL be tested as a JavaScript array, so it is not told from a list of another type, from an
+array or from a value tuple held as `object`, which are JavaScript arrays too. An array SHALL be tested so where the type
+the value is held as says what its elements are (`IEnumerable<int>` asked for `int[]`), and is not told from a list there;
+over any other value (an `object`, an `IEnumerable<object>` asked for `string[]`) the test SHALL be refused with EQ2004,
+since no array in the browser says what it holds. A type test against a type parameter (`x is T`, `x as T`,
 a type pattern `T t`, a `catch (T e)`) SHALL be refused with EQ2016, which names the parameter, since the browser
 carries no type arguments at run time, and SHALL never be answered as a null check.
 
@@ -43,5 +46,10 @@ carries no type arguments at run time, and SHALL never be answered as a null che
 
 #### Scenario: An array
 
-- **WHEN** browser-side code asks `o is int[]` and `o as int[]` of an `object` holding `new[] { 1, 2 }` and of one holding `"x"`
+- **WHEN** browser-side code asks `o is int[]` and `o as int[]` of an `IEnumerable<int>` holding `new[] { 1, 2 }` and of one holding a `HashSet<int>`
 - **THEN** the first is true and gives the array, and the second false and null, as in .NET; the build refused both
+
+#### Scenario: An array held as object
+
+- **WHEN** browser-side code writes `o switch { string[] => "texts", int[] => "numbers", _ => "other" }` over an `object`
+- **THEN** the build fails with EQ2004, naming the array type, since the first arm would take every array

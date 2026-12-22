@@ -155,12 +155,17 @@ public class OfTypeConformanceTests
         ("lists in it", """return "" + Open.Lists(new List<List<int>> { new() { 1 } });"""),
         ("itself", """return Open.Same(new List<int> { 1 }) + "|" + Open.Same(new List<string?> { "a", null });"""));
 
-    /// <summary>An array is tested as a JavaScript array wherever its type is written.</summary>
+    /// <summary>An array is told from what is none where the type it is held as says what it holds. Over an
+    /// <c>object</c> the build refuses the test, since no array in the browser says it.</summary>
     [Fact]
-    public void AnArray_IsTestedAsOne() => Same(
-        ("is and as", """object o = new[] { 1, 2 }; object s = "x"; return (o is int[]) + "|" + (s is int[]) + "|" + (o as int[])!.Length + "|" + (s as string[] is null);"""),
-        ("in a switch", """string Of(object o) => o switch { int[] a => "ints " + a.Length, string t => "text " + t, _ => "other" }; return Of(new[] { 1, 2 }) + "|" + Of("x") + "|" + Of(5);"""),
-        ("kept", """object[] all = { new[] { 1 }, "x", 2 }; return "" + all.OfType<int[]>().Count();"""));
+    public void AnArray_IsTestedAsOne_WhereItsElementsAreSaid() => Same(
+        ("is and as", """IEnumerable<int> o = new[] { 1, 2 }; IEnumerable<int> s = new HashSet<int> { 1 }; return (o is int[]) + "|" + (s is int[]) + "|" + (o as int[])!.Length + "|" + (s as int[] is null);"""),
+        ("in a switch", """string Of(IEnumerable<string>? o) => o switch { string[] a => "texts " + a.Length, null => "none", _ => "other" }; return Of(new[] { "a", "b" }) + "|" + Of(new HashSet<string>()) + "|" + Of(null);"""),
+        ("as an array of its base", """IEnumerable<string> o = new[] { "a" }; return (o is object[]) + "|" + (o is string[]);"""),
+        ("of bytes", """IEnumerable<byte> o = new byte[] { 1 }; IEnumerable<byte> s = new HashSet<byte> { 1 }; return (o is byte[]) + "|" + (s is byte[]);"""),
+        ("one that is missing", """int[]? a = null; int[]? b = { 1 }; return (a is int[]) + "|" + (b is int[] c ? c.Length : -1);"""),
+        ("kept", """var all = new List<IEnumerable<int>> { new[] { 1 }, new HashSet<int> { 2 } }; return "" + all.OfType<int[]>().Count();"""),
+        ("of what the list says it holds", """var all = new List<int[]?> { new[] { 1 }, null }; return all.OfType<int[]>().Count() + "|" + all.OfType<IEnumerable<int>>().Count() + "|" + all.OfType<object>().Count();"""));
 
     /// <summary>It is still .NET's iterator: walked when it is read, one element at a time.</summary>
     [Fact]
@@ -168,6 +173,9 @@ public class OfTypeConformanceTests
         ("one at a time", """var seen = 0; object[] all = { 1, 2, 3 }; var first = all.Select(x => { seen++; return x; }).OfType<int>().First(); return first + "|" + seen;"""),
         ("over the source as it is then", """var all = new List<object> { 1L, "a" }; var longs = all.OfType<long>(); all.Add(2L); return "" + longs.Sum();"""),
         ("a null source", """object[]? all = null; try { return "" + all!.OfType<int>().Count(); } catch (ArgumentNullException e) { return e.ParamName!; }"""),
+        ("a null array of numbers, refused by the call", """int[]? a = null; string Of(Func<object> call) { try { call(); return "kept"; } catch (ArgumentNullException e) { return e.ParamName!; } } return Of(() => a!.OfType<int>()) + "|" + Of(() => a!.OfType<uint>()) + "|" + Of(() => a!.OfType<Tone>()) + "|" + Of(() => a!.OfType<Perm>()) + "|" + Of(() => a!.OfType<string>());"""),
+        ("a null array of members, refused by the call", """Perm[]? a = null; Tone[]? b = null; string Of(Func<object> call) { try { call(); return "kept"; } catch (ArgumentNullException e) { return e.ParamName!; } } return Of(() => a!.OfType<Perm>()) + "|" + Of(() => a!.OfType<int>()) + "|" + Of(() => a!.OfType<uint>()) + "|" + Of(() => b!.OfType<Tone>()) + "|" + Of(() => b!.OfType<int>());"""),
+        ("an array of its own type, as it is then", """var a = new[] { 1, 2 }; var q = a.OfType<int>(); a[0] = 5; return string.Join(",", q);"""),
         ("under a null-conditional", """object[]? all = All.Kinds(); object[]? none = null; return all?.OfType<long>().Count() + "|" + none?.OfType<long>().Count();"""),
         ("in a query", """var q = from t in All.Kinds().OfType<Tone>() where t == Tone.Cool select t.ToString(); return string.Join(",", q);"""));
 

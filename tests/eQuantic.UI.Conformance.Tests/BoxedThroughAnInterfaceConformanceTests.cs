@@ -34,6 +34,14 @@ public class BoxedThroughAnInterfaceConformanceTests
         [Flags] public enum High : uint { None = 0, Low = 1, Top = 0x80000000 }
         public interface IShape { int Size { get; } }
         public readonly record struct Dot(int Size) : IShape;
+        public readonly struct Code(string text)
+        {
+            public string Text { get; } = text;
+            public override bool Equals(object? other) => other is string text ? text == Text : other is Code code && code.Text == Text;
+            public override int GetHashCode() => Text.GetHashCode();
+        }
+        public record struct Tag(string Name);
+        public struct Loose { public string Name { get; set; } }
         public static class Fixed
         {
             public const Tone Default = Tone.Cool;
@@ -155,12 +163,17 @@ public class BoxedThroughAnInterfaceConformanceTests
         ("one in the tail of another", """Dictionary<string, Tone>? all = new() { ["a"] = Tone.Cool }; Tone? t = Tone.Cool; return all?["a"].IsTone() + "|" + t?.Kind()?.ToUpperInvariant();"""),
     ];
 
-    /// <summary>What <c>ValueType</c> and <c>Enum</c> hold is a value type's, whatever text the browser holds it as.</summary>
+    /// <summary>What <c>ValueType</c> and <c>Enum</c> hold is a value type's, whatever text the browser holds it as, and
+    /// equals a string or an instance of a class only where an <c>Equals</c> the app wrote says so.</summary>
     private static readonly (string Name, string Statements)[] BesideAReference =
     [
         ("a char and a text", """ValueType v = 'a'; return v.Equals("a") + "|" + v.Equals('a') + "|" + v.Equals('b');"""),
         ("a member and its text", """ValueType v = Tone.Cool; Enum e = Tone.Cool; return v.Equals("cool") + "|" + e.Equals("cool") + "|" + e.Equals("Cool");"""),
         ("a tuple and an array", """ValueType v = (1, 2); return v.Equals(new[] { 1, 2 }) + "|" + v.Equals((1, 2));"""),
+        ("a struct whose Equals takes a text", """ValueType v = new Code("a"); return v.Equals("a") + "|" + v.Equals("b") + "|" + v.Equals(new Code("a")) + "|" + v.Equals(new[] { "a" }) + "|" + ((ValueType)new Code("a")).Equals("a") + "|" + v.Equals((string?)null);"""),
+        ("a struct and a class of its members", """ValueType v = new Tag("a"); ValueType w = new Loose { Name = "a" }; return v.Equals(new Kept("a")) + "|" + v.Equals(new Tag("a")) + "|" + v.Equals("a") + "|" + w.Equals(new Kept("a")) + "|" + w.Equals(new Loose { Name = "a" }) + "|" + w.Equals("a");"""),
+        ("numbers, dates and texts", """ValueType[] all = { 1.5m, 5L, 5, true, 0.5f, new DateOnly(2026, 1, 2), TimeSpan.FromHours(1) }; return string.Join(",", all.Select(v => v.Equals("5"))) + "|" + all[0].Equals(1.5m) + "|" + all[0].Equals("1.5") + "|" + all[1].Equals(5L);"""),
+        ("a call through null", """ValueType? v = null; try { return "" + v!.Equals("a"); } catch (NullReferenceException) { return "null"; }"""),
     ];
 
     [SkippableTheory]

@@ -13,7 +13,8 @@ SHALL `OfType` of a type the browser has no test for over elements whose type do
 `Enum.GetValues(typeof(Tone))` SHALL be read as a sequence of boxed members. Over an array of an integer or of an enum,
 that one included, `OfType` and `Cast` of an integer of the same width, signed or not, or of an enum over one, SHALL hand
 every element on, as .NET does, and `OfType` of one over an interface, which may hold an array or a list, SHALL fail the
-build.
+build. So SHALL `OfType` where each element is itself an array, or an interface an array implements, and `T` is one of
+such another number, at any depth. A source that is null SHALL be refused by the call of `OfType`, whatever the types.
 
 #### Scenario: A long among ints
 
@@ -59,6 +60,16 @@ build.
 
 - **WHEN** browser-side code runs `OfType<Tone>()` over `new[] { 1, 0 }` and `OfType<uint>()` over `new[] { -1 }`
 - **THEN** the first keeps `Cool` and `Warm` and the second `4294967295`, as in .NET
+
+#### Scenario: Arrays asked for as sequences of another number
+
+- **WHEN** browser-side code runs `OfType<IEnumerable<uint>>()` over a `List<int[]>`, or `OfType<uint[][]>()` over a `List<int[][]>`
+- **THEN** the build fails with EQ1004, since .NET keeps every array and the browser may hold the numbers another way
+
+#### Scenario: A null array
+
+- **WHEN** browser-side code calls `OfType<int>()` or `OfType<Perm>()` on an `int[]` that is null
+- **THEN** the call throws an ArgumentNullException, as in .NET, before anything is walked
 
 #### Scenario: Texts asked for as chars
 

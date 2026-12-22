@@ -27,12 +27,13 @@ public class CastStrategy : IExpressionIrStrategy
     }
 
     /// <summary>Every element of <paramref name="source"/> as the type written, which <c>OfType</c> answers too where the
-    /// source is one of that type to the CLR.</summary>
-    internal static JsExpr Of(ExpressionSyntax source, TypeSyntax? written, ConversionContext context)
+    /// source is one of that type to the CLR. That one is a <paramref name="query"/> whatever the elements convert to,
+    /// since a source that is null is refused by the call.</summary>
+    internal static JsExpr Of(ExpressionSyntax source, TypeSyntax? written, ConversionContext context, bool query = false)
     {
         var item = ElementFunction.Element;
         var cast = Cast(source, written, item, context);
-        if (ReferenceEquals(cast, item)) return LinqSource.Ir(source, context);
+        if (ReferenceEquals(cast, item) && !query) return LinqSource.Ir(source, context);
 
         context.UsedHelpers.Add(Eq.Import);
         return JsExpr.Call(JsExpr.Identifier($"{Eq.Query}.select"), LinqSource.Lazy(source, context),
@@ -67,6 +68,32 @@ public class CastStrategy : IExpressionIrStrategy
     /// integers of one width, signed or not, or the enums over them.</summary>
     internal static bool IsOneArray(ITypeSymbol? held, ITypeSymbol? asked) =>
         held is not null && asked is not null && Stored(held) is { } stored && stored == Stored(asked);
+
+    /// <summary>Whether they are two such types and not one, so the browser may hold the elements of each another way.</summary>
+    internal static bool IsAnotherOfOneArray(ITypeSymbol? held, ITypeSymbol? asked) =>
+        IsOneArray(held, asked) && !SymbolEqualityComparer.Default.Equals(held, asked);
+
+    /// <summary>Whether a value held as <paramref name="held"/> may be an array of a number that the CLR reads as
+    /// <paramref name="asked"/>, which names another of its width: an <c>int[]</c> as an <c>IEnumerable&lt;uint&gt;</c>,
+    /// and an <c>int[][]</c> as a <c>uint[][]</c>.</summary>
+    internal static bool HoldOneArray(ITypeSymbol? held, ITypeSymbol? asked) =>
+        InAnArray(held) is { } one && InAnArray(asked) is { } other
+        && (IsAnotherOfOneArray(one, other) || HoldOneArray(one, other));
+
+    /// <summary>What an array holds that a value of <paramref name="type"/> is or may be: the element of an array and
+    /// of an interface every array implements, null for any other type.</summary>
+    private static ITypeSymbol? InAnArray(ITypeSymbol? type) => type switch
+    {
+        IArrayTypeSymbol array => array.ElementType,
+        INamedTypeSymbol
+        {
+            OriginalDefinition.SpecialType: SpecialType.System_Collections_Generic_IEnumerable_T
+                or SpecialType.System_Collections_Generic_ICollection_T or SpecialType.System_Collections_Generic_IList_T
+                or SpecialType.System_Collections_Generic_IReadOnlyCollection_T or SpecialType.System_Collections_Generic_IReadOnlyList_T,
+            TypeArguments: [var element],
+        } => element,
+        _ => null,
+    };
 
     /// <summary>The integer the CLR stores a value of <paramref name="type"/> as in an array, its sign aside, or null
     /// for a type that is no integer. A <c>nint</c> is not a <c>long</c> there, nor a <c>char</c> a <c>ushort</c>.</summary>
