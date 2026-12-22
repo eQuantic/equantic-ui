@@ -474,7 +474,16 @@ export function fma(a: number, b: number, c: number): number {
   if (!Number.isFinite(c)) return c;
   const product = a * b;
   if (!Number.isFinite(product)) return product;
-  // Veltkamp split (2^27 + 1) — exact halves whose products carry no rounding.
+  // TwoSum of the rounded product and c, then fold both error terms in one final rounding.
+  const sum = product + c;
+  const cVirtual = sum - product;
+  const sumError = product - (sum - cVirtual) + (c - cVirtual);
+  return sum + (sumError + lostBy(a, b, product));
+}
+
+/** What rounding a·b to `product` lost, exactly (TwoProduct): the Veltkamp split by 2^27 + 1 leaves
+ * halves whose products carry no rounding. */
+function lostBy(a: number, b: number, product: number): number {
   const SPLIT = 134217729;
   const at = SPLIT * a;
   const aHi = at - (at - a);
@@ -482,12 +491,47 @@ export function fma(a: number, b: number, c: number): number {
   const bt = SPLIT * b;
   const bHi = bt - (bt - b);
   const bLo = b - bHi;
-  const productError = aHi * bHi - product + aHi * bLo + aLo * bHi + aLo * bLo;
-  // TwoSum of the rounded product and c, then fold both error terms in one final rounding.
-  const sum = product + c;
-  const cVirtual = sum - product;
-  const sumError = product - (sum - cVirtual) + (c - cVirtual);
-  return sum + (sumError + productError);
+  return aHi * bHi - product + aHi * bLo + aLo * bHi + aLo * bLo;
+}
+
+/**
+ * .NET's `Math.Pow`, which asks the platform's C library: the double nearest the power, but for a few
+ * in a thousand. An engine may multiply a whole power out instead and round at every step, as
+ * JavaScriptCore does up to the thousandth, so `Math.pow(Math.PI, 12)` ends in another digit in Safari
+ * (#2671). A whole power is multiplied out here with what each product lost kept beside it, and
+ * rounded once; every other one is the engine's, which asks the same library. A base of 1, and of -1
+ * under an infinite exponent, answers 1 as C# has it, where JavaScript answers NaN.
+ */
+export function pow(x: number, y: number): number {
+  if (x === 1 || (x === -1 && Math.abs(y) === Infinity)) return 1;
+  const engines = Math.pow(x, y);
+  if (!Number.isInteger(y) || y < 3 || y > 1000 || !Number.isFinite(x) || x === 0) return engines;
+  // A whole number a double holds was multiplied out with nothing to round.
+  if (Number.isInteger(x) && Number.isSafeInteger(engines)) return engines;
+
+  // The base between 1 and 2, whose power neither overflows nor loses a product's low half.
+  const exponent = ilogb(x);
+  let base = x / Math.pow(2, exponent);
+  let baseLost = 0;
+  let power = 1;
+  let powerLost = 0;
+  for (let left = y; ; ) {
+    if (left % 2 === 1) {
+      const product = power * base;
+      const lost = lostBy(power, base, product) + (power * baseLost + powerLost * base);
+      power = product + lost;
+      powerLost = lost - (power - product);
+    }
+    left = Math.trunc(left / 2);
+    if (left === 0) break;
+    const square = base * base;
+    const lost = lostBy(base, base, square) + 2 * base * baseLost;
+    base = square + lost;
+    baseLost = lost - (base - square);
+  }
+  // The base's power of two goes back in halves, since the whole of it may not fit a double.
+  const half = Math.trunc((exponent * y) / 2);
+  return power * Math.pow(2, half) * Math.pow(2, exponent * y - half);
 }
 
 /**
