@@ -25,7 +25,7 @@ public class IosManifestTargetsTests
     [Fact]
     public void TheManifestIsWrittenAfterTheCompiler_AndDoesNotBringItForward()
     {
-        var writer = Target("EQuanticCapabilityManifest");
+        var writer = Target("EqCapabilityManifest");
 
         ((string?)writer.Attribute("AfterTargets")).Should().Be("Compile",
             "the declarations are read off the compiled assembly");
@@ -39,7 +39,7 @@ public class IosManifestTargetsTests
     [Fact]
     public void ItIsHandedOverWhereTheFinalManifestIsWritten()
     {
-        var contributor = Target("EQuanticContributeCapabilityManifest");
+        var contributor = Target("EqContributeCapabilityManifest");
 
         ((string?)contributor.Attribute("BeforeTargets")).Should().Be("_WriteAppManifest");
         contributor.Descendants("_PostCompilePartialAppManifest")

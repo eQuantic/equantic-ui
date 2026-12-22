@@ -519,7 +519,7 @@ Bridge implications:
 | `Native.Shell.Apple` (shared by macOS **and iOS**) | plain `net10.0` | Raw `LibraryImport("/usr/lib/libobjc.A.dylib", EntryPoint="objc_msgSend")` overloads (`ObjC.cs`), frameworks loaded by absolute path (e.g. LocalAuthentication), **hand-built global ObjC blocks** (`ObjCBlock.cs`), and **runtime-defined ObjC classes** (`objc_allocateClassPair`/`class_addMethod`) for delegates (AppleLocation, AppleCamera, AppleDeepLinks). |
 | `Native.Shell.iOS` | `net10.0-ios` | `Microsoft.iOS` bindings (UIKit, Metal, CoreAnimation, PhotosUI/PHPicker; `[Register]` PhotonAppDelegate/PhotonViewController/PhotonView; `[Export]` accessibility), plus the shared Apple services above (`IosCapabilities` registers AppleNetworkStatus, AppleBiometry, AppleMotionSensor, AppleLocation, AppleCamera, AppleAppStorage, AppleSecretStore). |
 | `Native.Shell.Android` | `net10.0-android` | `Mono.Android` bindings only, with **no AndroidX or other PackageReference** (framework `BiometricPrompt` chosen "rather than the AndroidX one" to avoid dependencies), plus one `LibraryImport("android")` for `ANativeWindow_fromSurface`. |
-| `Sdk.Native` | MSBuild SDK | Adds the shell by TFM (`PackageReference`, or `ProjectReference` in dev mode); roots shells for the trimmer; merges `PhotonApp.plist`; `EQuanticCapabilityManifest` (AfterTargets=Compile) runs `eqicon capabilities` over the compiled assembly into a `PartialAppManifest`; Android permissions and `MainActivity` come from `PhotonProgramGenerator`; `ValidateXcodeVersion=false`. |
+| `Sdk.Native` | MSBuild SDK | Adds the shell by TFM (`PackageReference`, or `ProjectReference` in dev mode); roots shells for the trimmer; merges `PhotonApp.plist`; `EqCapabilityManifest` (AfterTargets=Compile) runs `eqicon capabilities` over the compiled assembly into a `PartialAppManifest`; Android permissions and `MainActivity` come from `PhotonProgramGenerator`; `ValidateXcodeVersion=false`. |
 
 **⚠ Risk found in today's code.** Every Apple callback goes through
 `Marshal.GetFunctionPointerForDelegate`, for both blocks and `class_addMethod`. That covers
@@ -554,10 +554,10 @@ instance registry) passed as context. The same form is what every new bridge cal
   generator runs, so a builder call cannot add one. Follow the existing **icon-pack precedent**: an
   opt-in `PackageReference` (`eQuantic.UI.Native.Intelligence`), plus an analyzer error when
   `builder.Intelligence.Use…()` is called without it. A
-  build-time MSBuild property (`EQuanticOnDeviceAI`) is the alternative. Apple shims cost no
+  build-time MSBuild property (`EqOnDeviceAI`) is the alternative. Apple shims cost no
   third-party dependency (system frameworks only), so one xcframework can hold them all.
-* **Per-app Swift (iOS).** A new `EQuanticAppleShims` target `AfterTargets="Compile"`, the same
-  pattern as `EQuanticCapabilityManifest`, works as follows:
+* **Per-app Swift (iOS).** A new `EqAppleShims` target `AfterTargets="Compile"`, the same
+  pattern as `EqCapabilityManifest`, works as follows:
   1. `eqicon` reads the generator-written assembly attributes and emits Swift into
      `obj/eQuantic/swift/`;
   2. `xcrun -sdk iphoneos|iphonesimulator swiftc -parse-as-library -emit-library -static
