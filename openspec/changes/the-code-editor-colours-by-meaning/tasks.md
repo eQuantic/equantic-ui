@@ -24,5 +24,5 @@
 - [x] 5.2 Roslyn's classification of a real file, drawn on both sides through seeded edits
 - [x] 5.3 The dashboard's code screen hands a provider, driven in a browser
 - [x] 5.4 The wiki's CodeEditor page in its five languages, the plan and a ledger entry citing #1123
-- [ ] 5.5 The public API's files, the runtime's delta, and what the company site says of the editor
-- [ ] 5.6 The change archived before the merge
+- [x] 5.5 The public API's files, the runtime's delta, and what the company site says of the editor
+- [x] 5.6 The change archived before the merge
