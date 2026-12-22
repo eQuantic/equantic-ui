@@ -552,7 +552,7 @@ Read as the page itself:
 - .NET MAUI, visual states: <https://learn.microsoft.com/en-us/dotnet/maui/user-interface/visual-states>
 
 Read on 2026-12-22 for slice 3 and #2602, each listed in its change's `design.md`: Compose's
-`Switch.kt`, `Button.kt`, `internal/AnimatedShape.kt`, `Ripple.kt` and nine token files at 41.1.19,
+`Switch.kt`, `Button.kt`, `internal/AnimatedShape.kt`, `Ripple.kt` and twelve token files at 41.1.19,
 Flutter's `switch.dart` and `button_style_button.dart`, Material Web's handle and text field, and
 Fluent UI React v9's button, input and switch styles with its token values.
 

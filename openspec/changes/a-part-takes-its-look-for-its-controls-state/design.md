@@ -269,6 +269,13 @@ are `brandWeb`'s own entries, which the theme is built from.
 - What an app meets: a box inside a DISABLED `Pressable` no longer applies its own `Hover`. A realizer of an
   app's own (`IVisualNodeVisitor`) gains one member to implement.
 
+## The branches in flight
+
+#2528, #2482 and #712 reshape members of `PartStyle` and `PartDiff` (a fill as a brush, a shadow list, a border as
+one value). `ButtonTheme.Icon` is a `VariantStyles` of those looks and follows each with no edit of its own, and
+no member here is one they touch. #2569 lands first and moves the control's states into the one type this slice
+extends.
+
 ## Gaps this found, each for another slice
 
 | The gap | Evidence | Where it closes |
@@ -307,7 +314,7 @@ page has no pointer and no focus): task 1.2, in a driven browser. Nothing on Pho
   `tokens/FilledTextFieldTokens.kt` (41.1.19), under
   <https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/>
 - Compose, handling interactions: <https://developer.android.com/develop/ui/compose/touch-input/user-interactions/handling-interactions>
-- Flutter, `button_style_button.dart` and `input_decorator.dart`, under
+- Flutter, `button_style.dart`, `button_style_button.dart` and `input_decorator.dart`, under
   <https://raw.githubusercontent.com/flutter/flutter/master/packages/flutter/lib/src/material/>
 - Material Web, the text field and the switch's handle:
   <https://raw.githubusercontent.com/material-components/material-web/main/textfield/internal/text-field.ts>,

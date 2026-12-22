@@ -245,6 +245,17 @@ the catalog's controls state their height, and so does any box a state sizes.
 - What an app meets: nothing to change. A box under `TransitionSpec.All()` or one that names `StyleChannels.Size`
   now glides a corner that a rebuild changed, where it snapped.
 
+## The branches in flight
+
+- **#2528** (`origin/feat/a-fill-is-a-brush`): `StyleDiff.Background` is a `Brush` and `PartDiff.Background` a
+  `ThemeBrush`. No member here reads a fill. Whichever lands second adds its lines to `IsEmpty`, `Over`,
+  `LaidOver`, `PartDiff.Merge` and `PartDiff.Resolve`, which both edit.
+- **#2482 and #712** (`origin/feat/a-shadow-and-a-border-as-their-author-states-them`, designs only): a state's
+  border "is drawn in the room the resting border keeps" and never moves layout, the rule a state's size follows
+  here. The border's band and every shadow of the list read the box's radii and its rectangle, so a state's
+  corners and size reach them with no further member.
+- **#2602**: lands after this, and adds its node to `ControlStates`.
+
 ## Gaps this found, each for another slice
 
 | The gap | Evidence | Where it closes |
