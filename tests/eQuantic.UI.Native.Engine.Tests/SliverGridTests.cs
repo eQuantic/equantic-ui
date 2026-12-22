@@ -218,6 +218,48 @@ public class SliverGridTests
         boxes[4].Bounds.Y.Should().BeApproximately(boxes[0].Bounds.Y + 100, 0.01f, "the tall child grows no row");
     }
 
+    /// <summary>A grid made wider at its end draws more columns and fewer rows, so the offset is past the new end until the
+    /// scroller brings it back. The rows built are those of the farthest offset there is, in the frame the width is known
+    /// in: laid out at the old offset the view stood empty for that frame (found by the review of #2617).</summary>
+    [Fact]
+    public void AGridMadeWiderAtItsEnd_BuildsTheRowsOfItsNewEnd_InTheSameFrame()
+    {
+        var host = Open(590, new SliverGrid(600, new SliverGridDelegateWithMaxCrossAxisExtent(150, 10, 10, 4f / 3),
+            i => Tile("Tile", i)));
+        // Four columns of 105 tall: 150 rows, 17240 points, and the farthest offset is 16840.
+        ScrollTo(host, 16_840);
+        Built(host, "Tile")[^1].Should().Be(599);
+
+        host.Resize(680, Viewport);
+        host.RenderFrame(new DisplayListBuilder(), 80); // draws the old rows at the new width, and reports it
+        host.RenderFrame(new DisplayListBuilder(), 96); // builds against it
+
+        // Five columns of 96 tall: 120 rows, 12710 points. The farthest offset is 12310, and its cache starts at 12060, in
+        // row 113.
+        Built(host, "Tile").Should().Equal(Enumerable.Range(565, 35));
+    }
+
+    /// <summary>A delegate that answers whatever it was given, as one an app writes may.</summary>
+    private sealed class Answers(SliverGridLayout layout) : SliverGridDelegate
+    {
+        public override SliverGridLayout GetLayout(SliverConstraints constraints, SliverContext context) => layout;
+    }
+
+    /// <summary>A count by division answers no column in a view narrower than a tile, and that was a division by zero in
+    /// the arithmetic of the rows, naming nothing.</summary>
+    [Theory]
+    [InlineData(0, 100f, 100f, "*answered 0 columns*")]
+    [InlineData(2, 90f, 100f, "*stride shorter than its tile*")]
+    [InlineData(2, 100f, 90f, "*stride shorter than its tile*")]
+    public void ALayoutNoGridCanDraw_IsRefused_SayingWhatTheDelegateAnswered(int columns, float mainStride, float crossStride, string said)
+    {
+        var grid = new SliverGrid(9, new Answers(new SliverGridLayout(columns, mainStride, crossStride, 100, 100)), i => Tile("Tile", i));
+        var constraints = new SliverConstraints(0, 0, 400, 650, 400, 250, 150);
+
+        grid.Invoking(sliver => sliver.Layout(constraints, Context)).Should().Throw<InvalidOperationException>().WithMessage(said);
+        grid.Invoking(sliver => sliver.Build(constraints, Context)).Should().Throw<InvalidOperationException>().WithMessage(said);
+    }
+
     /// <summary>Right to left, Photon draws the grid's rows as it draws them left to right: tile 0 at the left. The web's
     /// grid starts a row at its reading start, on the right, and Photon will when its layout follows the text direction
     /// (#197, whose "done when" this pin is the test of). No Photon layout mirrors yet, <c>Grid</c>'s included

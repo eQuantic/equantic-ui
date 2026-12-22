@@ -238,6 +238,74 @@ test.describe('the specimen wall, measured in the browser', () => {
   });
 });
 
+test('a wall made wider at its end is never empty, not for a frame', async ({ page }) => {
+  const problems = watch(page);
+  await open(page);
+  const [narrow, wide] = table.widths;
+  await widen(page, narrow.width);
+  await columnsSettle(page, narrow.columns, `at a scroller ${narrow.width} wide`);
+  await settle(page, narrow.offsets.at(-1)!.offset, { first: narrow.offsets.at(-1)!.firstBuilt, last: table.plateCount - 1 }, 'at the end');
+
+  // What each painted frame held: read in the task after the frame, before anything else can run.
+  const inView = await page.locator('[data-eq-scroll]').evaluate(async (view, target) => {
+    const scroller = view as HTMLElement;
+    const frame = () =>
+      new Promise((done) =>
+        requestAnimationFrame(() => {
+          const channel = new MessageChannel();
+          channel.port1.onmessage = done;
+          channel.port2.postMessage(0);
+        }),
+      );
+    const seen: number[] = [];
+    scroller.style.width = `${target}px`;
+    for (let i = 0; i < 6; i++) {
+      await frame();
+      const box = scroller.getBoundingClientRect();
+      const grid = [...scroller.querySelectorAll('div')].find((div) => getComputedStyle(div).display === 'grid');
+      seen.push(
+        [...(grid?.children ?? [])].filter((cell) => {
+          const at = cell.getBoundingClientRect();
+          return at.bottom > box.top && at.top < box.bottom;
+        }).length,
+      );
+    }
+    return seen;
+  }, wide.width);
+  expect(Math.min(...inView), `the plates in view, frame by frame: ${inView.join(', ')}`).toBeGreaterThan(0);
+  expect(problems).toEqual([]);
+});
+
+// Chromium alone draws a scrollbar that takes space on every system when it is told to, and hides them all by default here,
+// so this case starts a browser of its own. The page's policy takes no inline style, hence the bypass.
+test('a wall whose scrollbar comes and goes with its width settles, and builds nothing after', async ({ playwright, browserName, baseURL }) => {
+  test.skip(browserName !== 'chromium', 'the scrollbar is styled as only Chromium allows');
+  const browser = await playwright.chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+  try {
+    const page = await (await browser.newContext({ baseURL, bypassCSP: true })).newPage();
+    const problems = watch(page);
+    await open(page);
+    await page.addStyleTag({
+      content: `[data-eq-scroll] { scrollbar-width: auto !important; scrollbar-color: auto !important }
+        [data-eq-scroll]::-webkit-scrollbar { width: 15px } [data-eq-scroll]::-webkit-scrollbar-thumb { background: gray }`,
+    });
+    // 680 wide the wall is 13046 tall, and 665 wide 12776. In a view 12900 tall the first overflows and the second fits.
+    const mutations = await page.locator('[data-eq-scroll]').evaluate(async (view) => {
+      const scroller = view as HTMLElement;
+      Object.assign(scroller.style, { flex: '0 0 auto', maxWidth: 'none', maxHeight: 'none', width: '680px', height: '12900px' });
+      await new Promise((done) => setTimeout(done, 500));
+      let seen = 0;
+      new MutationObserver((records) => (seen += records.length)).observe(scroller, { subtree: true, childList: true, attributes: true });
+      await new Promise((done) => setTimeout(done, 1000));
+      return seen;
+    });
+    expect(mutations, 'what the page wrote in a second with nobody touching it').toBe(0);
+    expect(problems).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+});
+
 // The fractional width the design measured (task 0.3): 801.5 CSS pixels, which the browser reports as 802. The grid is six
 // columns there ((802 + 10) / 160 is 5.07), so the plates are 125.25 wide and the sum of the tracks and their gaps is the
 // scroller's, to the pixel the browser lays out.

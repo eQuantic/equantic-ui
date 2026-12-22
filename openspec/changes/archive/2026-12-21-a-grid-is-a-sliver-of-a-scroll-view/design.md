@@ -1,9 +1,9 @@
 ## Prior art
 
-Written from what is known of each project's documentation and source, as `docs/PRIOR-ART.md` lists them for
-scrolling ("Scrolling, slivers and virtualization"); nothing was downloaded for this design. Every claim about
-Flutter's exact arithmetic was read in its 3.50.3 source for task 0.2 ("What was measured"). Only the ideas
-are taken, never their code.
+Flutter's arithmetic was read in its 3.50.3 source for task 0.2 ("What was measured"), .NET MAUI's layouts and
+handlers in its source at 11.0.20, and Blazor's `Virtualize` in ASP.NET Core's at v10.0.16, as `docs/PRIOR-ART.md`
+lists them for scrolling ("Scrolling, slivers and virtualization"). What each costs the people who use it is this
+design's judgement from that reading. Only the ideas are taken, never their code.
 
 ### Flutter
 
@@ -54,8 +54,9 @@ the MINIMUM of a track as CSS `repeat(auto-fill, minmax(min, 1fr))` does, and is
 
 `CollectionView` takes an `ItemsLayout`, and `GridItemsLayout(span, orientation)` lays its items out in `span`
 columns (or rows), with `VerticalItemSpacing` and `HorizontalItemSpacing`. Virtualization is the platform's own: a
-`UICollectionView` on iOS and the Mac, a `RecyclerView` with a grid layout manager on Android, and WinUI's items
-control on Windows, so the window, the recycling and the measurement are three implementations the app cannot see.
+`UICollectionView` on iOS and the Mac (`GridViewLayout`, or `LayoutFactory2.CreateGrid` in the newer handler), a
+`RecyclerView` with a `GridLayoutManager` on Android (`MauiRecyclerView`), and a list view base over WinUI's own on
+Windows (`FormsGridView`), so the window, the recycling and the measurement are three implementations the app cannot see.
 The span is a fixed count; a count that follows the width is the app's own code, a binding or a size-changed handler
 that sets `Span`. An item's size is measured from the item itself (`ItemSizingStrategy`, the first item or all of
 them), which is what lets a template size itself and what makes the scroll extent an estimate. The cost to its
@@ -332,6 +333,21 @@ Not measured, each with the task that measures it:
 - Whether Photon presents the first frame, the one built against the cross-axis guess before the viewport report, in
   a window, and how the count's correction looks when the guess was wrong: UNMEASURED, task 5.4 (by eye in the Studio,
   and the host's frame count in the Photon test).
+
+## What the review of the pull request found
+
+Three defects of this change, each measured or read before it was fixed, and each with a test that fails without its fix:
+
+- **A scrollbar that takes space made the grid build for ever.** Chromium with a scrollbar of 15 pixels, the wall's
+  scroller 680 wide and 12900 tall: its content is 13046 tall laid out in 680 and 12776 in 665, so the bar came with the
+  first and went with the second, and each was reported. 91200 mutations in 1.5 seconds with nobody touching the page.
+  `reportViewport` now settles on the narrower width when the room goes back to what it was with the view's own box
+  unchanged. `scrollbar-gutter: stable` was refused: it keeps a strip of every windowed list empty on every system
+  whose scrollbars take space, for a case few contents meet.
+- **A grid made wider at its end stood empty for a frame.** 590 to 680 at the end, in chromium: 0 plates in view in the
+  frame after the resize, 30 in the next. The offset was past the new end until the browser's scroll event. The view now
+  lays its slivers out at the farthest offset there is when the content ends before the one it has.
+- **A delegate that answered no column divided by zero**, naming nothing. It is refused where its layout arrives.
 
 ## Risks / Trade-offs
 

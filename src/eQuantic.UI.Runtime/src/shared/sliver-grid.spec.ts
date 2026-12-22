@@ -13,6 +13,7 @@ import { SliverContext } from './components/SliverContext';
 import { SliverGrid } from './components/SliverGrid';
 import { SliverGridDelegateWithFixedCrossAxisCount } from './components/SliverGridDelegateWithFixedCrossAxisCount';
 import { SliverGridDelegateWithMaxCrossAxisExtent } from './components/SliverGridDelegateWithMaxCrossAxisExtent';
+import { SliverGridLayout } from './components/SliverGridLayout';
 import { SliverList } from './components/SliverList';
 import { photonTheme } from './design-system.generated';
 import { Box, BoxStyle, Directionality, Text } from './vocabulary';
@@ -108,6 +109,49 @@ const range = (from: number, count: number) => Array.from({ length: count }, (_,
 const maxExtent = () => new SliverGridDelegateWithMaxCrossAxisExtent(200, 10, 10);
 
 describe('a SliverGrid in the browser', () => {
+  it('builds the rows at its new end when it is made wider there', async () => {
+    const resized: (() => void)[] = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: ResizeObserverCallback) {
+          resized.push(() => callback([], this as unknown as ResizeObserver));
+        }
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+      },
+    );
+    width = 590;
+    const container = await mount(
+      () =>
+        new CustomScrollView([
+          new SliverGrid(600, new SliverGridDelegateWithMaxCrossAxisExtent(150, 10, 10, Math.fround(4 / 3)), (i) =>
+            tile('Tile', i),
+          ),
+        ]),
+    );
+    // Four columns of 105 tall: 150 rows, 17240 points, and the farthest offset is 16840.
+    await scrollTo(container, 16840);
+    expect(built(container, 'Tile').slice(-1)).toEqual([599]);
+
+    // Five columns of 96 tall: 12710 points, so the offset is past the end until the browser clamps it and says so,
+    // which jsdom never does. The rows are those of the farthest offset there is, 12310: from 12060, row 113.
+    width = 680;
+    for (const deliver of resized) deliver();
+    await nextFrame();
+    expect(built(container, 'Tile')).toEqual(range(565, 35));
+  });
+
+  it('refuses a layout no grid can draw, saying what the delegate answered', () => {
+    const answers = (count: number, stride: number) =>
+      new SliverGrid(9, { getLayout: () => new SliverGridLayout(count, stride, stride, 100, 100) } as never, (i) => tile('Tile', i));
+    const constraints = new SliverConstraints(0, 0, 400, 650, 400, 250, 150);
+
+    expect(() => answers(0, 100).layout(constraints, context)).toThrow(/answered 0 columns/);
+    expect(() => answers(2, 90).layout(constraints, context)).toThrow(/stride shorter than its tile/);
+  });
+
   it('builds the whole rows the viewport and its cache reach', async () => {
     const container = await mount(
       () =>

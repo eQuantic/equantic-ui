@@ -213,6 +213,10 @@ window would, and each case waits for the plates the table names to be built:
    instrument is where a plate ends: `scrollWidth` is not one, since it and `clientWidth`
    are both rounded and an overflow of half a pixel reads equal.
 
+4. **A wall made wider at its end is never empty, not for a frame**: at every frame after the resize the view holds plates.
+5. **A wall whose scrollbar comes and goes with its width settles** (chromium, with a scrollbar that takes space): in the
+   second after, the page writes nothing.
+
 Not asserted: that a plate holding a child wider than its column keeps its width. The web lowers `GridTrack.Flex()` as
 `1fr`, which grows a column to its child (#2554).
 

@@ -82,6 +82,38 @@ describe('ScrollView web out-channels', () => {
   });
 
   /**
+   * A scrollbar that takes space, over content whose height follows the width it is laid out in (#2066): neither width is
+   * true to itself, and a grid that was told each one built again for as long as the page stood open.
+   */
+  it('settles on the width beside a scrollbar that comes and goes with what is laid out in it', () => {
+    const render = keptRenders();
+    const seen: number[] = [];
+    const node = () => scrollNode({ onViewportChanged: (viewport) => seen.push(viewport.width) });
+    const lowered = render(node());
+    const el = document.createElement('div');
+    el.setAttribute('data-eq-scroll', (lowered as { attributes: Record<string, string> }).attributes['data-eq-scroll']);
+    document.body.append(el);
+    // The view's own box, and the room in it: whole, or what a scrollbar of 15 leaves.
+    const pass = (room: number, box = 680) => {
+      Object.defineProperty(el, 'offsetWidth', { value: box, configurable: true });
+      Object.defineProperty(el, 'offsetHeight', { value: 400, configurable: true });
+      Object.defineProperty(el, 'clientWidth', { value: room, configurable: true });
+      Object.defineProperty(el, 'clientHeight', { value: 400, configurable: true });
+      render(node());
+      commitScrollViewports();
+    };
+
+    // Laid out in 680 it overflows and the bar comes, laid out in 665 it fits and the bar goes, and so on.
+    for (const room of [680, 665, 680, 665, 680, 665, 680]) pass(room);
+    expect(seen).toEqual([680, 665, 680, 665]);
+
+    // The box is what lets go of it: a view made wider is asked again.
+    pass(765, 780);
+    pass(780, 780);
+    expect(seen).toEqual([680, 665, 680, 665, 765, 780]);
+  });
+
+  /**
    * Both extents of the room inside the scroller (#2066): a sliver that lays tiles across a vertical view needs its
    * width, so a view that only widens reports again, where comparing the extent along the axis alone said nothing.
    */

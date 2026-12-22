@@ -114,7 +114,8 @@ SHALL place each after the scroll extents the slivers before it answered in thei
 viewport is reported, the cross-axis extent SHALL be the view's width when the view states a fixed one, and the
 view's cross-axis guess of 800 points otherwise, as its main-axis extent is its viewport guess. Each sliver SHALL build only what its constraints show, and the rest of its extent SHALL be a spacer, so
 the content's extent is the whole of every sliver's. The view SHALL build again only when a sliver's built range
-moves or the viewport's size changes. An app SHALL write a sliver of its own by deriving from `Sliver`, and it SHALL
+moves or the viewport's size changes. When the content ends before the offset, as a grid's does when it is made wider at its
+end, the slivers SHALL be laid out at the farthest offset there is, so no frame shows the view empty. An app SHALL write a sliver of its own by deriving from `Sliver`, and it SHALL
 run on every target as the catalog's do.
 
 #### Scenario: Two lists in one scroll view
@@ -147,6 +148,12 @@ run on every target as the catalog's do.
 
 - **WHEN** the viewport of a `CustomScrollView` scrolled to 0 widens from 630 to 850 points and keeps its height
 - **THEN** the view builds again, and every sliver is handed a `CrossAxisExtent` of 850 points
+
+#### Scenario: A grid made wider at its end
+
+- **WHEN** a `SliverGrid` of 600 tiles of a maximum of 150 points, spacings of 10 and an aspect ratio of 4 to 3 stands in a
+  view 590 points wide and 400 tall, scrolled to its end, and the view is made 680 points wide, on the web and on Photon
+- **THEN** the build that knows the new width holds the tiles from 565 to 599, before the offset is brought back
 
 ### Requirement: A list builds only what is visible, of a fixed extent or an extent builder
 
@@ -379,13 +386,20 @@ it takes. Its focus stops, shortcuts and live regions SHALL keep its place in th
 
 A `ScrollView` SHALL report through `OnViewportChanged` the `Size` of its viewport, the room inside the scroller with
 a scrollbar that takes space left out, once it is known and again whenever its width or its height changes, on the
-web and on Photon.
+web and on Photon. When the scrollbar comes and goes with what is laid out in the reported size, while the view's own
+box stays as it is, the report SHALL settle on the size beside the scrollbar until the box changes.
 
 #### Scenario: A wider viewport is reported
 
 - **WHEN** a vertical `ScrollView` 300 points wide and 400 tall is drawn, then made 500 points wide and kept 400 tall,
   on the web and on Photon
 - **THEN** it reports a `Size` of 300 by 400, then a `Size` of 500 by 400
+
+#### Scenario: A scrollbar that comes and goes with the width
+
+- **WHEN** a browser's scrollbar takes 15 pixels of a view 680 wide, and its content overflows laid out in 680 and fits laid
+  out in 665
+- **THEN** the view reports 680 and 665 at most twice each, and stays at 665 until it is made wider or narrower
 
 ### Requirement: A grid is a sliver that builds only the rows in view
 
@@ -394,7 +408,8 @@ delegate answers for its constraints, left to right in the reading direction and
 scroll extent of `rows × MainAxisStride − mainAxisSpacing`, with `rows` the count of rows that holds every tile, and
 SHALL build only whole rows: the rows the viewport and its overscan reach, from the first tile of the first such row
 to the last tile of the last one, never past the last tile. It SHALL build no tile when it starts past the overscan,
-ended before it, or has a main-axis stride of 0. Each tile SHALL be exactly `ChildCrossAxisExtent` by
+ended before it, or has a main-axis stride of 0. A layout of no column, or of a stride shorter than its tile, SHALL be
+refused with what the delegate answered. Each tile SHALL be exactly `ChildCrossAxisExtent` by
 `ChildMainAxisExtent`, whatever `itemBuilder` returns. It SHALL work after and before other slivers and inside a
 `SliverMainAxisGroup`, on the web and on Photon.
 
