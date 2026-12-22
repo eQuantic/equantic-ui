@@ -25,43 +25,43 @@ public class CastOfTypeLinqTests
 
     // ============ OfType<T> ============
 
-    /// <summary>OfType filters by <c>typeof</c> when its query is walked (#685).</summary>
+    /// <summary>OfType asks what <c>is string</c> asks, when its query is walked (#685, #2626).</summary>
     [Fact]
-    public void OfType_WithPrimitiveString_DefersATypeofFilter()
+    public void OfType_WithPrimitiveString_WalksWithATypeofTest()
     {
         var result = TestHelper.ConvertExpression("items.OfType<string>()");
-        result.Should().Be("$eq.query.defer(($src) => $src.filter(($x) => typeof $x === 'string'), this.items)");
+        result.Should().Be("$eq.query.where(this.items, ($x) => typeof $x === 'string')");
     }
 
-    /// <summary>OfType filters by <c>typeof</c> when its query is walked (#685).</summary>
+    /// <summary>OfType asks what <c>is int</c> asks, a whole number, when its query is walked.</summary>
     [Fact]
-    public void OfType_WithPrimitiveNumber_DefersATypeofFilter()
+    public void OfType_WithPrimitiveNumber_WalksWithTheTestOfAnInt()
     {
         var result = TestHelper.ConvertExpression("items.OfType<int>()");
-        result.Should().Be("$eq.query.defer(($src) => $src.filter(($x) => typeof $x === 'number'), this.items)");
+        result.Should().Be("$eq.query.where(this.items, ($x) => Number.isInteger($x))");
     }
 
-    /// <summary>OfType filters by <c>typeof</c> when its query is walked (#685).</summary>
+    /// <summary>OfType asks what <c>is bool</c> asks, when its query is walked.</summary>
     [Fact]
-    public void OfType_WithPrimitiveBool_DefersATypeofFilter()
+    public void OfType_WithPrimitiveBool_WalksWithATypeofTest()
     {
         var result = TestHelper.ConvertExpression("items.OfType<bool>()");
-        result.Should().Be("$eq.query.defer(($src) => $src.filter(($x) => typeof $x === 'boolean'), this.items)");
+        result.Should().Be("$eq.query.where(this.items, ($x) => typeof $x === 'boolean')");
     }
 
-    /// <summary>OfType filters by <c>instanceof</c> when its query is walked (#685).</summary>
+    /// <summary>OfType asks what <c>is Order</c> asks, when its query is walked.</summary>
     [Fact]
-    public void OfType_WithReferenceType_DefersAnInstanceofFilter()
+    public void OfType_WithReferenceType_WalksWithAnInstanceofTest()
     {
         var result = TestHelper.ConvertExpression("list.OfType<Order>()");
-        result.Should().Be("$eq.query.defer(($src) => $src.filter(($x) => $x instanceof Order), this.list)");
+        result.Should().Be("$eq.query.where(this.list, ($x) => $x instanceof Order)");
     }
 
     [Fact]
     public void OfType_WithChaining_MapsCorrectly()
     {
         var result = TestHelper.ConvertExpression("list.OfType<Order>().Select(x => x.Id)");
-        result.Should().Contain("filter(($x) => $x instanceof Order)");
+        result.Should().Contain("($x) => $x instanceof Order)");
         result.Should().Contain("$eq.query.select(");
     }
 
@@ -73,14 +73,14 @@ public class CastOfTypeLinqTests
         // Cast followed by OfType
         var result = TestHelper.ConvertExpression("items.Cast<object>().OfType<string>()");
         result.Should().Contain("this.items");
-        result.Should().Contain("filter(($x) => typeof $x === 'string')");
+        result.Should().Contain("($x) => typeof $x === 'string')");
     }
 
     [Fact]
     public void OfType_WithCount_MapsCorrectly()
     {
         var result = TestHelper.ConvertExpression("items.OfType<string>().Count()");
-        result.Should().Contain("filter(($x) => typeof $x === 'string')");
+        result.Should().Contain("($x) => typeof $x === 'string')");
         result.Should().Contain(".length");
     }
 }

@@ -1,31 +1,50 @@
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using eQuantic.UI.Compiler.CodeGen.Extensions;
+using eQuantic.UI.Compiler.CodeGen.Ir;
 
 namespace eQuantic.UI.Compiler.CodeGen.Strategies.Linq;
 
 /// <summary>
-/// Strategy for Cast LINQ method.
-/// Handles: source.Cast&lt;T&gt;() -> source (passthrough with type assertion comment)
-/// Cast is primarily a compile-time type assertion in TypeScript.
+/// <c>source.Cast&lt;T&gt;()</c>: each element as <c>(T)(object)x</c> reads it, which is what .NET's walk does. A member
+/// or a float held in a box leaves it, one on its way into <c>object</c> enters one, and an enum's member asked for as
+/// its number is that number. The source was handed back as it was, so <c>Cast&lt;Tone&gt;()</c> over an
+/// <c>object[]</c> answered boxes and <c>Enum.GetValues&lt;Tone&gt;().Cast&lt;int&gt;()</c> the members' keys (#2626).
+/// Where the cast changes nothing the browser holds, the source is still what it answers.
 /// </summary>
-public class CastStrategy : IConversionStrategy
+public class CastStrategy : IExpressionIrStrategy
 {
-    public bool CanConvert(SyntaxNode node, ConversionContext context)
-    {
-        return context.IsLinqMethod(node, "Cast");
-    }
+    public int Priority => 10;
 
-    public string Convert(SyntaxNode node, ConversionContext context)
+    public bool CanConvert(SyntaxNode node, ConversionContext context) => context.IsLinqMethod(node, "Cast");
+
+    public JsExpr ConvertIr(SyntaxNode node, ConversionContext context)
     {
         var invocation = (InvocationExpressionSyntax)node;
-        var memberAccess = (MemberAccessExpressionSyntax)invocation.Expression;
-        var source = LinqSource.Text(memberAccess.Expression, context);
+        var source = ((MemberAccessExpressionSyntax)invocation.Expression).Expression;
+        var item = JsExpr.Identifier(OfTypeStrategy.Element);
+        var cast = Cast(source, OfTypeStrategy.Written(context.SemanticHelper.Original(invocation)), item, context);
+        if (ReferenceEquals(cast, item)) return LinqSource.Ir(source, context);
 
-        // Cast<T>() is a type assertion in C#, but in JavaScript/TypeScript
-        // we can just pass through the array since JS is dynamically typed
-        // TypeScript will handle the type assertion at compile time
-        return source;
+        context.UsedHelpers.Add(Eq.Import);
+        return JsExpr.Call(JsExpr.Identifier($"{Eq.Query}.select"), LinqSource.Lazy(source, context),
+            OfTypeStrategy.Function(cast, context));
     }
 
-    public int Priority => 10;
+    /// <summary>The element as the type argument holds it, or <paramref name="item"/> itself where that is one value.</summary>
+    private static JsExpr Cast(ExpressionSyntax source, TypeSyntax? written, JsExpr item, ConversionContext context)
+    {
+        if (written is null || context.SemanticHelper.GetType(written) is not { } type
+            || context.SemanticHelper.GetType(source).GetEnumerableElementType() is not { } element
+            || context.SemanticModel?.Compilation is not CSharpCompilation compilation)
+            return item;
+        var conversion = compilation.ClassifyConversion(element, type);
+        // Only what a box allows: C#'s own conversion of an int to a long is none, and .NET refuses the element.
+        var allowed = conversion.IsBoxing || conversion.IsUnboxing || conversion is { IsReference: true, IsImplicit: true }
+            || conversion.IsEnumeration && SymbolEqualityComparer.Default.Equals(Underlying(element), Underlying(type));
+        return allowed ? ValueFlow.Apply(conversion, element, type, null, null, item, context) : item;
+    }
+
+    private static ITypeSymbol Underlying(ITypeSymbol type) => (type as INamedTypeSymbol)?.EnumUnderlyingType ?? type;
 }

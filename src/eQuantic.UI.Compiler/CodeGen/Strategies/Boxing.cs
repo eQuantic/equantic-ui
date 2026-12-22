@@ -142,28 +142,37 @@ internal static class Boxing
     /// <summary>
     /// Whether a type test of <paramref name="typeSyntax"/> (<c>o is Tone</c>, <c>Tone t =&gt;</c>, <c>case float f:</c>)
     /// meets a value boxed here: the type is one a box carries and the pattern's input, as the bound tree types it,
-    /// is one a value is boxed into (<see cref="IsABox"/>). Over its own type, or a nullable one, the value is not boxed.
+    /// is one a value is boxed into (<see cref="IsABox"/>). Over its own type the value is not boxed.
     /// </summary>
-    internal static bool TestsABox(ExpressionSyntax typeSyntax, ConversionContext context)
+    internal static bool TestsABox(ExpressionSyntax typeSyntax, ConversionContext context) =>
+        TestsABox(typeSyntax, InputOf(typeSyntax, context), context);
+
+    /// <summary>The same test over a value held as <paramref name="input"/>, for a test whose operand is no node of the
+    /// C#: an element of <c>OfType&lt;T&gt;()</c>. A nullable type's test is its value's, which is what is boxed.</summary>
+    internal static bool TestsABox(ExpressionSyntax typeSyntax, ITypeSymbol? input, ConversionContext context) =>
+        IsABox(input) && Carries(context.SemanticHelper.GetType(typeSyntax));
+
+    /// <summary>The type the value of a type test is held as, from the bound tree, or null where it shows none.</summary>
+    internal static ITypeSymbol? InputOf(ExpressionSyntax typeSyntax, ConversionContext context)
     {
-        var type = context.SemanticHelper.GetType(typeSyntax);
-        if (!Carries(type) || type.IsNullableValue()) return false;
-        var input = context.SemanticHelper.GetOperation(typeSyntax.Parent!) switch
+        // `o as Tone?` is asked of the type inside the `?`, and the test is written around it.
+        var test = typeSyntax.Parent is NullableTypeSyntax nullable ? nullable.Parent : typeSyntax.Parent;
+        return test is null ? null : context.SemanticHelper.GetOperation(test) switch
         {
             IPatternOperation pattern => pattern.InputType,
             // `case Tone:` parses as a constant label and binds as a type pattern: its clause holds the pattern.
             IPatternCaseClauseOperation { Pattern: var pattern } => pattern.InputType,
-            IIsTypeOperation test => test.ValueOperand.Type,
+            IIsTypeOperation type => type.ValueOperand.Type,
+            IConversionOperation { IsTryCast: true } cast => cast.Operand.Type,
             _ => null,
         };
-        return IsABox(input);
     }
 
     /// <summary><c>$eq.isBox(value, type)</c>: the test of a boxed value for an enum or a float.</summary>
     internal static string IsBox(ExpressionSyntax typeSyntax, string access, ConversionContext context)
     {
         context.UsedHelpers.Add(Eq.Import);
-        return $"{Eq.IsBox}({access}, {JsStringLiteral.Quote(NameOf(context.SemanticHelper.GetType(typeSyntax)!))})";
+        return $"{Eq.IsBox}({access}, {JsStringLiteral.Quote(NameOf(context.SemanticHelper.GetType(typeSyntax).UnwrapNullable()!))})";
     }
 
     /// <summary>

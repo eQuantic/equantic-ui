@@ -370,8 +370,15 @@ public static class PatternConverter
 
     /// <summary>The test that <paramref name="access"/> is a <paramref name="typeSyntax"/>: a type's name, or the
     /// expression a type pattern's label parsed as when the name is qualified.</summary>
-    public static string TypeCheck(ExpressionSyntax typeSyntax, string access, ConversionContext context)
+    public static string TypeCheck(ExpressionSyntax typeSyntax, string access, ConversionContext context) =>
+        TypeCheck(typeSyntax, Strategies.Boxing.InputOf(typeSyntax, context), access, context);
+
+    /// <summary>The same test over a value held as <paramref name="input"/>, for one whose operand is no node of the C#:
+    /// an element of <c>OfType&lt;T&gt;()</c>, which is asked what <c>x is T</c> asks (#2626).</summary>
+    public static string TypeCheck(ExpressionSyntax typeSyntax, ITypeSymbol? input, string access, ConversionContext context)
     {
+        // A nullable is boxed as its value, so `o is int?` asks what `o is int` asks.
+        var type = (context.SemanticHelper.GetSymbol(typeSyntax) as ITypeSymbol).UnwrapNullable();
         // A type the platform represents by a value of its own, read off the SYMBOL: the spelling
         // missed `Int32` and `System.Int64`, and asked a long, which is a BigInt here, whether it was
         // a number, so `o is long` was false for every long.
@@ -379,11 +386,11 @@ public static class PatternConverter
         // and its number a double, so `o is Tone` was any value and `o is string` a member (#552, #954). A package's
         // enum is not: the package's fence below refuses its test (EQ2004), as it refuses every other type of a
         // package, since a value of it the server hands over arrives with no box to ask.
-        if (context.SemanticHelper.GetSymbol(typeSyntax) is not ITypeSymbol { } tested || !tested.IsPackages())
-            if (Strategies.Boxing.TestsABox(typeSyntax, context)) return Strategies.Boxing.IsBox(typeSyntax, access, context);
-        if (context.SemanticHelper.GetSymbol(typeSyntax) is INamedTypeSymbol known && ScalarCheck(known, access, context) is { } scalar)
+        if (type is null || !type.IsPackages())
+            if (Strategies.Boxing.TestsABox(typeSyntax, input, context)) return Strategies.Boxing.IsBox(typeSyntax, access, context);
+        if (type is INamedTypeSymbol known && ScalarCheck(known, access, context) is { } scalar)
             return scalar;
-        switch (typeSyntax.ValueText())
+        switch ((typeSyntax is NullableTypeSyntax nullable ? nullable.ElementType : typeSyntax).ValueText())
         {
             case "string": return $"typeof {access} === 'string'";
             case "int" or "double" or "float" or "decimal" or "number":
@@ -405,10 +412,7 @@ public static class PatternConverter
         // caught by tsc complaining about `.size` on a VisualNode, which is luck, not a net.
         // A CLASS or a STRUCT: a record struct is a real class on the other side too (a boxed one is
         // exactly what a type pattern over `object` meets), so the same `instanceof` is its test.
-        if (context.SemanticHelper.GetSymbol(typeSyntax) is INamedTypeSymbol
-            {
-                TypeKind: TypeKind.Class or TypeKind.Struct
-            } named)
+        if (type is INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct } named)
         {
             // `e is ArgumentException`, a switch arm over exceptions, `e as …` and a typed catch, the
             // same test: was `!= null`, so the first arm took every exception (#474).
@@ -433,10 +437,10 @@ public static class PatternConverter
 
         // A package's type has no module and no twin, so nothing in the browser can say a value is one:
         // the test below answered true for any value, and `as` handed the value back (#951).
-        if (context.SemanticHelper.GetSymbol(typeSyntax) is ITypeSymbol package && package.IsPackages())
+        if (type is not null && type.IsPackages())
         {
             context.Report(typeSyntax, ConversionSeverity.Error, "EQ2004",
-                $"A type test of '{package.ToDisplayString()}' has no JavaScript translation: {package.PackageReason()}. "
+                $"A type test of '{type.ToDisplayString()}' has no JavaScript translation: {type.PackageReason()}. "
                 + TwinlessTypeExtensions.PackageRemedy);
             return "false";
         }
@@ -444,14 +448,14 @@ public static class PatternConverter
         // An INTERFACE: what the value's class declares it implements, or a refusal where the browser cannot say
         // (#1464). It fell through to the null-check below, so any value passed. A package's interface is EQ2004's
         // above, which names its assembly.
-        if (context.SemanticHelper.GetSymbol(typeSyntax) is INamedTypeSymbol { TypeKind: TypeKind.Interface } contract)
+        if (type is INamedTypeSymbol { TypeKind: TypeKind.Interface } contract)
             return InterfaceTests.Test(contract, access, typeSyntax, context);
 
         // A TYPE PARAMETER: the browser carries no type arguments at run time. A closed construction is marked with
         // them as text ($eq.closing), and "is a T" takes a subclass, which no text answers. So nothing can say what T
         // is, and the test fell to the line below, true for any value that is not null: a factory of one recognizer
         // said it made every one (#1846). A construct the model cannot answer is a build error, never a guess.
-        if (context.SemanticHelper.GetSymbol(typeSyntax) is ITypeParameterSymbol parameter)
+        if (type is ITypeParameterSymbol parameter)
         {
             context.Report(typeSyntax, ConversionSeverity.Error, "EQ2016",
                 $"A type test against the type parameter '{parameter.Name}' has no JavaScript translation: the browser "
@@ -460,6 +464,14 @@ public static class PatternConverter
                 + "class the value is.");
             return "false";
         }
+
+        // A LIST or an ARRAY is a JavaScript array, so a value that is none is neither. Which of the two it is, and of
+        // what, the browser does not carry: `o is List<int>` holds for an array of ints and a list of strings.
+        // The bytes a file or a passkey hands over are a Uint8Array, a `byte[]` too.
+        if (type is IArrayTypeSymbol { ElementType.SpecialType: SpecialType.System_Byte })
+            return $"(Array.isArray({access}) || {access} instanceof Uint8Array)";
+        if (type is IArrayTypeSymbol || type?.OriginalDefinition.ToDisplayString() == "System.Collections.Generic.List<T>")
+            return $"Array.isArray({access})";
 
         return $"{access} != null";
     }

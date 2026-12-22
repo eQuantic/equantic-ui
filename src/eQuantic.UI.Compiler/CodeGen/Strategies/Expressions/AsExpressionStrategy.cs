@@ -5,7 +5,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Expressions;
 
 /// <summary>
 /// C# <c>x as T</c>: the value when it IS a <c>T</c>, <c>null</c> when it is not. Emitted through
-/// the SAME type test patterns use (<see cref="PatternConverter.TypeCheck"/>), so <c>x as T</c> and
+/// the SAME type test patterns use (<see cref="PatternConverter.TypeCheck(ExpressionSyntax, string, ConversionContext)"/>), so <c>x as T</c> and
 /// <c>x is T</c> can never disagree about what counts as a <c>T</c>: <c>typeof</c> for primitives,
 /// <c>instanceof</c> for vocabulary classes, and the null-check patterns fall back to for
 /// everything else. This used to be a passthrough — <c>x as T</c> emitted plain <c>x</c> — which
@@ -34,7 +34,9 @@ public class AsExpressionStrategy : IConversionStrategy
         // bindings are annotated when the output is TypeScript.
         var parameter = context.TypeAnnotations ? "($as: any)" : "$as";
         var test = PatternConverter.TypeCheck(type, "$as", context);
-        return $"({parameter} => {test} ? $as : null)({value})";
+        // A member or a float held in a box leaves it, as a pattern binds it (Boxing).
+        var held = Boxing.TestsABox(type, context) ? "$as.value" : "$as";
+        return $"({parameter} => {test} ? {held} : null)({value})";
     }
 
     public int Priority => 10;

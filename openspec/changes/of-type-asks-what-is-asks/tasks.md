@@ -1,0 +1,18 @@
+# Tasks
+
+## 1. One type test
+
+- [ ] 1.1 `TypeCheck` takes the type the value is held as, and `OfType` calls it. Verify: every type of `OfTypeConformanceTests` keeps as many elements, and the same ones, as `is` accepts, on both sides
+- [ ] 1.2 A nullable type, a `List<T>` and an array are tested. Verify: `is`, `as` and `OfType` over each
+
+## 2. The element
+
+- [ ] 2.1 A member or a float leaves its box in `OfType` and in `Cast`, and enters one on its way into `object`. Verify: the member compares with itself and gives its number
+- [ ] 2.2 `Cast` between an enum and the number under it, and nothing where .NET refuses. Verify: `Enum.GetValues<Tone>().Cast<int>()`
+
+## 3. Proof
+
+- [ ] 3.1 The conformance cases fail over the compiler as it was
+- [ ] 3.2 The IR and the introduced-functions baselines shrink
+- [ ] 3.3 The ledger entry, and the wiki's Compiler page in its five languages
+- [ ] 3.4 The full local suites
