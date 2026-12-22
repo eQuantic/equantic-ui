@@ -209,6 +209,34 @@ test.describe('the field guide, measured in the browser', () => {
     expect(problems).toEqual([]);
   });
 
+  test('a section header pushed off goes under the toolbar it was pinned below, all across it', async ({ page }) => {
+    const problems = watch(page);
+    await open(page);
+
+    // Mammals' header is pushed up to 32, so its first 24 points stand in the toolbar's band (0 to 56), where the bar is
+    // what a reader sees and presses. Both were drawn at one number, and the later in the document won (#2337).
+    const pushed = table.pushedOff;
+    await measure(page, { offset: pushed.offset, fraction: 1 }, [pushed.header.family, pushed.next.family]);
+    const y = (pushed.header.top + table.toolbarHeight) / 2;
+    const topmost = await page.locator('[data-eq-scroll]').evaluate((view, at) => {
+      const box = view.getBoundingClientRect();
+      const toolbar = view.querySelector('[data-eq-collapse] [data-eq-pinned]')!;
+      const header = Array.from(view.querySelectorAll('h2')).find((h) => h.textContent === at.family)!.closest('[data-eq-pinned]')!;
+      const band = header.getBoundingClientRect();
+      return {
+        overlaps: band.top < box.top + at.y && band.bottom > box.top + at.y,
+        inTheBar: [0.02, 0.1, 0.3, 0.5, 0.7, 0.9, 0.98].map((x) => {
+          const hit = document.elementFromPoint(box.left + view.clientWidth * x, box.top + at.y);
+          return toolbar.closest('[data-eq-collapse]')!.contains(hit);
+        }),
+      };
+    }, { y, family: pushed.header.family });
+
+    expect(topmost.overlaps, 'the pushed header stands in the band that is read').toBe(true);
+    expect(topmost.inTheBar, 'the topmost element across the band is the bar').toEqual(Array(7).fill(true));
+    expect(problems).toEqual([]);
+  });
+
   test('the title scales from 1.5 to 1 and the background fades from 1 to 0 with the collapse', async ({ page }) => {
     const problems = watch(page);
     await open(page);

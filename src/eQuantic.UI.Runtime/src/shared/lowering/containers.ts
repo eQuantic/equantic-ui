@@ -4,6 +4,7 @@
  */
 
 import { COLLAPSE_MARKER, PINNED_MARKER } from '../markers';
+import { PINNED_LAYER } from '../pinned-layers';
 import type { EventHandler, HtmlNode } from '../../core/types';
 import { holdsFocusable } from './focusables';
 import { num, tokenValue } from '../css-values';
@@ -37,9 +38,9 @@ const ANCHOR_MOTION_LIFT = 8;
  *
  * Chrome is TWO bands: a floating header and a pinned rail would otherwise tie on one number and
  * let document order decide, which is how a rail painted over an open mega menu.
+ *
+ * Two PINNED headers are ordered among themselves once the page is written (`pinned-layers.ts`, #2337).
  */
-const PINNED_LAYER = '100';
-
 const FLOATING_CHROME_LAYER = '110';
 
 /** Phase C mirror: the generated fixed inset-0 stacking layer (.eq-overlay). */
@@ -1430,7 +1431,7 @@ export function lowerPinned(node: PinnedNode, context: LoweringContext, path: st
     // one step above nothing, which is a number competing with other numbers: a raised card
     // (elevation carries 1–5) would out-stack the pinned header and scroll straight over it.
     // FLOATING chrome is a band above PINNED chrome, so two of them on one page do not tie.
-    'z-index': float ? FLOATING_CHROME_LAYER : PINNED_LAYER,
+    'z-index': float ? FLOATING_CHROME_LAYER : String(PINNED_LAYER),
     // Spec S6 (C# twin): the scrolled swap GLIDES instead of flipping in one frame.
     transition: node.transition ? transitionValue(node.transition) : undefined,
   });

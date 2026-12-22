@@ -674,6 +674,11 @@ internal sealed partial class WebLoweringVisitor
     /// first, then its pinned ones, then its floating ones (<c>EmitVisitor</c>), so a pinned header is
     /// above the rows scrolled under it on both targets.
     /// </para>
+    /// <para>
+    /// Every pinned header is written at this one number. A header inside a section that scrolls under another
+    /// header is one step lower, which the runtime writes once the page is in the document
+    /// (<c>pinned-layers.ts</c>, #2337), since how the two stand is a fact of the whole page.
+    /// </para>
     /// </summary>
     private const string PinnedLayer = "100";
 
