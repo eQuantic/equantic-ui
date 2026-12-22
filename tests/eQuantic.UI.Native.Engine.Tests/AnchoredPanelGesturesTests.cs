@@ -71,12 +71,8 @@ public class AnchoredPanelGesturesTests
         },
         Kind.Detector => new RawGestureDetector(Filled(400, 300),
             [new GestureRecognizerFactoryWithHandlers<Recorder>(() => new Recorder(probe), _ => { })]),
-        Kind.Drag => new Draggable(Filled(400, 300), offset => probe.Heard.Add($"drag released at {offset}"))
-        {
-            Axis = DragAxis.Vertical,
-            Min = -200,
-            Max = 200,
-        },
+        Kind.Drag => new Draggable(Filled(400, 300), offset => probe.Heard.Add($"drag released at {offset}"),
+            axis: DragAxis.Vertical, min: -200, max: 200),
         Kind.Pan or Kind.Wheel => Scroller(probe),
         Kind.Table => Table(probe),
         Kind.Drop => new DropTarget(Filled(400, 300), files => probe.Heard.Add($"dropped {files.Count}")),

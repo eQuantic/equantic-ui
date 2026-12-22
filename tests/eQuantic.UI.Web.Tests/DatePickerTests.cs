@@ -339,7 +339,7 @@ public class DatePickerTests
     [Fact]
     public void ABoundedListStopsAtTheBound()
     {
-        var picker = new TimePicker(min: new TimeOnly(9, 0), max: new TimeOnly(11, 0), stepMinutes: 60);
+        var picker = new TimePicker(stepMinutes: 60, min: new TimeOnly(9, 0), max: new TimeOnly(11, 0));
         Press(Trigger(Render(picker)));
         var open = Render(picker);
 
@@ -421,7 +421,7 @@ public class DatePickerTests
         var picker = new DatePicker(new DateOnly(2026, 7, 17));
         Input(Render(picker)).Attributes.Should().NotContainKey("disabled");
 
-        picker.AdoptConfig(new DatePicker(new DateOnly(2026, 7, 17)) { Disabled = true });
+        picker.AdoptConfig(new DatePicker(new DateOnly(2026, 7, 17), disabled: true));
 
         Input(Render(picker)).Attributes.Should().ContainKey("disabled",
             "the parent disabled the field, and the picker on screen is the one its position kept");
