@@ -55,8 +55,10 @@ its text. A colour of code is a `CodeTokenKind` the theme answers.
   its grammar took.
 - **A closing bracket takes the last of its own kind that is open.** What was opened inside that pair and never closed is
   dropped with it, so a line half typed miscolours itself and not the rest of the file.
-- **What the grammar calls a string or a comment has no brackets.** The grammar holds an attribute as one token, its
-  strings included, so the quoted parts of one are passed over there.
+- **What the grammar calls a string or a comment has no brackets.** A quoted key is a string whatever its colour. The
+  grammar holds an attribute as one token, so the strings and characters it is given are passed over there, and it ends
+  at the first closing bracket outside them. TypeScript's grammar had no regular expression, and `/\)/` closed the call
+  it was given to, so it reads one where a value can start: after an operator, a comma, an opening bracket or a keyword.
 - **Which pairs nest is the language's to say** (`ColoredBrackets`, its `Brackets` when it says nothing). Markup and plain
   text say none: a bracket in prose closes nothing, and `:-(` is no mistake.
 - **The colours are four kinds of token**, not a list on the theme. A theme already answers a colour for each kind, in

@@ -7,6 +7,7 @@ public sealed class TypeScriptLanguage : CurlyBraceLanguage
 
     protected override bool HasTemplateStrings => true;
     protected override bool HasAtDecorators => true;
+    protected override bool HasRegexLiterals => true;
 
     public override CodeLanguageRules Rules { get; } = new()
     {

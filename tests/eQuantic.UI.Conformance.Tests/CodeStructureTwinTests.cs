@@ -27,7 +27,7 @@ public class CodeStructureTwinTests
     private static readonly string Source = File.ReadAllText(
         Path.Combine(RepoRoot.Find()!, "src", "eQuantic.UI.Code", "Languages", "CurlyBraceLanguage.cs")).Replace("\r\n", "\n");
 
-    private static readonly string[] Languages = ["csharp", "typescript", "python", "xml", "text"];
+    private static readonly string[] Languages = ["csharp", "typescript", "python", "json", "xml", "text"];
 
     private static string State(CodeEditorController editor, int at)
     {
@@ -74,7 +74,7 @@ public class CodeStructureTwinTests
     }
 
     private static readonly string[] Written =
-        ["(", ")", "[", "]", "{", "}", "([", "\"", "'", "// ", "/*", "*/", "\n", "\n\n", "    ", "\t", "  ", "x", "\n        {\n            a(b[c]);\n\n        }\n", "é", "[A(\"(\")] "];
+        ["(", ")", "[", "]", "{", "}", "([", "\"", "'", "// ", "/*", "*/", "\n", "\n\n", "    ", "\t", "  ", "x", "\n        {\n            a(b[c]);\n\n        }\n", "é", "[A(\"(\")] ", "[A(')', @\"]\")] ", " = /[(/]\\)/g; ", "\"a)\": "];
 
     private static List<Session> Seeded(int count, int seed)
     {

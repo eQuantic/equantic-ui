@@ -55,6 +55,10 @@ export abstract class CurlyBraceLanguage {
         return false;
     }
 
+    get hasRegexLiterals(): boolean {
+        return false;
+    }
+
     static $slots: any = null;
     static $failure: any = null;
 
@@ -131,6 +135,14 @@ export abstract class CurlyBraceLanguage {
                     continue;
                 }
             }
+            if (this.hasRegexLiterals && c === '/' && CurlyBraceLanguage.aValueStartsAfter(line, into)) {
+                let end = CurlyBraceLanguage.scanRegex(line, i + 1 | 0);
+                if (end >= 0) {
+                    CurlyBraceLanguage.add(into, i, end - i | 0, 'string');
+                    i = end;
+                    continue;
+                }
+            }
             let prefixed: any; 
             if (this.hasVerbatimStrings && (c === '$' || c === '@') && (prefixed = CurlyBraceLanguage.prefixedString(line, i)) != null) {
                 let quote = prefixed[0];
@@ -198,10 +210,10 @@ export abstract class CurlyBraceLanguage {
                 continue;
             }
             if (this.hasBracketAttributes && c === '[' && CurlyBraceLanguage.isLineHead(line, i)) {
-                let close = $eq.text.indexOfChar(line, ']', i);
-                if (close > 0) {
-                    CurlyBraceLanguage.add(into, i, (close + 1 | 0) - i | 0, 'attribute');
-                    i = close + 1 | 0;
+                let end = CurlyBraceLanguage.scanAttribute(line, i + 1 | 0);
+                if (end >= 0) {
+                    CurlyBraceLanguage.add(into, i, end - i | 0, 'attribute');
+                    i = end;
                     continue;
                 }
             }
@@ -264,6 +276,48 @@ export abstract class CurlyBraceLanguage {
                 continue;
             }
             if (line[i] === quote) return i + 1 | 0;
+        }
+        return -1;
+    }
+
+    static scanAttribute(line: string, from: number) {
+        for (let i = from; i < line.length; i = i + 1 | 0) {
+            if (line[i] === ']') return i + 1 | 0;
+            if (line[i] !== '"' && line[i] !== '\'') continue;
+            let end = CurlyBraceLanguage.literalEnd(line, i);
+            if (end < 0) return -1;
+            i = end - 1 | 0;
+        }
+        return -1;
+    }
+
+    static literalEnd(line: string, quote: number) {
+        let verbatim = quote > 0 && (line[quote - 1 | 0] === '@' || quote > 1 && line[quote - 1 | 0] === '$' && line[quote - 2 | 0] === '@');
+        if (verbatim) return CurlyBraceLanguage.scanVerbatim(line, quote + 1 | 0);
+        let quotes = CurlyBraceLanguage.quotesAt(line, quote);
+        return quotes >= 3 ? CurlyBraceLanguage.closeRaw(line, quote + quotes | 0, quotes) : CurlyBraceLanguage.scanQuoted(line, quote + 1 | 0, line[quote]);
+    }
+
+    static aValueStartsAfter(line: string, read: CodeToken[]) {
+        let last = read.length - 1 | 0;
+        while (last >= 0 && read[last].kind === 'comment') last = last - 1 | 0;
+        if (last < 0) return true;
+        let token = read[last];
+        if (token.kind === 'keyword') return (($0) => !(($0 === 'this' || $0 === 'super')))(line.slice(token.start, token.end));
+        if (token.kind !== 'operator' && token.kind !== 'punctuation') return false;
+        let before = line[token.end - 1 | 0];
+        let twice = token.length > 1 ? line[token.end - 2 | 0] : '\u0000';
+        return (() => { const $s = before; if (((($s === ')' || $s === ']') || $s === '}') || $s === '<')) return false; if ($s === '>') return twice === '='; if (($s === '+' || $s === '-')) return twice !== before; return true; })();
+    }
+
+    static scanRegex(line: string, from: number) {
+        let inClass = false;
+        for (let i = from; i < line.length; i = i + 1 | 0) {
+            if (line[i] === '\\') i = i + 1 | 0; else if (line[i] === '[') inClass = true; else if (line[i] === ']') inClass = false; else if (line[i] === '/' && !inClass) {
+                i = i + 1 | 0;
+                while (i < line.length && (/^\p{L}$/u.test(line[i]))) i = i + 1 | 0;
+                return i;
+            }
         }
         return -1;
     }

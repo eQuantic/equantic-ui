@@ -66,6 +66,9 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
     /// <summary>Whether <c>@decorator</c> marks a decorator (TypeScript).</summary>
     protected virtual bool HasAtDecorators => false;
 
+    /// <summary>Whether <c>/…/</c> is a regular expression where a value can start (JS), and not two divisions.</summary>
+    protected virtual bool HasRegexLiterals => false;
+
     public int Tokenize(string line, int state, List<CodeToken> into)
     {
         var i = 0;
@@ -130,6 +133,18 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
                     }
                     Add(into, i, close + 2 - i, CodeTokenKind.Comment);
                     i = close + 2;
+                    continue;
+                }
+            }
+
+            // A regular expression is one literal, so the brackets and the quotes it is written with are its own.
+            if (HasRegexLiterals && c == '/' && AValueStartsAfter(line, into))
+            {
+                var end = ScanRegex(line, i + 1);
+                if (end >= 0)
+                {
+                    Add(into, i, end - i, CodeTokenKind.String);
+                    i = end;
                     continue;
                 }
             }
@@ -225,11 +240,11 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
             // A C# attribute is a bracketed word at the head of a line: [Fact], [Page("/x")].
             if (HasBracketAttributes && c == '[' && IsLineHead(line, i))
             {
-                var close = line.IndexOf(']', i);
-                if (close > 0)
+                var end = ScanAttribute(line, i + 1);
+                if (end >= 0)
                 {
-                    Add(into, i, close + 1 - i, CodeTokenKind.Attribute);
-                    i = close + 1;
+                    Add(into, i, end - i, CodeTokenKind.Attribute);
+                    i = end;
                     continue;
                 }
             }
@@ -313,6 +328,73 @@ public abstract class CurlyBraceLanguage : ICodeLanguage
         {
             if (line[i] == '\\') { i++; continue; }
             if (line[i] == quote) return i + 1;
+        }
+        return -1;
+    }
+
+    /// <summary>Where an attribute ends, after the first closing bracket that is not in a string or a character it is
+    /// given. -1 = the line ended first.</summary>
+    private static int ScanAttribute(string line, int from)
+    {
+        for (var i = from; i < line.Length; i++)
+        {
+            if (line[i] == ']') return i + 1;
+            if (line[i] != '"' && line[i] != '\'') continue;
+            var end = LiteralEnd(line, i);
+            if (end < 0) return -1;
+            i = end - 1;
+        }
+        return -1;
+    }
+
+    /// <summary>Where the C# string or character whose first quote is at <paramref name="quote"/> ends, after the quote
+    /// that closes it. -1 = the line ended first.</summary>
+    internal static int LiteralEnd(string line, int quote)
+    {
+        var verbatim = quote > 0 && (line[quote - 1] == '@' || (quote > 1 && line[quote - 1] == '$' && line[quote - 2] == '@'));
+        if (verbatim) return ScanVerbatim(line, quote + 1);
+        var quotes = QuotesAt(line, quote);
+        return quotes >= 3 ? CloseRaw(line, quote + quotes, quotes) : ScanQuoted(line, quote + 1, line[quote]);
+    }
+
+    /// <summary>Whether what is read of the line leaves room for a value, so a slash there opens a regular expression:
+    /// after an operator, an opening bracket, a comma or a keyword. After a value it divides, and after an angle bracket
+    /// it belongs to a tag.</summary>
+    private static bool AValueStartsAfter(string line, List<CodeToken> read)
+    {
+        var last = read.Count - 1;
+        while (last >= 0 && read[last].Kind == CodeTokenKind.Comment) last--;
+        if (last < 0) return true;
+        var token = read[last];
+        if (token.Kind == CodeTokenKind.Keyword) return line[token.Start..token.End] is not ("this" or "super");
+        if (token.Kind != CodeTokenKind.Operator && token.Kind != CodeTokenKind.Punctuation) return false;
+        var before = line[token.End - 1];
+        var twice = token.Length > 1 ? line[token.End - 2] : '\0';
+        return before switch
+        {
+            ')' or ']' or '}' or '<' => false,
+            '>' => twice == '=',
+            '+' or '-' => twice != before,
+            _ => true,
+        };
+    }
+
+    /// <summary>Where the regular expression that opened before <paramref name="from"/> ends, its flags included: a slash
+    /// in a class of characters, or escaped, is part of it. -1 = the line ended first.</summary>
+    private static int ScanRegex(string line, int from)
+    {
+        var inClass = false;
+        for (var i = from; i < line.Length; i++)
+        {
+            if (line[i] == '\\') i++;
+            else if (line[i] == '[') inClass = true;
+            else if (line[i] == ']') inClass = false;
+            else if (line[i] == '/' && !inClass)
+            {
+                i++;
+                while (i < line.Length && char.IsLetter(line[i])) i++;
+                return i;
+            }
         }
         return -1;
     }

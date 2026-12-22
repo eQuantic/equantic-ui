@@ -50,16 +50,17 @@ internal sealed class CodeBracketLayer
             while (next < grammar.Count && grammar[next].End <= column) next++;
             if (next < grammar.Count && grammar[next].Start <= column)
             {
-                if (grammar[next].Kind is CodeTokenKind.String or CodeTokenKind.Comment)
+                // A quoted key is a string, whatever colour a key has.
+                if (grammar[next].Kind is CodeTokenKind.String or CodeTokenKind.Comment || text[grammar[next].Start] == '"')
                 {
                     column = grammar[next].End - 1;
                     continue;
                 }
-                // An attribute is one token, the strings it is given included.
-                if (grammar[next].Kind == CodeTokenKind.Attribute && text[column] == '"')
+                // An attribute is one token, the strings and the characters it is given included.
+                if (grammar[next].Kind == CodeTokenKind.Attribute && (text[column] == '"' || text[column] == '\''))
                 {
-                    var quote = text.IndexOf('"', column + 1);
-                    column = quote < 0 || quote >= grammar[next].End ? grammar[next].End - 1 : quote;
+                    var end = CurlyBraceLanguage.LiteralEnd(text, column);
+                    column = (end < 0 ? grammar[next].End : Math.Min(end, grammar[next].End)) - 1;
                     continue;
                 }
             }

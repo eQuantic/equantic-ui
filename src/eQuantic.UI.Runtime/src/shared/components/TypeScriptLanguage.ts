@@ -34,6 +34,10 @@ export class TypeScriptLanguage extends CurlyBraceLanguage {
         return true;
     }
 
+    get hasRegexLiterals(): boolean {
+        return true;
+    }
+
     get rules(): CodeLanguageRules {
         return this.$rules;
     }

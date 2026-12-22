@@ -224,6 +224,45 @@ public class CodeTokenizerTests
         KindAt(CodeLanguages.TypeScript, "let x: number = 1;", 7).Should().Be(CodeTokenKind.Type);
     }
 
+    /// <summary>A slash opens a regular expression where a value can start, and divides after one.</summary>
+    [Theory]
+    [InlineData("x = /a\"b/g;", "/a\"b/g")]
+    [InlineData("f(/[/]/)", "/[/]/")]
+    [InlineData("return /a/", "/a/")]
+    [InlineData("a => /b\\/c/.test(a)", "/b\\/c/")]
+    [InlineData("/a/.test(b)", "/a/")]
+    [InlineData("/* a */ /b/", "/b/")]
+    [InlineData("a / b / c", "")]
+    [InlineData("f(a) / b / c", "")]
+    [InlineData("a[0] / b / c", "")]
+    [InlineData("a++ / b / c", "")]
+    [InlineData("{a} / b / c", "")]
+    [InlineData("this / b / c", "")]
+    [InlineData("a = b / 2;", "")]
+    [InlineData("a = / 2;", "")]
+    [InlineData("<b>c</b><i>d</i>", "")]
+    [InlineData("<b>/c/</b>", "")]
+    public void TypeScript_ReadsARegularExpressionAsOneLiteral(string line, string literal)
+    {
+        var tokens = new List<CodeToken>();
+        CodeLanguages.TypeScript.Tokenize(line, 0, tokens).Should().Be(0);
+        string.Concat(tokens.Where(token => token.Kind == CodeTokenKind.String).Select(token => line[token.Start..token.End]))
+            .Should().Be(literal);
+    }
+
+    [Theory]
+    [InlineData("[A(\"]\")] B", "[A(\"]\")]")]
+    [InlineData("[A(']')] B", "[A(']')]")]
+    [InlineData("[A(@\"\\\", \"]\")] B", "[A(@\"\\\", \"]\")]")]
+    [InlineData("[A(\"\"\"a\"]\"\"\")] B", "[A(\"\"\"a\"]\"\"\")]")]
+    public void CSharp_AnAttributeEndsPastTheStringsItIsGiven(string line, string attribute)
+    {
+        var tokens = new List<CodeToken>();
+        CodeLanguages.CSharp.Tokenize(line, 0, tokens);
+        line[tokens[0].Start..tokens[0].End].Should().Be(attribute);
+        tokens[0].Kind.Should().Be(CodeTokenKind.Attribute);
+    }
+
     [Fact]
     public void Python_DocstringsCommentsAndDecorators()
     {

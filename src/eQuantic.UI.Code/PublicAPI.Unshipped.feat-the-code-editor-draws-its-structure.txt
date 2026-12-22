@@ -26,3 +26,4 @@ static eQuantic.UI.Code.CodeIndentGuide.operator !=(eQuantic.UI.Code.CodeIndentG
 static eQuantic.UI.Code.CodeIndentGuide.operator ==(eQuantic.UI.Code.CodeIndentGuide left, eQuantic.UI.Code.CodeIndentGuide right) -> bool
 ~override eQuantic.UI.Code.CodeIndentGuide.Equals(object obj) -> bool
 ~override eQuantic.UI.Code.CodeIndentGuide.ToString() -> string
+virtual eQuantic.UI.Code.CurlyBraceLanguage.HasRegexLiterals.get -> bool

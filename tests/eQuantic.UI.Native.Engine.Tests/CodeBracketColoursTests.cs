@@ -101,6 +101,24 @@ public class CodeBracketColoursTests
         Depths(editor, 1).Should().Be(".", "a bracket in prose nests nothing");
     }
 
+    /// <summary>What a language writes in quotes, or between the slashes of a regular expression, is text. A bracket in it
+    /// takes no colour, and moves none of the line under it, whose own is the first.</summary>
+    [Theory]
+    [InlineData("csharp", "[InlineData(')')]", "1..........2...21")]
+    [InlineData("csharp", "[InlineData('(', \"a\\\")\")]", "1..........2...........21")]
+    [InlineData("csharp", "[Matches(@\"(\"\"[\")]", "1.......2.......21")]
+    [InlineData("csharp", "[Matches(\"^[a-z]+$\")]", "1.......2..........21")]
+    [InlineData("json", "{ \"1) a\": [1], \"b[0\": 2 }", "1.........2.2...........1")]
+    [InlineData("typescript", "f(a.b(/\\)/g, c));", ".1...2........21.")]
+    [InlineData("typescript", "const a = /[(/]\\(/;", "...................")]
+    [InlineData("typescript", "const a = b / (c) / d;", "..............1.1.....")]
+    public void ABracketInText_IsNone(string language, string code, string depths)
+    {
+        var editor = Editor(code + "\n()", language);
+        Depths(editor, 0).Should().Be(depths);
+        Depths(editor, 1).Should().Be("11", "nothing is left open over it");
+    }
+
     [Theory]
     [InlineData("xml", "<a b=\"(\">[1)</a>")]
     [InlineData("text", "a) first b) second :-(")]
@@ -120,6 +138,24 @@ public class CodeBracketColoursTests
         public string Name => "Angles";
         public int Tokenize(string line, int state, List<CodeToken> into) => 0;
         public CodeLanguageRules Rules { get; } = new() { ColoredBrackets = [('<', '>')] };
+    }
+
+    /// <summary>An attribute of an app's own language may hold a quote that opens nothing, and what follows it is code.</summary>
+    [Theory]
+    [InlineData("@a'(b(c)'", ".....1.1.")]
+    [InlineData("@a'(b(c)", ".....1.1")]
+    public void AQuoteAloneInAnAttribute_EndsWithIt(string code, string depths) =>
+        Depths(new CodeEditorController(code, new Marks()), 0).Should().Be(depths);
+
+    /// <summary>One whose attribute is the first four characters of a line.</summary>
+    private sealed class Marks : ICodeLanguage
+    {
+        public string Name => "Marks";
+        public int Tokenize(string line, int state, List<CodeToken> into)
+        {
+            into.Add(new CodeToken(0, 4, CodeTokenKind.Attribute));
+            return 0;
+        }
     }
 
     /// <summary>A bracket's colour is laid over the grammar's and the names', and moves nothing else of the line.</summary>

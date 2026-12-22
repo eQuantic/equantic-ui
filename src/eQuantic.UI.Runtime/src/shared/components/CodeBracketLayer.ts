@@ -2,6 +2,7 @@ import { $eq } from "../runtime-exports";
 import { CodeDocument } from "./CodeDocument";
 import { CodeHighlighter } from "./CodeHighlighter";
 import { CodeToken } from "./CodeToken";
+import { CurlyBraceLanguage } from "./CurlyBraceLanguage";
 
 export class CodeBracketLayer {
     constructor() {
@@ -36,13 +37,13 @@ export class CodeBracketLayer {
         for (let column = 0; column < text.length; column = column + 1 | 0) {
             while (next < $eq.collections.count(grammar) && $eq.collections.item(grammar, next).end <= column) next = next + 1 | 0;
             if (next < $eq.collections.count(grammar) && $eq.collections.item(grammar, next).start <= column) {
-                if ((($0) => ($0 === 'string' || $0 === 'comment'))($eq.collections.item(grammar, next).kind)) {
+                if ((($0) => ($0 === 'string' || $0 === 'comment'))($eq.collections.item(grammar, next).kind) || text[$eq.collections.item(grammar, next).start] === '"') {
                     column = $eq.collections.item(grammar, next).end - 1 | 0;
                     continue;
                 }
-                if ($eq.collections.item(grammar, next).kind === 'attribute' && text[column] === '"') {
-                    let quote = $eq.text.indexOfChar(text, '"', column + 1 | 0);
-                    column = quote < 0 || quote >= $eq.collections.item(grammar, next).end ? $eq.collections.item(grammar, next).end - 1 | 0 : quote;
+                if ($eq.collections.item(grammar, next).kind === 'attribute' && (text[column] === '"' || text[column] === '\'')) {
+                    let end = CurlyBraceLanguage.literalEnd(text, column);
+                    column = (end < 0 ? $eq.collections.item(grammar, next).end : Math.min(end, $eq.collections.item(grammar, next).end)) - 1 | 0;
                     continue;
                 }
             }

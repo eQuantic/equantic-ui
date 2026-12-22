@@ -49,8 +49,9 @@ otherwise. In no block, no guide SHALL be stronger. It SHALL hold with the caret
 `CodeEditor` SHALL draw both brackets of a pair in `BracketFirst`, `BracketSecond` or `BracketThird`, by how many pairs
 are around it, the first again after the third, counted from the start of the document. A closing bracket SHALL pair with
 the last of its own kind that is open, and what was opened inside that pair and not closed SHALL be dropped. One with
-none open SHALL be drawn in `BracketUnpaired`. A bracket in what the grammar calls a string or a comment, or in the
-strings of an attribute, SHALL have none of these colours and SHALL count for no depth. The pairs SHALL be the language's
+none open SHALL be drawn in `BracketUnpaired`. A bracket in what the grammar calls a string or a comment, in a
+quoted key, in a regular expression, or in the strings and characters an attribute is given, SHALL have none of these
+colours and SHALL count for no depth. The pairs SHALL be the language's
 `ColoredBrackets`, or its `Brackets` when it says none of its own, and markup and plain text SHALL have none. The colours
 SHALL follow every edit. The four SHALL differ from each other and from the punctuation's, and read at 4.5:1 or more on
 the code's surface, in every theme the SDK ships, in both modes and at both contrasts. `ColorBrackets = false` SHALL leave
@@ -70,6 +71,11 @@ brackets in the grammar's colours, and so SHALL a `CodeBlock` until told otherwi
 
 - **WHEN** the line is `f("(", a)`
 - **THEN** the bracket in the string keeps the string's colour, and the last one closes the first
+
+#### Scenario: One in a character, a key or a regular expression
+
+- **WHEN** a C# line is `[InlineData(')')]`, a JSON one `{ "1) a": 1 }` and a TypeScript one `a.replace(/\)/g, "")`
+- **THEN** the bracket in the text has no colour of a pair's, and none on the line is `BracketUnpaired`
 
 #### Scenario: An edit above
 
