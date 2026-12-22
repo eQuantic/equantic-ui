@@ -198,6 +198,8 @@ be reported to the app's log and SHALL count as none declared, so it never costs
 - **WHEN** that function throws because the store it reads is down
 - **THEN** every page is served, the app's error page included, following the system or the visitor's remembered choice, and the app's log is told once for each request
 
+### Requirement: A color is never chosen by the mode
+
 The component libraries the SDK ships SHALL NOT read `ComponentContext.AppMode`: a color is a token that
 carries its legs, and each target resolves it where it paints. A test SHALL read their source and fail on a
 read, naming the file and the line.
