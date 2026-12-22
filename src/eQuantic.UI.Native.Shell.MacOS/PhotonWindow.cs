@@ -245,7 +245,7 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
             if (drawable == IntPtr.Zero) return;
             frameBuilder.Reset();
             var builder = frameBuilder;
-            host.RenderFrame(builder, (float)clock.Elapsed.TotalMilliseconds);
+            host.RenderFrame(builder, clock.Elapsed.TotalMilliseconds);
             if (_pointerAt is { } resting) ShowCursor(host, resting.X, resting.Y);
             // What a live region just said, if anything. DRAINED every frame rather than polled by
             // the accessibility tree: an announcement is an event, and the tree is asked at
@@ -338,7 +338,7 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
                 host.Resize(_currentWidth, _currentHeight);
             }
             // A due frame is the caret's next blink transition — two a second, not every vsync.
-            if (host.WantsFrame((float)clock.Elapsed.TotalMilliseconds)) Present();
+            if (host.WantsFrame(clock.Elapsed.TotalMilliseconds)) Present();
         }
 
         // A TIMER in the common modes, because that is what still fires while AppKit is tracking a
@@ -379,7 +379,7 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
             // Self-test presents EVERY cycle (a static tree renders on demand only and would
             // otherwise idle forever short of maxFrames).
             var forced = maxFrames > 0;
-            var idle = !host.WantsFrame((float)clock.Elapsed.TotalMilliseconds) && !forced;
+            var idle = !host.WantsFrame(clock.Elapsed.TotalMilliseconds) && !forced;
             var until = idle ? Send(nsDate, Sel("dateWithTimeIntervalSinceNow:"), 0.05) : distantPast;
             while (true)
             {
@@ -410,7 +410,7 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
                 host.Resize(newW, newH);
             }
 
-            if (forced || host.WantsFrame((float)clock.Elapsed.TotalMilliseconds)) Present();
+            if (forced || host.WantsFrame(clock.Elapsed.TotalMilliseconds)) Present();
 
             if (maxFrames > 0 && FramesPresented >= maxFrames)
             {
@@ -423,7 +423,7 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
                     ? $" — first: {FromNSString(Send(axFirst, Sel("accessibilityRole")))} \"{FromNSString(Send(axFirst, Sel("accessibilityLabel")))}\""
                     : "";
                 Console.WriteLine($"[photon] accessibility elements: {axCount}{axSample}");
-                ProbeIme(contentView, host, (float)clock.Elapsed.TotalMilliseconds);
+                ProbeIme(contentView, host, clock.Elapsed.TotalMilliseconds);
                 SendVoid(window, Sel("close"));
                 break;
             }
@@ -437,7 +437,7 @@ public sealed partial class PhotonWindow : MacPointerHold.ISystem
     /// proves the protocol methods are registered with the right encodings and route to the host —
     /// only human fingers can prove the system INVOKES them.
     /// </summary>
-    private static void ProbeIme(IntPtr contentView, PhotonHost host, float timeMs)
+    private static void ProbeIme(IntPtr contentView, PhotonHost host, double timeMs)
     {
         var frame = host.LastFrame;
         if (frame is null || frame.TextRegions.Count == 0)

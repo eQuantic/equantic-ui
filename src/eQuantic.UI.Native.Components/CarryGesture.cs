@@ -32,7 +32,7 @@ internal abstract class CarryGesture(Element item, Element source)
 
     /// <summary>The frame time a finger's press was first seen at, which its hold is counted from: a press
     /// carries no time of its own, so the frame it asks for stamps it.</summary>
-    public float? PressedAtMs { get; set; }
+    public double? PressedAtMs { get; set; }
 
     /// <summary>Whether it was picked up: a candidate that never arms leaves the press to press.</summary>
     public bool Active { get; set; }
@@ -48,12 +48,12 @@ internal abstract class CarryGesture(Element item, Element source)
     public float TiltFromMs { get; set; }
 
     /// <summary>The frame time the pointer last moved at: a copy left still that long stands up again.</summary>
-    public float MovedAtMs { get; set; }
+    public double MovedAtMs { get; set; }
 
     /// <summary>The lean the pointer's speed asks for, and the lean drawn, which eases toward it.</summary>
     public float Lean { get; set; }
     public float Angle { get; set; }
 
     /// <summary>The frame time the copy's lean and the scroll under it last advanced at.</summary>
-    public float? TickedAtMs { get; set; }
+    public double? TickedAtMs { get; set; }
 }

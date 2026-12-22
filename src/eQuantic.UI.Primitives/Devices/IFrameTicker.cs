@@ -4,7 +4,7 @@ namespace eQuantic.UI.Primitives;
 /// <param name="TimeMs">The host's frame clock — the same value every transition and loop motion in
 /// that frame sampled, so a subscriber and the styles around it agree on what "now" is.</param>
 /// <param name="DeltaMs">Elapsed since the previous frame this subscriber saw; 0 on its first.</param>
-public readonly record struct FrameTick(float TimeMs, float DeltaMs);
+public readonly record struct FrameTick(double TimeMs, float DeltaMs);
 
 /// <summary>
 /// The FRAME clock — a callback before every frame is built, for things that move every frame.

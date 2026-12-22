@@ -514,7 +514,7 @@ public class PhotonActivity : Activity, ISurfaceHolderCallback, Choreographer.IF
 
         var forced = Application?.Options.MaxFrames > 0;
         if (_startedAt == 0) _startedAt = frameTimeNanos;
-        var nowMs = (frameTimeNanos - _startedAt) / 1_000_000f;
+        var nowMs = (frameTimeNanos - _startedAt) / 1_000_000d;
         // Dirty, forced, DUE (the caret's next blink transition), or posted work waiting (see PhotonHost.WantsFrame).
         if (!_host.WantsFrame(nowMs) && forced != true) return;
 

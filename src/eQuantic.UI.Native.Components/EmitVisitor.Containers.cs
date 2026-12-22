@@ -205,7 +205,7 @@ internal sealed partial class EmitVisitor
     {
         if (NodeStates.Find<ValueAnimation>(s.Node.Element) is { } animation)
         {
-            double now = s.Motion.TimeMs;
+            var now = s.Motion.TimeMs;
             if (animation.IsMoving(now)) s.Motion.Active = true;
             if (s.Press.ReportsInView && animation.TakeEnd(now)) node.OnEnd?.Invoke();
         }
@@ -294,7 +294,7 @@ internal sealed partial class EmitVisitor
     {
         if (motion.Reduced || loop.DurationMs <= 0 || width <= 0) return 0;
         motion.Active = true;
-        var phase = motion.TimeMs % loop.DurationMs / loop.DurationMs;
+        var phase = (float)(motion.TimeMs % loop.DurationMs) / loop.DurationMs;
         if (phase < 0) phase += 1;
         return (loop.FromX + (loop.ToX - loop.FromX) * phase) * width;
     }

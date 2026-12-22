@@ -357,7 +357,7 @@ public static class PhotonRealizer
         // The tree the host keeps across frames (null builds one for this realize alone, calling no
         // lifecycle hook — what a test or a tool laying a tree out once wants).
         BuildOwner? owner = null,
-        float timeMs = 0,
+        double timeMs = 0,
         // The host's motion clocks (null = values snap, presences are settled, drags rest). What a
         // node keeps between frames lives on its position in the owner's tree, so a frame realized
         // without an owner starts every node fresh.
