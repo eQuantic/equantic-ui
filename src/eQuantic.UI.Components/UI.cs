@@ -973,11 +973,12 @@ public static class UI
         };
 
     /// <summary>A list beside a detail on a wide window, one pane at a time on a phone (spec B4).
-    /// The panes arrive as BUILDERS, one call per shape that shows them; the titles, the wide
+    /// The panes and their titles arrive as BUILDERS, one call per shape that shows them; the wide
     /// placeholder and the threshold are init slots.</summary>
     public static ListDetail ListDetail(Func<VisualNode> list, Func<VisualNode>? detail = null,
-        Action? onBack = null, ListTheme? style = null, string? key = null) =>
-        new ListDetail(list, detail, onBack, style) { Key = key };
+        Action? onBack = null, Func<VisualNode?>? listTitle = null, Func<VisualNode?>? title = null,
+        ListTheme? style = null, string? key = null) =>
+        new ListDetail(list, detail, onBack, listTitle, title, style) { Key = key };
 
     /// <summary>Modal dialog with its action row.</summary>
     public static Dialog Dialog(VisualNode title, VisualNode content, DialogAction[] actions,
@@ -1163,12 +1164,15 @@ public static class UI
     /// <summary>
     /// <paramref name="child"/>, a group of stops the focus walks inside, held by <paramref name="node"/> (#1897): Tab
     /// goes through its traversable stops, and <paramref name="traversalEdgeBehavior"/> says what it does past the last
-    /// one: wrap (the default), stay, or go on in the scope around this one. Given no node, the realizer keeps one at
-    /// this position.
+    /// one: wrap (the default), stay, or go on in the scope around this one. A move by direction
+    /// (<see cref="FocusNode.FocusInDirection"/>) keeps inside it too, and <paramref name="directionalTraversalEdgeBehavior"/>
+    /// says what it does when no stop lies that way: stay (the default), wrap, or go on in the scope around (#1898).
+    /// Given no node, the realizer keeps one at this position.
     /// </summary>
     public static FocusScope FocusScope(VisualNode child, FocusScopeNode? node = null, bool autofocus = false,
-        Action<bool>? onFocusChange = null, TraversalEdgeBehavior? traversalEdgeBehavior = null, string? key = null) =>
-        new FocusScope(child, node, autofocus, onFocusChange, traversalEdgeBehavior) { Key = key };
+        Action<bool>? onFocusChange = null, TraversalEdgeBehavior? traversalEdgeBehavior = null,
+        TraversalEdgeBehavior? directionalTraversalEdgeBehavior = null, string? key = null) =>
+        new FocusScope(child, node, autofocus, onFocusChange, traversalEdgeBehavior, directionalTraversalEdgeBehavior) { Key = key };
 
     /// <summary>
     /// A menu of <paramref name="items"/> for what <paramref name="child"/> is, opened where a person asks for it

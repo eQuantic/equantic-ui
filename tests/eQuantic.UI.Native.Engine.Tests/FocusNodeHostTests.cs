@@ -351,6 +351,25 @@ public class FocusNodeHostTests
         Tab(host, 1, KeyModifiers.Shift).Should().Equal(["B"], "before B it stays too");
     }
 
+    [Theory]
+    [InlineData(null, "C")]
+    [InlineData(TraversalEdgeBehavior.Stop, "C")]
+    [InlineData(TraversalEdgeBehavior.ClosedLoop, "B")]
+    [InlineData(TraversalEdgeBehavior.ParentScope, "D")]
+    public void AScopesDirectionalEdge_IsWhatItsFocusScopeSays(TraversalEdgeBehavior? edge, string lands)
+    {
+        var c = new FocusNode();
+        var scope = new FocusScope(Controls(Button("B"), new Focus(Button("C"), c)), directionalTraversalEdgeBehavior: edge);
+        var host = Settle(Host(Controls(Button("A"), scope, Button("D"))));
+        c.RequestFocus();
+        Frame(host);
+
+        c.FocusInDirection(TraversalDirection.Down).Should().Be(lands != "C", "it answers whether the keyboard goes anywhere");
+        Frame(host);
+
+        Held(host).Should().Be(lands, "C is the scope's last stop going down, and D lies under it in the page");
+    }
+
     [Fact]
     public void AStopEdge_PastTheField_LeavesItsCaretWhereItWas()
     {
@@ -818,5 +837,41 @@ public class FocusNodeHostTests
         Press(byTab, "Tab");
 
         Held(byArrow).Should().Be("Start over").And.Be(Held(byTab));
+    }
+
+    [Fact]
+    public void TheDashboardsFocusScreen_TheKeypadsArrows_MoveTheKeyboardByDirection_AndUpRetracesDown()
+    {
+        var host = FocusScreenHost();
+        Press(host, "Tab", KeyModifiers.Shift);
+        Held(host).Should().Be("0", "Shift+Tab enters at the last stop, the keypad's wide 0");
+
+        Press(host, "ArrowUp");
+        Held(host).Should().Be("8", "with nothing to retrace, the key nearest above the 0's centre takes the keyboard");
+        Press(host, "ArrowLeft");
+        Held(host).Should().Be("7");
+        Press(host, "ArrowDown");
+        Held(host).Should().Be("0", "the 0 lies under the 7, where Tab's order goes on to the 8");
+        Press(host, "ArrowUp");
+        Held(host).Should().Be("7", "Up after Down takes the same path back, where the search alone picks the 8");
+        Press(host, "ArrowUp");
+        Held(host).Should().Be("4");
+        Press(host, "ArrowRight");
+        Held(host).Should().Be("5");
+        Press(host, "ArrowRight");
+        Held(host).Should().Be("6");
+        Press(host, "ArrowRight");
+        Held(host).Should().Be("6", "the keypad's scope keeps the keyboard at its edge, its directional edge being Stop");
+        KeyboardLine(host).Should().Be("The keyboard is on the key 6.");
+
+        Press(host, "Enter");
+        Walk(host.LastFrame!.Root).Select(n => n.Source).OfType<Text>().Select(t => t.Content)
+            .Should().Contain("Typed: 6", "the key the arrows reached is the one Enter presses");
+
+        // Back from the 6, past the 1: Tab leaves the keypad at its edge rather than wrapping inside it.
+        for (var press = 0; press < 5; press++) Press(host, "Tab", KeyModifiers.Shift);
+        Held(host).Should().Be("1");
+        Press(host, "Tab", KeyModifiers.Shift);
+        Held(host).Should().Be("Start over", "the keypad's scope hands Tab back to the page");
     }
 }

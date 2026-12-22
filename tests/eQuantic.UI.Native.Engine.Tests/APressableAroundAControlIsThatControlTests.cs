@@ -55,6 +55,23 @@ public class APressableAroundAControlIsThatControlTests
         Photon(Tree()).Should().Equal([("Open", (bool?)null)], "Photon reads the pressable, as the web does");
     }
 
+    /// <summary>Two pressables around one button: the outer one's name stands, and the inner one's only where the outer one
+    /// has none, on both targets (#2492). Photon kept the inner one's, the last the walk met.</summary>
+    [Fact]
+    public void TwoPressablesAroundOneButton_NameItByTheOuterOne_OnEitherTarget()
+    {
+        VisualNode Tree(string? outer) => new Pressable(
+            new Pressable(new IconButton(new Icon(Icons.Info), "Help"), () => { }, label: "Inner", expanded: true),
+            () => { },
+            label: outer);
+
+        Web(Tree("Outer")).Should().Equal([("Outer", (bool?)true)], "the web writes the outer one's name over the inner's");
+        Photon(Tree("Outer")).Should().Equal([("Outer", (bool?)true)], "and Photon keeps the outer one's");
+
+        Web(Tree(null)).Should().Equal([("Inner", (bool?)true)], "an outer one with no words leaves the inner's");
+        Photon(Tree(null)).Should().Equal([("Inner", (bool?)true)], "on Photon as on the web");
+    }
+
     /// <summary>A label with no words names nothing: the button keeps its own name on both targets.</summary>
     [Fact]
     public void AnEmptyLabel_LeavesTheButtonItsOwnName_OnEitherTarget()

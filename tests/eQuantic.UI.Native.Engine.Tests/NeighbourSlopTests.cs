@@ -112,10 +112,12 @@ public class NeighbourSlopTests
         var inner = regions[1].Drawn;
 
         host.Tap(inner.X - 6, inner.Y + inner.Height / 2);
-        host.Tap(regions[0].Drawn.X + 4, regions[0].Drawn.Y + 4);
-
         pressed.Should().Equal(["control", "card"],
-            "beside the control is its target, as a padded target is in Flutter, and the card's corner is the card's");
+            "beside the control is its target, as a padded target is in Flutter, and the card around it runs after it (#2494)");
+
+        pressed.Clear();
+        host.Tap(regions[0].Drawn.X + 4, regions[0].Drawn.Y + 4);
+        pressed.Should().Equal(["card"], "and the card's corner is the card's alone: a click never goes down to the control");
     }
 
     /// <summary>

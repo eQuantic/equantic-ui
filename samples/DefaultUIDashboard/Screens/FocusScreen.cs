@@ -1,3 +1,4 @@
+using eQuantic.UI.Components;
 using eQuantic.UI.Primitives;
 // The SDK puts the factories in scope in every file of an app. Named here as well because Photon's tests compile this
 // file outside the SDK (FocusNodeHostTests), the way they compile the dashboard's own gesture recognizer.
@@ -13,6 +14,12 @@ namespace eQuantic.Console;
 /// back to the page at its edge, and Escape gives the field the keyboard back. The line under the heading says what
 /// holds the keyboard, told by each <c>Focus</c>'s <c>onFocusChange</c>.
 /// <para>
+/// Under them a keypad moves the keyboard by direction (#1898): its arrows call <c>FocusInDirection</c> on the key that
+/// has it, and the manager picks the nearest key that way from where each is drawn, so Down from the 7 goes to the wide
+/// 0 under it, which Tab's order never would, and Up takes the same path back to the 7. Tab goes on past the keypad, as
+/// it does past the results: a scope's default would wrap it inside.
+/// </para>
+/// <para>
 /// One manager decides every move, written once in C#: the browser runs it transpiled and Photon runs this class
 /// (<c>tests/e2e/tests/focus.spec.ts</c> on the web, <c>FocusNodeHostTests</c> on Photon, the same keys on both).
 /// </para>
@@ -22,11 +29,19 @@ public sealed class FocusScreen : StatefulComponent
 {
     private static readonly string[] Cities = ["Lisbon", "Madrid", "Paris", "Rome", "Vienna"];
 
+    /// <summary>The keypad's keys, in the order a phone's keypad reads them, the 0 last and as wide as a row.</summary>
+    private static readonly string[] Keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
+
     /// <summary>The search field's node, held across every build like a controller.</summary>
     private readonly FocusNode _field = new();
 
     /// <summary>One node per city, at the city's index.</summary>
     private readonly FocusNode[] _results = [.. Cities.Select(_ => new FocusNode())];
+
+    /// <summary>One node per key, at the key's index.</summary>
+    private readonly FocusNode[] _keys = [.. Keys.Select(_ => new FocusNode())];
+
+    private string _typed = "";
 
     private string _query = "";
 
@@ -44,6 +59,17 @@ public sealed class FocusScreen : StatefulComponent
         results = Shortcut(results, KeyChord.ArrowDown, () => Step(forward: true), focusScoped: true);
         results = Shortcut(results, KeyChord.ArrowUp, () => Step(forward: false), focusScoped: true);
         results = Shortcut(results, KeyChord.Escape, _field.RequestFocus, focusScoped: true);
+
+        VisualNode keypad = Box(new BoxStyle { Width = 216 }, Column(gap: Space.S2, children: [
+            Row(gap: Space.S2, children: [KeyCap(0), KeyCap(1), KeyCap(2)]),
+            Row(gap: Space.S2, children: [KeyCap(3), KeyCap(4), KeyCap(5)]),
+            Row(gap: Space.S2, children: [KeyCap(6), KeyCap(7), KeyCap(8)]),
+            KeyCap(9),
+        ]));
+        keypad = Shortcut(keypad, KeyChord.ArrowUp, () => Move(TraversalDirection.Up), focusScoped: true);
+        keypad = Shortcut(keypad, KeyChord.ArrowRight, () => Move(TraversalDirection.Right), focusScoped: true);
+        keypad = Shortcut(keypad, KeyChord.ArrowDown, () => Move(TraversalDirection.Down), focusScoped: true);
+        keypad = Shortcut(keypad, KeyChord.ArrowLeft, () => Move(TraversalDirection.Left), focusScoped: true);
 
         return Box(new BoxStyle
         {
@@ -64,7 +90,30 @@ public sealed class FocusScreen : StatefulComponent
             Focus(Button("Start over", Variant.Secondary, onPressed: StartOver),
                 onFocusChange: hasFocus => Heard("Start over", hasFocus)),
             Group(Text(_chosen, TypeRole.BodyL, theme.TextPrimary), "Chosen"),
+            Text("The arrows move the keyboard between the keys to the nearest one that way.", TypeRole.BodyM,
+                theme.TextSecondary),
+            Group(FocusScope(keypad, traversalEdgeBehavior: TraversalEdgeBehavior.ParentScope), "Keypad"),
+            Group(Text(_typed.Length == 0 ? "Nothing typed yet." : $"Typed: {_typed}", TypeRole.BodyL, theme.TextPrimary),
+                "Typed"),
         ]));
+    }
+
+    /// <summary>A key of the keypad, wrapped in a <c>Focus</c> with the key's node: three to a row, filling it, and the
+    /// 0 as wide as the rows.</summary>
+    private VisualNode KeyCap(int key) =>
+        Focus(new Button(Keys[key], Variant.Secondary, onPressed: () => SetState(() => _typed += Keys[key]),
+            expand: true),
+            focusNode: _keys[key], onFocusChange: hasFocus => Heard($"the key {Keys[key]}", hasFocus));
+
+    /// <summary>An arrow inside the keypad: the key that has the keyboard hands it to the nearest key that way.</summary>
+    private void Move(TraversalDirection direction)
+    {
+        foreach (var node in _keys)
+        {
+            if (!node.HasPrimaryFocus) continue;
+            node.FocusInDirection(direction);
+            return;
+        }
     }
 
     private bool Matches(int city) => Cities[city].Contains(_query, StringComparison.OrdinalIgnoreCase);
@@ -100,6 +149,7 @@ public sealed class FocusScreen : StatefulComponent
     {
         _query = "";
         _chosen = "No city chosen yet.";
+        _typed = "";
         _field.RequestFocus();
     });
 

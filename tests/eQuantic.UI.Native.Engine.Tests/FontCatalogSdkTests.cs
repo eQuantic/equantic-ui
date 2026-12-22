@@ -38,7 +38,7 @@ public sealed class FontCatalogSdkTests : IDisposable
         exit.Should().Be(0, output);
         using var json = JsonDocument.Parse(output[output.IndexOf('{')..]);
         var embedded = json.RootElement.GetProperty("Items").GetProperty("EmbeddedResource").EnumerateArray()
-            .Where(item => item.TryGetProperty("EQuanticFont", out var font) && font.GetString() == "true")
+            .Where(item => item.TryGetProperty("EqFont", out var font) && font.GetString() == "true")
             .Select(item => item.GetProperty("LogicalName").GetString())
             .ToList();
         embedded.Should().BeEquivalentTo(["eQuantic.UI.Fonts/Probe-Regular.ttf", "eQuantic.UI.Fonts/Probe-Italic.ttf"]);
@@ -157,7 +157,7 @@ public sealed class FontCatalogSdkTests : IDisposable
         var tools = AppContext.BaseDirectory;
         var (exit, output, error) = ChildProcess.Dotnet(
         [
-            "msbuild", project, "-nologo", "-t:EQuanticFonts", "-getItem:EmbeddedResource",
+            "msbuild", project, "-nologo", "-t:EqFonts", "-getItem:EmbeddedResource",
             $"-p:_EqIconToolDir={tools}", $"-p:_EqTasksAssembly={Path.Combine(tools, "eQuantic.UI.Sdk.Tasks.dll")}",
             .. properties,
         ], Deadline, RepoRoot());
