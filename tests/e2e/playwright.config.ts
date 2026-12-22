@@ -5,6 +5,8 @@ const port = process.env.E2E_PORT ?? '5200';
 
 export default defineConfig({
   testDir: './tests',
+  // The spacing scale's case reads a page of the hydration site, not the dashboard: playwright.space.config.ts runs it (#2448).
+  testIgnore: /space-scope\.spec\.ts/,
   fullyParallel: false, // Run tests sequentially for better control
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
@@ -43,8 +45,8 @@ export default defineConfig({
       ASPNETCORE_ENVIRONMENT: 'Production',
       // frame-messages.spec.ts (#2078): the frames screen at localhost frames the app at 127.0.0.1, which
       // talks only to the frame host this allows; 127.0.0.1 may frame the pages without being one.
-      EQuantic__FrameHost__AllowedOrigins__0: `http://localhost:${port}`,
-      EQuantic__ContentSecurityPolicy__FrameAncestors__0: `http://127.0.0.1:${port}`,
+      Eq__FrameHost__AllowedOrigins__0: `http://localhost:${port}`,
+      Eq__ContentSecurityPolicy__FrameAncestors__0: `http://127.0.0.1:${port}`,
     },
     url: `http://localhost:${port}`,
     reuseExistingServer: !process.env.CI,

@@ -87,6 +87,23 @@ public class HydrationAssertTests(HydrationSiteFactory site) : IClassFixture<Hyd
     }
 
     /// <summary>
+    /// A page that matches patterns draws in the browser what .NET drew on the server (#1131), and it alone fetches the
+    /// regular expressions' twin.
+    /// </summary>
+    [Fact]
+    public async Task APageThatMatchesPatterns_HydratesAsTheServerDrewIt_AndAloneFetchesTheTwin()
+    {
+        var report = await HydrationAssert.PageAsync(site, "/patterns");
+
+        report.Differences.Should().BeEmpty();
+        using var client = site.CreateClient();
+        var served = await client.GetStringAsync("/patterns");
+        served.Should().Contain("Host: Equantic-UI").And.Contain("Swapped: Smith, John").And.Contain("Refused: Invalid pattern");
+        served.Should().Contain("/regex.js", "the page's document preloads the twin's module");
+        (await client.GetStringAsync("/")).Should().NotContain("/regex.js", "a page with no pattern downloads none of it");
+    }
+
+    /// <summary>
     /// A page whose module imports a shared chunk for its side effects alone hydrates (#1804). The bundler writes
     /// that import with no space after <c>import</c>, and the harness left it relative, which bun could not resolve
     /// among the modules it fetches from the server: the boot failed, and so did 15 of a real site's 18 pages.
@@ -129,6 +146,29 @@ public class HydrationAssertTests(HydrationSiteFactory site) : IClassFixture<Hyd
 
         report.Passed.Should().BeTrue(report.ToString());
         report.Page.Should().Be("BrandedPage");
+        report.Hydrated.Should().BeTrue();
+        report.Differences.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// A page with a section on another spacing grid hydrates as the server drew it (#2448): the section and the one nested
+    /// in it each carry the space scope on both sides, and what stands outside carries none. The computed pixels are
+    /// <c>tests/e2e/tests/space-scope.spec.ts</c>'s, which no CI job runs; this holds the markup both producers agree on.
+    /// </summary>
+    [Fact]
+    public async Task APageWithSectionsOnOtherSpacingGrids_Hydrates_WithTheirScopes()
+    {
+        using (var client = site.CreateClient())
+        {
+            var page = await client.GetStringAsync("/spacing");
+            System.Text.RegularExpressions.Regex.Matches(page, "eq-space-scope").Should().HaveCount(2,
+                "the section and the one nested in it each declare their scale on their own element");
+        }
+
+        var report = await HydrationAssert.PageAsync(site, "/spacing");
+
+        report.Passed.Should().BeTrue(report.ToString());
+        report.Page.Should().Be("SpacingPage");
         report.Hydrated.Should().BeTrue();
         report.Differences.Should().BeEmpty();
     }

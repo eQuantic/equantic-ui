@@ -7,7 +7,6 @@ export class TimePicker extends StatefulComponent {
     static $typeId = 'eQuantic.UI.Components.TimePicker';
     _open: boolean = false;
     _highlight: number = 0;
-    _disabled: boolean = false;
     _reported: any = null;
     _composed: boolean = false;
     static panelHeight: number = 260;
@@ -19,14 +18,7 @@ export class TimePicker extends StatefulComponent {
     declare title: any;
     declare semanticLabel: any;
     declare style: any;
-
-    get disabled() {
-        return this._disabled;
-    }
-
-    set disabled(value) {
-        this._disabled = value;
-    }
+    declare disabled: boolean;
 
     get composed() {
         return this._composed;
@@ -36,7 +28,7 @@ export class TimePicker extends StatefulComponent {
         this._composed = value;
     }
 
-    constructor(selected: any = null, onChanged: any = null, stepMinutes: any = 30, min: any = null, max: any = null, title: any = null, style: any = null, semanticLabel: any = null, props?: any) {
+    constructor(selected: any = null, onChanged: any = null, stepMinutes: any = 30, min: any = null, max: any = null, title: any = null, style: any = null, semanticLabel: any = null, disabled: any = false, props?: any) {
         super();
         if (selected !== undefined) this.selected = selected;
         if (onChanged !== undefined) this.onChanged = onChanged;
@@ -46,7 +38,9 @@ export class TimePicker extends StatefulComponent {
         if (title !== undefined) this.title = title;
         if (style !== undefined) this.style = style;
         if (semanticLabel !== undefined) this.semanticLabel = semanticLabel;
+        if (disabled !== undefined) this.disabled = disabled;
         if (this.stepMinutes === undefined) this.stepMinutes = 0;
+        if (this.disabled === undefined) this.disabled = false;
         this.selected = selected;
         this.onChanged = onChanged;
         this.stepMinutes = TimePicker.step(stepMinutes);
@@ -55,6 +49,7 @@ export class TimePicker extends StatefulComponent {
         this.title = title;
         this.semanticLabel = semanticLabel;
         this.style = style;
+        this.disabled = disabled;
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -117,7 +112,7 @@ export class TimePicker extends StatefulComponent {
         this.title = fresh.title;
         this.semanticLabel = fresh.semanticLabel;
         this.style = fresh.style;
-        this._disabled = fresh.disabled;
+        this.disabled = fresh.disabled;
         this._composed = fresh.composed;
     }
 

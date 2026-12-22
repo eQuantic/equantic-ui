@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { hydration } from '../support/pages';
 
 /**
  * The field guide's collapsing bar and pinned section headers, measured in a real browser (#1558, tasks 4.3, 5.5 and 5.6),
@@ -82,7 +83,7 @@ function watch(page: Page): string[] {
 
 async function open(page: Page): Promise<void> {
   await page.goto('/field-guide');
-  await page.waitForFunction(() => '__EQ_HYDRATION__' in window);
+  await hydration(page);
   await page.waitForLoadState('networkidle');
 }
 
