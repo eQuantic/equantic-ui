@@ -91,6 +91,64 @@ export function nextTree(): string {
   return `r${treesLowered++}`;
 }
 
+/** The instances that took what the server loaded for them (`wasServed`). */
+const alreadyAdopted = new WeakSet<object>();
+
+/** The document's server data: one field map per component, by the name the server gave it. */
+type ServerData = Record<string, Record<string, unknown>>;
+
+function serverData(): ServerData | null {
+  if (typeof window === 'undefined') return null;
+  return (window as unknown as { __INITIAL_STATE__?: ServerData }).__INITIAL_STATE__ ?? null;
+}
+
+/**
+ * Whether the document carries server data at all. Asked before a place is named, because naming one
+ * walks it to the root, and every build of a page the server loaded nothing for has nothing to take.
+ */
+export function carriesServerData(): boolean {
+  const data = serverData();
+  return data !== null && Object.keys(data).length > 0;
+}
+
+/**
+ * Whether this INSTANCE took its data already, and the payload staying is exactly why it is asked. The
+ * lowering resolves a stateful child to the instance its position keeps, the SAME object on every
+ * render, so every re-render of anything above it wrote the server's original fields over whatever the
+ * reader had changed: a filter that reset itself each time the page redrew. A fresh instance is a
+ * different object and still restores. The root has said this since the first version, as
+ * `adopt: !this._mounted`; this is the same rule for everything below it.
+ */
+export function wasServed(target: object): boolean {
+  return alreadyAdopted.has(target);
+}
+
+/** The fields the server loaded under `name`, or null. */
+export function serverFieldsOf(name: string): Record<string, unknown> | null {
+  return serverData()?.[name] ?? null;
+}
+
+/** The names of a document's data by the type they name, read once per document or navigation. */
+const namesByType = new WeakMap<ServerData, Map<string, string[]>>();
+
+/** Every name under which the document carries data of components of `type` (`r0/{type}@{slots}`). */
+export function serverNamesOf(type: string): readonly string[] {
+  const data = serverData();
+  if (data === null) return [];
+  let names = namesByType.get(data);
+  if (names === undefined) {
+    names = new Map();
+    for (const name of Object.keys(data)) {
+      const named = name.slice(name.indexOf('/') + 1, name.lastIndexOf('@'));
+      const among = names.get(named);
+      if (among === undefined) names.set(named, [name]);
+      else among.push(name);
+    }
+    namesByType.set(data, names);
+  }
+  return names.get(type) ?? [];
+}
+
 /**
  * Hands a component the fields the server loaded FOR IT, by key. Returns whether anything landed.
  *
@@ -98,41 +156,26 @@ export function nextTree(): string {
  * trees, the ordinal alone would hand a component whatever sat at that number. Matching on the type
  * means a disagreement leaves the component with its own defaults — a missing value rather than a
  * wrong one. The type is the full identity (`componentIdentity`), so two components called `Row`
- * from different namespaces are two types to that check, as they are to the compiler.
+ * from different namespaces are two types to that check, as they are to the compiler. Once per
+ * instance (`wasServed`).
  */
-const alreadyAdopted = new WeakSet<object>();
-
-/**
- * Whether the server may still hold data for `target`: the document carries some, and this instance
- * has not taken its share. Asked before a key is formed, because naming a position walks it to the
- * root, and most builds (every one on a page the server loaded nothing for, every later build of a
- * kept instance) have nothing to adopt.
- */
-export function awaitsServerState(target: object): boolean {
-  if (typeof window === 'undefined' || alreadyAdopted.has(target)) return false;
-  const payload = (window as unknown as { __INITIAL_STATE__?: Record<string, unknown> }).__INITIAL_STATE__;
-  return payload !== undefined && payload !== null && Object.keys(payload).length > 0;
+export function adoptServerStateFor(target: object, key: string): boolean {
+  if (wasServed(target)) return false;
+  const fields = serverFieldsOf(key);
+  return fields !== null && takeServerFields(target, fields);
 }
 
-export function adoptServerStateFor(target: object, key: string): boolean {
-  if (typeof window === 'undefined') return false;
-
-  // ONCE PER INSTANCE, and the payload staying is exactly why this is needed. The lowering resolves
-  // a stateful child to the instance its position keeps, the SAME object on every render, so
-  // every re-render of anything above it wrote the server's original fields over whatever the
-  // reader had changed — a filter that reset itself each time the page redrew. A fresh instance is
-  // a different object and still restores. The root has said this since the first version, as
-  // `adopt: !this._mounted`; this is the same rule for everything below it.
-  if (alreadyAdopted.has(target)) return false;
-
-  const w = window as unknown as {
-    __INITIAL_STATE__?: Record<string, Record<string, unknown>>;
-  };
-  const payload = w.__INITIAL_STATE__?.[key];
-  if (!payload) return false;
-
+/**
+ * Lands `fields` on `target`, which has then been served, but for the members `accepts` refuses: the
+ * ones its parent has handed another value since the server loaded them (`shared/lowering/server-data.ts`).
+ */
+export function takeServerFields(
+  target: object,
+  fields: Record<string, unknown>,
+  accepts: (member: string) => boolean = () => true,
+): boolean {
   alreadyAdopted.add(target);
-  return applyServerFields(target, payload);
+  return applyServerFields(target, fields, accepts);
 }
 
 /**
@@ -212,7 +255,11 @@ export function runComponentWalk<T>(root: object, adopt: boolean, run: () => T):
   }
 }
 
-function applyServerFields(target: object, payload: Record<string, unknown>): boolean {
+function applyServerFields(
+  target: object,
+  payload: Record<string, unknown>,
+  accepts: (member: string) => boolean,
+): boolean {
   // THE CLASS'S MAP is the one description of what crosses: the compiler emits `static $hydration`
   // from the hydration manifest, the same entries the server writes its payload from, so it lists
   // every value the server carries here. A value with a wire spec is coerced by what it IS; one
@@ -228,6 +275,7 @@ function applyServerFields(target: object, payload: Record<string, unknown>): bo
     // OWN keys of the map only: every object answers `in` for `__proto__` and `constructor`, and
     // assigning the first swapped the component's prototype for the payload's object.
     if (!Object.prototype.hasOwnProperty.call(specs, key) || typeof payload[key] === 'function') continue;
+    if (!accepts(key)) continue;
     const spec = specs[key];
     adoptMember(
       target,

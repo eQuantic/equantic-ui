@@ -1,0 +1,65 @@
+# Delta
+
+## MODIFIED Requirements
+
+### Requirement: Every component a page composes is named where it builds
+
+The browser SHALL name every component a page composes, with or without state, where the lowering
+builds it, by its type and its ordinal among the components of that type in depth-first order, as the
+server's realizer names it. The first tree the browser builds, on the first load and on a client
+navigation alike, SHALL adopt for each component only the entry that names it.
+
+#### Scenario: A page that mixes components with and without state
+
+- **WHEN** a page composes components without state and with state, one inside the other and side by
+  side, and the server sent an entry for each
+- **THEN** each component adopts its own entry
+
+#### Scenario: A navigation lands
+
+- **WHEN** a client navigation mounts a page whose nested component without state holds a component
+  with state, over a page that composed the same types
+- **THEN** each component of the new page adopts the entry the new payload names it by, and none shows
+  the previous page's
+
+## ADDED Requirements
+
+### Requirement: What the server loaded stays with its component
+
+In a tree the page keeps, the element a component's server data landed on SHALL keep it: every fresh instance built there
+SHALL take it, wherever the element's key moves it, and no other element SHALL take it while that one stands. A member
+its parent hands another value than it did when the data landed SHALL hold the parent's value. An element that enters the
+tree later SHALL take data already taken only when nobody holds it any more and its component has the type, the key and
+the arguments it was loaded for, in the place it was loaded for or, with a key, in any. A client navigation that keeps an
+element SHALL hand it the new payload's entry for its place, and an element that entry does not name SHALL keep its own.
+
+#### Scenario: A keyed list reorders
+
+- **WHEN** a page serves `acme=10` and `beta=20`, each row a stateless component that loaded its price and carries its
+  symbol as its `Key`, and a press reverses the list
+- **THEN** the page shows `beta=20` and then `acme=10`, where it went on showing `acme=10` first
+
+#### Scenario: The first row leaves
+
+- **WHEN** a press removes `acme` from the same list
+- **THEN** the page shows `beta=20`, where it showed `acme=10`
+
+#### Scenario: A row the server never drew
+
+- **WHEN** a press inserts `new` before them
+- **THEN** the page shows `new=0`, `acme=10` and `beta=20`, where the new row showed `acme=10`
+
+#### Scenario: An argument changes
+
+- **WHEN** a press marks another row as chosen, an argument of the same component
+- **THEN** both rows show the mark their page hands them, and each keeps the price it loaded
+
+#### Scenario: A row returns
+
+- **WHEN** a press removes `acme` and the next one adds it back after `beta`
+- **THEN** the page shows `beta=20` and then `acme=10`
+
+#### Scenario: A section closes and opens again
+
+- **WHEN** a component without a key leaves the page and the same one returns to its place
+- **THEN** it shows what the server loaded for it
