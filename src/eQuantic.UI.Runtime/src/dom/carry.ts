@@ -21,6 +21,7 @@ import { renderPending, scheduleRenderFlush } from '../core/render-scheduler';
 import { afterWrite } from '../shared/after-write';
 import { num, tokenValue } from '../shared/css-values';
 import { FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE } from '../shared/face-stacks';
+import { SPACE_STEPS, spaceVariable } from '../shared/space-steps';
 import { getPhotonTheme } from '../shared/photon-context';
 import type { SortableTheme } from '../shared/theme-slots';
 import type { ClickGuards } from './click-guard';
@@ -73,8 +74,9 @@ export function lift(item: HTMLElement, look: SortableTheme, marks: readonly str
     transition: 'rotate 0.1s ease-out',
   });
   // The face variables too, which the mono text and the named faces inside read where they are used: a section's
-  // scope declares them on an element above the item (#2300), and outside it they would read the document's.
-  for (const variable of [FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE]) {
+  // scope declares them on an element above the item (#2300), and outside it they would read the document's. The
+  // spacing variables the same (#2448): a step the item's gap and padding are written with is the section's rung.
+  for (const variable of [FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE, ...SPACE_STEPS.map(spaceVariable)]) {
     const value = inherited.getPropertyValue(variable).trim();
     if (value) copy.style.setProperty(variable, value);
   }
