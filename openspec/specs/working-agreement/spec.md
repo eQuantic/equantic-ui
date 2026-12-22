@@ -1332,7 +1332,10 @@ of the SDK:
 - a section a release brings SHALL carry, on the line under its heading, the version mark of the release
   it ships in, which an italic summary SHALL NOT replace, and a change to what a section already
   documents SHALL be a subsection of its own under its own mark, leaving the older section's text and
-  example as they were;
+  example as they were. A mark SHALL be the first thing under its heading and the only one in its section,
+  since the site gives a section to the last mark in it, and `WikiMarkPlaceTests` SHALL read every page in
+  every language and fail naming the page, the line and the heading of each mark that is not. A mark over
+  a page's first section covers the page, and SHALL be the only one there;
 - each release, once tagged, SHALL add its entry to the Changelog, which is written in English alone:
   `## <version>` above the previous release's, its date, its links to Upgrading and to its release page,
   and the summary it is published with, the first paragraph of its annotated tag's message after the
@@ -1380,6 +1383,24 @@ Version Management SHALL name the Changelog entry as a step of a release, beside
   refusal
 - **THEN** the change is a subsection under the mark of that release, and a reader who pins an earlier
   release on the site reads the older text and example as they were
+
+#### Scenario: A mark halfway down a section
+
+- **WHEN** a section holds text and then a mark, as Photon's "Drawing your own pixels" held one for each of
+  three releases
+- **THEN** `WikiMarkPlaceTests` fails, naming the page, the mark's line, the section's heading and the line
+  its text starts on, and naming a second mark in the section with the line of the first
+
+#### Scenario: A mark that shares its line
+
+- **WHEN** a mark stands at the end of a line of text under its heading, or on the heading's own line, which
+  the site gives to the section before that heading
+- **THEN** `WikiMarkPlaceTests` fails, naming the page, the line and the heading
+
+#### Scenario: A mark over a page's first section
+
+- **WHEN** a page carries its mark after its opening words and before its first section, as Uploads does
+- **THEN** the mark covers the page, and `WikiMarkPlaceTests` passes
 
 #### Scenario: A release writes Upgrading and no Changelog entry
 
