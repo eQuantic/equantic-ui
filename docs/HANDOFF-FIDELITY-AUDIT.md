@@ -2298,7 +2298,7 @@ the pill's 40 down.
   ```
   SegmentedControl.cs  return new Adjustable(track,
   SegmentedControl.cs      direction => OnChanged.Invoke((SelectedIndex + direction + count) % count))
-  SegmentedControl.cs      Role = AdjustableRole.Radiogroup,
+  SegmentedControl.cs      role: AdjustableRole.Radiogroup);
   ```
 
 ### C6 SegmentedControl · missing-feature · **unverified**
@@ -3486,7 +3486,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Slider.cs  OnMoved = f => OnChanged?.Invoke(Quantize(Min + f * span, step)),
+  Slider.cs  onMoved: f => OnChanged?.Invoke(Quantize(Min + f * span, step)),
   ```
 
 ### C8 Stepper · behaviour · **unverified**
