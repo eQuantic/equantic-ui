@@ -38,6 +38,24 @@ internal sealed class FormulaArray
             ? _held[Rows.At(row) * Cols.Stored + Cols.At(col)]
             : SheetValue.FromError(SheetError.NotAvailable);
 
+    /// <summary>The row at <paramref name="row"/>, as an array of one row.</summary>
+    public FormulaArray Row(int row)
+    {
+        var held = new List<SheetValue>();
+        var at = Rows.At(row);
+        for (var col = 0; col < Cols.Stored; col++) held.Add(_held[at * Cols.Stored + col]);
+        return new FormulaArray(new FormulaAxis(1, 1), Cols, held);
+    }
+
+    /// <summary>The column at <paramref name="col"/>, as an array of one column.</summary>
+    public FormulaArray Column(int col)
+    {
+        var held = new List<SheetValue>();
+        var at = Cols.At(col);
+        for (var row = 0; row < Rows.Stored; row++) held.Add(_held[row * Cols.Stored + at]);
+        return new FormulaArray(Rows, new FormulaAxis(1, 1), held);
+    }
+
     /// <summary>The places that hold something, each value once with how many places hold it.</summary>
     public List<FormulaRun> Runs()
     {
