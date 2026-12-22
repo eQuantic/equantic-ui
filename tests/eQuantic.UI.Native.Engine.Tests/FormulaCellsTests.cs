@@ -39,6 +39,19 @@ public class FormulaCellsTests
     }
 
     [Fact]
+    public void AColumnALookupSearches_IsLaidOutOnceAStep()
+    {
+        var grid = Grid(out _);
+
+        var first = grid.Cells(Range("C2", "C4")).Vector();
+
+        first.Count.Should().Be(2);
+        first.Place(1).At.Should().Be(1);
+        first.Place(1).Value.Number.Should().Be(3);
+        grid.Cells(Range("C2", "C4")).Vector().Should().BeSameAs(first);
+    }
+
+    [Fact]
     public void ACursor_IsAskedForPlacesInReadingOrder()
     {
         var cursor = new FormulaCursor(Grid(out _).Cells(Range("B2", "C4")));

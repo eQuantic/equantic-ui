@@ -52,13 +52,13 @@ internal sealed class FormulaTable
     /// <summary>The column at <paramref name="col"/> for a lookup to search.</summary>
     public FormulaVector Column(int col) =>
         _array is null
-            ? FormulaVector.OfCells(_args.Cells(Part(-1, col)))
+            ? _args.Cells(Part(-1, col)).Vector()
             : FormulaVector.OfArray(_array.Column(col));
 
     /// <summary>The row at <paramref name="row"/> for a lookup to search.</summary>
     public FormulaVector Row(int row) =>
         _array is null
-            ? FormulaVector.OfCells(_args.Cells(Part(row, -1)))
+            ? _args.Cells(Part(row, -1)).Vector()
             : FormulaVector.OfArray(_array.Row(row));
 
     /// <summary>The one row or one column the table is, which a lookup searches.</summary>
