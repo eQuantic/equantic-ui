@@ -13,4 +13,4 @@
 
 - [x] 3.1 One tree read on both targets, with Tab, Enter, a press on the button and one on the padding
 - [ ] 3.2 The same in Chromium and in Firefox, where the browser moves the focus
-- [ ] 3.3 The parity fixture holds the pair on both producers
+- [x] 3.3 The parity fixture holds the pair on both producers
