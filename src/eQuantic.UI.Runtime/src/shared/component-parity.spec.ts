@@ -27,6 +27,7 @@ import {
   Anchored,
   Box,
   BoxStyle,
+  Brush,
   Column,
   ContextTarget,
   Directionality,
@@ -39,14 +40,14 @@ import {
   GridTrack,
   ImagePattern,
   RadialExtent,
-  RadialGradient,
   RadialOpacityGradient,
   TileLength,
   Icon,
   IconGlyph,
   Image,
   InView,
-  LinearGradient,
+  GradientLine,
+  GradientStop,
   LinearOpacityGradient,
   Link,
   OpacityMask,
@@ -272,6 +273,13 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     for (const child of children) node.add(child as never);
     return node;
   };
+  // C# `Brush.Linear(GradientDirection.ToRight, from, to)`, with the conversions eqc writes.
+  const toRight = (from: ColorToken, to: ColorToken) =>
+    Brush.linear(
+      GradientLine.fromGradientDirection('toRight'),
+      GradientStop.fromColorToken(from),
+      GradientStop.fromColorToken(to),
+    );
   const still = (node: unknown) => ({ node, presses: [] });
   // The C# CollapsedBoxes: a collapsing header over a box that names every member a collapsed look can, over a resting
   // look of its own and a transition that must leave the named members out, and a fill with a hover.
@@ -359,18 +367,21 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       new BoxStyle({
         width: 40,
         height: 40,
-        background: photonTheme.surface,
+        background: Brush.layers(Brush.solid(photonTheme.surface), new GridPattern(16, photonTheme.border)),
         elevation: 1,
         shadow: new ShadowSpec(0, 24, 0, photonTheme.focusRing),
         shadows: [new ShadowSpec(2, 4, 0, photonTheme.border), new ShadowSpec(0, 0, 0, photonTheme.border)],
         insetHighlight: photonTheme.surfaceSubtle,
-        patterns: [new GridPattern(16, photonTheme.border)],
         transform: Transform2D.rotate(2),
         hover: new StyleDiff({
           elevation: 3,
           shadows: [new ShadowSpec(4, 32, 2, photonTheme.focusRing)],
           transform: Transform2D.translate(0, -2),
-          gradient: new LinearGradient(photonTheme.surfaceSubtle, photonTheme.surface),
+          background: Brush.layers(
+            Brush.solid(photonTheme.surface),
+            new GridPattern(16, photonTheme.border),
+            toRight(photonTheme.surfaceSubtle, photonTheme.surface),
+          ),
           backdropBlur: 8,
           opacity: 0.9,
         }),
@@ -405,9 +416,7 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         height: 200,
         borderWidth: 2,
         borderColor: photonTheme.border,
-        gradient: new LinearGradient(photonTheme.scrim, new ColorToken(Color.transparent)),
-        glow: new RadialGradient(photonTheme.colors('info').base, new ColorToken(Color.transparent), 0.5, 0.5, 200, 120),
-        patterns: [
+        background: Brush.layers(
           new GridPattern(24, photonTheme.border, 2, { area: 'border', clipTo: 'padding', attachment: 'window' }),
           new DrawingPattern(tileArt, TileLength.fraction(0.25), 40, new ColorToken(Color.fromRgb(0x33, 0x44, 0x55)), {
             horizontalRepeat: 'once',
@@ -426,7 +435,14 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
             area: 'border',
             clipTo: 'content',
           }),
-        ],
+          Brush.radial(
+            new Point(0.5, 0.5),
+            RadialExtent.dp(200, 120),
+            GradientStop.fromColorToken(photonTheme.colors('info').base),
+            GradientStop.fromColorToken(new ColorToken(Color.transparent)),
+          ),
+          toRight(photonTheme.scrim, new ColorToken(Color.transparent)),
+        ),
       }),
     );
   const boxPatternThemed = () =>
@@ -434,11 +450,11 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
       new BoxStyle({
         width: 320,
         height: 200,
-        patterns: [
+        background: Brush.layers(
           new DrawingPattern(tileArt, 48),
           new DrawingPattern(tileArt, 48, undefined, photonTheme.textMuted),
           new ImagePattern('img/linen.png', 120, undefined, { darkSource: 'img/linen-dark.png' }),
-        ],
+        ),
       }),
     );
   return {
@@ -615,13 +631,15 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
     'pinned-scrolled': still(
       new Pinned(new Box(new BoxStyle({ height: 40 })), 0, {
         scrolledStyle: new StyleDiff({
-          background: photonTheme.surface,
+          background: Brush.layers(
+            Brush.solid(photonTheme.surface),
+            toRight(photonTheme.surface, photonTheme.surfaceSubtle),
+          ),
           borderWidth: 1,
           borderColor: photonTheme.border,
           elevation: 2,
           opacity: 0.9,
           backdropBlur: 24,
-          gradient: new LinearGradient(photonTheme.surface, photonTheme.surfaceSubtle),
           transform: Transform2D.translate(0, -2),
           shadows: [new ShadowSpec(0, 12, 0, photonTheme.focusRing)],
         }),
