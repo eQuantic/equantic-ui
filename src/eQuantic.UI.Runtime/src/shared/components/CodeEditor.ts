@@ -76,6 +76,8 @@ export class CodeEditor extends StatefulComponent {
     declare gutterMarkers: CodeGutterMarker[];
     declare decorations: CodeDecoration[];
     declare matchBrackets: boolean;
+    declare colorBrackets: boolean;
+    declare showIndentGuides: boolean;
     declare search: any;
     declare onGutterPressed: ((int: number) => void) | null;
     declare completions: any;
@@ -116,6 +118,8 @@ export class CodeEditor extends StatefulComponent {
         if (this.gutterMarkers === undefined) this.gutterMarkers = [];
         if (this.decorations === undefined) this.decorations = [];
         if (this.matchBrackets === undefined) this.matchBrackets = true;
+        if (this.colorBrackets === undefined) this.colorBrackets = true;
+        if (this.showIndentGuides === undefined) this.showIndentGuides = true;
         if (this.diagnostics === undefined) this.diagnostics = [];
         if (this.diagnosticProviders === undefined) this.diagnosticProviders = [];
         if (this.hoverProviders === undefined) this.hoverProviders = [];
@@ -160,7 +164,7 @@ export class CodeEditor extends StatefulComponent {
         let [firstRow, lastRow] = CodeBlock.windowOf(rowCount, metrics.lineHeight, this._offset, this._viewport);
         let [first, last] = shown?.linesIn(firstRow, lastRow) ?? [firstRow, lastRow];
         let matches = this.marked(editor);
-        let block = new CodeBlock('', null, { document: editor.document, language: highlighter.language, decorations: this.marks(editor, matches, first, last, context.theme), showLineNumbers: this.showLineNumbers, firstLineNumber: this.firstLineNumber, standalone: false, size: this.size, inverse: this.inverse, gutterMarkers: this.gutter(editor, first, last), onGutterPressed: this.onGutterPressed, rows: shown, folds: folds, foldedLines: CodeEditor.foldedLines(editor, folds), onFoldPressed: (line: number) => editor.folding.toggle(line), highlighter: highlighter, metrics: metrics, viewportOffset: this._offset, viewportHeight: this._viewport, viewportWidth: this._viewportWidth, activeLines: editor.caretLinesIn(first, last), selectionBands: editor.selectionBandsIn(first, last), selections: editor.selectionsIn(first, last), widestLine: editor.widestLine, lineCells: (line: number) => editor.cellsOf(line) });
+        let block = new CodeBlock('', null, { document: editor.document, language: highlighter.language, decorations: this.marks(editor, matches, first, last, context.theme), showLineNumbers: this.showLineNumbers, firstLineNumber: this.firstLineNumber, standalone: false, size: this.size, inverse: this.inverse, gutterMarkers: this.gutter(editor, first, last), onGutterPressed: this.onGutterPressed, rows: shown, folds: folds, foldedLines: CodeEditor.foldedLines(editor, folds), onFoldPressed: (line: number) => editor.folding.toggle(line), highlighter: highlighter, metrics: metrics, viewportOffset: this._offset, viewportHeight: this._viewport, viewportWidth: this._viewportWidth, activeLines: editor.caretLinesIn(first, last), selectionBands: editor.selectionBandsIn(first, last), selections: editor.selectionsIn(first, last), widestLine: editor.widestLine, lineCells: (line: number) => editor.cellsOf(line), colorBrackets: this.colorBrackets, showIndentGuides: this.showIndentGuides, activeGuideLine: editor.caret.line });
         let codeHeight = Math.fround(Math.fround(2 * metrics.contentTop) + Math.fround(Math.fround(rowCount) * metrics.lineHeight));
         let surfaceHeight = bounded ? Math.max(codeHeight, this._viewport) : codeHeight;
         let viewTop = windowed ? this._offset : 0;
@@ -562,6 +566,8 @@ export class CodeEditor extends StatefulComponent {
         this.gutterMarkers = fresh.gutterMarkers;
         this.decorations = fresh.decorations;
         this.matchBrackets = fresh.matchBrackets;
+        this.colorBrackets = fresh.colorBrackets;
+        this.showIndentGuides = fresh.showIndentGuides;
         this.search = fresh.search;
         this.onGutterPressed = fresh.onGutterPressed;
         this.completions = fresh.completions;

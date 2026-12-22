@@ -73,6 +73,20 @@ public class CodeEditorAdoptConfigTests
         retained.InlayHintProviders.Should().BeSameAs(fresh.InlayHintProviders);
     }
 
+    /// <summary>Whether the brackets are coloured and the guides drawn (#1125) is the page's as it is now.</summary>
+    [Fact]
+    public void WhatIsDrawnOfTheStructure_Travels()
+    {
+        var retained = Editor();
+        var fresh = Editor();
+        fresh.ColorBrackets = false;
+        fresh.ShowIndentGuides = false;
+
+        retained.AdoptConfig(fresh);
+
+        (retained.ColorBrackets, retained.ShowIndentGuides).Should().Be((false, false));
+    }
+
     private sealed class NoHints : ICodeInlayHintProvider
     {
         public Task<IReadOnlyList<CodeInlayHint>?> HintsAsync(CodeDocument document, CodeRange range, CancellationToken cancellation) =>

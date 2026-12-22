@@ -7,7 +7,7 @@ export class PythonLanguage {
     static $interfaces = ['eQuantic.UI.Code.ICodeLanguage'];
 
     constructor() {
-        this.rules = (() => { let $n0: CodeLanguageRules; return ($n0 = new CodeLanguageRules(), $n0.lineComment = '#', $n0.indentAfter = [':', '(', '[', '{'], $n0.outdentOn = [')', ']', '}'], $n0.indentWidth = 4, $n0); })();
+        this.rules = (() => { let $n0: CodeLanguageRules; return ($n0 = new CodeLanguageRules(), $n0.lineComment = '#', $n0.indentAfter = [':', '(', '[', '{'], $n0.outdentOn = [')', ']', '}'], $n0.indentWidth = 4, $n0.blocksEndByIndentation = true, $n0); })();
     }
 
     rules!: CodeLanguageRules;

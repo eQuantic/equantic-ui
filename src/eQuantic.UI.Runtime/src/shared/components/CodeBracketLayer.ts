@@ -1,0 +1,73 @@
+import { $eq } from "../runtime-exports";
+import { CodeDocument } from "./CodeDocument";
+import { CodeHighlighter } from "./CodeHighlighter";
+import { CodeToken } from "./CodeToken";
+
+export class CodeBracketLayer {
+    constructor() {
+        this._brackets = [];
+        this._open = [];
+    }
+
+    _brackets!: CodeToken[][];
+    _open!: string[];
+
+    trimTo(line: number) {
+        if (line >= this._brackets.length) return;
+        $eq.collections.listRemoveRange(this._brackets, line, this._brackets.length - line | 0);
+        $eq.collections.listRemoveRange(this._open, line, this._open.length - line | 0);
+    }
+
+    of(highlighter: CodeHighlighter, document: CodeDocument, line: number) {
+        if (line < 0 || line >= document.lineCount) return [];
+        let pairs = highlighter.language.rules.coloredBrackets ?? highlighter.language.rules.brackets;
+        if ($eq.collections.count(pairs) === 0) return [];
+        while (this._brackets.length <= line) {
+            let index = this._brackets.length;
+            let found: CodeToken[] = [];
+            $eq.collections.listAdd(this._open, CodeBracketLayer.read(document.line(index), highlighter.grammarFor(document, index), pairs, index === 0 ? '' : this._open[index - 1 | 0], found));
+            $eq.collections.listAdd(this._brackets, found);
+        }
+        return this._brackets[line];
+    }
+
+    static read(text: string, grammar: CodeToken[], pairs: [string, string][], open: string, found: CodeToken[]) {
+        let next = 0;
+        for (let column = 0; column < text.length; column = column + 1 | 0) {
+            while (next < $eq.collections.count(grammar) && $eq.collections.item(grammar, next).end <= column) next = next + 1 | 0;
+            if (next < $eq.collections.count(grammar) && $eq.collections.item(grammar, next).start <= column) {
+                if ((($0) => ($0 === 'string' || $0 === 'comment'))($eq.collections.item(grammar, next).kind)) {
+                    column = $eq.collections.item(grammar, next).end - 1 | 0;
+                    continue;
+                }
+                if ($eq.collections.item(grammar, next).kind === 'attribute' && text[column] === '"') {
+                    let quote = $eq.text.indexOfChar(text, '"', column + 1 | 0);
+                    column = quote < 0 || quote >= $eq.collections.item(grammar, next).end ? $eq.collections.item(grammar, next).end - 1 | 0 : quote;
+                    continue;
+                }
+            }
+            for (const [opens, closes] of $eq.collections.sequenceWalk(pairs)) {
+                if (text[column] === opens) {
+                    $eq.collections.listAdd(found, new CodeToken(column, 1, CodeBracketLayer.kindAt(open.length)));
+                    open += opens;
+                    break;
+                }
+                if (text[column] !== closes) continue;
+                let pair = open.lastIndexOf(opens);
+                $eq.collections.listAdd(found, new CodeToken(column, 1, pair < 0 ? 'bracketUnpaired' : CodeBracketLayer.kindAt(pair)));
+                if (pair >= 0) open = open.slice(0, pair);
+                break;
+            }
+        }
+        return open;
+    }
+
+    static kindAt(depth: number) {
+        return (() => { const $s = (depth % 3); if ($s === 0) return 'bracketFirst'; if ($s === 1) return 'bracketSecond'; return 'bracketThird'; })();
+    }
+
+    toString(): string {
+        return 'eQuantic.UI.Code.CodeBracketLayer';
+    }
+}
+

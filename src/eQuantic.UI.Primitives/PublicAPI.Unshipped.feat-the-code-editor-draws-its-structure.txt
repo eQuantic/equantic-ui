@@ -1,0 +1,5 @@
+#nullable enable
+eQuantic.UI.Primitives.CodeTokenKind.BracketFirst = 13 -> eQuantic.UI.Primitives.CodeTokenKind
+eQuantic.UI.Primitives.CodeTokenKind.BracketSecond = 14 -> eQuantic.UI.Primitives.CodeTokenKind
+eQuantic.UI.Primitives.CodeTokenKind.BracketThird = 15 -> eQuantic.UI.Primitives.CodeTokenKind
+eQuantic.UI.Primitives.CodeTokenKind.BracketUnpaired = 16 -> eQuantic.UI.Primitives.CodeTokenKind

@@ -19,6 +19,11 @@ internal static class CodeInk
         CodeTokenKind.Property => theme.Colors(Variant.Info).OnSubtle,
         CodeTokenKind.Constant => theme.Colors(Variant.Destructive).Base,
         CodeTokenKind.Parameter => theme.Colors(Variant.Primary).OnSubtle,
+        // The three keep their hues whatever colour a theme is built from, and no function's name is in one of them.
+        CodeTokenKind.BracketFirst => theme.Colors(Variant.Warning).Base,
+        CodeTokenKind.BracketSecond => theme.Colors(Variant.Info).Base,
+        CodeTokenKind.BracketThird => theme.Colors(Variant.Success).Base,
+        CodeTokenKind.BracketUnpaired => theme.Colors(Variant.Destructive).Base,
         CodeTokenKind.Operator => theme.TextSecondary,
         CodeTokenKind.Punctuation => theme.TextSecondary,
         _ => theme.TextPrimary,

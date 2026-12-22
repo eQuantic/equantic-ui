@@ -1,0 +1,28 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Code.CodeHighlighter.TokensFor(eQuantic.UI.Code.CodeDocument! document, int line) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeToken>!
+eQuantic.UI.Code.CodeHighlighter.TokensFor(eQuantic.UI.Code.CodeDocument! document, int line, bool colorBrackets = false) -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeToken>!
+eQuantic.UI.Code.CodeIndentGuide
+eQuantic.UI.Code.CodeIndentGuide.CodeIndentGuide() -> void
+eQuantic.UI.Code.CodeIndentGuide.CodeIndentGuide(int Level, int FirstLine, int LastLine) -> void
+eQuantic.UI.Code.CodeIndentGuide.Deconstruct(out int Level, out int FirstLine, out int LastLine) -> void
+eQuantic.UI.Code.CodeIndentGuide.Equals(eQuantic.UI.Code.CodeIndentGuide other) -> bool
+eQuantic.UI.Code.CodeIndentGuide.FirstLine.get -> int
+eQuantic.UI.Code.CodeIndentGuide.FirstLine.init -> void
+eQuantic.UI.Code.CodeIndentGuide.LastLine.get -> int
+eQuantic.UI.Code.CodeIndentGuide.LastLine.init -> void
+eQuantic.UI.Code.CodeIndentGuide.Level.get -> int
+eQuantic.UI.Code.CodeIndentGuide.Level.init -> void
+eQuantic.UI.Code.CodeIndentGuides
+eQuantic.UI.Code.CodeIndentGuides.Around(int line) -> eQuantic.UI.Code.CodeIndentGuide?
+eQuantic.UI.Code.CodeIndentGuides.CodeIndentGuides(eQuantic.UI.Code.CodeDocument! document, eQuantic.UI.Code.CodeLanguageRules! rules, int first, int last) -> void
+eQuantic.UI.Code.CodeIndentGuides.LevelOf(int line) -> int
+eQuantic.UI.Code.CodeLanguageRules.BlocksEndByIndentation.get -> bool
+eQuantic.UI.Code.CodeLanguageRules.BlocksEndByIndentation.init -> void
+eQuantic.UI.Code.CodeLanguageRules.ColoredBrackets.get -> System.Collections.Generic.IReadOnlyList<(char Open, char Close)>?
+eQuantic.UI.Code.CodeLanguageRules.ColoredBrackets.init -> void
+eQuantic.UI.Code.PlainTextLanguage.Rules.get -> eQuantic.UI.Code.CodeLanguageRules!
+override eQuantic.UI.Code.CodeIndentGuide.GetHashCode() -> int
+static eQuantic.UI.Code.CodeIndentGuide.operator !=(eQuantic.UI.Code.CodeIndentGuide left, eQuantic.UI.Code.CodeIndentGuide right) -> bool
+static eQuantic.UI.Code.CodeIndentGuide.operator ==(eQuantic.UI.Code.CodeIndentGuide left, eQuantic.UI.Code.CodeIndentGuide right) -> bool
+~override eQuantic.UI.Code.CodeIndentGuide.Equals(object obj) -> bool
+~override eQuantic.UI.Code.CodeIndentGuide.ToString() -> string

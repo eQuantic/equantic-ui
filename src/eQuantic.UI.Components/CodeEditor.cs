@@ -91,6 +91,15 @@ public sealed class CodeEditor : StatefulComponent
     /// it is how you find the end of a block without counting.</summary>
     public bool MatchBrackets { get; set; } = true;
 
+    /// <summary>Colours each pair of brackets by how deep it is, and one that closes nothing as a mistake (#1125), in the
+    /// theme's <see cref="CodeTokenKind.BracketFirst"/>, <see cref="CodeTokenKind.BracketSecond"/>,
+    /// <see cref="CodeTokenKind.BracketThird"/> and <see cref="CodeTokenKind.BracketUnpaired"/>. On by default.</summary>
+    public bool ColorBrackets { get; set; } = true;
+
+    /// <summary>Draws a thin guide at every step of the indentation, the one of the block the caret is in stronger
+    /// (#1125). On by default.</summary>
+    public bool ShowIndentGuides { get; set; } = true;
+
     /// <summary>What the APP searches for: an IDE with a find UI of its own sets it (<c>new CodeSearch("total")</c>).
     /// Every match is washed and the one the caret is on outlined, while the editor's own find bar is closed or its
     /// field empty; null or an empty text marks nothing.</summary>
@@ -783,6 +792,8 @@ public sealed class CodeEditor : StatefulComponent
         GutterMarkers = fresh.GutterMarkers;
         Decorations = fresh.Decorations;
         MatchBrackets = fresh.MatchBrackets;
+        ColorBrackets = fresh.ColorBrackets;
+        ShowIndentGuides = fresh.ShowIndentGuides;
         Search = fresh.Search;
         OnGutterPressed = fresh.OnGutterPressed;
         Completions = fresh.Completions;
@@ -939,6 +950,9 @@ public sealed class CodeEditor : StatefulComponent
             Selections = editor.SelectionsIn(first, last),
             WidestLine = editor.WidestLine,
             LineCells = line => editor.CellsOf(line),
+            ColorBrackets = ColorBrackets,
+            ShowIndentGuides = ShowIndentGuides,
+            ActiveGuideLine = editor.Caret.Line,
         };
 
         // The room over the code, in the surface's coordinates: the viewport, inside the surface, since the

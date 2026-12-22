@@ -112,6 +112,18 @@ public sealed class CodeBlock : StatelessComponent
     /// </summary>
     public Func<int, CodeLineCells>? LineCells { get; init; }
 
+    /// <summary>Draws a thin guide at every step of the indentation (#1125), under the code. Off by default, for a
+    /// sample a few lines long. An editor draws them.</summary>
+    public bool ShowIndentGuides { get; init; }
+
+    /// <summary>The line whose block has its guide drawn stronger, the caret's in an editor. Null, the default, has
+    /// none.</summary>
+    public int? ActiveGuideLine { get; init; }
+
+    /// <summary>Colours each pair of brackets by how deep it is, and one that closes nothing as a mistake (#1125). Off by
+    /// default, and an editor does it.</summary>
+    public bool ColorBrackets { get; init; }
+
     /// <summary>
     /// The rows the lines are drawn on, when a row is not simply a line (docs/CODE-EDITOR-PLAN.md, the
     /// shape, §9): the padding that keeps two sides of a diff level, the lines a change removed drawn
@@ -346,6 +358,7 @@ public sealed class CodeBlock : StatelessComponent
                 Background = Inverse ? CodeSlabActive : theme.Colors(Variant.Primary).Subtle,
             }), top: metrics.ContentTop + RowOf(activeLine) * lineHeight, start: 0));
         }
+        if (ShowIndentGuides) AddGuides(marks, metrics, theme, first, last, firstLine, lastLine);
         AddMarks(marks, HighlightPass, metrics, theme, first, last, firstLine, lastLine, width);
         if (SelectionBands.Count > 0)
         {
@@ -753,7 +766,7 @@ public sealed class CodeBlock : StatelessComponent
         // is CODE, and column zero is where the row begins.
         var code = new Row(gap: 0) { Height = SizeValue.Fill, Cross = CrossAlign.Center };
         var text = document.Line(index);
-        var tokens = highlighter.TokensFor(document, index);
+        var tokens = highlighter.TokensFor(document, index, ColorBrackets);
         // What each character is drawn in over its token's colour: a mark's own ink, a diff's changed word (#2435), and
         // over it the ink selected text takes, since the band under it may be opaque and glyphs in their usual colour
         // would vanish into it. Only the block's own lines are selected; a diff's filler lines are the other side's.
@@ -812,6 +825,59 @@ public sealed class CodeBlock : StatelessComponent
         cells = new CodeLineCells(FillerDocument!.Line(line), TabSize);
         _fillerCells[line] = cells;
         return cells;
+    }
+
+    /// <summary>The most guides a line is drawn with. An indentation past them is a table or a drawing, and no block.</summary>
+    private const int MostGuides = 32;
+
+    /// <summary>
+    /// The indentation guides of the rows from <paramref name="first"/> to <paramref name="last"/> (#1125): one box for
+    /// each unbroken run of a guide, over the caret's line and under the selection and every mark on the text, and the one of
+    /// <see cref="ActiveGuideLine"/>'s block in a stronger ink.
+    /// </summary>
+    private void AddGuides(Stack marks, CodeMetrics metrics, IAppTheme theme, int first, int last, int firstLine, int lastLine)
+    {
+        // As far as the caret's line and the ones beside it, which say what block it is in when the view is elsewhere.
+        var at = ActiveGuideLine ?? firstLine;
+        var guides = new CodeIndentGuides(Document, Language.Rules, Math.Min(firstLine, at - 1), Math.Max(lastLine, at + 1));
+        var active = ActiveGuideLine is { } line ? guides.Around(line) : null;
+        for (var level = 1; level <= MostGuides; level++)
+        {
+            var drawn = false;
+            var from = -1;
+            var stronger = false;
+            for (var row = first; row <= last + 1; row++)
+            {
+                var of = row <= last && RowAt(row) is { Kind: CodeRowKind.Line } shown ? shown.Line : -1;
+                var stands = of >= 0 && guides.LevelOf(of) >= level;
+                var isActive = stands && active is { } around && around.Level == level && of >= around.FirstLine
+                    && of <= around.LastLine;
+                if (from >= 0 && (!stands || isActive != stronger))
+                {
+                    marks.Add(GuideAt(level, from, row, stronger, metrics, theme));
+                    drawn = true;
+                    from = -1;
+                }
+                if (!stands || from >= 0) continue;
+                from = row;
+                stronger = isActive;
+            }
+            if (!drawn) return;
+        }
+    }
+
+    /// <summary>The guide of <paramref name="level"/> over the rows from <paramref name="from"/> up to
+    /// <paramref name="to"/>, on a whole dp, so a line one dp wide is not spread over two.</summary>
+    private Positioned GuideAt(int level, int from, int to, bool stronger, CodeMetrics metrics, IAppTheme theme)
+    {
+        var ink = stronger ? theme.TextMuted : theme.BorderStrong;
+        return new Positioned(new Box(new BoxStyle
+        {
+            Width = 1,
+            Height = (to - from) * metrics.LineHeight,
+            Background = Inverse ? new ColorToken(ink.Dark, ink.Dark) : ink,
+        }), top: metrics.ContentTop + from * metrics.LineHeight,
+            start: MathF.Round(metrics.ContentLeft + (level - 1) * TabSize * metrics.ColumnWidth));
     }
 
     /// <summary>How many rows the block draws: a row per line, until <see cref="Rows"/> says otherwise.</summary>

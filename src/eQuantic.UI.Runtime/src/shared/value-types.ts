@@ -1409,6 +1409,14 @@ export function codeTokenColor(theme: AppTheme, kind: string): ColorToken {
       return theme.colors('destructive').base;
     case 'parameter':
       return theme.colors('primary').onSubtle;
+    case 'bracketFirst':
+      return theme.colors('warning').base;
+    case 'bracketSecond':
+      return theme.colors('info').base;
+    case 'bracketThird':
+      return theme.colors('success').base;
+    case 'bracketUnpaired':
+      return theme.colors('destructive').base;
     case 'operator':
     case 'punctuation':
       return theme.textSecondary;

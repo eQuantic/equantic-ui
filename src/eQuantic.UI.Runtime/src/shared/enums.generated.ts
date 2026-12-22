@@ -106,7 +106,8 @@ export type CodeSymbolKindValue =
 
 export type CodeTokenKindValue =
   'plain' | 'keyword' | 'type' | 'string' | 'number' | 'comment' | 'operator' | 'punctuation'
-  | 'function' | 'attribute' | 'property' | 'constant' | 'parameter';
+  | 'function' | 'attribute' | 'property' | 'constant' | 'parameter' | 'bracketFirst'
+  | 'bracketSecond' | 'bracketThird' | 'bracketUnpaired';
 
 export type CollapseModeValue = 'parallax' | 'pin' | 'none';
 

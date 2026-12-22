@@ -1,0 +1,11 @@
+#nullable enable
+eQuantic.UI.Components.CodeBlock.ActiveGuideLine.get -> int?
+eQuantic.UI.Components.CodeBlock.ActiveGuideLine.init -> void
+eQuantic.UI.Components.CodeBlock.ColorBrackets.get -> bool
+eQuantic.UI.Components.CodeBlock.ColorBrackets.init -> void
+eQuantic.UI.Components.CodeBlock.ShowIndentGuides.get -> bool
+eQuantic.UI.Components.CodeBlock.ShowIndentGuides.init -> void
+eQuantic.UI.Components.CodeEditor.ColorBrackets.get -> bool
+eQuantic.UI.Components.CodeEditor.ColorBrackets.set -> void
+eQuantic.UI.Components.CodeEditor.ShowIndentGuides.get -> bool
+eQuantic.UI.Components.CodeEditor.ShowIndentGuides.set -> void

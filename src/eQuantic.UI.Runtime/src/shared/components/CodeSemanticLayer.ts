@@ -5,6 +5,7 @@ import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
 import { CodeSemanticToken } from "./CodeSemanticToken";
 import { CodeToken } from "./CodeToken";
+import { CodeTokenLayer$over } from "./CodeTokenLayer$over";
 
 export class CodeSemanticLayer {
     constructor(answer: CodeSemanticToken[], document: CodeDocument) {
@@ -42,32 +43,12 @@ export class CodeSemanticLayer {
 
     static byPlace(a: CodeSemanticToken, b: CodeSemanticToken) {
         let place = CodeRange.byPlace(a.range, b.range);
-        return place !== 0 ? place : Math.sign((($0) => (({ 'plain': 0, 'keyword': 1, 'type': 2, 'string': 3, 'number': 4, 'comment': 5, 'operator': 6, 'punctuation': 7, 'function': 8, 'attribute': 9, 'property': 10, 'constant': 11, 'parameter': 12 } as Record<string, number>)[$0] ?? $0))(a.kind) - (($0) => (({ 'plain': 0, 'keyword': 1, 'type': 2, 'string': 3, 'number': 4, 'comment': 5, 'operator': 6, 'punctuation': 7, 'function': 8, 'attribute': 9, 'property': 10, 'constant': 11, 'parameter': 12 } as Record<string, number>)[$0] ?? $0))(b.kind));
+        return place !== 0 ? place : Math.sign((($0) => (({ 'plain': 0, 'keyword': 1, 'type': 2, 'string': 3, 'number': 4, 'comment': 5, 'operator': 6, 'punctuation': 7, 'function': 8, 'attribute': 9, 'property': 10, 'constant': 11, 'parameter': 12, 'bracketFirst': 13, 'bracketSecond': 14, 'bracketThird': 15, 'bracketUnpaired': 16 } as Record<string, number>)[$0] ?? $0))(a.kind) - (($0) => (({ 'plain': 0, 'keyword': 1, 'type': 2, 'string': 3, 'number': 4, 'comment': 5, 'operator': 6, 'punctuation': 7, 'function': 8, 'attribute': 9, 'property': 10, 'constant': 11, 'parameter': 12, 'bracketFirst': 13, 'bracketSecond': 14, 'bracketThird': 15, 'bracketUnpaired': 16 } as Record<string, number>)[$0] ?? $0))(b.kind));
     }
 
     over(grammar: CodeToken[], line: number) {
         let said = line >= 0 && line < this._lines.length ? this._lines[line] : null;
-        if (said == null || said.length === 0) return grammar;
-        let colours: CodeToken[] = [];
-        let at = 0;
-        let next = 0;
-        for (const token of $eq.collections.listWalk(said)) {
-            next = CodeSemanticLayer.between(grammar, next, at, token.start, colours);
-            if (token.kind !== 'plain') $eq.collections.listAdd(colours, token);
-            at = token.end;
-        }
-        CodeSemanticLayer.between(grammar, next, at, 2147483647, colours);
-        return colours;
-    }
-
-    static between(grammar: CodeToken[], next: number, from: number, to: number, colours: CodeToken[]) {
-        while (next < $eq.collections.count(grammar) && $eq.collections.item(grammar, next).end <= from) next = next + 1 | 0;
-        for (let i = next; i < $eq.collections.count(grammar) && $eq.collections.item(grammar, i).start < to; i = i + 1 | 0) {
-            let start = Math.max($eq.collections.item(grammar, i).start, from);
-            let end = Math.min($eq.collections.item(grammar, i).end, to);
-            if (end > start) $eq.collections.listAdd(colours, new CodeToken(start, end - start | 0, $eq.collections.item(grammar, i).kind));
-        }
-        return next;
+        return said == null ? grammar : CodeTokenLayer$over(grammar, said);
     }
 
     carry(edit: CodeEdit) {

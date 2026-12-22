@@ -14,6 +14,7 @@ public sealed class CodeHighlighter
 {
     private readonly List<List<CodeToken>> _tokens = [];
     private readonly List<int> _endStates = [];
+    private readonly CodeBracketLayer _brackets = new();
 
     public CodeHighlighter(ICodeLanguage language) => Language = language;
 
@@ -40,14 +41,17 @@ public sealed class CodeHighlighter
     {
         _tokens.Clear();
         _endStates.Clear();
+        _brackets.TrimTo(0);
     }
 
     /// <summary>The colours of one line: the grammar's tokens, tokenizing (and caching) whatever is missing above it,
-    /// and over them what a language service said its names are (<see cref="CodeSemanticTokens"/>).</summary>
-    public IReadOnlyList<CodeToken> TokensFor(CodeDocument document, int line)
+    /// and over them what a language service said its names are (<see cref="CodeSemanticTokens"/>). With
+    /// <paramref name="colorBrackets"/> each bracket is in the colour of its pair's depth (#1125), over both.</summary>
+    public IReadOnlyList<CodeToken> TokensFor(CodeDocument document, int line, bool colorBrackets = false)
     {
         var grammar = GrammarFor(document, line);
-        return Semantics is { } said ? said.Over(grammar, line) : grammar;
+        var colours = Semantics is { } said ? said.Over(grammar, line) : grammar;
+        return colorBrackets ? CodeTokenLayer.Over(colours, _brackets.Of(this, document, line)) : colours;
     }
 
     /// <summary>What the grammar alone says of a line, for what asks where it is written, in a comment or in code, and
@@ -68,6 +72,7 @@ public sealed class CodeHighlighter
     /// </summary>
     public int LineChanged(CodeDocument document, int line, int linesInserted = 0, int linesRemoved = 0)
     {
+        _brackets.TrimTo(line);
         if (linesInserted != linesRemoved)
         {
             // The line COUNT moved: everything below shifted, and a cache indexed by line number
