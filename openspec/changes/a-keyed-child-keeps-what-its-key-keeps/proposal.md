@@ -41,11 +41,12 @@ the web two cases broke that promise.
 - **A composite's walk over its rows says what it wrote into**, so a component that stands between a row and its cells is
   lowered with the composite. One that is a cell, or stands inside one, is still lowered alone.
 - **That walk stops at a composite inside a cell**, in the server's lowering and in the browser's: a grid or a tree there
-  gave its cells ids of its own.
+  gave its cells ids of its own. Photon's search of a grid's active cell, which the menu key and a sort by the keyboard
+  start from, counts the same way.
 - **A component that was a cell and draws no cell is lowered with its composite**, which counts its cells again.
 
 A developer writes nothing new. The runtime and the web realizer change, and no public or developer surface moves.
-Photon matches the nodes themselves by their keys, so it had neither defect.
+Photon matches the nodes themselves by their keys, so it had neither defect of the keys.
 
 ## Capabilities
 

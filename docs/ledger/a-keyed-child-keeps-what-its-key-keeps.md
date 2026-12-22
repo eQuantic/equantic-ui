@@ -10,6 +10,7 @@
   matched to one now, in order. Reading the walk that ids a grid's cells found three more. A row that is a component lost
   the ids and the header roles the grid wrote into it whenever it drew again by itself, until the page drew whole
   ([#2691](https://github.com/eQuantic/equantic-ui/issues/2691)). A calendar open in a grid's cell had its days counted as
-  the grid's cells, so neither named its active one ([#2706](https://github.com/eQuantic/equantic-ui/issues/2706)). And a
+  the grid's cells, so neither named its active one, and on Photon the menu key asked a day for the menu of the grid's
+  cell ([#2706](https://github.com/eQuantic/equantic-ui/issues/2706)). And a
   component that was a cell and drew something else kept the cell's id
   ([#2707](https://github.com/eQuantic/equantic-ui/issues/2707)).

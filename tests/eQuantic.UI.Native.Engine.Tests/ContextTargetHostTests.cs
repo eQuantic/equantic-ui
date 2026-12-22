@@ -117,6 +117,61 @@ public class ContextTargetHostTests
         page.Heard.Should().Equal(("src", new ContextRequest(null)), ("src", new ContextRequest(null)));
     }
 
+    /// <summary>A grid of an app's own whose second cell holds a composite with cells of its own, each cell in a target.</summary>
+    private sealed class GridAroundAGrid(bool table) : StatefulComponent
+    {
+        public List<string> Heard { get; } = [];
+
+        public override VisualNode Build(ComponentContext context)
+        {
+            var row = new Row(gap: 4);
+            row.Add(Cell("first", new Box(new BoxStyle { Width = 40, Height = 40 })));
+            row.Add(Cell("holding", table ? Table() : new Navigable(_ => { }, [Days()]) { Label = "July", ActiveCell = (0, 0) }));
+            row.Add(Cell("last", new Box(new BoxStyle { Width = 40, Height = 40 })));
+            return new Navigable(_ => { }, [row]) { Label = "Tasks", ActiveCell = (0, 2) };
+        }
+
+        private Row Days()
+        {
+            var days = new Row(gap: 4);
+            days.Add(Cell("day 1", new Box(new BoxStyle { Width = 40, Height = 40 })));
+            days.Add(Cell("day 2", new Box(new BoxStyle { Width = 40, Height = 40 })));
+            return days;
+        }
+
+        private TableViewport Table()
+        {
+            var viewport = new TableViewport(new UniformTableSpans(1, 40), new UniformTableSpans(2, 50), new TableScroll())
+            {
+                Role = TableRole.Grid, Width = 100, Height = 40, CanRequestFocus = false,
+            };
+            for (var column = 0; column < 2; column++)
+                viewport.Add(new TableViewCell(0, column, Cell($"day {column + 1}", new Box(new BoxStyle { Width = 40, Height = 40 }))));
+            return viewport;
+        }
+
+        private ContextTarget Cell(string name, VisualNode content) =>
+            new(new Pressable(content, () => { }) { Role = PressableRole.GridCell, Label = name }, _ => Heard.Add(name));
+    }
+
+    /// <summary>The web's twin: `grid-semantics.spec.ts` and `GridSemanticsTests` read the ids the active cell is named by.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheMenuKey_AsksTheGridsActiveCell_PastTheCellsOfAGridInsideOne(bool table)
+    {
+        var page = new GridAroundAGrid(table);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 600, 400);
+        host.RenderFrame(new DisplayListBuilder(), 0);
+        host.RenderFrame(new DisplayListBuilder(), 16);
+        host.KeyDown("Tab").Should().BeTrue();
+        host.RenderFrame(new DisplayListBuilder(), 32);
+
+        host.KeyDown("ContextMenu").Should().BeTrue();
+
+        page.Heard.Should().Equal("last");
+    }
+
     [Fact]
     public void AFingerHeldStill_AsksAtItsPoint_AndThePressItBeganPressesNothing()
     {

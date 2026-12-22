@@ -104,8 +104,9 @@ public sealed partial class PhotonHost
     /// <summary>
     /// The position of the item a focused composite names as active (<see cref="Navigable.ActiveCell"/>): its
     /// row's, then the row's cell of that index among the composite's kind of item (a tree's items, a grid's
-    /// cells), counted in tree order as the web numbers them. Null when the focus is not on a composite, or it
-    /// names no cell, or the cell is not there.
+    /// cells), counted in tree order as the web numbers them: the cells of a grid or a tree that stands inside a
+    /// cell are that one's own (#2706). Null when the focus is not on a composite, or it names no cell, or the
+    /// cell is not there.
     /// </summary>
     private Element? ActiveItemOf(Element focused)
     {
@@ -122,6 +123,7 @@ public sealed partial class PhotonHost
                 found = at;
                 return;
             }
+            if (at.Configuration is Navigable or TableViewport { Role: TableRole.Grid }) return;
             at.VisitChildren(Walk);
         }
         Walk(row);

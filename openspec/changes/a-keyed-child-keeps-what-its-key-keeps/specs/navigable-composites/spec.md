@@ -45,9 +45,16 @@ unless it was a cell and draws none: the composite's cells are then counted agai
 ### Requirement: A composite inside a cell keeps the ids of its cells
 
 A grid or a tree that stands inside a cell of another composite SHALL keep the ids it gave its own cells, and the outer
-composite SHALL count its cells without them, in the server's markup and in the browser's.
+composite SHALL count its cells without them, in the server's markup, in the browser's, and where Photon looks for the
+active cell a key asks the menu or the lift of.
 
 #### Scenario: A calendar open in a grid's cell
 
 - **WHEN** a cell of a grid holds a date field whose calendar is open
 - **THEN** the calendar's active descendant is its own active day, and the grid's is the cell its position says
+
+#### Scenario: The menu key over the cell after a grid
+
+- **WHEN** a grid on Photon has the focus, its second cell holds a grid of two days, its active cell is the third, and the
+  person presses the menu key
+- **THEN** the third cell's target hears the request, and no day's does
