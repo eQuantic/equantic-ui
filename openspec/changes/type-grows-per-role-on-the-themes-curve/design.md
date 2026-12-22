@@ -473,6 +473,19 @@ a browser without it does: the root's computed font size and `1rem` were 16px at
 and `env(preferred-text-scale)` parsed (138's). "Chrome on Android: usually no effect" is measured for 134. The tag is inert there, so the route
 is kept (a browser that does not know it ignores it) and the task is left unchecked: its scenario waits for a Chrome of 146 or later.
 
+**The Wallet sample on the two phones (task 4.6, 2026-12-22).** The sample under `MaterialTheme`, whose roles grow by the platform's curve, with
+three more texts of 11, 17 and 34, and one line logged by each text service saying the size it draws at. Android 16 (API 36, density 2.625) and an
+iPhone 17 simulator (iOS 27.0):
+
+- Android at a font scale of 2, changed while the app was in front: BodyM's 14 is drawn at **26** in a line box of 37.142857 (20 x 26 / 14), where twice
+  would be 28; 11, 22, 28 and 45 are drawn at 22, 35, 37.333332 and 51.285713, the platform's own numbers above. The screen kept its state (the tab, a
+  switch turned on, a counter at 4) in the same process, and a cold start at 2 gives the same sizes.
+- iOS at `accessibility-extra-extra-extra-large`, changed while the app was in front and again on a cold start: a text of 17 is drawn at **48** in a line
+  box of 62.117645, 34 at 95.666664 and 11 at 31, as the function answers above. With the shell handing Body's ratio in its place
+  (`TypeScale.Proportional`), 17 is drawn at 53 and 34 at 106, so a check for 48 fails.
+- Looked at: every text is larger, and rows that hold one line cut it with an ellipsis (a name in the ledger, the balance beside its button), which is
+  #2479's. The components' own labels (`Button`, `Chip`, `BottomNavigation`) stop at 1.3, as they state.
+
 **What the build found, against the design:**
 
 1. **A run's size grows as its paragraph does.** `EffectiveTypeStyle.Resolve(run, paragraph)` takes the run's size through `paragraph.WithSize`, so
