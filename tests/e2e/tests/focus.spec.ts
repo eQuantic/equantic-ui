@@ -123,6 +123,12 @@ test.describe('The dashboard\'s Focus screen', () => {
 
     await page.keyboard.press('Enter');
     await expect(typed(page), 'the key the arrows reached is the one Enter presses').toHaveText('Typed: 06');
+
+    // Back from the 6, past the 1: Tab leaves the keypad at its edge rather than wrapping inside it.
+    for (let press = 0; press < 5; press++) await page.keyboard.press('Shift+Tab');
+    await expect(key(page, '1')).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(startOver(page), 'the keypad hands Tab back to the page').toBeFocused();
   });
 });
 

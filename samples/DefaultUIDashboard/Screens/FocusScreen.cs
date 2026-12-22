@@ -16,7 +16,8 @@ namespace eQuantic.Console;
 /// <para>
 /// Under them a keypad moves the keyboard by direction (#1898): its arrows call <c>FocusInDirection</c> on the key that
 /// has it, and the manager picks the nearest key that way from where each is drawn, so Down from the 7 goes to the wide
-/// 0 under it, which Tab's order never would, and Up takes the same path back to the 7.
+/// 0 under it, which Tab's order never would, and Up takes the same path back to the 7. Tab goes on past the keypad, as
+/// it does past the results: a scope's default would wrap it inside.
 /// </para>
 /// <para>
 /// One manager decides every move, written once in C#: the browser runs it transpiled and Photon runs this class
@@ -91,7 +92,7 @@ public sealed class FocusScreen : StatefulComponent
             Group(Text(_chosen, TypeRole.BodyL, theme.TextPrimary), "Chosen"),
             Text("The arrows move the keyboard between the keys to the nearest one that way.", TypeRole.BodyM,
                 theme.TextSecondary),
-            Group(FocusScope(keypad), "Keypad"),
+            Group(FocusScope(keypad, traversalEdgeBehavior: TraversalEdgeBehavior.ParentScope), "Keypad"),
             Group(Text(_typed.Length == 0 ? "Nothing typed yet." : $"Typed: {_typed}", TypeRole.BodyL, theme.TextPrimary),
                 "Typed"),
         ]));

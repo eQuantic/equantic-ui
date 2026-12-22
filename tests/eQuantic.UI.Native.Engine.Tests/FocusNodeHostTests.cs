@@ -850,5 +850,11 @@ public class FocusNodeHostTests
         Press(host, "Enter");
         Walk(host.LastFrame!.Root).Select(n => n.Source).OfType<Text>().Select(t => t.Content)
             .Should().Contain("Typed: 6", "the key the arrows reached is the one Enter presses");
+
+        // Back from the 6, past the 1: Tab leaves the keypad at its edge rather than wrapping inside it.
+        for (var press = 0; press < 5; press++) Press(host, "Tab", KeyModifiers.Shift);
+        Held(host).Should().Be("1");
+        Press(host, "Tab", KeyModifiers.Shift);
+        Held(host).Should().Be("Start over", "the keypad's scope hands Tab back to the page");
     }
 }
