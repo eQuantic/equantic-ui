@@ -370,3 +370,19 @@ and its payload is one JSON value.
 - **WHEN** a backplane delivers an envelope whose id holds a line break, or whose payload is not one JSON
   value
 - **THEN** no page receives it, and the next envelope it delivers arrives as before
+
+### Requirement: A stream goes by the app's clock
+
+A stream SHALL count its lifetime and the quiet before its heartbeat on the `TimeProvider` the app registers, and on the
+system's clock where the app registers none.
+
+#### Scenario: A clock the test moves
+
+- **WHEN** an app registers a clock that stands still, a page opens a stream, and the clock is moved past
+  `MaxConnectionLifetime`
+- **THEN** the stream ends, however little time has passed on the machine
+
+#### Scenario: An idle stream on that clock
+
+- **WHEN** nothing is published and the clock is moved past `HeartbeatInterval`
+- **THEN** the stream carries a heartbeat
