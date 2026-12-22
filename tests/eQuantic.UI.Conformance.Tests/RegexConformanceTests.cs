@@ -52,6 +52,20 @@ public class RegexConformanceTests
                 + "|" + Regex.IsMatch("A", "[^a]", RegexOptions.IgnoreCase) + "|" + Regex.IsMatch("aB", "a(?i)b");
             """);
 
+    /// <summary>A class that stands alone takes in no case peer, where one in brackets does: under ECMAScript the Kelvin
+    /// sign is no word character for having <c>k</c> as its lower case, and <c>k</c> is no <c>\W</c> for it.</summary>
+    [SkippableTheory]
+    [InlineData(@"\w")]
+    [InlineData(@"\W")]
+    [InlineData(@"[\w]")]
+    [InlineData(@"[\W]")]
+    [InlineData(@"[^\w]")]
+    public void AClassUnderEcmaScriptAndIgnoreCase_HoldsWhatDotNetsHolds(string pattern) =>
+        Same($"""
+            return string.Join(" ", Regex.Matches("k K \u212a i I \u0130 \u0131 é", {Literal(pattern)},
+                RegexOptions.ECMAScript | RegexOptions.IgnoreCase).Select(m => m.Index));
+            """);
+
     [SkippableFact]
     public void TheGroups_AreNumberedAsDotNetNumbersThem() =>
         Same("""
@@ -118,7 +132,7 @@ public class RegexConformanceTests
             Regex none = null;
             Match missing = null;
             var words = new[] { "a1", "b.", "2" };
-            return string.Join(",", words.Where(digits.IsMatch)) + "|" + string.Join(",", words.Select(Regex.Escape))
+            return words.Count(digits.IsMatch) + words.First(digits.IsMatch) + "|" + string.Join(",", words.Select(Regex.Escape))
                 + "|" + digits?.Replace("a1", m => m.Value + "!") + "|" + (none?.IsMatch("1") ?? false)
                 + "|" + digits.Match("a1")?.Groups[0].Value + "|" + (missing?.Groups["x"].Value ?? "none");
             """);
@@ -170,6 +184,12 @@ public class RegexConformanceTests
     [InlineData("new Regex(\"a(?\")")]
     [InlineData("new Regex(\"a\", (RegexOptions)4096)")]
     [InlineData("new Regex(\"a\", RegexOptions.ECMAScript | RegexOptions.Singleline)")]
+    [InlineData("new Regex(\"(?=a)b\", RegexOptions.NonBacktracking)")]
+    [InlineData("new Regex(\"(?<!a)b\", RegexOptions.NonBacktracking)")]
+    [InlineData("new Regex(\"(?>a+)b\", RegexOptions.NonBacktracking)")]
+    [InlineData("new Regex(@\"(a)(?=b)\\1\", RegexOptions.NonBacktracking)")]
+    [InlineData("new Regex(@\"a+\\b|(?!)\", RegexOptions.NonBacktracking).Match(\"b aa\").Index")]
+    [InlineData("new Regex(\"a\", RegexOptions.NonBacktracking | RegexOptions.RightToLeft)")]
     [InlineData("new Regex((string)null)")]
     [InlineData("new Regex(\"a\").IsMatch(\"abc\", 4)")]
     [InlineData("new Regex(\"a\").Match(\"abc\", 1, 5)")]

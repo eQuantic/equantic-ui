@@ -23,15 +23,20 @@ public class ARegexIsImportedFromItsOwnModuleTests
         {
             private static readonly Regex Letters = new("[a-z]+");
 
-            private static string Value(Match match) => match.Value;
+            private static string Last(string text)
+            {
+                Match? last = null;
+                foreach (Match match in Letters.Matches(text)) last = match;
+                return last?.Value ?? "none";
+            }
 
-            private static string Told(object found) => found is Group group ? group.Value : "none";
+            private static string Told(object found) => found is System.Text.RegularExpressions.Group group ? group.Value : "none";
 
             public override VisualNode Build(ComponentContext context)
             {
                 var digits = new Regex(@"\d+");
                 var found = digits.Match("a12") == Match.Empty ? "none" : Regex.Replace("a12", @"\d", "#");
-                return new Text(found + Value(Letters.Match(found)) + Told(found) + new Slug("a b").Text + Codes.Of("x1"), TypeRole.BodyM);
+                return new Text(found + Last(found) + Told(found) + new Slug("a b").Text + Codes.Of("x1"), TypeRole.BodyM);
             }
         }
         """;
@@ -117,7 +122,7 @@ public class ARegexIsImportedFromItsOwnModuleTests
     {
         var module = Built(Manifest, "Matching").Single();
 
-        module.Should().Contain("instanceof RegexGroup").And.Contain("match: RegexMatch");
+        module.Should().Contain("instanceof RegexGroup").And.Contain("last: RegexMatch | null");
         module.Should().MatchRegex(@"import \{[^}]*\bRegexGroup\b[^}]*\} from ""@equantic/runtime/regex\.js"";");
         module.Should().NotMatchRegex(@"\b(instanceof|:) (Group|Match)\b");
     }
