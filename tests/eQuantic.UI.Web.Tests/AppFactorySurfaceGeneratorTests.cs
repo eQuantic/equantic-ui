@@ -241,7 +241,7 @@ public class AppFactorySurfaceGeneratorTests
         diagnostics.Should().BeEmpty();
         errors.Should().BeEmpty();
         source.Should().Contain(
-            "Tile([global::System.ComponentModel.DataAnnotations.AllowedValues(1, 2, ErrorMessage = \"A tile spans one column or two.\")] int span)");
+            "Tile([global::System.ComponentModel.DataAnnotations.AllowedValues(1, 2, ErrorMessage = \"A tile spans one column or two.\")] int span, string? key = null)");
 
         var tree = CSharpSyntaxTree.ParseText(app, path: "App.cs");
         var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
@@ -284,6 +284,72 @@ public class AppFactorySurfaceGeneratorTests
         source.Should().Contain("AllowedValues((global::Shop.Model.Mode)(0), (global::Shop.Model.Mode)(1))");
     }
 
+    /// <summary>
+    /// An app's component takes its key from its factory, as the SDK's own nodes do (#2500): the node's identity among
+    /// its siblings, which a tree could set only with <c>new</c> before. The key is the last tail, before a trailing
+    /// <c>children</c>, and a constructor that takes a <c>key</c> of its own keeps it as the one the factory mirrors.
+    /// </summary>
+    [Fact]
+    public void AComponentsFactory_TakesAKey_BeforeATrailingChildren()
+    {
+        var (source, diagnostics) = Run("""
+            using eQuantic.UI.Primitives;
+
+            namespace Demo;
+
+            public sealed class Tile(string title) : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text(title);
+            }
+
+            public sealed class Shelf(string title, VisualNode[]? children = null) : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text(title);
+            }
+
+            public sealed class Labelled(string key) : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text(key);
+            }
+            """);
+
+        diagnostics.Should().BeEmpty();
+        source.Should().Contain("Tile(string title, string? key = null) => new global::Demo.Tile(title) { Key = key };");
+        source.Should().MatchRegex(@"Shelf\(string title, string\? key = null, [^)]*VisualNode\[\]\? children = null\) => new global::Demo\.Shelf\(title, children\) \{ Key = key \};",
+            "the key comes before a trailing children, which stays last");
+        source.Should().Contain("Labelled(string key) => new global::Demo.Labelled(key);",
+            "a constructor's own key is the one the factory mirrors");
+    }
+
+    /// <summary>
+    /// A component whose constructor ends in a <c>params</c> array keeps a factory that compiles (#2500, found by the
+    /// review): the factory writes the array as a plain array, so the key follows it, as an optional parameter must.
+    /// Placed before it, the key was an optional parameter before a required one (CS1737) and the app did not build.
+    /// </summary>
+    [Fact]
+    public void AComponentWithAParamsArray_KeepsAFactoryThatCompiles_TheKeyAfterIt()
+    {
+        var (source, diagnostics, errors) = RunCompiled("""
+            using eQuantic.UI.Primitives;
+
+            namespace Demo;
+
+            public sealed class Tags(string title, params string[] items) : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => new Text(title + items.Length);
+            }
+
+            public sealed class Screen : StatelessComponent
+            {
+                public override VisualNode Build(ComponentContext context) => Tags("t", ["a", "b"], key: "tags");
+            }
+            """);
+
+        diagnostics.Should().BeEmpty();
+        errors.Should().BeEmpty(source);
+        source.Should().Contain("Tags(string title, string[] items, string? key = null) => new global::Demo.Tags(title, items) { Key = key };");
+    }
+
     [Fact]
     public void AComponent_GetsAFactoryNamedAfterIt_MirroringTheWidestConstructor()
     {
@@ -324,7 +390,7 @@ public class AppFactorySurfaceGeneratorTests
             """);
 
         diagnostics.Should().BeEmpty();
-        source.Should().Contain("Ticker(string label)", "the caller composes it, and has no clock to give");
+        source.Should().Contain("Ticker(string label, string? key = null)", "the caller composes it, and has no clock to give");
         source.Should().Contain("CapabilityScope.Require<global::eQuantic.UI.Primitives.IClock>(\"Ticker\")");
         source.Should().Contain("CapabilityScope.Resolve<global::eQuantic.UI.Primitives.IClock>()",
             "a component that declared it copes is left to cope");
@@ -378,7 +444,7 @@ public class AppFactorySurfaceGeneratorTests
             """);
 
         diagnostics.Should().BeEmpty();
-        source.Should().Contain("Badge(string label)");
+        source.Should().Contain("Badge(string label, string? key = null)");
         source.Should().NotContain("bool dot", "the election beats the arity rule");
     }
 
@@ -537,7 +603,7 @@ public class AppFactorySurfaceGeneratorTests
             }
             """);
 
-        source.Should().Contain("public static global::Demo.Vault.Door Door(string label)");
+        source.Should().Contain("public static global::Demo.Vault.Door Door(string label, string? key = null)");
         errors.Should().BeEmpty();
     }
 
@@ -566,7 +632,7 @@ public class AppFactorySurfaceGeneratorTests
             }
             """);
 
-        source.Should().Contain("public static global::Demo.Door Door(string label)");
+        source.Should().Contain("public static global::Demo.Door Door(string label, string? key = null)");
         errors.Should().BeEmpty();
     }
 }
