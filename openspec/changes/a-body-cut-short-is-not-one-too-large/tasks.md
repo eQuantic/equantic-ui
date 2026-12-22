@@ -9,7 +9,7 @@
 ## 2. Proof
 
 - [x] 2.1 On a real Kestrel, over a socket: a body shorter than the length it announces, a chunked one that never ends,
-  one that comes too slowly, one past the limit, and the first and the last for a topic
+  one that comes too slowly, one past the limit, and the last two for a topic
 - [x] 2.2 A topic's body past the cap where the server has no limit of its own to write
 - [x] 2.3 The tests against the endpoints as they were, and against the most plausible wrong versions
 

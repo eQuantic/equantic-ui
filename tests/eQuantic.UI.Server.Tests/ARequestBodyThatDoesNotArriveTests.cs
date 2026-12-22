@@ -33,7 +33,7 @@ public class ARequestBodyThatDoesNotArriveTests
 
         status.Should().Be(StatusCodes.Status400BadRequest);
         app.Logged.Should().ContainSingle().Which.Should()
-            .Contain($"ended after {Begun.Length} of the 251 bytes").And.NotContain("limit");
+            .Contain("ended before the 251 bytes it announced").And.NotContain("limit");
     }
 
     /// <summary>A chunked body announces no length, so the log says what the server said of it.</summary>
@@ -76,23 +76,24 @@ public class ARequestBodyThatDoesNotArriveTests
     }
 
     /// <summary>The bind and the release of a topic answered 400 to every body the server refused, one past their 8 KB
-    /// included, where it announced no length.</summary>
+    /// included, where it announced no length. The page stays connected: a request whose page is gone is cancelled, and
+    /// nobody reads what it would have been answered.</summary>
     [Theory]
     [InlineData("subscribe")]
     [InlineData("release")]
     public async Task ATopicsBody_IsAnsweredWithWhatTheServerSaysOfIt(string action)
     {
-        await using var app = await Served.StartAsync();
+        await using var app = await Served.StartAsync(patience: new MinDataRate(1_000_000, TimeSpan.FromSeconds(1.5)));
         using var client = new HttpClient { BaseAddress = app.Address };
         await using var stream = await ServerEventStream.OpenAsync(client);
         var path = $"/_equantic/events/{stream.ConnectionId}/{action}";
 
         var tooLarge = await app.SendAsync(path,
-            $"Transfer-Encoding: chunked\r\n\r\n{Chunk("{\"padding\":\"" + new string('x', 16 * 1024))}");
-        var cutShort = await app.SendAsync(path, "Content-Length: 251\r\n\r\n{\"topic\":");
+            $"Transfer-Encoding: chunked\r\n\r\n{Chunk("{\"padding\":\"" + new string('x', 16 * 1024))}", close: false);
+        var tooSlow = await app.SendAsync(path, "Content-Length: 251\r\n\r\n{\"topic\":", close: false);
 
         tooLarge.Should().Be(StatusCodes.Status413PayloadTooLarge);
-        cutShort.Should().Be(StatusCodes.Status400BadRequest);
+        tooSlow.Should().Be(StatusCodes.Status408RequestTimeout);
     }
 
     private static string Chunk(string text) => $"{text.Length:x}\r\n{text}\r\n";
@@ -128,7 +129,15 @@ public class ARequestBodyThatDoesNotArriveTests
             // here, where the app's own log reads it.
             app.Use(async (http, next) =>
             {
-                await next();
+                try
+                {
+                    await next();
+                }
+                catch (Exception unanswered) when (http.Request.Method == HttpMethods.Post)
+                {
+                    answers.Writer.TryComplete(unanswered);
+                    throw;
+                }
                 if (http.Request.Method == HttpMethods.Post) answers.Writer.TryWrite(http.Response.StatusCode);
             });
             app.MapUI();

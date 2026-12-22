@@ -20,8 +20,10 @@ held it to the 8 KB at all.
 - **A Server Action's body past the limit** is answered 413 and logged as that, as before, whether Kestrel or the
   endpoint's own reading refuses it.
 - **A body the server could not read whole** is answered with the status the server gives it: 400 for one cut short, 408
-  for one that came too slowly. When the request announced a length, the log says how many of those bytes arrived. When
-  it did not, it says what the server said. Neither line names the limit.
+  for one that came too slowly. When a request that announced its length is cut short, the log says that the body ended
+  before that many bytes. For the rest it says what the server said. Neither line names the limit. It does not say how
+  many bytes came: Kestrel hands nothing of what arrives together with the end of the connection to whoever is reading,
+  so a count taken there says 0 for a body that lost its last byte.
 - **A topic's bind and release** answer with the same status, 413 for a body past their 8 KB, and read the body through
   the cap in every case, as an action's is.
 

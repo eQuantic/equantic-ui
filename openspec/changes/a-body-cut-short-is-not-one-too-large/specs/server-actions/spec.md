@@ -4,8 +4,8 @@
 
 The endpoint SHALL refuse with 415 a body that is not JSON, SHALL read every body through the cap
 `Eq:ServerActions:MaxRequestBodySize` sets and refuse one past it with 413, SHALL answer a body the
-server could not read whole with the status the server gives it, its log saying what arrived and never
-that it was past the limit, SHALL answer a refusal
+server could not read whole with the status the server gives it, its log saying what the server found
+wrong with it and never that it was past the limit, SHALL answer a refusal
 without the requirements it failed or the id it was given, SHALL log the caller's id without its line
 breaks, SHALL answer malformed arguments with 400, SHALL refuse an `UploadedFile` anywhere but an action's
 own parameter, and SHALL write a result as the type the action declares.
@@ -23,7 +23,7 @@ own parameter, and SHALL write a result as the type the action declares.
 #### Scenario: A body cut short
 
 - **WHEN** a request announces 251 bytes, sends 35 and closes the connection
-- **THEN** it is answered 400, and the log says that the body ended after 35 of the 251 bytes it announced
+- **THEN** it is answered 400, and the log says that the body ended before the 251 bytes it announced
 
 #### Scenario: A body that comes too slowly
 

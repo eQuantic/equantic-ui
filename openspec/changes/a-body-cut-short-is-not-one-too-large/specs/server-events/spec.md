@@ -12,7 +12,8 @@ A refused request SHALL bind and release nothing.
 - **WHEN** a chunked request to bind or to release a topic sends 16 KB
 - **THEN** it is answered 413
 
-#### Scenario: A body cut short
+#### Scenario: A body that comes too slowly
 
-- **WHEN** a request to bind or to release a topic announces 251 bytes, sends fewer and closes the connection
-- **THEN** it is answered 400
+- **WHEN** a request to bind or to release a topic announces 251 bytes and stops sending until the server gives up
+  waiting
+- **THEN** it is answered 408

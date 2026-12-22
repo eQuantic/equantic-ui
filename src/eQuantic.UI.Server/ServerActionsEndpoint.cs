@@ -130,15 +130,13 @@ internal sealed class ServerActionsEndpoint
         }
 
         ServerActionRequest? request;
-        BoundedReadStream? body = null;
         try
         {
             // Enable buffering for potential re-reads and limit body size
             context.Request.EnableBuffering();
 
-            body = new BoundedReadStream(context.Request.Body, maxRequestBodySize);
             request = await JsonSerializer.DeserializeAsync<ServerActionRequest>(
-                body,
+                new BoundedReadStream(context.Request.Body, maxRequestBodySize),
                 new JsonSerializerOptions
                 {
                     PropertyNameCaseInsensitive = true,
@@ -156,10 +154,10 @@ internal sealed class ServerActionsEndpoint
         catch (BadHttpRequestException ex)
         {
             // The server throws one type for all it refuses while a body is read, and says which in the status: past
-            // its limit is 413, and one that ended early was logged as past it too (#2731).
+            // its limit is 413, and one that ended early was logged as past it too (#2731). How much of it came is not
+            // said: what arrives together with the end is never handed to the read, so the count would be short.
             if (ex.StatusCode == StatusCodes.Status400BadRequest && context.Request.ContentLength is { } length)
-                _logger.LogWarning(ex, "Server Action request body ended after {Read} of the {Length} bytes it announced",
-                    body?.Position ?? 0, length);
+                _logger.LogWarning(ex, "Server Action request body ended before the {Length} bytes it announced", length);
             else
                 _logger.LogWarning(ex, "Server Action request body could not be read: {Reason}", ex.Message);
             context.Response.StatusCode = ex.StatusCode;
