@@ -93,7 +93,7 @@ public class RegexConformanceTests
             var regex = new Regex({Literal(pattern)});
             return string.Join(",", regex.GetGroupNames()) + "|" + string.Join(",", regex.GetGroupNumbers()) + "|"
                 + string.Join(" ", regex.Matches("axxy axy (xy").Select(m => m.Index + ":" + m.Length + "("
-                    + string.Join(",", m.Groups.Select(g => g.Name + (g.Success ? g.Index : -1))) + ")"))
+                    + string.Join(",", m.Groups.Values.Select(g => g.Name + (g.Success ? g.Index : -1))) + ")"))
                 + "|" + regex.Replace("axxy axy", "[$1$2]");
             """);
 
