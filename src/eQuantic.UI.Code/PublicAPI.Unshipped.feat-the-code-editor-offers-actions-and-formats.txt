@@ -1,0 +1,109 @@
+#nullable enable
+eQuantic.UI.Code.CodeAction
+eQuantic.UI.Code.CodeAction.<Clone>$() -> eQuantic.UI.Code.CodeAction!
+eQuantic.UI.Code.CodeAction.CodeAction(string! Title) -> void
+eQuantic.UI.Code.CodeAction.Data.get -> object?
+eQuantic.UI.Code.CodeAction.Data.init -> void
+eQuantic.UI.Code.CodeAction.Deconstruct(out string! Title) -> void
+eQuantic.UI.Code.CodeAction.DisabledReason.get -> string?
+eQuantic.UI.Code.CodeAction.DisabledReason.init -> void
+eQuantic.UI.Code.CodeAction.Edits.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeDocumentEdit!>!
+eQuantic.UI.Code.CodeAction.Edits.init -> void
+eQuantic.UI.Code.CodeAction.Equals(eQuantic.UI.Code.CodeAction? other) -> bool
+eQuantic.UI.Code.CodeAction.IsPreferred.get -> bool
+eQuantic.UI.Code.CodeAction.IsPreferred.init -> void
+eQuantic.UI.Code.CodeAction.Kind.get -> eQuantic.UI.Code.CodeActionKind
+eQuantic.UI.Code.CodeAction.Kind.init -> void
+eQuantic.UI.Code.CodeAction.Run.get -> System.Action?
+eQuantic.UI.Code.CodeAction.Run.init -> void
+eQuantic.UI.Code.CodeAction.Title.get -> string!
+eQuantic.UI.Code.CodeAction.Title.init -> void
+eQuantic.UI.Code.CodeActionKind
+eQuantic.UI.Code.CodeActionKind.Extract = 1 -> eQuantic.UI.Code.CodeActionKind
+eQuantic.UI.Code.CodeActionKind.Inline = 2 -> eQuantic.UI.Code.CodeActionKind
+eQuantic.UI.Code.CodeActionKind.Move = 4 -> eQuantic.UI.Code.CodeActionKind
+eQuantic.UI.Code.CodeActionKind.Other = 7 -> eQuantic.UI.Code.CodeActionKind
+eQuantic.UI.Code.CodeActionKind.QuickFix = 0 -> eQuantic.UI.Code.CodeActionKind
+eQuantic.UI.Code.CodeActionKind.Rewrite = 3 -> eQuantic.UI.Code.CodeActionKind
+eQuantic.UI.Code.CodeActionKind.Source = 6 -> eQuantic.UI.Code.CodeActionKind
+eQuantic.UI.Code.CodeActionKind.Surround = 5 -> eQuantic.UI.Code.CodeActionKind
+eQuantic.UI.Code.CodeActionRequest
+eQuantic.UI.Code.CodeActionRequest.<Clone>$() -> eQuantic.UI.Code.CodeActionRequest!
+eQuantic.UI.Code.CodeActionRequest.CodeActionRequest(eQuantic.UI.Code.CodeDocument! Document, eQuantic.UI.Code.CodeRange Range, System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeDiagnostic!>! Problems, eQuantic.UI.Code.CodeActionTrigger Trigger) -> void
+eQuantic.UI.Code.CodeActionRequest.Deconstruct(out eQuantic.UI.Code.CodeDocument! Document, out eQuantic.UI.Code.CodeRange Range, out System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeDiagnostic!>! Problems, out eQuantic.UI.Code.CodeActionTrigger Trigger) -> void
+eQuantic.UI.Code.CodeActionRequest.Document.get -> eQuantic.UI.Code.CodeDocument!
+eQuantic.UI.Code.CodeActionRequest.Document.init -> void
+eQuantic.UI.Code.CodeActionRequest.Equals(eQuantic.UI.Code.CodeActionRequest? other) -> bool
+eQuantic.UI.Code.CodeActionRequest.Problems.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeDiagnostic!>!
+eQuantic.UI.Code.CodeActionRequest.Problems.init -> void
+eQuantic.UI.Code.CodeActionRequest.Range.get -> eQuantic.UI.Code.CodeRange
+eQuantic.UI.Code.CodeActionRequest.Range.init -> void
+eQuantic.UI.Code.CodeActionRequest.Trigger.get -> eQuantic.UI.Code.CodeActionTrigger
+eQuantic.UI.Code.CodeActionRequest.Trigger.init -> void
+eQuantic.UI.Code.CodeActionTrigger
+eQuantic.UI.Code.CodeActionTrigger.Automatic = 1 -> eQuantic.UI.Code.CodeActionTrigger
+eQuantic.UI.Code.CodeActionTrigger.Invoked = 0 -> eQuantic.UI.Code.CodeActionTrigger
+eQuantic.UI.Code.CodeActions
+eQuantic.UI.Code.CodeActions.Accept() -> bool
+eQuantic.UI.Code.CodeActions.Changed -> System.Action?
+eQuantic.UI.Code.CodeActions.Close() -> bool
+eQuantic.UI.Code.CodeActions.Delay.get -> System.TimeSpan
+eQuantic.UI.Code.CodeActions.Delay.set -> void
+eQuantic.UI.Code.CodeActions.Enabled.get -> bool
+eQuantic.UI.Code.CodeActions.Enabled.set -> void
+eQuantic.UI.Code.CodeActions.Failed -> System.Action<System.Exception!>?
+eQuantic.UI.Code.CodeActions.IsOffering.get -> bool
+eQuantic.UI.Code.CodeActions.IsOpen.get -> bool
+eQuantic.UI.Code.CodeActions.Items.get -> System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeAction!>!
+eQuantic.UI.Code.CodeActions.Move(int delta) -> bool
+eQuantic.UI.Code.CodeActions.NothingAt.get -> eQuantic.UI.Code.CodePosition?
+eQuantic.UI.Code.CodeActions.Open() -> bool
+eQuantic.UI.Code.CodeActions.Providers.get -> System.Collections.Generic.IList<eQuantic.UI.Code.ICodeActionProvider!>!
+eQuantic.UI.Code.CodeActions.Select(int index) -> bool
+eQuantic.UI.Code.CodeActions.Selected.get -> int
+eQuantic.UI.Code.CodeActions.Show() -> bool
+eQuantic.UI.Code.CodeCommand.FormatDocument = 105 -> eQuantic.UI.Code.CodeCommand
+eQuantic.UI.Code.CodeCommand.FormatSelection = 106 -> eQuantic.UI.Code.CodeCommand
+eQuantic.UI.Code.CodeCommand.ShowActions = 104 -> eQuantic.UI.Code.CodeCommand
+eQuantic.UI.Code.CodeEditorController.Actions.get -> eQuantic.UI.Code.CodeActions!
+eQuantic.UI.Code.CodeEditorController.Formatting.get -> eQuantic.UI.Code.CodeFormatting!
+eQuantic.UI.Code.CodeFormatting
+eQuantic.UI.Code.CodeFormatting.Changed -> System.Action?
+eQuantic.UI.Code.CodeFormatting.Failed -> System.Action<System.Exception!>?
+eQuantic.UI.Code.CodeFormatting.Format() -> bool
+eQuantic.UI.Code.CodeFormatting.FormatSelection() -> bool
+eQuantic.UI.Code.CodeFormatting.IsFormatting.get -> bool
+eQuantic.UI.Code.CodeFormatting.Providers.get -> System.Collections.Generic.IList<eQuantic.UI.Code.ICodeFormattingProvider!>!
+eQuantic.UI.Code.CodeFormattingRequest
+eQuantic.UI.Code.CodeFormattingRequest.<Clone>$() -> eQuantic.UI.Code.CodeFormattingRequest!
+eQuantic.UI.Code.CodeFormattingRequest.CodeFormattingRequest(eQuantic.UI.Code.CodeDocument! Document, eQuantic.UI.Code.CodeRange? Range, int IndentWidth, bool InsertSpaces) -> void
+eQuantic.UI.Code.CodeFormattingRequest.Deconstruct(out eQuantic.UI.Code.CodeDocument! Document, out eQuantic.UI.Code.CodeRange? Range, out int IndentWidth, out bool InsertSpaces) -> void
+eQuantic.UI.Code.CodeFormattingRequest.Document.get -> eQuantic.UI.Code.CodeDocument!
+eQuantic.UI.Code.CodeFormattingRequest.Document.init -> void
+eQuantic.UI.Code.CodeFormattingRequest.Equals(eQuantic.UI.Code.CodeFormattingRequest? other) -> bool
+eQuantic.UI.Code.CodeFormattingRequest.IndentWidth.get -> int
+eQuantic.UI.Code.CodeFormattingRequest.IndentWidth.init -> void
+eQuantic.UI.Code.CodeFormattingRequest.InsertSpaces.get -> bool
+eQuantic.UI.Code.CodeFormattingRequest.InsertSpaces.init -> void
+eQuantic.UI.Code.CodeFormattingRequest.Range.get -> eQuantic.UI.Code.CodeRange?
+eQuantic.UI.Code.CodeFormattingRequest.Range.init -> void
+eQuantic.UI.Code.ICodeActionProvider
+eQuantic.UI.Code.ICodeActionProvider.ActionsAsync(eQuantic.UI.Code.CodeActionRequest! request, System.Threading.CancellationToken cancellation) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeAction!>!>!
+eQuantic.UI.Code.ICodeActionProvider.ResolveAsync(eQuantic.UI.Code.CodeAction! action, System.Threading.CancellationToken cancellation) -> System.Threading.Tasks.Task<eQuantic.UI.Code.CodeAction!>!
+eQuantic.UI.Code.ICodeFormattingProvider
+eQuantic.UI.Code.ICodeFormattingProvider.FormatAsync(eQuantic.UI.Code.CodeFormattingRequest! request, System.Threading.CancellationToken cancellation) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<eQuantic.UI.Code.CodeTextEdit>?>!
+override eQuantic.UI.Code.CodeAction.Equals(object? obj) -> bool
+override eQuantic.UI.Code.CodeAction.GetHashCode() -> int
+override eQuantic.UI.Code.CodeAction.ToString() -> string!
+override eQuantic.UI.Code.CodeActionRequest.Equals(object? obj) -> bool
+override eQuantic.UI.Code.CodeActionRequest.GetHashCode() -> int
+override eQuantic.UI.Code.CodeActionRequest.ToString() -> string!
+override eQuantic.UI.Code.CodeFormattingRequest.Equals(object? obj) -> bool
+override eQuantic.UI.Code.CodeFormattingRequest.GetHashCode() -> int
+override eQuantic.UI.Code.CodeFormattingRequest.ToString() -> string!
+static eQuantic.UI.Code.CodeAction.operator !=(eQuantic.UI.Code.CodeAction? left, eQuantic.UI.Code.CodeAction? right) -> bool
+static eQuantic.UI.Code.CodeAction.operator ==(eQuantic.UI.Code.CodeAction? left, eQuantic.UI.Code.CodeAction? right) -> bool
+static eQuantic.UI.Code.CodeActionRequest.operator !=(eQuantic.UI.Code.CodeActionRequest? left, eQuantic.UI.Code.CodeActionRequest? right) -> bool
+static eQuantic.UI.Code.CodeActionRequest.operator ==(eQuantic.UI.Code.CodeActionRequest? left, eQuantic.UI.Code.CodeActionRequest? right) -> bool
+static eQuantic.UI.Code.CodeFormattingRequest.operator !=(eQuantic.UI.Code.CodeFormattingRequest? left, eQuantic.UI.Code.CodeFormattingRequest? right) -> bool
+static eQuantic.UI.Code.CodeFormattingRequest.operator ==(eQuantic.UI.Code.CodeFormattingRequest? left, eQuantic.UI.Code.CodeFormattingRequest? right) -> bool
