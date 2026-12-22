@@ -8,7 +8,8 @@
 ## 2. The element
 
 - [ ] 2.1 A member or a float leaves its box in `OfType` and in `Cast`, and enters one on its way into `object`. Verify: the member compares with itself and gives its number
-- [ ] 2.2 `Cast` between an enum and the number under it, and nothing where .NET refuses. Verify: `Enum.GetValues<Tone>().Cast<int>()`
+- [ ] 2.2 What the element's type settles: no conversion keeps none, a type parameter settles nothing, and an array of an integer is one of its other sign and of its enums. Verify: each beside the same over a list, on both sides
+- [ ] 2.3 `Cast` between an enum and the number under it, and nothing where .NET refuses. Verify: `Enum.GetValues<Tone>().Cast<int>()`
 
 ## 3. Proof
 

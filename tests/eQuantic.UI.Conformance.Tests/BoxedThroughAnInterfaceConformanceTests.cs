@@ -34,6 +34,29 @@ public class BoxedThroughAnInterfaceConformanceTests
         [Flags] public enum High : uint { None = 0, Low = 1, Top = 0x80000000 }
         public interface IShape { int Size { get; } }
         public readonly record struct Dot(int Size) : IShape;
+        public static class Fixed
+        {
+            public const Tone Default = Tone.Cool;
+            public static readonly IComparable Face = Tone.Cool;
+            public static readonly Enum Held = Perm.Read | Perm.Write;
+            public static readonly object Any = Default;
+            public static readonly IFormattable Real = 0.1f;
+            public static readonly IComparable? None = (Tone?)null;
+            public static IComparable Slot { get; set; } = (Tone?)Tone.Cool;
+        }
+        public record Kept(string Name)
+        {
+            public static readonly Enum Held = Tone.Cool;
+            public static IComparable Mark { get; } = 0.5f;
+        }
+        public static class Reads
+        {
+            public static bool IsTone(this Enum value) => value is Tone;
+            public static bool Is(this IComparable value, IComparable other) => value.Equals(other);
+            public static bool HasAny(this Enum value, Enum flag) => value.HasFlag(flag);
+            public static string Kind(this object value) => value is Tone ? "tone" : value is float ? "float" : "other";
+            public static string Same(this object value, object other) => "" + value.Equals(other);
+        }
         """;
 
     private static readonly (string Name, string Statements)[] ThroughAnInterface =
@@ -108,6 +131,64 @@ public class BoxedThroughAnInterfaceConformanceTests
         ("Enum bound and narrowed", """Enum e = Tone.Cool; return (e is Tone { } t && t == Tone.Cool) + "|" + (e is Tone and Tone.Cool) + "|" + (e is > Tone.Warm) + "|" + (e is Perm { } p ? "perm" : "no");"""),
         ("spread into Enum", """Tone[] tones = [Tone.Cool]; List<Enum> all = [.. tones, Other.Large]; return string.Join(",", all.Select(x => x.ToString())) + "|" + all[0].Equals(Tone.Cool);"""),
     ];
+
+    /// <summary>A static that starts as a constant is written as its value, past the conversion that boxes it.</summary>
+    private static readonly (string Name, string Statements)[] InAStatic =
+    [
+        ("a member as an interface", """return (Fixed.Face is Tone) + "|" + (Fixed.Face is Other) + "|" + (Fixed.Face switch { Tone.Cool => "cool", _ => "other" }) + "|" + Fixed.Face;"""),
+        ("a member as Enum", """return Fixed.Held.HasFlag(Perm.Write) + "|" + Fixed.Held + "|" + (Perm)Fixed.Held;"""),
+        ("a constant as object", """return (Fixed.Any is Tone) + "|" + Fixed.Any + "|" + Fixed.Any.Equals(Tone.Cool);"""),
+        ("a float as an interface", """return Fixed.Real.ToString(null, CultureInfo.InvariantCulture) + "|" + (Fixed.Real is float) + "|" + (Fixed.Real is double);"""),
+        ("a nullable as an interface", """var had = Fixed.Slot is Tone; Fixed.Slot = 0.5f; return had + "|" + (Fixed.Slot is float) + "|" + (Fixed.None is null);"""),
+        ("in a record", """return (Kept.Held is Tone) + "|" + Kept.Held.CompareTo(Tone.Warm) + "|" + (Kept.Mark is float) + "|" + (Kept.Mark is double);"""),
+    ];
+
+    /// <summary>An extension's receiver is its first argument, which C# converts inside the tail of a <c>?.</c>.</summary>
+    private static readonly (string Name, string Statements)[] UnderANullConditional =
+    [
+        ("over Enum", """Tone? t = Tone.Cool; Tone? none = null; return t?.IsTone() + "|" + (none?.IsTone() is null) + "|" + t.Value.IsTone();"""),
+        ("over an interface", """Tone? t = Tone.Cool; float? f = 0.5f; return t?.Is(Tone.Cool) + "|" + t?.Is(Other.Large) + "|" + f?.Is(0.5f) + "|" + f?.Is(0.5);"""),
+        ("a flag asked in it", """Perm? p = Perm.Read; return p?.HasAny(Perm.Read) + "|" + p?.HasAny(Perm.Write);"""),
+        ("over object", """Tone? t = Tone.Cool; float? f = 0.5f; string? s = "x"; return t?.Kind() + "|" + f?.Kind() + "|" + s?.Kind();"""),
+        ("a receiver read once", """var calls = 0; Tone? Next() { calls++; return Tone.Cool; } return Next()?.IsTone() + "|" + calls + "|" + Next()?.Kind().Length + "|" + calls;"""),
+        ("a list, by reference", """List<int>? l = [1]; return l?.Same(l) + "|" + l?.Same(new List<int> { 1 });"""),
+        ("one in the tail of another", """Dictionary<string, Tone>? all = new() { ["a"] = Tone.Cool }; Tone? t = Tone.Cool; return all?["a"].IsTone() + "|" + t?.Kind()?.ToUpperInvariant();"""),
+    ];
+
+    /// <summary>What <c>ValueType</c> and <c>Enum</c> hold is a value type's, whatever text the browser holds it as.</summary>
+    private static readonly (string Name, string Statements)[] BesideAReference =
+    [
+        ("a char and a text", """ValueType v = 'a'; return v.Equals("a") + "|" + v.Equals('a') + "|" + v.Equals('b');"""),
+        ("a member and its text", """ValueType v = Tone.Cool; Enum e = Tone.Cool; return v.Equals("cool") + "|" + e.Equals("cool") + "|" + e.Equals("Cool");"""),
+        ("a tuple and an array", """ValueType v = (1, 2); return v.Equals(new[] { 1, 2 }) + "|" + v.Equals((1, 2));"""),
+    ];
+
+    [SkippableTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AStaticHeldAsAnInterface_KeepsItsType(bool typeAnnotations)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ModuleGraph.AssertSameAsDotNet(Types, typeAnnotations, InAStatic);
+    }
+
+    [SkippableTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnExtensionsReceiver_IsConvertedUnderANullConditional(bool typeAnnotations)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ModuleGraph.AssertSameAsDotNet(Types, typeAnnotations, UnderANullConditional);
+    }
+
+    [SkippableTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AValueTypesBox_IsNoReferenceTypesValue(bool typeAnnotations)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ModuleGraph.AssertSameAsDotNet(Types, typeAnnotations, BesideAReference);
+    }
 
     [SkippableTheory]
     [InlineData(false)]

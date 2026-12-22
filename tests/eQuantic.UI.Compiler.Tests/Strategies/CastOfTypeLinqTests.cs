@@ -37,7 +37,7 @@ public class CastOfTypeLinqTests
     [Fact]
     public void OfType_WithPrimitiveNumber_WalksWithTheTestOfAnInt()
     {
-        var result = TestHelper.ConvertExpression("items.OfType<int>()");
+        var result = TestHelper.ConvertExpression("items.Cast<object>().OfType<int>()");
         result.Should().Be("$eq.query.where(this.items, ($x) => Number.isInteger($x))");
     }
 
@@ -45,7 +45,7 @@ public class CastOfTypeLinqTests
     [Fact]
     public void OfType_WithPrimitiveBool_WalksWithATypeofTest()
     {
-        var result = TestHelper.ConvertExpression("items.OfType<bool>()");
+        var result = TestHelper.ConvertExpression("items.Cast<object>().OfType<bool>()");
         result.Should().Be("$eq.query.where(this.items, ($x) => typeof $x === 'boolean')");
     }
 
@@ -53,14 +53,14 @@ public class CastOfTypeLinqTests
     [Fact]
     public void OfType_WithReferenceType_WalksWithAnInstanceofTest()
     {
-        var result = TestHelper.ConvertExpression("list.OfType<Order>()");
+        var result = TestHelper.ConvertExpression("list.Cast<object>().OfType<Order>()");
         result.Should().Be("$eq.query.where(this.list, ($x) => $x instanceof Order)");
     }
 
     [Fact]
     public void OfType_WithChaining_MapsCorrectly()
     {
-        var result = TestHelper.ConvertExpression("list.OfType<Order>().Select(x => x.Id)");
+        var result = TestHelper.ConvertExpression("list.Cast<object>().OfType<Order>().Select(x => x.Id)");
         result.Should().Contain("($x) => $x instanceof Order)");
         result.Should().Contain("$eq.query.select(");
     }
@@ -81,6 +81,24 @@ public class CastOfTypeLinqTests
     [InlineData("((System.Collections.IEnumerable)items).OfType<Action>()", "Action")]
     public void OfType_OfATypeNothingCanAskFor_IsABuildError(string call, string type) =>
         TestHelper.DiagnosticsFor(call).Should().Contain(d => d.Code == "EQ1004" && d.Message.Contains($"OfType<{type}>"));
+
+    /// <summary>An <c>IEnumerable&lt;int&gt;</c> may be an array, whose elements .NET reads as uints and as members of an
+    /// enum over int, or a list, whose elements it does not, and a list of int arrays holds arrays of uints (#2626).</summary>
+    [Theory]
+    [InlineData("((IEnumerable<int>)numbers).OfType<uint>()", "may be an array")]
+    [InlineData("((IReadOnlyList<int>)numbers).OfType<DayOfWeek>()", "may be an array")]
+    [InlineData("((IEnumerable<DayOfWeek>)null).OfType<int>()", "may be an array")]
+    [InlineData("new List<int[]>().OfType<uint[]>()", "OfType<uint[]>")]
+    public void OfType_WhereOnlyAnArrayHoldsThem_IsABuildError(string call, string said) =>
+        TestHelper.DiagnosticsFor(call).Should().Contain(d => d.Code == "EQ1004" && d.Message.Contains(said));
+
+    /// <summary>The element's own type answers where C# has no conversion to the type asked for.</summary>
+    [Theory]
+    [InlineData("items.OfType<int>()")]
+    [InlineData("items.OfType<char>()")]
+    [InlineData("numbers.OfType<double>()")]
+    public void OfType_OfAnUnrelatedType_KeepsNothing(string call) =>
+        TestHelper.ConvertExpression(call).Should().EndWith("($x) => false)");
 
     /// <summary>...and any other type is asked of the element itself, and <c>Enum.GetValues(typeof(Size))</c> holds boxes,
     /// which say their type.</summary>
@@ -107,7 +125,7 @@ public class CastOfTypeLinqTests
     [Fact]
     public void OfType_WithCount_MapsCorrectly()
     {
-        var result = TestHelper.ConvertExpression("items.OfType<bool>().Count()");
+        var result = TestHelper.ConvertExpression("items.Cast<object>().OfType<bool>().Count()");
         result.Should().Contain("($x) => typeof $x === 'boolean')");
         result.Should().Contain(".length");
     }

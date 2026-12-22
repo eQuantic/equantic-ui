@@ -197,6 +197,12 @@ public class StructuralEqualsStrategy : IExpressionIrStrategy
                 ? instance
                 : null);
             var argument = UnboxedType(inv, 0, context);
+            // What ValueType and Enum hold is a value type's, so a string, a list and an instance of a class are never
+            // equal to it: a char is a string of one character in the browser, and `v.Equals("a")` found it equal.
+            if (type?.SpecialType is SpecialType.System_ValueType or SpecialType.System_Enum
+                && argument is { IsReferenceType: true, TypeKind: TypeKind.Class or TypeKind.Array or TypeKind.Delegate }
+                && !Boxing.IsABox(argument))
+                return JsExpr.Call(JsExpr.Identifier(Eq.EqualsInstance), receiver, other, JsExpr.Literal("null"));
             if (!DoesNotDecide(held))
             {
                 if (IsExact(held!) && argument is not null && IsIncompatibleWith(argument, held!, context))

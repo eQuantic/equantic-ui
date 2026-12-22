@@ -8,5 +8,6 @@
   the type (`c is Tone { } t`, `c is Tone and Tone.Cool`), `CompareTo` handed one, `Convert.ToDecimal` and a sort by a key
   held as `IComparable`. A spread converts each element, which boxed no member and left ints numbers in a list of longs. `IComparable.CompareTo` stays refused: a char and a string of one character
   are one text in the browser, and .NET orders `'a'` after `'B'` and `"a"` before `"B"`. A value boxed through a type
-  parameter needs the type argument at run time, which is #755's. Proposed and archived through OpenSpec
+  parameter needs the type argument at run time, which is #755's, and is the plain value until then, so it does not equal
+  the same member boxed outside generic code. Proposed and archived through OpenSpec
   (`openspec/specs/transpiler-expressions`).

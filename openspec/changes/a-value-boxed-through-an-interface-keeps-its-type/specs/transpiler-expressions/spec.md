@@ -9,7 +9,10 @@ SHALL write the value as it was written before it was boxed. `HasFlag` and `Comp
 `HasFlag` with a flag held as `Enum`, SHALL answer as .NET's do, a value of another enum refused with .NET's
 ArgumentException, and so SHALL `CompareTo` of a member or a float handed a boxed value. What a pattern binds, tests and
 relates after it has narrowed a boxed value to an enum or a float SHALL be the value out of its box, and an order by a
-boxed key SHALL be by its number. A spread SHALL convert each element to the collection's element type. `IComparable.CompareTo` SHALL be refused by the build, since a char and a string of one character
+boxed key SHALL be by its number. A spread SHALL convert each element to the collection's element type, a static that
+starts as a constant SHALL be boxed as any other value is, and so SHALL the receiver of an extension over `Enum`,
+`object` or an interface called through `?.`. A value held as `ValueType` or `Enum` SHALL never equal a string or
+another reference type's value, which the type of the argument says. `IComparable.CompareTo` SHALL be refused by the build, since a char and a string of one character
 are one text in the browser and .NET orders them apart. A `List<T>` and a `T[]` held as `object` SHALL compare and hash by
 reference, and a value tuple by its elements. An anonymous object SHALL never equal a value of another type that
 has the same members.
@@ -53,6 +56,21 @@ has the same members.
 
 - **WHEN** browser-side code runs `List<IComparable> all = [.. tones];` over a `Tone[]` and asks `all[0] is Tone`
 - **THEN** the answer is true, as in .NET
+
+#### Scenario: A static of an interface
+
+- **WHEN** browser-side code asks `C is Tone` over `static readonly IComparable C = Tone.Cool;`
+- **THEN** the answer is true, as in .NET
+
+#### Scenario: An extension through a null-conditional
+
+- **WHEN** browser-side code runs `t?.IsTone()` over `Tone? t = Tone.Cool` and `static bool IsTone(this Enum value) => value is Tone`
+- **THEN** it answers true, as in .NET, and null for a `t` that is null
+
+#### Scenario: A char held as ValueType beside a text
+
+- **WHEN** browser-side code runs `v.Equals("a")` and `v.Equals('a')` over `ValueType v = 'a';`
+- **THEN** the first answers false and the second true, as in .NET
 
 #### Scenario: A member held as Enum
 

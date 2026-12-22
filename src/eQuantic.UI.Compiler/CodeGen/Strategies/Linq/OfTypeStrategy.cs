@@ -14,8 +14,9 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Linq;
 /// <c>char</c> or an exception was a class no module declares (#2626).
 /// <para>
 /// Where the element's own type already answers, it answers: an element that converts to <c>T</c> as it is needs only
-/// to be there, and a value type is no other type than the one it says, so a list of ints holds no double, which the
-/// browser could not tell apart.
+/// to be there, a value type is no other type than the one it says, so a list of ints holds no double, which the
+/// browser could not tell apart, and a type C# converts to <c>T</c> in no way holds none, so a list of strings holds no
+/// char. A type that names a type parameter says nothing here: what it is, the call says.
 /// </para>
 /// </summary>
 public class OfTypeStrategy : IExpressionIrStrategy
@@ -33,17 +34,24 @@ public class OfTypeStrategy : IExpressionIrStrategy
         if (Written(context.SemanticHelper.Original(invocation)) is not { } written)
             return JsExpr.Opaque(context.Unhandled(node, "OfType"));
 
-        // To the CLR an array of an enum is a sequence of the number under it, and of every enum over that number, and
-        // .NET hands such a source back before it asks any element.
-        if (EnumsOfAnArray(source, context) is { } members && context.SemanticHelper.GetType(written) is { } wanted
-            && SymbolEqualityComparer.Default.Equals(CastStrategy.Underlying(members), CastStrategy.Underlying(wanted)))
-            return CastStrategy.Of(source, written, context);
+        var wanted = context.SemanticHelper.GetType(written);
+        // To the CLR an array of an integer is a sequence of the other sign of its width and of every enum over either,
+        // and .NET hands such a source back before it asks any element.
+        if (CastStrategy.IsOneArray(HeldByAnArray(source, context), wanted)) return CastStrategy.Of(source, written, context);
 
         var element = ElementType(source, context);
         // A sequence that says nothing of its elements may hold a list's members as they are or an object's in their
         // boxes, and only the box says its type, so neither answer can be given.
-        if (element is null && context.SemanticHelper.GetType(source) is not null && Boxing.Carries(context.SemanticHelper.GetType(written)))
-            return JsExpr.Opaque(context.Unhandled(node, "OfType of an enum or a float over a sequence with no element type"));
+        // Nor can it over a type parameter's, which is a member as it is or a face over its box by what the call gives it.
+        if (element is null or ITypeParameterSymbol && context.SemanticHelper.GetType(source) is not null && Boxing.Carries(wanted))
+            return JsExpr.Opaque(context.Unhandled(node, element is null
+                ? "OfType of an enum or a float over a sequence with no element type"
+                : $"OfType of an enum or a float over elements of the type parameter '{element.Name}'"));
+        // An `IEnumerable<int>` may be an array, which is a sequence of uints too, or a list, which holds none.
+        if (context.SemanticHelper.GetType(source) is { TypeKind: TypeKind.Interface } && CastStrategy.IsOneArray(element, wanted)
+            && !SymbolEqualityComparer.Default.Equals(element, wanted))
+            return JsExpr.Opaque(context.Unhandled(node,
+                $"OfType<{written.ValueText()}> over a sequence of {element!.Name} that may be an array, whose elements are {written.ValueText()} to .NET, or a list, whose elements are not"));
 
         var walked = LinqSource.Lazy(source, context);
         if (Read(written, element, context) is not var (test, value))
@@ -70,7 +78,14 @@ public class OfTypeStrategy : IExpressionIrStrategy
             // An `int?` that holds a value is an int, and an int is an `int?`: one value in the browser either way.
             if (SymbolEqualityComparer.Default.Equals(element.UnwrapNullable(), type.UnwrapNullable()))
                 return (JsExpr.Literal($"{ElementFunction.Name} != null"), item);
-            if (element.IsValueType) return (JsExpr.Literal("false"), item);
+            // A type parameter is whatever the call gives it, so neither type answers for it (#1846).
+            if (element.TypeKind != TypeKind.Error && type.TypeKind != TypeKind.Error && !element.MentionsTypeParameter() && !type.MentionsTypeParameter())
+            {
+                // An `int[]` is a `uint[]` to the CLR and an array of its enum, whose elements the browser holds another way.
+                if (element is IArrayTypeSymbol { ElementType: var held } && type is IArrayTypeSymbol { ElementType: var asked } && CastStrategy.IsOneArray(held, asked))
+                    return null;
+                if (element.IsValueType || !conversion.Exists || conversion.IsUserDefined) return (JsExpr.Literal("false"), item);
+            }
         }
         var test = PatternConverter.TypeCheck(written, element, ElementFunction.Name, context);
         if (test == $"{ElementFunction.Name} != null" && context.SemanticHelper.GetType(written) is { SpecialType: not SpecialType.System_Object, TypeKind: not TypeKind.Dynamic })
@@ -86,17 +101,14 @@ public class OfTypeStrategy : IExpressionIrStrategy
             ? context.SemanticModel?.Compilation.GetSpecialType(SpecialType.System_Object)
             : null);
 
-    /// <summary>The enum an array holds, one <c>Enum.GetValues(typeof(Tone))</c> answers included; null for any other source.</summary>
-    private static ITypeSymbol? EnumsOfAnArray(ExpressionSyntax source, ConversionContext context)
-    {
-        var held = context.SemanticHelper.GetType(source) is IArrayTypeSymbol { Rank: 1 } array
+    /// <summary>What an array holds, one <c>Enum.GetValues(typeof(Tone))</c> answers included; null for any other source.</summary>
+    internal static ITypeSymbol? HeldByAnArray(ExpressionSyntax source, ConversionContext context) =>
+        context.SemanticHelper.GetType(source) is IArrayTypeSymbol { Rank: 1 } array
             ? array.ElementType
             : IsUntypedValues(source, context)
                 && context.SemanticHelper.Original(source) is InvocationExpressionSyntax { ArgumentList.Arguments: [{ Expression: TypeOfExpressionSyntax asked }] }
                 ? context.SemanticHelper.GetType(asked.Type)
                 : null;
-        return held is { TypeKind: TypeKind.Enum } ? held : null;
-    }
 
     /// <summary>Whether the source is a call of <c>Enum.GetValues(Type)</c>, which answers an <c>Array</c>.</summary>
     private static bool IsUntypedValues(ExpressionSyntax source, ConversionContext context) =>

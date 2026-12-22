@@ -10,10 +10,10 @@ Closes #2626, a Bug under #2498.
 
 ## What Changes
 
-- **`OfType<T>()` asks what `x is T` asks**, through the same code, over the type the source holds its elements as. A member or a float held in a box leaves it. Where the element's static type already answers, it answers: a list of ints holds no double, which the browser could not tell from an int.
+- **`OfType<T>()` asks what `x is T` asks**, through the same code, over the type the source holds its elements as. A member or a float held in a box leaves it. Where the element's static type already answers, it answers: a list of ints holds no double, which the browser could not tell from an int, and a list of strings no char. A type parameter answers nothing, so the element is asked.
 - **`Cast<T>()` reads each element as `(T)(object)x` does**: out of its box, into one, or a member as its number. An element of another type is refused with .NET's InvalidCastException where the unboxing cast refuses it. Where the cast changes nothing the browser holds, the source is still what it answers.
-- **A type test over a nullable type** (`o is int?`, `o as Tone?`) asks its value's test, and one over a `List<T>` or an array asks whether the value is an array. Both were true for any value that is not null.
-- **`OfType` of an enum or a float over a sequence with no element type** (`IEnumerable`, `Array`) is a build error (EQ1004): its elements may be a list's members as they are or an object's in their boxes, and nothing says which. So is `OfType` of a type the browser has no test for (`Guid`, a delegate) over elements that may be anything: it would keep them all.
+- **A type test over a nullable type** (`o is int?`, `o as Tone?`) asks its value's test, and one over a `List<T>` or an array asks whether the value is an array. The first two were true for any value that is not null, and a test of an array was refused as a type of a package the build has no source for.
+- **`OfType` of an enum or a float over a sequence with no element type** (`IEnumerable`, `Array`) is a build error (EQ1004): its elements may be a list's members as they are or an object's in their boxes, and nothing says which. So is `OfType` of a type the browser has no test for (`Guid`, a delegate) over elements that may be anything, which it would keep all of, and `OfType` of a number over an interface of another number of its width, which may hold an array .NET reads as either.
 - Both strategies move to the IR.
 
 ## Capabilities
@@ -29,6 +29,6 @@ Closes #2626, a Bug under #2498.
 
 ## Impact
 
-- **`src/eQuantic.UI.Compiler`:** `OfTypeStrategy`, `CastStrategy`, `AsExpressionStrategy`, `PatternConverter.TypeCheck` (an overload that is handed the type the value is held as), `Boxing`, `LinqSource`. The compiler's surface is a tool's.
+- **`src/eQuantic.UI.Compiler`:** `OfTypeStrategy`, `CastStrategy`, `AsExpressionStrategy`, `PatternConverter.TypeCheck` (an overload that is handed the type the value is held as), `TwinlessTypeExtensions`, `Boxing`, `LinqSource`. The compiler's surface is a tool's.
 - **No runtime change:** the queries are the `where` and the `select` the runtime already walks.
-- **What is not here:** a type test the browser has nothing to answer from, a list from an array included, and an int from a double of one value.
+- **What is not here:** a type test the browser has nothing to answer from, a list from an array or from a value tuple held as `object` included, and an int from a double of one value.

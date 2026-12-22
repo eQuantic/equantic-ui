@@ -486,7 +486,8 @@ public static class PatternConverter
         }
 
         // A LIST or an ARRAY is a JavaScript array, so a value that is none is neither. Which of the two it is, and of
-        // what, the browser does not carry: `o is List<int>` holds for an array of ints and a list of strings.
+        // what, the browser does not carry: `o is List<int>` holds for an array of ints and a list of strings. It holds
+        // for a value tuple too, which is a JavaScript array and which no mark tells from a list the server sent.
         // The bytes a file or a passkey hands over are a Uint8Array, a `byte[]` too.
         if (type is IArrayTypeSymbol { ElementType.SpecialType: SpecialType.System_Byte })
             return $"(Array.isArray({access}) || {access} instanceof Uint8Array)";

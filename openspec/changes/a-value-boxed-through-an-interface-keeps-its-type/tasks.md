@@ -4,6 +4,7 @@
 
 - [ ] 1.1 A conversion of an enum member or a float to `Enum` or to an interface writes `$eq.box`, and the patterns, the constants and the unboxings over those types ask the box. Verify: the conformance cases of the issue, both sides
 - [ ] 1.2 `Equals`, `HasFlag` and `CompareTo` on a value held as `Enum`, and a flag held as `Enum`, are translated; a typed member's `HasFlag(Perm.Write)` stays the bitwise test. Verify: the cases over `Enum`, and no component pin moves
+- [ ] 1.3 A static's constant, the receiver of an extension under `?.`, and `ValueType.Equals` of a string. Verify: the cases of each, on both sides, typed and untyped
 
 ## 2. The runtime answers
 

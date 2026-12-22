@@ -37,6 +37,17 @@ public class OfTypeConformanceTests
             IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
         }
 
+        public enum Bare : uint { None = 0, One = 1 }
+        public enum Small : sbyte { Under = -1, Zero = 0 }
+        public class Amount(int size) { public int Size { get; } = size; public static implicit operator int(Amount amount) => amount.Size; }
+        public static class Open
+        {
+            public static int Ints<T>(IEnumerable<T> items) where T : struct => items.OfType<int>().Count();
+            public static int Texts<T>(IEnumerable<T> items) => items.OfType<string>().Count();
+            public static int Lists<T>(IEnumerable<List<T>> items) => items.OfType<List<int>>().Count();
+            public static int Same<T>(IEnumerable<T> items) => items.OfType<T>().Count();
+        }
+
         public static class All
         {
             public static object[] Kinds() =>
@@ -113,6 +124,43 @@ public class OfTypeConformanceTests
         ("a class as its base", """var all = new List<Tile> { new(1), new(2) }; return "" + all.OfType<Square>().Sum(s => s.Size) + all.OfType<IDisposable>().Count();"""),
         ("a sequence with a type argument of its own", """var page = new Page<int>(1); return page.OfType<string>().Count() + "|" + page.OfType<int>().Count();"""),
         ("a base as its class", """var all = new List<Square> { new(1), new Tile(2) }; return "" + all.OfType<Tile>().Sum(s => s.Size);"""));
+
+    /// <summary>A type C# converts to the one asked for in no way holds none of them, which the browser could not say of
+    /// a text of one character asked for as a char.</summary>
+    [Fact]
+    public void OfType_OfAnUnrelatedType_KeepsNone() => Same(
+        ("texts as chars", """var all = new List<string> { "a", "bc" }; return all.OfType<char>().Count() + "|" + all.OfType<int>().Count();"""),
+        ("arrays as lists", """var all = new List<int[]> { new[] { 1 } }; return all.OfType<List<int>>().Count() + "|" + all.OfType<int[]>().Count() + "|" + all.OfType<string[]>().Count();"""),
+        ("lists as other lists", """var all = new List<List<string>> { new() { "a" } }; return all.OfType<List<int>>().Count() + "|" + all.OfType<List<string>>().Count();"""),
+        ("a type with an operator", """var all = new List<Amount> { new(1) }; return all.OfType<int>().Count() + "|" + all.OfType<Amount>().Count();"""),
+        ("a sealed class as an interface", """var all = new List<string> { "a" }; return all.OfType<IDisposable>().Count() + "|" + all.OfType<IShape>().Count();"""));
+
+    /// <summary>To the CLR an array of an integer is one of the other sign and of every enum over either, and a list is not.</summary>
+    [Fact]
+    public void OfType_OverAnArrayOfAnInteger_ReadsItAsTheClrDoes() => Same(
+        ("ints as members", """var a = new[] { 1, 0 }; return string.Join(",", a.OfType<Tone>()) + "|" + a.OfType<Tone>().Count(t => t == Tone.Cool) + "|" + string.Join(",", a.OfType<Bare>());"""),
+        ("ints as uints", """var a = new[] { -1, 1 }; return string.Join(",", a.OfType<uint>()) + "|" + string.Join(",", a.Cast<uint>()) + "|" + a.OfType<int>().Sum();"""),
+        ("bytes as sbytes", """var a = new byte[] { 255, 0 }; return string.Join(",", a.OfType<sbyte>()) + "|" + string.Join(",", a.OfType<Small>()) + "|" + a.OfType<short>().Count();"""),
+        ("longs as ulongs", """var a = new long[] { -1 }; return a.OfType<ulong>().First() + "|" + a.OfType<int>().Count();"""),
+        ("members as uints", """Tone[] a = { Tone.Cool }; return string.Join(",", a.OfType<uint>()) + "|" + string.Join(",", a.Cast<uint>()) + "|" + string.Join(",", a.OfType<Bare>());"""),
+        ("members by typeof, as uints", """return string.Join(",", Enum.GetValues(typeof(Tone)).OfType<uint>()) + "|" + string.Join(",", Enum.GetValues(typeof(Tone)).Cast<uint>()) + "|" + Enum.GetValues(typeof(Tone)).OfType<long>().Count();"""),
+        ("a list of ints", """var a = new List<int> { 1, 0 }; return a.OfType<Tone>().Count() + "|" + a.OfType<uint>().Count();"""),
+        ("chars and bools", """return new[] { 'a' }.OfType<ushort>().Count() + "|" + new[] { true }.OfType<byte>().Count() + "|" + new[] { 1 }.OfType<uint?>().Count();"""));
+
+    /// <summary>In generic code the element's type is what the call gives it, so the element is asked.</summary>
+    [Fact]
+    public void OfType_OverElementsOfATypeParameter_AsksTheElement() => Same(
+        ("ints in it", """return Open.Ints(new[] { 1, 2 }) + "|" + Open.Ints(new[] { 1L }) + "|" + Open.Ints(new[] { true });"""),
+        ("texts in it", """return Open.Texts(new object[] { "a", 1 }) + "|" + Open.Texts(new List<string> { "a" }) + "|" + Open.Texts(new[] { 1 });"""),
+        ("lists in it", """return "" + Open.Lists(new List<List<int>> { new() { 1 } });"""),
+        ("itself", """return Open.Same(new List<int> { 1 }) + "|" + Open.Same(new List<string?> { "a", null });"""));
+
+    /// <summary>An array is tested as a JavaScript array wherever its type is written.</summary>
+    [Fact]
+    public void AnArray_IsTestedAsOne() => Same(
+        ("is and as", """object o = new[] { 1, 2 }; object s = "x"; return (o is int[]) + "|" + (s is int[]) + "|" + (o as int[])!.Length + "|" + (s as string[] is null);"""),
+        ("in a switch", """string Of(object o) => o switch { int[] a => "ints " + a.Length, string t => "text " + t, _ => "other" }; return Of(new[] { 1, 2 }) + "|" + Of("x") + "|" + Of(5);"""),
+        ("kept", """object[] all = { new[] { 1 }, "x", 2 }; return "" + all.OfType<int[]>().Count();"""));
 
     /// <summary>It is still .NET's iterator: walked when it is read, one element at a time.</summary>
     [Fact]

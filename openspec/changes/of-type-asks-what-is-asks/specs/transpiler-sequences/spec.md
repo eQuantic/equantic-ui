@@ -4,12 +4,16 @@
 
 `source.OfType<T>()` SHALL keep exactly the elements `x is T` accepts, asked through the same type test, and SHALL hand
 each one on as a `T`: a member of an enum or a float held in a box SHALL leave it. Where the source's element type says
-the answer, it SHALL be the answer: a value type is no other type than its own. `source.Cast<T>()` SHALL hand each
+the answer, it SHALL be the answer: a value type is no other type than its own, and a type C# converts to `T` in no way
+holds none. An element type or a `T` that names a type parameter SHALL answer nothing: the element SHALL be asked, and a
+`T` that is one SHALL be refused with EQ2016. `source.Cast<T>()` SHALL hand each
 element on as `(T)(object)x` reads it, and SHALL refuse one that cast refuses. `OfType` of an enum or a float over a
 sequence that names no element type SHALL fail the build, since nothing says whether its elements are boxed, and so
 SHALL `OfType` of a type the browser has no test for over elements whose type does not answer.
-`Enum.GetValues(typeof(Tone))` SHALL be read as a sequence of boxed members. Over an array of an enum, that one included,
-`OfType` of the number under it or of another enum over that number SHALL keep every element, as .NET does.
+`Enum.GetValues(typeof(Tone))` SHALL be read as a sequence of boxed members. Over an array of an integer or of an enum,
+that one included, `OfType` and `Cast` of an integer of the same width, signed or not, or of an enum over one, SHALL hand
+every element on, as .NET does, and `OfType` of one over an interface, which may hold an array or a list, SHALL fail the
+build.
 
 #### Scenario: A long among ints
 
@@ -50,3 +54,18 @@ SHALL `OfType` of a type the browser has no test for over elements whose type do
 
 - **WHEN** browser-side code runs `OfType<int>()` over a `Tone[]` and over a `List<Tone>`
 - **THEN** the first keeps every member as its number and the second none, as in .NET
+
+#### Scenario: An array of ints
+
+- **WHEN** browser-side code runs `OfType<Tone>()` over `new[] { 1, 0 }` and `OfType<uint>()` over `new[] { -1 }`
+- **THEN** the first keeps `Cool` and `Warm` and the second `4294967295`, as in .NET
+
+#### Scenario: Texts asked for as chars
+
+- **WHEN** browser-side code runs `OfType<char>()` over a `List<string>` that holds `"a"`
+- **THEN** it is empty, as in .NET
+
+#### Scenario: Elements of a type parameter
+
+- **WHEN** a generic method runs `items.OfType<int>()` over an `IEnumerable<T>` handed two ints
+- **THEN** it keeps both, as in .NET, and `OfType<T>()` over a `List<int>` fails the build with EQ2016
