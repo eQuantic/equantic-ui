@@ -1,0 +1,3 @@
+#nullable enable
+*REMOVED*[EQX0001]const eQuantic.UI.Native.Hosting.PhotonOptions.SectionName = "Photon" -> string!
+[EQX0001]const eQuantic.UI.Native.Hosting.PhotonOptions.SectionName = "Eq:Photon" -> string!

@@ -29,6 +29,13 @@ describe('the library the core does not carry', () => {
     expect(modules.owners.map((owner) => owner.module)).toContain('shared/code-surface-node');
   });
 
+  it('holds the hand-written modules that are an entry of their own, none of them in the aggregator or the entry', () => {
+    expect(modules.standalone.map((module) => module.module)).toContain('utils/regex');
+    const exported = modules.standalone.flatMap((module) => module.exports);
+    expect(exported).toContain('Regex');
+    expect(exported.filter((name) => name in runtimeExports || name in indexExports)).toEqual([]);
+  });
+
   it('holds the sheet engine, the markdown renderer and the nodes whose lowering is deferred', () => {
     expect(modules.entries.SheetController).toBe('eQuantic.UI.Sheet');
     expect(modules.entries.Markdown).toBe('Markdown');

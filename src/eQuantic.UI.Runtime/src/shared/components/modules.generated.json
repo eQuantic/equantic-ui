@@ -782,5 +782,19 @@
         "DragItem"
       ]
     }
+  ],
+  "standalone": [
+    {
+      "module": "utils/regex",
+      "entry": "regex",
+      "exports": [
+        "RegexCapture",
+        "RegexGroup",
+        "RegexGroupCollection",
+        "RegexMatch",
+        "RegexMatchCollection",
+        "Regex"
+      ]
+    }
   ]
 }

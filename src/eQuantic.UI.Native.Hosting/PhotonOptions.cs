@@ -4,7 +4,7 @@ namespace eQuantic.UI.Native.Hosting;
 
 /// <summary>
 /// What the app is, as opposed to what it does: the name on the window, and the surface a desktop
-/// stands in with. Bound from configuration under <c>Photon</c>, so appsettings.json, environment
+/// stands in with. Bound from configuration under <c>Eq:Photon</c>, so appsettings.json, environment
 /// variables and command-line arguments all reach it the way a .NET developer expects.
 /// <para>
 /// The theme is not here. It is a C# object chosen with <c>UseTheme(...)</c>, not a name in a
@@ -16,7 +16,7 @@ namespace eQuantic.UI.Native.Hosting;
 public sealed class PhotonOptions
 {
     /// <summary>The configuration section these are bound from.</summary>
-    public const string SectionName = "Photon";
+    public const string SectionName = "Eq:Photon";
 
     /// <summary>
     /// Null FOLLOWS the system's light/dark setting, which is what an app should do. A value pins
@@ -84,7 +84,7 @@ public sealed class PhotonOptions
     public int MaxFrames { get; set; }
 
     /// <summary>
-    /// Refuse to exit zero if any component was CONTAINED — <c>--Photon:StrictRender true</c>. Off
+    /// Refuse to exit zero if any component was CONTAINED — <c>--Eq:Photon:StrictRender true</c>. Off
     /// by default, because containment is the right behaviour in a shipped app and an exit code is
     /// not the place to tell a user about it. On for a self-test or a CI gate, where the opposite
     /// is true.
@@ -110,7 +110,7 @@ public sealed class PhotonOptions
     /// <summary>
     /// Render ONE settled frame headlessly (reference backend) to this PNG path and exit — no
     /// window, no GPU. What a CI screenshot step or a fidelity pass against a design handoff
-    /// calls: `--Photon:ScreenshotPath out.png` (+ `--Photon:Mode Dark` for the other palette).
+    /// calls: `--Eq:Photon:ScreenshotPath out.png` (+ `--Eq:Photon:Mode Dark` for the other palette).
     /// <para>
     /// A LAYOUT AND COLOUR check, not a behaviour one. A fixed number of frames is built against a
     /// synthetic clock and the image is written: no real time passes, so anything the app started
