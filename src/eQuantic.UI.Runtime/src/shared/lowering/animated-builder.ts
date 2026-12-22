@@ -7,7 +7,6 @@ import { ANIMATED_BUILDER_MARK, AnimatedBuilderState } from '../animated-builder
 import type { AnimatedBuilderValue } from '../nodes';
 import { buildAbove } from '../build-above';
 import { nodeStateFor, positionOf } from '../node-states';
-import { passInvalidator } from '../pass-invalidator';
 import { type LoweringContext, type LoweringStrategy, registerLowering } from './registry';
 import { drawnInSlot, outgrows } from './slot';
 import { element } from './styles';
@@ -39,10 +38,9 @@ export function lowerAnimatedBuilder(
   wrapper.attributes[ANIMATED_BUILDER_MARK] = String(position.id);
   const stand = standAt(context, horizontalAxis, path);
   const drawn = drawnInSlot();
-  const renderPage = passInvalidator();
   state.drew(wrapper, child, value, (built, frame) =>
     lowerAgain(stand, frame, built, path + '/0', () => {
-      if (outgrows(drawn)) buildAbove(position, renderPage);
+      if (outgrows(drawn)) buildAbove(position, stand.renderPage);
     }),
   );
   return wrapper;

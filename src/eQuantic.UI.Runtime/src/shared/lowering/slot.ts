@@ -12,7 +12,7 @@ import {
   removeAtomicDeclaration,
 } from '../style-atomizer';
 
-/** What a slot's sizes were read from: the component it was lowered in, and how many wrappers' elements were sized by it. */
+/** What a slot's sizes were read from: the component it was lowered in, and how often they were read for a wrapper. */
 interface Leaf {
   readonly within: LoweredRecord | null;
   reads: number;
@@ -98,7 +98,7 @@ export function drawnInSlot(): DrawnInSlot | null {
 }
 
 /** Whether what was just drawn in the place of `drawn` keeps other axes than it, so that a wrapper around the node, sized by
- * `drawn` and not lowered with it, has to be. */
+ * `drawn` and not lowered with it, has to be. Such a wrapper reads what was just drawn from here on, so that is marked read. */
 export function outgrows(drawn: DrawnInSlot | null): boolean {
   if (!drawn?.slotted.leaves.some((leaf, at) => leaf.reads > drawn.reads[at])) return false;
   markRead(slotted.leaves);

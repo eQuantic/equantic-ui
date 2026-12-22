@@ -3,7 +3,8 @@
  * transpiled C# that Photon follows too, and a frame of the ticker asks it for the value, builds the child for it,
  * lowers it and reconciles it under the node's own element. NO COMPONENT IS MARKED TO BUILD: the builder closes
  * over what the component above built, so a frame costs the builder's own subtree and nothing else, on the frame
- * that computed the value.
+ * that computed the value. The one frame that asks for a build is said where the node is lowered
+ * (lowering/animated-builder.ts).
  *
  * The frames come only while there is something to draw: a run that moves, a value the page has not drawn yet,
  * or a run that owes its end. The ticker's loop stops with its last subscriber, and a page with no moving value

@@ -311,6 +311,26 @@ describe('an AnimatedBuilder in the browser', () => {
       expect(styleOf(container, 'around')).toContain('justify-self: start');
       expect(page.builds).toBe(1);
     });
+
+    // The value inside is drawn again by the one around it, in a frame, where no render says whose page it is on.
+    const timed = (ms: number, child: (value: number) => unknown) =>
+      new AnimatedBuilder(1, child as never, new MotionSpec(ms, LINEAR), 0, 'none', null);
+    const late = () => timed(400, (value) => new Box((value > 0.9 ? fixed : {}) as never));
+    const around = (child: unknown) => new Group(child as never, { label: 'around' });
+
+    it.each([
+      ['inside', () => timed(100, () => around(late()))],
+      ['outside', () => around(timed(100, late))],
+    ])('sizes a wrapper %s a value that holds another, when the inner one starts stating a size', async (_, make) => {
+      const page = new Shares([make]);
+      const container = mount(page as never);
+      expect(styleOf(container, 'around')).not.toContain('justify-self: start');
+
+      for (const now of [0, 50, 100, 200, 300, 400, 500]) frame(now);
+      await endOfTask();
+      expect(styleOf(container, 'around')).toContain('justify-self: start');
+      expect(page.builds).toBe(2);
+    });
   });
 
   it('changes the DOM it drew in place: the wrapper and the sibling stay the same elements', () => {

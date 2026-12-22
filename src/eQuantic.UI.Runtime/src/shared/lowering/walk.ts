@@ -19,6 +19,7 @@ import { adaptiveWindowWidth, documentHoldsEveryArm } from '../adaptive-window';
 import type { VisualNode } from '../vocabulary';
 import { ambientLoweringContext, getPhotonTheme, photonComponentContext } from '../photon-context';
 import { beginParts, inPartsWalk, otherLowered } from '../naming-parts';
+import { passInvalidator, setPassInvalidator } from '../pass-invalidator';
 import { adaptiveGateOpen, atomizeEntries, hashDeclaration } from '../style-atomizer';
 import type { VisualNodeValue } from '../nodes';
 import { collectBuilds, declarerAmong, lowerRecorded, patchableAt, replay, type LoweredRecord } from '../lowered-records';
@@ -299,12 +300,16 @@ function lowerAlone<T>(ambients: WalkAmbients, lower: () => T): T {
   }
 }
 
-/** What a node was lowered with, kept by a node that lowers something of its own again between renders. */
-export type LoweringStand = LoweringInputs;
+/** What a node was lowered with, kept by a node that lowers something of its own again between renders, and the page it
+ * was lowered for (`passInvalidator`), which no pass says then. */
+export interface LoweringStand extends LoweringInputs {
+  readonly renderPage: (() => void) | null;
+}
 
-/** The stand the walk is at now, for `lowerAgain`: the context (without its frame), the axis, the path and the ambients. */
+/** The stand the walk is at now, for `lowerAgain`: the context (without its frame), the axis, the path, the ambients and
+ * the page. */
 export function standAt(context: LoweringContext, horizontalAxis: boolean | null, path: string): LoweringStand {
-  return inputsOf(context, horizontalAxis, path);
+  return { ...inputsOf(context, horizontalAxis, path), renderPage: passInvalidator() };
 }
 
 /**
@@ -320,12 +325,18 @@ export function lowerAgain(
   path: string,
   drew: () => void,
 ): HtmlNode | null {
-  return lowerAlone(stand.ambients, () => {
-    const context: LoweringContext = { ...stand.context, frame };
-    const lowered = runLoweringWalk(() => inPartsWalk(() => lowerNode(node, context, stand.horizontalAxis, path)));
-    drew();
-    return lowered;
-  });
+  const outer = passInvalidator();
+  setPassInvalidator(stand.renderPage);
+  try {
+    return lowerAlone(stand.ambients, () => {
+      const context: LoweringContext = { ...stand.context, frame };
+      const lowered = runLoweringWalk(() => inPartsWalk(() => lowerNode(node, context, stand.horizontalAxis, path)));
+      drew();
+      return lowered;
+    });
+  } finally {
+    setPassInvalidator(outer);
+  }
 }
 
 // Registered here rather than imported by the page bases: see `setRootLowering`.
