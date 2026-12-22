@@ -8,7 +8,8 @@ Where .NET states the actual value in an `ArgumentOutOfRangeException` a framewo
 throws in its place SHALL answer that value from `ActualValue` and SHALL end its message with it, written as the current
 culture writes it. Where .NET states none, `ActualValue` SHALL be null and the message SHALL NOT name one. One module of
 the runtime SHALL write the actual value into a message, from the value the exception holds. A `float` SHALL be held
-with its type. An `int` that is zero SHALL be taken wherever .NET takes a zero, however the browser computed it.
+with its type. An `int` that is zero SHALL be taken wherever .NET takes a zero, however the browser computed it, and
+SHALL be answered as `0` where it is refused.
 
 #### Scenario: A sorted set copied from a negative index
 
@@ -40,3 +41,9 @@ with its type. An `int` that is zero SHALL be taken wherever .NET takes a zero, 
 
 - **WHEN** `int a = 3, b = 4; new StringBuilder("abc").Remove((a - b) / 2, 1)` runs
 - **THEN** it removes the first character, as in .NET, though JavaScript answers `-0` for the quotient
+
+#### Scenario: A refused zero that is a quotient
+
+- **WHEN** `int a = -1; new HashSet<int> { 1, 2 }.TrimExcess(a / 2)` runs, the exception is caught and
+  `$"{e.ActualValue}"` is written
+- **THEN** it is `0`, as the message states and as in .NET, where the quotient itself wrote `-0`

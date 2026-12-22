@@ -6,7 +6,7 @@
 
 ## 2. Proof
 
-- [ ] 2.1 Twenty-two calls of .NET's and five of the vocabulary answered as .NET answers them, value, parameter and message (`ExceptionMessageConformanceTests`). Verify: they fail on main for each call .NET states a value for
+- [ ] 2.1 Twenty-four calls of .NET's and five of the vocabulary answered as .NET answers them, value, parameter and message (`ExceptionMessageConformanceTests`). Verify: they fail on main for each call .NET states a value for
 - [x] 2.2 The value written in the current culture (`actual-value.spec.ts`)
 - [x] 2.3 The ledger entry under `docs/ledger/`, citing #2676
 - [ ] 2.4 An int zero computed as `-0` taken in eight calls, as .NET takes it. Verify: they fail where the count's guard reads the sign

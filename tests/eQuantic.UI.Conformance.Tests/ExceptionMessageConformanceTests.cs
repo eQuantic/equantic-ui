@@ -120,6 +120,8 @@ public class ExceptionMessageConformanceTests
     [InlineData("new StringBuilder(\"abc\").ToString(1, 9);")]                                // null|length: .NET states none
     [InlineData("Convert.ToBase64String(new byte[] { 1, 2 }, -1, 1);")]                       // -1|offset
     [InlineData("Convert.ToBase64String(new byte[] { 1, 2 }, 2, 1);")]                        // 2|offset
+    [InlineData("int a = -1; new HashSet<int> { 1, 2 }.TrimExcess(a / 2);")]                   // 0|capacity, computed as -0
+    [InlineData("int a = -1; new StringBuilder(0, a / 2);")]                                   // 0|maxCapacity, computed as -0
     [InlineData("new List<int>(-1);")]                                                        // null|capacity: .NET states none
     public void AValueTheRuntimeRefuses_IsAnsweredByActualValue(string call)
     {

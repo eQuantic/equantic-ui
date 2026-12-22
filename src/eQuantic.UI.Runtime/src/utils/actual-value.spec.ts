@@ -12,6 +12,7 @@ import { BoxConstraints } from '../shared/value-types';
 import { box, SINGLE } from './box';
 import { INVARIANT_FORMAT, installCulture } from './culture';
 import { format } from './format';
+import { HashSet } from './hash-set';
 import { SortedSet } from './sorted';
 import { stringBuilder } from './string-builder';
 import { split } from './string-split';
@@ -65,6 +66,14 @@ describe('a refused value is answered by ActualValue', () => {
     const target: number[] = [0];
     new SortedSet<number>([7]).copyTo(target, zero);
     expect(target).toEqual([7]);
+  });
+
+  it('answers 0 for an int zero it refuses, as the message states, where JavaScript computed -0', () => {
+    const zero = Math.trunc((3 - 4) / 2);
+    const held = new HashSet<number>();
+    held.add(1);
+    expect(refused(() => held.trimExcess(zero))).toEqual([0, 'capacity', 'Actual value was 0.']);
+    expect(refused(() => stringBuilder(0, zero))).toEqual([0, 'maxCapacity', 'Actual value was 0.']);
   });
 
   it('writes the value as the current culture writes it, its minus sign included', () => {

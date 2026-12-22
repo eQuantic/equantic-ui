@@ -81,9 +81,12 @@ export function refusedValue<T>(paramName: string | null, value: T, message: str
   });
 }
 
-/** {@link refusedValue} for an `int`: a count, an index or a capacity. */
+/**
+ * {@link refusedValue} for an `int`: a count, an index or a capacity. An `int` has one zero, so the `-0` JavaScript
+ * computes for a quotient is held as `0`, the one the message states.
+ */
 export function refusedInt32(paramName: string, value: number, message: string): Error {
-  return refusedValue(paramName, value, message, int32Text);
+  return refusedValue(paramName, value + 0, message, int32Text);
 }
 
 /** A `long` as `string.Format` writes it in the current culture. */
