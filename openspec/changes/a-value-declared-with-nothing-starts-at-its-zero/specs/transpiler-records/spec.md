@@ -61,3 +61,38 @@ other name that holds the value, the source of the deconstruction and the value 
 
 - **WHEN** a derived type runs `(base.At.X, base.At.Y) = (3, 4)` over a field `At` its base declares
 - **THEN** the module loads, and `At` holds 3 and 4, read as `At` or as `base.At`
+
+### Requirement: What a deconstruction gives a ref parameter nothing hands back reaches the caller
+
+A `ref` parameter of a constructor, whose caller receives the object it made, and the receiver of an extension over `ref`,
+which is no argument of the call, are handed back by nothing. Where such a parameter is of a mutable struct or of a tuple, a
+deconstruction, a record's own `Deconstruct` called by name and a call the parameter is handed on to SHALL write what they
+give it, a member or the whole, into the value the caller's variable holds. A member written after the whole SHALL change
+nothing of the value the whole was read from. What the body gives away of the parameter SHALL be a copy. `this`, which a
+method of a struct can assign, SHALL be written the same way as a deconstruction's target and as an `out`.
+
+#### Scenario: A member written in a constructor
+
+- **WHEN** `public Filler(ref Cell c) { int n; (c.Value, n) = (5, 1); }` runs as `new Filler(ref cell)`
+- **THEN** `cell.Value` is 5, as in .NET
+
+#### Scenario: The whole and then a member of it
+
+- **WHEN** a constructor runs `(c, c.Value) = (put.At, 5)` over its `ref Cell c` and a `put.At` whose `Value` is 1, and so does
+  an extension over `this ref Cell c`
+- **THEN** the caller's `Value` is 5 and `put.At.Value` is 1
+
+#### Scenario: Handed on to a method
+
+- **WHEN** a constructor hands its `ref Cell c` on to a method that writes `(x, x.Value) = (put.At, 5)` over its own
+- **THEN** the caller's `Value` is 5 and `put.At.Value` is 1
+
+#### Scenario: Two of them, each given the other's
+
+- **WHEN** a constructor runs `(a, b) = (b, a)` over two `ref` parameters
+- **THEN** the caller's two variables hold each other's value
+
+#### Scenario: A struct's own value
+
+- **WHEN** a struct's method runs `(this, n) = (other, 1)`
+- **THEN** the module loads, and the value the method was called on holds what `other` holds

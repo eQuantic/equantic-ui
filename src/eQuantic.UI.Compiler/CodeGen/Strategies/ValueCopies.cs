@@ -364,7 +364,7 @@ internal static class ValueCopies
     internal static JsExpr? SteppedLast(ExpressionSyntax step, ExpressionSyntax target, Func<Place, JsExpr> stepped, ConversionContext context)
     {
         if (context.SemanticHelper.GetOperation(step) is not { } operation || !CopiesAtTheWrite(operation, context)) return null;
-        while (target is ParenthesizedExpressionSyntax parenthesized) target = parenthesized.Expression;
+        target = Bare(target);
         var values = new List<JsExpr>();
         var holders = new List<Holder>();
         return KeptEntry(target, values, holders, context) is var (_, kept) ? Taking(values, Sequence(holders, stepped(kept))) : null;
@@ -409,16 +409,28 @@ internal static class ValueCopies
     /// place: a copy given to it would be this method's alone.</summary>
     private static bool IsOwn(IOperation storage) => storage is IInstanceReferenceOperation || IsByReference(storage);
 
-    /// <summary>As <see cref="IsOwn(IOperation)"/>, of what holds the value as it is written.</summary>
+    /// <summary>As <see cref="IsOwn(IOperation)"/>, of what holds the value as it is written, in parentheses or not.</summary>
     internal static bool IsOwn(ExpressionSyntax holder, ConversionContext context) =>
-        holder is ThisExpressionSyntax || context.SemanticHelper.GetOperation(holder) is { } storage && IsOwn(storage);
+        Bare(holder) is var named && (named is ThisExpressionSyntax || context.SemanticHelper.GetOperation(named) is { } storage && IsOwn(storage));
+
+    /// <summary><paramref name="target"/> out of its parentheses, which the bound tree has no operation for.</summary>
+    private static ExpressionSyntax Bare(ExpressionSyntax target)
+    {
+        while (target is ParenthesizedExpressionSyntax parenthesized) target = parenthesized.Expression;
+        return target;
+    }
 
     private static bool IsByReference(IOperation storage) => storage is IParameterReferenceOperation { Parameter.RefKind: RefKind.Ref };
 
     /// <summary>Whether <paramref name="target"/> is a ref parameter that holds a mutable value, which an assignment writes in
     /// place (<see cref="Assigned"/>).</summary>
     internal static bool IsByReference(ExpressionSyntax target, ConversionContext context) =>
-        context.SemanticHelper.GetOperation(target) is { } storage && IsByReference(storage) && IsMutableValue(storage.Type);
+        context.SemanticHelper.GetOperation(Bare(target)) is { } storage && IsByReference(storage) && IsMutableValue(storage.Type);
+
+    /// <summary>Whether an assignment writes <paramref name="target"/> in place: <c>this</c>, which only a method of a struct
+    /// assigns, or a ref parameter that holds a mutable value.</summary>
+    internal static bool IsWrittenInPlace(ExpressionSyntax target, ConversionContext context) =>
+        Bare(target) is ThisExpressionSyntax || IsByReference(target, context);
 
     /// <summary>What a type parameter's method, an operator or a compound of the app's is handed of <paramref name="value"/>,
     /// which <paramref name="target"/> holds: a copy of one that is written in place, and the value itself otherwise.</summary>
@@ -433,7 +445,7 @@ internal static class ValueCopies
     /// is no name JavaScript assigns.
     /// </summary>
     internal static string Assigned(ExpressionSyntax target, string place, string value, ConversionContext context) =>
-        target is ThisExpressionSyntax || IsByReference(target, context) ? $"Object.assign({place}, {value})" : $"{place} = {value}";
+        IsWrittenInPlace(target, context) ? $"Object.assign({place}, {value})" : $"{place} = {value}";
 
     /// <summary>
     /// Whether evaluating <paramref name="value"/> can hand the value <paramref name="storage"/> holds to another name, which
