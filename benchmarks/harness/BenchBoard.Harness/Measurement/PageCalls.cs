@@ -57,12 +57,13 @@ public sealed class PageCalls(TimeProvider clock)
     /// Fails when a WebSocket of the page carried no call this can read. Nothing would ever be waited for on it, and the
     /// check would pass or fail by the speed of the machine, without a word.
     /// </summary>
+    /// <exception cref="UnreadableCircuitException">One carried none.</exception>
     public void EnsureEveryCircuitIsRead()
     {
         lock (_gate)
         {
             foreach (var circuit in _circuits.Values.Where(circuit => !circuit.IsRead))
-                throw new InvalidOperationException($"The page talks over {circuit.Address} and none of its messages is a call the harness can read, so it can't tell when one is answered.");
+                throw new UnreadableCircuitException(circuit.Address);
         }
     }
 

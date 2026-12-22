@@ -26,13 +26,18 @@ A change of route has no id. The server renders the page it leads to, so the nex
 on loading after its first render is not waited for beyond the stillness, and none of BenchBoard's does.
 
 The names are Blazor's own protocol and a new version may change them. A socket on which the harness read no call at all
-fails the check and says so, since every segment begins with a click. Without that, the check would go back to depending
-on the machine's speed, silently.
+fails its segment and says so, since every segment begins with a click. Without that, the check would go back to depending
+on the machine's speed, silently. It is a failure like the others and not an exception that ends the run: the frameworks
+after it are driven, and `parity.json` is written.
 
 ### An answer has twenty seconds
 
 eQuantic.UI's client gives a Server Action up after 30 seconds. A limit past that would let the client end the call
 first, and what is left is a page that only looks different, which is the report this change removes.
+
+A call can also hold a step back before anything is read: a script the page never gets, whose first click then never
+works, or a control that comes with an answer. The browser's own message says that time ran out and nothing else, so the
+failure adds the call the page has waited for the longest, and since when.
 
 ### A failure stops its segment
 

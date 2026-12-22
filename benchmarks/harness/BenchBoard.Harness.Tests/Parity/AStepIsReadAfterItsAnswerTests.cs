@@ -12,7 +12,7 @@ public sealed class AStepIsReadAfterItsAnswerTests(TestPages pages) : IClassFixt
     [InlineData("late.circuit")]
     public async Task AnAnswerHeldLongerThanTheStillness_IsWaitedFor(string late)
     {
-        var result = await pages.CheckAsync(answerLimit: null, "prompt.http", late);
+        var result = await pages.CheckAsync(limits: null, "prompt.http", late);
 
         Assert.Empty(result.Failures);
         Assert.Empty(result.Differences);
@@ -26,7 +26,7 @@ public sealed class AStepIsReadAfterItsAnswerTests(TestPages pages) : IClassFixt
     [InlineData("silent.circuit", "a call over wss://silent.circuit.localhost:")]
     public async Task ACallThatIsNeverAnswered_FailsItsStepByName_AndIsNoDifference(string silent, string call)
     {
-        var result = await pages.CheckAsync(TimeSpan.FromSeconds(2), "prompt.http", silent, "prompt.circuit");
+        var result = await pages.CheckAsync(new ParityLimits { Answer = TimeSpan.FromSeconds(2) }, "prompt.http", silent, "prompt.circuit");
 
         var failure = Assert.Single(result.Failures);
         Assert.StartsWith($"{silent} at 'form: submit': {call}", failure);
@@ -36,10 +36,34 @@ public sealed class AStepIsReadAfterItsAnswerTests(TestPages pages) : IClassFixt
         Assert.Equal(["form: loaded"], result.Frameworks[silent].Select(step => step.Step));
     }
 
+    /// <summary>Time runs out on the click before any step is read, and the call is still what went wrong.</summary>
+    [Fact]
+    public async Task ACallThatKeepsThePageFromStarting_IsNamed()
+    {
+        var result = await pages.CheckAsync(new ParityLimits { FirstClick = TimeSpan.FromSeconds(5) }, "prompt.http", "unloaded.http");
+
+        var failure = Assert.Single(result.Failures);
+        Assert.StartsWith("unloaded.http at 'form: the first working click': ", failure);
+        Assert.Matches(@" The page was still waiting for GET https://unloaded\.http\.localhost:\d+/silent\.js, after \d+\.\d seconds\.$", failure);
+        Assert.Empty(result.Differences);
+    }
+
+    /// <summary>The check goes on to the next framework, and what the browsers said is kept: the run ends with its result.</summary>
+    [Fact]
+    public async Task ACircuitTheHarnessCannotRead_IsAFailure_AndTheOthersAreStillDriven()
+    {
+        var result = await pages.CheckAsync(limits: null, "prompt.http", "foreign.http", "prompt.circuit");
+
+        Assert.StartsWith("foreign.http at 'form: the page's circuit': The page talks over wss://foreign.http.localhost:", Assert.Single(result.Failures));
+        Assert.Empty(result.Differences);
+        Assert.Equal(["prompt.http", "foreign.http", "prompt.circuit"], result.Browser.Keys);
+        Assert.Equal(3, result.Frameworks["prompt.circuit"].Count);
+    }
+
     [Fact]
     public async Task WhatTheBrowserSaid_IsInTheResult_UnderTheStepItWasSaidIn()
     {
-        var result = await pages.CheckAsync(answerLimit: null, "prompt.http", "refused.http");
+        var result = await pages.CheckAsync(limits: null, "prompt.http", "refused.http");
 
         Assert.StartsWith("refused.http differs from prompt.http at 'form: submit'", result.Differences[0]);
         // The form's call and the link's, each under its own step.

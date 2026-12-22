@@ -38,10 +38,15 @@ measure nothing.
 - **WHEN** a framework's server never answers the form
 - **THEN** the result names the step, the request's address and the seconds waited, and lists no difference
 
+#### Scenario: A call that keeps the page from starting
+
+- **WHEN** a framework's page waits for a script its server never sends, so its first click never works
+- **THEN** the result names the segment's opening, the script's address and the seconds waited
+
 #### Scenario: A circuit the harness can't read
 
 - **WHEN** a page's WebSocket carried no call the harness knows
-- **THEN** the check fails and names the socket
+- **THEN** the result has a failure that names the socket, and the frameworks after it are driven
 
 ### Requirement: The parity check keeps what the browser said
 

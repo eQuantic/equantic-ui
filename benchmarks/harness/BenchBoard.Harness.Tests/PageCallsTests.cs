@@ -126,7 +126,7 @@ public sealed class PageCallsTests
         Feed("Network.webSocketCreated", new { requestId = "ws", url = Socket });
         Frame("Sent", Message("InvokeServer", "1", "Assembly"));
 
-        var failure = Assert.Throws<InvalidOperationException>(_calls.EnsureEveryCircuitIsRead);
+        var failure = Assert.Throws<UnreadableCircuitException>(_calls.EnsureEveryCircuitIsRead);
 
         Assert.Contains(Socket, failure.Message);
     }

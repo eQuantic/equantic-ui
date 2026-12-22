@@ -25,6 +25,12 @@ public sealed class TestPages : IAsyncLifetime
     /// <summary>What the check knows the first item of the list by.</summary>
     public static string FirstItem { get; } = $"<p id=\"item-1-name\">{new DataGenerator().Items(100)[0].Name}</p>";
 
+    /// <summary>The page of a server that never sends the script the page's own waits for, so no click of it ever works.</summary>
+    private static string Unloaded { get; } = $"""
+        <!DOCTYPE html>
+        <html><body>{FirstItem}<button id="submit">Submit</button><p id="error-summary"></p><script src="/silent.js"></script></body></html>
+        """;
+
     private static string Document { get; } = $$"""
         <!DOCTYPE html>
         <html><body>
@@ -38,6 +44,10 @@ public sealed class TestPages : IAsyncLifetime
           if (answer.ok) show('confirmation', await answer.text());
           else console.error('the server refused the form');
         });
+        if (location.host.startsWith('foreign')) {
+          const socket = new WebSocket(`wss://${location.host}/socket`);
+          socket.onopen = () => socket.send('a word of another protocol');
+        }
         document.getElementById('nav-next').addEventListener('click', async (event) => {
           event.preventDefault();
           const answer = await fetch('/answer', { method: 'POST' });
@@ -65,9 +75,18 @@ public sealed class TestPages : IAsyncLifetime
         builder.Services.AddRazorComponents().AddInteractiveServerComponents();
         _app = builder.Build();
         _app.UseAntiforgery();
+        _app.UseWebSockets();
         _app.MapStaticAssets();
         _app.MapRazorComponents<CircuitDocument>().AddInteractiveServerRenderMode().RequireHost("*.circuit.localhost");
-        _app.MapGet("/form", () => TypedResults.Content(Document, "text/html")).RequireHost("*.http.localhost");
+        _app.MapGet("/form", (HttpContext http) => TypedResults.Content(
+            http.Request.Host.Host.StartsWith("unloaded", StringComparison.Ordinal) ? Unloaded : Document, "text/html")).RequireHost("*.http.localhost");
+        _app.MapGet("/silent.js", (HttpContext http) => Task.Delay(Timeout.Infinite, http.RequestAborted));
+        _app.Map("/socket", async (HttpContext http) =>
+        {
+            using var socket = await http.WebSockets.AcceptWebSocketAsync();
+            await socket.ReceiveAsync(new byte[64], http.RequestAborted);
+            await Task.Delay(Timeout.Infinite, http.RequestAborted);
+        });
         _app.MapPost("/answer", async (HttpContext http) => http.Request.Host.Host.StartsWith("refused", StringComparison.Ordinal)
             ? (IResult)TypedResults.StatusCode(StatusCodes.Status413PayloadTooLarge)
             : TypedResults.Text(await HeldAnswer.For(http.Request.Host.Host, http.RequestAborted)));
@@ -83,7 +102,7 @@ public sealed class TestPages : IAsyncLifetime
     }
 
     /// <summary>Runs the check over the pages with these names: the form, submitted after its first refusal, and its link.</summary>
-    public async Task<ParityResult> CheckAsync(TimeSpan? answerLimit, params string[] names)
+    public async Task<ParityResult> CheckAsync(ParityLimits? limits, params string[] names)
     {
         var script = new ParityScript
         {
@@ -98,7 +117,7 @@ public sealed class TestPages : IAsyncLifetime
             ],
         };
         var frameworks = names.Select(name => new Framework(name, name, $"{name}.localhost", 0, "", "", [])).ToArray();
-        return (await new ParityCheck(_browser!, new PageScripts(), _port, script, answerLimit).RunAsync(frameworks)).Result;
+        return (await new ParityCheck(_browser!, new PageScripts(), _port, script, limits).RunAsync(frameworks)).Result;
     }
 
     private static X509Certificate2 Certificate()

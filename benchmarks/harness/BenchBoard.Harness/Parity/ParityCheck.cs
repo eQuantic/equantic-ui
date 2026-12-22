@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using BenchBoard.Data;
@@ -14,11 +15,10 @@ namespace BenchBoard.Harness.Parity;
 /// a timing of two apps that do different things compares nothing. A step that could not be read fails the run too, as
 /// what it is.
 /// </summary>
-/// <param name="answerLimit">How long a call of the page may go without an answer, <see cref="AnswerLimit"/> when it is not said.</param>
-public sealed class ParityCheck(BenchBrowser browser, PageScripts scripts, int proxyPort, ParityScript script, TimeSpan? answerLimit = null)
+/// <param name="limits">How long the check waits for a page, a run's own limits when they are not said.</param>
+public sealed class ParityCheck(BenchBrowser browser, PageScripts scripts, int proxyPort, ParityScript script, ParityLimits? limits = null)
 {
-    /// <summary>Shorter than the 30 seconds after which eQuantic.UI's client gives a Server Action up, which ends the call and leaves a page that only looks different.</summary>
-    private static readonly TimeSpan AnswerLimit = TimeSpan.FromSeconds(20);
+    private readonly ParityLimits _limits = limits ?? new ParityLimits();
 
     public async Task<(ParityResult Result, IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyList<string>>> Lines)> RunAsync(
         IReadOnlyList<Framework> frameworks)
@@ -67,8 +67,8 @@ public sealed class ParityCheck(BenchBrowser browser, PageScripts scripts, int p
         try
         {
             await measured.NavigateAsync(framework.Url(proxyPort, segment.Route.Path));
-            await measured.WaitForFirstClickAsync(TimeSpan.FromSeconds(60));
-            var page = new BenchBoardPage(measured.Page, scripts, calls, answerLimit ?? AnswerLimit);
+            await measured.WaitForFirstClickAsync(_limits.FirstClick);
+            var page = new BenchBoardPage(measured.Page, scripts, calls, _limits.Answer);
             foreach (var step in segment.Steps)
             {
                 log.Step = $"{segment.Name}: {step.Name}";
@@ -78,16 +78,32 @@ public sealed class ParityCheck(BenchBrowser browser, PageScripts scripts, int p
                 full.Add(read);
             }
 
+            log.Step = $"{segment.Name}: the page's circuit";
             calls.EnsureEveryCircuitIsRead();
         }
-        catch (Exception problem) when (problem is UnansweredCallException or TimeoutException or PlaywrightException)
+        catch (Exception problem) when (problem is UnansweredCallException or UnreadableCircuitException)
         {
-            return string.Join(' ', problem.Message.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries));
+            return problem.Message;
+        }
+        catch (Exception problem) when (problem is TimeoutException or PlaywrightException)
+        {
+            return OneLine(problem.Message) + StillWaiting(calls);
         }
 
         foreach (var error in measured.PageErrors) pageErrors.Add($"{framework.Id} {segment.Route.Path}: the page threw '{error.Split('\n')[0]}'");
         return null;
     }
+
+    private static string OneLine(string message) =>
+        string.Join(' ', message.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries));
+
+    /// <summary>
+    /// The call the page has waited for the longest, or nothing. A click that never works and a control that never comes
+    /// are often a call with no answer, and the browser's own message says only that time ran out.
+    /// </summary>
+    private static string StillWaiting(PageCalls calls) => calls.Waiting().MinBy(call => call.Since) is { } call
+        ? string.Create(CultureInfo.InvariantCulture, $" The page was still waiting for {call.Call}, after {(DateTimeOffset.UtcNow - call.Since).TotalSeconds:0.0} seconds.")
+        : "";
 
     private static string Digest(IReadOnlyList<string> lines) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n', lines))));
