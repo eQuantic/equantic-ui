@@ -18,9 +18,10 @@ press were the outer one's. The web writes the outer one's name over the inner's
 
 - **One rule for which control a pressable lends itself to**, `LentControl`, read by the semantics walk and by the emit
   walk, which records the lent control on the wrapper's hit region.
-- **The host runs a lent pair's presses together**, the control's and then the wrapper's, at every site that runs a
-  press: a key on the focused stop, a reader's activation, a tap, and a pointer's release. Pressables nested around one
-  control all run, from the control out, and a wrapper is found by where the control stands, not by its object.
+- **The host runs a press as the web's click bubbles.** A key on the focused stop and a reader's activation click the
+  control, so its press runs and then the wrapper's. A tap and a pointer's release run what they land on and go out: both
+  presses on the control, and the wrapper's alone on what it shows around the control, a card's padding. Pressables nested
+  around one control all run, from there out, and a wrapper is found by where the control stands, not by its object.
 - **The outermost pressable's label, state and id stand** in the semantics walk, an inner one filling what is unsaid.
 
 ## Capabilities

@@ -537,9 +537,10 @@ the popup an anchored panel gives it. On the web that control is the element the
 around the pressable gives it (`aria-describedby`): the wrapper SHALL keep the press, which the control's click reaches
 as it bubbles, and SHALL take no role and no place in the Tab order. A link or a drawing's input shape SHALL be lent
 nothing, since it is no pressable and its keyboard does not reach the wrapper's press. On Photon the stop SHALL carry
-the wrapper's id, whose press it is, and wherever the pair's press is asked for, by a key on the focused stop, a
-reader's activation, a tap or a pointer's release, the control's press SHALL run and then the wrapper's, as the
-control's click reaches the wrapper on the web (#2494). The wrapper SHALL be the one around the place that was pressed,
+the wrapper's id, whose press it is. A key on the focused stop or a reader's activation SHALL run the control's press and
+then the wrapper's, as the web clicks the control and the click reaches the wrapper (#2494). A tap or a pointer's release
+SHALL run the presses from what it lands on out: both on the control, and the wrapper's alone on what the wrapper shows
+around it. The wrapper SHALL be the one around the place that was pressed,
 since one pressable object may stand in two. Where a wrapper stands around another, every press SHALL run from the
 control out, and the outermost one's label, state and id SHALL stand, an inner one filling only what those around it
 left unsaid (#2492).
@@ -555,6 +556,11 @@ left unsaid (#2492).
 
 - **WHEN** a `Menu` around an `IconButton` with its own press is focused on Photon and takes Enter, or is tapped
 - **THEN** the icon button's press runs and the menu opens, as one click does on the web
+
+#### Scenario: A card's padding around its one control
+
+- **WHEN** a pressable card holds one control inside its padding, and is tapped in its corner and then on the control
+- **THEN** the corner runs the card's press alone, and the control runs its own and then the card's, on both targets
 
 #### Scenario: Two pressables around one button
 

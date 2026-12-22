@@ -1959,25 +1959,30 @@ public sealed partial class PhotonHost
 
     /// <summary>
     /// Runs <paramref name="region"/>'s press as the web's click runs it (#2494). A pressable that lent itself to the control
-    /// it holds (<see cref="LentControl"/>) and that control are one control: the keyboard and a reader reach the
-    /// pressable, whose stop and node it is, and a pointer lands on the control, drawn over it. Wherever either is asked,
-    /// every press of the control runs, from the innermost out, as the control's click bubbles on the web.
+    /// it holds (<see cref="LentControl"/>) and that control are one control, and its click bubbles from where it lands. The
+    /// keyboard and a reader ask the whole control, whose stop and node are the pressable's, and the web clicks the control
+    /// inside it: every press runs, from the innermost out. A pointer asks the region it lands on: on the control it is the
+    /// same, and on what the pressable shows around it, a card's padding, the control's press does not run, since a click
+    /// never goes down.
     /// <para>
     /// The presses are gathered from <paramref name="regions"/>, this frame's, before the first one runs: a handler from a
     /// rebuild ago closes over dead state, and one that draws a frame of its own would change the list under the walk.
     /// </para>
     /// </summary>
-    private static void Press(HitRegion region, IReadOnlyList<HitRegion> regions)
+    /// <param name="region">The region that was asked.</param>
+    /// <param name="regions">This frame's regions.</param>
+    /// <param name="held">The control to click inside it, for a key or a reader, or null for a pointer.</param>
+    private static void Press(HitRegion region, IReadOnlyList<HitRegion> regions, LentPress? held)
     {
         var wrapper = WrapperOf(region, regions);
-        if (region.Lent is null && wrapper is null)
+        if (held is null && wrapper is null)
         {
             region.Node.OnPressed?.Invoke();
             return;
         }
 
         var presses = new List<Action?>();
-        for (var held = region.Lent; held is not null; held = held.Inner) presses.Insert(0, held.Control.OnPressed);
+        for (; held is not null; held = held.Inner) presses.Insert(0, held.Control.OnPressed);
         presses.Add(region.Node.OnPressed);
         for (; wrapper is { } around; wrapper = WrapperOf(around, regions)) presses.Add(around.Node.OnPressed);
         foreach (var press in presses) press?.Invoke();
@@ -2003,7 +2008,7 @@ public sealed partial class PhotonHost
             if (!IsFocused(region) || region.Node.Disabled) continue;
             // Resolved out of THIS frame's regions rather than the remembered node: same reason as
             // the press — the handler on a node from three rebuilds ago closes over dead state.
-            Press(region, regions);
+            Press(region, regions, region.Lent);
             NeedsRender = true;
             return true;
         }
@@ -2097,7 +2102,7 @@ public sealed partial class PhotonHost
         {
             var region = regions[i];
             if (region.Id != id || region.Node.Disabled) continue;
-            Press(region, regions);
+            Press(region, regions, region.Lent);
             NeedsRender = true;
             return true;
         }
@@ -3440,7 +3445,7 @@ public sealed partial class PhotonHost
             // on its path ran whatever control had taken the place.
             if (!IsTheSamePressable(region, pressed, pressedAt, _pressedId)) continue;
             if (!Covers(regions, i, region.Bounds, point)) return false; // canceled by releasing outside
-            Press(region, regions);
+            Press(region, regions, held: null);
             return true;
         }
         return false;
@@ -3561,7 +3566,7 @@ public sealed partial class PhotonHost
         if (hit < 0) return false;
         // A panel standing over the control takes the tap, as it takes the press (#2321).
         if (CoveredByPanel(hit, point, out _)) return true;
-        if (!regions[hit].Node.Disabled) Press(regions[hit], regions);
+        if (!regions[hit].Node.Disabled) Press(regions[hit], regions, held: null);
         return true;
     }
 

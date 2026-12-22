@@ -6,9 +6,8 @@ namespace eQuantic.UI.Native.Components;
 /// <summary>
 /// The control a pressable lends itself to (#2319, #2494): a pressable whose content IS one control, a Menu around the
 /// icon button that opens it, is that control. The semantics walk reads the pair as one button, named by the pressable
-/// and announced with its id, and the host runs both presses wherever one is asked for, the control's and then the
-/// pressable's, as the control's click reaches the pressable on the web as it bubbles. One rule for both walks, so a
-/// reader and a press never disagree about which pairs are one control.
+/// and announced with its id, and a click on that button runs both presses, the control's and then the pressable's, as it
+/// bubbles on the web. One rule for both walks, so a reader and a press never disagree about which pairs are one control.
 /// </summary>
 internal static class LentControl
 {

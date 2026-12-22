@@ -87,6 +87,32 @@ public class APressableThatLentItselfIsOneStopTests
         pressed.Should().Equal(["button", "inner", "outer"], "and a tap, which lands on the button");
     }
 
+    /// <summary>A pointer on what a wrapper shows around its control runs the wrapper's press and the ones around it, by a
+    /// tap and by a press and its release alike, and a key runs the control's too, since the control is what it clicks.</summary>
+    [Fact]
+    public void APointerOnTheWrappersOwnPadding_DoesNotRunTheControlsPress()
+    {
+        var pressed = new List<string>();
+        var control = new Pressable(new Box(new BoxStyle { Width = 60, Height = 60 }), () => pressed.Add("control"));
+        var card = new Pressable(new Box(new BoxStyle { Padding = EdgeInsets.All(70) }, control), () => pressed.Add("card"));
+        var host = new PhotonHost(new Pressable(card, () => pressed.Add("outer")), Theme, TestSettings.Light, 800, 600);
+        host.RenderFrame(new DisplayListBuilder());
+        var corner = host.LastFrame!.HitRegions.Single(region => region.Node == card).Drawn;
+
+        host.Tap(corner.X + 6, corner.Y + 6).Should().BeTrue();
+        pressed.Should().Equal(["card", "outer"], "a tap");
+
+        pressed.Clear();
+        host.PressDown(corner.X + 6, corner.Y + 6);
+        host.PressUp(corner.X + 6, corner.Y + 6);
+        pressed.Should().Equal(["card", "outer"], "a press and its release");
+
+        pressed.Clear();
+        host.FocusNext();
+        host.KeyDown("Enter").Should().BeTrue();
+        pressed.Should().Equal(["control", "card", "outer"], "a key clicks the control");
+    }
+
     /// <summary>One pressable object under two wrappers is two controls: a tap on the second runs the second's wrapper,
     /// found by where the control stands and not by the object, which both share.</summary>
     [Fact]
