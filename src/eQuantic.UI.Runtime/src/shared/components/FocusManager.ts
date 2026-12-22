@@ -99,7 +99,10 @@ export class FocusManager {
         this._spare = this._nodes;
         this._nodes = shown;
         for (const node of $eq.collections.listWalk(shown)) { let scope: any; let child: any; if ((node instanceof FocusScopeNode && (scope = node, true)) && (child = scope.focusedChild) != null && !(child.enclosingScope === scope)) scope.focusedChild = null; }
-        if (this._primary != null && this.indexOfStop(this._primary) < 0 && !this.isModalPosition(this._primary)) this._primary = null;
+        if (this._primary != null && this.indexOfStop(this._primary) < 0 && !this.isModalPosition(this._primary)) {
+            this._primary = null;
+            this.forgetSteps();
+        }
         this.settle(this.chainOf(this._primary));
         let pending: FocusRequest | null = null;
         for (const node of $eq.collections.listWalk(shown)) {
@@ -118,6 +121,7 @@ export class FocusManager {
 
     focused(position: any) {
         this._primary = position;
+        if (!(position === this._stepsEnd)) this.forgetSteps();
         this.settle(this.chainOf(position));
     }
 
@@ -212,6 +216,11 @@ export class FocusManager {
         return move.to != null && !(move.to === from);
     }
 
+    forgetSteps() {
+        this._steps = this._noSteps;
+        this._stepsEnd = null;
+    }
+
     currentSteps() {
         return this._primary != null && (this._primary === this._stepsEnd) ? this._steps : this._noSteps;
     }
@@ -240,7 +249,7 @@ export class FocusManager {
         if ($eq.collections.count(steps) > 0 && $eq.collections.item(steps, 0).direction !== direction) {
             if (FocusManager.vertical($eq.collections.item(steps, 0).direction) === FocusManager.vertical(direction)) {
                 let back = this.indexOfStop($eq.collections.item(steps, $eq.collections.count(steps) - 1 | 0).position);
-                if (back >= 0 && back !== at && this.under(back, scope) && this.inModal(back) && this.traversable(back)) return [this.walked(back), FocusManager.without(steps)];
+                if (back >= 0 && back !== at && this.candidate(back, scope) && FocusManager.towards(this.box(back).center, this.box(at).center, direction)) return [this.walked(back), FocusManager.without(steps)];
             }
             steps = this._noSteps;
         }
@@ -269,11 +278,7 @@ export class FocusManager {
         let centre = target.center;
         let vertical = FocusManager.vertical(direction);
         let eligible: number[] = [];
-        for (let i = 0; i < $eq.collections.count(this._stops); i = i + 1 | 0) {
-            if (i === at || !this.under(i, scope) || !this.inModal(i) || !this.traversable(i)) continue;
-            let box = this.box(i);
-            if (!FocusManager.sameBox(box, target) && FocusManager.past(box, target, direction, forward)) $eq.collections.listAdd(eligible, i);
-        }
+        for (const stop of $eq.collections.listWalk(this.candidates(scope))) if (stop !== at && !FocusManager.sameBox(this.box(stop), target) && FocusManager.past(this.box(stop), target, direction, forward)) $eq.collections.listAdd(eligible, stop);
         if (eligible.length === 0) return -1;
         FocusManager.sort(eligible, (a: number, b: number) => vertical ? FocusManager.compare(this.box(a).center.y, this.box(b).center.y) : FocusManager.compare(this.box(a).center.x, this.box(b).center.x));
         if (direction === 'up' || direction === 'left') FocusManager.reverse(eligible);
@@ -288,20 +293,27 @@ export class FocusManager {
     }
 
     firstInDirection(scope: FocusScopeNode | null, direction: $TraversalDirectionValue) {
-        let first = -1;
-        let best = 0;
-        let smallest = direction === 'down' || direction === 'right';
-        for (let i = 0; i < $eq.collections.count(this._stops); i = i + 1 | 0) {
-            if (!this.under(i, scope) || !this.inModal(i) || !this.traversable(i)) continue;
-            let box = this.box(i);
-            let edge = null;
-            if (direction === 'down') edge = box.top; else if (direction === 'up') edge = box.bottom; else if (direction === 'right') edge = box.left; else edge = box.right;
-            if (first < 0 || (smallest ? edge < best : edge > best)) {
-                first = i;
-                best = edge;
-            }
-        }
-        return first;
+        let stops = this.candidates(scope);
+        if (stops.length === 0) return -1;
+        FocusManager.sort(stops, (a: number, b: number) => FocusManager.compare(FocusManager.entry(this.box(a), direction), FocusManager.entry(this.box(b), direction)));
+        return stops[0];
+    }
+
+    static entry(box: Rect, direction: $TraversalDirectionValue) {
+        if (direction === 'down') return box.top;
+        if (direction === 'up') return -box.bottom;
+        if (direction === 'right') return box.left;
+        return -box.right;
+    }
+
+    candidates(scope: FocusScopeNode | null) {
+        let stops: number[] = [];
+        for (let i = 0; i < $eq.collections.count(this._stops); i = i + 1 | 0) if (this.candidate(i, scope)) $eq.collections.listAdd(stops, i);
+        return stops;
+    }
+
+    candidate(stop: number, scope: FocusScopeNode | null) {
+        return this.under(stop, scope) && this.inModal(stop) && this.traversable(stop) && !this.box(stop).isEmpty;
     }
 
     box(stop: number) {
@@ -318,6 +330,13 @@ export class FocusManager {
 
     static vertical(direction: $TraversalDirectionValue) {
         return direction === 'up' || direction === 'down';
+    }
+
+    static towards(centre: Point, from: Point, direction: $TraversalDirectionValue) {
+        if (direction === 'up') return centre.y < from.y;
+        if (direction === 'down') return centre.y > from.y;
+        if (direction === 'left') return centre.x < from.x;
+        return centre.x > from.x;
     }
 
     static past(box: Rect, target: Rect, direction: $TraversalDirectionValue, forward: boolean) {
