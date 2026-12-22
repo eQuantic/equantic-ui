@@ -200,10 +200,6 @@ internal static class DeconstructionPattern
         return null;
     }
 
-    /// <summary>The name <paramref name="part"/> is read by on the twin: its member's, a field's in its slot.</summary>
-    internal static string PartName(IMethodSymbol deconstruct, IParameterSymbol part) =>
-        PartMember(deconstruct, part) is IFieldSymbol field ? field.TwinSlot() : part.Name.ToCamelCase();
-
     private static DeconstructionInfo? Nested(DeconstructionInfo? info, int index) =>
         info is { } bound && index < bound.Nested.Length ? bound.Nested[index] : null;
 
@@ -299,7 +295,7 @@ internal static class DeconstructionPattern
                 var (bound, value) = Part(parts[i], Nested(info, i), outs[i].Type);
                 tuple.Add(value);
                 if (bound is null) continue;
-                var key = called ? outs[i].Name.ToJsIdentifier() : PartName(deconstruct, outs[i]);
+                var key = called ? outs[i].Name.ToJsIdentifier() : outs[i].Name.ToCamelCase();
                 members.Add($"{key}: {bound}");
             }
             var pattern = members.Count == 0 ? "{}" : $"{{ {string.Join(", ", members)} }}";

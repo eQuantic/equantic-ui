@@ -146,7 +146,7 @@ public class InvocationStrategy : IExpressionIrStrategy
         var assigned = deconstruct.Parameters.Select(part =>
         {
             DeconstructionPattern.PartMember(deconstruct, part)?.ReportIfHostOnly(invocation, context);
-            return $"{Copied(part)}{places[part.Ordinal].Target}$o.{DeconstructionPattern.PartName(deconstruct, part)}";
+            return $"{Copied(part)}{places[part.Ordinal].Target}$o.{part.Name.ToCamelCase()}";
         });
         var names = string.Join(", ", taken.Select((_, at) => at == 0 ? "$o" : $"$p{at}"));
         return JsExpr.Template($"({(taken.Count == 1 ? names : $"({names})")} => ({string.Join(", ", assigned)}))"
