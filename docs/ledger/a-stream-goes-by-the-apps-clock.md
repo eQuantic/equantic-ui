@@ -4,5 +4,8 @@
   that a busy machine could fail, the stopping app's, which counted heartbeats, and three it could pass without proof: a
   heartbeat already in the stream stood for "nothing arrived". A runtime test of a table scrolled by a held drag had the
   same shape, a fixed wait of 120 ms, and moves its own clock too
-  ([#2668](https://github.com/eQuantic/equantic-ui/issues/2668)). Proposed and archived through OpenSpec
+  ([#2668](https://github.com/eQuantic/equantic-ui/issues/2668)). A third needed no clock: the test that names each
+  deferred lowering's importer read every module of the runtime 14 times over, 0.7 s on an idle Mac and past the
+  5 s a test may take on a busy one, and reads each once
+  ([#2669](https://github.com/eQuantic/equantic-ui/issues/2669)). Proposed and archived through OpenSpec
   (`openspec/specs/server-events`).
