@@ -23,4 +23,4 @@
 
 - [x] 4.1 The wrong variant, the mode in the shared list, fails on a theme reader that builds, on both engines
 - [x] 4.2 The plan's §2.3, `FLUTTER-PARITY.md`, the ledger entry, and the wiki in five languages with Upgrading; the company site searched
-- [ ] 4.3 The served runtime's growth recorded, and the full local suites
+- [x] 4.3 The served runtime's growth recorded, and the full suites, in CI on Linux and Windows and on a Mac
