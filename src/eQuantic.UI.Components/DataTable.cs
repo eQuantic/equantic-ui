@@ -552,10 +552,10 @@ public sealed class DataTable : StatefulComponent
     /// Every cell gets the same inset, the theme's Table slot's, and the same alignment discipline, and what does not
     /// fit its column is cut at the column's edge, never drawn over the next one (#2681). The cut is the box's and the
     /// inset the row's inside it: a column the others left no room is narrower than its inset, and a box that carried
-    /// both would be as wide as the inset and show that much of the content beside its column.
+    /// both would be as wide as the inset and show that much of the content beside its column. The selection column's
+    /// cells are not cut: the table draws their checkbox itself, at a size the column holds, and its touch target is
+    /// taller than a heading, so a cut would take a part of it.
     /// </summary>
-    /// <param name="cut">False for the selection column, whose checkbox the table draws itself, at a size the column
-    /// holds: its touch target is taller than a heading, and a cut would take that part of it.</param>
     private static VisualNode Cell(VisualNode child, TextAlignment align, TableTheme? slot, bool cut = true)
     {
         var row = new Row(gap: 0)
