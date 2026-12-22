@@ -162,7 +162,7 @@ export class CodeSearchPattern {
             if (pattern[i] === '\n') return true;
             if (pattern[i] !== '\\') continue;
             i = i + 1 | 0;
-            if (i < pattern.length && (($0) => (($0 === 'n' || $0 === 'r') || $0 === 'W'))(pattern[i])) return true;
+            if (i < pattern.length && (($0) => ((($0 === '\n' || $0 === 'n') || $0 === 'r') || $0 === 'W'))(pattern[i])) return true;
         }
         return false;
     }
