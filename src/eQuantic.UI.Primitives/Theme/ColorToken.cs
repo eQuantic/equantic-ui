@@ -13,59 +13,119 @@ public enum ThemeMode : byte
 /// A paired light/dark color (design spec §01) — components never hold raw colors, only tokens,
 /// resolved once per build pass by the active <see cref="ThemeMode"/> and <see cref="ContrastLevel"/>.
 /// <para>
-/// A token holds a leg per mode at each contrast level. At <see cref="ContrastLevel.More"/> a leg is
-/// the Standard one unless the token states another, so a theme that never heard of contrast levels
-/// paints the same at both, and Photon's own palette steps up where the handoff's "More" values say
-/// (<c>docs/design/tokens.json</c>, <c>moreLight</c> and <c>moreDark</c>).
+/// A token holds a leg per mode at each contrast level. It states a pair at the levels its design
+/// language defines, <see cref="WithMore"/> and <see cref="WithMedium"/>, in either order, and a level it
+/// states no pair for answers the nearest one it does: <see cref="ContrastLevel.Medium"/> its More pair,
+/// <see cref="ContrastLevel.More"/> its Medium pair, and the Standard pair where it states neither. So a
+/// theme that never heard of contrast levels paints the same at all three, and Photon's own palette steps
+/// up where the handoff's "More" values say (<c>docs/design/tokens.json</c>, <c>moreLight</c> and
+/// <c>moreDark</c>).
+/// </para>
+/// <para>
+/// A token is what it paints: two tokens are equal when they answer the same colour in both modes at every
+/// level, whichever pairs each states.
 /// </para>
 /// </summary>
 public readonly record struct ColorToken(Color Light, Color Dark)
 {
-    // Null while the More leg is the Standard one, so a token stated with More equal to Standard
-    // and a token stated without it are the same value: equality, hashing and the web's variable
-    // map all read the token, never how it was written.
+    // The pairs the token STATES, each both of its legs or neither: a leg equal to its Standard one is
+    // kept, since dropping it would make the pair stated after it answer the level it was stated for
+    // (a token that steps up at More alone states a Medium pair equal to Standard). What a level answers
+    // is read through the accessors, never from these.
     private readonly Color? _moreLight;
     private readonly Color? _moreDark;
+    private readonly Color? _mediumLight;
+    private readonly Color? _mediumDark;
 
     /// <summary>Same color in both modes.</summary>
     public ColorToken(Color both) : this(both, both) { }
 
-    private ColorToken(Color light, Color dark, Color moreLight, Color moreDark) : this(light, dark)
+    /// <summary>The token <paramref name="from"/> states, with the pairs it is handed in place of its own.</summary>
+    private ColorToken(ColorToken from, Color? moreLight, Color? moreDark, Color? mediumLight, Color? mediumDark)
+        : this(from.Light, from.Dark)
     {
-        _moreLight = moreLight == light ? null : moreLight;
-        _moreDark = moreDark == dark ? null : moreDark;
+        _moreLight = moreLight;
+        _moreDark = moreDark;
+        _mediumLight = mediumLight;
+        _mediumDark = mediumDark;
     }
 
-    /// <summary>The light leg at <see cref="ContrastLevel.More"/>: <see cref="Light"/> unless the token
-    /// states another.</summary>
-    public Color MoreLight => _moreLight ?? Light;
+    /// <summary>The token that answers these six legs, stating the fewest pairs that do: the one place a
+    /// token derived from another's legs is built, so a derivation names every level or none.</summary>
+    internal ColorToken(Color light, Color dark, Color moreLight, Color moreDark, Color mediumLight, Color mediumDark)
+        : this(light, dark)
+    {
+        var differsAtMedium = mediumLight != moreLight || mediumDark != moreDark;
+        if (differsAtMedium)
+        {
+            _mediumLight = mediumLight;
+            _mediumDark = mediumDark;
+        }
+        if (differsAtMedium || moreLight != light || moreDark != dark)
+        {
+            _moreLight = moreLight;
+            _moreDark = moreDark;
+        }
+    }
 
-    /// <summary>The dark leg at <see cref="ContrastLevel.More"/>: <see cref="Dark"/> unless the token
-    /// states another.</summary>
-    public Color MoreDark => _moreDark ?? Dark;
+    /// <summary>The light leg at <see cref="ContrastLevel.More"/>: the token's More pair, else its Medium
+    /// pair, else <see cref="Light"/>.</summary>
+    public Color MoreLight => _moreLight ?? _mediumLight ?? Light;
 
-    /// <summary>This token with its legs at <see cref="ContrastLevel.More"/>: the pair a theme states
-    /// for the person who turned their system's contrast up. A leg equal to its Standard one is the
-    /// Standard one.</summary>
-    public ColorToken WithMore(Color light, Color dark) => new(Light, Dark, light, dark);
+    /// <summary>The dark leg at <see cref="ContrastLevel.More"/>: the token's More pair, else its Medium
+    /// pair, else <see cref="Dark"/>.</summary>
+    public Color MoreDark => _moreDark ?? _mediumDark ?? Dark;
+
+    /// <summary>This token with its pair at <see cref="ContrastLevel.More"/>: what a theme states for the
+    /// person who turned their system's contrast all the way up. The pair is kept as stated, a leg equal to
+    /// its Standard one included, and the Medium pair, if any, stays as it was.</summary>
+    public ColorToken WithMore(Color light, Color dark) => new(this, light, dark, _mediumLight, _mediumDark);
 
     /// <summary>Whether either More leg differs from its Standard one: the tokens the web switches
     /// under <c>prefers-contrast: more</c>.</summary>
-    public bool DiffersAtMore => _moreLight is not null || _moreDark is not null;
+    public bool DiffersAtMore => MoreLight != Light || MoreDark != Dark;
+
+    /// <summary>The light leg at <see cref="ContrastLevel.Medium"/>: the token's Medium pair, else its More
+    /// pair, else <see cref="Light"/>.</summary>
+    public Color MediumLight => _mediumLight ?? _moreLight ?? Light;
+
+    /// <summary>The dark leg at <see cref="ContrastLevel.Medium"/>: the token's Medium pair, else its More
+    /// pair, else <see cref="Dark"/>.</summary>
+    public Color MediumDark => _mediumDark ?? _moreDark ?? Dark;
+
+    /// <summary>This token with its pair at <see cref="ContrastLevel.Medium"/>: the middle level Material's
+    /// contrast setting selects on Android. The pair is kept as stated, and the More pair, if any, stays as
+    /// it was, so the two calls give the same token in either order.</summary>
+    public ColorToken WithMedium(Color light, Color dark) => new(this, _moreLight, _moreDark, light, dark);
+
+    /// <summary>Whether either Medium leg differs from its More one: the tokens whose middle level has a
+    /// pair of its own, for a target that tells the two apart.</summary>
+    public bool DiffersAtMedium => MediumLight != MoreLight || MediumDark != MoreDark;
 
     public Color Resolve(ThemeMode mode, ContrastLevel contrast) => (mode, contrast) switch
     {
         (ThemeMode.Dark, ContrastLevel.More) => MoreDark,
+        (ThemeMode.Dark, ContrastLevel.Medium) => MediumDark,
         (ThemeMode.Dark, _) => Dark,
         (_, ContrastLevel.More) => MoreLight,
+        (_, ContrastLevel.Medium) => MediumLight,
         _ => Light,
     };
+
+    /// <summary>The same colour in both modes at every level: the six legs the token answers.</summary>
+    public bool Equals(ColorToken other) =>
+        Light == other.Light && Dark == other.Dark
+        && MoreLight == other.MoreLight && MoreDark == other.MoreDark
+        && MediumLight == other.MediumLight && MediumDark == other.MediumDark;
+
+    public override int GetHashCode() => HashCode.Combine(Light, Dark, MoreLight, MoreDark, MediumLight, MediumDark);
 
     /// <summary>Every leg with alpha scaled by <paramref name="opacity"/> — e.g. the disabled 38% group
     /// applied at the token level by components that author mode-free trees.</summary>
     public ColorToken WithOpacity(float opacity) =>
         new(Light.WithOpacity(opacity), Dark.WithOpacity(opacity),
-            MoreLight.WithOpacity(opacity), MoreDark.WithOpacity(opacity));
+            MoreLight.WithOpacity(opacity), MoreDark.WithOpacity(opacity),
+            MediumLight.WithOpacity(opacity), MediumDark.WithOpacity(opacity));
 
     /// <summary>Per-leg channel midpoint with <paramref name="other"/> — the §10 hover derivation
     /// ("hover fill = midpoint of Base → Pressed"), the same color the interim
@@ -73,7 +133,8 @@ public readonly record struct ColorToken(Color Light, Color Dark)
     /// realizers paint the identical value. At each contrast level, from that level's legs.</summary>
     public ColorToken MidpointWith(ColorToken other) =>
         new(Light.MidpointWith(other.Light), Dark.MidpointWith(other.Dark),
-            MoreLight.MidpointWith(other.MoreLight), MoreDark.MidpointWith(other.MoreDark));
+            MoreLight.MidpointWith(other.MoreLight), MoreDark.MidpointWith(other.MoreDark),
+            MediumLight.MidpointWith(other.MediumLight), MediumDark.MidpointWith(other.MediumDark));
 }
 
 /// <summary>

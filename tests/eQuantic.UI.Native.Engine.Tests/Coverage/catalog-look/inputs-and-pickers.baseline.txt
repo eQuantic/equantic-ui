@@ -1,0 +1,144 @@
+# The looks the catalog writes that no slot of the theme moves, in inputs-and-pickers (CatalogLookTests, #2567). The format is README.md's.
+Calendar  Box.Background  Colors(Primary).Base  #2573
+Calendar  Box.BorderColor  Colors(Primary).Base  #2573
+Calendar  Text.Color  Colors(Primary).Base  #2573
+Calendar  Text.Color  Colors(Primary).OnBase  #2573
+CalendarTheme.OpenerColor  moves nothing  #2573: read by DatePicker.cs, in no cell the census draws
+CalendarTheme.OpenerIconSize  moves nothing  #2573: read by DatePicker.cs, in no cell the census draws
+CalendarTheme.PanelBorderColor  moves nothing  #2573: read by DatePicker.cs, Select.cs, TimePicker.cs, in no cell the census draws
+CalendarTheme.PanelBorderWidth  moves nothing  #2573: read by DatePicker.cs, MenuPanel.cs, Popover.cs, in no cell the census draws
+CalendarTheme.PanelElevation  moves nothing  #2573: read by DatePicker.cs, MenuPanel.cs, Popover.cs, Select.cs, TimePicker.cs, in no cell the census draws
+CalendarTheme.PanelFill  moves nothing  #2573: read by BottomSheet.cs, DatePicker.cs, in no cell the census draws
+CalendarTheme.PanelPadding  moves nothing  #2573: read by DatePicker.cs, in no cell the census draws
+CalendarTheme.PanelRadius  moves nothing  #2573: read by DatePicker.cs, in no cell the census draws
+CalendarTheme.TodayRingWidth  moves nothing  #2573: read by Calendar.cs, in no cell the census draws
+DateTimePicker  Row.Gap  12  #2573
+FileUpload  Box.Content.Role  Caption  #2573
+FileUpload  Box.Content.Role  Label  #2573
+FileUpload  Box.Foreground  TextPrimary  #2573
+FileUpload  Box.Foreground  TextSecondary  #2573
+FileUpload  Box.Opacity  0.6  #2573
+FileUpload  Box.Padding  24,24,24,24  #2573
+FileUpload  Column.Gap  12  #2573
+FileUpload  Column.Gap  8  #2573
+FileUpload  Text.Color  TextSecondary  #2573
+FileUpload  Text.Role  Caption  #2573
+FormInput  draws no look  #815: it draws only a field its form declares, which the census does not build
+InputTheme.Controls.Gap.Large  moves nothing  #815: no component reads it
+InputTheme.Controls.Gap.Medium  moves nothing  #815: no component reads it
+InputTheme.Controls.Gap.Small  moves nothing  #815: no component reads it
+InputTheme.Controls.Gap.XLarge  moves nothing  #815: no component reads it
+InputTheme.Controls.Height.Comfortable.Small  moves nothing  #815: read by SearchField.cs, Select.cs, TextInput.cs, TimePicker.cs, in no cell the census draws
+InputTheme.Controls.Height.Compact.Small  moves nothing  #815: read by SearchField.cs, Select.cs, TextInput.cs, TimePicker.cs, in no cell the census draws
+InputTheme.Controls.Icon.Large  moves nothing  #815: no component reads it
+InputTheme.Controls.Icon.Medium  moves nothing  #815: no component reads it
+InputTheme.Controls.Icon.Small  moves nothing  #815: no component reads it
+InputTheme.Controls.Icon.XLarge  moves nothing  #815: no component reads it
+InputTheme.Controls.LabelSize.Comfortable.Large  moves nothing  #815: no component reads it
+InputTheme.Controls.LabelSize.Comfortable.Medium  moves nothing  #815: no component reads it
+InputTheme.Controls.LabelSize.Comfortable.Small  moves nothing  #815: no component reads it
+InputTheme.Controls.LabelSize.Comfortable.XLarge  moves nothing  #815: no component reads it
+InputTheme.Controls.LabelSize.Compact.Large  moves nothing  #815: no component reads it
+InputTheme.Controls.LabelSize.Compact.Medium  moves nothing  #815: no component reads it
+InputTheme.Controls.LabelSize.Compact.Small  moves nothing  #815: no component reads it
+InputTheme.Controls.LabelSize.Compact.XLarge  moves nothing  #815: no component reads it
+InputTheme.Controls.PaddingX.Comfortable.Large  moves nothing  #815: no component reads it
+InputTheme.Controls.PaddingX.Comfortable.Medium  moves nothing  #815: no component reads it
+InputTheme.Controls.PaddingX.Comfortable.Small  moves nothing  #815: no component reads it
+InputTheme.Controls.PaddingX.Comfortable.XLarge  moves nothing  #815: no component reads it
+InputTheme.Controls.PaddingX.Compact.Large  moves nothing  #815: no component reads it
+InputTheme.Controls.PaddingX.Compact.Medium  moves nothing  #815: no component reads it
+InputTheme.Controls.PaddingX.Compact.Small  moves nothing  #815: no component reads it
+InputTheme.Controls.PaddingX.Compact.XLarge  moves nothing  #815: no component reads it
+InputTheme.Controls.Radius.Large  moves nothing  #815: no component reads it
+InputTheme.Controls.Radius.Medium  moves nothing  #815: no component reads it
+InputTheme.Controls.Radius.Small  moves nothing  #815: no component reads it
+InputTheme.Controls.Radius.XLarge  moves nothing  #815: no component reads it
+SearchField  Box.CornerRadius.BottomLeft  999  #815
+SearchField  Box.CornerRadius.BottomRight  999  #815
+SearchField  Box.CornerRadius.TopLeft  999  #815
+SearchField  Box.CornerRadius.TopRight  999  #815
+SearchField  Box.Pressed.Background  Border  #815
+SearchField  Box.Width  48  #815
+SearchField  Icon.Color  TextMuted  #815
+SearchField  TextEntry.Role  BodyM  #815
+SegmentedControl  Box.Foreground  TextPrimary  #814
+SegmentedControl  Box.Foreground  TextSecondary  #814
+SegmentedControl  Box.Opacity  0.38  #814
+SegmentedControl  Box.Opacity  1  #814
+SegmentedControl  Box.Transition.Channels  Colors, Shadow  #814
+SegmentedControl  Box.Transition.DurationMs  100  #814
+SegmentedControl  Box.Transition.Easing.X1  0.2  #814
+SegmentedControl  Box.Transition.Easing.Y2  1  #814
+SegmentedControl  Text.Color  TextPrimary  #814
+SegmentedControl  Text.Color  TextSecondary  #814
+SegmentedControl  Text.Role  Label  #814
+SegmentedControl  Text.StyleOverride.MaxScale  1.3  #814
+SegmentedControl  Text.StyleOverride.Tracking  0.1  #814
+SegmentedControl  Text.StyleOverride.Weight  SemiBold  #814
+SegmentedControl  Text.Transition.Channels  Colors  #814
+SegmentedControl  Text.Transition.DurationMs  100  #814
+SegmentedControl  Text.Transition.Easing.X1  0.2  #814
+SegmentedControl  Text.Transition.Easing.Y2  1  #814
+SegmentedTheme.Controls.Gap.Large  moves nothing  #814: no component reads it
+SegmentedTheme.Controls.Gap.Medium  moves nothing  #814: no component reads it
+SegmentedTheme.Controls.Gap.Small  moves nothing  #814: no component reads it
+SegmentedTheme.Controls.Gap.XLarge  moves nothing  #814: no component reads it
+SegmentedTheme.Controls.Icon.Large  moves nothing  #814: no component reads it
+SegmentedTheme.Controls.Icon.Medium  moves nothing  #814: no component reads it
+SegmentedTheme.Controls.Icon.Small  moves nothing  #814: no component reads it
+SegmentedTheme.Controls.Icon.XLarge  moves nothing  #814: no component reads it
+Select  Anchored.Gap  4  #815
+Select  Box.Background  Colors(Primary).Subtle  #815
+Select  Box.Background  Surface  #815
+Select  Box.Content.Role  BodyM  #815
+Select  Box.Foreground  Colors(Primary).OnSubtle  #815
+Select  Box.Foreground  TextMuted  #815
+Select  Box.Foreground  TextPrimary  #815
+Select  Box.Foreground  TextSecondary  #815
+Select  Box.Hover.Background  SurfaceSubtle  #815
+Select  Box.Hover.BorderColor  Colors(Primary).Base  #815
+Select  Box.Opacity  0.38  #815
+Select  Box.Padding  0,4,0,4  #815
+Select  Icon.Color  Colors(Primary).OnSubtle  #815
+Select  Icon.Color  TextSecondary  #815
+Select  Icon.Size  16  #815
+Select  Text.Color  Colors(Primary).OnSubtle  #815
+Select  Text.Color  TextPrimary  #815
+Select  Text.Role  BodyM  #815
+Stepper  Box.Background  Surface  #815
+Stepper  Box.Background  SurfaceSubtle  #815
+Stepper  Box.Opacity  0.38  #815
+Stepper  Box.Opacity  1  #815
+Stepper  Icon.Color  TextMuted  #815
+Stepper  Icon.Color  TextPrimary  #815
+Stepper  Text.Color  TextMuted  #815
+Stepper  Text.Color  TextPrimary  #815
+Stepper  Text.Role  Label  #815
+Stepper  Text.StyleOverride.MaxScale  1.3  #815
+Stepper  Text.StyleOverride.Tracking  0.1  #815
+Stepper  Text.StyleOverride.Weight  SemiBold  #815
+Stepper  Text.Tabular  True  #815
+TextInput  Box.BorderColor  Colors(Destructive).Base  #815
+TextInput  Box.BorderColor  Colors(Primary).Base  #815
+TextInput  Box.Foreground  Colors(Destructive).Base  #815
+TextInput  Box.Foreground  TextMuted  #815
+TextInput  Box.Foreground  TextSecondary  #815
+TextInput  Text.Color  TextMuted  #815
+TextInput  Text.Role  BodyL  #815
+TextInput  TextEntry.Role  BodyL  #815
+TimePicker  Anchored.Gap  4  #2573
+TimePicker  Box.Background  Surface  #2573
+TimePicker  Box.Background  SurfaceSubtle  #2573
+TimePicker  Box.Foreground  TextSecondary  #2573
+TimePicker  Box.Height  260  #2573
+TimePicker  Box.Hover.Background  SurfaceSubtle  #2573
+TimePicker  Box.Hover.BorderColor  Colors(Primary).Base  #2573
+TimePicker  Box.Opacity  0.38  #2573
+TimePicker  Box.Padding  0,4,0,4  #2573
+TimePicker  Icon.Color  TextMuted  #2573
+TimePicker  Icon.Color  TextSecondary  #2573
+TimePicker  Icon.Size  16  #2573
+TimePicker  Text.Color  TextMuted  #2573
+TimePicker  Text.Color  TextPrimary  #2573
+TimePicker  Text.Role  BodyM  #2573
