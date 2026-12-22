@@ -139,6 +139,103 @@ public sealed class AnInterfacesStaticIsAModuleTests
         built.Errors.Should().Contain(code);
     }
 
+    /// <summary>A type a module only mentions is no part of it: the statics of an interface a field, a parameter, a local
+    /// or a base list names stay where they are, so one that opens a file is no refusal of the page that holds the value.</summary>
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    public void AModuleThatOnlyMentionsTheInterface_DoesNotReachItsStatics(bool inALibrary, bool generic)
+    {
+        var (face, of) = generic ? ("IStore<T>", "IStore<int>") : ("IStore", "IStore");
+        var model = "namespace Common;\n\npublic interface " + face
+            + " { static string Load(string path) => System.IO.File.ReadAllText(path); static int Seen = 1; int Count { get; } }\n"
+            + "public sealed class Shelf : " + of + " { public int Count => 2; }\n";
+        var home = """
+            using System;
+            using System.Collections.Generic;
+            using Common;
+            using eQuantic.UI.Primitives;
+
+            namespace App.Screens;
+
+            public sealed class Home(IStore? given = null) : StatelessComponent
+            {
+                private readonly IStore _held = new Shelf();
+                public int Counted => given?.Count ?? 0;
+                private static int Of(IStore store) => store.Count;
+                public override VisualNode Build(ComponentContext context)
+                {
+                    IStore local = _held;
+                    List<IStore> all = [local];
+                    Func<IStore, int> count = one => one.Count;
+                    return Text("IStore" + Of(local) + count(all[0]) + (given ?? local).Count + new Holder(local).Read() + new Note(local).Read()
+                        + Reader.Read(local) + State.Read(local), TypeRole.BodyM, context.Theme.TextPrimary, maxLines: 1);
+                }
+            }
+
+            public sealed class Holder(IStore store) { private IStore _last = store; public IStore Last { get; set; } = store; public string Read() { IStore one = _last; return "IStore" + one.Count; } }
+            public sealed record Note(IStore Store) { public IStore Again => Store; public string Read() => "IStore" + Again.Count; }
+            public static class Reader { public static string Read(IStore store) { IStore one = store; return "IStore" + one.Count; } }
+            public static class State { private static IStore? _last; public static int Read(IStore store) { _last = store; return _last.Count; } }
+            """.Replace("IStore", of);
+        using var solution = inALibrary
+            ? new Solution().Library("Common", files: [("Store.cs", model)])
+                .App("App", references: ["Common"], globalUsings: SharedLibrary.Factories, files: [("Screens/Home.cs", home)])
+            : new Solution().App("App", globalUsings: SharedLibrary.Factories, files: [("Model/Store.cs", model), ("Screens/Home.cs", home)]);
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse(built.Errors);
+        built.Modules.Should().Contain("Shelf").And.NotContain("IStore");
+        foreach (var module in new[] { "Home", "Holder", "Note", "Reader$read", "State", "Shelf" })
+            built.SiblingImportsOf(module).Should().NotContain("IStore", module);
+    }
+
+    /// <summary>What the interface takes from the ones it extends is no part of its module, so a default of theirs that
+    /// shares a name with a member of its own is no clash.</summary>
+    [Theory]
+    [InlineData("public interface IShape { string Show() => \"a\"; }\npublic interface IStore : IShape { new string Show(); static string Of(int n) => \"s\" + n; }")]
+    [InlineData("public interface IA { void Draw() { } }\npublic interface IB { void Draw() { } }\npublic interface IStore : IA, IB { static string Of(int n) => \"s\" + n; }")]
+    [InlineData("public interface IA { int this[int i] => i; }\npublic interface IStore : IA, System.Collections.Generic.IEnumerable<int>, System.Collections.Generic.IEnumerable<string> { int IA.this[int i] => i + 1; static string Of(int n) => \"s\" + n; }")]
+    [InlineData("public interface IShape { string Show(string path) => System.IO.File.ReadAllText(path); }\npublic interface IStore : IShape { static string Of(int n) => \"s\" + n; }")]
+    public void WhatTheInterfaceInherits_IsNoPartOfItsModule(string model)
+    {
+        using var solution = Page(model, "IStore.Of(1)");
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse(built.Errors);
+        built.Module("IStore").Should().Contain("static of(").And.NotContain("show").And.NotContain("draw");
+    }
+
+    /// <summary>Statics divided over two files are said, as a partial class's members are: eqc writes a module per
+    /// declaration, so the module holds one file's alone, and the build names the half it left out (EQ1006).</summary>
+    [Fact]
+    public void StaticsDividedOverTwoFiles_AreSaid()
+    {
+        using var solution = new Solution().App("App", globalUsings: SharedLibrary.Factories, files:
+        [
+            ("Model/A.cs", "namespace App.Model;\n\npublic partial interface IHalf { static string A() => \"A\"; }\n"),
+            ("Model/B.cs", "namespace App.Model;\n\npublic partial interface IHalf { static string B() => \"B\"; }\n"),
+            ("Screens/Home.cs", """
+                using App.Model;
+                using eQuantic.UI.Primitives;
+
+                namespace App.Screens;
+
+                public sealed class Home : StatelessComponent
+                {
+                    public override VisualNode Build(ComponentContext context) =>
+                        Text(IHalf.A() + IHalf.B(), TypeRole.BodyM, context.Theme.TextPrimary, maxLines: 1);
+                }
+                """),
+        ]);
+        var built = solution.Build();
+
+        built.Failed.Should().BeFalse(built.Errors);
+        built.Errors.Should().Contain("warning EQ1006").And.Contain("App.Model.IHalf");
+    }
+
     /// <summary>An interface no page reaches is server code, as a class is: nothing it does is refused.</summary>
     [Fact]
     public void AnInterfaceNoPageReaches_IsNoModule()

@@ -30,6 +30,26 @@ public class StaticDelegateByItsNameConformanceTests
             public int OnTheInstance(int n) => Held(n);
             public int InALocal(int n) { Func<int, int> twice = x => x + 30; return twice(n); }
           }
+          public class Bell {
+            public static event Action<int>? Rang; public static int Heard;
+            public void Ring(int n) => Rang?.Invoke(n);
+            public void RingBare(int n) { if (Rang != null) Rang(n); }
+            public void Listen() => Rang += Hear;
+            public void Leave() => Rang -= Hear;
+            static void Hear(int n) => Heard += n;
+            static Action<int>? _own;
+            public static event Action<int> Own { add => _own += value; remove => _own -= value; }
+            public void ListenOwn() => Own += Hear;
+            public void RingOwn(int n) => _own?.Invoke(n);
+          }
+          public interface IBell {
+            static event Action<int>? Rang; static int Heard;
+            void Ring(int n) => Rang?.Invoke(n);
+            void RingBare(int n) { if (Rang != null) Rang(n); }
+            void Listen() => Rang += Hear;
+            static void Hear(int n) => Heard += n;
+          }
+          public class Chime : IBell { }
           public record Rec(int N) { static readonly Func<int, int> Thrice = n => n * 3; public int Go() => Thrice(N); }
           public struct Cell { static Func<int, int> Thrice = n => n * 3; public int N; public int Go() => Thrice(N); }
           public class Child : Tool { public int Base(int n) => Twice(n); }
@@ -68,6 +88,11 @@ public class StaticDelegateByItsNameConformanceTests
             ("in a lambda", "return new Shelf.Store.Tool().InLambda(3);"),
             ("an event raised by an instance", "return new Shelf.Store.Tool().Raise(3);"),
             ("an event raised by a static", "return Shelf.Store.Tool.RaiseStatic(3);"),
+            ("an event heard by its type's name", "Shelf.Store.Bell.Heard = 0; Action<int> h = n => Shelf.Store.Bell.Heard += n; Shelf.Store.Bell.Rang += h; new Shelf.Store.Bell().Ring(3); new Shelf.Store.Bell().RingBare(4); Shelf.Store.Bell.Rang -= h; new Shelf.Store.Bell().Ring(5); return Shelf.Store.Bell.Heard;"),
+            ("an event another instance hears", "Shelf.Store.Bell.Heard = 0; var a = new Shelf.Store.Bell(); a.Listen(); new Shelf.Store.Bell().Ring(3); new Shelf.Store.Bell().Leave(); a.Ring(5); return Shelf.Store.Bell.Heard;"),
+            ("an event with accessors", "Shelf.Store.Bell.Heard = 0; new Shelf.Store.Bell().ListenOwn(); new Shelf.Store.Bell().RingOwn(3); return Shelf.Store.Bell.Heard;"),
+            ("an interface's event raised by a default", "Shelf.Store.IBell.Heard = 0; Shelf.Store.IBell bell = new Shelf.Store.Chime(); Action<int> h = n => Shelf.Store.IBell.Heard += n; Shelf.Store.IBell.Rang += h; bell.Ring(3); bell.RingBare(4); Shelf.Store.IBell.Rang -= h; bell.Ring(5); return Shelf.Store.IBell.Heard;"),
+            ("an interface's event a default hears", "Shelf.Store.IBell.Heard = 0; Shelf.Store.IBell bell = new Shelf.Store.Chime(); bell.Listen(); ((Shelf.Store.IBell)new Shelf.Store.Chime()).Ring(3); return Shelf.Store.IBell.Heard;"),
             ("in a static method", "return Shelf.Store.Tool.OwnStatic(3);"),
             ("one on the instance", "return new Shelf.Store.Tool().OnTheInstance(3);"),
             ("one in a local", "return new Shelf.Store.Tool().InALocal(3);"),

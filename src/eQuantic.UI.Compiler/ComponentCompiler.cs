@@ -650,7 +650,7 @@ public class ComponentCompiler
         var declarations = component.FunctionSyntax is { } function
             ? new List<SyntaxNode> { function }
             : component.IsStaticHelper ? InterfaceStatics.Written(declaration).ToList() : [declaration];
-        if (!component.IsStaticFunction && model.GetDeclaredSymbol(declaration) is INamedTypeSymbol self)
+        if (!component.IsStaticFunction && !component.IsStaticHelper && model.GetDeclaredSymbol(declaration) is INamedTypeSymbol self)
             declarations.AddRange(DefaultInterfaceMembers.Of(self, model.Compilation)
                 .Select(inherited => inherited.Declaration).OfType<SyntaxNode>());
         var asComponent = !component.IsRecordType && !component.IsPlainClass && !component.IsStaticHelper && !component.IsStaticFunction && !component.IsUnionType

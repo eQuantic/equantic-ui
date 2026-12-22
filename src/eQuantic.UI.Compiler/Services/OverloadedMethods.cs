@@ -70,6 +70,9 @@ internal static class OverloadedMethods
         CheckOne(type, sourcePath, isComponent, model, errors);
         if (errors.Count == 0) CheckState(type, sourcePath, model, errors);
         if (errors.Count == 0) MembersOnOneName.Check(type, sourcePath, isComponent, model, errors);
+        // An interface's module holds its statics alone (#2655), and what is left to check is what a type inherits: the
+        // defaults, the sequences and the slots of the interfaces it extends, which each class that implements it holds.
+        if (type is InterfaceDeclarationSyntax face && CodeGen.InterfaceStatics.AreWritten(face)) return errors;
         if (errors.Count == 0 && model is not null) CheckInherited(type, sourcePath, isComponent, model, errors);
         if (errors.Count == 0 && model is not null) CheckSequences(type, sourcePath, model, errors);
         if (errors.Count == 0 && model is not null) CheckHidingImplementations(type, sourcePath, model, errors);

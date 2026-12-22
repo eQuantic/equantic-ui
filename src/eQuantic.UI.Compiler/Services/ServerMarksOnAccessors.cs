@@ -30,8 +30,10 @@ internal static class ServerMarksOnAccessors
     {
         var errors = new List<CompilationError>();
         if (model is null || model.SyntaxTree != type.SyntaxTree) return errors;
-        IEnumerable<MemberDeclarationSyntax> members = type.Members;
-        if (model.GetDeclaredSymbol(type) is INamedTypeSymbol self)
+        // An interface's module holds its statics alone, and takes no default (#2655).
+        var statics = type is InterfaceDeclarationSyntax face && CodeGen.InterfaceStatics.AreWritten(face);
+        IEnumerable<MemberDeclarationSyntax> members = statics ? type.TwinMembers() : type.Members;
+        if (!statics && model.GetDeclaredSymbol(type) is INamedTypeSymbol self)
             members = members.Concat(CodeGen.DefaultInterfaceMembers.Of(self, model.Compilation)
                 .Select(inherited => inherited.Declaration).OfType<MemberDeclarationSyntax>());
         foreach (var member in members)

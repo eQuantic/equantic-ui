@@ -6,7 +6,8 @@
 - [x] 1.2 The parser, the dependency resolver and the emitter write such an interface as a static class's module
 - [x] 1.3 `TypeReceiver` names the interface that declares the static, and `ClosedStatics` keeps a generic one's per closed type
 - [x] 1.4 A default that uses its interface's static is written, and EQ1008 says which of its two reasons is left
-- [x] 1.5 A static delegate called by its bare name is called on the type that declares it (#2701)
+- [x] 1.5 A static delegate called by its bare name is called on the type that declares it (#2701), and a static event's bare name is read there
+- [x] 1.6 A module that only names the interface imports nothing, and what the interface inherits is not checked as its own
 
 ## 2. Proof
 

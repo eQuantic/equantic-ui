@@ -153,6 +153,10 @@ internal sealed class NamedSourceTypes
     /// shape is written in.</summary>
     private void Symbol(ISymbol? symbol)
     {
+        // An interface's module is taken for a static of it that the code reaches, never for a mention of it (#2655).
+        if (symbol is { IsStatic: true, ContainingType: { TypeKind: TypeKind.Interface } face }
+            && InterfaceStatics.AreWritten(face.OriginalDefinition))
+            _written.TryAdd(face.OriginalDefinition.TwinReference(), face.OriginalDefinition);
         switch (symbol)
         {
             case null:
@@ -238,15 +242,9 @@ internal sealed class NamedSourceTypes
     }
 
     /// <summary>Where the module takes <paramref name="definition"/> from, when it is a class or a struct
-    /// that crosses as a class: a twin eqc writes from the source, or one the runtime carries. An interface is
-    /// taken for its statics, where it declares one (#2655).</summary>
+    /// that crosses as a class: a twin eqc writes from the source, or one the runtime carries.</summary>
     private void Twin(INamedTypeSymbol definition)
     {
-        if (InterfaceStatics.AreWritten(definition))
-        {
-            _written.TryAdd(definition.TwinReference(), definition);
-            return;
-        }
         if (definition.TypeKind is not (TypeKind.Class or TypeKind.Struct) || !definition.HasTwin()) return;
         var inSource = definition.Locations.Any(location => location.IsInSource);
         if (inSource && ObjectCreationStrategy.TwinIsWritten(definition))

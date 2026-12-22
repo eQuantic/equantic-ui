@@ -89,7 +89,10 @@ public class IdentifierStrategy : IExpressionIrStrategy
             if (symbol is IMethodSymbol { MethodKind: MethodKind.LocalFunction } localFunction)
                 return JsExpr.Identifier(LocalFunctionName.Of(localFunction));
 
-            if (symbol.Kind == SymbolKind.Field || symbol.Kind == SymbolKind.Property || symbol.Kind == SymbolKind.Method)
+            // A static event is one of them: `Rang?.Invoke(n)` and `Rang += h` read the class, where an instance member and
+            // a default of an interface read `this.rang`, which no subscription by the type's name reaches (#2701).
+            if (symbol.Kind == SymbolKind.Field || symbol.Kind == SymbolKind.Property || symbol.Kind == SymbolKind.Method
+                || symbol is IEventSymbol { IsStatic: true })
             {
                 // A STATIC member is reached through the class, not the instance: a bare `Items` reference
                 // to `static Items` on `Widget` must emit `Widget.items`, never `this.items` (which the

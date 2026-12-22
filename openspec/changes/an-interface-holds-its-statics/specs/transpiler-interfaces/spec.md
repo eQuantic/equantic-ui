@@ -5,7 +5,8 @@
 eqc SHALL write an interface that declares a static method, field, property or event as a module holding those statics,
 as it writes a static class, and a module that reaches one SHALL import it, by whatever spelling the C# uses: the
 interface's name, a name with its namespace, an alias or `using static`, for the app's interface and a referenced
-project's. The module SHALL hold none of the interface's instance members, and none of its `static abstract` and
+project's. A module that only names the interface as a type SHALL NOT import it. The module SHALL hold none of the
+interface's instance members, nothing it inherits from the interfaces it extends, and none of its `static abstract` and
 `static virtual` ones. A static SHALL be reached on the interface that declares it. A generic interface SHALL keep one
 set of statics per closed type, as a static generic class does, and a static reached through a type argument known only
 at run time SHALL be refused with EQ2018. A static of an interface the build writes no module for SHALL be refused.
@@ -32,6 +33,24 @@ at run time SHALL be refused with EQ2018. A static of an interface the build wri
 - **WHEN** an interface declares `static string Of(int n)`, two instance overloads that take a `FileStream`, and a
   `static abstract` property
 - **THEN** the build succeeds, and the module holds `of` alone
+
+#### Scenario: A value typed as the interface
+
+- **WHEN** `interface IStore { static string Load(string path) => File.ReadAllText(path); int Count { get; } }`, and a
+  class of the browser's holds an `IStore` in a field and reads its `Count`
+- **THEN** the build succeeds, and writes no module for `IStore`
+
+#### Scenario: A default the interface inherits
+
+- **WHEN** `interface IShape { string Show() => "a"; }` and `interface ISquare : IShape { new string Show(); static
+  string Side() => "s"; }`, and a page calls `ISquare.Side()`
+- **THEN** the build succeeds, and `ISquare`'s module holds `side` alone
+
+#### Scenario: A default raises a static event of its interface
+
+- **WHEN** `interface IBell { static event Action<int>? Rang; void Ring(int n) => Rang?.Invoke(n); }`, a class takes the
+  default, and code subscribes through `IBell.Rang += h`
+- **THEN** `Ring(3)` calls `h`, as in .NET
 
 #### Scenario: An interface no page reaches
 

@@ -31,6 +31,9 @@ public class ComponentDependencyResolver
     /// <summary>The interfaces whose twin the parser writes (<see cref="CodeGen.InterfaceTwin"/>, #1878), each a module a
     /// type parameter's constraint imports.</summary>
     private readonly HashSet<string> _interfaceTwins = new(StringComparer.Ordinal);
+
+    /// <summary>The interfaces of the app's whose statics are a module (<see cref="CodeGen.InterfaceStatics"/>, #2655).</summary>
+    private readonly HashSet<string> _interfaceStatics = new(StringComparer.Ordinal);
     private readonly HashSet<string> _runtimeProvidedTypes = new();
 
     /// <summary>The classes the COMPONENT path emits (<see cref="IsComponentLike"/>), each a module of
@@ -194,7 +197,7 @@ public class ComponentDependencyResolver
                 _interfaceTwins.Add(face.TwinTypeName());
             // One that declares statics is a module of them, as a static class is (#2655).
             if (valueType is InterfaceDeclarationSyntax holder && CodeGen.InterfaceStatics.AreWritten(holder))
-                _staticHelpers.Add(holder.TwinTypeName());
+                _interfaceStatics.Add(holder.TwinTypeName());
         }
 
         _scan.Add(root);
@@ -354,7 +357,7 @@ public class ComponentDependencyResolver
     public IReadOnlySet<string> GetAllRecords() => _recordTypes;
 
     /// <summary>Names of static utility classes emitted as their own modules.</summary>
-    public IReadOnlySet<string> GetAllStaticHelpers() => _staticHelpers;
+    public IReadOnlySet<string> GetAllStaticHelpers() => _staticHelpers.Union(_interfaceStatics).ToHashSet(StringComparer.Ordinal);
 
     /// <summary>Top-level types whose implementation is supplied by <c>@equantic/runtime</c>.
     /// Collected syntactically for the no-semantic-model fallback.</summary>
@@ -377,7 +380,16 @@ public class ComponentDependencyResolver
     /// attribute or an exception (#423).
     /// </para>
     /// </summary>
-    public bool IsModule(string name) =>
+    public bool IsModule(string name) => _interfaceStatics.Contains(name) || IsATypesModule(name);
+
+    /// <summary>
+    /// Whether the module of <paramref name="name"/> holds an interface's statics and nothing else (#2655). The interface
+    /// itself erases, so code that only names it, a parameter or a field typed so, names nothing the module holds, and is
+    /// no reason to import it: the statics would be compiled for a browser that calls none of them.
+    /// </summary>
+    internal bool HoldsStaticsAlone(string name) => _interfaceStatics.Contains(name) && !IsATypesModule(name);
+
+    private bool IsATypesModule(string name) =>
         _recordTypes.Contains(name)
         || _staticHelpers.Contains(name)
         || _staticFunctions.Contains(name)

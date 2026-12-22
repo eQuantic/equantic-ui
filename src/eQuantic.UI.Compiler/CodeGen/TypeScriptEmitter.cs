@@ -3365,7 +3365,9 @@ public class TypeScriptEmitter
             // With no per-app scan, the scan of the compilation answers for a name the emitted text
             // NAMES, as a referenced project's does: the syntax walk erases a generic to its bare name,
             // and `List<string>`, written `string[]`, asked for the library's `List` component (#1303).
-            if (_dependencyResolver?.IsModule(ct) == true
+            // An interface erases, so the module of its statics is imported where the emitted text names it too: a field
+            // typed `IStore` compiled the statics of a contract the class only holds a value of (#2655).
+            if (_dependencyResolver?.IsModule(ct) == true && (!_dependencyResolver.HoldsStaticsAlone(ct) || NamedIn(emitted, ct))
                 || _dependencyResolver is null && ModulesFor(semanticModel)?.IsModule(ct) == true && NamedIn(emitted, ct)
                 || Referenced.IsModule(ct) && NamedIn(emitted, ct))
                 imports.Add(new JsImport([ct], $"./{ct}"));

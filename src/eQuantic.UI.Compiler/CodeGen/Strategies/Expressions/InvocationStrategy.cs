@@ -335,7 +335,7 @@ public class InvocationStrategy : IExpressionIrStrategy
                 return JsExpr.Callish($"{delegateIdentifier.Identifier.ValueText.ToJsIdentifier()}({args})");
             // A STATIC one is on the class that declares it, as its bare read is written: `Twice(n)` in an instance
             // method called `this.twice(n)`, which the instance never had (#2701).
-            if (delegateTarget is IFieldSymbol { IsStatic: true } or IPropertySymbol { IsStatic: true })
+            if (delegateTarget is IFieldSymbol { IsStatic: true } or IPropertySymbol { IsStatic: true } or IEventSymbol { IsStatic: true })
                 return JsExpr.Callish($"{JsExprWriter.WriteIn(context.Converter.ConvertIr(delegateIdentifier), JsPrecedence.Call)}"
                     + $"{ProvenNotNull(delegateTarget, delegateIdentifier, context)}({args})");
             // A delegate FIELD is called in its slot, which moves a case apart from a method (#396):

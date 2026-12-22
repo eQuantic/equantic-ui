@@ -16,7 +16,9 @@ under `using static` it threw too. A default member that uses a static of its in
 
 The same measurement found #2701. A delegate held in a static, `Twice(n)` over `static Func<int, int> Twice`, called by
 its bare name from an instance method, was written `this.twice(n)`. The static is on the class, so the call threw, in a
-class, a record, a struct, a derived class and under `using static`.
+class, a record, a struct, a derived class and under `using static`. A static event had the same defect: read, raised
+or subscribed to by its bare name in an instance method, it lived on that instance, so `Bell.Rang += h` heard nothing
+of what `new Bell().Ring(3)` raised.
 
 ## What Changes
 
@@ -29,10 +31,14 @@ class, a record, a struct, a derived class and under `using static`.
 - **A default member that uses its interface's static runs**, where it was refused. EQ1008 stays for two cases: a
   generic interface's own static, since the default's copy in a class has no closed type in hand, and a static of an
   interface the build writes no module for.
-- **A static delegate called by its bare name** is called on the type that declares it, as its bare read is written.
+- **A static delegate called by its bare name** is called on the type that declares it, as its bare read is written, and
+  a static event's bare name is read there too.
 
 Refusing every static of an interface was the other way, and #2655 allowed it. It is ordinary C#, a factory on the
 contract it builds, and refusing it would cost an app a rewrite the browser does not need.
+
+A module that only names the interface, a field or a parameter typed so, imports nothing: its statics are compiled for
+the browser where code of the browser's reaches one.
 
 `static abstract` and `static virtual` members are not held: C# reaches them through a type parameter, never through
 the interface's name.
