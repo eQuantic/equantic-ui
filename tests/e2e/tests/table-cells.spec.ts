@@ -75,10 +75,12 @@ test('no text of the payments table is drawn over another column, at any width (
  * Under it stand a `Select` that no box cuts and a table whose amounts, aligned to their column's end, are wider than it. All
  * of it is in a view 420 tall that scrolls.
  */
+const NAME = 'The Constantinople and Trebizond Trading Company of the East';
+
 async function mountTable(page: Page): Promise<void> {
   await open(page, '/');
   await hydration(page);
-  await page.evaluate(async () => {
+  await page.evaluate(async (name) => {
     const load = (name: string) => import(`@equantic/runtime/${name}.js`);
     const { StatefulComponent, Text, SizeValue, GridTrack, Column, Box, BoxStyle, ScrollView } =
       (await import('@equantic/runtime')) as Record<string, any>;
@@ -104,7 +106,7 @@ async function mountTable(page: Page): Promise<void> {
         column.add(new Box(new BoxStyle({ width: SizeValue.fixed(156), height: SizeValue.fixed(600) }), new Select(plans, 0, () => {})));
         column.add(new DataTable(
           [new DataColumn('Customer', GridTrack.flex()), new DataColumn('Total', GridTrack.fixed(48), 'end'), new DataColumn('Due', GridTrack.fixed(90))],
-          [new DataRow('total', [new Text('Ana'), new Text('$12,480.00'), new Text('12 Jul')])]));
+          [new DataRow('total', [new Text(name, null, null, 1), new Text('$12,480.00'), new Text('12 Jul')])]));
         return new ScrollView(column, 'vertical', { width: SizeValue.fill, height: SizeValue.fixed(420) });
       }
     }
@@ -113,7 +115,7 @@ async function mountTable(page: Page): Promise<void> {
     host.style.cssText = 'position: fixed; left: 20px; top: 80px; width: 420px; z-index: 9; background: white;';
     document.body.appendChild(host);
     new Probe().mount(host);
-  });
+  }, NAME);
   await nextFrames(page);
 }
 
@@ -237,4 +239,19 @@ test('an amount wider than its column starts in it, and is cut at its end (#2681
   expect(whole, 'the amount is wider than its column').toBeGreaterThan(48);
   expect({ start, shown }, 'its start stands where the cell\'s inset ends, and it shows up to the column\'s edge')
     .toEqual({ start: 12, shown: 48 });
+});
+
+test('a name of one line ends in an ellipsis where its cell\'s inset starts (#2681)', async ({ page }) => {
+  await mountTable(page);
+  const { look, room, wanted, past } = await page.locator('#table-probe').getByText(NAME).evaluate((text) => {
+    let cell = text as HTMLElement;
+    while (getComputedStyle(cell.parentElement!).display !== 'grid') cell = cell.parentElement!;
+    const { textOverflow, whiteSpace } = getComputedStyle(text);
+    return {
+      look: [textOverflow, whiteSpace], room: text.clientWidth, wanted: text.scrollWidth,
+      past: Math.round(text.getBoundingClientRect().right - cell.getBoundingClientRect().right),
+    };
+  });
+  expect(wanted, 'the name is wider than its cell').toBeGreaterThan(room);
+  expect({ look, past }).toEqual({ look: ['ellipsis', 'pre'], past: -12 });
 });

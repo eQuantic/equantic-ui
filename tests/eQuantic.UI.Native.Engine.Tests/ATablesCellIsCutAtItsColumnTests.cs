@@ -54,20 +54,21 @@ public class ATablesCellIsCutAtItsColumnTests
         PendingRows = 1,
     };
 
-    /// <summary>Six dp a character and no wrap, and each raster remembers its text: which text a draw command draws is read
-    /// from the texture it samples.</summary>
+    /// <summary>The engine's own stand-in measurer, which wraps and shortens as a shell's does, and a raster of what it
+    /// measured that remembers its text: which text a draw command draws is read from the texture it samples.</summary>
     private sealed class Typewriter : ITextMeasurer, ITextRasterizer
     {
         public Dictionary<byte[], string> TextOf { get; } = [];
 
         public TextMeasurement Measure(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines) =>
-            new(content.Length * 6f, style.LineHeight, style.LineHeight, [new MeasuredLine(content.Length * 6f, false)]);
+            ApproximateTextMeasurer.Instance.Measure(content, style, typeScale, maxWidth, maxLines);
 
         public TextRaster? Rasterize(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines, float scale,
             TextAlignment align)
         {
-            if (content.Length == 0) return null;
-            var (width, height) = (content.Length * 6, (int)style.LineHeight);
+            var measured = Measure(content, style, typeScale, maxWidth, maxLines);
+            var (width, height) = ((int)MathF.Ceiling(measured.Width), (int)MathF.Ceiling(measured.Height));
+            if (width == 0) return null;
             var alpha = new byte[width * height];
             TextOf[alpha] = content;
             return new TextRaster(width, height, alpha);
@@ -75,7 +76,10 @@ public class ATablesCellIsCutAtItsColumnTests
     }
 
     /// <summary>One text of a frame: where all of it would be, and the part its clip shows.</summary>
-    private sealed record Drawn(string Text, Rect Whole, Rect Shown);
+    private sealed record Drawn(string Text, Rect Whole, Rect Shown)
+    {
+        public bool IsCut => Whole.Width - Shown.Width > 0.01f || Whole.Height - Shown.Height > 0.01f;
+    }
 
     private sealed record Frame(PhotonHost Host, LayoutNode Root, DrawCommand[] Commands, List<Drawn> Texts)
     {
@@ -133,30 +137,51 @@ public class ATablesCellIsCutAtItsColumnTests
                     text.Shown.Right.Should().BeLessThanOrEqualTo(cell.Bounds.Right + 0.01f, $"\"{text.Text}\" ends in its column");
                 }
                 // A column that holds its content cuts nothing, and one of no width shows nothing.
-                if (column != 1 || customer > 400) frame.In(cell).Where(text => text.Shown != text.Whole).Should().BeEmpty();
+                if (column != 1 || customer > 400) frame.In(cell).Where(text => text.IsCut).Should().BeEmpty();
                 else if (customer == 0) frame.In(cell).Where(text => text.Shown.Width > 0).Should().BeEmpty();
             }
         }
-        frame.In(frame.Rows[0][1]).Select(text => text.Text).Should().Equal("CUSTOMER");
-        frame.In(frame.Rows[1][1]).Select(text => text.Text).Should().Contain(["Constantinople Trading", "#3841"]);
+        // The texts were found: the avatar's letters, which no line shortens, are drawn whatever the column has left.
+        frame.In(frame.Rows[1][1]).Select(text => text.Text).Should().Contain(customer == 0 ? ["AB"] : ["AB", "Constantinople Trading", "#3841"]);
+        frame.In(frame.Rows[1][2]).Select(text => text.Text).Should().Equal("Bank transfer");
     }
 
     /// <summary>A cell aligned to its end whose content does not fit starts at the cell's start, as any line that overflows
-    /// does (#2596), so what is cut is the content's end and its first digits show.</summary>
+    /// does (#2596), so what is cut is the content's end and its first digits show. A text alone in a cell is shortened to
+    /// it, so the amount stands in a box of its own width.</summary>
     [Fact]
     public void AnAmountWiderThanItsColumn_StartsInItAndIsCutAtItsEnd()
     {
+        var amount = new Box(new BoxStyle { Width = SizeValue.Fixed(90) }, new Text("$12,480.00", TypeRole.Caption, maxLines: 1));
         var table = new DataTable([new("Customer", GridTrack.Flex()), new("Amount", GridTrack.Fixed(48), TextAlignment.End)],
-            [new DataRow("a", [new Text("Ana"), new Text("$12,480.00", maxLines: 1)])]);
+            [new DataRow("a", [new Text("Ana"), amount])]);
 
         var frame = Draw(Open(table, 300));
 
         var cell = frame.Rows[1][1].Bounds;
         cell.Width.Should().Be(48);
-        var amount = frame.In(frame.Rows[1][1]).Should().ContainSingle().Subject;
-        amount.Whole.Left.Should().Be(cell.Left + Space.S3, "it starts where the cell's inset ends");
-        amount.Whole.Right.Should().BeGreaterThan(cell.Right, "and it is wider than its column");
-        amount.Shown.Right.Should().Be(cell.Right);
+        var text = frame.In(frame.Rows[1][1]).Should().ContainSingle().Subject;
+        text.Whole.Left.Should().Be(cell.Left + Space.S3, "it starts where the cell's inset ends");
+        text.Whole.Right.Should().BeGreaterThan(cell.Right, "and it is wider than its column");
+        text.Shown.Right.Should().Be(cell.Right);
+    }
+
+    /// <summary>What an app writes for a name that ends in an ellipsis rather than in the middle of a letter: a text of one
+    /// line, which a line shortens to the room its cell has.</summary>
+    [Theory]
+    [InlineData(48)]
+    [InlineData(80)]
+    public void ATextOfOneLine_IsShortenedToItsCell(float column)
+    {
+        var table = new DataTable([new("Customer", GridTrack.Fixed(column)), new("Due", GridTrack.Flex())],
+            [new DataRow("a", [new Text("Constantinople Trading", TypeRole.BodyM, maxLines: 1), new Text("12 Jul")])]);
+
+        var frame = Draw(Open(table, 300));
+
+        var cell = frame.Rows[1][0].Bounds;
+        var name = frame.In(frame.Rows[1][0]).Should().ContainSingle().Subject;
+        name.IsCut.Should().BeFalse("the line ends where the cell's inset starts, with its ellipsis");
+        name.Whole.Right.Should().BeApproximately(cell.Right - Space.S3, 0.01f);
     }
 
     [Fact]
@@ -174,7 +199,7 @@ public class ATablesCellIsCutAtItsColumnTests
 
         var items = frame.Texts.Where(text => text.Text is "Duplicate this row" or "Move to the archive").ToList();
         items.Should().HaveCount(2, "the press opened the menu");
-        items.Should().OnlyContain(text => text.Shown == text.Whole, "a panel is a layer of its own, that no box cuts");
+        items.Should().OnlyContain(text => !text.IsCut, "a panel is a layer of its own, that no box cuts");
         items.Should().OnlyContain(text => text.Whole.Top > cell.Bottom || text.Whole.Left < cell.Left, "and it stands past its cell");
     }
 

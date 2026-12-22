@@ -7,7 +7,8 @@ Closes #2681, a Bug under #2498. It stands on #2596's fix, which starts a line t
 A flexible column holds its share of the table whatever its cells ask for (#2554), down to nothing, and a cell drew all of
 its content all the same. In a payments row 624 wide the customers' column holds 80, and a name covers 86 of the payment
 method beside it. At 314 and 424, the row's widths in a window of 390 and of 500, the column has no width at all and every
-name is drawn over the methods. Photon draws the same.
+name is drawn over the methods. On Photon, which shortens a text to its line, a name reaches 20 past its column at 624, and at
+314 and 424 the customers' pictures stand over the methods.
 
 ## Prior art
 

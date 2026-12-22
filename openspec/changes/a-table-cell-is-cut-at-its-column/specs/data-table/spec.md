@@ -16,8 +16,13 @@ A `DataTable` SHALL cut what each cell draws at its column's edges, a heading an
 
 #### Scenario: An amount wider than its column
 
-- **WHEN** a column 48 wide, aligned to its end, holds `$12,480.00`
+- **WHEN** a column 48 wide, aligned to its end, holds `$12,480.00` drawn wider than it
 - **THEN** the amount starts 12 from the column's start, the cell's inset, and is cut at the column's end
+
+#### Scenario: A name of one line
+
+- **WHEN** a cell holds a text of one line, wider than the cell
+- **THEN** the text is shortened to the cell and ends in an ellipsis, where the cell's inset starts
 
 #### Scenario: A focused button in a cell
 
