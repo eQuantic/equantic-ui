@@ -147,7 +147,7 @@ public class RunProgramTests
             File.WriteAllText(program, "#!/bin/sh\necho started\n");
             File.SetUnixFileMode(program, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
             var held = new FileStream(program, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
-            var letGo = Task.Delay(TimeSpan.FromMilliseconds(300)).ContinueWith(_ => held.Dispose());
+            var letGo = System.Threading.Tasks.Task.Delay(TimeSpan.FromMilliseconds(300)).ContinueWith(_ => held.Dispose());
             var engine = new RecordingBuildEngine();
 
             var ran = new RunProgram { BuildEngine = engine, Program = program }.Execute();
