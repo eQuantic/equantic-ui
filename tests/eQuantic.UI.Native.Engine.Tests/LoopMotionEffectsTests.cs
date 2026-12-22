@@ -35,7 +35,9 @@ public class LoopMotionEffectsTests
     private static float[] LayerAlphas(DisplayList list) =>
         list.Commands.ToArray().Where(c => c.Kind == DrawCommandKind.BeginLayer).Select(c => c.StrokeWidth).ToArray();
 
-    private static Point Centre(Rect rect) => new(rect.X + (rect.Width / 2), rect.Y + (rect.Height / 2));
+    /// <summary>Where a dot 20 wide laid out at the origin has its centre. The scale is asked of this point and not of
+    /// the fill's own centre, whose edges the display list moves to whole device pixels (#1344).</summary>
+    private static readonly Point DotCentre = new(10, 10);
 
     [Fact]
     public void ADotThatPulses_IsScaledAboutItsCentre()
@@ -46,10 +48,9 @@ public class LoopMotionEffectsTests
         active.Should().BeTrue("a loop on screen keeps the frame active");
         fill.Transform.M11.Should().BeApproximately(1.25f, 1e-5f, "a quarter of a linear period from 1 to 2");
         fill.Transform.M22.Should().BeApproximately(1.25f, 1e-5f);
-        var centre = Centre(fill.Shape.Rect);
-        var drawn = fill.Transform.Transform(centre);
-        drawn.X.Should().BeApproximately(centre.X, 1e-3f, "the scale is about the node's centre, as CSS's transform-origin");
-        drawn.Y.Should().BeApproximately(centre.Y, 1e-3f);
+        var drawn = fill.Transform.Transform(DotCentre);
+        drawn.X.Should().BeApproximately(10, 1e-3f, "the scale is about the node's centre, as CSS's transform-origin");
+        drawn.Y.Should().BeApproximately(10, 1e-3f);
     }
 
     [Fact]
@@ -61,7 +62,7 @@ public class LoopMotionEffectsTests
         var (list, _) = RenderAt(column, timeMs: 500);
 
         var fill = Fills(list).Single();
-        var drawn = fill.Transform.Transform(Centre(fill.Shape.Rect));
+        var drawn = fill.Transform.Transform(DotCentre);
         drawn.X.Should().BeApproximately(10, 1e-3f, "the dot is 20 wide in a column of 200");
         drawn.Y.Should().BeApproximately(10, 1e-3f);
     }
