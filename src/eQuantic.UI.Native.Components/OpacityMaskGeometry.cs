@@ -6,7 +6,7 @@ namespace eQuantic.UI.Native.Components;
 /// <summary>
 /// The geometry of an <see cref="OpacityGradient"/> on the node's bounds, as the <see cref="Paint"/> a masked layer
 /// carries (#1938): each kind answers through the vocabulary's own formulas, <see cref="LinearOpacityGradient.Axis"/>
-/// and <see cref="RadialOpacityGradient.Radii"/>, moved to where the node stands, so Photon decides nothing the
+/// and <see cref="RadialExtent.RadiiOn"/>, moved to where the node stands, so Photon decides nothing the
 /// vocabulary does not and a kind added to the closed set is a build error here.
 /// <para>
 /// The paint carries geometry only: the opacities come from the stop texture, so its two colours are never mixed and
