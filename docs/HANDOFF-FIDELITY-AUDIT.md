@@ -3350,7 +3350,7 @@ the pill's 40 down.
 
   ```
   ThemeStylesheet.cs  css.AppendLine($".eq-spinner {{ opacity: 0; animation: eq-appear 1ms linear {Spinner.AppearDelayMs}ms forwards; }}");
-  EmitVisitor.Media.cs  motion.Active = true;\nvar phase = motion.TimeMs % Spinner.RevolutionMs / Spinner.RevolutionMs;   // EmitSpinner — no AppearDelayMs anywhere
+  EmitVisitor.Media.cs  motion.Active = true;\nvar phase = (float)(motion.TimeMs % Spinner.RevolutionMs) / Spinner.RevolutionMs;   // EmitSpinner — no AppearDelayMs anywhere
   ```
 
 ### B16 Skeleton · semantics · **CONFIRMED**
