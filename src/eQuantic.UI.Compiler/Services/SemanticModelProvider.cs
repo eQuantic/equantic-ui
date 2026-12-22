@@ -95,11 +95,33 @@ public class SemanticModelProvider
         if (_walkedTrees is null)
         {
             var trees = ProjectCompilationHelper.ParseSources(_walked.Where(file => ProjectTree(file) is null), JoinOptions);
-            var compilation = _projectCompilation.AddSyntaxTrees(trees);
+            var compilation = WithoutTheAssembliesOfItsSource(_projectCompilation.AddSyntaxTrees(trees));
             _walkedTrees = trees.ToDictionary(tree => FullPath(tree.FilePath), tree => (compilation, tree), StringComparer.Ordinal);
         }
         return _walkedTrees.TryGetValue(FullPath(path), out var found) ? found : null;
     }
+
+    /// <summary>
+    /// <paramref name="compilation"/> with every assembly whose public types its own files declare kept out of a
+    /// name's sight, behind an extern alias no file writes. The app's compilation references the libraries it is
+    /// handed the sources of, and beside those sources each of their types is there twice. C# takes the source's
+    /// where a file NAMES a type, and an extension method is called with none: <c>step.Of()</c> found the source's
+    /// and the assembly's, was bound to neither, and was written as a method of the number. The reference itself stays:
+    /// it is what says that a file is one of a library's own, whose unbound calls are not the app's to answer for.
+    /// </summary>
+    private static Compilation WithoutTheAssembliesOfItsSource(Compilation compilation) =>
+        compilation.WithReferences(compilation.References.Select(reference =>
+            compilation.GetAssemblyOrModuleSymbol(reference) is IAssemblySymbol library
+            && PublicTypes(library.GlobalNamespace).All(type =>
+                compilation.Assembly.GetTypeByMetadataName(NamedSourceTypes.ClrName(type)) is not null)
+                ? reference.WithAliases(["the_assembly_of_this_source"])
+                : reference));
+
+    /// <summary>The public types a namespace and those inside it declare, one at a time: the first that a source does
+    /// not declare says the assembly is not that source's.</summary>
+    private static IEnumerable<INamedTypeSymbol> PublicTypes(INamespaceSymbol space) =>
+        space.GetTypeMembers().Where(type => type.DeclaredAccessibility == Accessibility.Public)
+            .Concat(space.GetNamespaceMembers().SelectMany(PublicTypes));
 
     /// <summary>
     /// The tree of the file at <paramref name="path"/> with the text <paramref name="source"/>: the one the

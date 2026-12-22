@@ -20,7 +20,9 @@ Nothing it wrote was wrong, so no test saw it. The time grows with the modules t
   libraries as assemblies and holds none of their files, and each was bound alone, in a compilation made at each
   question: 2,618 for `samples/SharedLibrary`, an app of eight files, of which 2,587 for the libraries'. They share one
   now, the app's with all of them beside its own files, so a library's file finds what another of its files keeps
-  internal, as its own build does.
+  internal, as its own build does. The assembly built from those sources is referenced too, so that compilation keeps
+  every one whose public types the sources declare out of a name's sight: an extension method, called with no type named,
+  was found in both and bound to neither.
 - **A text the build does not hold is bound as it was.** An editor's buffer in the design engine and a file outside the
   build keep a tree of their own, which takes the place of the project's file.
 - **A file has one name in a build.** What the build lists and what it compiles are both named by the full path, so a
