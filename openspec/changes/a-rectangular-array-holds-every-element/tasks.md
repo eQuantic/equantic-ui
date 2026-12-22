@@ -19,5 +19,5 @@
 ## 3. Documentation
 
 - [x] 3.1 `docs/DIAGNOSTICS.md`, EQ2004
-- [ ] 3.2 The wiki's Supported Features, in its five languages
+- [x] 3.2 The wiki's Supported Features, in its five languages
 - [x] 3.3 The ledger entry, under `docs/ledger/`

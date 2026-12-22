@@ -163,6 +163,7 @@ public class RectangularArrayConformanceTests
         ("OfType", "var g = new object[,] { { 3, \"a\" }, { \"b\", 4 } }; return string.Join(\",\", g.OfType<string>());"),
         ("copied to an array", "var g = new[,] { { 3, 1 } }; var a = g.Cast<int>().ToArray(); a[0] = 9; return g[0, 0] + \"|\" + a.Length;"),
         ("cleared", "var g = new[,] { { 1, 2 }, { 3, 4 } }; Array.Clear(g); return g.Length + \"|\" + g[1, 1];"),
+        ("cleared by a cast", "var g = new[,] { { 1, 2 }, { 3, 4 } }; Array a = g; Array.Clear((int[,])a); return g.Length + \"|\" + g[1, 1];"),
         ("ToString", "var g = new int[1, 1]; return g.ToString() + $\"{g}\";"));
 
     [SkippableTheory, InlineData(true), InlineData(false)]

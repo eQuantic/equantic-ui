@@ -48,7 +48,7 @@ public class ArrayStaticStrategy : IConversionStrategy
         // reverses and searches no array of more than one dimension (RankException), so the rest is refused here.
         foreach (var argument in args)
         {
-            var array = Held(argument.Expression);
+            var array = Held(argument.Expression, context);
             if (context.SemanticHelper.GetType(array) is not IArrayTypeSymbol { Rank: > 1 } rectangular) continue;
             if (methodName == "Clear" && args.Count == 1)
                 return Ir.JsExprWriter.Write(Ir.JsExpr.Call(Ir.JsExpr.Member(context.Converter.ConvertIr(array), "clear"),
@@ -56,6 +56,17 @@ public class ArrayStaticStrategy : IConversionStrategy
             context.Report(node, ConversionSeverity.Error, "EQ2004",
                 $"'Array.{methodName}' over '{array}', an array of more than one dimension, has no JavaScript translation: "
                 + "only 'Array.Clear' of the whole array crosses. Read its elements with 'foreach' or by their indexes.");
+            return "undefined";
+        }
+
+        // A value typed 'Array' may hold one of any rank, and its type says neither that nor what an element starts as.
+        if (methodName == "Clear" && args.FirstOrDefault(argument => argument.NameColon?.Name.Identifier.ValueText == "array", args[0]) is var cleared
+            && context.SemanticHelper.GetType(Held(cleared.Expression, context)) is { } held and not IArrayTypeSymbol)
+        {
+            context.Report(node, ConversionSeverity.Error, "EQ2004",
+                $"'Array.Clear' of '{cleared.Expression}', a value of the type '{held.ToDisplayString()}', has no JavaScript translation: "
+                + "the type says neither how many dimensions the array has nor what its elements start as. Clear it by a variable "
+                + "of the array's own type, or cast it to that type.");
             return "undefined";
         }
 
@@ -245,11 +256,12 @@ public class ArrayStaticStrategy : IConversionStrategy
 
     public int Priority => 20; // Higher than StringStaticStrategy to handle static array methods
 
-    /// <summary>The value an argument hands, under the cast to <c>Array</c> a call may spell.</summary>
-    private static ExpressionSyntax Held(ExpressionSyntax argument) => argument switch
+    /// <summary>The value an argument hands, under the casts to <c>Array</c> a call may spell: the first one whose type
+    /// is an array's own, or the last one there is.</summary>
+    private static ExpressionSyntax Held(ExpressionSyntax argument, ConversionContext context) => argument switch
     {
-        ParenthesizedExpressionSyntax parenthesized => Held(parenthesized.Expression),
-        CastExpressionSyntax cast => Held(cast.Expression),
+        ParenthesizedExpressionSyntax parenthesized => Held(parenthesized.Expression, context),
+        CastExpressionSyntax cast when context.SemanticHelper.GetType(cast) is not IArrayTypeSymbol => Held(cast.Expression, context),
         _ => argument,
     };
 }

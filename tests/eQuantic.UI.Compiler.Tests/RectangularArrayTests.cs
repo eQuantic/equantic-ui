@@ -31,6 +31,11 @@ public class RectangularArrayTests
     [InlineData("Array.Reverse(new int[1, 2])", "'Array.Reverse'")]
     [InlineData("var i = Array.IndexOf((Array)new int[1, 2], 1)", "'Array.IndexOf'")]
     [InlineData("Array.Clear(new int[1, 2], 0, 1)", "'Array.Clear'")]
+    // A value typed Array says neither its rank nor what its elements start as, however the call names it.
+    [InlineData("Array.Clear(Array.CreateInstance(typeof(int), 2))", "'Array.Clear' of 'Array.CreateInstance(typeof(int), 2)'")]
+    [InlineData("Array.Clear(Array.CreateInstance(typeof(int), 2), 0, 1)", "'Array.Clear' of 'Array.CreateInstance(typeof(int), 2)'")]
+    [InlineData("Array.Clear(length: 1, array: Array.CreateInstance(typeof(int), 2), index: 0)", "'Array.Clear' of 'Array.CreateInstance(typeof(int), 2)'")]
+    [InlineData("Array.Clear((Array)Array.CreateInstance(typeof(int), 2).Clone())", "'Array.Clear' of '(Array)Array.CreateInstance(typeof(int), 2).Clone()'")]
     [InlineData("Array.Copy(new int[1, 2], new int[1, 2], 2)", "'System.Array.Copy'")]
     [InlineData("var c = new int[1, 2].Clone()", "'System.Array.Clone'")]
     [InlineData("var n = new int[1, 2].LongLength", "'System.Array.LongLength'")]
@@ -44,6 +49,16 @@ public class RectangularArrayTests
 
         refused.Code.Should().Be("EQ2004");
         refused.Message.Should().StartWith(named).And.Contain("has no JavaScript translation");
+    }
+
+    /// <summary>The way out that refusal names: a cast to the array's own type says what the clear needs.</summary>
+    [Theory]
+    [InlineData("Array.Clear((int[,])items.Cast<object>().First())")]
+    [InlineData("Array.Clear((Array)new int[1, 2])")]
+    public void AClearThatNamesItsType_Crosses(string use)
+    {
+        TestHelper.DiagnosticsFor(use).Should().BeEmpty();
+        TestHelper.ConvertExpression(use).Should().EndWith(".clear(() => 0)");
     }
 
     /// <summary>

@@ -98,8 +98,8 @@ public class ArrayStaticStrategyTests
     [Fact]
     public void ArrayClear_MapsToSplice()
     {
-        var result = TestHelper.ConvertExpression("Array.Clear(items)");
-        result.Should().Be("this.items.splice(0)");
+        var result = TestHelper.ConvertExpression("Array.Clear(input.Split(','))");
+        result.Should().EndWith(".splice(0)");
     }
 
     // ============ Array.Resize ============

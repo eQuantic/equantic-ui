@@ -44,4 +44,4 @@ the browser's array says nothing of its elements' type.
 #### Scenario: A test for an array
 
 - **WHEN** a component writes `o is int[,]`, `o is int[]` or `o as int[,]` of an `object`
-- **THEN** the build fails with EQ2004 naming the type, where the test was true of any value that is not null
+- **THEN** the build fails with EQ2004 naming the type and saying why no test can tell it, where the refusal named a package

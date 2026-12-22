@@ -14,7 +14,8 @@ What was right was mostly a read of a form with values.
 - **Creation with sizes.** Every write threw, and so did every read of a second index over an array of a reference type.
 - **`Length`, `foreach`, LINQ and a spread.** They saw the rows.
 - **An index out of a dimension** answered undefined where .NET throws `IndexOutOfRangeException`.
-- **A type test.** `o is int[,]`, `o is int[]` and `o as int[]` were written as a test for null, true of any value.
+- **A type test.** `o is int[,]`, `o is int[]` and `o as int[]` failed the build with EQ2004, which is right, under a
+  message about a package: it named an assembly with no name and offered to reference the project it comes from.
 - **Crossing.** `System.Text.Json` refuses the type, so a page's field of it was left out of the document, and a Server
   Action could neither take nor answer one.
 
@@ -42,8 +43,9 @@ members, and `g[1]` would answer an element C# has no way to ask for.
   array** answer as .NET's.
 - **It crosses**, as `{"lengths":[2,3],"items":[…]}`, to a page's field, and to and from a Server Action. What a browser
   sends is refused where the lengths are not the type's rank, cannot be created, or do not count the elements sent.
-- **What has no form is refused with EQ2004**, saying what to write: the other statics of `Array` over one, and a type
-  test of an array of any rank.
+- **What has no form is refused with EQ2004**, saying what to write: the other statics of `Array` over one, `Array.Clear`
+  of a value typed `Array`, which says neither the rank nor what an element starts as, and a type test of an array of any
+  rank, whose refusal says why in place of naming a package.
 
 Refusing the whole type was the other way the issue allows. It was not taken: a board, a grid or a matrix is ordinary
 C#, the class is small, and the flat form gives every answer .NET gives.
@@ -51,11 +53,11 @@ C#, the class is small, and the flat form gives every answer .NET gives.
 Rows of arrays were the other wire. They lose the columns of an array with no row, `new int[0, 3]`, and would have to be
 checked for rows of one length on the way in.
 
-**An app may meet one break.** A type test of an array, `o is int[]` or `o as string[]`, built before and was true of any
-value that is not null. It fails the build now. The browser's array says nothing of its elements' type, and a list and
-an array are the same value there.
+**An app may meet one break.** `Array.Clear` of a value typed `Array` built before, and took every element out of the array
+where .NET keeps its length and empties each one. It fails the build now, and clears by a variable of the array's own
+type or by a cast to it. A type test of an array failed the build before, and only what its refusal says changes.
 
-Not changed: `Array.Clear` of an array of one dimension.
+Not changed: `Array.Clear` of an array of one dimension by its own type, which is #2666.
 
 ## Impact
 
