@@ -1,29 +1,54 @@
 /**
- * A box that cuts what it holds (`BoxStyle.Clip`) stands at the start of its content, as it does on Photon. The browser
- * scrolls such a box to show a control the keyboard reaches past its edge, which a person needs, and leaves it there once
- * the keyboard has gone: a table's cell then showed the end of its content, and nothing a person does scrolls it back
- * (#2681). So a box the focus leaves goes back to its start.
+ * A box that cuts what it holds (`BoxStyle.Clip`) stands at the start of its content, as it does on Photon. A browser
+ * scrolls such a box all the same, and nothing a person does scrolls it back (#2681): to show a control the keyboard reaches
+ * past its edge, which a person needs for as long as the keyboard is there, and to follow a selection the keyboard takes past
+ * it. So a box that does not hold the focus goes back to its start, and one that does goes back when the focus leaves it, or
+ * when a render takes the focused control away, which no event says.
  */
+
+import { afterWrite } from '../shared/after-write';
 
 /** The class a layout box carries (`LAYOUT_BOX`): an app's own element that hides its overflow keeps its scroll. */
 const LAYOUT_BOX = 'eq-box';
 
-let installed = false;
+/** The boxes that cut and that the browser scrolled for what holds the focus in them. */
+const scrolled = new Set<Element>();
 
-function onFocusOut(event: FocusEvent): void {
-  // A window that loses the keyboard keeps its focused element, and the box what it shows of it.
-  const to = (event.relatedTarget as Element | null) ?? document.activeElement;
-  let box = (event.target as Element | null)?.parentElement ?? null;
-  for (; box && !(to && to !== document.body && box.contains(to)); box = box.parentElement) {
-    if (box.scrollLeft === 0 && box.scrollTop === 0) continue;
-    if (box.classList.contains(LAYOUT_BOX) && getComputedStyle(box).overflowX === 'hidden')
-      box.scrollTo(0, 0);
+/** Puts back every one of them that does not hold `focused`. */
+function putBack(focused: Element | null): void {
+  for (const box of scrolled) {
+    if (box.contains(focused)) continue;
+    scrolled.delete(box);
+    box.scrollTo(0, 0);
   }
 }
 
-/** Installs the page-wide listener once, called from the commit path. */
-export function installCutBoxReturn(): void {
-  if (installed || typeof document === 'undefined') return;
+function onScroll(event: Event): void {
+  const box = event.target;
+  if (!(box instanceof Element) || !box.classList.contains(LAYOUT_BOX)) return;
+  if (getComputedStyle(box).overflowX !== 'hidden') return;
+  scrolled.add(box);
+  putBack(document.activeElement);
+}
+
+function onFocusOut(event: FocusEvent): void {
+  // A window that loses the keyboard keeps its focused element, and the box what it shows of it.
+  putBack((event.relatedTarget as Element | null) ?? document.activeElement);
+}
+
+function commitCutBoxes(): void {
+  putBack(document.activeElement);
+}
+
+let installed = false;
+
+/** Called from the commit path: the boxes a render took the focus out of are put back once it is written, and the page-wide
+ * listeners are installed once. */
+export function scheduleCutBoxReturn(): void {
+  if (typeof document === 'undefined') return;
+  afterWrite(commitCutBoxes);
+  if (installed) return;
   installed = true;
+  document.addEventListener('scroll', onScroll, true);
   document.addEventListener('focusout', onFocusOut, true);
 }

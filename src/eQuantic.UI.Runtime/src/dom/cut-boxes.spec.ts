@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { installCutBoxReturn } from './cut-boxes';
+import { scheduleCutBoxReturn } from './cut-boxes';
 
-/** A box around two buttons, scrolled by 40 as a browser scrolls it to show the second, and a button after it. */
+/** A box around two buttons, and a button after it. */
 function page(
   className: string,
   overflow: string,
@@ -12,34 +12,62 @@ function page(
   const buttons = [0, 1, 2].map(() => document.createElement('button'));
   box.append(buttons[0], buttons[1]);
   document.body.append(box, buttons[2]);
-  buttons[1].focus();
-  box.scrollLeft = 40;
-  box.scrollTop = 12;
   return { box, buttons };
 }
 
-describe('a box that cuts goes back to its start when the focus leaves it (#2681)', () => {
-  beforeEach(() => installCutBoxReturn());
-  afterEach(() => {
+/** Scrolls `box` as a browser does, which tells the page once it has. */
+function scroll(box: HTMLElement): void {
+  box.scrollLeft = 40;
+  box.scrollTop = 12;
+  box.dispatchEvent(new Event('scroll'));
+}
+
+const standsAt = (box: HTMLElement) => [box.scrollLeft, box.scrollTop];
+
+/** What the end of a pass queued has run. */
+const written = () => new Promise<void>((done) => setTimeout(done));
+
+describe('a box that cuts stands at its start unless the focus is in it (#2681)', () => {
+  beforeEach(() => scheduleCutBoxReturn());
+  afterEach(async () => {
     document.body.innerHTML = '';
+    await written();
   });
 
-  it('goes back when the focus moves out, or is lost', () => {
+  it('shows the control the keyboard is on, and goes back when the focus moves out, or is lost', () => {
     for (const leave of [
       (buttons: HTMLButtonElement[]) => buttons[2].focus(),
-      (buttons: HTMLButtonElement[]) => buttons[1].blur(),
+      () => (document.activeElement as HTMLElement).blur(),
     ]) {
       const { box, buttons } = page('eq-box', 'hidden');
+      buttons[1].focus();
+      scroll(box);
+      expect(standsAt(box)).toEqual([40, 12]);
+      buttons[0].focus();
+      expect(standsAt(box), 'the focus moved inside it').toEqual([40, 12]);
       leave(buttons);
-      expect([box.scrollLeft, box.scrollTop]).toEqual([0, 0]);
+      expect(standsAt(box)).toEqual([0, 0]);
       document.body.innerHTML = '';
     }
   });
 
-  it('stays where it is while the focus moves inside it', () => {
+  it('goes back at once when it was not the focus that scrolled it, as a selection past its edge does', () => {
     const { box, buttons } = page('eq-box', 'hidden');
-    buttons[0].focus();
-    expect([box.scrollLeft, box.scrollTop]).toEqual([40, 12]);
+    scroll(box);
+    expect(standsAt(box), 'nothing has the focus').toEqual([0, 0]);
+    buttons[2].focus();
+    scroll(box);
+    expect(standsAt(box), 'something else has it').toEqual([0, 0]);
+  });
+
+  it('goes back once a render has taken the focused control away, which no event says', async () => {
+    const { box, buttons } = page('eq-box', 'hidden');
+    buttons[1].focus();
+    scroll(box);
+    buttons[1].remove();
+    scheduleCutBoxReturn();
+    await written();
+    expect(standsAt(box)).toEqual([0, 0]);
   });
 
   it.each([
@@ -47,7 +75,9 @@ describe('a box that cuts goes back to its start when the focus leaves it (#2681
     ["an app's own element", 'gallery', 'hidden'],
   ])('leaves the scroll of %s to it', (_, className, overflow) => {
     const { box, buttons } = page(className, overflow);
+    buttons[1].focus();
+    scroll(box);
     buttons[2].focus();
-    expect([box.scrollLeft, box.scrollTop]).toEqual([40, 12]);
+    expect(standsAt(box)).toEqual([40, 12]);
   });
 });

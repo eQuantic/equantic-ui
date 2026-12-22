@@ -2,7 +2,7 @@
 
 ### Requirement: A box that cuts its content cuts no panel opened inside it
 
-A panel opened inside a box with `Clip` SHALL be drawn whole, at the place its placement gives it against its anchor, on the web as on Photon: a menu, a listbox, a calendar and a tooltip alike. It SHALL follow its anchor whatever moves it, a scroll or a change of the page's layout that renders nothing, SHALL be cut with its anchor when a scroller hides the anchor, and SHALL be as wide as its anchor where `MatchAnchorWidth` says so. A panel that no such box cuts SHALL keep the place the stylesheet gives it, with nothing written on it. A closed panel that stays mounted SHALL stay in its box, and inside the viewport's edges as an open one does. A scroller that holds a panel's anchor with no box that cuts between them SHALL cut the panel as it cuts the rest of its content.
+A panel opened inside a box with `Clip` SHALL be drawn whole, at the place its placement gives it against its anchor, on the web as on Photon: a menu, a listbox, a calendar and a tooltip alike. It SHALL follow its anchor whatever moves it, a scroll or a change of the page's layout that renders nothing, SHALL be placed again when it changes size by itself, SHALL be cut with its anchor when a scroller hides the anchor, a scroller outside the dialog the panel is in not being one, and SHALL be as wide as its anchor where `MatchAnchorWidth` says so. On the web, where what such a panel holds past the window's bottom edge nothing scrolls to, it SHALL come up to end `ViewportInset` above that edge, or where its anchor ends when that is lower, and SHALL be no taller than the window less that inset at both ends, scrolling inside. A panel that no such box cuts SHALL keep the place the stylesheet gives it, with nothing written on it. A closed panel that stays mounted SHALL stay in its box, and inside the viewport's edges as an open one does. A scroller that holds a panel's anchor with no box that cuts between them SHALL cut the panel as it cuts the rest of its content.
 
 #### Scenario: A list opened in the last row of a table
 
@@ -18,6 +18,21 @@ A panel opened inside a box with `Clip` SHALL be drawn whole, at the place its p
 
 - **WHEN** that list is open and something above the table grows by 37, with no scroll and no render
 - **THEN** the list stands under its field still
+
+#### Scenario: A list opened near the bottom of the window
+
+- **WHEN** the field of that list ends 40 above the window's bottom edge
+- **THEN** the list is drawn whole, and ends 8 above the edge
+
+#### Scenario: A list in a table of a dialog
+
+- **WHEN** a row of a scroller 200 wide shows a layer over the page, and a `Select` in a table of that layer, which stands outside the scroller, is opened
+- **THEN** the list is drawn whole at its field
+
+#### Scenario: A tooltip that grows
+
+- **WHEN** a tooltip shown in a cell, whose end is at its anchor's end, gets wider with no render
+- **THEN** its end is at its anchor's end still
 
 #### Scenario: A list no box cuts
 

@@ -208,6 +208,69 @@ test('a list opened in a cell follows its field when the page moves it, with no 
   expect(await panelOf(page, 'Enterprise'), 'moved down').toMatchObject({ covered: 0, start: 0, under: 4 });
 });
 
+test('a list opened near the bottom of the window comes up into it (#2681)', async ({ page }) => {
+  await mountTable(page);
+  const field = page.locator('#table-probe').getByRole('combobox').nth(2);
+  const { y, height } = (await field.boundingBox())!;
+  // The probe stands still whatever the window's height, and leaves the list 40 under its field.
+  const bottom = Math.ceil(y + height) + 40;
+  await page.setViewportSize({ width: 1280, height: bottom });
+
+  await field.click();
+  expect((await panelOf(page, 'Enterprise'))!.covered, 'the whole list shows').toBe(0);
+  const panel = page.locator('#table-probe .eq-anchor-panel', { hasText: 'Enterprise' });
+  const box = (await panel.boundingBox())!;
+  expect(Math.round(box.y + box.height), 'it ends 8 above the window\'s edge').toBe(bottom - 8);
+});
+
+test('a tooltip that grows once it is shown stays at its anchor (#2681)', async ({ page }) => {
+  await mountTable(page);
+  await page.locator('#table-probe').getByRole('button', { name: '?' }).first().hover();
+  await expect.poll(() => panelOf(page, 'A sentence')).toMatchObject({ covered: 0, end: 0 });
+
+  // What a picture that arrives in it does, or a font: it is wider, and nothing renders. It ends where its anchor does.
+  await page.locator('#table-probe .eq-anchor-panel', { hasText: 'A sentence' }).first()
+    .evaluate((panel) => ((panel.firstElementChild as HTMLElement).style.paddingLeft = '60px'));
+  expect(await panelOf(page, 'A sentence'), 'wider').toMatchObject({ covered: 0, end: 0 });
+});
+
+test('a list opened in a table of a dialog, or of a scaled box, is drawn whole at its field (#2681)', async ({ page }) => {
+  await open(page, '/');
+  await hydration(page);
+  await page.evaluate(async () => {
+    const load = (name: string) => import(`@equantic/runtime/${name}.js`);
+    const { StatefulComponent, Text, SizeValue, GridTrack, Column, Box, BoxStyle, ScrollView, Overlay } =
+      (await import('@equantic/runtime')) as Record<string, any>;
+    const [{ DataTable }, { DataColumn }, { DataRow }, { Select }] = await Promise.all(
+      ['DataTable', 'DataColumn', 'DataRow', 'Select'].map(load));
+    const table = (plan: string) => new DataTable([new DataColumn('Customer', GridTrack.flex()), new DataColumn('Plan', GridTrack.fixed(180))],
+      [new DataRow('a', [new Text('Ana'), new Box(new BoxStyle({ width: SizeValue.fill }), new Select([`${plan} Free`, `${plan} Enterprise`], 0, () => {}))])]);
+
+    // A list 200 wide that scrolls, one of whose rows shows a layer over the page, as a row that opens a dialog does.
+    class Probe extends StatefulComponent {
+      build() {
+        const column = new Column(0, 'start', 'start', false, null, null, { width: SizeValue.fill });
+        column.add(new Box(new BoxStyle({ width: SizeValue.fill, transform: { scaleX: 0.8, scaleY: 0.8 } }), table('Scaled')));
+        const layer = new Box(new BoxStyle({ width: SizeValue.fixed(400), height: SizeValue.fixed(200) }), table('Dialog'));
+        column.add(new Overlay(layer));
+        return new ScrollView(column, 'vertical', { width: SizeValue.fill, height: SizeValue.fixed(300) });
+      }
+    }
+    const host = document.createElement('div');
+    host.id = 'table-probe';
+    host.style.cssText = 'position: fixed; left: 700px; top: 80px; width: 400px; z-index: 9; background: white;';
+    document.body.appendChild(host);
+    new Probe().mount(host);
+  });
+  await nextFrames(page);
+  const place = { covered: 0, start: 0, end: 0 };
+  for (const table of ['Dialog', 'Scaled']) {
+    await page.locator('#table-probe').getByText(`${table} Free`, { exact: true }).first().click({ force: true });
+    expect(await panelOf(page, `${table} Enterprise`), table).toMatchObject(place);
+    await page.keyboard.press('Escape');
+  }
+});
+
 test('a cell the keyboard scrolled to a control past its edge goes back to its start (#2681)', async ({ page }) => {
   await mountTable(page);
   const probe = page.locator('#table-probe');
@@ -226,7 +289,31 @@ test('a cell the keyboard scrolled to a control past its edge goes back to its s
 
   await page.keyboard.press('Tab');
   await expect(probe.getByRole('button', { name: 'Note' })).toBeFocused();
-  expect(await startOf(), 'the keyboard left the cell').toBe(12);
+  await expect.poll(startOf, { message: 'the keyboard left the cell' }).toBe(12);
+});
+
+test('a cell a text selection scrolled goes back to its start (#2681)', async ({ page }) => {
+  await mountTable(page);
+  await scrollTo(page, 800);
+  await nextFrames(page);
+  const amount = page.locator('#table-probe').getByText('$12,480.00');
+  const cell = await amount.evaluateHandle((text) => {
+    let cell = text.parentElement!;
+    while (getComputedStyle(cell).overflowX !== 'hidden') cell = cell.parentElement!;
+    cell.addEventListener('scroll', () => (cell.dataset.scrolled = 'yes'));
+    return cell;
+  });
+
+  // The amount is wider than its cell: a person selects a part of it, and then more with the keyboard. The
+  // cell holds no control, so no focus leaves it afterwards.
+  const { x, y, height } = (await cell.boundingBox())!;
+  await page.mouse.move(x + 13, y + height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x + 34, y + height / 2, { steps: 4 });
+  await page.mouse.up();
+  for (let more = 0; more < 7; more++) await page.keyboard.press('Shift+ArrowRight');
+  await expect.poll(() => cell.evaluate((box) => box.dataset.scrolled), { message: 'the browser follows the selection' }).toBe('yes');
+  await expect.poll(() => cell.evaluate((box) => box.scrollLeft), { message: 'the cell shows its start' }).toBe(0);
 });
 
 test('the ring of a focused button and the handle of a column are drawn whole in a cell (#2681)', async ({ page }) => {

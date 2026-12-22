@@ -26,7 +26,7 @@ import { commitShortcuts, type ShortcutDeclarer } from '../dom/shortcuts';
 import { commitFocusTraps } from '../dom/focus-trap';
 import { commitFocus } from '../dom/focus-commit';
 import { afterWrite } from './after-write';
-import { installCutBoxReturn } from '../dom/cut-boxes';
+import { scheduleCutBoxReturn } from '../dom/cut-boxes';
 import { installHoverRevealSuppression } from '../dom/hover-reveal';
 import { commitAnchoredPanels } from '../dom/anchor-inset';
 import { attachCameraStreams } from './devices/camera';
@@ -197,7 +197,7 @@ export function exitPass(shortcutsDeclaredBy?: ShortcutDeclarer): void {
   // removed is gone before the focus moves, and a node first shown by the pass is attached (#1897).
   afterWrite(commitFocus);
   installHoverRevealSuppression();
-  installCutBoxReturn();
+  scheduleCutBoxReturn();
   // An anchored panel past the viewport's start or end edge moves back inside once the pass is written and its box
   // can be measured (#1933), as Photon's realizer moves it once its layer is laid out.
   afterWrite(commitAnchoredPanels);

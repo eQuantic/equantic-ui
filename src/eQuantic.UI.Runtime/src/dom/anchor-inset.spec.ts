@@ -126,10 +126,11 @@ function hung(at: { x: number; y: number }, [width, height]: number[]): HTMLElem
   host.getBoundingClientRect = () => new DOMRect(at.x, at.y, 100, 30);
   Object.defineProperty(host, 'offsetWidth', { value: 100 });
   panel.getBoundingClientRect = () => {
-    const { position, left, top, translate } = panel.style;
+    const { position, left, top, translate, maxHeight } = panel.style;
     const [x, y] =
       position === 'fixed' ? [Number.parseFloat(left), Number.parseFloat(top)] : [at.x, at.y + 34];
-    return new DOMRect(x + Number.parseFloat(translate || '0'), y, width, height);
+    const shown = Math.min(height, Number.parseFloat(maxHeight || 'Infinity'));
+    return new DOMRect(x + Number.parseFloat(translate || '0'), y, width, shown);
   };
   return panel;
 }
@@ -286,5 +287,94 @@ describe('a panel leaves a box that cuts it (#2681)', () => {
     at.y = 70;
     commitAnchoredPanels();
     expect(where(tip)).toEqual(['fixed', 40, 104]);
+  });
+
+  it('comes up into the window from below its edge, and leaves with a host that leaves it', async () => {
+    viewport(1280);
+    const inside = window.innerHeight - ANCHOR_VIEWPORT_INSET;
+    const at = { x: 40, y: inside - 60 };
+    const panel = hung(at, [160, 120]);
+    const cell = boxAt('hidden', [30, 0, 120, 50], panel.parentElement!);
+    cell.getBoundingClientRect = () => new DOMRect(30, at.y - 10, 120, 50);
+    commitAnchoredPanels();
+    expect(where(panel)).toEqual(['fixed', 40, inside - 120]);
+    // Its host is 30 tall: past the edge, the panel ends where its host does, so the two leave the window together.
+    at.y = inside + 200;
+    await frames();
+    expect(where(panel)).toEqual(['fixed', 40, inside + 200 + 30 - 120]);
+  });
+
+  it('is no taller than the window leaves it, and scrolls inside from there', () => {
+    viewport(1280);
+    const panel = hung({ x: 40, y: 60 }, [160, window.innerHeight]);
+    boxAt('hidden', [30, 50, 120, 50], panel.parentElement!);
+    commitAnchoredPanels();
+    expect(where(panel)).toEqual(['fixed', 40, ANCHOR_VIEWPORT_INSET]);
+    expect(panel.style.maxHeight).toBe(`${window.innerHeight - 2 * ANCHOR_VIEWPORT_INSET}px`);
+  });
+
+  it("is a dialog's own, whatever scrolls around the dialog in the document", () => {
+    viewport(1280);
+    const panel = hung({ x: 640, y: 60 }, [160, 120]);
+    const cell = boxAt('hidden', [630, 50, 120, 50], panel.parentElement!);
+    const layer = boxAt('visible', [0, 0, 1280, 720], cell);
+    // A list 240 wide that scrolls, one of whose rows opened the dialog.
+    boxAt('auto', [0, 0, 240, 720], layer);
+    commitAnchoredPanels();
+    expect(panel.style.position, 'the list hides what stands past it').toBe('');
+    layer.style.position = 'fixed';
+    commitAnchoredPanels();
+    expect(where(panel)).toEqual(['fixed', 640, 94]);
+  });
+
+  it('is forgotten when a pass gives its element to other content, whose own style stays', () => {
+    viewport(1280);
+    const [bare, styled] = [hung({ x: 40, y: 60 }, [160, 120]), hung({ x: 40, y: 60 }, [160, 120])];
+    for (const panel of [bare, styled]) boxAt('hidden', [30, 50, 120, 50], panel.parentElement!);
+    commitAnchoredPanels();
+    expect([bare.style.position, styled.style.position]).toEqual(['fixed', 'fixed']);
+    bare.className = 'eq-box';
+    styled.className = 'eq-box';
+    styled.setAttribute('style', 'position: fixed; top: 4px;');
+    commitAnchoredPanels();
+    expect([bare.style.cssText, styled.style.cssText]).toEqual(['', 'position: fixed; top: 4px;']);
+  });
+
+  it('stands at its placement inside a box that a transform scales', () => {
+    viewport(1280);
+    const panel = hung({ x: 40, y: 60 }, [160, 120]);
+    boxAt('hidden', [30, 50, 120, 50], panel.parentElement!);
+    // The scaled box starts at 20, 10, and draws at 0.8 across and at 2 down what is written inside it.
+    const drawn = (from: number, written: string, scale: number) =>
+      from + Number.parseFloat(written) * scale;
+    panel.getBoundingClientRect = () => {
+      const { position, left, top } = panel.style;
+      return position === 'fixed'
+        ? new DOMRect(drawn(20, left, 0.8), drawn(10, top, 2), 160, 120)
+        : new DOMRect(40, 94, 160, 120);
+    };
+    commitAnchoredPanels();
+    expect(panel.getBoundingClientRect().x).toBeCloseTo(40);
+    expect(panel.getBoundingClientRect().y).toBeCloseTo(94);
+  });
+
+  it('is placed again when what it holds grows, with no pass: one above its host grows upward', async () => {
+    viewport(1280);
+    let height = 30;
+    const panel = hung({ x: 40, y: 400 }, [160, 30]);
+    boxAt('hidden', [30, 390, 120, 50], panel.parentElement!);
+    Object.defineProperty(panel, 'offsetHeight', { get: () => height });
+    panel.getBoundingClientRect = () => {
+      const { position, left, top } = panel.style;
+      return position === 'fixed'
+        ? new DOMRect(Number.parseFloat(left), Number.parseFloat(top), 160, height)
+        : new DOMRect(40, 400 - 4 - height, 160, height);
+    };
+    commitAnchoredPanels();
+    expect(where(panel)).toEqual(['fixed', 40, 366]);
+    // A picture 80 tall arrives in it.
+    height = 110;
+    await frames();
+    expect(where(panel)).toEqual(['fixed', 40, 286]);
   });
 });
