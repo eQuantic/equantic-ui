@@ -133,8 +133,8 @@ ProgressBar  Box.Background  Colors(Warning).Base  #2572
 ProgressBar  Box.Background  FocusRing  #2572
 ProgressBar  Box.Background  Transparent  #2572
 ProgressBar  LoopMotion.DurationMs  1200  #2572
-ProgressBar  LoopMotion.FromX  -0.35  #2572
-ProgressBar  LoopMotion.ToX  1.05  #2572
+ProgressBar  LoopMotion.From  -0.35  #2572
+ProgressBar  LoopMotion.To  1.05  #2572
 PullToRefresh  Box.Background  Background  #2572
 PullToRefresh  Row.Height  64  #2572
 PullToRefresh  Spinner.Color  Colors(Primary).Base  #2572
@@ -157,8 +157,8 @@ Skeleton  Box.CornerRadius.TopLeft  999  #2572
 Skeleton  Box.CornerRadius.TopRight  999  #2572
 Skeleton  Box.Gradient.ViaPosition  0.5  #2572
 Skeleton  LoopMotion.DurationMs  1400  #2572
-Skeleton  LoopMotion.FromX  -1  #2572
-Skeleton  LoopMotion.ToX  1  #2572
+Skeleton  LoopMotion.From  -1  #2572
+Skeleton  LoopMotion.To  1  #2572
 Slider  Box.Background  BorderStrong  #2572
 Slider  Box.Background  Colors(Destructive).Base  #2572
 Slider  Box.Background  Colors(Info).Base  #2572
