@@ -17,8 +17,6 @@ public sealed class FormulaCalculator : ISheetCalculator
     private readonly FormulaCatalog _catalog;
     private readonly FormulaGraph _graph = new();
     private readonly Func<double> _random;
-    private SheetDocument? _holder;
-    private FormulaEvaluator? _evaluator;
     private FormulaEntryAssist? _assist;
 
     /// <summary>A calculator over <paramref name="catalog"/>, <see cref="FormulaCatalog.Standard"/> when none is given,
@@ -31,20 +29,12 @@ public sealed class FormulaCalculator : ISheetCalculator
     }
 
     /// <inheritdoc />
-    public SheetDocument? Holder
-    {
-        get => _holder;
-        set
-        {
-            _holder = value;
-            _evaluator = null;
-        }
-    }
+    public SheetDocument? Holder { get; set; }
 
     /// <inheritdoc />
     /// <remarks>The assist reads the entry in the culture's form, with the words for true and false of the document that
     /// holds the calculator, so it answers once a document holds it, and null before.</remarks>
-    public ISheetEntryAssist? Assist => _holder is null ? null : _assist ??= new FormulaEntryAssist(this, _catalog);
+    public ISheetEntryAssist? Assist => Holder is null ? null : _assist ??= new FormulaEntryAssist(this, _catalog);
 
     /// <inheritdoc />
     public bool Claims(string input) => input.Length > 0 && input[0] == '=';
@@ -67,11 +57,8 @@ public sealed class FormulaCalculator : ISheetCalculator
     }
 
     /// <inheritdoc />
-    public void Recalculate(SheetRecalculation step)
-    {
-        _evaluator ??= new FormulaEvaluator(step.Document, _catalog);
-        new FormulaWalk(_graph, _evaluator, step, _random).Run();
-    }
+    public void Recalculate(SheetRecalculation step) =>
+        new FormulaWalk(_graph, new FormulaEvaluator(step.Document, _catalog), step, _random).Run();
 
     /// <inheritdoc />
     public IReadOnlyList<CellRef> Circular
@@ -96,7 +83,7 @@ public sealed class FormulaCalculator : ISheetCalculator
     }
 
     /// <summary>The words for true and false the sheet reads and writes.</summary>
-    private SheetValueReader Words() => _holder is { } holder ? holder.Reader : SheetValueReader.Default;
+    private SheetValueReader Words() => Holder is { } holder ? holder.Reader : SheetValueReader.Default;
 
     /// <summary>The form the person types in, read now: the culture's punctuation, the sheet's words and the functions'
     /// names in the interface's language.</summary>

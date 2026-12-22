@@ -124,6 +124,12 @@ public class SheetValueReaderTests
     [InlineData(60d, "2/28/1900")]
     [InlineData(61d, "3/1/1900")]
     [InlineData(45322d, "1/31/2024")]
+    [InlineData(2958465d, "12/31/9999")]
+    // Outside the calendar, where arithmetic may take a date, Excel fills the cell with #.
+    [InlineData(2958466d, "####")]
+    [InlineData(1e15, "####")]
+    [InlineData(-1d, "####")]
+    [InlineData(-0.5, "####")]
     public void ASerial_IsWrittenAsExcelsDay(double serial, string written)
     {
         var before = CultureInfo.CurrentCulture;

@@ -80,6 +80,21 @@ public class FormulaArrayTests
         value.Should().Be(Number(expected));
     }
 
+    /// <summary>A function that orders the values writes each place of the array out, the empty rows past the last held one
+    /// too, so it holds no more of them than an array may.</summary>
+    [Theory]
+    [InlineData("=MEDIAN(B:Z*1)")]
+    [InlineData("=LARGE(B:Z*1,1)")]
+    [InlineData("=STDEV.S(B:Z*1)")]
+    public void ValuesReadOneByOne_PastAnArraysLimit_AreNum(string formula)
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+
+        Sheet().Evaluate(formula, at: "AG9").Should().Be(Error(SheetError.Number));
+
+        clock.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(1));
+    }
+
     [Fact]
     public void AWholeColumnBesideAShorterRange_IsNotAvailablePastIt()
     {

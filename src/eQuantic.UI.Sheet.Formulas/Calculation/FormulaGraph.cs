@@ -191,7 +191,8 @@ internal sealed class FormulaGraph
         return cone;
     }
 
-    /// <summary>The cells of <paramref name="cone"/> that are on a cycle, among those no ordering reached.</summary>
+    /// <summary>The cells of <paramref name="cone"/> that are on a cycle, among those no ordering reached, but for the cycles
+    /// a cell still to be evaluated may make larger (<see cref="FormulaCycles"/>).</summary>
     public List<FormulaVertex> CyclesOf(List<FormulaVertex> cone) => _cycles.Find(cone);
 
     /// <summary>Keeps which cells are on a cycle after a walk that found <paramref name="found"/>: those of earlier walks

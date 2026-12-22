@@ -34,6 +34,11 @@ internal sealed class FormulaStep
     /// <summary>The ranges whose held cells a formula of the step has read, kept for the others.</summary>
     public FormulaRangeCache Ranges { get; } = new();
 
+    /// <summary>The number each text a formula of the step read as one is, <see cref="double.NaN"/> for one that is none: a
+    /// column of conditional sums asks it of the same texts in every formula, and reading a text in the culture costs a
+    /// thousand times what looking it up does.</summary>
+    public Dictionary<string, double> Numbers { get; } = new();
+
     /// <summary>The cells the evaluation in hand found the walk still owes, empty when its answer stands.</summary>
     public IReadOnlyList<CellRef> Awaited => _awaited;
 

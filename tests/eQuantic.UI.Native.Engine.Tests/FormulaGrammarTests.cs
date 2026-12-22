@@ -88,6 +88,8 @@ public class FormulaGrammarTests
         sheet.Evaluate("=false").Should().Be(SheetValue.FromBoolean(false));
         sheet.Evaluate("=#N/A").Should().Be(SheetValue.FromError(SheetError.NotAvailable));
         sheet.Evaluate("=#div/0!").Should().Be(SheetValue.FromError(SheetError.DivideByZero));
+        sheet.Evaluate("=#N/A/2").Should().Be(SheetValue.FromError(SheetError.NotAvailable), "the code ends before the slash that divides");
+        sheet.Evaluate("=IFERROR(#DIV/0!/2,7)").Should().Be(SheetValue.FromNumber(7));
         sheet.Evaluate("=$A$1+A$1+$A1", at: "B1").Should().Be(SheetValue.FromNumber(6));
         sheet.Evaluate("=SUM(A:A)", at: "B1").Should().Be(SheetValue.FromNumber(5));
         sheet.Evaluate("=SUM(1:2)", at: "B5").Should().Be(SheetValue.FromNumber(5));
@@ -249,6 +251,11 @@ public class FormulaGrammarTests
         var tooLong = "=1" + string.Concat(Enumerable.Repeat("+1", 4200));
         FormulaTestSupport.Problem(tooLong).Should().Be(SheetEntryProblem.Size);
 
+        FormulaTestSupport.Problem("=1" + new string('%', FormulaParser.MaxDepth)).Should().Be(SheetEntryProblem.None);
+        FormulaTestSupport.Problem("=1" + new string('%', FormulaParser.MaxDepth + 1)).Should().Be(SheetEntryProblem.Size,
+            "a percent of a percent is a level, which the evaluation recurses into");
+        FormulaTestSupport.Problem("=" + string.Join("+", Enumerable.Repeat("1%", 500))).Should().Be(SheetEntryProblem.None,
+            "a level is left with its operand");
         var deep = (int depth) => "=" + new string('(', depth) + "1" + new string(')', depth);
         FormulaTestSupport.Problem(deep(FormulaParser.MaxDepth)).Should().Be(SheetEntryProblem.None);
         FormulaTestSupport.Problem(deep(FormulaParser.MaxDepth + 1)).Should().Be(SheetEntryProblem.Size);

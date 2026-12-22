@@ -309,13 +309,17 @@ public sealed class FormulaArguments
     }
 
     /// <summary>The values of the cells the argument stands for, a range's held cells row by row: the cells that hold
-    /// nothing are not in it (<see cref="Size"/> counts them). Errors are values here and are not recorded.</summary>
+    /// nothing are not in it (<see cref="Size"/> counts them). Errors are values here and are not recorded, but for the
+    /// <c>#NUM!</c> of an array that holds more values than one may.</summary>
     public List<SheetValue> Values(int index)
     {
         if (!There(index)) return new List<SheetValue>();
         var operand = At(index);
         if (operand.IsReference) return _grid.Held(operand.Area);
-        return operand.Array is { } array ? array.Values() : new List<SheetValue> { operand.Value };
+        if (operand.Array is not { } array) return new List<SheetValue> { operand.Value };
+        if (array.Values() is { } values) return values;
+        Record(SheetError.Number);
+        return new List<SheetValue>();
     }
 
     /// <summary>The serial of the date or the time of day the argument's text is written as

@@ -58,6 +58,8 @@ op.concat.text	="a"&"b"
 op.concat.number	=1&2		the text 12
 op.concat.bool	=TRUE&"x"		TRUEx
 op.concat.error	="a"&NA()		#N/A
+op.concat.limit	=LEN(REPT("x",32766)&"y")		32767
+op.concat.limit.past	=REPT("x",32767)&"y"		more than a cell holds: #VALUE!
 op.add.float	=0.1+0.2		0.30000000000000004 stored; 0.3 shown
 op.cmp.float	=0.1+0.2=0.3		equal to the fifteen digits Excel keeps: TRUE
 op.cmp.float.sub	=1.1-1-0.1=0		
@@ -110,6 +112,8 @@ lit.text.quote	="say ""hi"""		say "hi"
 lit.true	=TRUE		
 lit.false	=FALSE		
 lit.error.na	=#N/A		
+lit.error.divided	=#N/A/2		the code ends before the slash: #N/A
+lit.error.divided.div	=IFERROR(#DIV/0!/2,7)		7
 lit.error.div	=#DIV/0!		
 lit.error.value	=#VALUE!		
 lit.error.ref	=#REF!		
@@ -401,6 +405,9 @@ concat.range.empty	=CONCAT(C{row}:F{row})	a||c|d	acd
 concat.error	=CONCAT(C{row}:E{row})	1|#N/A|x	#N/A
 concat.number	=CONCAT(1.5,2)		1.52
 concat.date	=CONCAT(C{row})	d:2024-01-31	45322
+concat.limit	=LEN(CONCAT(REPT("x",32766),"y"))		32767
+concat.limit.past	=CONCAT(REPT("x",32767),"y")		#VALUE!
+concatenate.limit.past	=CONCATENATE(REPT("x",32767),"y")		#VALUE!
 concatenate.mixed	=CONCATENATE("a",1,TRUE)		a1TRUE
 concatenate.error	=CONCATENATE("a",NA())		#N/A
 concatenate.ref	=CONCATENATE(C{row},D{row})	a|b	ab

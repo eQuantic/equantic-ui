@@ -41,6 +41,9 @@ internal sealed class FormulaWalk
     /// <summary>How many cells hold no value of this walk yet.</summary>
     private int _left;
 
+    /// <summary>The cells found on a cycle.</summary>
+    private readonly List<FormulaVertex> _cyclic = new();
+
     public FormulaWalk(FormulaGraph graph, FormulaEvaluator evaluator, SheetRecalculation step, Func<double> dice)
     {
         _graph = graph;
@@ -58,22 +61,28 @@ internal sealed class FormulaWalk
             if (vertex.Pending == 0) _ready.Add(vertex);
         Drain();
 
-        // What a cycle releases may find, through a reference it computes, that it is on another one.
-        var cyclic = new List<FormulaVertex>();
+        // What a cycle releases may find, through a reference it computes, that it is on another one, so a cycle with
+        // such a cell before it is left for the next round.
         while (_left > 0)
         {
             var found = _graph.CyclesOf(_cone);
             foreach (var vertex in found)
             {
-                vertex.Cyclic = true;
                 vertex.Pending = 0;
-                Settle(vertex, SheetValue.FromNumber(0));
-                cyclic.Add(vertex);
+                Settle(vertex, Circular(vertex));
             }
             foreach (var vertex in found) Release(vertex);
             Drain();
         }
-        _graph.Keep(cyclic);
+        _graph.Keep(_cyclic);
+    }
+
+    /// <summary>What a cell on a cycle holds, 0, once it is kept as one.</summary>
+    private SheetValue Circular(FormulaVertex vertex)
+    {
+        vertex.Cyclic = true;
+        _cyclic.Add(vertex);
+        return SheetValue.FromNumber(0);
     }
 
     private void Drain()
@@ -96,6 +105,9 @@ internal sealed class FormulaWalk
         _evaluation.Owed = vertex.Volatile ? _owed : null;
         var value = _evaluator.Evaluate(formula, vertex.Cell, _evaluation);
         if (_evaluation.Awaited.Count == 0) return value;
+        // A cell that waits for itself alone is on a cycle already, and what it would read next is asked of nobody, so
+        // there is nothing to wait for.
+        if (_evaluation.Awaited.Count == 1 && _evaluation.Awaited[0].Key == vertex.Key) return Circular(vertex);
         foreach (var cell in _evaluation.Awaited)
         {
             var owed = _graph.Find(cell.Key)!;

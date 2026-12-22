@@ -38,6 +38,22 @@ public class FormulaCellsTests
         step.Ranges.Find(Range("B2", "B2")).Should().BeNull();
     }
 
+    /// <summary>A criteria that is a number asks each text of the column whether it reads as one, in every formula of a
+    /// column of them. What the step holds is planted here, so an answer that read the text again would not follow it.</summary>
+    [Fact]
+    public void AText_IsReadAsANumberOnceAStep()
+    {
+        var support = new FormulaTestSupport().Has(("A1", "Item 1"), ("A2", "Item 2"), ("A3", "5"));
+        var evaluator = new FormulaEvaluator(support.Document, support.Catalog);
+        var step = FormulaTestSupport.Step();
+        SheetValue Count() => evaluator.Evaluate(FormulaTestSupport.Parse("=COUNTIF(A1:A3,5)"), new CellRef(8, 8), step);
+
+        Count().Number.Should().Be(1);
+        step.Numbers["Item 1"].Should().Be(double.NaN);
+        step.Numbers["Item 2"] = 5;
+        Count().Number.Should().Be(2, "the second formula asks the step, never the text");
+    }
+
     [Fact]
     public void AColumnALookupSearches_IsLaidOutOnceAStep()
     {

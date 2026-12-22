@@ -141,6 +141,17 @@ public class SheetFillSeriesTests
         Column(sheet, "B5", 3).Should().Equal("Mon", "Wed", "Thu");
     }
 
+    /// <summary>Excel's calendar ends with 9999, and its fill goes on with the numbers dates are.</summary>
+    [Fact]
+    public void ADateSeriesThatLeavesTheCalendar_GoesOnAsNumbers()
+    {
+        var sheet = Sheet("en-US", ("A1", "12/30/9999"), ("A2", "12/31/9999"));
+
+        InCulture("en-US", () => Drag(sheet, "A1:A2", "A4"));
+
+        Column(sheet, "A1", 4).Should().Equal("12/30/9999", "12/31/9999", "2958466", "2958467");
+    }
+
     [Fact]
     public void ATimeBesideADate_KeepsTheDates()
     {

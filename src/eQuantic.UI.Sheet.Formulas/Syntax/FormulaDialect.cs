@@ -12,7 +12,9 @@ namespace eQuantic.UI.Sheet.Formulas;
 /// A built-in function has a name in each language (#2213), and a stored name always wins over it. Shown, a function is
 /// written by its local name, unless the catalogue stores another under that name. Typed, a name is the function stored
 /// under it, or else the one whose local name it is, or else itself, as typed. Both rules give a stored name to its owner,
-/// so what is shown is always read back as the same function, and an app's own <c>SOMA</c> is <c>SOMA</c> everywhere. An
+/// so what is shown is always read back as the same function, and an app's own <c>SOMA</c> is <c>SOMA</c> everywhere. A
+/// stored name no function has is <c>#NAME?</c> and is shown as it is stored, and committing it again reads it as if it had
+/// just been typed: a <c>SOMA</c> a file brought in is the sum in Portuguese from then on, which is how Excel mends one. An
 /// English name typed in any language is read, where Excel answers <c>#NAME?</c>: a formula pasted from a page works.
 /// The separators are the culture's and the names the interface language's, the split .NET makes and Excel too: a German
 /// Excel on a Swiss system writes <c>=SUMME(1.5;2)</c>.

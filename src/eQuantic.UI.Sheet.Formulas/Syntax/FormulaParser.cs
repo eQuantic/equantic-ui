@@ -126,15 +126,20 @@ internal sealed class FormulaParser
         return left;
     }
 
+    /// <summary>An operand and the percent signs after it, each one a level: <c>=1%%</c> is a percent of a percent.</summary>
     private FormulaNode? Percent()
     {
         var operand = Sign();
+        var levels = 0;
         while (operand is not null && Current.Kind == FormulaTokenKind.Percent)
         {
+            if (!Enter()) return null;
+            levels++;
             var gap = Current.Gap;
             Advance();
             operand = new FormulaPercent(operand, gap);
         }
+        _depth -= levels;
         return operand;
     }
 

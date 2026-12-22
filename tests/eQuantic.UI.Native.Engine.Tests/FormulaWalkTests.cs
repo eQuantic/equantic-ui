@@ -254,6 +254,63 @@ public class FormulaWalkTests
         sheet["D1"].Should().Be(Number(1), "each is settled in turn, and the walk ends");
     }
 
+    /// <summary>B1 names C1 only when it is evaluated, which it is once A1's cycle is broken, so C1's cycle holds B1 too:
+    /// what a sheet holds does not depend on the order it was written in.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ACycleAComputedReferenceMakesLarger_IsTheSame_TypedOrLoaded(bool loaded)
+    {
+        var sheet = new Sheet();
+        using (loaded ? sheet.Document.BeginStep() : null)
+        {
+            sheet.Set("A1", "=A1");
+            sheet.Set("C1", "=C1+B1");
+            sheet.Set("B1", "=AT(\"C1\")+A1+7");
+        }
+
+        sheet["B1"].Should().Be(Number(0), "B1 reads C1, which reads B1");
+        sheet["C1"].Should().Be(Number(0));
+        sheet.Circular.Should().BeEquivalentTo([At("A1"), At("B1"), At("C1")]);
+    }
+
+    /// <summary>D1 follows C1's cycle and is on it as well, since B1 reads it through a reference it computes.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ACellBetweenACycleAndAComputedReferenceToIt_IsOnTheCycle_TypedOrLoaded(bool loaded)
+    {
+        var sheet = new Sheet();
+        using (loaded ? sheet.Document.BeginStep() : null)
+        {
+            sheet.Set("A1", "=A1");
+            sheet.Set("C1", "=C1+B1");
+            sheet.Set("D1", "=C1+5");
+            sheet.Set("B1", "=AT(\"D1\")+A1");
+            sheet.Set("E1", "=D1+1");
+        }
+
+        sheet["D1"].Should().Be(Number(0));
+        sheet["E1"].Should().Be(Number(1), "E1 follows the cycle and is on none");
+        sheet.Circular.Should().BeEquivalentTo([At("A1"), At("B1"), At("C1"), At("D1")]);
+    }
+
+    /// <summary>Each cell finds that it reads itself as it is evaluated, so none waits for a search of the whole sheet's
+    /// cycles: ten thousand searches of ten thousand cells took minutes.</summary>
+    [Fact]
+    public void AColumnOfCellsThatReadThemselvesThroughAComputedReference_IsSettledInOneWalk()
+    {
+        const int Rows = 10_000;
+        var document = new SheetDocument(Rows + 1, 2) { Calculator = new FormulaCalculator() };
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        using (document.BeginStep())
+            for (var row = 0; row < Rows; row++)
+                document.SetCell(new CellRef(row, 0), $"=INDIRECT(\"A{row + 1}\")+A{row + 2}");
+
+        document.Calculator.Circular.Should().HaveCount(Rows);
+        clock.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(10));
+    }
+
     // ---- where a formula stands -------------------------------------------------------------------
 
     [Fact]

@@ -15,7 +15,17 @@ internal sealed class FormulaCoercion
 
     private readonly SheetValueReader _reader;
 
-    public FormulaCoercion(SheetValueReader reader) => _reader = reader;
+    /// <summary>The number each text was read as, <see cref="double.NaN"/> for one that is none.</summary>
+    private readonly Dictionary<string, double> _numbers;
+
+    /// <param name="reader">What reads an input in the sheet's culture.</param>
+    /// <param name="numbers">The texts already read as numbers (<see cref="FormulaStep.Numbers"/>), its own when none is
+    /// given.</param>
+    public FormulaCoercion(SheetValueReader reader, Dictionary<string, double>? numbers = null)
+    {
+        _reader = reader;
+        _numbers = numbers ?? new Dictionary<string, double>();
+    }
 
     /// <summary>
     /// The number <paramref name="value"/> is in arithmetic: a number or a date as it is, a boolean as 1 or 0, an empty
@@ -39,12 +49,23 @@ internal sealed class FormulaCoercion
             case SheetValueKind.Error:
                 return value.Error;
             default:
-                var read = _reader.Read(value.Text);
-                if (read.Kind != SheetValueKind.Number && read.Kind != SheetValueKind.Date)
-                    return IsMoney(value.Text, out number) ? SheetError.None : SheetError.Value;
-                number = read.Number;
+                if (!_numbers.TryGetValue(value.Text, out var written))
+                {
+                    written = Written(value.Text);
+                    _numbers[value.Text] = written;
+                }
+                if (double.IsNaN(written)) return SheetError.Value;
+                number = written;
                 return SheetError.None;
         }
+    }
+
+    /// <summary>The number a text is written as, <see cref="double.NaN"/> when it is none.</summary>
+    private double Written(string text)
+    {
+        var read = _reader.Read(text);
+        if (read.IsNumeric) return read.Number;
+        return IsMoney(text, out var amount) ? amount : double.NaN;
     }
 
     /// <summary>
@@ -151,6 +172,8 @@ internal sealed class FormulaCoercion
     /// </summary>
     public int Compare(SheetValue a, SheetValue b)
     {
+        // The pair a lookup and a condition compare thousands of times a formula.
+        if (a.Kind == SheetValueKind.Number && b.Kind == SheetValueKind.Number) return CompareNumbers(a.Number, b.Number);
         var left = a.Kind == SheetValueKind.Empty ? Neutral(b) : a;
         var right = b.Kind == SheetValueKind.Empty ? Neutral(a) : b;
         var rankLeft = Rank(left);

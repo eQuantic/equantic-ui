@@ -94,7 +94,7 @@ Files: `Syntax/FormulaDialect.cs`, `Syntax/FormulaParser.cs` and `Syntax/Formula
 - [x] 7.4 The public surface read as the API review, in `PublicAPI.Unshipped.<branch>.txt` of the two packages; the
       developer surface unchanged
 - [ ] 7.5 The full local suites, one at a time under the locks; the four samples build; OpenSpec validates strictly
-- [ ] 7.6 The follow-up issues opened with `scripts/new-issue.py`: an index by value, `FormulaNames.pt.resx`, the SDK's
+- [x] 7.6 The follow-up issues opened with `scripts/new-issue.py`: an index by value, `FormulaNames.pt.resx`, the SDK's
       strings in French and German
 - [ ] 7.7 This change archived in this pull request, before it merges, and the four tiers, the names and the clock read
       in `openspec/specs`

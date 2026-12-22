@@ -137,8 +137,10 @@ Why this is right without a second pass:
 
 **Cycles.** When the queue is empty and cells are left, they are on a cycle or behind one. `FormulaCycles` runs over them
 as today, with the waits as edges. Those on a cycle hold 0, are named by `Circular`, and release the others; the loop goes
-on, since what they release may find another cycle. `A1: =OFFSET(A1,0,0)` waits for itself, which the walk already knows
-as a cell that reads itself. A volatile cell is in every walk, so its cycle is found again, or gone, in each step.
+on, since what they release may find another cycle. A cycle is taken only when no owed volatile cell that is on no cycle
+is before it: such a cell has not been evaluated, so its waits are not known, and it may turn out to be on that very
+cycle. Without the rule `A1: =A1`, `C1: =C1+B1`, `B1: =INDIRECT("C1")+A1+7` held 0 in B1 when typed and 7 when loaded.
+`A1: =OFFSET(A1,0,0)` waits for itself alone, which is a cycle already, so the evaluation that finds it settles it. A volatile cell is in every walk, so its cycle is found again, or gone, in each step.
 
 **The seam** (`eQuantic.UI.Sheet`, a break): `ISheetCalculator.Dependents` and `Evaluate` go, and one member replaces them.
 
@@ -209,7 +211,8 @@ Everywhere else (`Value` arguments, the top of a formula) a range is still the o
 **Cost.** A whole column costs what it holds. An array keeps, on each axis, the lines up to the last one held and one
 more that stands for all the empty ones after it, and `SUMPRODUCT` counts that line as many times as it stands for, so
 `SUMPRODUCT(--(A:A=""))` counts the million without holding them. `ROW(A:A)` is the exception: a million different
-numbers. An array of more than 4 194 304 elements is `#NUM!` (our limit; Excel runs out of memory). Measured in the
+numbers. An array of more than 4 194 304 elements is `#NUM!` (our limit; Excel runs out of memory), and so is an argument
+whose places are read one by one, `MEDIAN(B:Z*1)`, past the same count, whatever it holds. Measured in the
 prototype: `(A="a")*B` over 100 000 rows, two arrays of value objects, 5.9 ms in Bun and 6.7 ms in Node.
 
 **What the saved workbook says.** A plain formula of a file is read by the rules from before dynamic arrays, where `IF`

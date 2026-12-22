@@ -41,7 +41,7 @@ internal sealed class FormulaEvaluator
         _at = at;
         _step = step;
         _grid = new FormulaGrid(_document, step);
-        _values = new FormulaCoercion(_document.Reader);
+        _values = new FormulaCoercion(_document.Reader, step.Numbers);
         var value = Operand(formula, false).Scalar(_grid, at);
         return value.Kind == SheetValueKind.Empty ? SheetValue.FromNumber(0) : value;
     }
@@ -218,7 +218,7 @@ internal sealed class FormulaEvaluator
                 if (error != SheetError.None) return SheetValue.FromError(error);
                 error = _values.ToText(right, out var b);
                 if (error != SheetError.None) return SheetValue.FromError(error);
-                return SheetValue.FromText(a + b);
+                return FormulaCoercion.Held(a + b);
             }
             case FormulaOperator.Equal:
                 return SheetValue.FromBoolean(_values.Compare(left, right) == 0);

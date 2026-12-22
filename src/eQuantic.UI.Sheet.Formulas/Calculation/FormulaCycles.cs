@@ -7,6 +7,13 @@ namespace eQuantic.UI.Sheet.Formulas;
 /// Tarjan's strongly connected components, with a stack of its own for the depth-first walk: a ring of a hundred
 /// thousand cells is a hundred thousand levels deep, and the browser's stack holds about ten thousand.
 /// </summary>
+/// <remarks>
+/// A cell whose references are computed names them only when it is evaluated, so while one waits behind a cycle its own
+/// edges are not known, and a cycle that reads it may be larger than it looks. A cycle is found only when no such cell
+/// is before it, and the walk asks again once those have been evaluated: with <c>=A1</c> in A1, <c>=C1+B1</c> in C1 and
+/// <c>=INDIRECT("C1")+A1</c> in B1, A1 is found first and C1 with B1, whichever was typed before. The first cycle there
+/// is has no such cell before it, so each asking finds one at least.
+/// </remarks>
 internal sealed class FormulaCycles
 {
     private readonly FormulaGraph _graph;
@@ -14,16 +21,24 @@ internal sealed class FormulaCycles
     private readonly List<FormulaVertex> _path = new();
     private readonly List<List<FormulaVertex>> _followers = new();
     private readonly List<int> _next = new();
+
+    /// <summary>The cells on no cycle whose references are computed, then every cell that follows one of them.</summary>
+    private readonly List<FormulaVertex> _behind = new();
+
     private int _order;
+
+    /// <summary>The <see cref="FormulaVertex.Visit"/> of a cell that is in <see cref="_behind"/>.</summary>
+    private const int Behind = -2;
 
     public FormulaCycles(FormulaGraph graph) => _graph = graph;
 
-    /// <summary>The cells of <paramref name="cone"/> that are on a cycle, given that those whose
-    /// <see cref="FormulaVertex.Pending"/> is above zero are the ones no ordering reached.</summary>
+    /// <summary>The cells of <paramref name="cone"/> that are on a cycle no computed reference may still change, given that
+    /// those whose <see cref="FormulaVertex.Pending"/> is above zero are the ones no ordering reached.</summary>
     public List<FormulaVertex> Find(List<FormulaVertex> cone)
     {
         var found = new List<FormulaVertex>();
         foreach (var vertex in cone) vertex.Visit = -1;
+        _behind.Clear();
         _order = 0;
         foreach (var start in cone)
         {
@@ -31,7 +46,30 @@ internal sealed class FormulaCycles
             Enter(start);
             while (_path.Count > 0) Step(found);
         }
-        return found;
+        if (_behind.Count == 0) return found;
+        Follow();
+        var certain = new List<FormulaVertex>();
+        foreach (var vertex in found)
+            if (vertex.Visit != Behind) certain.Add(vertex);
+        return certain;
+    }
+
+    /// <summary>Adds to <see cref="_behind"/> every cell that follows one in it.</summary>
+    private void Follow()
+    {
+        var followers = new List<FormulaVertex>();
+        foreach (var vertex in _behind) vertex.Visit = Behind;
+        for (var at = 0; at < _behind.Count; at++)
+        {
+            followers.Clear();
+            _graph.Followers(_behind[at], followers);
+            foreach (var follower in followers)
+            {
+                if (follower.Pending <= 0 || follower.Visit == Behind) continue;
+                follower.Visit = Behind;
+                _behind.Add(follower);
+            }
+        }
     }
 
     private void Enter(FormulaVertex vertex)
@@ -88,7 +126,11 @@ internal sealed class FormulaCycles
             component.Add(member);
             if (ReferenceEquals(member, root)) break;
         }
-        if (component.Count == 1 && !followers.Contains(root)) return;
+        if (component.Count == 1 && !followers.Contains(root))
+        {
+            if (root.Volatile) _behind.Add(root);
+            return;
+        }
         foreach (var member in component) found.Add(member);
     }
 }

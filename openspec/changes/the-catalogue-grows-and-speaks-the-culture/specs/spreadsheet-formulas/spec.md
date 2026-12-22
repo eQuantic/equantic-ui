@@ -296,6 +296,86 @@ magnitude above its record.
 - **WHEN** B2 holds `=1+1` and B3 holds `=2+2`, and the fill handle drags B2:B3 down to B5
 - **THEN** B4 holds `=1+1` and B5 holds `=2+2` and the value 4, never a series continuing 2 and 4
 
+### Requirement: Values are computed as Excel computes them
+
+A formula's value SHALL be what Excel computes for it: arithmetic on numbers, a result that is not a finite number
+being `#NUM!` and a division by zero `#DIV/0!`; text the culture's reader reads as a number or a date taken as that
+number in arithmetic, other text `#VALUE!`; `TRUE` as 1 and `FALSE` as 0; an empty cell as 0, or as empty text
+where text is expected; text compared without case and by the culture's collation, and numbers before text before `FALSE` before `TRUE`; the first
+error an operand or an argument holds as the result, the left operand's, or its failed reading, before the right's; a date plus or minus a number a date, and a date minus a date a
+number. A negative number raised to the reciprocal of an odd whole number SHALL be that odd root, as Excel computes
+it, and any other fractional power of a negative number `#NUM!`. `INT` and `TRUNC` SHALL take their number at fifteen
+significant digits, as `ROUND` does; a number read as a whole number outside 32 bits SHALL be `#VALUE!`; and `LOWER`
+and `UPPER` SHALL use the culture's casing. A result longer than the 32 767 characters a cell holds SHALL be
+`#VALUE!`. An unknown function or name SHALL be `#NAME?`. A formula's value SHALL be shown as Excel's General format
+writes it in the culture.
+
+#### Scenario: Coercion and errors
+
+- **WHEN** `="1"+1`, `="x"+1`, `=TRUE+1`, `=1/0`, `=SQRT(-1)`, `=FOO(1)`, `=NA()` and `=1+#DIV/0!` are written into cells
+  in `en-US`
+- **THEN** they hold 2, `#VALUE!`, 2, `#DIV/0!`, `#NUM!`, `#NAME?`, `#N/A` and `#DIV/0!`
+
+#### Scenario: Comparison across kinds
+
+- **WHEN** `="A"="a"`, `="a"<"B"`, `=1<"a"`, `="a"<FALSE` and `=FALSE<TRUE` are written into cells
+- **THEN** each holds the boolean true
+
+#### Scenario: Empty cells
+
+- **WHEN** A1 is empty and `=A1`, `=A1+1` and `=A1&"x"` are written into B1, B2 and B3
+- **THEN** they hold 0, 1 and the text `x`
+
+#### Scenario: The General format in the culture
+
+- **WHEN** `=0.1+0.2` and `=1/4` are written into cells in `pt-BR`
+- **THEN** they show `0,3` and `0,25`
+
+#### Scenario: Dates
+
+- **WHEN** in `en-US`, A1 holds `1/31/2024` and A2 holds `3/1/2024`, and `=A1+30`, `=A2-A1` and `=A1<A2` are written
+  into B1, B2 and B3
+- **THEN** B1 holds the date of 1 March 2024, B2 the number 30 and B3 the boolean true
+
+#### Scenario: Text read as a number in the culture
+
+- **WHEN** `="1,5"+1` is written into a cell in `pt-BR`, then in `en-US`
+- **THEN** it holds 2.5 in `pt-BR` and `#VALUE!` in `en-US`
+
+#### Scenario: Where Excel's arithmetic is its own
+
+- **WHEN** `=INT(0.29*100)`, `=(-8)^(1/3)`, `="x"+NA()`, `="é"<"f"`, `=MID("abc",1E+300,1)` and `=LOWER("İ")` are written
+  into cells in `en-US`
+- **THEN** they hold 29, -1.9999999999999998, `#VALUE!`, `TRUE`, `#VALUE!` and `i`, as Excel's saved workbook does
+
+#### Scenario: More text than a cell holds
+
+- **WHEN** `=REPT("x",32767)&"x"`, `=CONCAT(REPT("x",32767),"x")` and `=LEN(REPT("x",32766)&"x")` are written into cells
+- **THEN** they hold `#VALUE!`, `#VALUE!` and 32767
+
+### Requirement: A circular reference is reported as Excel reports it
+
+A cell that reads itself, directly or through others, SHALL hold 0, as Excel shows it, and the cells of the cycle SHALL
+be evaluated no further in that step. The controller SHALL name a cell of the cycle, the status bar SHALL show the
+page's words for a circular reference with that cell's address, and the sheet SHALL announce it once to a screen
+reader. Breaking the cycle SHALL recalculate its cells and clear the report. Which cells are on a cycle, and what each
+cell holds, SHALL NOT depend on the order the cells were written in, a cycle through a computed reference included.
+
+#### Scenario: Two cells that read each other
+
+- **WHEN** A1 holds `=B1+1` and `=A1+1` is written into B1
+- **THEN** A1 and B1 hold 0, the status bar shows the circular reference at a cell of the two, and it is announced once
+
+#### Scenario: The cycle broken
+
+- **WHEN** B1 is then given `5`
+- **THEN** A1 holds 6 and the status bar no longer reports a circular reference
+
+#### Scenario: A cycle through a computed reference
+
+- **WHEN** A1 holds `=A1`, C1 `=C1+B1` and B1 `=INDIRECT("C1")+A1+7`, typed one by one in any order, or loaded in one step
+- **THEN** the three hold 0 and are the circular cells
+
 ## ADDED Requirements
 
 ### Requirement: Volatile built-ins read the sheet's clock and are recalculated in every step
@@ -353,8 +433,8 @@ holds none.
 Where a function reads an argument as many values, an operator or a function of one value over a range SHALL be computed
 for each cell of it: a single row, column or value repeating along the other's, and a place past the shorter of two
 other shapes being `#N/A`. `SUMPRODUCT` SHALL answer `#VALUE!` for arguments of different shapes and count a text, a
-boolean or an empty place as 0. An argument over a whole column SHALL cost what the sheet holds. Nothing SHALL be
-written into a cell but the formula's own.
+boolean or an empty place as 0. An argument over a whole column SHALL cost what the sheet holds. An argument of
+more than 4 194 304 places SHALL be `#NUM!`. Nothing SHALL be written into a cell but the formula's own.
 
 #### Scenario: A condition times a column
 

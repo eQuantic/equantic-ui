@@ -2,7 +2,8 @@ using eQuantic.UI.Sheet;
 
 namespace eQuantic.UI.Sheet.Formulas;
 
-/// <summary><c>CONCATENATE</c>: the texts of its arguments joined, each argument being one value (a range is read at the formula's own row or column, as an operator reads it).</summary>
+/// <summary><c>CONCATENATE</c>: the texts of its arguments joined, each argument being one value (a range is read at the formula's own row or column, as an operator reads it).
+/// <c>#VALUE!</c> past what a cell holds.</summary>
 internal static class ConcatenateFunction
 {
     public static FormulaFunction Create() =>
@@ -15,6 +16,6 @@ internal static class ConcatenateFunction
     {
         var joined = "";
         for (var i = 0; i < args.Count; i++) joined += args.Text(i);
-        return SheetValue.FromText(joined);
+        return FormulaCoercion.Held(joined);
     }
 }

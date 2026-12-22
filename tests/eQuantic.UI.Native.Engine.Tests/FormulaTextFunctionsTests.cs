@@ -25,6 +25,27 @@ public class FormulaTextFunctionsTests
         new FormulaTestSupport().Evaluate(formula).Should().Be(Is(expected));
 
     [Theory]
+    [InlineData("=LEN(CONCAT(REPT(\"x\",32766),\"y\"))", 32767)]
+    [InlineData("=CONCAT(REPT(\"x\",32767),\"y\")", "#VALUE!")]
+    [InlineData("=LEN(CONCATENATE(REPT(\"x\",32766),\"y\"))", 32767)]
+    [InlineData("=CONCATENATE(REPT(\"x\",32767),\"y\")", "#VALUE!")]
+    [InlineData("=LEN(REPT(\"x\",32766)&\"y\")", 32767)]
+    [InlineData("=REPT(\"x\",32767)&\"y\"", "#VALUE!")]
+    public void AJoinedText_PastWhatACellHolds_IsValue(string formula, object expected) =>
+        new FormulaTestSupport().Evaluate(formula).Should().Be(Is(expected));
+
+    /// <summary>A million places joined one after another would copy what is joined so far a million times.</summary>
+    [Fact]
+    public void AWholeColumnJoined_StopsAtWhatACellHolds()
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+
+        new FormulaTestSupport().Evaluate("=CONCAT(B:B&\"x\")", at: "G9").Should().Be(Is("#VALUE!"));
+
+        clock.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(2));
+    }
+
+    [Theory]
     [InlineData("=SEARCH(\"B\",\"abc\")", 2)]
     [InlineData("=SEARCH(\"a*c\",\"xabbc\")", 2)]
     [InlineData("=SEARCH(\"a?c\",\"xabc\")", 2)]

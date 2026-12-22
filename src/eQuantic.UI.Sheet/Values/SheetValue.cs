@@ -66,8 +66,24 @@ public readonly record struct SheetValue
 
     /// <summary>A date's day and time, from its serial, to the millisecond, as Excel keeps a time: a serial a step of a
     /// fraction of a day left a tick short of 15:30 is 15:30. Serial 60, Excel's 29 February 1900, is no day of .NET's
-    /// and answers 28 February.</summary>
-    public DateTime Date => Epoch.AddMilliseconds(Math.Round((Number < 60 ? Number + 1 : Number) * 86_400_000));
+    /// and answers 28 February. A serial arithmetic took out of the calendar (<c>=DATE(9999,12,31)+1</c>) answers the
+    /// nearest moment in it, and a cell shows it as <c>####</c>.</summary>
+    public DateTime Date
+    {
+        get
+        {
+            var moment = Math.Round((Number < 60 ? Number + 1 : Number) * DayMilliseconds);
+            return Epoch.AddMilliseconds(Math.Min(Math.Max(moment, DayMilliseconds), AfterCalendar * DayMilliseconds - 1));
+        }
+    }
+
+    /// <summary>Whether the serial is in Excel's calendar, from 0 to the end of 31 December 9999.</summary>
+    internal bool IsInCalendar => Number >= 0 && Number < AfterCalendar;
+
+    private const double DayMilliseconds = 86_400_000;
+
+    /// <summary>The serial of 1 January 10000, the first past the calendar.</summary>
+    private const double AfterCalendar = 2_958_466;
 
     /// <summary>The code Excel writes for <paramref name="error"/>, in every culture.</summary>
     public static string CodeOf(SheetError error) =>

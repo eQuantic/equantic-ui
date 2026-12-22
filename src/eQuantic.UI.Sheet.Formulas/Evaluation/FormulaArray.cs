@@ -72,9 +72,13 @@ internal sealed class FormulaArray
         return runs;
     }
 
-    /// <summary>Every value the places hold, row by row, one for each place, the empty ones left out.</summary>
-    public List<SheetValue> Values()
+    /// <summary>Every value the places hold, row by row, one for each place, the empty ones left out; null when there are
+    /// more than <see cref="Limit"/>, since the line that stands for many is written out here.</summary>
+    public List<SheetValue>? Values()
     {
+        var places = 0d;
+        foreach (var run in Runs()) places += run.Times;
+        if (places > Limit) return null;
         var values = new List<SheetValue>();
         for (var row = 0; row < Rows.Stored; row++)
         {
