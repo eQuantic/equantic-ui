@@ -1,4 +1,6 @@
 #nullable enable
+const eQuantic.UI.Compiler.CodeGen.Eq.ArrayClear = "$eq.collections.arrayClear" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.ArrayResize = "$eq.collections.arrayResize" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.Rectangular = "$eq.collections.rectangular" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.RectangularOf = "$eq.collections.rectangularOf" -> string!
 eQuantic.UI.Compiler.CodeGen.Strategies.Types.RectangularArrayStrategy

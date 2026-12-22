@@ -201,12 +201,14 @@ import {
 } from './utils/key-equality';
 import {
   addRange,
+  arrayClear,
   arrayFind,
   arrayFindIndex,
   arrayFindLast,
   arrayFindLastIndex,
   arrayIndexOf,
   arrayLastIndexOf,
+  arrayResize,
   arrayReverse,
   arraySort,
   arraySortBy,
@@ -681,6 +683,9 @@ export const $eq = {
     /** `List<T>.Reverse` and `Array.Reverse`, in place, a range of them too (#1076). */
     listReverse,
     arrayReverse,
+    /** `Array.Clear`, a range of it too, and `Array.Resize`, with the element type's default (#2666, #2693). */
+    arrayClear,
+    arrayResize,
     binarySearch,
     /** `new List<T>(collection)`'s copy, and its refusal of a null collection (#726). */
     listCopy,

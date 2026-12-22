@@ -632,6 +632,11 @@ public static class Eq
     public const string ListReverse = "$eq.collections.listReverse";
     /// <summary><c>Array.Reverse(array)</c> and <c>Reverse(array, index, length)</c>: in place, a null array refused.</summary>
     public const string ArrayReverse = "$eq.collections.arrayReverse";
+    /// <summary><c>Array.Clear(array)</c> and <c>Clear(array, index, length)</c>: each element its type's default again,
+    /// in place, the range checked (#2666).</summary>
+    public const string ArrayClear = "$eq.collections.arrayClear";
+    /// <summary><c>Array.Resize(ref array, newSize)</c>: the array the variable holds from then on (#2693).</summary>
+    public const string ArrayResize = "$eq.collections.arrayResize";
     /// <summary><c>List&lt;T&gt;.BinarySearch</c>: .NET's midpoint, the complement of the insertion point for a miss.</summary>
     public const string ListBinarySearch = "$eq.collections.binarySearch";
 

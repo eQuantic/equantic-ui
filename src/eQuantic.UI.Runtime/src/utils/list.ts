@@ -229,6 +229,45 @@ function reverseRange<T>(items: T[], index: number, count: number): void {
   }
 }
 
+// ---- Clear and Resize ----------------------------------------------------------------------------
+
+/**
+ * `Array.Clear(array)` and `Clear(array, int index, int length)`: each element its type's default again, which
+ * `zero` answers for each, so no two share a struct, and the array as long as it was. A range outside the array
+ * is refused with nothing cleared. It was a `splice(0)`, which emptied the array whatever the range (#2666).
+ */
+export function arrayClear(
+  array: unknown[] | null,
+  zero: () => unknown,
+  index?: number,
+  length?: number
+): void {
+  if (array == null) throw argumentNull('array');
+  const from = index ?? 0;
+  const count = length ?? array.length;
+  if (from < 0 || count < 0 || from + count > array.length)
+    throw exception(
+      'System.IndexOutOfRangeException',
+      'Index was outside the bounds of the array.'
+    );
+  for (let i = from; i < from + count; i++) array[i] = zero();
+}
+
+/**
+ * `Array.Resize(ref array, int newSize)`: the array of that size the variable holds from then on, with what
+ * fits of the one it held and `zero` for the rest. The one it held stays as it was, for every other name of it,
+ * as .NET leaves it, and is answered itself where it has that size already. It was the length of the one it
+ * held that changed, with holes for the rest (#2693). The size comes first, so the array is read once the
+ * size was.
+ */
+export function arrayResize<T>(size: number, array: T[] | null, zero: () => unknown): T[] {
+  if (size < 0) throw outOfRange('newSize', NON_NEGATIVE);
+  if (array?.length === size) return array;
+  const resized = (array ?? []).slice(0, size);
+  while (resized.length < size) resized.push(zero() as T);
+  return resized;
+}
+
 // ---- BinarySearch --------------------------------------------------------------------------------
 
 /** `List<T>.BinarySearch(item)`, `(item, IComparer<T>)` and `(index, count, item, IComparer<T>)`. */

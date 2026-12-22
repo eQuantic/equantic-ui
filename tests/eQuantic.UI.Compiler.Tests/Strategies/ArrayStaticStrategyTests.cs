@@ -96,18 +96,20 @@ public class ArrayStaticStrategyTests
     // ============ Array.Clear ============
 
     [Fact]
-    public void ArrayClear_MapsToSplice()
+    public void ArrayClear_WritesTheElementsDefault_AndKeepsTheArray()
     {
-        var result = TestHelper.ConvertExpression("Array.Clear(input.Split(','))");
-        result.Should().EndWith(".splice(0)");
+        TestHelper.ConvertExpression("Array.Clear(input.Split(','))")
+            .Should().StartWith("$eq.collections.arrayClear(").And.EndWith(", () => null)");
+        TestHelper.ConvertExpression("Array.Clear(new int[4], 1, 2)")
+            .Should().StartWith("$eq.collections.arrayClear(").And.EndWith(", () => 0, 1, 2)");
     }
 
     // ============ Array.Resize ============
 
     [Fact]
-    public void ArrayResize_MapsToLengthAssignment()
+    public void ArrayResize_AssignsTheArrayItAnswers()
     {
-        var result = TestHelper.ConvertExpression("Array.Resize(ref items, 10)");
-        result.Should().Be("items.length = 10");
+        TestHelper.ConvertCodeBlock("var sizes = new int[2]; Array.Resize(ref sizes, 10);")
+            .Should().Contain("sizes = $eq.collections.arrayResize(10, sizes, () => 0)");
     }
 }

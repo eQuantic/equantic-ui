@@ -1,0 +1,133 @@
+using eQuantic.UI.Conformance.Tests.Infrastructure;
+using Xunit;
+
+namespace eQuantic.UI.Conformance.Tests;
+
+/// <summary>
+/// An argument by reference names ONE place, taken where it is written (#2672): the element of the array the names said
+/// then, whatever the method does to them, read and written through that one place. The call named it again to write the
+/// value back, so a method that stepped the index wrote the next element, and one that replaced the array wrote the new
+/// one. What is written before the place is evaluated before it, and what is written after it before the method reads it.
+/// </summary>
+public class ByReferenceArgumentConformanceTests
+{
+    private const string Types = """
+        using System; using System.Collections.Generic;
+        public struct Dot { public int X; }
+        public class Cell { public int V; public int[] Items = { 1, 2, 3 }; }
+        public class Desk
+        {
+            public int N; public int[] Line = new int[4]; public int[,] Grid = new int[4, 4]; public Dot[] Dots = new Dot[3];
+            public Cell Cell = new Cell(); public string Log = ""; public int Asked;
+            public readonly int[] Kept = new int[2];
+            public Cell Prop { get { Asked++; return Cell; } }
+            public Cell Get() { Asked++; return Cell; }
+            public int Next() { N++; Log += "n"; return N; }
+            public Desk Self() { Log += "s"; return this; }
+            public int[] Row() { Log += "r"; return Line; }
+            public int Bump() { Line[1] = 7; N = 3; return 2; }
+            public int Zero() { Line[0] = 9; return 1; }
+            public void Step(ref int cell) { N++; cell += 5; }
+            public void Replace(ref int cell) { Line = new int[4]; cell += 5; }
+            public void ReplaceCell(ref int cell) { Cell = new Cell(); cell += 5; }
+            public void Add(int by, ref int cell) { cell += by; }
+            public void AddTo(ref int cell, int by) { cell = cell * 10 + by; }
+            public void Put(int by, out int cell) { N += 2; cell = by; }
+            public void Many(ref int cell, params int[] by) { foreach (var b in by) cell += b; }
+            public void Sum(in int a, int b, ref int c) { c = a * 100 + b; }
+            public string Show() => string.Join(",", Line) + "|" + Log + "|" + N + "|" + Asked;
+
+            public string FieldIndex() { Step(ref Line[N]); return Show(); }
+            public string FieldSum() { Step(ref Line[N + 1]); return Show(); }
+            public string FieldGrid() { Step(ref Grid[N + 1, 0]); return Grid[1, 0] + "|" + Grid[2, 0]; }
+            public string Replaced() { var old = Line; Replace(ref Line[1]); return old[1] + "|" + Line[1]; }
+            public string InAStruct() { Step(ref Dots[N].X); return Dots[0].X + "|" + Dots[1].X; }
+            public string InAReadonly() { Step(ref Kept[1]); return Kept[0] + "|" + Kept[1]; }
+            public string FieldOfReplaced() { var old = Cell; ReplaceCell(ref Cell.V); return old.V + "|" + Cell.V; }
+            public string FieldOfACall() { AddTo(ref Get().V, 4); return Cell.V + "|" + Asked; }
+            public string FieldOfAProperty() { AddTo(ref Prop.V, 4); return Cell.V + "|" + Asked; }
+            public string OutOfACall() { Put(4, out Get().V); return Cell.V + "|" + Asked; }
+            public string AfterCode() { Add(Next(), ref Line[N]); return Show(); }
+            public string OutAfterCode() { Put(Next(), out Line[N]); return Show(); }
+            public string ReceiverRuns() { Self().Add(Next(), ref Row()[N]); return Show(); }
+            public string CodeAfter() { Line[1] = 4; AddTo(ref Line[1], Bump()); return Show(); }
+            public string CodeAfterAField() { AddTo(ref N, Next()); return Show(); }
+            public string ParamsAfter() { Many(ref Line[N], Next(), Next()); return Show(); }
+            public string ParamsWhole() { var by = new[] { 1, 2 }; Many(ref Line[N], by); return Show(); }
+            public string ParamsNamed() { Many(by: new[] { Next(), 2 }, cell: ref Line[N]); return Show(); }
+            public string InToo() { Line[0] = 5; Sum(in Line[0], Zero(), ref Line[2]); return Show(); }
+            public string InALambda() { Func<int> f = () => { Add(Next(), ref Line[N]); return 1; }; f(); return Show(); }
+        }
+        public static class Take
+        {
+            public static void Up(ref int v) => v++;
+            public static void Two(ref int a, ref int b) { a++; b += 7; }
+            public static void Out(out int a, out int b) { a = 2; b = 7; }
+        }
+        public static class Fixed
+        {
+            public static int[] A = { 1, 2 }; public static int I;
+            public static int Step(ref int v) { I++; v += 5; return v; }
+            public static int First = Step(ref A[I]);
+            public static string Show => First + "|" + string.Join(",", A) + "|" + I;
+        }
+        public class Base { public int Got; public Base(int got) { Got = got; } }
+        public class Derived : Base { public Derived() : base(Fixed.Step(ref Fixed.A[Fixed.I])) { } }
+        """;
+
+    private static void Same(bool annotate, params (string Name, string Statements)[] cases) =>
+        ModuleGraph.AssertSameAsDotNet(Types, annotate, cases);
+
+    [SkippableTheory, InlineData(true), InlineData(false)]
+    public void APlaceTheMethodMoves_IsTheOneTheCallNamed(bool annotate) => Same(annotate,
+        ("a field for its index", "return new Desk().FieldIndex();"),
+        ("a sum of a field", "return new Desk().FieldSum();"),
+        ("a rectangular array's", "return new Desk().FieldGrid();"),
+        ("the array replaced", "return new Desk().Replaced();"),
+        ("a struct's field in an array", "return new Desk().InAStruct();"),
+        ("an array nothing replaces", "return new Desk().InAReadonly();"),
+        ("a field of an object replaced", "return new Desk().FieldOfReplaced();"),
+        ("a field of a call's answer", "return new Desk().FieldOfACall();"),
+        ("a field of a property's", "return new Desk().FieldOfAProperty();"),
+        ("an out field of a call's", "return new Desk().OutOfACall();"),
+        ("a variable a local function steps", "var i = 0; var g = new int[3]; void Add(ref int c) { i++; c += 5; } Add(ref g[i]); return string.Join(\",\", g);"),
+        ("an array a local function replaces", "var g = new int[3]; void Add(ref int c) { g = new int[2]; c += 5; } var h = g; Add(ref g[g.Length - 1]); return string.Join(\",\", h) + \"|\" + string.Join(\",\", g);"),
+        ("an array in an array", "var i = 0; var a = new[] { new int[2], new int[2] }; void Up(ref int v) { i++; a[0] = new int[2]; v++; } var old = a[0]; Up(ref a[i][i]); return old[0] + \"|\" + a[0][0] + a[1][1];"),
+        ("a byte for its index", "byte b = 1; var a = new int[3]; void Up(ref int v) { b++; v++; } Up(ref a[b]); return string.Join(\",\", a);"),
+        ("a long for its index", "long b = 1; var a = new int[3]; void Up(ref int v) { b++; v++; } Up(ref a[b]); return string.Join(\",\", a);"),
+        ("a char's distance", "var c = 'a'; var a = new int[3]; void Up(ref int v) { c++; v++; } Up(ref a[c - 'a']); return string.Join(\",\", a);"),
+        ("a static's initializer", "return Fixed.Show;"),
+        ("a constructor's base call", "return new Derived().Got + \"|\" + string.Join(\",\", Fixed.A);"));
+
+    [SkippableTheory, InlineData(true), InlineData(false)]
+    public void APlaceAnotherArgumentMoves_IsTakenWhereItIsWritten(bool annotate) => Same(annotate,
+        ("a ref to its index", "var i = 0; var g = new int[3]; Take.Two(ref i, ref g[i]); return string.Join(\",\", g);"),
+        ("an out to its index", "var i = 0; var g = new int[3]; Take.Out(out i, out g[i]); return string.Join(\",\", g);"),
+        ("a step after it", "var i = 0; var d = new Desk(); d.AddTo(ref d.Line[i], i++); d.AddTo(ref d.Line[i], ++i); return d.Show();"),
+        ("two that step", "var i = 0; var d = new Desk(); Take.Two(ref d.Line[i++], ref d.Line[i++]); return d.Show() + i;"),
+        ("a value its own step changes", "var i = 1; var d = new Desk(); d.Add(i, ref d.Line[i--]); return d.Show() + i;"),
+        ("a value its own code changes", "var i = 1; var d = new Desk(); int Next() => ++i; d.Add(i, ref d.Line[Next()]); return d.Show() + i;"),
+        ("a call before it", "return new Desk().AfterCode();"),
+        ("a call before an out", "return new Desk().OutAfterCode();"),
+        ("a call that gives the receiver", "return new Desk().ReceiverRuns();"),
+        ("a call by reference before it", "var d = new Desk(); int Twice(ref int v) { v *= 2; return v; } d.Line[0] = 3; d.Add(Twice(ref d.Line[d.N]), ref d.Line[d.Next()]); return d.Show();"),
+        ("params listed after it", "return new Desk().ParamsAfter();"),
+        ("params handed whole", "return new Desk().ParamsWhole();"),
+        ("params named before it", "return new Desk().ParamsNamed();"),
+        ("in a lambda", "return new Desk().InALambda();"));
+
+    [SkippableTheory, InlineData(true), InlineData(false)]
+    public void WhatIsWrittenAfterAReference_RunsBeforeTheMethodReadsIt(bool annotate) => Same(annotate,
+        ("an element", "return new Desk().CodeAfter();"),
+        ("a field", "return new Desk().CodeAfterAField();"),
+        ("a variable", "var i = 1; new Desk().AddTo(ref i, i++); return i;"),
+        ("an in", "return new Desk().InToo();"));
+
+    /// <summary>What nothing moves is as it was.</summary>
+    [SkippableTheory, InlineData(true), InlineData(false)]
+    public void APlaceNothingMoves_IsNamedAgain(bool annotate) => Same(annotate,
+        ("in a loop", "var d = new Desk(); for (var i = 0; i < 4; i++) d.Add(i, ref d.Line[i]); return d.Show();"),
+        ("read by a lambda", "var i = 1; var d = new Desk(); Func<int> f = () => i; d.Add(f(), ref d.Line[i]); return d.Show();"),
+        ("a constant for its index", "const int At = 2; var a = new int[3]; Take.Up(ref a[At]); return string.Join(\",\", a);"),
+        ("two elements swapped", "var a = new[] { 1, 2 }; var i = 0; var j = 1; void Swap(ref int x, ref int y) { var t = x; x = y; y = t; } Swap(ref a[i], ref a[j]); return a[0] + \"|\" + a[1];"));
+}

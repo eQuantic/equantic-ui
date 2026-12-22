@@ -9,6 +9,7 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Primitives;
 /// - Array.Sort, Array.IndexOf, Array.LastIndexOf, Array.Find, Array.FindLast, Array.FindIndex and
 ///   Array.FindLastIndex through the runtime (utils/list.ts), as .NET answers them (#488, #425)
 /// - Array.Reverse(array) -> array.reverse()
+/// - Array.Clear and Array.Resize through the runtime, with the element type's default (#2666, #2693)
 /// - Array.FindAll(array, predicate) -> array.filter(predicate)
 /// - Array.Exists(array, predicate) -> array.some(predicate)
 /// - Array.TrueForAll(array, predicate) -> array.every(predicate)
@@ -161,18 +162,6 @@ public class ArrayStaticStrategy : IConversionStrategy
                 }
                 break;
 
-            case "Clear":
-                // Array.Clear(array) -> array.splice(0)
-                return $"{arrayArg}.splice(0)";
-
-            case "Resize":
-                // Array.Resize(ref array, newSize) -> array.length = newSize
-                if (args.Count >= 2)
-                {
-                    var newSize = context.Converter.ConvertExpression(args[1].Expression);
-                    return $"{arrayArg}.length = {newSize}";
-                }
-                break;
         }
 
         return context.Unhandled(node, "static Array");
@@ -202,6 +191,28 @@ public class ArrayStaticStrategy : IConversionStrategy
                 context.UsedHelpers.Add(Eq.Import);
                 return ParameterTemplate.Call(count == 3 ? $"{Eq.ArrayReverse}({{0}}, {{1}}, {{2}})" : $"{Eq.ArrayReverse}({{0}})",
                     null, invocation, method, context);
+            // Every element its type's default again, or a range of them, and the array as long as it was (#2666): it was
+            // emptied, whatever the range.
+            case "Clear":
+            {
+                context.UsedHelpers.Add(Eq.Import);
+                var cleared = Held(ArgumentOf(invocation, method, 0).Expression, context);
+                var zero = ZeroOf(cleared, context);
+                return ParameterTemplate.Call(count == 3 ? $"{Eq.ArrayClear}({{0}}, {zero}, {{1}}, {{2}})" : $"{Eq.ArrayClear}({{0}}, {zero})",
+                    null, invocation, method, context, argument => context.Converter.ConvertIr(Held(argument.Expression, context)));
+            }
+            // Another array of the new length, what the variable holds from then on: the one it held is as it was for
+            // every other name of it, as .NET leaves it (#2693). The size is read first, and then the array the variable holds.
+            case "Resize":
+            {
+                context.UsedHelpers.Add(Eq.Import);
+                var resized = ArgumentOf(invocation, method, 0);
+                var taken = Expressions.TakenArguments.Of(invocation, context);
+                var place = taken.Of(resized) ?? context.Converter.ConvertIr(resized.Expression);
+                var size = ArgumentOf(invocation, method, 1);
+                return taken.Before(Ir.JsExpr.Binary(place, "=", Ir.JsExpr.Call(Ir.JsExpr.Identifier(Eq.ArrayResize),
+                    taken.Of(size) ?? context.Converter.ConvertIr(size.Expression), place, Ir.JsExpr.Opaque(ZeroOf(resized.Expression, context)))));
+            }
             case "Sort":
             {
                 context.UsedHelpers.Add(Eq.Import);
@@ -253,6 +264,14 @@ public class ArrayStaticStrategy : IConversionStrategy
         }
         return null;
     }
+
+    /// <summary>A function that answers what an element of <paramref name="array"/> starts as, each one its own.</summary>
+    private static string ZeroOf(ExpressionSyntax array, ConversionContext context) => Ir.JsExprWriter.Write(
+        Types.RectangularArrayStrategy.Zero(DefaultValue.OfElement(context.SemanticHelper.GetType(array), context)));
+
+    /// <summary>The argument written for the parameter at <paramref name="ordinal"/>, wherever it is written.</summary>
+    private static ArgumentSyntax ArgumentOf(InvocationExpressionSyntax invocation, IMethodSymbol method, int ordinal) =>
+        invocation.ArgumentList.Arguments[ParameterTemplate.WrittenFor(invocation.ArgumentList.Arguments, method)[ordinal]];
 
     public int Priority => 20; // Higher than StringStaticStrategy to handle static array methods
 

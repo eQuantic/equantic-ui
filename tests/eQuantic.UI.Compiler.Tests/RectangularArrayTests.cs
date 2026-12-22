@@ -51,24 +51,6 @@ public class RectangularArrayTests
         refused.Message.Should().StartWith(named).And.Contain("has no JavaScript translation");
     }
 
-    /// <summary>
-    /// An element handed by reference is taken before the call. Where that would take it out of C#'s order, since what is
-    /// written before it runs code or reads what its index steps, the build refuses it and says what to write.
-    /// </summary>
-    [Theory]
-    [InlineData("Take(i, ref g[0, i--])", "ref g[0, i--]")]
-    [InlineData("Take(Next(), ref g[0, i])", "ref g[0, i]")]
-    [InlineData("Take(i, ref g[0, Next()])", "ref g[0, Next()]")]
-    public void AnElementTakenOutOfItsTurn_FailsTheBuild(string call, string argument)
-    {
-        var refused = TestHelper.DiagnosticsFor($$"""
-            { var i = 1; var g = new int[2, 2]; int Next() => i++; void Take(int by, ref int value) => value += by; {{call}}; }
-            """).Should().ContainSingle().Which;
-
-        refused.Code.Should().Be("EQ1004");
-        refused.Message.Should().Contain(argument).And.Contain("Take the index in a variable first");
-    }
-
     /// <summary>The way out that refusal names: a cast to the array's own type says what the clear needs.</summary>
     [Theory]
     [InlineData("Array.Clear((int[,])items.Cast<object>().First())")]

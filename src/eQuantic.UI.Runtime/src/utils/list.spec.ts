@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   addRange,
+  arrayClear,
   arrayFind,
   arrayIndexOf,
   arrayLastIndexOf,
+  arrayResize,
   binarySearch,
   comparerOrder,
   copyRangeTo,
@@ -359,5 +361,38 @@ describe("List<T>'s Insert, RemoveAt, RemoveRange and GetRange, each position ch
     const throughNull = 'Object reference not set to an instance of an object.';
     expect(fails(() => removeRange(null as unknown as number[], -1, 0))).toBe(throughNull);
     expect(fails(() => getRange(null as unknown as number[], -1, 0))).toBe(throughNull);
+  });
+});
+
+describe('Array.Clear and Array.Resize', () => {
+  it('clears a range in place, each element with a default of its own', () => {
+    const array = [{ x: 1 }, { x: 2 }, { x: 3 }];
+    const [first] = array;
+    arrayClear(array, () => ({ x: 0 }), 1, 2);
+    expect(array).toEqual([{ x: 1 }, { x: 0 }, { x: 0 }]);
+    expect(array[0]).toBe(first);
+    expect(array[1]).not.toBe(array[2]);
+  });
+
+  it.each([
+    [1, 2],
+    [-1, 1],
+    [0, -1],
+    [3, 0],
+  ])('refuses the range (%i, %i) of two elements with nothing cleared', (index, length) => {
+    const array = [1, 2];
+    expect(() => arrayClear(array, () => 0, index, length)).toThrow(
+      'Index was outside the bounds of the array.'
+    );
+    expect(array).toEqual([1, 2]);
+  });
+
+  it('answers another array of the new size, and leaves the one it was handed', () => {
+    const array = [1, 2];
+    expect(arrayResize(4, array, () => 0)).toEqual([1, 2, 0, 0]);
+    expect(arrayResize(1, array, () => 0)).toEqual([1]);
+    expect(array).toEqual([1, 2]);
+    expect(arrayResize(2, array, () => 0)).toBe(array);
+    expect(arrayResize(2, null, () => 0)).toEqual([0, 0]);
   });
 });

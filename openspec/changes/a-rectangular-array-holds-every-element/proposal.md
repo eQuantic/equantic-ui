@@ -1,6 +1,6 @@
 # Proposal
 
-Closes #2651, a Bug under #2498.
+Closes #2651, #2666, #2672 and #2693, Bugs under #2498.
 
 ## Why
 
@@ -18,6 +18,15 @@ What was right was mostly a read of a form with values.
   message about a package: it named an assembly with no name and offered to reference the project it comes from.
 - **Crossing.** `System.Text.Json` refuses the type, so a page's field of it was left out of the document, and a Server
   Action could neither take nor answer one.
+
+The element of an array was wrong in three more ways, met while this was written and kept in one change, since each is
+decided in the same two strategies.
+
+- **An element handed by `ref` or `out` (#2672)** was named again after the call to write the value back, so a method that
+  moved `N` or replaced `Line` had `Step(ref Line[N])` write another element. A field, `ref Get().V`, ran `Get` twice. Of
+  40 calls measured, 34 answered otherwise than .NET on main, and four more shapes failed the build with EQ1004.
+- **`Array.Clear` (#2666)** emptied the array, whatever the range.
+- **`Array.Resize` (#2693)** changed the length of the array every other name holds, with holes for the new elements.
 
 ## Prior art
 
@@ -53,19 +62,31 @@ C#, the class is small, and the flat form gives every answer .NET gives.
 Rows of arrays were the other wire. They lose the columns of an array with no row, `new int[0, 3]`, and would have to be
 checked for rows of one length on the way in.
 
+- **What a call by reference takes before it runs is decided in one place**, `TakenArguments`: a place whose names the call
+  could move is held, its receiver and its position in one temporary, with whatever has to be evaluated before it, in C#'s
+  order. A place nothing moves is named again, so `Swap(ref cells[i], ref cells[j])` reads as it did.
+- **`Array.Clear` and `Array.Resize` go through the runtime**, with the element type's default.
+
+H5 passes a reference as an object with a getter and a setter over the place. It was not taken: every method with a `ref`
+would read its parameter through a call, and the methods already answer what they wrote.
+
 **An app may meet one break.** `Array.Clear` of a value typed `Array` built before, and took every element out of the array
 where .NET keeps its length and empties each one. It fails the build now, and clears by a variable of the array's own
 type or by a cast to it. A type test of an array failed the build before, and only what its refusal says changes.
 
-Not changed: `Array.Clear` of an array of one dimension by its own type, which is #2666.
+Not changed: a value the method writes through another name of the same place while it runs, which its own parameter does
+not see, since the call hands it a value and not a reference.
 
 ## Impact
 
 - `src/eQuantic.UI.Runtime/src/utils/rectangular-array.ts` (new), `eq.ts`, `utils/hydrate.ts`. The served runtime grows
   by what the class weighs.
 - `src/eQuantic.UI.Compiler/CodeGen`: `RectangularArrayStrategy` (new), `Place`, `ElementAccessStrategy`,
-  `ArrayCreationStrategy`, `ArrayStaticStrategy`, `InvocationStrategy`, `ValueCopies`, `LinqSource`, `PatternConverter`,
+  `ArrayCreationStrategy`, `ArrayStaticStrategy`, `InvocationStrategy`, `TakenArguments` and `CallNames` (new),
+  `ValueCopies`, `LinqSource`, `PatternConverter`,
   `HydrationSpec`, `TypeScriptEmitter`.
 - `src/eQuantic.UI.Server/Json/EqJson.cs`: the converter.
+- `src/eQuantic.UI.Runtime/src/utils/list.ts`: `arrayClear` and `arrayResize`.
 - `openspec/specs`: `transpiler-expressions`, `transpiler-bcl`, `hydration-contract` and `server-actions`, one
-  requirement each, and a second one in `transpiler-expressions` for the type test.
+  requirement each, a second one in `transpiler-expressions` for the type test and in `transpiler-bcl` for `Clear` and
+  `Resize`, and the one of a `ref` or `out` argument's element, widened.

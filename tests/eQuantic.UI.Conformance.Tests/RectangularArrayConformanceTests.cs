@@ -169,7 +169,10 @@ public class RectangularArrayConformanceTests
         ("two that step", "var p = new Pen(); var g = new int[2, 2]; var i = 0; p.Two(out g[0, i++], ref g[0, i++]); return g[0, 0] * 100 + g[0, 1] * 10 + i;"),
         ("after an argument it does not step", "var p = new Pen(); var g = new int[2, 2]; var by = 3; var i = 1; p.AddOf(by, ref g[0, i--]); return g[0, 1] * 10 + i;"),
         ("after a variable the call declares", "var p = new Pen(); var g = new int[2, 2]; var i = 0; p.Two(out var first, ref g[0, i++]); return g[0, 0] * 100 + first * 10 + i;"),
-        ("a call that moves what names it", "return new Pen().Stepped();"));
+        ("a call that moves what names it", "return new Pen().Stepped();"),
+        ("after a value its index steps", "var i = 1; var g = new int[2, 2]; void Add(int by, ref int v) => v += by; Add(i, ref g[0, i--]); return g[0, 1] * 10 + i;"),
+        ("after a call", "var i = 0; var g = new int[2, 2]; int Next() => i++; void Add(int by, ref int v) => v += by + 5; Add(Next(), ref g[0, i]); return g[0, 1];"),
+        ("after a value its index's call steps", "var i = 1; var g = new int[2, 2]; int Next() => --i; void Add(int by, ref int v) => v += by; Add(i, ref g[0, Next()]); return g[0, 0];"));
 
     [SkippableTheory, InlineData(true), InlineData(false)]
     public void TheWholeArray_CountsAndWalksEveryElement(bool annotate) => Same(annotate,
