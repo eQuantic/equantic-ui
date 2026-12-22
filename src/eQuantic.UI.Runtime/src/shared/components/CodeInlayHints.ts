@@ -18,7 +18,6 @@ export class CodeInlayHints {
         this._lines = null;
         this._first = 0;
         this._last = -1;
-        this._enabled = false;
         this._typed = false;
         this.providers = [];
         this.delay = $eq.time.timeSpan.fromMilliseconds(300n);
@@ -35,7 +34,6 @@ export class CodeInlayHints {
     _lines!: any;
     _first!: number;
     _last!: number;
-    _enabled!: boolean;
     _typed!: boolean;
     providers!: any[];
     delay!: TimeSpan;
@@ -45,13 +43,11 @@ export class CodeInlayHints {
     static leastAround: number = 30;
 
     get enabled(): boolean {
-        return this._enabled;
+        return this._question.enabled;
     }
 
     set enabled(value: boolean) {
-        if (value === this._enabled) return;
-        this._enabled = value;
-        this.check();
+        this._question.enabled = value;
     }
 
     get items(): CodeInlayHint[] {
@@ -62,7 +58,7 @@ export class CodeInlayHints {
         this._question.drop();
         this._typed = false;
         this._last = -1;
-        if (this._enabled && $eq.collections.count(this.providers) > 0) this._question.start(this.viewDelay, $eq.delegates.bound(this, this.ask)); else this.show([]);
+        if (this.enabled && $eq.collections.count(this.providers) > 0) this._question.start(this.viewDelay, $eq.delegates.bound(this, this.ask)); else this.show([]);
     }
 
     on(line: number) {
@@ -94,7 +90,7 @@ export class CodeInlayHints {
     }
 
     viewed() {
-        if (!this._enabled || this._typed || $eq.collections.count(this.providers) === 0) return;
+        if (!this.enabled || this._typed || $eq.collections.count(this.providers) === 0) return;
         let [first, last] = this.inView();
         if (first < this._first || last > this._last) this._question.start(this.viewDelay, $eq.delegates.bound(this, this.ask));
     }
@@ -126,12 +122,7 @@ export class CodeInlayHints {
     }
 
     edited(change: CodeChange) {
-        if (change.replaced) {
-            this.check();
-            return;
-        }
-        this._typed = this._enabled && $eq.collections.count(this.providers) > 0;
-        if (this._typed) this._question.start(this.delay, $eq.delegates.bound(this, this.ask)); else this._question.drop();
+        if (change.replaced) this.check(); else this._typed = this._question.typed(this.enabled && $eq.collections.count(this.providers) > 0, this.delay, $eq.delegates.bound(this, this.ask));
     }
 
     inView(): [number, number] {

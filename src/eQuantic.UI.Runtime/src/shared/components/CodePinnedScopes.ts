@@ -13,7 +13,6 @@ export class CodePinnedScopes {
         this._editor = null!;
         this._question = null!;
         this._scopes = [];
-        this._enabled = false;
         this.most = 5;
         this.delay = $eq.time.timeSpan.fromMilliseconds(300n);
         this.changed = null;
@@ -24,20 +23,17 @@ export class CodePinnedScopes {
     _editor!: CodeEditorController;
     _question!: ProviderQuestion;
     _scopes!: CodeRange[];
-    _enabled!: boolean;
     most!: number;
     delay!: TimeSpan;
     changed!: (() => void) | null;
     static share: number = 0.25;
 
     get enabled(): boolean {
-        return this._enabled;
+        return this._question.enabled;
     }
 
     set enabled(value: boolean) {
-        if (value === this._enabled) return;
-        this._enabled = value;
-        this.check();
+        this._question.enabled = value;
     }
 
     get lines(): CodePinnedLine[] {
@@ -53,7 +49,7 @@ export class CodePinnedScopes {
 
     check() {
         this._question.drop();
-        if (this._enabled && $eq.collections.count(this._editor.symbols.providers) > 0) this._question.start($eq.time.timeSpan.zero, $eq.delegates.bound(this, this.ask)); else this.show([]);
+        if (this.enabled && $eq.collections.count(this._editor.symbols.providers) > 0) this._question.start($eq.time.timeSpan.zero, $eq.delegates.bound(this, this.ask)); else this.show([]);
     }
 
     heightOver(line: number) {
@@ -109,11 +105,7 @@ export class CodePinnedScopes {
     }
 
     edited(change: CodeChange) {
-        if (change.replaced) {
-            this.check();
-            return;
-        }
-        if (this._enabled && $eq.collections.count(this._editor.symbols.providers) > 0) this._question.start(this.delay, $eq.delegates.bound(this, this.ask)); else this._question.drop();
+        if (change.replaced) this.check(); else this._question.typed(this.enabled && $eq.collections.count(this._editor.symbols.providers) > 0, this.delay, $eq.delegates.bound(this, this.ask));
     }
 
     ask(number: number) {

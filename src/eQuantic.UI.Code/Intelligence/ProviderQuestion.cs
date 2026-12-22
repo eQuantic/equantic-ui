@@ -12,12 +12,19 @@ namespace eQuantic.UI.Code;
 internal sealed class ProviderQuestion
 {
     private readonly Action<Exception> _failed;
+    private readonly Action? _check;
+    private bool _enabled;
     // Which question is the newest: one that is over is still told from the one after it.
     private int _number;
     private CancellationTokenSource? _request;
 
-    /// <summary>A session's question, whose failures go to <paramref name="failed"/>.</summary>
-    internal ProviderQuestion(Action<Exception> failed) => _failed = failed;
+    /// <summary>A session's question, whose failures go to <paramref name="failed"/>. <paramref name="check"/> is how the
+    /// session asks it anew.</summary>
+    internal ProviderQuestion(Action<Exception> failed, Action? check = null)
+    {
+        _failed = failed;
+        _check = check;
+    }
 
     /// <summary>The question of a session about the whole text of <paramref name="editor"/>: <paramref name="edited"/> hears
     /// of every change to it, and <paramref name="check"/> of another language, since what was said was said in the one
@@ -27,7 +34,20 @@ internal sealed class ProviderQuestion
     {
         editor.Changed += edited;
         editor.Highlighter.LanguageChanged += check;
-        return new ProviderQuestion(failed);
+        return new ProviderQuestion(failed, check);
+    }
+
+    /// <summary>Whether the session's host draws what it asks for: false to begin with, for a session a host turns on. The
+    /// session checks at every change.</summary>
+    internal bool Enabled
+    {
+        get => _enabled;
+        set
+        {
+            if (value == _enabled) return;
+            _enabled = value;
+            _check?.Invoke();
+        }
     }
 
     /// <summary>Whether a question is waiting to be asked, or for its answer.</summary>
@@ -64,6 +84,18 @@ internal sealed class ProviderQuestion
         var number = _number;
         if (pause > TimeSpan.Zero) _ = Rest(pause, ask, number, request.Token);
         else ask(number);
+    }
+
+    /// <summary>
+    /// The text was edited: <paramref name="ask"/> asks again once nobody has typed for <paramref name="pause"/>, when
+    /// <paramref name="asks"/> says there is somebody to ask. Either way an answer still to come is about the text before.
+    /// Hands back <paramref name="asks"/>, whether that pause is what is waited for.
+    /// </summary>
+    internal bool Typed(bool asks, TimeSpan pause, Action<int> ask)
+    {
+        if (asks) Start(pause, ask);
+        else Drop();
+        return asks;
     }
 
     private async Task Rest(TimeSpan pause, Action<int> ask, int number, CancellationToken cancellation)

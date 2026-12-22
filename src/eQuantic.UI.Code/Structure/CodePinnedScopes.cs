@@ -23,7 +23,6 @@ public sealed class CodePinnedScopes
     private readonly ProviderQuestion _question;
     // Each scope from its name to its end, in the order of the lines they start on and the widest first.
     private List<CodeRange> _scopes = [];
-    private bool _enabled;
 
     internal CodePinnedScopes(CodeEditorController editor)
     {
@@ -37,13 +36,8 @@ public sealed class CodePinnedScopes
     /// </summary>
     public bool Enabled
     {
-        get => _enabled;
-        set
-        {
-            if (value == _enabled) return;
-            _enabled = value;
-            Check();
-        }
+        get => _question.Enabled;
+        set => _question.Enabled = value;
     }
 
     /// <summary>The most lines pinned at once: five, as VS Code has it. With more scopes around the view the outer ones
@@ -62,7 +56,7 @@ public sealed class CodePinnedScopes
     public void Check()
     {
         _question.Drop();
-        if (_enabled && _editor.Symbols.Providers.Count > 0) _question.Start(TimeSpan.Zero, Ask);
+        if (Enabled && _editor.Symbols.Providers.Count > 0) _question.Start(TimeSpan.Zero, Ask);
         else Show([]);
     }
 
@@ -169,14 +163,8 @@ public sealed class CodePinnedScopes
 
     private void Edited(CodeChange change)
     {
-        if (change.Replaced)
-        {
-            Check();
-            return;
-        }
-        // Either way an answer still to come is about the text before.
-        if (_enabled && _editor.Symbols.Providers.Count > 0) _question.Start(Delay, Ask);
-        else _question.Drop();
+        if (change.Replaced) Check();
+        else _question.Typed(Enabled && _editor.Symbols.Providers.Count > 0, Delay, Ask);
     }
 
     private void Ask(int number)
