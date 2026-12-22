@@ -2824,7 +2824,8 @@ public sealed partial class PhotonHost
     }
 
     /// <summary>What a press at (<paramref name="x"/>, <paramref name="y"/>), already lifted, arms: the host's own
-    /// gestures, in the fixed order they have always been armed in. Returns whether a region captured the press.</summary>
+    /// gestures, in the fixed order they have always been armed in. Nothing of an earlier press is armed by then
+    /// (<see cref="EndArmedPress"/>). Returns whether a region captured the press.</summary>
     private bool Arm(float x, float y, int clickCount, KeyModifiers modifiers, PointerKind kind)
     {
         if (_lastFrame is null) return false;
@@ -2843,7 +2844,6 @@ public sealed partial class PhotonHost
 
         // A table viewport's scroll: a press on its scrollbar is the scroll's from the start; a finger
         // on its cells is a candidate pan, and the press goes on to the cell (see _tablePress).
-        _tablePress = null;
         var tables = _lastFrame.TableRegions;
         for (var i = tables.Count - 1; i >= 0; i--)
         {
@@ -2864,7 +2864,6 @@ public sealed partial class PhotonHost
 
         // Gestures v2: arm the topmost drag surface under the point as a CANDIDATE — it only
         // becomes a drag once the pointer travels past the slop (taps inside keep working).
-        _drag = null;
         var dragRegions = _lastFrame.DragRegions;
         for (var i = dragRegions.Count - 1; i >= 0; i--)
         {
@@ -2891,10 +2890,8 @@ public sealed partial class PhotonHost
         }
         // A press over a sortable item is a candidate to carry it (#1537), which a drag surface under the
         // point outranks as it outranks a scroll.
-        _sort = null;
         if (_drag is null) PressSort(point, kind);
         // And a press over an item of a drop zone (#2117), unless a sortable's item took it.
-        _zone = null;
         if (_drag is null && _sort is null) PressZone(point, kind);
 
         // A finger pressing what a person may ask the menu of is a candidate long press (#1531).
@@ -2904,8 +2901,6 @@ public sealed partial class PhotonHost
         // gesture and keeps priority; where there is none, a finger scrolls. Under a finger's candidate
         // pan of a table it is the scroller AROUND the table, which takes what the table cannot follow
         // (#1007).
-        _pan = null;
-        _panBeside = null;
         if (_drag is null && _tablePress is not { Active: true })
         {
             var scrollRegions = _lastFrame.ScrollRegions;
@@ -3134,28 +3129,71 @@ public sealed partial class PhotonHost
         // rests over anything; a pen too. A mouse keeps its position through a cancel, and its hover with it.
         if (kind != PointerKind.Mouse) PointerLeave();
 
+        NeedsRender = true;
+    }
+
+    /// <summary>
+    /// Ends everything a press that will hear no up armed (#2447, #2504): a shell's cancel, or a press that goes down while
+    /// it is still followed. It is the one place that does, so a gesture ends the same way whichever of the two took its
+    /// pointer, and a gesture added to <see cref="Arm"/> ends here.
+    /// <list type="bullet">
+    /// <item>Its canvas is told the press was cancelled, once and in place of the up (#2491), as the web's canvas hears the
+    /// browser's <c>pointercancel</c>, and hears nothing more of it, so the next press's moves and its up are not the
+    /// canvas's.</item>
+    /// <item>Its table's scroll is told so too, and a pan or a scrollbar's drag it began ends without a fling.</item>
+    /// <item>An item it carried, a sortable list's or a drop zone's, goes back to its place with nothing dropped.</item>
+    /// <item>A code surface's drag ends, and a sheet's fill pours nothing.</item>
+    /// <item>A surface it dragged glides back to where its owner last put it, and its release is not reported.</item>
+    /// </list>
+    /// </summary>
+    private void EndArmedPress(PointerKind kind)
+    {
+        if (_pressedCanvas is { } canvas)
+        {
+            _pressedCanvas = null;
+            canvas.Node.OnPointerCancel?.Invoke();
+            NeedsRender = true;
+        }
+        if (_tablePress is { } table)
+        {
+            _tablePress = null;
+            table.Viewport.Scroll.Pointer(PointerPhase.Cancel, Point.Zero, kind, _lastTimeMs);
+        }
+
         _pan = null;
         _panBeside = null;
         _contextHold = null;
         CancelPointerSort();
         CancelPointerZone();
-
-        // A press an editing surface owned is told it was taken away: a code surface's drag ends, and
-        // a sheet's fill pours nothing.
-        if (_codeDragging && _lastFrame is not null)
-        {
-            var codeRegions = _lastFrame.CodeRegions;
-            for (var i = 0; i < codeRegions.Count; i++)
-            {
-                if (!ReferenceEquals(codeRegions[i].Element, _textAt)) continue;
-                if (codeRegions[i].Surface.Model.HandlePointer(PointerPhase.Cancel, Point.Zero, KeyModifiers.None, 1))
-                    SurfaceChanged(codeRegions[i].Surface.OnChanged);
-                break;
-            }
-        }
-        _codeDragging = false;
+        _dragSelecting = false;
+        CancelCodePress();
         CancelSheetPress(kind);
+        ReturnDrag();
 
+        _pressed = null;
+        // The press's position goes with it, or the paint walk, which asks by position, kept the
+        // control drawn pressed after the system took the finger.
+        _pressedAt = null;
+    }
+
+    /// <summary>A press a code surface owned was taken away: the drag that was selecting ends where it is.</summary>
+    private void CancelCodePress()
+    {
+        if (!_codeDragging) return;
+        _codeDragging = false;
+        var codeRegions = _lastFrame?.CodeRegions ?? Array.Empty<CodeRegion>();
+        for (var i = 0; i < codeRegions.Count; i++)
+        {
+            if (!ReferenceEquals(codeRegions[i].Element, _textAt)) continue;
+            if (codeRegions[i].Surface.Model.HandlePointer(PointerPhase.Cancel, Point.Zero, KeyModifiers.None, 1))
+                SurfaceChanged(codeRegions[i].Surface.OnChanged);
+            break;
+        }
+    }
+
+    /// <summary>A drag surface whose press was taken away glides back to where its owner last put it.</summary>
+    private void ReturnDrag()
+    {
         if (_drag is { Active: true } drag)
         {
             var rest = drag.Node switch
@@ -3166,34 +3204,9 @@ public sealed partial class PhotonHost
                 _ => 0f,
             };
             _drags.Release(drag.Element, _lastTimeMs, rest);
-        }
-
-        _drag = null;
-        _pressed = null;
-        // The press's position goes with it, or the paint walk, which asks by position, kept the
-        // control drawn pressed after the system took the finger.
-        _pressedAt = null;
-        NeedsRender = true;
-    }
-
-    /// <summary>
-    /// Ends what a press that will hear no up armed (#2447): a shell's cancel, or a press that goes down while it is
-    /// still followed. Its canvas is told the press was cancelled, once and in place of the up (#2491), as the web's
-    /// canvas hears the browser's <c>pointercancel</c>, and hears nothing more of it, so the next press's moves and its up
-    /// are not the canvas's; and its table's scroll is told the press was cancelled, so a pan or a scrollbar's drag it
-    /// began ends without a fling.
-    /// </summary>
-    private void EndArmedPress(PointerKind kind)
-    {
-        if (_pressedCanvas is { } canvas)
-        {
-            _pressedCanvas = null;
-            canvas.Node.OnPointerCancel?.Invoke();
             NeedsRender = true;
         }
-        if (_tablePress is not { } table) return;
-        _tablePress = null;
-        table.Viewport.Scroll.Pointer(PointerPhase.Cancel, Point.Zero, kind, _lastTimeMs);
+        _drag = null;
     }
 
     /// <summary>
