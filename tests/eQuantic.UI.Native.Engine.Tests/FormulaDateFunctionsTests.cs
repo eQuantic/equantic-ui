@@ -16,7 +16,7 @@ public class FormulaDateFunctionsTests
     [InlineData("=DATE(2023,2,29)", 44986)]
     [InlineData("=DATE(2024,0,1)", 45261)]
     [InlineData("=DATE(2024,1,0)", 45291)]
-    [InlineData("=DATE(2024,1,366)", 45687)]
+    [InlineData("=DATE(2024,1,366)", 45657)]
     [InlineData("=DATE(1900,1,1)", 1)]
     [InlineData("=DATE(1900,1,0)", 0)]
     [InlineData("=DATE(1900,2,28)", 59)]

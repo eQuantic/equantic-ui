@@ -595,7 +595,7 @@ public class FormulaCalculatorTests(ITestOutputHelper output)
         document.SetCell(At("D1"), "=A1+TAX2026(A1)");
 
         document.GetValue(At("B1")).Should().Be(Number(23));
-        document.GetValue(At("C1")).Should().Be(SheetValue.FromError(SheetError.Name), "LOG10 is not in tier 1 yet");
+        document.GetValue(At("C1")).Should().Be(Number(2), "LOG10 is the function when a parenthesis follows it");
         document.GetValue(At("D1")).Should().Be(Number(123));
     }
 
