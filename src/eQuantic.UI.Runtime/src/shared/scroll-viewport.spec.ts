@@ -585,6 +585,21 @@ describe('a scroll view takes a correction of its offset', () => {
     expect(view.scrollTop).toBe(1200);
   });
 
+  it('owes that change on an element another view gives up as well, and none of the other view\'s', () => {
+    const { view, write } = page();
+    write(0);
+    write(500);
+    expect(view.scrollTop).toBe(1500);
+
+    const render = keptRenders();
+    render(scrollNode({ offsetCorrection: 0, offset: 300 }));
+    const lowered = render(scrollNode({ offsetCorrection: 200, offset: 300 }));
+    view.setAttribute('data-eq-scroll', lowered.attributes['data-eq-scroll']!);
+    commitScrollViewports();
+
+    expect(view.scrollTop).toBe(500);
+  });
+
   it('moves back when the total returns to nothing', () => {
     const { view, write } = page();
     write(0);

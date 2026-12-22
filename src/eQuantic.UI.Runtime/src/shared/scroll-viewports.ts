@@ -106,7 +106,7 @@ export class ScrollViewportState implements NodeState {
     this.held = false;
     const offset = declaration.offset ?? 0;
     if (offset || handedOver) scrollTo(view, declaration.horizontal, offset);
-    this.startCorrection(declaration, handedOver);
+    this.startCorrection(declaration);
     this.hear();
     view.addEventListener('scroll', this.hear, { passive: true });
   }
@@ -116,10 +116,11 @@ export class ScrollViewportState implements NodeState {
     if (this.view) this.standing = scrollOffsetOf(this.view, this.declaration?.horizontal ?? false);
   };
 
-  /** An element newly adopted takes the total as its start and moves nothing. The first one of a position does not
-   * reset it: a view built twice before its first commit still owes the change between the two. */
-  private startCorrection(declaration: ScrollViewportDeclaration, handedOver: boolean): void {
-    if (this.adopted || handedOver) {
+  /** A position that goes to another element takes the total as its start and moves nothing. Its first one does not
+   * reset it, whoever held that element: a view built twice before its first commit still owes the change between the
+   * two, and the total is the position's own, as it is on Photon. */
+  private startCorrection(declaration: ScrollViewportDeclaration): void {
+    if (this.adopted) {
       this.correctionSeen = declaration.correction;
       this.correctionTaken = declaration.correction ?? 0;
     }

@@ -62,7 +62,7 @@ public sealed class TrailLog : StatelessComponent
         List<Sliver> slivers =
         [
             new SliverList(WaypointCount, row => Waypoint(theme, row), itemExtent: WaypointExtent),
-            new SliverToBoxAdapter(new TrailNote()),
+            new SliverToBoxAdapter(TrailNote()),
             new SliverList(SightingCount, row => Sighting(theme, row), itemExtent: SightingExtent),
             new SliverGrid(PhotoCount,
                 new SliverGridDelegateWithMaxCrossAxisExtent(MaxPhotoWidth, mainAxisSpacing: PhotoSpacing,

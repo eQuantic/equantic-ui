@@ -48,21 +48,24 @@ public sealed class TrailNote : StatefulComponent
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
-        var note = new Column { Width = SizeValue.Fill };
-        note.Add(Pressable(
-            Line(HeadingExtent, Row(cross: CrossAlign.Center, main: MainAlign.SpaceBetween, width: SizeValue.Fill,
-                height: SizeValue.Fill, children: [
-                    Text(Heading, TypeRole.Title, theme.TextPrimary, maxLines: 1),
-                    Text(_open ? "Close" : "Open", TypeRole.Label, theme.LinkColor, maxLines: 1),
-                ])),
-            onPressed: () => SetState(() => _open = !_open), label: Heading, expanded: _open));
-        note.Add(Line(FieldExtent, TextInput(_words, value => SetState(() => _words = value),
-            placeholder: "What did you see?", size: SizeVariant.Medium, semanticLabel: FieldLabel)));
+        List<VisualNode> note =
+        [
+            Pressable(
+                Line(HeadingExtent, Row(cross: CrossAlign.Center, main: MainAlign.SpaceBetween, width: SizeValue.Fill,
+                    height: SizeValue.Fill, children: [
+                        Text(Heading, TypeRole.Title, theme.TextPrimary, maxLines: 1),
+                        Text(_open ? "Close" : "Open", TypeRole.Label, theme.LinkColor, maxLines: 1),
+                    ])),
+                onPressed: () => SetState(() => _open = !_open), label: Heading, expanded: _open),
+            Line(FieldExtent, TextInput(_words, value => SetState(() => _words = value),
+                placeholder: "What did you see?", size: SizeVariant.Medium, semanticLabel: FieldLabel)),
+        ];
         if (_open)
             foreach (var line in Lines)
                 note.Add(Line(LineExtent, Text(line, TypeRole.BodyM, theme.TextSecondary)));
 
-        return Box(new BoxStyle { Width = SizeValue.Fill, Background = theme.SurfaceSubtle }, note);
+        return Box(new BoxStyle { Width = SizeValue.Fill, Background = theme.SurfaceSubtle },
+            Column(width: SizeValue.Fill, children: [.. note]));
     }
 
     /// <summary>A line of the note: across it, <paramref name="extent"/> tall, its content in from both sides.</summary>
