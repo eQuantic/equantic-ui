@@ -1,3 +1,5 @@
+using eQuantic.UI.Codegen;
+
 namespace eQuantic.UI.Build;
 
 /// <summary>
@@ -7,30 +9,28 @@ namespace eQuantic.UI.Build;
 internal static class PartialManifest
 {
     /// <summary>
-    /// Leaves <paramref name="document"/> at <paramref name="path"/>, or no file when there is none, and returns
-    /// whether there is one.
+    /// Leaves <paramref name="document"/> at <paramref name="path"/>, and returns whether there is one.
     /// <para>
-    /// With nothing declared the file is REMOVED, not merely left unwritten: the SDK merges it
-    /// whenever it exists, so one left by an earlier build would go on asking for a permission, or
-    /// answering a scheme, the app has since stopped declaring. And it is written only when what it
-    /// says CHANGED: Apple's packaging rewrites the app's manifest whenever this file is newer, so
-    /// a file touched on every build would cost every build that work.
+    /// It is written only when what it says CHANGED: Apple's packaging rewrites the app's manifest whenever
+    /// this file is newer, so a file touched on every build would cost every build that work.
+    /// </para>
+    /// <para>
+    /// And with nothing declared, a file an earlier build left is EMPTIED. Left as it was, it would go on asking
+    /// for a permission, or answering a scheme, the app has since stopped declaring. Removed, it is no longer
+    /// newer than anything: the packaging finds its work up to date, and the app built before keeps what the
+    /// file said (#878). An app that never declared anything has no file.
     /// </para>
     /// </summary>
     internal static bool Save(string path, string? document)
     {
-        if (document is null)
+        var left = File.Exists(path) ? File.ReadAllText(path) : null;
+        var written = document ?? (left is null ? null : PropertyListWriter.Document(static _ => { }));
+        if (written != left)
         {
-            // Asked of the file: Delete answers a missing DIRECTORY with an exception, and a
-            // first build has not made it yet.
-            if (File.Exists(path)) File.Delete(path);
-            return false;
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, written);
         }
 
-        if (File.Exists(path) && File.ReadAllText(path) == document) return true;
-
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path, document);
-        return true;
+        return document is not null;
     }
 }

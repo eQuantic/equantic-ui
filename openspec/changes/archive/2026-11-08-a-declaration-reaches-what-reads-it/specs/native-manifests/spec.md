@@ -24,7 +24,9 @@ own `Info.plist` or a package's partial manifest holds. A fact only a Mac reads,
 before the manifest is merged (`CFBundleIdentifier`, `MinimumOSVersion`, `CFBundleExecutable`), SHALL NOT be written
 there, and the compiler SHALL name the line that states one: a builder method whose fact only a Mac reads SHALL carry
 .NET's platform mark for a phone, and a key stated by name SHALL be a warning, `EQ3009`, in an iPhone's build. A line
-.NET's own guard keeps off an iPhone SHALL bring neither.
+an `if` over .NET's `OperatingSystem` keeps off the system being built SHALL state nothing in that build: neither its
+fact nor a diagnostic about it. A fact the app stops stating SHALL leave the app on the next build, with no clean one
+between them.
 
 #### Scenario: A key an iPhone reads
 
@@ -40,7 +42,18 @@ there, and the compiler SHALL name the line that states one: a builder method wh
 
 - **WHEN** an app states `Agent()` and `Key("CFBundleIdentifier", "…")` under `if (OperatingSystem.IsMacOS())` and is
   built for iOS and for a Mac
-- **THEN** the compiler reports nothing, and the Mac's manifest has both keys
+- **THEN** the compiler reports nothing, the Mac's manifest has both keys, and the iPhone's has neither
+
+#### Scenario: A name for each system
+
+- **WHEN** an app states `CFBundleDisplayName` as `Acme for Mac` under `if (OperatingSystem.IsMacOS())` and as `Acme` in
+  its `else`
+- **THEN** the Mac's manifest says `Acme for Mac`, and the iPhone's says `Acme`
+
+#### Scenario: The last fact is taken out
+
+- **WHEN** an iPhone app that states one fact by name is built, the line is removed, and the app is built again
+- **THEN** the built `Info.plist` no longer has the fact
 
 #### Scenario: A key Apple's packaging writes by itself
 

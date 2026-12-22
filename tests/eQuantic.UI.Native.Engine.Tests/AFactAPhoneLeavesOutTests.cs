@@ -90,28 +90,81 @@ public class AFactAPhoneLeavesOutTests
         Run("builder.Bundle.Key(\"CFBundleIdentifier\", \"com.acme.mac\");", platform).Diagnostics.Should().BeEmpty();
 
     /// <summary>
-    /// One <c>Program.cs</c> serves a Mac and a phone, and .NET's own guard says which one a line is for. The Mac's
-    /// manifest still has the fact: the line is read where it is written.
+    /// One <c>Program.cs</c> serves a Mac and a phone, and .NET's own guard says which one a line is for. The guard kept
+    /// the warning quiet and the fact went into the iPhone's manifest all the same, over the name the phone's app has
+    /// (found by the review of #878): a line that never runs on a system states nothing in its manifest.
     /// </summary>
     [Theory]
-    [InlineData("if (OperatingSystem.IsMacOS()) FACT", true)]
-    [InlineData("if (OperatingSystem.IsMacOS()) { if (args.Length > 0) FACT }", true)]
-    [InlineData("if ((args.Length > 0) && OperatingSystem.IsMacOS()) FACT", true)]
-    [InlineData("if (OperatingSystem.IsMacOS() || OperatingSystem.IsWindows()) FACT", true)]
-    [InlineData("if (!OperatingSystem.IsIOS()) FACT", true)]
-    [InlineData("if (OperatingSystem.IsIOS()) { } else FACT", true)]
-    [InlineData("if (OperatingSystem.IsIOS() || args.Length > 0) { } else FACT", true)]
-    [InlineData("if (OperatingSystem.IsMacOS()) { } else FACT", false)]
-    [InlineData("if (OperatingSystem.IsMacOS() || args.Length > 0) FACT", false)]
-    [InlineData("if (!OperatingSystem.IsMacOS()) FACT", false)]
-    [InlineData("if (OperatingSystem.IsIOS() && args.Length > 0) { } else FACT", false)]
-    [InlineData("if (OperatingSystem.IsIOS()) FACT", false)]
-    [InlineData("if (args.Length > 0) FACT", false)]
-    public void DotNetsOwnGuard_SaysWhichSystemTheLineIsFor(string body, bool guarded)
+    [InlineData("if (OperatingSystem.IsMacOS()) FACT", false, true)]
+    [InlineData("if (OperatingSystem.IsMacOSVersionAtLeast(14)) FACT", false, true)]
+    [InlineData("if (OperatingSystem.IsMacOS()) { if (args.Length > 0) FACT }", false, true)]
+    [InlineData("if ((args.Length > 0) && OperatingSystem.IsMacOS()) FACT", false, true)]
+    [InlineData("if (OperatingSystem.IsMacOS() || OperatingSystem.IsWindows()) FACT", false, true)]
+    [InlineData("if (!OperatingSystem.IsIOS()) FACT", false, true)]
+    [InlineData("if (OperatingSystem.IsIOS()) { } else FACT", false, true)]
+    [InlineData("if (OperatingSystem.IsIOS() || args.Length > 0) { } else FACT", false, true)]
+    [InlineData("if (OperatingSystem.IsMacOS()) { } else FACT", true, false)]
+    [InlineData("if (!OperatingSystem.IsMacOS()) FACT", true, false)]
+    [InlineData("if (OperatingSystem.IsIOS()) FACT", true, false)]
+    [InlineData("if (OperatingSystem.IsAndroid() || OperatingSystem.IsWindows()) FACT", false, false)]
+    [InlineData("if (OperatingSystem.IsMacOS() || args.Length > 0) FACT", true, true)]
+    [InlineData("if (OperatingSystem.IsIOS() && args.Length > 0) { } else FACT", true, true)]
+    [InlineData("if (OperatingSystem.IsIOSVersionAtLeast(18)) { } else FACT", true, true)]
+    [InlineData("if (OperatingSystem.IsOSPlatform(\"macOS\")) FACT", true, true)]
+    [InlineData("if (args.Length > 0) FACT", true, true)]
+    public void DotNetsOwnGuard_SaysWhichSystemTheLineIsFor(string body, bool onAnIPhone, bool onAMac)
     {
-        var (diagnostics, declared) = Run(body.Replace("FACT", "builder.Bundle.Key(\"CFBundleIdentifier\", \"com.acme.mac\");"));
+        body = body.Replace("FACT", "builder.Bundle.Key(\"CFBundleIdentifier\", \"com.acme.other\");");
 
-        diagnostics.Select(diagnostic => diagnostic.Id).Should().Equal(guarded ? [] : ["EQ3009"]);
-        declared.Should().Contain("com.acme.mac");
+        var phone = Run(body);
+        phone.Declared.Contains("com.acme.other").Should().Be(onAnIPhone);
+        phone.Diagnostics.Select(diagnostic => diagnostic.Id).Should().Equal(onAnIPhone ? ["EQ3009"] : []);
+        var mac = Run(body, platform: null);
+        mac.Declared.Contains("com.acme.other").Should().Be(onAMac);
+        mac.Diagnostics.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// A name for each system, written in the two branches of one <c>if</c>: the last line of the file won on both, so
+    /// a Mac's app took the phone's name.
+    /// </summary>
+    [Fact]
+    public void ANameForEachSystem_IsTheOneItsManifestTakes()
+    {
+        const string body = """
+            if (OperatingSystem.IsMacOS()) builder.Bundle.Key("CFBundleDisplayName", "Acme for Mac").UrlScheme("acme-mac");
+            else builder.Bundle.Key("CFBundleDisplayName", "Acme").UrlScheme("acme");
+            """;
+
+        foreach (var (platform, own, other) in new[]
+                 { (IPhone, "\"Acme\"", "Acme for Mac"), (Android, "\"Acme\"", "Acme for Mac"), (null, "\"Acme for Mac\"", "\"Acme\"") })
+        {
+            var declared = Run(body, platform).Declared;
+            declared.Should().Contain(own).And.NotContain(other);
+            declared.Contains("\"acme-mac\"").Should().Be(platform is null);
+        }
+    }
+
+    /// <summary>
+    /// A desktop's build is one for a Mac and for Windows, whose shell registers the schemes it finds in it: a line for
+    /// either is in it, and in no phone's.
+    /// </summary>
+    [Theory]
+    [InlineData("if (OperatingSystem.IsWindows()) SCHEME", true)]
+    [InlineData("if (!OperatingSystem.IsMacOS()) SCHEME", true)]
+    [InlineData("if (OperatingSystem.IsMacOS()) SCHEME", true)]
+    [InlineData("if (OperatingSystem.IsAndroid()) SCHEME", false)]
+    public void ASchemeForWindows_IsInTheDesktopsBuild(string body, bool onADesktop) =>
+        Run(body.Replace("SCHEME", "builder.Bundle.UrlScheme(\"acme\");"), platform: null)
+            .Declared.Contains("\"acme\"").Should().Be(onADesktop);
+
+    /// <summary>A value only the other system's line builds at run time is no mistake of this system's manifest.</summary>
+    [Fact]
+    public void AValueBuiltAtRunTime_IsRefusedWhereTheLineRuns()
+    {
+        const string body = "if (OperatingSystem.IsMacOS()) builder.Bundle.Copyright(args[0]);";
+
+        Run(body).Diagnostics.Should().BeEmpty();
+        Run(body, platform: null).Diagnostics.Should().ContainSingle().Which.Id.Should().Be("EQ3005");
     }
 }

@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using eQuantic.UI.Build;
 using FluentAssertions;
 
 namespace eQuantic.UI.Native.Engine.Tests;
@@ -82,6 +83,39 @@ public sealed class IosManifestTargetsTests : IDisposable
         File.Delete(facts);
         Merged(lists, facts).Should().Equal(["merged: actool.plist;compiled.plist", "read next: compiled.plist"],
             "an app that declares nothing changes nothing");
+    }
+
+    /// <summary>
+    /// Apple's step runs again only when a manifest it merges is newer than the one it wrote. A fact the app stopped
+    /// stating took its file with it, nothing was newer, and the app built before kept the fact until a clean build
+    /// (found by the review of #878). The stand-in has the inputs and outputs Apple's step has.
+    /// </summary>
+    [Fact]
+    public void AFactNoLongerStated_LeavesTheAppOnTheNextBuild()
+    {
+        var facts = Path.Combine(_dir, "Facts.plist");
+        var (compiled, built) = (Path.Combine(_dir, "compiled.plist"), Path.Combine(_dir, "Info.plist"));
+        File.WriteAllText(compiled, "<plist><dict></dict></plist>");
+        string Packaged() => Build("_WriteAppManifest", $"""
+            <PropertyGroup>
+              <_EqCapabilityPlist>{Path.Combine(_dir, "Capabilities.plist")}</_EqCapabilityPlist>
+              <_EqFactsPlist>{facts}</_EqFactsPlist>
+              <_TemporaryAppManifest>{compiled}</_TemporaryAppManifest>
+            </PropertyGroup>
+            <Target Name="_WriteAppManifest" Inputs="@(_PostCompilePartialAppManifest);$(_TemporaryAppManifest)" Outputs="{built}">
+              <Message Importance="high" Text="written" />
+              <Touch Files="{built}" AlwaysCreate="true" />
+            </Target>
+            {Target("EQuanticContributeCapabilityManifest")}
+            {Target("EQuanticRestoreCompiledManifest")}
+            """).Trim();
+
+        PhoneFactManifest.Write(typeof(IosManifestTargetsTests).Assembly.Location, facts).Should().BeTrue();
+        Packaged().Should().Be("written");
+        Packaged().Should().BeEmpty("nothing changed");
+        PhoneFactManifest.Write(typeof(DisplayList).Assembly.Location, facts).Should().BeFalse();
+        Packaged().Should().Be("written", "the app no longer states what the last one did");
+        Packaged().Should().BeEmpty("and nothing changed since");
     }
 
     /// <summary>

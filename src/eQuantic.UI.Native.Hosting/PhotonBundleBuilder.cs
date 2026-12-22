@@ -24,7 +24,8 @@ namespace eQuantic.UI.Native.Hosting;
 /// <para>
 /// A fact only a Mac reads carries .NET's own mark for it, so a phone app that states one is told at the
 /// line (<c>CA1416</c>), and a <c>Program.cs</c> that serves both says it under
-/// <c>if (OperatingSystem.IsMacOS())</c>. The build reads the call where it is written.
+/// <c>if (OperatingSystem.IsMacOS())</c>. The build reads the call where it is written, and leaves a line
+/// under such a guard out of every other system's manifest.
 /// </para>
 /// </summary>
 public sealed class PhotonBundleBuilder

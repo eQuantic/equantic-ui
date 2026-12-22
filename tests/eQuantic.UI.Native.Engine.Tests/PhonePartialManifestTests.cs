@@ -127,10 +127,10 @@ public class PhonePartialManifestTests
         }
     }
 
-    /// <summary>With nothing stated the file goes, as the other one does: one left by an earlier build would go on
+    /// <summary>With nothing stated the file is emptied, as the other one is: one left by an earlier build would go on
     /// saying what the app no longer does.</summary>
     [Fact]
-    public void WithNoFactStated_TheFactsOfAnEarlierBuildAreRemoved()
+    public void WithNoFactStated_TheFactsOfAnEarlierBuildAreEmptied()
     {
         var directory = Scratch();
         Directory.CreateDirectory(directory);
@@ -141,7 +141,7 @@ public class PhonePartialManifestTests
 
             PhoneFactManifest.Write(DeclaringNothing, plist).Should().BeFalse();
 
-            File.Exists(plist).Should().BeFalse();
+            Keys(plist).Should().BeEmpty();
         }
         finally
         {
@@ -253,10 +253,13 @@ public class PhonePartialManifestTests
 
     /// <summary>
     /// The SDK merges the file whenever it exists. Left by an earlier build, it went on answering a
-    /// scheme (and asking for a permission) the app had stopped declaring.
+    /// scheme (and asking for a permission) the app had stopped declaring. And removed, it left the app built
+    /// before as it was: Apple's packaging writes the app's manifest again only when one of these files is newer
+    /// (found by the review of #878, see <c>IosManifestTargetsTests</c>). So it stays, saying nothing, and is
+    /// not touched again by the builds that follow.
     /// </summary>
     [Fact]
-    public void WithNothingDeclared_AManifestFromAnEarlierBuildIsRemoved()
+    public void WithNothingDeclared_AManifestFromAnEarlierBuildIsEmptied()
     {
         var directory = Scratch();
         Directory.CreateDirectory(directory);
@@ -264,10 +267,18 @@ public class PhonePartialManifestTests
         {
             var plist = Path.Combine(directory, "Capabilities.plist");
             File.WriteAllText(plist, "<plist><dict><key>CFBundleURLTypes</key></dict></plist>");
+            var longAgo = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            File.SetLastWriteTimeUtc(plist, longAgo);
 
             CapabilityManifest.Write(DeclaringNothing, plist, "com.acme.app").Should().BeFalse();
 
-            File.Exists(plist).Should().BeFalse("what it said is no longer what the app declares");
+            System.Xml.Linq.XDocument.Load(plist).Root!.Element("dict")!.HasElements.Should().BeFalse(
+                "what it said is no longer what the app declares");
+            File.GetLastWriteTimeUtc(plist).Should().BeAfter(longAgo, "the packaging looks for a newer file");
+
+            File.SetLastWriteTimeUtc(plist, longAgo);
+            CapabilityManifest.Write(DeclaringNothing, plist, "com.acme.app").Should().BeFalse();
+            File.GetLastWriteTimeUtc(plist).Should().Be(longAgo, "it says what it said");
         }
         finally
         {

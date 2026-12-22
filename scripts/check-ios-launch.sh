@@ -62,8 +62,9 @@ fi
 if [ -n "$declared" ]; then
   for file in Capabilities.plist Facts.plist; do
     manifest="$declared/$file"
-    if [ ! -f "$manifest" ]; then
-      echo "::error::no partial manifest at $manifest, so nothing the app declared in it was checked"
+    # One that says nothing is what an earlier build's leaves behind once the app stops declaring.
+    if [ ! -f "$manifest" ] || [ "$(plutil -convert json -o - "$manifest")" = "{}" ]; then
+      echo "::error::no key in a partial manifest at $manifest, so nothing the app declared in it was checked"
       exit 1
     fi
     missing=$(jq -rn \
