@@ -240,6 +240,13 @@ public class FormulaEntryAssistConformanceTests
     }
 
     /// <summary>Agreement is not correctness: what both sides answer is what the requirements say.</summary>
+    /// <summary>What .NET answers in every culture, for every row that reads one of the answers: a twin is an app built whole.</summary>
+    private static readonly Lazy<Dictionary<string, string[]>> InDotNet = new(() =>
+    {
+        using var twin = Twin();
+        return twin.DotNetAnswers("AssistProbe", Cultures);
+    });
+
     [SkippableTheory]
     [InlineData("en-US", "refs =A1+B2:C3+$A$1 => 1-3:A1:A1#0 4-9:B2:C3#1 10-14:A1:A1#0 ")]
     [InlineData("pt-PT", "refs =SUM(A1;B2) => 5-7:A1:A1#0 8-10:B2:B2#1 ")]
@@ -263,8 +270,7 @@ public class FormulaEntryAssistConformanceTests
     [InlineData("en-US", "list taken =COLUMNS( | Enter | none | True | D5 | ")]
     public void TheAnswersBothSidesShare_AreWhatTheRequirementsSay(string culture, string fragment)
     {
-        using var twin = Twin();
-        var answers = twin.DotNetAnswers("AssistProbe", [culture])[culture];
+        var answers = InDotNet.Value[culture];
 
         answers.Should().Contain(answer => answer.StartsWith(fragment, StringComparison.Ordinal),
             $"in {culture}, one answer starts with {fragment}");

@@ -25,12 +25,21 @@ public class FormulaTwinConformanceTests
 
     private const string Reach = "FormulaProbe.Run().Count.ToString()";
 
+    /// <summary>What the twin holds in every culture, for every test that reads it: a twin is an app built whole.</summary>
+    private static readonly Lazy<Dictionary<string, string[]>> InTheTwin = new(() =>
+    {
+        using var twin = Twin();
+        return twin.TwinAnswers("FormulaProbe", Cultures);
+    });
+
+    private static FormulaTwin Twin() => new(Reach, ("FormulaProbe.cs", ProbeOf(FormulaFixtureTable.Load())));
+
     [SkippableFact]
     public void TheFixturesFormulas_HoldAndShowInTheTwin_WhatTheyHoldAndShowInDotNet()
     {
         var table = FormulaFixtureTable.Load();
-        using var twin = new FormulaTwin(Reach, ("FormulaProbe.cs", ProbeOf(table)));
-        var inTwin = twin.TwinAnswers("FormulaProbe", Cultures);
+        using var twin = Twin();
+        var inTwin = InTheTwin.Value;
         var inDotNet = twin.DotNetAnswers("FormulaProbe", Cultures);
 
         foreach (var culture in Cultures)
@@ -55,14 +64,10 @@ public class FormulaTwinConformanceTests
     [InlineData("op.concat.number", "Text|0|12|")]
     public void WhatTheTwinHolds_IsWhatExcelComputes(string id, string startsWith)
     {
-        var table = FormulaFixtureTable.Load();
-        using var twin = new FormulaTwin(Reach, ("FormulaProbe.cs", ProbeOf(table)));
-        var index = table.Cases.ToList().FindIndex(fixture => fixture.Id == id);
-
-        var answers = twin.TwinAnswers("FormulaProbe", Cultures);
+        var index = FormulaFixtureTable.Load().Cases.ToList().FindIndex(fixture => fixture.Id == id);
 
         foreach (var culture in Cultures)
-            answers[culture][index].Should().StartWith(startsWith, $"{id} in {culture}");
+            InTheTwin.Value[culture][index].Should().StartWith(startsWith, $"{id} in {culture}");
     }
 
     private static string Literal(string text) =>
