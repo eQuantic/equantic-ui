@@ -137,6 +137,12 @@ SHALL be refused with an exception that names `SliverContext.At`.
   app's own, and is built again without "a"
 - **THEN** the first build that follows places the app's sliver after 100 points
 
+#### Scenario: Another box of the same height stands where one stood
+
+- **WHEN** a sliver of the app's own holds two boxes of 100 points, each at a place of its own, shows the first, and is
+  built again showing the second
+- **THEN** the slivers after it are placed after 100 points once the second is measured, not after 0
+
 #### Scenario: A box in a group that leaves the build
 
 - **WHEN** a view 400 points tall with an overscan of 250 holds 20 groups of a header of 40 points, a box 80 tall and a
@@ -172,19 +178,39 @@ SHALL leave its offset where it is.
   the ninth group's box of 80 points is drawn for the first time above the offset
 - **THEN** the offset becomes 5080 and the content's extent 11200 points
 
+#### Scenario: A box shrinks above a view near its end
+
+- **WHEN** the view of two lists around a box of 300 points, 400 tall and so ending at 2400, is at 2300 points and the
+  box shrinks to 100, which ends the content at 2200
+- **THEN** the offset becomes 2100, not 2000, the second list's item 75 is at the view's top before and after, and the
+  first build with the new offset holds every item in view
+
 ### Requirement: A scroll view takes a correction of its offset
 
 `ScrollView.OffsetCorrection` SHALL be the running total of what the content before the view's offset has grown by. The
-view SHALL move its offset by each change of it, once, and SHALL move nothing for the value it is first drawn with. A
+view SHALL move its offset by each change of it, once, and SHALL move nothing for the first value it states. A view that
+states none, the default, SHALL take no correction. A
 scroll in flight SHALL go on, its destination moved by the same amount. The offset it goes to SHALL be reported through
-`OnScrolled` and clamped to what the content can scroll.
+`OnScrolled` and clamped to what the content can scroll. When content that shrank has pulled the view back to its end
+since the view was last heard, the change SHALL be counted from where the view stood before that.
 
 #### Scenario: A correction once
 
 - **WHEN** a `ScrollView` at 1000 points is built with an `OffsetCorrection` of 200 after one of 0, and then again with 200
 - **THEN** it stands at 1200 after the first and stays there after the second, on the web and on Photon
 
+#### Scenario: A view that stated no total
+
+- **WHEN** a `ScrollView` at 1000 points is built with no `OffsetCorrection`, then with one of 200, then with one of 250
+- **THEN** it stands at 1000 after the first two and at 1050 after the third, on the web and on Photon
+
 #### Scenario: A correction during a glide
 
 - **WHEN** a wheel on Photon sent a view gliding from 1000 toward 400 points and a correction of 80 arrives on the way
 - **THEN** the glide goes on and comes to rest at 480
+
+#### Scenario: A correction after the end came nearer
+
+- **WHEN** a `ScrollView` stands at 2750 of 2800 points, its content shrinks by 200 so it is pulled back to 2600, and a
+  correction of -200 arrives with the next build
+- **THEN** it stands at 2550, on the web and on Photon

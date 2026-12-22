@@ -146,7 +146,10 @@ tree that is drawn again (`PressScope.ReportsInView`, `EmitVisitor.Interaction.c
 
 A place is the path of the groups around the box, then in its own parent the `Key` of the adapter's child, or the index
 when it has none. That is how the engine matches a column's children (`NodeElement.cs:204-243`), and the adapter writes the
-same key on the node it builds, so the measurement, the position and what the box holds move together. Cases:
+same key on the node it builds, so the measurement, the position and what the box holds move together. With no key of the
+child's, the node is keyed by the place itself: `Measured` tells a size once, so where a sliver of the app's own shows
+another of the slivers it holds, at a place of its own, a box of the same height as the one that stood there would never
+be told of, and would count 0. Cases:
 
 - **Two boxes, one inserted before another.** Keyed, the old one keeps its number and its state. Not keyed, both follow
   the index: the first build uses the old numbers one place off, the positions report what changed, and it settles in
@@ -218,6 +221,22 @@ would stop dead. A total rather than a step, because two builds may pass before 
 Each realizer keeps, on the view's position, the total it has applied, which is
 what the scroller took and not what was asked of it (measured below: a browser holds whole pixels). When a build carries a `Request` too, the
 correction goes first and the request wins.
+
+**The total is a `float?`, and null is a view that takes none.** With a `float`, 0 said both "nothing has grown yet" and
+"never asked". A plain view in the browser then declared nothing until its first correction, so nobody had heard where it
+stood before the content's end pulled it back, and that first change was counted from the wrong place. A view that states
+0 is heard from its first build.
+
+**Near the content's end one shrink does two things.** It brings the end nearer, which pulls the view back at layout, and
+it asks for its correction in the build that follows. Counted from where the end left the view, the shrink moved it twice:
+at 2300 of 2400, a box that lost 200 left the view at 2000 instead of 2100 (a probe on Photon found it, and the browser
+clamps the same way). Flutter corrects an offset before it clamps it, inside one layout. Here the two are a build apart, so
+each realizer remembers what the end took and counts the correction from before it. Photon keeps the cut on the view's
+position for one frame, a glide's destination with it. A browser raises the scroll event of a cut one frame later, so the
+offset last heard is still the one before. On Photon the cut is also REPORTED after what the view holds, which is a
+browser's order, and the view hears no offset while a correction of its own waits for its build: it has already placed
+itself where that build leaves it. Without that the rows of the next frame were built for an offset short by the cut, and a
+shrink larger than the overscan drew a frame with nothing in it.
 
 ### 6. Convergence
 
@@ -307,7 +326,8 @@ window and extent in the spec's scenarios. The wrong answers the tests must catc
 
 - That a wheel's smooth scroll goes on after `scrollTop` is moved: headless, both browsers jump to the end in one step,
   so there was no animation to move under (0.2). A touch fling in firefox, which Playwright cannot synthesize.
-- That a box of wrapped text above a grid settles under a scrollbar that takes space, with the offset where it was: 6.3.
+- That a box of wrapped text above a grid settles under a scrollbar that takes space, and that its offset does not drift
+  where the bar stays: 6.3. The two cannot be one case: settled, the content fits and there is nothing to scroll.
 - How the displaced frame on Photon looks to a person: 6.4. That it is one, and one step of an animation, is a test: 4.1.
 - That a box above the offset is still walked by Photon's emit pass (a search found no culling there): 3.1.
 - WebKit, which the e2e does not run.
