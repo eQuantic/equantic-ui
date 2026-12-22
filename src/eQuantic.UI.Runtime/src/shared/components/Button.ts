@@ -53,8 +53,11 @@ export class Button extends StatelessComponent {
         let iconSize = ControlMetrics$icon(context, this.size, ladder);
         let radius = ControlMetrics$radius(context, this.size, ladder, theme.shape(this.size === 'xLarge' ? 'large' : 'medium'));
         let look = slot.container?.of(this.variant) ?? new PartStyle();
-        let labelType: any; 
-        if ((labelType = look.type) != null) look = new PartStyle({ ...look, type: $eq.withPatch(labelType, { size: labelSize, lineHeight: Math.fround($eq.math.roundSingle(Math.fround(Math.fround(labelSize * 1.25) * 2)) / 2), fluid: null }) });
+        let labelType = look.type;
+        let role: any; 
+        if (labelType == null && (role = look.role) != null) labelType = theme.type(role);
+        let typed: any; 
+        if ((typed = labelType) != null) look = new PartStyle({ ...look, type: $eq.withPatch(typed, { size: labelSize, lineHeight: Math.fround($eq.math.roundSingle(Math.fround(Math.fround(labelSize * 1.25) * 2)) / 2), fluid: null }) });
         let content = new Row(gap, 'start', 'center', false, null, null, { height: SizeValue.fill, main: 'center', cross: 'center' });
         if (this.loading) content.add(new Spinner(iconSize)); else { let leading: any; if ((leading = this.leading) != null) content.add(leading); }
         content.add(this.child);
