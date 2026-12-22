@@ -51,7 +51,7 @@ public class CodeFindTwinTests
     [
         "\\bpublic\\b", "(\\w+)\\.(\\w+)", "^\\s*$", "^", "$", "\\{\\s*\\n", "[A-Z]\\w+", "(?<name>\\w+)\\s*=", "\\W+",
         "(?<=_)\\w+", "x*", "\"[^\"]*\"", "\\d+", "return\\s+(?!false)\\w+", ";$\\n^\\s*\\}", "(a|b)?c", "(?i)TRUE|FALSE",
-        "\\p{Lu}{2,}", "[^\\s\\w]", ".", "\\r?\\n", "über|ação", "(?:if|while) \\(", "\\bx\\b",
+        "\\p{Lu}{2,}", "[^\\s\\w]", ".", "\\r?\\n", ";\\\n", "über|ação", "(?:if|while) \\(", "\\bx\\b",
         // What a whole word reads past the first match of.
         "e|editor", "\\w+? \\w+?", "(?x) editor # the name",
         // What does not parse, as a pattern being typed does not at nearly every keystroke.

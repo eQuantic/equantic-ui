@@ -200,7 +200,7 @@ internal sealed class CodeSearchPattern
             if (pattern[i] == '\n') return true;
             if (pattern[i] != '\\') continue;
             i++;
-            if (i < pattern.Length && pattern[i] is 'n' or 'r' or 'W') return true;
+            if (i < pattern.Length && pattern[i] is '\n' or 'n' or 'r' or 'W') return true;
         }
         return false;
     }

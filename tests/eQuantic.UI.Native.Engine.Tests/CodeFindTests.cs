@@ -77,6 +77,7 @@ public class CodeFindTests : IDisposable
     [InlineData("a b\nbb c\nc", @"\w+$", "0:2-0:3 1:3-1:4 2:0-2:1")]
     [InlineData("void f {\n  \n}\nx", @"\{\n\s*\}", "0:7-2:1")]
     [InlineData("a\n\nb", "^$", "1:0-1:0")]
+    [InlineData("a\nb", "a\\\nb", "0:0-1:1")]
     [InlineData("a.b axb", @"a\.b", "0:0-0:3")]
     public void APatternReadsTheLinesAsLines(string text, string pattern, string expected) =>
         Found(text, new CodeSearch(pattern, IsRegex: true)).Should().Be(expected);
