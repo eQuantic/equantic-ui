@@ -90,6 +90,26 @@ describe('a merged subtree that is one heading, in the browser', () => {
     expect(button.attributes['aria-labelledby']).toBeUndefined();
   });
 
+  it('a heading with nothing to say is no heading: neither the tag nor the role', () => {
+    const tree = lower(new MergeSemantics(text('', 'title'), 1));
+
+    expect(tree.tag).toBe('div');
+    expect(headings(tree)).toHaveLength(0);
+    expect(tree.attributes['role']).toBeUndefined();
+    expect(tree.attributes['aria-labelledby']).toBeUndefined();
+  });
+
+  it('a heading of controls alone is no heading, and the control keeps its own name', () => {
+    const tree = lower(new MergeSemantics(line(new Pressable(text('Choose an account'))), 1));
+
+    expect(headings(tree)).toHaveLength(0);
+    expect(tree.attributes['role']).toBeUndefined();
+    expect(tree.attributes['aria-level']).toBeUndefined();
+    const button = [...walk(tree)].find((node) => node.tag === 'button')!;
+    expect(button.attributes['aria-hidden']).toBeUndefined();
+    expect(button.attributes['aria-labelledby']).toBeUndefined();
+  });
+
   it('no level is a merge that is no heading', () => {
     const tree = lower(new MergeSemantics(text('Inbox', 'title')));
 

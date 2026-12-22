@@ -1,0 +1,13 @@
+## 1. The host is a heading only when a part says something (#2060)
+
+- [x] 1.1 `MergedReading.Merge` answers the ids that name the host, and `LowerMergeSemantics` writes the tag, the role and
+  the level from them
+- [x] 1.2 `mergeReading` and `lowerMergeSemantics`, the browser's twins, the same way
+- [x] 1.3 The two shapes read alike on Photon and the web, in `MergeAsHeadingSemanticsTests`, `SemanticsParityTests` and
+  `navigation-content.spec.ts`, and written alike by the two producers in the parity fixture
+
+## 2. Proof, documentation and the suites
+
+- [ ] 2.1 The new tests fail with the fix taken out, on the server's side and on the browser's
+- [x] 2.2 A ledger entry under `docs/ledger/`
+- [ ] 2.3 Every test project of the solution and the runtime's tests, each read by its exit code

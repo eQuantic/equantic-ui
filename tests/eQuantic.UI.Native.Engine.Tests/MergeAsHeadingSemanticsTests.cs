@@ -84,6 +84,39 @@ public class MergeAsHeadingSemanticsTests
         presses.Should().Be(2);
     }
 
+    [Fact]
+    public void AHeadingWithNothingToSay_IsNoHeading_OnEitherTarget()
+    {
+        VisualNode Build() => new AppBar("", leading: new IconButton(new Icon(Icons.ChevronLeft), "Back"));
+
+        var stops = Photon(Build()).Semantics();
+        stops.Select(stop => (stop.Role, stop.Label, stop.HeadingLevel)).Should().Equal((SemanticRole.Button, "Back", 0));
+
+        using var web = Web(Build());
+        web.Semantics.Select(stop => (stop.Role, stop.Name, stop.HeadingLevel)).Should().Equal((SemanticRole.Button, "Back", 0));
+        web.Html.Should().NotContain("<h1", "an empty h1 is a heading a reader lands on and hears nothing from (#2060)")
+            .And.NotContain("role=\"heading\"");
+    }
+
+    [Fact]
+    public void AHeadingOfControlsAlone_IsNoHeading_AndTheControlKeepsItsName()
+    {
+        var presses = 0;
+        VisualNode Build() => new MergeSemantics(
+            Line(new Button("Choose an account", Variant.Ghost, onPressed: () => presses++)), headingLevel: 1);
+
+        var stop = Photon(Build()).Semantics().Should().ContainSingle().Subject;
+        (stop.Role, stop.Label, stop.HeadingLevel).Should().Be((SemanticRole.Button, "Choose an account", 0));
+
+        using var web = Web(Build());
+        var heard = web.Semantics.Should().ContainSingle().Subject;
+        (heard.Role, heard.Name, heard.HeadingLevel).Should().Be((SemanticRole.Button, "Choose an account", 0));
+        web.Html.Should().NotContain("role=\"heading\"",
+            "a heading nothing names takes the button's words for its name, which Photon leaves out").And.NotContain("aria-level");
+        web.Tap(SemanticRole.Button, "Choose an account");
+        presses.Should().Be(1);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(7)]

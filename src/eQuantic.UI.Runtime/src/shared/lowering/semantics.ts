@@ -13,9 +13,9 @@ import { lowerNode, pathScope } from './walk';
 import { capsAt, fills } from './containers';
 
 /**
- * A SUBTREE HEARD AS ONE STOP (C# twin: LowerMergeSemantics): a host, and the child lowered inside it,
- * then read by `mergeReading`, which names the one stop by the parts it hides. The host takes the
- * child's fill and cap, as the group's does.
+ * A SUBTREE HEARD AS ONE STOP (C# twin: LowerMergeSemantics): the child lowered and read by
+ * `mergeReading`, which names the one stop by the parts it hides, and a host around it. The host takes
+ * the child's fill and cap, as the group's does.
  *
  * With a `headingLevel` the host IS the heading, and what it is written as is decided AFTER the child is
  * lowered, from the markup this lowering wrote and never from the node the developer handed over
@@ -23,6 +23,9 @@ import { capsAt, fills } from './containers';
  * heading a crawler reads, and a `div` with `role="heading"` and `aria-level` when it is not, since a row
  * cannot sit inside a heading element. The two are one heading with one name. A payload may predate the
  * field or carry anything at all, so a level HTML does not have is no heading rather than an `h9`.
+ *
+ * A host nothing names is no stop, so it takes neither the heading's tag nor a role: an empty title, or one
+ * made only of controls, is a plain host around what it draws, as Photon announces no heading for it (#2060).
  */
 export function lowerMergeSemantics(node: MergeSemanticsNode, context: LoweringContext, path: string): HtmlNode {
   const child = lowerNode(node.child, context, null, path + '/0');
@@ -31,18 +34,18 @@ export function lowerMergeSemantics(node: MergeSemanticsNode, context: LoweringC
     child !== null && typeof level === 'number' && Number.isInteger(level) && level >= 1 && level <= 6;
   const attributes: Record<string, string> = {};
   let tag = 'div';
-  if (heading) {
-    if (isPhrasing(child)) tag = `h${level}`;
+  const named = child && mergeReading(child, `eq-merge-${pathScope(path)}`, heading);
+  if (named) {
+    if (!heading) attributes['role'] = 'group';
+    else if (isPhrasing(child)) tag = `h${level}`;
     else {
       attributes['role'] = 'heading';
       attributes['aria-level'] = String(level);
     }
+    attributes['aria-labelledby'] = named;
   }
   const host = semanticsHost(node.child, attributes, undefined, false, tag, heading);
-  if (child) {
-    host.children.push(child);
-    mergeReading(host, child, `eq-merge-${pathScope(path)}`, heading);
-  }
+  if (child) host.children.push(child);
   return host;
 }
 
@@ -153,13 +156,14 @@ const MERGE_CONTROL_ROLES = new Set([
 /**
  * How a merge is written into the markup it lowered (C# twin: MergedReading, whose summary says why).
  * The subtree is cut into the parts a reader would have stopped on, a layout element walked into, so the
- * parts of a row are named apart; each part with something to say is named by an id and hidden, and the first control, or the host as a group when there is none,
- * names itself by them in reading order. Every element walked is REACHED INTO, so a component inside is
- * never lowered again without the merge around it. A merge that is a `heading` is the one difference: the
- * host is the stop, whatever is inside, named by the parts it hides, and a control inside is left as it is
- * and is no part of the name.
+ * parts of a row are named apart; each part with something to say is named by an id and hidden, and the first
+ * control names itself by them in reading order. With no control the host is the stop, and this answers the ids
+ * that name it, or null when the host is no stop: a control is, or nothing says anything. Every element walked is
+ * REACHED INTO, so a component inside is never lowered again without the merge around it. A merge that is a
+ * `heading` is the one difference: the host is the stop, whatever is inside, named by the parts it hides, and a
+ * control inside is left as it is and is no part of the name.
  */
-function mergeReading(host: HtmlNode, child: HtmlNode, prefix: string, heading = false): void {
+function mergeReading(child: HtmlNode, prefix: string, heading = false): string | null {
   const control = heading ? null : firstMergeControl(child);
   const ids: string[] = [];
   let next = 0;
@@ -202,11 +206,9 @@ function mergeReading(host: HtmlNode, child: HtmlNode, prefix: string, heading =
   if (control) {
     // Only its own name: nothing to join, so the control is read as it was.
     if (ids.length > 1) control.attributes['aria-labelledby'] = ids.join(' ');
-  } else if (ids.length > 0) {
-    // A heading is named by its parts and names itself; a control inside it is no part of the name.
-    if (!heading) host.attributes['role'] = 'group';
-    host.attributes['aria-labelledby'] = ids.join(' ');
+    return null;
   }
+  return ids.length > 0 ? ids.join(' ') : null;
 }
 
 /** An element a person operates: its written role is a control's, or, with none, its tag is one. */

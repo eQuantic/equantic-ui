@@ -19,7 +19,8 @@ namespace eQuantic.UI.Web;
 /// <para>
 /// A merge that is a HEADING reads differently in one way: the host is the stop, whatever is inside, named
 /// by the parts it hides, and a control inside is left as it is and is no part of the name, since a heading
-/// is not pressed. The host's tag and role are written by the lowering, which knows what the child lowered to.
+/// is not pressed. The host's tag and role are written by the lowering, which knows what the child lowered to,
+/// and only when a part says something: a heading with nothing to say is no stop, as on Photon.
 /// </para>
 ///
 /// <para>
@@ -53,9 +54,11 @@ internal static class MergedReading
         "menuitem", "menuitemcheckbox", "menuitemradio", "option", "combobox", "treeitem",
     };
 
-    /// <summary>Writes the merged reading of <paramref name="child"/>, lowered under <paramref name="host"/>.
-    /// A <paramref name="heading"/> is named by its parts and names itself, never a control inside it.</summary>
-    public static void Merge(RealizedElement host, IComponent child, string idPrefix, bool heading = false)
+    /// <summary>Writes the merged reading into <paramref name="child"/>, and answers the ids that name the host
+    /// around it, or null when the host is no stop: a control inside is the stop, or nothing in the subtree says
+    /// anything. A <paramref name="heading"/> is named by its parts and names itself, never a control inside
+    /// it.</summary>
+    public static string? Merge(IComponent child, string idPrefix, bool heading = false)
     {
         var control = heading ? null : FirstControl(child);
         var ids = new List<string>();
@@ -65,12 +68,9 @@ internal static class MergedReading
         {
             // Only its own name: nothing to join, so the control is read as it was.
             if (ids.Count > 1) Set(control, "aria-labelledby", string.Join(" ", ids));
+            return null;
         }
-        else if (ids.Count > 0)
-        {
-            if (!heading) Set(host, "role", "group");
-            Set(host, "aria-labelledby", string.Join(" ", ids));
-        }
+        return ids.Count > 0 ? string.Join(" ", ids) : null;
     }
 
     private static void Collect(IComponent node, RealizedElement? control, List<string> ids, string prefix, ref int next)
