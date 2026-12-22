@@ -21,9 +21,6 @@ import { join } from 'node:path';
  * grid's tracks are flexible ones, so the browser divides the true width: the last plate is inside the edge, and the
  * scroller cannot be scrolled across. `scrollWidth` is NOT the instrument, since it and `clientWidth` are both rounded and
  * a 0.5 px overflow reads equal; the position a plate ends at is.
- *
- * Not asserted here: that a plate holding a child wider than its column keeps the column's width. The web lowers
- * `GridTrack.Flex()` as `1fr`, which is `minmax(auto, 1fr)`, so such a column grows (#2554); the assertion goes in with its fix.
  */
 
 type Offset = { offset: number; firstBuilt: number; lastBuilt: number };
@@ -237,6 +234,28 @@ test.describe('the specimen wall, measured in the browser', () => {
         if (named.lastBuilt < table.plateCount - 1)
           expect(reading.plates.length % row.columns, `whole rows, ${at}`).toBe(0);
       }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  test('a plate holding a child wider than its column keeps the layout\'s width, and so does every other', async ({ page }) => {
+    const problems = watch(page);
+    await open(page);
+
+    for (const row of table.widths) {
+      await widen(page, row.width);
+      await columnsSettle(page, row.columns, `at a scroller ${row.width} wide`);
+      // What an item builder that returns an image or a long word puts in a tile: something with a width of its own.
+      await page.locator('[data-eq-scroll]').evaluate((view) => {
+        const grid = [...view.querySelectorAll('div')].find((box) => getComputedStyle(box).display === 'grid')!;
+        const wide = document.createElement('div');
+        wide.style.width = '300px';
+        wide.style.height = '1px';
+        grid.children[0].appendChild(wide);
+      });
+      const reading = await read(page);
+      for (const plate of reading.plates.slice(0, row.columns))
+        near(plate.width, row.plateWidth, `plate ${plate.index}'s width beside a child of 300 at ${row.width}`);
     }
     expect(problems).toEqual([]);
   });

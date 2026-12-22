@@ -319,9 +319,13 @@ The same browser, for the flex tracks decision 5 keeps: a grid 400 pixels wide, 
 300 pixels wide in the first. Written `1fr` four times, as both web lowerings write `GridTrack.Flex()`, the tracks are
 300, 23, 23 and 23 wide: CSS reads `1fr` as `minmax(auto, 1fr)`, so a track is never narrower than what its child
 needs. Written `minmax(0, 1fr)`, they are 93 each, which is what Photon's `MeasureGrid` gives (each flexible track its
-weighted part of the rest). So on the web a tile is NOT its layout's cross extent when its child is wider: a defect of
-`Grid`'s web lowering, older than this change and filed as #2554. Task 5.2's assertion that a tile holds its width
-goes in with #2554's fix.
+weighted part of the rest). That is a plain `Grid`'s case, whose items need not fill their column: filed as #2554, and
+fixed on main by #2597.
+
+It is NOT a `SliverGrid`'s, which an earlier version of this section said without measuring it. A tile is a `Box` that
+fills its track, and the web writes what fills with a minimum width of 0. Measured on the sample's page, with the
+tracks still written `1fr`: a child of 300 in the first of four plates leaves them 140 each, and with that minimum
+taken away they are 300, 87, 87 and 87. Task 5.2's e2e holds the tile to it.
 
 Task 3.1, on Photon: under a right-to-left `Directionality`, tile 0 is drawn at x 0, where the web's grid draws it on
 the right. No Photon layout mirrors yet (`MeasureVisitor.MeasureGrid` places columns from the left, and
