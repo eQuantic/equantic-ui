@@ -177,8 +177,8 @@ public class FocusTraversalFixtureTests
                 _boxes.Clear();
                 foreach (var box in boxes.EnumerateObject())
                 {
-                    var at = box.Value.EnumerateArray().Select(v => v.GetSingle()).ToArray();
-                    _boxes[box.Name] = new Rect(at[0], at[1], at[2], at[3]);
+                    var sides = box.Value.EnumerateArray().Select(side => side.GetSingle()).ToArray();
+                    _boxes[box.Name] = new Rect(sides[0], sides[1], sides[2], sides[3]);
                 }
             }
             var modal = frame.TryGetProperty("modal", out var modalName) ? (FocusScopeNode)_nodes[modalName.GetString()!] : null;
