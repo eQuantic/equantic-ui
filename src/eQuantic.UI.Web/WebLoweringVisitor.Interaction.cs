@@ -1044,7 +1044,7 @@ internal sealed partial class WebLoweringVisitor
             // surface glides to its rest from wherever the finger left it. JOINED to the box's own
             // list, since an element keeps one `transition` as well, and the glide used to replace
             // the box's colour fade.
-            var glide = $"translate {Motion.BaseMs}ms";
+            var glide = $"translate {TokenCss.MotionTime(Motion.BaseMs)}";
             child.Style.Transition = child.Style.Transition is { Length: > 0 } own ? $"{own}, {glide}" : glide;
         }
 

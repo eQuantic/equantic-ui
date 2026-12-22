@@ -5,7 +5,7 @@
 
 import { assertNever } from '../../utils/assert-never';
 import type { HtmlNode } from '../../core/types';
-import { floatText, hex, num, tokenValue } from '../css-values';
+import { floatText, hex, motionTime, num, tokenValue } from '../css-values';
 import { cssUrl, drawingInherits, svgDataUrl, tileArtwork } from '../tile-artwork';
 import { getPhotonTheme } from '../photon-context';
 import { ColorToken, StyleChannels } from '../value-types';
@@ -233,8 +233,8 @@ export function bezier(easing: CurveValue | undefined): string {
  */
 export function transitionValue(spec: TransitionSpecValue, left?: ReadonlySet<string>): string {
   const timing =
-    `${num(spec.durationMs ?? Motion.baseMs)}ms ${bezier(spec.easing)}` +
-    (spec.delayMs && spec.delayMs > 0 ? ` ${num(spec.delayMs)}ms` : '');
+    `${motionTime(spec.durationMs ?? Motion.baseMs)} ${bezier(spec.easing)}` +
+    (spec.delayMs && spec.delayMs > 0 ? ` ${motionTime(spec.delayMs)}` : '');
   const properties: string[] = [];
   const channels = spec.channels ?? 0;
   if (channels & StyleChannels.colors)
@@ -263,7 +263,7 @@ export function transitionValue(spec: TransitionSpecValue, left?: ReadonlySet<st
  * it flips at the fade's end on exit and its start on enter, which is what parks a closed panel
  * outside hit-testing and the focus order without any JS. */
 export function motionTransition(motion: TransitionSpecValue, withTransform: boolean): string {
-  const timing = `${num(motion.durationMs ?? Motion.baseMs)}ms ${bezier(motion.easing)}`;
+  const timing = `${motionTime(motion.durationMs ?? Motion.baseMs)} ${bezier(motion.easing)}`;
   return withTransform
     ? `opacity ${timing}, transform ${timing}, visibility ${timing}`
     : `opacity ${timing}, visibility ${timing}`;

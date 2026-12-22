@@ -120,10 +120,12 @@ public static class ThemeStylesheet
         if (FaceName.Usable(theme.TextFamily?.Name) is { } text)
             css.AppendLine($"  {TokenCss.FontFamilyVariable}: {TokenCss.FaceVariable(text, mono: false)};");
 
-        // Motion (§06).
-        css.AppendLine($"  --eq-motion-fast: {Motion.FastMs}ms;");
-        css.AppendLine($"  --eq-motion-base: {Motion.BaseMs}ms;");
-        css.AppendLine($"  --eq-motion-slow: {Motion.SlowMs}ms;");
+        // Motion (§06). How much of its time a transition takes (#2673): the query below brings it to none for a
+        // person who asked for less motion, and every time the SDK writes on a transition is multiplied by it.
+        css.AppendLine($"  {TokenCss.MotionVariable}: 1;");
+        css.AppendLine($"  --eq-motion-fast: {TokenCss.MotionTime(Motion.FastMs)};");
+        css.AppendLine($"  --eq-motion-base: {TokenCss.MotionTime(Motion.BaseMs)};");
+        css.AppendLine($"  --eq-motion-slow: {TokenCss.MotionTime(Motion.SlowMs)};");
         css.AppendLine($"  --eq-curve-standard: cubic-bezier({Cubic(Curve.Standard)});");
         css.AppendLine($"  --eq-curve-decelerate: cubic-bezier({Cubic(Curve.Decelerate)});");
         css.AppendLine($"  --eq-curve-accelerate: cubic-bezier({Cubic(Curve.Accelerate)});");
@@ -140,6 +142,9 @@ public static class ThemeStylesheet
         // inherited from there: after :root, which these tie with, so the nearest `dir` wins.
         css.AppendLine("[dir=ltr] { --eq-inline: 1; }");
         css.AppendLine("[dir=rtl] { --eq-inline: -1; }");
+        // Less motion (#2673): no transition the SDK writes takes any time, colour included, as on Photon. The variable
+        // is read where a transition is used, so a page that is open follows the setting both ways with no render.
+        css.AppendLine($"@media (prefers-reduced-motion: reduce) {{ :root {{ {TokenCss.MotionVariable}: 0; }} }}");
 
         // Contrast levels (§01): the same variables at ContrastLevel.More, under the query the browser
         // answers from the system's own setting. Every atomic class reads a theme colour through its
@@ -365,7 +370,7 @@ public static class ThemeStylesheet
         // visibility:hidden, which takes it out of the accessibility tree as opacity alone does not
         // (#1329); these rules outrank that class, and visibility rides the fade so it flips at its
         // start on the way in and at its end on the way out.
-        css.AppendLine(".eq-hoverreveal > .eq-anchor-panel { opacity: 0; pointer-events: none; transition: opacity 120ms ease-out, visibility 120ms ease-out; }");
+        css.AppendLine($".eq-hoverreveal > .eq-anchor-panel {{ opacity: 0; pointer-events: none; transition: opacity {TokenCss.MotionTime(120)} ease-out, visibility {TokenCss.MotionTime(120)} ease-out; }}");
         css.AppendLine(".eq-hoverreveal:hover > .eq-anchor-panel { opacity: 1; visibility: visible; }");
         // Keyboard FOCUS reveals the same panel — :focus-visible, not :focus-within, because a
         // tooltip popping on every mouse click sits in the way; keyboard users are the ones who

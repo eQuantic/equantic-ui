@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using eQuantic.UI.Primitives;
 using eQuantic.UI.Web;
 using FluentAssertions;
@@ -232,9 +233,28 @@ public class ThemeStylesheetTests
     [Fact]
     public void Motion_EmitsDurationsAndCurves()
     {
-        Css.Should().Contain("--eq-motion-fast: 100ms;");
+        Css.Should().Contain("--eq-motion-fast: calc(100ms * var(--eq-motion, 1));");
         Css.Should().Contain("--eq-curve-standard: cubic-bezier(0.2, 0, 0, 1);");
         Css.Should().Contain("--eq-curve-accelerate: cubic-bezier(0.3, 0, 1, 1);");
+    }
+
+    /// <summary>
+    /// The person's setting reaches every transition the SDK writes, its token sheet's included (#2673): each time is
+    /// multiplied by a variable the query brings to none. A rule that took transitions away would reach the ones a page
+    /// writes itself through HtmlElement too, so the sheet holds none.
+    /// </summary>
+    [Fact]
+    public void ReduceMotion_BringsTheTimeOfEveryTransitionToNone_AndTakesNoTransitionAway()
+    {
+        var root = Css[Css.IndexOf(":root", StringComparison.Ordinal)..];
+        root[..root.IndexOf('}')].Should().Contain("--eq-motion: 1;");
+        Css.Should().Contain("@media (prefers-reduced-motion: reduce) { :root { --eq-motion: 0; } }");
+        Css.Should().NotContain("transition: none");
+
+        var declared = Regex.Matches(Css, "transition: ([^;}]+)").Select(match => match.Groups[1].Value).ToList();
+        declared.Should().NotBeEmpty();
+        declared.Select(list => Regex.Replace(list, @"calc\(\d+ms \* var\(--eq-motion, 1\)\)", ""))
+            .Should().NotContain(list => Regex.IsMatch(list, @"\d+m?s\b"), "a time written bare is one the setting does not reach");
     }
 
     [Fact]

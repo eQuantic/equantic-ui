@@ -21,6 +21,7 @@ import type { TextDirectionValue } from '../enums.generated';
 import { readsRightToLeft } from '../../dom/reading-direction';
 import { declareShortcut, shortcutMark } from '../../dom/shortcuts';
 import { Motion } from '../design-system.generated';
+import { motionTime } from '../css-values';
 import { writtenDestination } from '../../utils/link-scheme';
 import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
@@ -141,7 +142,7 @@ export function lowerDraggable(
     // --eq-inline and mirrors under rtl; the controller negates the finger's travel by the same
     // direction. A vertical rest is physical, as it always was (C# twin: TokenCss.TowardEnd).
     if (rest !== 0) mergeAtomicDeclaration(child, 'translate', horizontal ? towardEnd(offset) : `0 ${offset}`);
-    const glide = `translate ${Motion.baseMs}ms`;
+    const glide = `translate ${motionTime(Motion.baseMs)}`;
     const own = atomicDeclaration(child, 'transition');
     replaceAtomicDeclaration(child, 'transition', own ? `${own}, ${glide}` : glide);
   }
