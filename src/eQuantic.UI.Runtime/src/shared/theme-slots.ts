@@ -1249,8 +1249,10 @@ export function slotThemeColor(data: unknown): ThemeColor | null {
   });
 }
 
-/** A token as the bridge writes one: light and dark, and the two More legs after them where it steps up. */
+/** A token as the bridge writes one: light and dark, the More pair after them where it differs from Standard at More or
+ * at Medium, and the Medium pair last where it is not the More pair (C# `ThemeBridge.Token`). */
 function legsToken(t: readonly RgbaTuple[]): ColorToken {
+  if (t.length === 6) return new ColorToken(color(t[0]), color(t[1]), color(t[2]), color(t[3]), color(t[4]), color(t[5]));
   return t.length === 4
     ? new ColorToken(color(t[0]), color(t[1]), color(t[2]), color(t[3]))
     : new ColorToken(color(t[0]), color(t[1]));

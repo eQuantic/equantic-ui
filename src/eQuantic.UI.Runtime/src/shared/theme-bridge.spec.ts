@@ -548,7 +548,7 @@ describe('theme bridge: a part look crosses, and the browser resolves it as the 
   const theme = materializeTheme(partStyleFixture.theme as unknown as ThemeData);
   const legs = (token: ColorToken | null | undefined) =>
     token
-      ? [token.light, token.dark, token.moreLight, token.moreDark].map(leg => [leg.r, leg.g, leg.b, leg.a])
+      ? [token.light, token.dark, token.moreLight, token.moreDark, token.mediumLight, token.mediumDark].map(leg => [leg.r, leg.g, leg.b, leg.a])
       : null;
 
   it('reads the recipe the server wrote: a role, a role at an opacity over another, and a literal', () => {

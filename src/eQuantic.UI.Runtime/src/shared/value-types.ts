@@ -243,13 +243,15 @@ export class ColorToken {
     );
   }
 
-  /** This token laid over `under`, leg by leg (C# `ColorToken.Over`): `Color.over` of each of the four legs. */
+  /** This token laid over `under`, leg by leg (C# `ColorToken.Over`): `Color.over` of each of the six legs. */
   over(under: ColorToken): ColorToken {
-    return new ColorToken(
+    return ColorToken.fromLegs(
       Color.over(this.light, under.light),
       Color.over(this.dark, under.dark),
       Color.over(this.moreLight, under.moreLight),
       Color.over(this.moreDark, under.moreDark),
+      Color.over(this.mediumLight, under.mediumLight),
+      Color.over(this.mediumDark, under.mediumDark),
     );
   }
 

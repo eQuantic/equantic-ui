@@ -50,7 +50,7 @@ public class PartStyleFixtureTests
     {
         if (token is not { } t) return "null";
         static string Leg(Color c) => $"[{c.R},{c.G},{c.B},{c.A}]";
-        return $"[{Leg(t.Light)},{Leg(t.Dark)},{Leg(t.MoreLight)},{Leg(t.MoreDark)}]";
+        return $"[{Leg(t.Light)},{Leg(t.Dark)},{Leg(t.MoreLight)},{Leg(t.MoreDark)},{Leg(t.MediumLight)},{Leg(t.MediumDark)}]";
     }
 
     [Fact]

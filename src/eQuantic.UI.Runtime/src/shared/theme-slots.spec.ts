@@ -86,12 +86,13 @@ describe('Color.over: source-over of straight alpha, as C# Color.Over', () => {
     const layer = new ColorToken({ r: 255, g: 255, b: 255, a: 20 }, { r: 0, g: 0, b: 0, a: 20 }).withMore(
       { r: 255, g: 255, b: 255, a: 60 },
       { r: 0, g: 0, b: 0, a: 60 },
-    );
+    ).withMedium({ r: 255, g: 255, b: 255, a: 40 }, { r: 0, g: 0, b: 0, a: 40 });
     const under = new ColorToken({ r: 0x67, g: 0x50, b: 0xa4, a: 255 }, { r: 0xd0, g: 0xbc, b: 0xff, a: 255 }).withMore(
       { r: 0x30, g: 0x20, b: 0x70, a: 255 },
       { r: 0xe0, g: 0xd0, b: 0xff, a: 255 },
-    );
+    ).withMedium({ r: 0x50, g: 0x38, b: 0x90, a: 255 }, { r: 0xd8, g: 0xc8, b: 0xff, a: 255 });
     const over = layer.over(under);
+    expect(over.mediumLight).toEqual(Color.over(layer.mediumLight, under.mediumLight));
     expect(over.light).toEqual(Color.over(layer.light, under.light));
     expect(over.moreLight).toEqual(Color.over(layer.moreLight, under.moreLight));
     expect(over.moreDark).toEqual(Color.over(layer.moreDark, under.moreDark));

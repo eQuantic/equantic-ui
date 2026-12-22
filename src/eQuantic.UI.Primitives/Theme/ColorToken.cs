@@ -127,12 +127,13 @@ public readonly record struct ColorToken(Color Light, Color Dark)
             MoreLight.WithOpacity(opacity), MoreDark.WithOpacity(opacity),
             MediumLight.WithOpacity(opacity), MediumDark.WithOpacity(opacity));
 
-    /// <summary>This token laid over <paramref name="under"/>, leg by leg: <see cref="Color.Over"/> of each of the four
-    /// legs, the More legs from the under token's More legs. What a translucent state layer paints over its
+    /// <summary>This token laid over <paramref name="under"/>, leg by leg: <see cref="Color.Over"/> of each of the six
+    /// legs, the More and Medium legs from the under token's. What a translucent state layer paints over its
     /// container, computed once where it is resolved, so both realizers paint the identical colour (#2568).</summary>
     public ColorToken Over(ColorToken under) =>
         new(Light.Over(under.Light), Dark.Over(under.Dark),
-            MoreLight.Over(under.MoreLight), MoreDark.Over(under.MoreDark));
+            MoreLight.Over(under.MoreLight), MoreDark.Over(under.MoreDark),
+            MediumLight.Over(under.MediumLight), MediumDark.Over(under.MediumDark));
 
     /// <summary>Per-leg channel midpoint with <paramref name="other"/> — the §10 hover derivation
     /// ("hover fill = midpoint of Base → Pressed"), the same color the interim
