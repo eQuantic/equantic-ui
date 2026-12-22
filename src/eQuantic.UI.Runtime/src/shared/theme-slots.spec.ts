@@ -13,6 +13,10 @@ import {
   ThemeColor,
   VariantStyles,
   mergeSlot,
+  sheetTheme,
+  slotThemeColor,
+  slotToken,
+  wireToken,
 } from './theme-slots';
 import { BoxStyle, StyleDiff } from './vocabulary';
 
@@ -249,5 +253,28 @@ describe('ButtonTheme.default: the SDK\'s own button, from the C# value', () => 
     expect(container.of('outline').borderWidth).toBe(1);
     expect(container.of('link').padding).toEqual(EdgeInsets.symmetric(6, 0));
     expect(container.of('primary').type?.weight).toBe('semiBold');
+  });
+});
+
+// The bridge writes a colour with two, four or six legs (C# `ThemeBridge.Token`), and every slot reads it through one
+// reader: a slot that kept the first two drew its Standard colour at more contrast once the browser rendered it (#2703).
+describe("a colour on the wire keeps every pair it was written with, in whatever slot", () => {
+  const legs = [1, 2, 3, 4, 5, 6].map((grey) => [grey, grey, grey, 255] as const);
+  const written = (token: ColorToken | null) => [
+    token!.light.r, token!.dark.r, token!.moreLight.r, token!.moreDark.r, token!.mediumLight.r, token!.mediumDark.r,
+  ];
+
+  it.each([
+    [2, [1, 2, 1, 2, 1, 2]],
+    [4, [1, 2, 3, 4, 3, 4]],
+    [6, [1, 2, 3, 4, 5, 6]],
+  ])('with %i legs', (count, expected) => {
+    const wire = legs.slice(0, count) as unknown as Parameters<typeof wireToken>[0];
+
+    expect(written(slotToken(wire))).toEqual(expected);
+    expect(written(slotThemeColor(wire)!.token as ColorToken)).toEqual(expected);
+    const sheet = sheetTheme({ headerBackground: wire, references: [wire] }) as unknown as Record<string, unknown>;
+    expect(written(sheet.headerBackground as ColorToken)).toEqual(expected);
+    expect(written((sheet.references as ColorToken[])[0])).toEqual(expected);
   });
 });
