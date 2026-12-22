@@ -155,7 +155,7 @@ export class LayoutHost {
   /** The app's mode changed (#2613): the components that read it build, the layout and the page among them, for
    *  each has a position here. */
   _appModeChanged(): void {
-    if (this.roots.appModeChanged()) this._scheduleRender();
+    this.roots.appModeChanged();
   }
 
   /**

@@ -144,13 +144,16 @@ export class ElementRoots {
   }
 
   /**
-   * The app's mode changed. Answers whether the page read it itself, and so has to build; where it did not, the
-   * owners mark the positions that did, which asks for a render of those alone, and of nothing where none did.
+   * The app's mode changed. A page that read it itself builds. Where it did not, the owners mark the positions that
+   * did, which asks for a render of those alone, and of nothing where none did.
    */
-  appModeChanged(): boolean {
-    if (this.pageReadsAppMode) return true;
+  appModeChanged(): void {
+    if (this.pageReadsAppMode) {
+      this.requestPageBuild();
+      this.onBuildRequested?.();
+      return;
+    }
     for (const owner of this.slots) owner?.markAppModeReaders();
-    return false;
   }
 
   /** The tree the page built last, for a render its owners asked for. */

@@ -283,6 +283,15 @@ export abstract class UiComponent extends Component {
 
   abstract getVirtualNode(): HtmlNode;
 
+  /** The element trees a page builds through, which each kind of page makes with its own scheduler. */
+  protected abstract readonly _instances: ElementRoots;
+
+  /** The app's mode changed (#2613): the page builds when its own build read it, and otherwise only the components
+   *  that did. The boot tells the page the document shows. */
+  _appModeChanged(): void {
+    this._instances.appModeChanged();
+  }
+
   /**
    * The C# `UiComponent.AdoptConfig`: a position that keeps its instance hands it the configuration of
    * the fresh one its parent built. The default copies nothing, as C#'s does, and a component with
@@ -411,7 +420,7 @@ function patchPage(root: object, roots: ElementRoots, invalidate: () => void, ma
 export abstract class StatelessComponent extends UiComponent {
   private _renderManager: RenderManager = new RenderManager();
   /** The element trees this page builds through, which keep the stateful components it composes. */
-  private _instances = new ElementRoots(() => this._scheduleRender(true));
+  protected readonly _instances = new ElementRoots(() => this._scheduleRender(true));
   /** The page's own invalidator, ONE for its life: what a measure in a shipped face holds on to, weakly,
    *  to rebuild the page should the face be taken back (#1056). A function made per pass is a new one
    *  every render, so nothing could hold it without holding every render. */
@@ -437,12 +446,6 @@ export abstract class StatelessComponent extends UiComponent {
     return renderPage(walkRoots.get(this) ?? this, this._mounted, this._instances, this._invalidate, () =>
       this.build(context),
     );
-  }
-
-  /** The app's mode changed (#2613): the page builds when its own build read it, and otherwise only the components
-   *  that did. The boot tells the page the document shows. */
-  _appModeChanged(): void {
-    if (this._instances.appModeChanged()) this._scheduleRender();
   }
 
   /**
@@ -575,7 +578,7 @@ export abstract class StatefulComponent extends UiComponent {
   private _renderScheduled = false;
   /** The element trees this component builds through as a PAGE, which keep the stateful components
    *  it composes. A component nested in another page builds in that page's trees instead. */
-  private _instances = new ElementRoots(() => this._scheduleRender(true));
+  protected readonly _instances = new ElementRoots(() => this._scheduleRender(true));
   /** The page's own invalidator, ONE for its life: what a measure in a shipped face holds on to, weakly,
    *  to rebuild the page should the face be taken back (#1056). A function made per pass is a new one
    *  every render, so nothing could hold it without holding every render. */
@@ -737,12 +740,6 @@ export abstract class StatefulComponent extends UiComponent {
     // here, and its nested components leave with the element trees that held them.
     this.notifyUnmounted();
     this._instances.unmountAll();
-  }
-
-  /** The app's mode changed (#2613): the page builds when its own build read it, and otherwise only the components
-   *  that did. The boot tells the page the document shows. */
-  _appModeChanged(): void {
-    if (this._instances.appModeChanged()) this._scheduleRender();
   }
 
   /**
