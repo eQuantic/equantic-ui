@@ -27,6 +27,9 @@ public class SwitchConformanceTests
     // A local function of one section is called from another, and names a local of its own.
     [InlineData("int Of(int k) { switch (k) { case 1: int Twice(int x) => x * 2; return Twice(4); default: return Twice(5); } } return Of(1) + \"|\" + Of(2);")] // "8|10"
     [InlineData("int Of(int k) { switch (k) { case 1: int n = 3; int Add(int x) => x + n; return Add(1); default: n = 8; return Add(1); } } return Of(1) + \"|\" + Of(2);")] // "4|9"
+    // One that nothing but its section's local function names, which stands in front of the sections.
+    [InlineData("int Of(int k) { switch (k) { case 1: int n = 3; int Add(int x) => x + n; return Add(1); default: return 0; } } return Of(1) + \"|\" + Of(2);")] // "4|0"
+    [InlineData("int Of(int k) { switch (k) { case 1: const int N = 3; int Add(int x) => x + N; return Add(1); default: return Add(2); } } return Of(1) + \"|\" + Of(2);")] // "4|5"
     // The same names in a switch inside a section, which is a block of its own.
     [InlineData("string Of(int k) { switch (k) { case 1: switch (k + 1) { case 2: int a = 1; return $\"i{a}\"; default: a = 2; return $\"j{a}\"; } default: { int a = 3; return $\"k{a}\"; } } } return Of(1) + Of(2);")] // "i1k3"
     // A deconstruction that declares them, of a tuple, of a record and of one inside the other.

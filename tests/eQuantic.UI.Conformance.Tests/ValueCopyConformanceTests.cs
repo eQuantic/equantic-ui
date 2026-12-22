@@ -196,7 +196,7 @@ public class ValueCopyConformanceTests
     [InlineData("var a = new Cell { Value = 1 }; var b = a; new Hold<Cell>(ref a, new Cell { Value = 4 }); return b.Value + \"|\" + a.Value;")] // "1|1"
     [InlineData("var put = new Put(); var b = put.At; new Tally(ref put.At); return b.Value + \"|\" + put.At.Value;")] // "0|9"
     [InlineData("var put = new Put(); var a = new Cell { Value = 1 }; new Late(ref a, put.Keep(a)); return put.At.Value + \"|\" + a.Value;")] // "1|6"
-    [InlineData("var all = new Cell[2]; var i = 0; int Next() => i++; new Tally(ref all[Next()]); return all[0].Value + \"|\" + all[1].Value + \"|\" + i;")] // "9|0|1"
+    [InlineData("var all = new Cell[2]; var b = all[0]; var i = 0; int Next() => i++; new Tally(ref all[Next()]); return b.Value + \"|\" + all[0].Value + \"|\" + all[1].Value + \"|\" + i;")] // "0|9|0|1": a place found by a call
     [InlineData("void Step(ref Cell c) { new Tally(ref c); } var a = new Cell { Value = 1 }; var b = a; Step(ref a); return b.Value + \"|\" + a.Value;")] // "1|9"
     [InlineData("var n = 1; var t = new Peek(ref n); return n + \"|\" + t.Two;")] // "1|2": one it only reads
     public void AConstructor_WritesTheCallersVariable(string statements)
