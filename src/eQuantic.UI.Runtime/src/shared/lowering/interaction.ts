@@ -6,6 +6,7 @@
 import { assertNever } from '../../utils/assert-never';
 import type { EventHandler, HtmlNode } from '../../core/types';
 import { num } from '../css-values';
+import { exception } from '../../utils/exceptions';
 import { installDraggableController } from '../../dom/draggable';
 import { dropHandlers, installDropGuard } from '../../dom/file-drop';
 import { installContextController } from '../../dom/context-request';
@@ -24,10 +25,10 @@ import { writtenDestination } from '../../utils/link-scheme';
 import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
-import { PRESSABLE_RESET, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, atomicAttrs, chordId, controlAtRoot, element, pct, prependClass, px, sizeValue, towardEnd } from './styles';
+import { PRESSABLE_RESET, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, atomicAttrs, bezier, chordId, controlAtRoot, element, pct, prependClass, px, sizeValue, towardEnd } from './styles';
 import { liveInEnclosingArms, lowerNode, pathScope, walkState } from './walk';
 import { containerSettle, semanticsHost } from './semantics';
-import { capsAt, drawsNoBox, fills } from './containers';
+import { asksForAll, capsAt, drawsNoBox, fills, fixedSize, takesTheWidthItIsGiven } from './containers';
 import { keepTheKeyboard } from './focusables';
 
 /** Spec §06 mirror: enter motion — NO wrapper; the mount-playing animation class rides the lowered
@@ -192,15 +193,11 @@ export function lowerDragDismiss(
  * writes the mask's RESOLVED stops (`opacityGradientCss`).
  */
 export function lowerOpacityMask(node: OpacityMaskNode, context: LoweringContext, path: string): HtmlNode {
-  const fill = fills(node.child);
+  const child = lowerNode(node.child, context, null, path + '/0');
   const host = element('div', {
-    // A child that hugs leaves the wrapper to shrink around it (the C# twin): the gradient covers the child's bounds.
-    width: fill.width ? '100%' : 'fit-content',
-    'max-width': sizeValue(capsAt(node.child)),
-    height: fill.height ? '100%' : undefined,
+    ...inPlaceOf(node.child, child),
     'mask-image': opacityGradientCss(node.gradient as LinearOpacityGradient | RadialOpacityGradient),
   });
-  const child = lowerNode(node.child, context, null, path + '/0');
   if (child) host.children.push(child);
   return host;
 }
@@ -256,19 +253,58 @@ function gradientExtent(extent: RadialExtent): string {
   }
 }
 
-/** Spec §06 mirror: the generated eq-slide-x keyframes animate the wrapper; endpoints ride custom
- * properties at the style TAIL (the C# cross-pin), duration rides the animation shorthand. */
+/**
+ * The size of a `div` that stands in for its child (C# twin: `InPlaceOf`): what the wrapper draws over its own box, a
+ * mask's gradient, a slide's percentage or the centre a scale grows from, covers the child's bounds and no more. The
+ * 100% of a child that fills, with its cap, `fit-content` around one with a width of its own, and no width for one that
+ * takes the width it is given, a text or a box that hugs, so a centred text stays centred under a fade. Read off what
+ * the child lowered to, because a component says its size only once it has built.
+ */
+function inPlaceOf(child: VisualNodeValue, lowered: HtmlNode | null): Record<string, string | undefined> {
+  const asked = lowered ? asksForAll(lowered) : undefined;
+  const given = lowered !== null && !fixedSize(child).width && takesTheWidthItIsGiven(lowered);
+  return {
+    width: asked?.width ? '100%' : given ? undefined : 'fit-content',
+    'max-width': asked?.cap,
+    height: asked?.height ? '100%' : undefined,
+  };
+}
+
+/** Spec §06 mirror (#713): the generated keyframes of the loop's effect animate the wrapper; the endpoints ride
+ * custom properties at the style TAIL (the C# cross-pin), a percentage for a slide and a number for a scale and an
+ * opacity, and the shorthand carries the rest (`loopAnimation`). C# twin: `WebLoweringVisitor.LowerLoopMotion`. */
 export function lowerLoopMotion(node: LoopMotionNode, context: LoweringContext, path: string): HtmlNode {
+  const slide = node.effect === 'slideX';
+  const child = lowerNode(node.child, context, null, path + '/0');
   const wrapper = element('div', {
-    animation: `eq-slide-x ${node.durationMs}ms linear infinite`,
-    '--eq-loop-from': pct(node.fromX),
-    '--eq-loop-to': pct(node.toX),
+    ...inPlaceOf(node.child, child),
+    animation: loopAnimation(node),
+    '--eq-loop-from': slide ? pct(node.from) : num(node.from),
+    '--eq-loop-to': slide ? pct(node.to) : num(node.to),
   });
   prependClass(wrapper, node.hideAtRest === true ? 'eq-loop eq-loop-rest-hidden' : 'eq-loop');
-  const child = lowerNode(node.child, context, null, path + '/0');
   if (child) wrapper.children.push(child);
   return wrapper;
 }
+
+/** A loop's `animation` shorthand (C# twin: `WebLoweringVisitor.LoopAnimation`): the effect's keyframes, the period,
+ * the curve's own control points as `cubic-bezier()` (`linear` when none), the phase as a negative delay, and
+ * `alternate` for `reverse`, which plays the way back on the same curve backwards, as `CurveSimulation` answers it. */
+export function loopAnimation(node: LoopMotionNode): string {
+  const keyframes = LOOP_KEYFRAMES[node.effect];
+  if (keyframes === undefined) {
+    throw exception('System.ArgumentOutOfRangeException', "A loop's effect has no keyframes. (Parameter 'motion')");
+  }
+  const timing = node.curve ? bezier(node.curve) : 'linear';
+  const phase = node.phase ?? 0;
+  // `num` rounds the product to a single once, which is the C# float product's own rounding.
+  const delay = phase === 0 ? '' : ` ${num(-phase * node.durationMs)}ms`;
+  const direction = node.repeat === 'reverse' ? ' alternate' : '';
+  return `${keyframes} ${node.durationMs}ms ${timing}${delay} infinite${direction}`;
+}
+
+/** The generated keyframes of each loop effect (C#: `ThemeStylesheet`). */
+const LOOP_KEYFRAMES: Readonly<Record<string, string>> = { slideX: 'eq-slide-x', scale: 'eq-scale', fade: 'eq-fade' };
 
 /**
  * C# twin (#622): the hit slop lies UNDER a control's content, and the stylesheet lifts the content
