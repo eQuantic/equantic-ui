@@ -30,5 +30,5 @@ public sealed record BrandInks
 
     /// <summary>The brand's display line: a serif face the platform supplies, set italic and bold.</summary>
     public TypeStyle Display { get; init; } =
-        TypeStyle.OfSize(28, FontWeight.Bold) with { Italic = true, Family = new FontFamily("Georgia") };
+        TypeStyle.OfSize(28, FontWeight.Bold, 0f, TypeScaling.Linear(1, 1.3f)) with { Italic = true, Family = new FontFamily("Georgia") };
 }

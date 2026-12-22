@@ -111,5 +111,61 @@ public class TypeScaleInTheBrowserTests
         }
     }
 
+    /// <summary>
+    /// A code row holds its line box at the person's text size (the preship review of #343): at a browser default of 24px the
+    /// hydrated page builds a code block at a factor of 1.5, the row is the code's own line box at that factor times 1.15, and the
+    /// text drawn in it is the size <c>ScaledSize</c> answers, so no line leaves its row. The row stood at the factor-1 number while
+    /// the text grew to 1.3 times its size.
+    /// </summary>
+    [SkippableFact]
+    public void ACodeRow_HoldsItsLineBox_AtADefaultFontSizeOf24()
+    {
+        var chrome = Browsers.FirstOrDefault(File.Exists);
+        Skip.If(chrome is null, "No Chrome on this host.");
+
+        var scale = TypeScale.Proportional(1.5f);
+        var theme = PhotonTheme.Instance;
+        var block = new eQuantic.UI.Components.CodeBlock("var x = 40;\nvar y = 41;", "csharp");
+        var metrics = eQuantic.UI.Components.CodeBlock.MetricsFor(new ComponentContext(theme, scale), SizeVariant.Medium, true, 2);
+        var html = "<!doctype html><meta charset=utf-8><style>" + ThemeStylesheet.Generate(theme) + "</style><body>"
+            + HtmlRenderer.RenderNode(WebRealizer.Lower(block, theme, scale))
+            + "<pre id=out></pre><script>const rows=[];document.querySelectorAll('*').forEach(e=>{"
+            + "if([...e.childNodes].some(n=>n.nodeType==3&&n.textContent.trim()=='var x = 40;'||n.nodeType==3&&n.textContent.trim()=='var')){"
+            + "const c=getComputedStyle(e);let p=e;while(p&&!(p.style&&/(^|;| )height: [\\d.]+px/.test(p.style.cssText)))p=p.parentElement;"
+            + "rows.push({font:c.fontSize,line:c.lineHeight,row:p?p.getBoundingClientRect().height:-1})}});"
+            + "document.getElementById('out').textContent='RESULT'+JSON.stringify(rows)+'END';</script>";
+
+        var dir = Directory.CreateTempSubdirectory("eq-code-row-");
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(dir.FullName, "profile", "Default"));
+            File.WriteAllText(Path.Combine(dir.FullName, "profile", "Default", "Preferences"),
+                "{\"webkit\":{\"webprefs\":{\"default_font_size\":24,\"minimum_font_size\":0,\"minimum_logical_font_size\":0}}}");
+            var page = Path.Combine(dir.FullName, "page.html");
+            File.WriteAllText(page, html);
+
+            var (exit, dom, _) = ChildProcess.Run(chrome!,
+            [
+                "--headless=new", "--disable-gpu", "--no-first-run", "--no-sandbox", $"--user-data-dir={Path.Combine(dir.FullName, "profile")}",
+                "--virtual-time-budget=3000", "--dump-dom", new Uri(page).AbsoluteUri,
+            ], TimeSpan.FromSeconds(60));
+            exit.Should().Be(0);
+            var json = Regex.Match(dom, "RESULT(.*?)END", RegexOptions.Singleline).Groups[1].Value;
+            json.Should().NotBeEmpty();
+            using var report = JsonDocument.Parse(json);
+            report.RootElement.GetArrayLength().Should().BeGreaterThan(0, "the page holds code text to measure");
+            foreach (var found in report.RootElement.EnumerateArray())
+            {
+                ParsePx(found.GetProperty("font").GetString()!).Should().BeApproximately(metrics.Style.ScaledSize(scale), 0.01f);
+                found.GetProperty("row").GetSingle().Should().Be(metrics.LineHeight, "the row is the code's own line box at 1.5, times 1.15");
+                metrics.LineHeight.Should().BeGreaterThanOrEqualTo(metrics.Style.ScaledLineHeight(scale), "the text's line box fits the row it is drawn in");
+            }
+        }
+        finally
+        {
+            try { dir.Delete(true); } catch (IOException) { }
+        }
+    }
+
     private static float ParsePx(string text) => float.Parse(text.Replace("px", ""), CultureInfo.InvariantCulture);
 }

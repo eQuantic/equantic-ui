@@ -19,13 +19,13 @@ public class TypeCssTests
 
     public static TheoryData<string, TypeStyle, string, string, string> Forms => new()
     {
-        { "the platform's curve", TypeStyle.OfSize(17, FontWeight.Regular, 0.34f), "calc(1.0625 * var(--eq-rem))", "1.235294", "0.02em" },
+        { "the platform's curve", TypeStyle.OfSize(17, FontWeight.Regular, 0.34f, TypeScaling.Platform), "calc(1.0625 * var(--eq-rem))", "1.235294", "0.02em" },
         { "a growth with a ceiling", new TypeStyle(34, 40, FontWeight.ExtraBold, -0.4f, TypeScaling.Linear(0.3f, 1.15f)), "clamp(28.9px, calc(23.8px + 0.6375 * var(--eq-rem)), 39.1px)", "1.176471", "-0.4px" },
         { "a growth with no ceiling", new TypeStyle(17, 24, FontWeight.Regular, 0, TypeScaling.Linear(0.8f)), "max(10.2px, calc(3.4px + 0.85 * var(--eq-rem)))", "1.411765", "0" },
         { "a growth of one", new TypeStyle(15, 20, FontWeight.Regular, 0, TypeScaling.Linear(1, 2)), "clamp(7.5px, calc(0.9375 * var(--eq-rem)), 30px)", "1.333333", "0" },
         { "no growth", new TypeStyle(12, 16, FontWeight.Regular, 0.2f, TypeScaling.Fixed), "12px", "16px", "0.2px" },
         { "Apple's Body by stops", AppleBody(), "calc(14px + clamp(0px, calc((var(--eq-rem) - 13.17647px) * 1.0625), 39px))", "calc(19px + clamp(0px, calc((var(--eq-rem) - 13.17647px) * 1.0625), 7px) + clamp(0px, calc((var(--eq-rem) - 19.76471px) * 1.59375), 3px) + clamp(0px, calc((var(--eq-rem) - 21.64706px) * 1.0625), 5px) + clamp(0px, calc((var(--eq-rem) - 26.35294px) * 1.275), 6px) + clamp(0px, calc((var(--eq-rem) - 31.05882px) * 1.214286), 16px) + clamp(0px, calc((var(--eq-rem) - 44.23529px) * 1.0625), 6px))", "0" },
-        { "a fluid heading", TypeStyle.OfSize(40, FontWeight.Bold).WithFluidSize(34, 4.2f, 54), "clamp(calc(2.125 * var(--eq-rem)), 4.2vw, calc(3.375 * var(--eq-rem)))", "1.25", "0em" },
+        { "a fluid heading", TypeStyle.OfSize(40, FontWeight.Bold, 0f, TypeScaling.Platform).WithFluidSize(34, 4.2f, 54), "clamp(calc(2.125 * var(--eq-rem)), 4.2vw, calc(3.375 * var(--eq-rem)))", "1.25", "0em" },
     };
 
     [Theory]

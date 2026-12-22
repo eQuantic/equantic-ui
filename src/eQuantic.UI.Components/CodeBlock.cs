@@ -234,14 +234,17 @@ public sealed class CodeBlock : StatelessComponent
     public static CodeMetrics MetricsFor(ComponentContext context, SizeVariant size,
         bool showLineNumbers, int lastLineNumber)
     {
+        // Grows with the person's text size up to 1.3, as every other control's type does. The row grows with it: the
+        // gutter, the caret, the selection and the folds all read the one number, the code's own line box times 1.15, at
+        // the text size the frame states, which is what the text is drawn at (on the web, the browser's own).
         var style = TypeStyle.OfSize(ControlMetrics.LabelSize(context, size),
-            FontWeight.Regular) with { Mono = true };
+            FontWeight.Regular, 0f, TypeScaling.Linear(1, 1.3f)) with { Mono = true };
         // The gutter is as wide as its widest number — measured, not guessed, because a file with
         // 1000 lines needs a column a file with 10 does not.
         var gutter = showLineNumbers
             ? MathF.Ceiling(context.MeasureText(lastLineNumber.ToString() + "0", style)) + Space.S3
             : 0;
-        return new CodeMetrics(style, MathF.Round(style.LineHeight * 1.15f),
+        return new CodeMetrics(style, MathF.Round(style.ScaledLineHeight(context.TypeScale) * 1.15f),
             context.MonoAdvance(style), gutter);
     }
 

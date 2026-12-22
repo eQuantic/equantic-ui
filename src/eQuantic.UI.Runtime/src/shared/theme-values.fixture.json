@@ -87,7 +87,7 @@
     },
     "eQuantic.UI.Web.Tests.ThemeBridgeTests\u002BCuraType": {
       "name": "CuraType",
-      "hydration": "{ lead: { of: TypeStyle, members: { size: \u0027single\u0027, lineHeight: \u0027single\u0027, weight: \u0027enum\u0027, tracking: \u0027single\u0027, family: { of: FontFamily, members: { files: [{ of: FontFile, members: {} }] } }, scaling: { of: TypeScaling, members: {} }, fluid: { of: FluidSize, members: { min: \u0027single\u0027, percentOfWindow: \u0027single\u0027, max: \u0027single\u0027 } } } } }",
+      "hydration": "{ lead: { of: TypeStyle, members: { size: \u0027single\u0027, lineHeight: \u0027single\u0027, weight: \u0027enum\u0027, tracking: \u0027single\u0027, family: { of: FontFamily, members: { files: [{ of: FontFile, members: {} }] } }, scaling: { of: TypeScaling, members: { kind: \u0027enum\u0027, growth: \u0027single\u0027, ceiling: \u0027single\u0027, table: [{ of: TypeStop, members: { scale: \u0027single\u0027, size: \u0027single\u0027, lineHeight: \u0027single\u0027 } }] } }, fluid: { of: FluidSize, members: { min: \u0027single\u0027, percentOfWindow: \u0027single\u0027, max: \u0027single\u0027 } } } } }",
       "runtime": [
         "FluidSize",
         "FontFamily",

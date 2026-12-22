@@ -482,14 +482,16 @@ is kept (a browser that does not know it ignores it) and the task is left unchec
    web `em`, also for `Linear`: the window sets the size, and the tracking follows it. A non-fluid `Linear` keeps `px` (the handoff).
 3. **`TypeStyle`'s constructor validates the table through the property's initializer**, so `style with { Scaling = … }` is refused as the
    constructor is, and `with { Size = … }` on a style by stops is not (use `WithSize`, which scales the table).
-4. **A `Platform` style's ceiling on the wire.** A scaling without a ceiling answers `null` in .NET (`Ceiling` is a `float?`), since JSON writes no
-   infinity and a theme record that carried a style was refused; the theme's wire writes the same `null` (`ThemeBridge`). A `TypeStyle` that crosses as component state is hydrated member by member and its scaling keeps what `EqJson` wrote; not
-   exercised by any shipped path, and named as hardening.
+4. **A scaling on the wire, both ways.** A scaling without a ceiling answers `null` in .NET (`Ceiling` is a `float?`), since JSON writes no
+   infinity and a theme record that carried a style was refused; the theme's wire writes the same `null` (`ThemeBridge`). A `TypeStyle` that crosses as
+   component state, or comes back through a Server Action, keeps its scaling: `TypeScalingJsonConverter` writes `{ kind, growth, ceiling, table }` and
+   reads it back through the factories (`TypeStyleRoundTripTests`), where the browser's hydration spec now names the four members as singles (a size that
+   crossed as `13.6` is the single the table holds).
 
 **Migration lines (the `*REMOVED*` lines of `eQuantic.UI.Primitives`):**
 
 - `new TypeStyle(13, 18, FontWeight.SemiBold, 0, 1.3f)` is `new TypeStyle(13, 18, FontWeight.SemiBold, 0, TypeScaling.Linear(1, 1.3f))`;
-  `TypeStyle.OfSize(…, maxScale: 1.3f)` is `TypeStyle.OfSize(…, scaling: TypeScaling.Linear(1, 1.3f))`; `style.MaxScale` is `style.Scaling.Ceiling`.
+  `TypeStyle.OfSize(…, maxScale: 1.3f)` is `TypeStyle.OfSize(…, tracking, TypeScaling.Linear(1, 1.3f))`, and `OfSize` takes its scaling with NO default (a call that left it out grew with no ceiling: say `TypeScaling.Platform` for the platform's curve); `style.MaxScale` is `style.Scaling.Ceiling`.
 - `context.TypeScale * x` is `context.TypeScale.Factor * x`, or `style.ScaledLineHeight(context.TypeScale)`; `new SystemSettings { TypeScale = 1.3f }` is
   `TypeScale = TypeScale.Proportional(1.3f)`; `ComponentContext(theme, 1.3f)` is `ComponentContext(theme, TypeScale.Proportional(1.3f))`.
 - `style.ScaledSize(1.3f)` is `style.ScaledSize(TypeScale.Proportional(1.3f))`; `style.AtWindow(width)` is `style.AtWindow(width, TypeScale.None)`.
@@ -500,6 +502,19 @@ is kept (a browser that does not know it ignores it) and the task is left unchec
 - `WebRealizer.Lower(node, theme, 1.3f)` is `WebRealizer.Lower(node, theme, TypeScale.Proportional(1.3f))`.
 - `new MarkupHost(theme, 1.3f)`, `MarkupHost.ForPage(theme, 1.3f)` and `MarkupHost.Structural(theme, 1.3f)` take the same value.
 - `new VisualNodeComponent(node, theme, 1.3f)` is `new VisualNodeComponent(node, theme, TypeScale.Proportional(1.3f))`.
+
+## After the pre-ship review (2026-12-22)
+
+The review of `ff86b30e0` found six defects, all agreed, each fixed with a test that fails without it:
+
+1. `Button` and `CodeBlock.MetricsFor` called `OfSize` with no scaling and took the default's growth with no ceiling. Both state `Linear(1, 1.3f)`, and `OfSize`'s scaling has no default now.
+2. The TS `TypeStyle` constructor holds `Math.fround` of its size, line box and tracking, so a table written at 13.6/16.4 materializes, and the hydration spec names a scaling's members as singles.
+3. `WithSize` over a table rounds every stop's line box to the half dp as the stop at 1 does, and a stop of the style's own size takes the new size itself (both languages; Apple's Caption 2 has four flat rows). `with { Size = … }` cannot be refused in an initializer: the `Scaling` doc says `WithSize` and `WithStops` are how a table is resized.
+4. A run in a fluid paragraph is resized from the paragraph BEFORE its window was resolved (`Resolve(run, paragraph, original, theme)`), so a run that states a size grows as the paragraph's own scaling grows that many dp, as the web writes it.
+5. **The code row, and what the web answers.** The server builds a page at a factor of 1 (it cannot know the browser's) and the browser's hydration builds at 1 too; `settleTypeScale` then reads the page's `--eq-rem` through a probe and renders again at the person's factor, and `context.TypeScale`, `MeasureText` and `MonoAdvance` all read that frame (`getPhotonTypeScale`). So after the first settle the row is `Round(ScaledLineHeight(context.TypeScale) * 1.15)`, and the gutter, caret, selection and notes read that one number. Until it settles the server's bytes hold the row at the factor-1 number while the type is already at the person's size: a price of the server not knowing, paid for one frame and named. The proof in Chrome at a default size of 24px holds the row to its line box (`ACodeRow_HoldsItsLineBox_AtADefaultFontSizeOf24`); the caret at column 40 in the real editor needs the hydrated page and is not driven here.
+6. The TS twin of `ScopeTypeScale` is `scopeTypeScale` (`lowering/tree.ts`), called by `VisualNodeComponent.render`, so a tree lowered at a stated text size keeps `--eq-rem: 16 × factor px` through hydration.
+
+Hardening in the same change: `TypeScaling.Linear` refuses a growth over 2 (a negative size at the factor 0.5), in both languages.
 
 ## Not driven
 

@@ -43,6 +43,22 @@ describe('the measuring canvas is given a font it can parse', () => {
     expect(fonts[0]).not.toContain('regular');
   });
 
+  // The code editor places its caret with `monoAdvance`, and a column is the browser's own drawing at the text size the page
+  // is at (#343): the canvas is told the size the lowering writes as `calc(N * var(--eq-rem))` computes to, which is
+  // `scaledSize` at the frame's factor, so a caret at column 40 stands on its character at a default font of 24px.
+  it('measures at the size the style is drawn at under the frame\'s text size, and a ceiling holds', async () => {
+    const { measurePhotonText, photonMonoAdvance } = await import('./photon-context');
+    const { TypeScaling } = await import('./value-types');
+    const code = { size: 13, lineHeight: 16, weight: 'regular', tracking: 0, mono: true, scaling: TypeScaling.linear(1, 1.3) };
+
+    measurePhotonText('0000000000', code, TypeScale.proportional(1.5));
+    photonMonoAdvance({ ...code, scaling: TypeScaling.platform }, TypeScale.proportional(1.5));
+
+    const px = (font: string) => Number(/^400 ([\d.]+)px /.exec(font)![1]);
+    expect(px(fonts[0])).toBeCloseTo(16.9, 4);
+    expect(px(fonts[1])).toBe(19.5);
+  });
+
   it('adds the tracking the lowering draws as letter-spacing, once a character (#983)', async () => {
     const { measurePhotonText } = await import('./photon-context');
     const bodyM = { size: 14, lineHeight: 20, weight: 'regular', tracking: 0.25 };

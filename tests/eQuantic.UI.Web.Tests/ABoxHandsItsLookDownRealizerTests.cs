@@ -68,7 +68,7 @@ public class ABoxHandsItsLookDownRealizerTests
     [Fact]
     public void ATextThatNamesItsOwnRole_KeepsThatRolesTypeWhole()
     {
-        var look = new ContentStyle { Role = TypeRole.Label, Type = TypeStyle.OfSize(15, FontWeight.SemiBold) };
+        var look = new ContentStyle { Role = TypeRole.Label, Type = TypeStyle.OfSize(15, FontWeight.SemiBold, 0f, TypeScaling.Platform) };
 
         var own = TextOf(Within(look, new Text("Note", TypeRole.Caption)));
         own.ClassName.Should().Be("eq-type-caption");

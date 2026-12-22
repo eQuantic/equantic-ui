@@ -173,7 +173,7 @@ public class ThemeSlotsTests
                 _ when type == typeof(ColorToken) => new ColorToken(seed == 1 ? Color.Black : Color.FromRgb((byte)seed, 0, 0)),
                 _ when type == typeof(IReadOnlyList<ColorToken>) => new List<ColorToken> { new(Color.FromRgb((byte)seed, 1, 2)) },
                 _ when type == typeof(EdgeInsets) => new EdgeInsets(seed, 2, 3, 4),
-                _ when type == typeof(TypeStyle) => TypeStyle.OfSize(12 + seed, FontWeight.SemiBold),
+                _ when type == typeof(TypeStyle) => TypeStyle.OfSize(12 + seed, FontWeight.SemiBold, 0f, TypeScaling.Platform),
                 _ when IsRecord(type) => Populated(type, seed),
                 _ => throw new NotSupportedException($"{record.Name}.{property.Name} is a {type.Name}, which this test cannot set"),
             };

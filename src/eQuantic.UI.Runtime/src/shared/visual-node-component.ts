@@ -19,7 +19,7 @@ import {
   setAmbientTheme,
   themedLoweringContext,
 } from './photon-context';
-import { scopeWhereFacesDiffer } from './lowering/tree';
+import { scopeTypeScale, scopeWhereFacesDiffer } from './lowering/tree';
 import type { AppTheme, TypeScale } from './value-types';
 
 /**
@@ -77,9 +77,11 @@ export class VisualNodeComponent extends HtmlElement {
       // A bridge with a theme of its own is a themed subtree, as Photon draws it in its frame's theme: where
       // its faces differ from the ones in effect where it stands, its root carries their scope, and its text
       // is drawn and measured in them (C# twin: `MarkupHost.StandsIn`, review of #2315).
-      return this.theme
+      const scoped = this.theme
         ? (scopeWhereFacesDiffer(lowered, this.theme, faceNames(ambientTheme)) as HtmlNode)
         : lowered;
+      // And at the text size the host stated, which the server wrote on its root (C# twin: `ScopeTypeScale`).
+      return scopeTypeScale(scoped, this.typeScale) as HtmlNode;
     } finally {
       exitPass();
       setAmbientTheme(ambientTheme, ambientScale);

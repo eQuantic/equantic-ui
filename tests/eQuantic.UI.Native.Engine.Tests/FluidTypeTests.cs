@@ -14,7 +14,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 public class FluidTypeTests
 {
     private static readonly TypeStyle Display =
-        TypeStyle.OfSize(40, FontWeight.Bold).WithFluidSize(34, 4.2f, 54);
+        TypeStyle.OfSize(40, FontWeight.Bold, 0f, TypeScaling.Platform).WithFluidSize(34, 4.2f, 54);
 
     [Theory]
     [InlineData(400, 34)]     // 16.8 is under the floor
@@ -56,7 +56,7 @@ public class FluidTypeTests
     {
         Display.WithSize(20).Fluid.Should().BeNull();
         Display.WithSize(20).AtWindow(2000, TypeScale.None).Size.Should().Be(20);
-        TypeStyle.OfSize(16, FontWeight.Regular).AtWindow(2000, TypeScale.None).Size.Should().Be(16);
+        TypeStyle.OfSize(16, FontWeight.Regular, 0f, TypeScaling.Platform).AtWindow(2000, TypeScale.None).Size.Should().Be(16);
     }
 
     [Fact]

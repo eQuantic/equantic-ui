@@ -13,7 +13,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// </summary>
 public class TextRasterCacheTests
 {
-    private static readonly TypeStyle Style = TypeStyle.OfSize(16, FontWeight.Regular);
+    private static readonly TypeStyle Style = TypeStyle.OfSize(16, FontWeight.Regular, 0f, TypeScaling.Platform);
 
     [Fact]
     public void TheTextInUse_SurvivesASweepOfWidths()

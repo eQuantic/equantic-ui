@@ -98,12 +98,14 @@ public static class EffectiveTypeStyle
     /// face on Photon while the web and email both set it monospaced.
     /// </para>
     /// </summary>
-    public static TypeStyle Resolve(this TextRun run, TypeStyle paragraph, IAppTheme theme)
+    public static TypeStyle Resolve(this TextRun run, TypeStyle paragraph, TypeStyle original, IAppTheme theme)
     {
         var style = paragraph;
         // Only the SIZE travels from a run's override — the run keeps the paragraph's line box,
-        // which is what makes it a run rather than a line of its own.
-        if (run.StyleOverride is { } over) style = style.WithSize(over.Size);
+        // which is what makes it a run rather than a line of its own. It grows as the paragraph's own scaling grows a size of
+        // that many dp, so it is the paragraph BEFORE its window was resolved that is resized: `paragraph` is what a window
+        // made of it, already grown and fixed, which a run of another size would never grow from.
+        if (run.StyleOverride is { } over) style = original.WithSize(over.Size);
         if (run.Mono) style = style with { Mono = true, Family = null };
         if (run.Italic) style = style with { Italic = true };
         if (run.Weight is { } weight) style = style with { Weight = weight };

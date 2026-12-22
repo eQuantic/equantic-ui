@@ -97,7 +97,10 @@ public readonly record struct TypeStyle(float Size, float LineHeight, FontWeight
 {
     /// <summary>
     /// How this style grows with the person's text size. A table of stops states this style's own size
-    /// and line box at a factor of 1: a style that says otherwise is refused, naming both.
+    /// and line box at a factor of 1: a style that says otherwise is refused, naming both. An initializer cannot see the
+    /// size and line box a later <c>with { Size = … }</c> sets, so that one is NOT refused and its table goes on saying
+    /// the old size: resize a style by a table with <see cref="WithSize"/>, which scales the table with it, and give one a
+    /// table with <see cref="WithStops"/>.
     /// </summary>
     public TypeScaling Scaling { get; init => field = Checked(value, Size, LineHeight); } = Checked(Scaling, Size, LineHeight);
 
@@ -193,10 +196,26 @@ public readonly record struct TypeStyle(float Size, float LineHeight, FontWeight
         if (Size <= 0) return this with { Size = size, Fluid = null };
         var lineHeight = MathF.Round(LineHeight * size / Size * 2f) / 2f;
         if (Scaling.Kind != TypeScalingKind.Stops) return this with { Size = size, LineHeight = lineHeight, Fluid = null };
+        // Every stop scales as the stop at a factor of 1 does: its line box rounded to the half dp the style's own is, so a
+        // flat row stays flat (rounding keeps order), and a stop whose size is the style's own takes the new size itself,
+        // which `Size * ratio` can miss by one unit in the last place and break the order of the table with.
         var ratio = size / Size;
-        var table = Scaling.Table.Select(stop => stop.Scale == 1f
-            ? new TypeStop(1f, size, lineHeight)
-            : new TypeStop(stop.Scale, stop.Size * ratio, stop.LineHeight * ratio)).ToArray();
+        var table = new TypeStop[Scaling.Table.Count];
+        var previous = default(TypeStop);
+        for (var i = 0; i < table.Length; i++)
+        {
+            var stop = Scaling.Table[i];
+            var stopSize = stop.Size == Size ? size : stop.Size * ratio;
+            var stopLine = MathF.Round(stop.LineHeight * size / Size * 2f) / 2f;
+            if (i > 0)
+            {
+                stopSize = MathF.Max(stopSize, previous.Size);
+                stopLine = MathF.Max(stopLine, previous.LineHeight);
+            }
+
+            table[i] = previous = new TypeStop(stop.Scale, stopSize, stopLine);
+        }
+
         return this with { Size = size, LineHeight = lineHeight, Scaling = TypeScaling.Stops(table), Fluid = null };
     }
 
@@ -284,10 +303,10 @@ public readonly record struct TypeStyle(float Size, float LineHeight, FontWeight
 
     /// <summary>
     /// A style from a SIZE alone, with the typographic default line box (1.25×) — the ratio that
-    /// holds an ascender and a descender without either leaving the line. It grows as the platform grows
-    /// type unless <paramref name="scaling"/> says otherwise.
+    /// holds an ascender and a descender without either leaving the line. How it grows with the person's text size
+    /// is stated, with no default: a style that stated none once took a ceiling the vocabulary chose, and a call site
+    /// that left it out grew without one (<see cref="TypeScaling.Platform"/> is the platform's curve, written).
     /// </summary>
-    public static TypeStyle OfSize(float size, FontWeight weight, float tracking = 0f,
-        TypeScaling scaling = default) =>
+    public static TypeStyle OfSize(float size, FontWeight weight, float tracking, TypeScaling scaling) =
         new(size, MathF.Round(size * 1.25f * 2f) / 2f, weight, tracking, scaling);
 }

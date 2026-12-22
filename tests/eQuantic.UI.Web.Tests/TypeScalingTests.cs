@@ -144,7 +144,7 @@ public class TypeScalingTests
     [Fact]
     public void AStyleThatStatesNothing_GrowsByThePlatformsCurve()
     {
-        var style = TypeStyle.OfSize(16, FontWeight.Regular);
+        var style = TypeStyle.OfSize(16, FontWeight.Regular, 0f, TypeScaling.Platform);
 
         style.Scaling.Should().Be(TypeScaling.Platform).And.Be(default(TypeScaling));
         style.ScaledSize(Factor(1.5f)).Should().Be(24f);
@@ -289,7 +289,7 @@ public class TypeScalingTests
     [Fact]
     public void WithStops_BuildsAStyleFromItsTable()
     {
-        var style = TypeStyle.OfSize(1, FontWeight.Medium, 0.1f).WithStops(
+        var style = TypeStyle.OfSize(1, FontWeight.Medium, 0.1f, TypeScaling.Platform).WithStops(
             new TypeStop(1, 17, 22), new TypeStop(2, 30, 36));
 
         style.Size.Should().Be(17f);
@@ -307,16 +307,44 @@ public class TypeScalingTests
         act.Should().Throw<InvalidOperationException>().WithMessage("*grows by stops*");
     }
 
+    [Theory]
+    [InlineData(12f)]
+    [InlineData(14f)]
+    [InlineData(15f)]
+    [InlineData(20f)]
+    public void AppleCaption2_ResizedToASizeStaysInOrder_AndItsFlatRowsStayFlat(float size)
+    {
+        // Caption 2 states 11/13 at four sizes: a line box rounded at the stop at 1 and not at its neighbours broke the table.
+        var resized = Caption2.WithSize(size);
+
+        resized.Size.Should().Be(size);
+        resized.ScaledSize(Factor(1)).Should().Be(size);
+        resized.ScaledLineHeight(Factor(1)).Should().Be(resized.LineHeight);
+        var table = resized.Scaling.Table;
+        for (var i = 1; i < table.Count; i++)
+        {
+            table[i].Size.Should().BeGreaterThanOrEqualTo(table[i - 1].Size);
+            table[i].LineHeight.Should().BeGreaterThanOrEqualTo(table[i - 1].LineHeight);
+        }
+
+        table.Take(4).Select(stop => stop.Size).Distinct().Should().Equal(size, "the stops that were the style's own size are the new size, exactly");
+        table.Take(4).Select(stop => stop.LineHeight).Distinct().Should().HaveCount(1, "and a flat row stays flat");
+    }
+
     // ---- The refusals ------------------------------------------------------------------------------------
 
     [Fact]
     public void ALinearGrowthThatCannotBe_IsRefusedNamingTheArgument()
     {
+        var tooFast = () => TypeScaling.Linear(2.5f, 2);
         var negative = () => TypeScaling.Linear(-1, 2);
         var infinite = () => TypeScaling.Linear(float.PositiveInfinity);
         var low = () => TypeScaling.Linear(1, 0.5f);
         var notANumber = () => TypeScaling.Linear(1, float.NaN);
 
+        tooFast.Should().Throw<ArgumentOutOfRangeException>().WithParameterName("growth")
+            .WithMessage("*past 2 the size is negative at the smallest factor, 0.5*");
+        TypeScaling.Linear(2).Growth.Should().Be(2f, "WinUI's own growths are under it");
         negative.Should().Throw<ArgumentOutOfRangeException>().WithParameterName("growth");
         infinite.Should().Throw<ArgumentOutOfRangeException>().WithParameterName("growth");
         low.Should().Throw<ArgumentOutOfRangeException>().WithParameterName("ceiling");
@@ -409,7 +437,7 @@ public class TypeScalingTests
     [InlineData(2400f, 81f, 101.25f)]
     public void AFluidHeading_GrowsAtItsTwoEnds(float window, float size, float lineHeight)
     {
-        var heading = TypeStyle.OfSize(40, FontWeight.Bold).WithFluidSize(34, 4.2f, 54);
+        var heading = TypeStyle.OfSize(40, FontWeight.Bold, 0f, TypeScaling.Platform).WithFluidSize(34, 4.2f, 54);
 
         var drawn = heading.AtWindow(window, Factor(1.5f));
 
@@ -421,7 +449,7 @@ public class TypeScalingTests
     [Fact]
     public void AFluidHeadingResolvedAtAWindow_IsNotGrownASecondTimeByTheTextService()
     {
-        var heading = TypeStyle.OfSize(40, FontWeight.Bold).WithFluidSize(34, 4.2f, 54);
+        var heading = TypeStyle.OfSize(40, FontWeight.Bold, 0f, TypeScaling.Platform).WithFluidSize(34, 4.2f, 54);
 
         var drawn = heading.AtWindow(1500, Factor(1.5f));
 
@@ -433,7 +461,7 @@ public class TypeScalingTests
     [Fact]
     public void AFluidHeading_GrowsItsEndsByThePlatformsFunction()
     {
-        var heading = TypeStyle.OfSize(40, FontWeight.Bold).WithFluidSize(14, 4.2f, 45);
+        var heading = TypeStyle.OfSize(40, FontWeight.Bold, 0f, TypeScaling.Platform).WithFluidSize(14, 4.2f, 45);
 
         heading.AtWindow(100, Android13).Size.Should().Be(18.8f, "the floor is the platform's answer for 14");
         heading.AtWindow(5000, Android13).Size.Should().Be(45f, "and the ceiling its answer for 45");
@@ -442,7 +470,7 @@ public class TypeScalingTests
     [Fact]
     public void AStyleWithNoWindow_IsSetAtItsCeilingGrown()
     {
-        var heading = TypeStyle.OfSize(40, FontWeight.Bold).WithFluidSize(34, 4.2f, 54);
+        var heading = TypeStyle.OfSize(40, FontWeight.Bold, 0f, TypeScaling.Platform).WithFluidSize(34, 4.2f, 54);
 
         heading.ScaledSize(Factor(1.5f)).Should().Be(81f);
     }

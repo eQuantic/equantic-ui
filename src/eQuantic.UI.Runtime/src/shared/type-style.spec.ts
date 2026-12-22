@@ -7,6 +7,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { hydrate, type HydrationSpec } from '../utils/hydrate';
+import { typeStyle, type TypeTuple } from './theme-slots';
 import { TypeScale, TypeScaling, TypeStop, TypeStyle } from './value-types';
 
 /** A .NET single as the browser holds it. */
@@ -115,7 +117,7 @@ describe('TypeStyle under the person\'s text size', () => {
   });
 
   it('grows a style that states nothing by the platform\'s curve', () => {
-    const style = TypeStyle.ofSize(16, 'regular');
+    const style = TypeStyle.ofSize(16, 'regular', 0, TypeScaling.platform);
     expect(style.scaling).toBe(TypeScaling.platform);
     expect(style.scaledSize(at(1.5))).toBe(24);
     expect(style.scaledLineHeight(at(1.5))).toBe(30);
@@ -190,7 +192,7 @@ describe('TypeStyle by stops', () => {
     expect([doubled.size, doubled.lineHeight]).toEqual([34, 44]);
     expect(doubled.scaledSize(at(f(53 / 17)))).toBe(106);
     expect(doubled.scaledLineHeight(at(f(53 / 17)))).toBe(124);
-    const built = TypeStyle.ofSize(1, 'medium', 0.1).withStops(new TypeStop(1, 17, 22), new TypeStop(2, 30, 36));
+    const built = TypeStyle.ofSize(1, 'medium', 0.1, TypeScaling.platform).withStops(new TypeStop(1, 17, 22), new TypeStop(2, 30, 36));
     expect([built.size, built.lineHeight, built.weight]).toEqual([17, 22, 'medium']);
     expect(built.scaledSize(at(1.5))).toBe(23.5);
   });
@@ -201,7 +203,7 @@ describe('TypeStyle by stops', () => {
 });
 
 describe('a size that follows the window', () => {
-  const heading = TypeStyle.ofSize(40, 'bold').withFluidSize(34, f(4.2), 54);
+  const heading = TypeStyle.ofSize(40, 'bold', 0, TypeScaling.platform).withFluidSize(34, f(4.2), 54);
 
   it.each([
     [400, 51, 63.75],
@@ -220,10 +222,66 @@ describe('a size that follows the window', () => {
   });
 });
 
+describe('a table whose numbers are not exact in binary (#343, the preship review)', () => {
+  it('holds the single a size that crossed as text is, so a table at 13.6 on 16.4 materializes', () => {
+    const style = typeStyle([13.6, 16.4, 'regular', 0, [[1, 13.6, 16.4], [2, 20, 24]]] as unknown as TypeTuple);
+
+    expect(style.size).toBe(f(13.6));
+    expect(style.lineHeight).toBe(f(16.4));
+    expect(style.scaledSize(at(1))).toBe(f(13.6));
+    expect(style.scaledLineHeight(at(1))).toBe(f(16.4));
+  });
+
+  it('holds singles in the constructor, so withSize of a size that is not one still finds its stop', () => {
+    const resized = body.withSize(13.6);
+
+    expect(resized.size).toBe(f(13.6));
+    expect(resized.scaledSize(at(1))).toBe(f(13.6));
+  });
+
+  it('hands singles from the hydration of a scaling, as the compiler describes it', () => {
+    const spec = {
+      of: TypeScaling,
+      members: { kind: 'enum', growth: 'single', ceiling: 'single', table: [{ of: TypeStop, members: { scale: 'single', size: 'single', lineHeight: 'single' } }] },
+    } as unknown as HydrationSpec;
+    const wire = { kind: 'stops', growth: 0, ceiling: null, table: [{ scale: 1, size: 13.6, lineHeight: 16.4 }, { scale: 1.2, size: 17.6, lineHeight: 20.2 }] };
+
+    const hydrated = hydrate(wire, spec) as TypeScaling;
+
+    expect(hydrated.table[0].size).toBe(f(13.6));
+    expect(hydrated.equals(TypeScaling.stops(new TypeStop(1, 13.6, 16.4), new TypeStop(1.2, 17.6, 20.2)))).toBe(true);
+    const linear = hydrate({ kind: 'linear', growth: 0.3, ceiling: 1.15, table: [] }, spec) as TypeScaling;
+    expect(linear.equals(TypeScaling.linear(0.3, 1.15))).toBe(true);
+  });
+});
+
+describe('WithSize over a table with flat rows (#343, the preship review)', () => {
+  // Apple's Caption 2 states 11/13 at four sizes: a line box rounded at one stop and not at its neighbours broke the order.
+  it.each([12, 14, 15, 20])('resizes Caption 2 to %s, and keeps its table in order', (size) => {
+    const resized = caption2.withSize(size);
+
+    expect(resized.size).toBe(size);
+    expect(resized.scaledSize(at(1))).toBe(size);
+    expect(resized.scaledLineHeight(at(1))).toBe(resized.lineHeight);
+    const table = resized.scaling.table;
+    for (let i = 1; i < table.length; i++) {
+      expect(table[i].size).toBeGreaterThanOrEqual(table[i - 1].size);
+      expect(table[i].lineHeight).toBeGreaterThanOrEqual(table[i - 1].lineHeight);
+    }
+    // the four stops that were as the style's own are the new size, exactly, and their line boxes are one
+    expect(new Set(table.slice(0, 4).map((stop) => stop.size))).toEqual(new Set([size]));
+    expect(new Set(table.slice(0, 4).map((stop) => stop.lineHeight)).size).toBe(1);
+  });
+});
+
 describe('what the scaling types refuse', () => {
   it('refuses a growth that cannot be, in the words .NET uses', () => {
-    expect(() => TypeScaling.linear(-1, 2)).toThrow('A growth must be a finite number, not negative.');
-    expect(() => TypeScaling.linear(Number.POSITIVE_INFINITY)).toThrow('A growth must be a finite number, not negative.');
+    const growth = /A growth must be a finite number from 0 to 2: .* past 2 the size is negative at the smallest factor, 0.5\./;
+    expect(() => TypeScaling.linear(-1, 2)).toThrow(growth);
+    expect(() => TypeScaling.linear(Number.POSITIVE_INFINITY)).toThrow(growth);
+    // WinUI's formula can state a growth past 2 for a small size, and 0.5 would then set it at a negative size.
+    expect(() => TypeScaling.linear(2.5)).toThrow(growth);
+    expect(TypeScaling.linear(2).growth).toBe(2);
     expect(() => TypeScaling.linear(1, 0.5)).toThrow('A ceiling must be at least 1.');
     expect(() => TypeScaling.linear(1, Number.NaN)).toThrow('A ceiling must be at least 1.');
   });

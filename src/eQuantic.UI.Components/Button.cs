@@ -114,7 +114,8 @@ public sealed class Button : StatelessComponent
         var look = new ContentStyle
         {
             Role = TypeRole.Label,
-            Type = TypeStyle.OfSize(labelSize, slot?.LabelWeight ?? FontWeight.SemiBold, slot?.LabelTracking ?? 0.1f),
+            Type = TypeStyle.OfSize(labelSize, slot?.LabelWeight ?? FontWeight.SemiBold, slot?.LabelTracking ?? 0.1f,
+                TypeScaling.Linear(1, 1.3f)),
             MaxLines = 1,
             IconSize = iconSize,
         };

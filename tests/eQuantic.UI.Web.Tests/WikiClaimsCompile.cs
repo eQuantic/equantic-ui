@@ -94,7 +94,7 @@ public class WikiClaimsCompile
     [Fact]
     public void AFluidSize_Compiles()
     {
-        var display = TypeStyle.OfSize(40, FontWeight.Bold).WithFluidSize(34, 4.2f, 54);
+        var display = TypeStyle.OfSize(40, FontWeight.Bold, 0f, TypeScaling.Platform).WithFluidSize(34, 4.2f, 54);
         _ = Text("Escolha o seu distrito.", styleOverride: display, headingLevel: 1);
     }
 
@@ -418,7 +418,7 @@ public class WikiClaimsCompile
         };
 
         // The claims added for preview.15–18.
-        _ = new TextRun("Build()", Mono: true) { StyleOverride = TypeStyle.OfSize(13.5f, FontWeight.Regular) };
+        _ = new TextRun("Build()", Mono: true) { StyleOverride = TypeStyle.OfSize(13.5f, FontWeight.Regular, 0f, TypeScaling.Platform) };
         _ = Simulated(SimulatedState.Hovered | SimulatedState.Pressed, Text("x", TypeRole.BodyM));
         _ = InFlow(Text("x", TypeRole.BodyM));
         _ = InView(Text("Heading", TypeRole.Heading), visible => { _ = visible; });

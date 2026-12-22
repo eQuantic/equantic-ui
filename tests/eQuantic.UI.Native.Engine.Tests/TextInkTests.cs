@@ -34,7 +34,7 @@ public class TextInkTests
     {
         var service = new CoreTextService();
         // Exactly how a Button dresses its label: the ladder's size, the role's everything else.
-        var style = TypeStyle.OfSize(Sizing.LabelSize(size), FontWeight.SemiBold, 0.1f);
+        var style = TypeStyle.OfSize(Sizing.LabelSize(size), FontWeight.SemiBold, 0.1f, TypeScaling.Platform);
 
         var raster = service.Rasterize("Large gjpqy", style, TypeScale.None, float.PositiveInfinity, 1, 2f, TextAlignment.Start);
 

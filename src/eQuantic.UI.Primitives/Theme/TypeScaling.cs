@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Text.Json.Serialization;
 
 namespace eQuantic.UI.Primitives;
 
@@ -21,19 +22,15 @@ namespace eQuantic.UI.Primitives;
 /// builds its styles anew on every read still equals itself.
 /// </para>
 /// </summary>
+[JsonConverter(typeof(TypeScalingJsonConverter))]
 public readonly record struct TypeScaling
 {
-    private readonly TypeScalingKind _kind;
-    private readonly float _growth;
-    private readonly float _ceiling;
-    private readonly ReadOnlyCollection<TypeStop>? _table;
-
-    private TypeScaling(TypeScalingKind kind, float growth, float ceiling, ReadOnlyCollection<TypeStop>? table)
+    private TypeScaling(TypeScalingKind kind, float growth, float? ceiling, ReadOnlyCollection<TypeStop>? table)
     {
-        _kind = kind;
-        _growth = growth;
-        _ceiling = ceiling;
-        _table = table;
+        Kind = kind;
+        Growth = growth;
+        Ceiling = ceiling;
+        Table = table!;
     }
 
     /// <summary>The platform's own curve: the size its own function answers, with the line box and the
@@ -49,15 +46,17 @@ public readonly record struct TypeScaling
     /// ceiling, as WinUI's growth has none.
     /// </summary>
     /// <param name="growth">How much of a unit of the factor the style takes: 1 grows with the factor,
-    /// 0.3 a third as fast, 0 not at all. Not negative, and finite.</param>
+    /// 0.3 a third as fast, 0 not at all. From 0 to 2, and finite: a negative one shrinks the type as the text grows, and
+    /// past 2 the size is negative at the smallest factor, 0.5 (WinUI's own growth is under 2 at every size it sets).</param>
     /// <param name="ceiling">The most the style grows to, as a multiple of its size, at least 1.</param>
     public static TypeScaling Linear(float growth, float ceiling = float.PositiveInfinity)
     {
-        if (!(growth >= 0f) || !float.IsFinite(growth))
-            throw new ArgumentOutOfRangeException(nameof(growth), growth, "A growth must be a finite number, not negative.");
+        if (!(growth >= 0f && growth <= 2f))
+            throw new ArgumentOutOfRangeException(nameof(growth), growth,
+                "A growth must be a finite number from 0 to 2: a negative one shrinks the type as the text grows, and past 2 the size is negative at the smallest factor, 0.5.");
         if (!(ceiling >= 1f))
             throw new ArgumentOutOfRangeException(nameof(ceiling), ceiling, "A ceiling must be at least 1.");
-        return new TypeScaling(TypeScalingKind.Linear, growth, ceiling, null);
+        return new TypeScaling(TypeScalingKind.Linear, growth, float.IsPositiveInfinity(ceiling) ? null : ceiling, null);
     }
 
     /// <summary>
@@ -98,39 +97,40 @@ public readonly record struct TypeScaling
             throw new ArgumentException("The table states no size at a factor of 1.", nameof(stops));
         var copy = new TypeStop[stops.Count];
         for (var i = 0; i < copy.Length; i++) copy[i] = stops[i];
-        return new TypeScaling(TypeScalingKind.Stops, 0f, float.PositiveInfinity, new ReadOnlyCollection<TypeStop>(copy));
+        return new TypeScaling(TypeScalingKind.Stops, 0f, null, new ReadOnlyCollection<TypeStop>(copy));
     }
 
     /// <summary>Which of the three ways this scaling grows.</summary>
-    public TypeScalingKind Kind => _kind;
+    public TypeScalingKind Kind { get; private init; }
 
     /// <summary>A <see cref="Linear"/> scaling's growth; 0 for the other kinds.</summary>
-    public float Growth => _growth;
+    public float Growth { get; private init; }
 
     /// <summary>A <see cref="Linear"/> scaling's ceiling, and null when it states none and for the other kinds. Null
     /// and not infinity: a value that crosses to the browser as data, a theme's record holding a style, is JSON, which
-    /// holds no infinity.</summary>
-    public float? Ceiling => _kind == TypeScalingKind.Linear && !float.IsPositiveInfinity(_ceiling) ? _ceiling : null;
+    /// holds no infinity. The members have an <c>init</c> accessor nobody outside calls, so the browser's hydration reads
+    /// them as members to coerce (a growth, a ceiling and a stop's factor arrive as the singles they are).</summary>
+    public float? Ceiling { get; private init; }
 
     /// <summary>The most a <see cref="Linear"/> scaling grows to, infinity when it states none: the resolution's own.</summary>
-    internal float Limit => _kind == TypeScalingKind.Linear ? _ceiling : float.PositiveInfinity;
+    internal float Limit => Ceiling ?? float.PositiveInfinity;
 
     /// <summary>The stops of a <see cref="Stops"/> scaling, empty for the other kinds.</summary>
-    public IReadOnlyList<TypeStop> Table => _table ?? EmptyTable;
+    public IReadOnlyList<TypeStop> Table { get => field ?? EmptyTable; private init; }
 
     private static readonly ReadOnlyCollection<TypeStop> EmptyTable = new(Array.Empty<TypeStop>());
 
     /// <summary>The same kind, growth, ceiling and stops.</summary>
     public bool Equals(TypeScaling other) =>
-        _kind == other._kind && _growth == other._growth && Ceiling == other.Ceiling && Table.SequenceEqual(other.Table);
+        Kind == other.Kind && Growth == other.Growth && Ceiling == other.Ceiling && Table.SequenceEqual(other.Table);
 
     /// <inheritdoc/>
-    public override int GetHashCode() => HashCode.Combine(_kind, _growth, Ceiling, Table.Count);
+    public override int GetHashCode() => HashCode.Combine(Kind, Growth, Ceiling, Table.Count);
 
     /// <summary>The scaling as it is written: <c>Platform</c>, <c>Linear(0.3, 1.15)</c> or <c>Stops(12)</c>.</summary>
-    public override string ToString() => _kind switch
+    public override string ToString() => Kind switch
     {
-        TypeScalingKind.Linear => float.IsPositiveInfinity(_ceiling) ? $"Linear({_growth})" : $"Linear({_growth}, {_ceiling})",
+        TypeScalingKind.Linear => Ceiling is { } ceiling ? $"Linear({Growth}, {ceiling})" : $"Linear({Growth})",
         TypeScalingKind.Stops => $"Stops({Table.Count})",
         _ => "Platform",
     };

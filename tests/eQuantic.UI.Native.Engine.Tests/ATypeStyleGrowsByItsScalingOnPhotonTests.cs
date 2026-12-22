@@ -73,12 +73,36 @@ public class ATypeStyleGrowsByItsScalingOnPhotonTests
         }
     }
 
+    /// <summary>
+    /// A run that states a size in a paragraph whose size follows the window grows as the paragraph's own scaling grows a size
+    /// of that many dp (the preship review of #343): the window had resolved the paragraph to a fixed, already grown style, and a
+    /// run resized from it stayed at its own size. The web writes the same (<c>ARunInAFluidParagraph_IsWrittenAsTheParagraphsScalingGrowsIt</c>).
+    /// </summary>
+    [Fact]
+    public void ARunInAFluidParagraph_GrowsAsTheParagraphsScalingGrowsIt()
+    {
+        var heading = TypeStyle.OfSize(40, FontWeight.Bold, 0f, TypeScaling.Platform).WithFluidSize(34, 4.2f, 54);
+        var text = new Text("", TypeRole.BodyM, spans:
+            [
+                new TextRun("big ") { StyleOverride = TypeStyle.OfSize(20, FontWeight.Bold, 0f, TypeScaling.Fixed) },
+                new TextRun("plain"),
+            ]) { StyleOverride = heading };
+        var scale = TypeScale.Proportional(2);
+
+        var node = LayoutEngine.Layout(text, 1500, 300, new LayoutContext(PhotonTheme.Instance, ApproximateTextMeasurer.Instance, scale));
+
+        var runs = node.TextRuns!;
+        runs.First(fragment => fragment.Content.Contains("big")).Style.ScaledSize(scale).Should().Be(40f, "20dp, as the platform's curve grows it at 2");
+        var plain = runs.First(fragment => fragment.Content.Contains("plain")).Style;
+        plain.ScaledSize(scale).Should().Be(plain.Size, "a run that states no size takes the window's style, already grown");
+    }
+
     [Fact]
     public void TwoReadsOfOneTextSize_AreOneKeyOfTheRasterCache()
     {
         var cache = new TextRasterCache();
         var rasterizer = new Counting();
-        var style = TypeStyle.OfSize(16, FontWeight.Regular);
+        var style = TypeStyle.OfSize(16, FontWeight.Regular, 0f, TypeScaling.Platform);
         Func<float, float> platform = size => size * 1.5f;
 
         cache.Get(rasterizer, "Fala", style, TypeScale.OfPlatform(1.5f, platform), 400, 1, 1, TextAlignment.Start);

@@ -1,4 +1,4 @@
-import { $SizeVariantValue, $VariantValue, Box, BoxStyle, BuildContext, ButtonTheme, ContentStyle, CornerRadii, EdgeInsets, Pressable, Row, SizeValue, Spinner, StatelessComponent, StyleDiff, TypeStyle, VisualNode } from "../runtime-exports";
+import { $SizeVariantValue, $VariantValue, Box, BoxStyle, BuildContext, ButtonTheme, ContentStyle, CornerRadii, EdgeInsets, Pressable, Row, SizeValue, Spinner, StatelessComponent, StyleDiff, TypeScaling, TypeStyle, VisualNode } from "../runtime-exports";
 import { ControlMetrics$gap } from "./ControlMetrics$gap";
 import { ControlMetrics$height } from "./ControlMetrics$height";
 import { ControlMetrics$icon } from "./ControlMetrics$icon";
@@ -67,7 +67,7 @@ export class Button extends StatelessComponent {
             textColor = textColor.withOpacity(opacity);
             borderColor = borderColor.withOpacity(opacity);
         }
-        let look = new ContentStyle({ role: 'label', type: TypeStyle.ofSize(labelSize, slot?.labelWeight ?? 'semiBold', slot?.labelTracking ?? Math.fround(0.1)), maxLines: 1, iconSize: iconSize });
+        let look = new ContentStyle({ role: 'label', type: TypeStyle.ofSize(labelSize, slot?.labelWeight ?? 'semiBold', slot?.labelTracking ?? Math.fround(0.1), TypeScaling.linear(1, Math.fround(1.3))), maxLines: 1, iconSize: iconSize });
         let content = new Row(gap, 'start', 'center', false, null, null, { height: SizeValue.fill, main: 'center', cross: 'center' });
         if (this.loading) content.add(new Spinner(iconSize, textColor)); else { let leading: any; if ((leading = this.leading) != null) content.add(leading); }
         content.add(this.child);

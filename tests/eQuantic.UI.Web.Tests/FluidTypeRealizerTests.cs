@@ -21,7 +21,7 @@ public class FluidTypeRealizerTests
     {
         var text = new Text("Fala com Portugal", TypeRole.BodyM)
         {
-            StyleOverride = TypeStyle.OfSize(40, FontWeight.Bold).WithFluidSize(34, 4.2f, 54),
+            StyleOverride = TypeStyle.OfSize(40, FontWeight.Bold, 0f, TypeScaling.Platform).WithFluidSize(34, 4.2f, 54),
         };
 
         var style = StyleOf(text);
@@ -45,7 +45,7 @@ public class FluidTypeRealizerTests
     [Fact]
     public void ASizeThatDoesNotGrow_IsUnchanged()
     {
-        var text = new Text("Fala", TypeRole.BodyM) { StyleOverride = TypeStyle.OfSize(16, FontWeight.Regular, scaling: TypeScaling.Fixed) };
+        var text = new Text("Fala", TypeRole.BodyM) { StyleOverride = TypeStyle.OfSize(16, FontWeight.Regular, 0f, TypeScaling.Fixed) };
 
         var style = StyleOf(text);
 

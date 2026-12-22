@@ -13,7 +13,7 @@ const appleSizes = [14, 15, 16, 17, 19, 21, 23, 28, 33, 40, 47, 53];
 const appleLines = [19, 20, 21, 22, 24, 26, 29, 34, 40, 48, 56, 62];
 
 const forms: [string, TypeStyle, string, string, string][] = [
-  ["the platform's curve", TypeStyle.ofSize(17, 'regular', f(0.34)),
+  ["the platform's curve", TypeStyle.ofSize(17, 'regular', f(0.34), TypeScaling.platform),
     "calc(1.0625 * var(--eq-rem))",
     "1.235294",
     "0.02em"],
@@ -37,7 +37,7 @@ const forms: [string, TypeStyle, string, string, string][] = [
     "calc(14px + clamp(0px, calc((var(--eq-rem) - 13.17647px) * 1.0625), 39px))",
     "calc(19px + clamp(0px, calc((var(--eq-rem) - 13.17647px) * 1.0625), 7px) + clamp(0px, calc((var(--eq-rem) - 19.76471px) * 1.59375), 3px) + clamp(0px, calc((var(--eq-rem) - 21.64706px) * 1.0625), 5px) + clamp(0px, calc((var(--eq-rem) - 26.35294px) * 1.275), 6px) + clamp(0px, calc((var(--eq-rem) - 31.05882px) * 1.214286), 16px) + clamp(0px, calc((var(--eq-rem) - 44.23529px) * 1.0625), 6px))",
     "0"],
-  ["a fluid heading", TypeStyle.ofSize(40, 'bold').withFluidSize(34, f(4.2), 54),
+  ["a fluid heading", TypeStyle.ofSize(40, 'bold', 0, TypeScaling.platform).withFluidSize(34, f(4.2), 54),
     "clamp(calc(2.125 * var(--eq-rem)), 4.2vw, calc(3.375 * var(--eq-rem)))",
     "1.25",
     "0em"],

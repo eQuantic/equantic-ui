@@ -673,7 +673,7 @@ public class CodeEditorSurfaceTests
     [Fact]
     public void ColumnZeroCountsFromTheCode()
     {
-        var narrow = new CodeBlock.CodeMetrics(TypeStyle.OfSize(12, FontWeight.Regular), 17, 7, GutterWidth: 20);
+        var narrow = new CodeBlock.CodeMetrics(TypeStyle.OfSize(12, FontWeight.Regular, 0f, TypeScaling.Platform), 17, 7, GutterWidth: 20);
         var wide = narrow with { GutterWidth = 200 };
 
         // A file with a thousand lines has a wider gutter than one with ten, and column zero is in

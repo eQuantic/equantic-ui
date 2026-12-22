@@ -757,7 +757,10 @@ export class TypeScaling {
 
   /** `min(ceiling, 1 + growth × (s − 1))` of the factor `s`, which is never read under 0.5 (C# `TypeScaling.Linear`). */
   static linear(growth: number, ceiling: number | null = null): TypeScaling {
-    if (!(growth >= 0) || !Number.isFinite(growth)) throw new RangeError('A growth must be a finite number, not negative.');
+    if (!(growth >= 0 && growth <= 2))
+      throw new RangeError(
+        'A growth must be a finite number from 0 to 2: a negative one shrinks the type as the text grows, and past 2 the size is negative at the smallest factor, 0.5.',
+      );
     if (ceiling !== null && !(ceiling >= 1)) throw new RangeError('A ceiling must be at least 1.');
     // No ceiling is null, as in C#: infinity is no JSON, and a theme's record that crossed holds null for it.
     return new TypeScaling('linear', f(growth), ceiling === null || ceiling === Number.POSITIVE_INFINITY ? null : f(ceiling), []);
@@ -840,12 +843,16 @@ export class TypeScale {
 /** Positional mirror of the C# `TypeStyle(Size, LineHeight, Weight, Tracking, Scaling)` record. */
 export class TypeStyle implements TypeStyleValue {
   readonly scaling: TypeScaling;
+  /** In single precision, as the C# floats are: a size that crossed as text (13.6) is the single the table's stop at 1 holds. */
+  readonly size: number;
+  readonly lineHeight: number;
+  readonly tracking: number;
 
   constructor(
-    readonly size: number,
-    readonly lineHeight: number,
+    size: number,
+    lineHeight: number,
     readonly weight: string | number,
-    readonly tracking = 0,
+    tracking = 0,
     scaling: TypeScaling = TypeScaling.platform,
     /** The MONOSPACED face — code, keys, versions (C# `TypeStyle.Mono`). */
     readonly mono = false,
@@ -854,6 +861,11 @@ export class TypeStyle implements TypeStyleValue {
     /** The FACE (C# `TypeStyle.Family`), or undefined for the platform's own. */
     readonly family: FontFamily | undefined = undefined,
   ) {
+    size = f(size);
+    lineHeight = f(lineHeight);
+    this.size = size;
+    this.lineHeight = lineHeight;
+    this.tracking = f(tracking);
     // A table's stop at a factor of 1 is the style's own size and line box: refused otherwise (C# `Checked`).
     if (scaling.kind === 'stops') {
       for (const stop of scaling.table) {
@@ -874,18 +886,27 @@ export class TypeStyle implements TypeStyleValue {
    * the ratio, and the stop at a factor of 1 is the new size and line box.
    */
   withSize(size: number): TypeStyle {
-    const lineHeight =
-      this.size <= 0
-        ? this.lineHeight
-        : dotnetRound(((this.lineHeight * size) / this.size) * 2) / 2;
+    size = f(size);
+    const lineHeight = this.size <= 0 ? this.lineHeight : f(dotnetRound(f(f(f(this.lineHeight * size) / this.size) * 2)) / 2);
     let scaling = this.scaling;
     if (this.size > 0 && scaling.kind === 'stops') {
+      // Every stop scales as the stop at a factor of 1 does (C# twin): its line box rounded to the half dp, so a flat row
+      // stays flat, and a stop of the style's own size takes the new size itself, which `size * ratio` can miss by a unit
+      // in the last place; neither is ever below the one before it.
       const ratio = f(size / this.size);
-      scaling = TypeScaling.stops(
-        ...scaling.table.map((stop) =>
-          stop.scale === 1 ? new TypeStop(1, size, lineHeight) : new TypeStop(stop.scale, f(stop.size * ratio), f(stop.lineHeight * ratio)),
-        ),
-      );
+      const table: TypeStop[] = [];
+      let previous: TypeStop | null = null;
+      for (const stop of scaling.table) {
+        let stopSize = stop.size === this.size ? size : f(stop.size * ratio);
+        let stopLine = f(dotnetRound(f(f(f(stop.lineHeight * size) / this.size) * 2)) / 2);
+        if (previous) {
+          stopSize = Math.max(stopSize, previous.size);
+          stopLine = Math.max(stopLine, previous.lineHeight);
+        }
+        previous = new TypeStop(stop.scale, stopSize, stopLine);
+        table.push(previous);
+      }
+      scaling = TypeScaling.stops(...table);
     }
     return new TypeStyle(
       size,
@@ -975,7 +996,7 @@ export class TypeStyle implements TypeStyleValue {
   }
 
   /** A style from a SIZE alone, with the typographic default line box (1.25×). */
-  static ofSize(size: number, weight: string | number, tracking = 0, scaling: TypeScaling = TypeScaling.platform): TypeStyle {
+  static ofSize(size: number, weight: string | number, tracking: number, scaling: TypeScaling): TypeStyle {
     return new TypeStyle(size, dotnetRound(size * 1.25 * 2) / 2, weight, tracking, scaling);
   }
 

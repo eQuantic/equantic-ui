@@ -10,7 +10,7 @@ import { ColorToken, TypeScale, TypeScaling, TypeStyle } from './value-types';
 const ink = new ColorToken({ r: 23, g: 27, b: 33, a: 255 }, { r: 242, g: 244, b: 247, a: 255 });
 const ctx = { textPrimary: ink };
 
-const display = TypeStyle.ofSize(40, 'bold').withFluidSize(34, 4.2, 54);
+const display = TypeStyle.ofSize(40, 'bold', 0, TypeScaling.platform).withFluidSize(34, 4.2, 54);
 
 const heading = (styleOverride: TypeStyle): VisualNodeValue =>
   ({ nodeKind: 'text', content: 'Fala com Portugal', role: 'bodyM', styleOverride }) as unknown as VisualNodeValue;
