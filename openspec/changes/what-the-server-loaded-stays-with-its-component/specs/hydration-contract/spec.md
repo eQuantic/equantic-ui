@@ -37,8 +37,8 @@ The build SHALL say which members a parent hands a component: a captured paramet
 construction makes from an argument, but for a delegate and a dependency a constructor takes. Construction is an
 initializer, a constructor of the component or of its bases, and a setter other code can reach, followed through the
 calls that hand an argument to a member and through a member made from another one. Any other member SHALL hold the
-server's value on every build, and so SHALL one that starts from a value made on each build, and from no argument, and
-that the prefetch assigns, whoever can set it. An argument that never crosses SHALL be told by its instance. The build SHALL say too which of the
+server's value on every build, and so SHALL one that starts from a value made on each build and that the prefetch
+assigns, whoever can set it, unless an argument alone settles that start or a method a constructor calls may. An argument that never crosses SHALL be told by its instance. The build SHALL say too which of the
 members a parent hands the component's code on the server writes: its prefetch, a server-only method, or a method of the
 component one of them calls, as the component overrides it. Where that code hands the component itself on, any of them SHALL count as written.
 

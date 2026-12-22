@@ -390,9 +390,9 @@ public class HydrationMapManifestTests
     }
 
     [Theory]
-    [InlineData("public string Symbol { get; set; } = symbol.ToUpperInvariant();")]
-    [InlineData("public string Symbol { get; set; } = Trimmed(symbol); private static string Trimmed(string text) => text.Trim();")]
-    public void AMemberACallMakesFromAnArgument_IsHanded_ThoughTheServerWritesItToo(string members)
+    [InlineData("symbol.ToUpperInvariant()")]
+    [InlineData("Trimmed(symbol)")]
+    public void AMemberACallMakesFromAnArgument_IsHanded_ThoughTheServerWritesItToo(string made)
     {
         var twin = GeneratedTwin($$"""
             using System;
@@ -404,17 +404,51 @@ public class HydrationMapManifestTests
 
             public sealed class Quote(string symbol) : StatelessComponent, IServerPrefetch
             {
-                {{members}}
+                public string Title { get; set; } = {{made}};
+                private static string Trimmed(string text) => text.Trim();
 
-                {{SpellsTheSymbol}}
+                [ServerOnly]
+                public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+                {
+                    Title += "!";
+                    return Task.CompletedTask;
+                }
 
-                public override VisualNode Build(ComponentContext context) => new Text(Symbol, TypeRole.BodyM);
+                public override VisualNode Build(ComponentContext context) => new Text(Title, TypeRole.BodyM);
             }
             """, "Quote");
 
-        Assert.Contains("symbol", NamesOf(twin, "$handed"));
-        Assert.Contains("symbol", NamesOf(twin, "$loads"));
+        Assert.Equal(["title"], NamesOf(twin, "$handed"));
+        Assert.Equal(["title"], NamesOf(twin, "$loads"));
     }
+
+    [Theory]
+    // A clock read beside an argument, and one a constructor reads, through a property's setter too.
+    [InlineData("private DateTime _at; public DateTime LoadedAt { get => _at; set => _at = value; } public Quote(int days) { LoadedAt = DateTime.UtcNow.AddDays(days); }", "")]
+    [InlineData("public DateTime LoadedAt { get; set; } private string _symbol; public Quote(string symbol) { _symbol = symbol; LoadedAt = DateTime.UtcNow; }", "_symbol")]
+    [InlineData("public DateTime LoadedAt { get; set; } public Quote() { LoadedAt = DateTime.UtcNow; }", "")]
+    // An argument, though the member had a start of its own: through a setter, and through a method.
+    [InlineData("private DateTime _at = DateTime.UtcNow; public DateTime LoadedAt { get => _at; set => _at = value; } public Quote(DateTime at) { LoadedAt = at; }", "_at")]
+    [InlineData("private DateTime LoadedAt = DateTime.UtcNow; public Quote(DateTime at) { Take(at); } private void Take(DateTime at) => LoadedAt = at;", "loadedAt")]
+    public void WhatTheServerLoadsOverAStart_IsHanded_OnlyWhereAnArgumentSettlesIt(string members, string handed) =>
+        Assert.Equal(handed.Split(',', StringSplitOptions.RemoveEmptyEntries), Handed(members + LoadsTheTime));
+
+    [Theory]
+    [InlineData("_flags[at] = true;")]
+    [InlineData("_flags[at] ^= true;")]
+    public void WhatAnArgumentIndexes_IsHanded(string constructs) =>
+        Assert.Equal(["_flags"], Handed(
+            "private readonly bool[] _flags = new bool[9]; private int _tries; public Quote(int at) { " + constructs + " _tries++; }" + LoadsNothing));
+
+    [Fact]
+    public void AnAbstractPropertyItsBaseLoads_IsNamed() =>
+        Assert.Equal(["price"], Named("$loads", "public override decimal Price { get; set; } public string Symbol { get; set; } = \"\";", """
+            public abstract class Row : StatelessComponent
+            {
+                public abstract decimal Price { get; set; }
+                [ServerOnly] public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken) { Price = 10; return Task.CompletedTask; }
+            }
+            """, "Row"));
 
     [Fact]
     public void AMemberAConstructorGivesAnArgument_OverAStartOfItsOwn_IsHanded_ThoughTheServerWritesItToo() =>

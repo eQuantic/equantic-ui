@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace eQuantic.UI.Compiler.CodeGen;
@@ -40,6 +41,32 @@ internal sealed class ComponentChain
     public IEnumerable<ISymbol> MembersReachedBy(SyntaxNode target, SemanticModel model) =>
         MembersNamedBy(target.DescendantNodesAndSelf(node => node is not BaseArgumentListSyntax), model);
 
+    /// <summary>What <paramref name="node"/> writes: the left of an assignment, what <c>++</c> counts, and what goes by <c>out</c> or <c>ref</c>.</summary>
+    public static ExpressionSyntax? TargetOf(SyntaxNode node) => node switch
+    {
+        AssignmentExpressionSyntax assignment => assignment.Left,
+        PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.PreIncrementExpression or (int)SyntaxKind.PreDecrementExpression } counted => counted.Operand,
+        PostfixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.PostIncrementExpression or (int)SyntaxKind.PostDecrementExpression } counted => counted.Operand,
+        ArgumentSyntax argument when argument.RefKindKeyword.Kind() is SyntaxKind.OutKeyword or SyntaxKind.RefKeyword => argument.Expression,
+        _ => null,
+    };
+
+    /// <summary>The members of the chain that override <paramref name="member"/>, however far below it.</summary>
+    public IEnumerable<ISymbol> OverridesOf(ISymbol member) =>
+        Types.SelectMany(type => type.GetMembers()).Where(candidate =>
+        {
+            for (var below = Overridden(candidate); below is not null; below = Overridden(below))
+                if (SymbolEqualityComparer.Default.Equals(below, member.OriginalDefinition)) return true;
+            return false;
+        });
+
+    private static ISymbol? Overridden(ISymbol member) => member switch
+    {
+        IPropertySymbol property => property.OverriddenProperty?.OriginalDefinition,
+        IMethodSymbol method => method.OverriddenMethod?.OriginalDefinition,
+        _ => null,
+    };
+
     /// <summary>Whether a call can change what the member holds, which it cannot of a value or a string.</summary>
     public static bool CanBeFilled(ISymbol member) =>
         (member as IFieldSymbol)?.Type is { IsReferenceType: true, SpecialType: not SpecialType.System_String }
@@ -51,5 +78,7 @@ internal sealed class ComponentChain
             .Select(name => model.GetSymbolInfo(name).Symbol)
             .Where(symbol => symbol is IFieldSymbol { IsStatic: false } or IPropertySymbol { IsStatic: false }
                 && IndexOf(symbol.ContainingType) >= 0)
-            .Select(symbol => symbol!.OriginalDefinition);
+            .Select(symbol => symbol!.OriginalDefinition)
+            // A base that names its abstract `Price` names the one the component implements it with.
+            .SelectMany(member => OverridesOf(member).Prepend(member));
 }
