@@ -2844,8 +2844,10 @@ rows.offset	=ROWS(OFFSET(C{row},0,0,3,1))		3
 rows.indirect	=ROWS(INDIRECT("C1:C6"))		6
 rows.divide	=ROWS(C{row}:C{row+9})/2		5
 rows.error.arg	=ROWS(NA())		#N/A
-rows.text.arg	=ROWS("a")		an argument that is no range is #VALUE!
-rows.number.arg	=ROWS(5)		#VALUE!
+rows.text.arg	=ROWS("a")		a value is one row: 1
+rows.number.arg	=ROWS(5)		1
+rows.array	=ROWS(C{row}:C{row+2}*2)		3
+rows.array.errors	=ROWS(1/C{row}:C{row+2})		3
 columns.range	=COLUMNS(C{row}:F{row})		4
 columns.cell	=COLUMNS(C{row})		1
 columns.two	=COLUMNS(C{row}:D{row})		2
@@ -2861,8 +2863,9 @@ columns.offset	=COLUMNS(OFFSET(C{row},0,0,1,3))		3
 columns.indirect	=COLUMNS(INDIRECT("C1:H1"))		6
 columns.column	=COLUMNS(C{row}:C{row+9})		1
 columns.error.arg	=COLUMNS(NA())		#N/A
-columns.text.arg	=COLUMNS("a")		#VALUE!
-columns.number.arg	=COLUMNS(5)		#VALUE!
+columns.text.arg	=COLUMNS("a")		1
+columns.number.arg	=COLUMNS(5)		1
+columns.array	=COLUMNS(C{row}:F{row}*2)		4
 
 # Tier 4: OFFSET and INDIRECT are volatile, and their value here cannot change between Excel's save and our run
 offset.zero	=OFFSET(C{row},0,0)	5	the cell itself: 5

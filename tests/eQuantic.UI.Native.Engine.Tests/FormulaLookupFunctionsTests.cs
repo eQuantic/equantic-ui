@@ -209,7 +209,12 @@ public class FormulaLookupFunctionsTests
     [InlineData("=COLUMNS(A1:XFD1)", "Z100", 16384)]
     [InlineData("=COLUMNS(INDIRECT(\"C1:H1\"))", "Z100", 6)]
     [InlineData("=ROWS(NA())", "Z100", "#N/A")]
-    [InlineData("=COLUMNS(5)", "Z100", "#VALUE!")]
+    [InlineData("=COLUMNS(5)", "Z100", 1)]
+    [InlineData("=ROWS(C1:F3*2)", "Z100", 3)]
+    [InlineData("=COLUMNS(C1:F3*2)", "Z100", 4)]
+    [InlineData("=ROWS(C:C=\"\")", "Z100", 1048576)]
+    [InlineData("=ROWS(1/C1:C3)", "Z100", 3)]
+    [InlineData("=ROWS(ROW(C3:C6))", "Z100", 4)]
     public void RowsAndColumns_SayWhereCellsAre(string formula, string at, object expected) =>
         new FormulaTestSupport().Evaluate(formula, at: at).Should().Be(FormulaTestSheet.Value(expected), formula);
 

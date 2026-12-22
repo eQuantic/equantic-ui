@@ -34,6 +34,10 @@ public sealed record FormulaFunction(string Name, IReadOnlyList<FormulaParameter
     /// range is: cells the formula does not name, which the graph follows all the same.</summary>
     internal int? ShapedLikeFirst { get; init; }
 
+    /// <summary>Whether an argument read as a <see cref="FormulaReading.Reference"/> may be the values an operator or a
+    /// function makes of a range, place by place, as the ones whose rows <c>ROWS</c> counts are.</summary>
+    internal bool MeasuresArrays { get; init; }
+
     /// <summary>Where the parameters that repeat together at the end begin: the last one when only it repeats.</summary>
     internal int RepeatingFrom
     {

@@ -66,6 +66,27 @@ public sealed class FormulaArguments
         return !operand.IsList && operand.Value.Kind == SheetValueKind.Error ? operand.Value.Error : SheetError.Value;
     }
 
+    /// <summary>How many rows and columns the argument has: the cells it refers to, the places of an array, or one for a
+    /// value. The first error it is, <see cref="SheetError.None"/> otherwise.</summary>
+    internal SheetError Extent(int index, out int rows, out int cols)
+    {
+        rows = 1;
+        cols = 1;
+        var operand = Argument(index);
+        if (operand.IsReference)
+        {
+            rows = operand.Area.RowCount;
+            cols = operand.Area.ColCount;
+        }
+        else if (operand.Array is { } array)
+        {
+            rows = array.Rows.Length;
+            cols = array.Cols.Length;
+        }
+        else if (operand.Value.Kind == SheetValueKind.Error) return operand.Value.Error;
+        return SheetError.None;
+    }
+
     /// <summary>The numbers every argument stands for, each read as <see cref="Numbers"/> reads it.</summary>
     internal List<double> AllNumbers()
     {

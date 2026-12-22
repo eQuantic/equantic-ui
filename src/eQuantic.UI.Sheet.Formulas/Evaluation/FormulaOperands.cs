@@ -38,13 +38,14 @@ internal sealed class FormulaOperands
     /// <summary>Whether the call leaves the argument out, <c>=OFFSET(C1,,1)</c>.</summary>
     public bool IsMissing(int index) => index < 0 || index >= Count || _call.Arguments[index] is FormulaMissing;
 
-    /// <summary>The argument: as many values where its parameter reads many, as a reference where it reads one, and as
-    /// the call stands where it reads one value.</summary>
+    /// <summary>The argument: as many values where its parameter reads many or its function measures them, as a reference
+    /// where it reads one, and as the call stands where it reads one value.</summary>
     public FormulaOperand Get(int index)
     {
         if (_read[index] is { } read) return read;
         var reading = Reading(index);
-        var many = reading == FormulaReading.Values || (reading == FormulaReading.Value && Many);
+        var many = reading == FormulaReading.Values || (reading == FormulaReading.Value && Many)
+            || (reading == FormulaReading.Reference && _function.MeasuresArrays);
         var operand = _evaluator.Operand(_call.Arguments[index], many);
         _read[index] = operand;
         return operand;

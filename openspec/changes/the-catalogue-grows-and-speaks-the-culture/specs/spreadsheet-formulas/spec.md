@@ -258,7 +258,8 @@ step, computed after everything it reads, and no other cell; a cell whose functi
 (`OFFSET`, `INDIRECT`) SHALL wait for the cells of that reference that the step recalculates too. A formula written by
 an app's loading path with the value it is given (a workbook's cached result) SHALL be followed by later changes as one
 that was computed. A cell whose formula calls a volatile function (one whose `FormulaFunction` says `Volatile`) SHALL be
-recalculated in every step, with what follows it. A fill over a line that holds a formula SHALL copy the line's formulas
+recalculated in every step, with what follows it, and so SHALL one that reads cells no argument names, as a range whose
+end is computed does, or a `SUMIF` one of whose two ranges is computed. A fill over a line that holds a formula SHALL copy the line's formulas
 and never continue their results as a series. Recalculation SHALL NOT depend on the depth of the dependency chain. A
 chain of 100 000 cells whose head changes SHALL be recalculated within 100 ms in .NET and within 400 ms in the runtime
 under Bun, measured in the spreadsheet bench when its record is written, which a test SHALL refuse above either; on

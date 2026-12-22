@@ -89,7 +89,12 @@ stays. The array kind of decision 3 is not public: `Numbers`, `Values`, `Texts` 
   outside every reference its own arguments hold (a `Reference` argument does not count, since its cells are not read),
   is `#REF!`. `INDEX`, `CHOOSE`, `IF`, `IFS`, `SWITCH` and `XLOOKUP` always answer a part of an argument.
 - **A `Reference` argument makes no edge** for the cells it names directly. `=ROW(A1)` does not follow A1's value, and
-  `=OFFSET(B1,0,1)` written in B1 reads C1 and is no cycle. A nested call in the argument is walked as usual.
+  `=OFFSET(B1,0,1)` written in B1 reads C1 and is no cycle. A nested call in the argument is walked as usual. `ROWS` and
+  `COLUMNS` also measure what a formula computes, `=ROWS(A1:A3*1)` being 3 and `=ROWS(5)` 1, which `ROW`, `COLUMN` and
+  `OFFSET` refuse with `#VALUE!`: an internal flag of the two functions (`MeasuresArrays`) says so.
+- **`SUMIF` and `AVERAGEIF` read the sum range in the shape of the criteria's**, `=SUMIF(A1:A5,"x",B1)` being B1:B5. Where
+  both are written that is one more range the formula reads. Where either is computed, no edge can name the cells, so the
+  formula is computed in every step.
 - **`ROW()` and `COLUMN()` depend on where the formula stands.** They carry an internal `Placed` flag, and the walk
   recalculates a formula that calls one when a step moved it, although its text did not change: today an insert above
   would leave `=ROW()` at its old number. A range read as the one cell of the formula's own row needs no flag. An insert
