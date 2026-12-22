@@ -115,12 +115,16 @@ public sealed class CodePinnedScopes
     internal void Forget() => _scopes = [];
 
     /// <summary>Takes an edit the document just took, before anybody is told of it, so the scopes always stand in the text
-    /// there is.</summary>
+    /// there is. One whose name was inside what was replaced is gone with it: carried, every scope of a stretch written
+    /// anew would start where the stretch does, on a line that opens none.</summary>
     internal void Carry(CodeEdit edit)
     {
         if (_scopes.Count == 0) return;
         var shift = new CodeShift(edit);
-        for (var i = 0; i < _scopes.Count; i++) _scopes[i] = shift.Carry(_scopes[i]);
+        var moved = new List<CodeRange>(_scopes.Count);
+        foreach (var scope in _scopes)
+            if (scope.Start <= edit.Range.Start || scope.Start >= edit.Range.End) moved.Add(shift.Carry(scope));
+        _scopes = moved;
     }
 
     /// <summary>How many lines may be pinned over the view: none while its height is not known.</summary>

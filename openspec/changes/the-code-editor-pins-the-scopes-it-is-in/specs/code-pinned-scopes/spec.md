@@ -35,14 +35,19 @@ nothing SHALL be pinned.
 ### Requirement: The pinned lines follow the text
 
 The providers SHALL be asked when a document opens, when they change, and once nobody has typed for
-`CodePinnedScopes.Delay`, 300 ms to begin with. Between two answers the scopes SHALL move with every edit. An answer about
-a text that has changed since SHALL be dropped. When a provider throws, `CodeSymbols.Failed` SHALL say so, and with no
+`CodePinnedScopes.Delay`, 300 ms to begin with. Between two answers the scopes SHALL move with every edit,
+and one whose name was inside what an edit replaced SHALL be dropped. An answer about a text that has changed since SHALL be dropped. When a provider throws, `CodeSymbols.Failed` SHALL say so, and with no
 answer from any other the scopes SHALL stay as they were. A scroll SHALL ask nothing.
 
 #### Scenario: Typing over a pinned method
 
 - **WHEN** two lines are typed above a method whose line is pinned
 - **THEN** the same method's line stays pinned, before any provider answers again
+
+#### Scenario: A stretch written anew
+
+- **WHEN** one edit replaces a stretch that holds the names of several methods
+- **THEN** none of them is pinned until a provider answers again, and the class around the stretch still is
 
 #### Scenario: A late answer
 
@@ -51,8 +56,8 @@ answer from any other the scopes SHALL stay as they were. A scroll SHALL ask not
 
 ### Requirement: A pinned line is the code's line
 
-A pinned line SHALL be drawn over the code's own surface with its number, its mark in the gutter and its colours, and slide
-sideways as far as the code does. A hairline SHALL be under the last. The wheel over one SHALL scroll the code. It SHALL NOT
+A pinned line SHALL be drawn over the code's own surface with its number, its mark in the gutter, a problem's included, and its
+colours, and slide sideways as far as the code does. A hairline SHALL be under the last. The wheel over one SHALL scroll the code. It SHALL NOT
 be a stop of the Tab key, nor be read by a screen reader, which reads the line in its place. A press on one SHALL put the
 caret before the scope's name, record the jump, bring that line to where it was pinned and leave the keyboard with the
 code. The pointer over one SHALL NOT be over the code behind it.
@@ -70,12 +75,18 @@ there, and a line behind a pinned one SHALL count as out of view. A card, the co
 the view under the pinned lines as the view they stand in.
 
 `CodeSurface.ScrollPadding` SHALL be the room the surface keeps around its caret when it brings it into view, on the web and
-on Photon, and none to begin with.
+on Photon, and none to begin with. On Photon it SHALL be no more than the view has beside the caret, the room over it first,
+so a view shorter than the room still shows the caret.
 
 #### Scenario: The caret going up
 
 - **WHEN** the caret goes up one line at a time from the end of a method to the file's first line
 - **THEN** the caret's line shows whole under the pinned lines at every step
+
+#### Scenario: A view shorter than the room
+
+- **WHEN** a surface asks for more room than its view is tall, and the caret moves on Photon
+- **THEN** the caret's line shows whole
 
 #### Scenario: A card over a line near the top
 

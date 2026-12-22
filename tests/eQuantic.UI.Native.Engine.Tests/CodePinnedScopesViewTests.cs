@@ -351,6 +351,65 @@ public class CodePinnedScopesViewTests : IDisposable
         editor.Editor.View.Y.Should().BeLessThan(editor.Editor.Grid.Origin.Y, "all of the first line shows");
     }
 
+    /// <summary>A view of two lines and a bit: the line pinned, the caret's and no room left for a margin.</summary>
+    [Fact]
+    public void InAViewOfTwoLines_TheCaretsLineShowsWhole_UnderTheOnePinned()
+    {
+        var editor = Editor();
+        editor.Autofocus = true;
+        Drawn(Host(editor));
+        var host = new PhotonHost(editor, Theme, TestSettings.Light, 700, 2.1f * editor.Editor.Grid.Cell.Height)
+        {
+            TextRasterizer = new FixedWidthRasterizer(), SmoothScroll = false,
+        };
+        editor.Editor.Selection = new CodeRange(new CodePosition(50, 8));
+        Drawn(host);
+
+        foreach (var (key, line) in new[] { ("ArrowUp", 49), ("ArrowUp", 48), ("ArrowDown", 49), ("ArrowDown", 50), ("ArrowUp", 49) })
+        {
+            host.KeyDown(key).Should().BeTrue();
+            editor.Editor.Caret.Line.Should().Be(line);
+            var pinned = PinnedIn(Drawn(host)).ToList();
+            var caret = editor.Editor.CaretRect(editor.Editor.Caret);
+            var top = caret.Y - editor.Editor.View.Y;
+            pinned.Should().ContainSingle();
+            top.Should().BeGreaterThanOrEqualTo(pinned[0].Bounds.Bottom - 0.01f, $"line {line} is under the line pinned");
+            (top + caret.Height).Should().BeLessThanOrEqualTo(editor.Editor.View.Height + 0.01f, $"line {line} shows whole");
+        }
+    }
+
+    [Fact]
+    public void MoreRoomThanTheViewHas_NeverTakesTheCaretOutOfIt()
+    {
+        var model = new CodeEditorController(Source, CodeLanguages.CSharp) { Grid = new CodeGrid(Point.Zero, new Size(10, 20)) };
+        var surface = new CodeSurface(new Box(new BoxStyle { Width = 400, Height = 2000 }), model) { ScrollPadding = new EdgeInsets(0, 100, 0, 100) };
+        var host = Host(new Column(gap: 0) { new ScrollView(surface) { Width = 400, Height = 80 } });
+        Drawn(host);
+
+        foreach (var line in new[] { 40, 39, 41, 10 })
+        {
+            model.Selection = new CodeRange(new CodePosition(line, 0));
+            var top = All(Drawn(host)).Single(node => node.Source is CodeSurface).Bounds.Y + model.CaretRect(model.Caret).Y;
+            top.Should().BeInRange(0, 80 - 20, $"the caret of line {line} shows whole");
+        }
+    }
+
+    /// <summary>The mark of a problem is worked out for the lines a build draws, and a pinned line is over them.</summary>
+    [Fact]
+    public void APinnedLine_HasTheMarkOfItsProblem_FarFromItsOwnRow()
+    {
+        var editor = Editor();
+        editor.ShowLineNumbers = true;
+        editor.Diagnostics = [new CodeDiagnostic(
+            new CodeRange(new CodePosition(0, 6), new CodePosition(0, 12)), "no", CodeDiagnosticSeverity.Error)];
+        var host = Host(editor);
+        ScrollTo(host, editor, 50);
+
+        // The mark is the one box of the gutter as small as it is.
+        All(PinnedIn(Drawn(host)).Single(node => TextOf(node).Contains("Ledger")))
+            .Count(node => node.Source is Box && node.Bounds.Width == 7).Should().Be(1);
+    }
+
     [Fact]
     public void AShortFile_StillFillsTheRoom_AndPinsNothing()
     {

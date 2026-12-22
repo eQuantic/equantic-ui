@@ -448,6 +448,20 @@ public class CodeInlayHintsTests : IDisposable
     }
 
     [Fact]
+    public void OnceAnEditIsAnsweredWithNoPause_TheViewIsFollowedStill()
+    {
+        var service = new Fixed(Name(0, 0, "h"));
+        var editor = Editor(string.Join("\n", Enumerable.Repeat("x", 300)), service);
+        editor.View = new Rect(0, 0, 400, 100);
+        editor.Type('a');
+        service.Asked.Clear();
+
+        editor.View = new Rect(0, 200 * 20, 400, 100);
+
+        service.Asked.Should().ContainSingle().Which.End.Line.Should().BeGreaterThan(200);
+    }
+
+    [Fact]
     public async Task WhileKeysGoOn_NothingIsAsked_AndTheLastOneIsAnswered()
     {
         var service = new Fixed(Name(0, 0, "h"));

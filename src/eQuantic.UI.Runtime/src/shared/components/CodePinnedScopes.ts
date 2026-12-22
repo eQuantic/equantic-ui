@@ -3,6 +3,7 @@ import { CodeChange } from "./CodeChange";
 import { CodeEdit } from "./CodeEdit";
 import { CodeEditorController } from "./CodeEditorController";
 import { CodePinnedLine } from "./CodePinnedLine";
+import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
 import { CodeShift } from "./CodeShift";
 import { CodeSymbol } from "./CodeSymbol";
@@ -76,7 +77,9 @@ export class CodePinnedScopes {
     carry(edit: CodeEdit) {
         if (this._scopes.length === 0) return;
         let shift = new CodeShift(edit);
-        for (let i = 0; i < this._scopes.length; i = i + 1 | 0) $eq.collections.listSet(this._scopes, i, shift.carry(this._scopes[i]));
+        let moved: CodeRange[] = ($eq.collections.listCapacity(this._scopes.length), []);
+        for (const scope of $eq.collections.listWalk(this._scopes)) if (CodePosition.opLessOrEqual(scope.start, edit.range.start) || CodePosition.opGreaterOrEqual(scope.start, edit.range.end)) $eq.collections.listAdd(moved, shift.carry(scope));
+        this._scopes = moved;
     }
 
     room() {

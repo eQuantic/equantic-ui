@@ -18,6 +18,7 @@ import { CodeKeywordCompletionProvider } from "./CodeKeywordCompletionProvider";
 import { CodeLanguages } from "./CodeLanguages";
 import { CodeLocation } from "./CodeLocation";
 import { CodeOffers } from "./CodeOffers";
+import { CodePinnedLine } from "./CodePinnedLine";
 import { CodePinnedScopesView$build } from "./CodePinnedScopesView$build";
 import { CodePinnedScopesView$heightOf } from "./CodePinnedScopesView$heightOf";
 import { CodeRange } from "./CodeRange";
@@ -167,14 +168,14 @@ export class CodeEditor extends StatefulComponent {
         let rowCount = shown?.rowCount ?? editor.document.lineCount;
         let [firstRow, lastRow] = CodeBlock.windowOf(rowCount, metrics.lineHeight, this._offset, this._viewport);
         let [first, last] = shown?.linesIn(firstRow, lastRow) ?? [firstRow, lastRow];
+        this.reportView(editor, windowed);
+        let pinned = editor.pinnedScopes.lines;
         let matches = this.marked(editor);
-        let block = new CodeBlock('', null, { document: editor.document, language: highlighter.language, decorations: this.marks(editor, matches, first, last, context.theme), showLineNumbers: this.showLineNumbers, firstLineNumber: this.firstLineNumber, standalone: false, size: this.size, inverse: this.inverse, gutterMarkers: this.gutter(editor, first, last), onGutterPressed: this.onGutterPressed, rows: shown, folds: folds, foldedLines: CodeEditor.foldedLines(editor, folds), onFoldPressed: (line: number) => editor.folding.toggle(line), highlighter: highlighter, metrics: metrics, viewportOffset: this._offset, viewportHeight: this._viewport, viewportWidth: this._viewportWidth, activeLines: editor.caretLinesIn(first, last), selectionBands: editor.selectionBandsIn(first, last), selections: editor.selectionsIn(first, last), widestLine: editor.widestLine, lineCells: (line: number) => editor.cellsOf(line), colorBrackets: this.colorBrackets, showIndentGuides: this.showIndentGuides, activeGuideLine: editor.caret.line });
+        let block = new CodeBlock('', null, { document: editor.document, language: highlighter.language, decorations: this.marks(editor, matches, first, last, context.theme), showLineNumbers: this.showLineNumbers, firstLineNumber: this.firstLineNumber, standalone: false, size: this.size, inverse: this.inverse, gutterMarkers: this.gutter(editor, first, last, pinned), onGutterPressed: this.onGutterPressed, rows: shown, folds: folds, foldedLines: CodeEditor.foldedLines(editor, folds), onFoldPressed: (line: number) => editor.folding.toggle(line), highlighter: highlighter, metrics: metrics, viewportOffset: this._offset, viewportHeight: this._viewport, viewportWidth: this._viewportWidth, activeLines: editor.caretLinesIn(first, last), selectionBands: editor.selectionBandsIn(first, last), selections: editor.selectionsIn(first, last), widestLine: editor.widestLine, lineCells: (line: number) => editor.cellsOf(line), colorBrackets: this.colorBrackets, showIndentGuides: this.showIndentGuides, activeGuideLine: editor.caret.line });
         let codeHeight = Math.fround(Math.fround(2 * metrics.contentTop) + Math.fround(Math.fround(rowCount) * metrics.lineHeight));
         let surfaceHeight = bounded ? Math.max(codeHeight, this._viewport) : codeHeight;
         let viewTop = windowed ? this._offset : 0;
         let viewBottom = windowed && this._viewport > 0 ? Math.min(Math.fround(this._offset + this._viewport), surfaceHeight) : surfaceHeight;
-        this.reportView(editor, windowed);
-        let pinned = editor.pinnedScopes.lines;
         let clearTop = Math.fround(viewTop + CodePinnedScopesView$heightOf(pinned, metrics.lineHeight));
         let bulb = editor.actions.isOffering ? CodeActionView.bulbAt(editor, metrics, new Rect(this._scrollX, clearTop, this._viewportWidth, Math.fround(viewBottom - clearTop))) : null;
         if (!editor.actions.isOpen) this._fromBulb = false;
@@ -495,7 +496,7 @@ export class CodeEditor extends StatefulComponent {
         this.onSelectionChanged?.(editor.selection);
     }
 
-    gutter(editor: CodeEditorController, first: number, last: number) {
+    gutter(editor: CodeEditorController, first: number, last: number, pinned: CodePinnedLine[]) {
         let problems = editor.diagnostics.items;
         if ($eq.collections.count(problems) === 0) return this.gutterMarkers;
         let worst: any = $eq.collections.dictionary<number, number>();
@@ -503,7 +504,7 @@ export class CodeEditor extends StatefulComponent {
             let severity = (($0) => (({ 'hint': 0, 'information': 1, 'warning': 2, 'error': 3 } as Record<string, number>)[$0] ?? $0))(problem.severity);
             if (severity < 2) continue;
             let line = problem.range.start.line;
-            if (line < first || line > last) continue;
+            if ((line < first || line > last) && !$eq.query.any(pinned, (at) => at.line === line)) continue;
             let known: any; 
             if (!(worst.has(line) ? ((known = worst.get(line)), true) : ((known = 0), false)) || severity > known) $eq.mapSet(worst, line, severity);
         }

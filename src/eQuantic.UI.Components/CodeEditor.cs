@@ -659,11 +659,12 @@ public sealed class CodeEditor : StatefulComponent
     }
 
     /// <summary>
-    /// The gutter's markers: the app's own, and on every other line in view that holds a problem, an
+    /// The gutter's markers: the app's own, and on every other line in view, or pinned over it, that holds a problem, an
     /// error's or a warning's marker, the worst problem of the line deciding. An information or a hint
     /// marks no line: the gutter is where the eye looks for what is wrong.
     /// </summary>
-    private IReadOnlyList<CodeGutterMarker> Gutter(CodeEditorController editor, int first, int last)
+    private IReadOnlyList<CodeGutterMarker> Gutter(CodeEditorController editor, int first, int last,
+        IReadOnlyList<CodePinnedLine> pinned)
     {
         var problems = editor.Diagnostics.Items;
         if (problems.Count == 0) return GutterMarkers;
@@ -675,7 +676,7 @@ public sealed class CodeEditor : StatefulComponent
             var severity = (int)problem.Severity;
             if (severity < (int)CodeDiagnosticSeverity.Warning) continue;
             var line = problem.Range.Start.Line;
-            if (line < first || line > last) continue;
+            if ((line < first || line > last) && !pinned.Any(at => at.Line == line)) continue;
             if (!worst.TryGetValue(line, out var known) || severity > known) worst[line] = severity;
         }
         if (worst.Count == 0) return GutterMarkers;
@@ -921,6 +922,10 @@ public sealed class CodeEditor : StatefulComponent
         var (firstRow, lastRow) = CodeBlock.WindowOf(rowCount, metrics.LineHeight, _offset, _viewport);
         var (first, last) = shown?.LinesIn(firstRow, lastRow) ?? (firstRow, lastRow);
 
+        // The lines pinned over the first ones the view has (#1126), which the lines this build draws may not hold.
+        ReportView(editor, windowed);
+        var pinned = editor.PinnedScopes.Lines;
+
         // Every match, found once per search: the marks and the bar's count both read it.
         var matches = Marked(editor);
 
@@ -940,7 +945,7 @@ public sealed class CodeEditor : StatefulComponent
             Standalone = false,
             Size = Size,
             Inverse = Inverse,
-            GutterMarkers = Gutter(editor, first, last),
+            GutterMarkers = Gutter(editor, first, last, pinned),
             OnGutterPressed = OnGutterPressed,
             // The rows a folded region hides, and the regions the gutter's chevrons fold (#1119).
             Rows = shown,
@@ -975,9 +980,7 @@ public sealed class CodeEditor : StatefulComponent
         var surfaceHeight = bounded ? MathF.Max(codeHeight, _viewport) : codeHeight;
         var viewTop = windowed ? _offset : 0;
         var viewBottom = windowed && _viewport > 0 ? MathF.Min(_offset + _viewport, surfaceHeight) : surfaceHeight;
-        ReportView(editor, windowed);
-        // The lines pinned over the first ones the view has (#1126): what stands in the view stands under them.
-        var pinned = editor.PinnedScopes.Lines;
+        // What stands in the view stands under the lines pinned over it.
         var clearTop = viewTop + CodePinnedScopesView.HeightOf(pinned, metrics.LineHeight);
         // The list and the notes, drawn by the surface over the code, in its own coordinates, so they move with the
         // code (docs/CODE-EDITOR-PLAN.md, §7): a note over the line it explains, under it when the view has no room above.

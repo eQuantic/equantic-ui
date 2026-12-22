@@ -122,7 +122,12 @@ export class CodeInlayHints {
     }
 
     edited(change: CodeChange) {
-        if (change.replaced) this.check(); else this._typed = this._question.typed(this.enabled && $eq.collections.count(this.providers) > 0, this.delay, $eq.delegates.bound(this, this.ask));
+        if (change.replaced) {
+            this.check();
+            return;
+        }
+        this._typed = this.enabled && $eq.collections.count(this.providers) > 0;
+        this._question.typed(this._typed, this.delay, $eq.delegates.bound(this, this.ask));
     }
 
     inView(): [number, number] {

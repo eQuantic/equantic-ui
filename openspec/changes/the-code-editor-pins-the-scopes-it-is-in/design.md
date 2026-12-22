@@ -42,7 +42,8 @@ for each axis, and a browser and Photon each bring the caret of a `CodeSurface` 
 
 - **The scopes are ranges the engine keeps, and an edit moves them** (`CodePinnedScopes`). The providers are asked when a
   document opens and when the typing pauses, and between two answers each scope moves with the text, so a line pinned while
-  a person types does not blink away and back. A scroll reads the list and nothing else.
+  a person types does not blink away and back. A scope whose name was inside what an edit replaced goes, since carried it
+  would start where the replaced stretch does. A scroll reads the list and nothing else.
 - **A scope goes from the line its name is on to its end.** `Range` starts at an attribute or a comment above, which says
   less than the name does.
 - **Two scopes that start on one line are one line**, and the wider is kept. The order is by their lines and not by who
@@ -58,7 +59,7 @@ for each axis, and a browser and Photon each bring the caret of a `CodeSurface` 
 - **They are out of what a screen reader reads and out of the Tab order.** Each is a line of the code, which is read whole
   in its place, and the keyboard goes to a name with Go to symbol.
 - **`ScrollPadding` is the room the caret is given**, on `CodeSurface` and in each target's own words: `scroll-margin` on
-  the web, and on Photon what is left over the caret where it is more than the small margin there already is. The editor
+  the web, and on Photon what is left over the caret where it is more than the small margin there already is, and never more than the view has. The editor
   gives it the height of the lines that will be pinned over the caret's line, which are known before the scroll
   (`HeightOver`).
 - **Cards, the completion list and the light bulb take the view under the pinned lines** as the view they fit in.

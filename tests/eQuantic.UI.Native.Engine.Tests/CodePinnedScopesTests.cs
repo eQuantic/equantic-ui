@@ -428,6 +428,26 @@ public class CodePinnedScopesTests : IDisposable
         Pinned(editor, 6).Should().Be("3@0 5@1", "the second method follows the class's line now");
     }
 
+    /// <summary>A stretch written anew in one edit, as a paste over it is and a replace of thousands of matches: carried,
+    /// every scope that began in it would begin where the stretch does, on a line that opens none.</summary>
+    [Fact]
+    public void AScopeWhoseNameWasReplaced_IsNotPinned_AndTheOneAroundItIs()
+    {
+        var provider = new Declares { Waits = true };
+        var editor = Editor(provider);
+        provider.Asked[0].Answer.SetResult(Outline);
+
+        editor.Selection = new CodeRange(new CodePosition(4, 1), new CodePosition(20, 1));
+        editor.Insert(string.Join("\n", Enumerable.Repeat("  y", 30)));
+        Pinned(editor, 10).Should().Be("3@0");
+
+        // One whose name is written over is still the scope it was.
+        provider.Asked[^1].Answer.SetResult(Outline);
+        editor.Selection = new CodeRange(new CodePosition(5, 2), new CodePosition(5, 4));
+        editor.Insert("Renamed");
+        Pinned(editor, 6).Should().Be("3@0 5@1");
+    }
+
     [Fact]
     public void AnotherDocument_HasNoneOfTheOtherOnes_AndIsAskedAbout()
     {

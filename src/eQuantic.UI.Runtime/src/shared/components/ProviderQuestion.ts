@@ -66,7 +66,6 @@ export class ProviderQuestion {
 
     typed(asks: boolean, pause: TimeSpan, ask: (int: number) => void) {
         if (asks) this.start(pause, ask); else this.drop();
-        return asks;
     }
 
     async rest(pause: TimeSpan, ask: (int: number) => void, number: number, cancellation: CancellationToken) {

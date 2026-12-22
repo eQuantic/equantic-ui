@@ -89,13 +89,11 @@ internal sealed class ProviderQuestion
     /// <summary>
     /// The text was edited: <paramref name="ask"/> asks again once nobody has typed for <paramref name="pause"/>, when
     /// <paramref name="asks"/> says there is somebody to ask. Either way an answer still to come is about the text before.
-    /// Hands back <paramref name="asks"/>, whether that pause is what is waited for.
     /// </summary>
-    internal bool Typed(bool asks, TimeSpan pause, Action<int> ask)
+    internal void Typed(bool asks, TimeSpan pause, Action<int> ask)
     {
         if (asks) Start(pause, ask);
         else Drop();
-        return asks;
     }
 
     private async Task Rest(TimeSpan pause, Action<int> ask, int number, CancellationToken cancellation)

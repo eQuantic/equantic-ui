@@ -929,7 +929,7 @@ public sealed partial class PhotonHost
     /// (<see cref="CodeSurface.ScrollPadding"/>) — a code viewport scrolls down AND across
     /// for the same caret, which is why this is not <see cref="ScrollIntoView"/>'s innermost-only
     /// rule. A small margin keeps the caret off the very edge, so the line after it is seen coming, and the
-    /// room it asks for stands in for it where it is more.
+    /// room it asks for stands in for it where it is more, as far as the view has it.
     /// </summary>
     private bool RevealRect(Element at, Rect rect, Matrix2D? toScreen, EdgeInsets room)
     {
@@ -949,6 +949,10 @@ public sealed partial class PhotonHost
             var margin = MathF.Min(horizontal ? own.Height : own.Height / 2, (viewEnd - viewStart) / 4);
             var before = MathF.Max(margin, horizontal ? room.Start : room.Top);
             var after = MathF.Max(margin, horizontal ? room.End : room.Bottom);
+            // No more room than the view has beside the rect, the start's first, or the room itself would take it out.
+            var free = MathF.Max(0, viewEnd - viewStart - (end - start));
+            before = MathF.Min(before, free);
+            after = MathF.Min(after, free - before);
             var delta = 0f;
             if (start < viewStart + before) delta = start - viewStart - before;
             else if (end > viewEnd - after) delta = end - viewEnd + after;

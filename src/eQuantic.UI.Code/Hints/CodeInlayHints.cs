@@ -165,8 +165,14 @@ public sealed class CodeInlayHints
 
     private void Edited(CodeChange change)
     {
-        if (change.Replaced) Check();
-        else _typed = _question.Typed(Enabled && Providers.Count > 0, Delay, Ask);
+        if (change.Replaced)
+        {
+            Check();
+            return;
+        }
+        // Before the question starts: with no pause it is asked there and then, and says so.
+        _typed = Enabled && Providers.Count > 0;
+        _question.Typed(_typed, Delay, Ask);
     }
 
     /// <summary>The first and the last line in view, every line when no view is known.</summary>
