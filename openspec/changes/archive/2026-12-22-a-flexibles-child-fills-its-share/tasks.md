@@ -12,10 +12,10 @@
 
 ## 2. Proof
 
-- [ ] 2.1 `flexible-shares.json`, read by a browser over `/shares` and by Photon over the same file. Verify: the browser
+- [x] 2.1 `flexible-shares.json`, read by a browser over `/shares` and by Photon over the same file. Verify: the browser
   fails with the block item and passes with the grid, in Chromium and in Firefox, served and hydrated
-- [ ] 2.2 The pictures and pages a stretched child moves, looked at one by one
+- [x] 2.2 The pictures and pages a stretched child moves, looked at one by one
 
 ## 3. Documentation
 
-- [ ] 3.1 The wiki, the ledger entry, and the company site searched
+- [x] 3.1 The wiki, the ledger entry, and the company site searched

@@ -270,7 +270,7 @@ it declares one.
 #### Scenario: Every node type that declares a size
 
 - **WHEN** the vocabulary's node types are taken from the Primitives assembly, and each one that declares a width or a height is given a fixed one
-- **THEN** `DeclaredSizeKind` reads each as Fixed on that axis, and a `SizeValue` declared as Fill as Fill, through every node type that takes its one child's size
+- **THEN** `DeclaredSize` reads each as Fixed on that axis, and a `SizeValue` declared as Fill as Fill, through every node type that takes its one child's size
 
 ### Requirement: A weighted item starts from its basis
 
@@ -417,3 +417,60 @@ times its size, as a browser shrinks flex items from their content size.
 
 - **WHEN** a flexible holds a two-letter label in the same row
 - **THEN** it keeps its own width
+
+### Requirement: A Flexible's child fills its share on both axes
+
+A `Flexible`'s share SHALL be a slot, and a child that declares no size SHALL fill the slot on both axes, on every target,
+whatever the child is: a box, a container, a control, a text. On the cross axis the slot SHALL be the container's extent
+where the container stretches its children, and the child's own size under any other alignment. A child that declares a
+size on an axis SHALL keep it on that axis, from the slot's start, and a `Pinned` SHALL keep its content's height, in a
+slot and wherever else it stands, an anchor of a `Stack` included. A node that takes its child's size, a component, a control around its content, an anchor, SHALL be laid out in the slot as what it
+holds is: it SHALL fill the axes that fills and no other. The slot SHALL NOT change what the containers around it
+read as the least width its content needs. There SHALL be no second node and no setting for a child that does not fill: a
+child that keeps its content's size is put in a container that fills the slot and aligns it.
+
+#### Scenario: A pane in a column's share
+
+- **WHEN** a column 160 tall holds a head of 40 and `Flexible(a box without a size)`
+- **THEN** the box is 120 tall and as wide as the column, on the web and on Photon
+
+#### Scenario: A fixed child
+
+- **WHEN** the share holds a box of 60 by 24
+- **THEN** the box is 60 by 24 at the slot's start
+
+#### Scenario: A container that keeps its child's size
+
+- **WHEN** the share, 200 by 160, holds a `Stack` that centres a box 60 by 24 by its content, or a `Row` of that box
+- **THEN** the container fills the share, and the box is 60 by 24 at the middle of it, or at its start and the middle of its
+  height
+
+#### Scenario: A list taller than its share
+
+- **WHEN** the share holds a `ScrollView` without a height whose content is 400 tall
+- **THEN** the scroller is as tall as the share, and its content scrolls in it
+
+#### Scenario: A row that centres its children
+
+- **WHEN** a row 160 tall that centres its children holds `Flexible(a box 24 tall by its content)`
+- **THEN** the box is 24 tall, as wide as the share, in the middle of the row
+
+#### Scenario: A control around a pane
+
+- **WHEN** the share holds a `Pressable`, a `Link` or a `Hoverable` around a box without a size
+- **THEN** the control and the box both fill the share, and a press anywhere in the share is a press of the control
+
+#### Scenario: A control around a fixed box
+
+- **WHEN** the share holds a `Pressable` around a box of 60 by 24
+- **THEN** both are 60 by 24 at the slot's start, and a press in the rest of the share reaches no control
+
+#### Scenario: An anchor in a share
+
+- **WHEN** the share holds an `Anchored` whose anchor is a box without a size
+- **THEN** the anchor fills the share, and its panel and its scrim are laid out as they are anywhere else
+
+#### Scenario: A pinned child at a bottom anchor
+
+- **WHEN** a stack 90 tall positions, at `bottom: 10`, a `Pinned` around a box that fills its height and holds 12 of content
+- **THEN** the box is 12 tall and ends 10 above the stack's bottom, on the web and on Photon
