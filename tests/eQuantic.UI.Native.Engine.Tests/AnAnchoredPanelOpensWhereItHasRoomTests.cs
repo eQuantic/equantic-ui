@@ -12,7 +12,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// An anchored panel opens on the side of its anchor that has room for it, and one that fits on neither side is as tall as
 /// the room of the larger one and scrolls what it holds, showing the row the keyboard is on (#2696). A list under a field
 /// near the window's foot ran out of the window, where nothing reached its last options. The web's half is
-/// <c>anchor-inset.spec.ts</c>, over the same rule (<see cref="PanelPlacement"/>).
+/// <c>anchor-panels.spec.ts</c>, over the same rule (<see cref="PanelPlacement"/>).
 /// </summary>
 public class AnAnchoredPanelOpensWhereItHasRoomTests
 {

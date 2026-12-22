@@ -27,7 +27,7 @@ import { commitFocusTraps } from '../dom/focus-trap';
 import { commitFocus } from '../dom/focus-commit';
 import { afterWrite } from './after-write';
 import { installHoverRevealSuppression } from '../dom/hover-reveal';
-import { commitAnchoredPanels } from '../dom/anchor-inset';
+import { commitAnchoredPanels } from '../dom/anchor-panels';
 import { attachCameraStreams } from './devices/camera';
 import { commitFrameChannels } from './frame-channels';
 import { scheduleScrollViewportCommit } from './scroll-viewports';
@@ -196,8 +196,8 @@ export function exitPass(shortcutsDeclaredBy?: ShortcutDeclarer): void {
   // removed is gone before the focus moves, and a node first shown by the pass is attached (#1897).
   afterWrite(commitFocus);
   installHoverRevealSuppression();
-  // An anchored panel past the viewport's start or end edge moves back inside once the pass is written and its box
-  // can be measured (#1933), as Photon's realizer moves it once its layer is laid out.
+  // An anchored panel goes where it has room once the pass is written and its box can be measured (#1933, #2696), as
+  // Photon's realizer puts it once its layer is laid out.
   afterWrite(commitAnchoredPanels);
   // A CameraPreview lowered this pass has a fresh <video>, which exists once the pass is written: the
   // stream attaches then, at the moment the traps reconcile (#1830).

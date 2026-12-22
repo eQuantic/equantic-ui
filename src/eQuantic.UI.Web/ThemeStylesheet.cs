@@ -318,8 +318,9 @@ public static class ThemeStylesheet
         // Non-modal layers (toasts): input passes through except on the layer's own pressables.
         css.AppendLine(".eq-overlay-passthrough { pointer-events: none; }");
         css.AppendLine(".eq-overlay-passthrough .eq-pressable { pointer-events: auto; }");
-        // Wave 3 anchored overlays: relative host, absolute panel (pure CSS positioning — the
-        // placement classes are the whole mechanism), invisible fixed scrim for tap-outside.
+        // Wave 3 anchored overlays: relative host, absolute panel, invisible fixed scrim for tap-outside. The placement
+        // classes put the panel at the side it names; the runtime then measures it and puts it where the window has room
+        // (`dom/anchor-panels.ts`, #2696).
         css.AppendLine(".eq-anchorhost { position: relative; display: flex; flex-direction: column; }");
         css.AppendLine(".eq-anchor-scrim { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1040; background: transparent; border: none; padding: 0; margin: 0; appearance: none; }");
         // `max-content`, and it is not a nicety: an absolutely positioned panel sizes shrink-to-fit
@@ -333,11 +334,10 @@ public static class ThemeStylesheet
         // and every menu, dropdown and picker in the library shares this rule.
         //
         // 100vh and not less, because CSS cannot know where the panel STARTS: it is positioned
-        // against its anchor, and the distance from there to the top of the window is a runtime
-        // fact. So the default is the safety net — never taller than the whole window, scrolls
-        // instead of overflowing — and an author who knows their own offset says it exactly:
-        // `MaxHeight = SizeValue.WindowMinus(88)`. The default protects everyone; the vocabulary
-        // is for being precise.
+        // against its anchor, and the distance from there to the edge of the window is a runtime
+        // fact, which the runtime reads to cut the panel to the room it has. Until it runs, this is
+        // the safety net: never taller than the whole window, scrolls instead of overflowing. An
+        // author who wants a list shorter than its room says it: `MaxHeight = SizeValue.WindowMinus(88)`.
         css.AppendLine(".eq-anchor-panel { position: absolute; z-index: 1050; width: max-content; "
             + "max-width: min(92vw, 420px); max-height: 100vh; overflow-y: auto; }");
         // A PAINTED scrim (ScrimStyle) must dim the page, never its own anchor: the anchor lifts
