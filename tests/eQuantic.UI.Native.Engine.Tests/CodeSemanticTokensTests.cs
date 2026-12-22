@@ -268,6 +268,24 @@ public class CodeSemanticTokensTests : IDisposable
 
     /// <summary>The answer is about a text three characters behind, and it lands where that text went.</summary>
     [Fact]
+    public async Task ServicesTakenOutWhileAnEditWaits_TakeTheirColours_AndNothingFails()
+    {
+        var editor = Editor(Source, Naming("amount", CodeTokenKind.Parameter));
+        var failures = new List<Exception>();
+        editor.SemanticTokens.Failed += failures.Add;
+        var changed = new TaskCompletionSource();
+        editor.SemanticTokens.Changed += () => changed.TrySetResult();
+        editor.SemanticTokens.Delay = TimeSpan.FromMilliseconds(20);
+
+        Type(editor, 2, 4, 4, " ");
+        editor.SemanticTokens.Providers.Clear();
+        await changed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+        Drawn(editor, 2, CodeTokenKind.Parameter).Should().BeEmpty("nobody says what it means any more");
+        failures.Should().BeEmpty();
+    }
+
+    [Fact]
     public void AnAnswerToATextEditedSince_IsMovedThroughTheEdits_AndAskedAgain()
     {
         var slow = new Slow();
