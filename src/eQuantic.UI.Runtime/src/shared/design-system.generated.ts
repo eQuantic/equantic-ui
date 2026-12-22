@@ -4,12 +4,12 @@
  * (DesignSystemTsGeneratorTests pins this file byte-for-byte against the generator).
  */
 
-import { ColorToken, ThemeValues, TypeStyle, VariantColors, codeTokenColor } from './value-types';
+import { ColorToken, SpaceScale, ThemeValues, TypeStyle, VariantColors, codeTokenColor } from './value-types';
 import type { AppTheme, ShadowSpec } from './value-types';
 import type { ColorValue, CurveValue } from './nodes';
 import { DataPalette, DivergingScale, StatusScale } from './data-palette';
 import { MotionSpec } from './primitive-values';
-import { badgeTheme, buttonTheme, calendarTheme, cardTheme, chipTheme, controlsTheme, iconButtonTheme, inputTheme, listTheme, markdownTheme, menuTheme, modalTheme, navigationTheme, noticeTheme, progressTheme, segmentedTheme, selectionControlsTheme, tableTheme } from './theme-slots';
+import { ButtonTheme, badgeTheme, buttonTheme, calendarTheme, cardTheme, chipTheme, controlsTheme, iconButtonTheme, inputTheme, listTheme, markdownTheme, menuTheme, modalTheme, navigationTheme, noticeTheme, progressTheme, segmentedTheme, selectionControlsTheme, tableTheme } from './theme-slots';
 
 const c = (r: number, g: number, b: number, a: number): ColorValue => ({ r, g, b, a });
 const t = (light: ColorValue, dark: ColorValue): ColorToken => new ColorToken(light, dark);
@@ -335,6 +335,9 @@ const defaultData = new DataPalette(
 );
 DataPalette.default = defaultData;
 
+/** C# `ButtonTheme.Default`: what a theme that states no recipe is drawn by. Defined before the theme, whose slot is it. */
+ButtonTheme.defineDefault(buttonTheme({"minWidth":64,"container":{"all":{"foreground":{"role":"onBase"},"role":"label","type":[13,16,"semiBold",0.1,1.3]},"primary":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"secondary":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"destructive":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"outline":{"borderColor":{"role":"borderStrong"},"borderWidth":1,"hover":{"background":{"role":"surfaceSubtle"}},"pressed":{"background":{"role":"surfaceSubtle"}}},"ghost":{"hover":{"background":{"role":"surfaceSubtle"}},"pressed":{"background":{"role":"surfaceSubtle"}}},"link":{"padding":[6,0,6,0]},"success":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"warning":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"info":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}},"tertiary":{"background":{"role":"base"},"hover":{"background":{"role":"hover"}},"pressed":{"background":{"role":"pressed"}}}}}));
+
 export const photonTheme: AppTheme = {
   background: t(c(245, 246, 248, 255), c(12, 15, 19, 255)),
   surface: t(c(255, 255, 255, 255), c(20, 24, 30, 255)),
@@ -356,8 +359,9 @@ export const photonTheme: AppTheme = {
   data: defaultData,
   values: ThemeValues.none,
   disabledOpacity: 0.38,
+  spacing: SpaceScale.default,
   controls: controlsTheme({"height":{"comfortable":{"small":32,"medium":40,"large":48,"xLarge":56},"compact":{"small":26,"medium":32,"large":40,"xLarge":48}},"paddingX":{"comfortable":{"small":12,"medium":16,"large":20,"xLarge":24},"compact":{"small":8,"medium":12,"large":16,"xLarge":20}},"labelSize":{"comfortable":{"small":13,"medium":15,"large":16,"xLarge":17},"compact":{"small":11.5,"medium":13,"large":14.5,"xLarge":15.5}},"gap":{"small":6,"medium":8,"large":8,"xLarge":10},"icon":{"small":16,"medium":20,"large":20,"xLarge":24},"radius":{"small":10,"medium":10,"large":10,"xLarge":14}}),
-  button: buttonTheme({"minWidth":64,"labelWeight":"semiBold","labelTracking":0.1,"outlineWidth":1,"linkPaddingX":6}),
+  button: ButtonTheme.default,
   modal: modalTheme({"dialogMaxWidth":480,"dialogShape":"extraLarge","dialogElevation":5,"dialogPadding":[20,20,20,20],"dialogGap":20,"dialogTextGap":8,"dialogActionGap":8,"dialogGutter":24,"bottomSheetShape":"extraLarge","bottomSheetElevation":4,"bottomSheetPadding":[20,12,20,24],"bottomSheetGap":12,"handleWidth":32,"handleHeight":4,"drawerElevation":3,"drawerPadding":[16,16,16,16]}),
   menu: menuTheme({"panelShape":"medium","panelBorderWidth":1,"panelElevation":2,"popoverPadding":[12,12,12,12],"menuMinWidth":180,"menuPadding":[0,4,0,4],"itemPadding":[12,0,12,0],"itemGap":8,"tooltipShape":"small","tooltipPadding":[8,4,8,4]}),
   notice: noticeTheme({"toastShape":"full","toastElevation":3,"toastPadding":[16,12,16,12],"toastMaxWidth":480,"toastDot":8,"toastGap":12,"toastMargin":[16,24,16,24],"bannerShape":"large","bannerPadding":[14,12,14,12],"bannerIconGap":10,"bannerGap":4,"bannerTextSize":13,"bannerLineHeight":18,"bannerTitleWeight":"semiBold","bannerBodyWeight":"regular","consentShape":"large","consentElevation":2,"consentBorderWidth":1,"consentPadding":[16,16,16,16]}),

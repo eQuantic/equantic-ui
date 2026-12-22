@@ -88,7 +88,7 @@ nothing, and a new version SHALL send again.
 ### Requirement: A framed page talks to the origins the app allows and to no other
 
 `IFrameHost` SHALL post to the page that frames it only when that page's origin is one the app allows
-with `AllowFrameHostOrigins` or `EQuantic:FrameHost:AllowedOrigins`, and SHALL hand its subscribers only
+with `AllowFrameHostOrigins` or `Eq:FrameHost:AllowedOrigins`, and SHALL hand its subscribers only
 messages from the parent window under one of those origins. The allowed origins SHALL come from the
 server, checked at start, and never from a message. Beside the app's own origin, the allowed origins
 SHALL be the only pages that may frame the app's pages, with the Content-Security-Policy on or off: they
@@ -103,7 +103,7 @@ not the loopback SHALL stop the app at start outside Development.
 
 #### Scenario: A value that is not an origin
 
-- **WHEN** `EQuantic:FrameHost:AllowedOrigins` holds `https://editor.example.com/edit`
+- **WHEN** `Eq:FrameHost:AllowedOrigins` holds `https://editor.example.com/edit`
 - **THEN** the app stops at start, naming the value
 
 #### Scenario: Frame hosts with the policy off
@@ -113,7 +113,7 @@ not the loopback SHALL stop the app at start outside Development.
 
 #### Scenario: A plain http frame host
 
-- **WHEN** `EQuantic:FrameHost:AllowedOrigins` holds `http://editor.example.com` outside Development
+- **WHEN** `Eq:FrameHost:AllowedOrigins` holds `http://editor.example.com` outside Development
 - **THEN** the app stops at start, naming the value, while `http://localhost:5001` starts
 
 ### Requirement: The framed page's capability is inert where there is nobody to talk to

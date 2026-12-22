@@ -1,7 +1,7 @@
 import { SizeValue, VisualNode } from "../runtime-exports";
 import { ListView } from "./ListView";
 
-export function UI$listView(count: number, itemExtent: number, itemBuilder: (value: number) => VisualNode, width?: SizeValue, height?: SizeValue) {
-    return new ListView(count, itemExtent, itemBuilder, { width: width, height: height });
+export function UI$listView(count: number, itemExtent: number, itemBuilder: (value: number) => VisualNode, width?: SizeValue, height?: SizeValue, key: string | null = null) {
+    return new ListView(count, itemExtent, itemBuilder, { width: width, height: height, key: key });
 }
 

@@ -17,7 +17,8 @@ import { FocusProbe } from './__fixtures__/FocusProbe';
 import { FocusSearch } from './__fixtures__/FocusSearch';
 import type { Column } from './vocabulary';
 import type { Focus, FocusScope } from './focus-nodes';
-import type { $TraversalEdgeBehaviorValue } from './enums.generated';
+import type { $TraversalDirectionValue, $TraversalEdgeBehaviorValue } from './enums.generated';
+import { Rect } from './value-types';
 
 interface HandlerSpec {
   name: string;
@@ -28,6 +29,7 @@ interface HandlerSpec {
 interface NodeSpec {
   scope?: boolean;
   edge?: $TraversalEdgeBehaviorValue;
+  directionalEdge?: $TraversalEdgeBehaviorValue;
   canRequestFocus?: boolean;
   skipTraversal?: boolean;
   handlers?: HandlerSpec[];
@@ -38,6 +40,7 @@ interface FrameSpec {
   modal?: string;
   modalAt?: string;
   autofocus?: string[];
+  boxes?: Record<string, [number, number, number, number]>;
 }
 
 interface StepSpec {
@@ -49,6 +52,11 @@ interface StepSpec {
   unfocus?: string;
   next?: string;
   previous?: string;
+  up?: string;
+  right?: string;
+  down?: string;
+  left?: string;
+  measured?: string[];
   apply?: boolean;
   add?: string;
   handler?: string;
@@ -85,6 +93,14 @@ const edges: Record<string, $TraversalEdgeBehaviorValue> = {
   stop: 'stop',
 };
 
+/** The steps that move by direction, by the key that names the node asking. */
+const directions: readonly [keyof StepSpec, $TraversalDirectionValue][] = [
+  ['up', 'up'],
+  ['right', 'right'],
+  ['down', 'down'],
+  ['left', 'left'],
+];
+
 /** One case: the nodes, the manager, the frame it was last given and what was heard. */
 class Run {
   readonly heard: string[] = [];
@@ -92,6 +108,8 @@ class Run {
   private readonly nodes = new Map<string, FocusNode>();
   private readonly probes = new Map<string, FocusProbe>();
   private readonly spots = new Map<string, Spot>();
+  private readonly boxes = new Map<string, Rect>();
+  private readonly measured: string[] = [];
   private move: string | null = null;
   private returns: boolean | null = null;
   private focus: string | null = null;
@@ -99,13 +117,14 @@ class Run {
   private primary: string | null = null;
 
   constructor(testCase: CaseSpec) {
-    this.manager = new FocusManager(testCase.view === 'leaves');
+    this.manager = new FocusManager(testCase.view === 'leaves', (position: unknown) => this.measure(position));
     this.manager.requestAsked = () => this.heard.push('asked');
     for (const [name, spec] of Object.entries(testCase.nodes)) {
       let made: FocusNode;
       if (spec.scope) {
         const scope = new FocusScopeNode();
         scope.traversalEdgeBehavior = edges[spec.edge ?? 'closedLoop'];
+        scope.directionalTraversalEdgeBehavior = edges[spec.directionalEdge ?? 'stop'];
         made = scope;
       } else made = new FocusNode();
       if (spec.canRequestFocus !== undefined) made.canRequestFocus = spec.canRequestFocus;
@@ -121,9 +140,12 @@ class Run {
 
   step(step: StepSpec): void {
     this.heard.length = 0;
+    this.measured.length = 0;
     this.move = null;
     this.returns = null;
+    const direction = directions.find(([key]) => step[key] !== undefined);
     if (step.attach) this.attach(step.attach);
+    else if (direction) this.returns = this.node(step[direction[0]] as string).focusInDirection(direction[1]);
     else if (step.tab) this.land(this.manager.traverse(true));
     else if (step.shiftTab) this.land(this.manager.traverse(false));
     else if (step.focused !== undefined) this.manager.focused(step.focused === null ? null : this.spot(step.focused));
@@ -150,6 +172,9 @@ class Run {
     expect(this.heard, because).toEqual(step.heard ?? []);
     expect(this.move, `${because}: ${step.move === undefined ? 'the step names no move' : 'the move'}`).toBe(step.move ?? null);
     if (step.returns !== undefined) expect(this.returns, because).toBe(step.returns);
+    if (step.measured !== undefined) {
+      expect([...new Set(this.measured)].sort(), `${because}: the stops measured`).toEqual([...step.measured].sort());
+    }
     expect(this.name(this.manager.primaryPosition), `${because}: the position that holds the focus`).toBe(this.focus);
     const has = [...this.nodes].filter(([, node]) => node.hasFocus).map(([name]) => name).sort();
     expect(has, `${because}: the nodes that have the focus`).toEqual(this.hasFocus);
@@ -164,6 +189,10 @@ class Run {
       const chain = parts.slice(1).map((name) => new FocusAttachment(this.node(name), this.probe(name).onFocusChange, autofocus.has(name)));
       return new TraversalStop(this.spot(parts[0]), chain);
     });
+    if (frame.boxes) {
+      this.boxes.clear();
+      for (const [name, [x, y, width, height]] of Object.entries(frame.boxes)) this.boxes.set(name, new Rect(x, y, width, height));
+    }
     const modal = frame.modal ? (this.node(frame.modal) as FocusScopeNode) : null;
     const modalAt = frame.modalAt ? this.spot(frame.modalAt) : null;
     this.manager.attach(stops, modal, modalAt);
@@ -196,6 +225,17 @@ class Run {
 
   private name(position: unknown): string | null {
     return position instanceof Spot ? position.name : null;
+  }
+
+  /** The manager's measure: the box the case gives the stop, noted as measured. A stop with no box fails the case,
+   * since only a move by direction measures one (#1898). */
+  private measure(position: unknown): Rect {
+    const name = this.name(position);
+    if (name === null) throw new Error('a position the fixture does not name was measured');
+    const box = this.boxes.get(name);
+    if (box === undefined) throw new Error(`${name} was measured, and the case gives it no box: only a move by direction measures a stop`);
+    this.measured.push(name);
+    return box;
   }
 }
 
@@ -248,7 +288,9 @@ describe('a component written as an app writes one around the focus (FocusSearch
     const [focus, scope] = column.children as unknown as [Focus, FocusScope];
     const field = focus.focusNode!;
     const results = scope.node!;
-    const manager = new FocusManager(false);
+    const manager = new FocusManager(false, () => {
+      throw new Error('only a move by direction measures a stop');
+    });
     const button = new Spot('button');
     const first = new Spot('result');
     const heard: boolean[] = [];

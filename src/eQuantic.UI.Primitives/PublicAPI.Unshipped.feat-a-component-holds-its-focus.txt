@@ -20,7 +20,6 @@ eQuantic.UI.Primitives.FocusManager.Traverse(bool forward) -> eQuantic.UI.Primit
 eQuantic.UI.Primitives.FocusManager.Walks(object? position) -> bool
 eQuantic.UI.Primitives.FocusManager.TakeRequest() -> eQuantic.UI.Primitives.FocusMove?
 eQuantic.UI.Primitives.FocusManager
-eQuantic.UI.Primitives.FocusManager.FocusManager(bool leavesViewAtRoot) -> void
 eQuantic.UI.Primitives.FocusManager.RequestAsked -> System.Action?
 eQuantic.UI.Primitives.FocusManager.PrimaryFocus.get -> eQuantic.UI.Primitives.FocusNode?
 eQuantic.UI.Primitives.FocusManager.PrimaryPosition.get -> object?
@@ -93,7 +92,6 @@ eQuantic.UI.Primitives.Focus.SkipTraversal.init -> void
 override sealed eQuantic.UI.Primitives.Focus.Accept<TState, TResult>(eQuantic.UI.Primitives.IVisualNodeVisitor<TState, TResult>! visitor, TState state) -> TResult
 eQuantic.UI.Primitives.FocusScope
 override eQuantic.UI.Primitives.FocusScope.NodeKind.get -> string!
-eQuantic.UI.Primitives.FocusScope.FocusScope(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.FocusScopeNode? node = null, bool autofocus = false, System.Action<bool>? onFocusChange = null, eQuantic.UI.Primitives.TraversalEdgeBehavior? traversalEdgeBehavior = null) -> void
 eQuantic.UI.Primitives.FocusScope.Node.get -> eQuantic.UI.Primitives.FocusScopeNode?
 eQuantic.UI.Primitives.FocusScope.Node.init -> void
 eQuantic.UI.Primitives.FocusScope.Autofocus.get -> bool

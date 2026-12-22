@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { hydration } from '../support/pages';
 
 /**
  * The document preloads its page's module graph (#2196), judged by the browser's own resource timing.
@@ -27,7 +28,7 @@ type Fetched = { name: string; startTime: number; responseEnd: number };
 /** Loads `path` as the first document of the page, and reads its links and every module of `/_equantic/` it fetched. */
 async function load(page: Page, path: string) {
   await page.goto(path);
-  await page.waitForFunction(() => '__EQ_HYDRATION__' in window);
+  await hydration(page);
   await page.waitForLoadState('load');
   // A violation is reported asynchronously, after the work that caused it.
   await page.waitForTimeout(500);

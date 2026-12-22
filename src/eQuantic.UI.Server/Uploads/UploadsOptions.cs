@@ -2,7 +2,7 @@ namespace eQuantic.UI.Server;
 
 /// <summary>
 /// Where the server keeps the uploads it receives and for how long, bound from the
-/// <c>EQuantic:Uploads</c> section of the app's configuration and overridable in
+/// <c>Eq:Uploads</c> section of the app's configuration and overridable in
 /// <c>UseUploads(uploads =&gt; uploads.Configure(…))</c>.
 /// <para>
 /// The folder is a STAGING area: an upload, finished or not, that is still there past its
@@ -13,7 +13,7 @@ namespace eQuantic.UI.Server;
 public sealed class UploadsOptions
 {
     /// <summary>The configuration section the options are bound from.</summary>
-    public const string SectionName = "EQuantic:Uploads";
+    public const string SectionName = "Eq:Uploads";
 
     /// <summary>
     /// The folder the uploads are kept in, a relative one under the app's content root, when the app

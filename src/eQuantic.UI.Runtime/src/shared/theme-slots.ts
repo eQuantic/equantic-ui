@@ -9,12 +9,31 @@
  */
 
 import { hashesByValue } from '../utils/hash';
-import { ColorToken, EdgeInsets, FluidSize, FontFamily, FontFile, ThemeValues, TypeStyle, type AppTheme } from './value-types';
-import type { HydratableConstructor } from '../utils/hydrate';
+import {
+  ColorToken,
+  CornerRadii,
+  EdgeInsets,
+  FluidSize,
+  FontFamily,
+  FontFile,
+  SpaceScale,
+  ThemeValues,
+  TypeStyle,
+  type AppTheme,
+} from './value-types';
+import type { HydratableConstructor, HydrationSpec } from '../utils/hydrate';
 import { exception } from '../utils/exceptions';
-import type { ColorValue } from './nodes';
+import type { ColorValue, ContentStyleValue, TransitionSpecValue, TypeStyleValue } from './nodes';
+import { ContentStyle } from './content-style';
 import { SheetTheme } from './sheet-theme';
-import type { FontWeightValue, ShapeScaleValue, TypeRoleValue } from './enums.generated';
+import type { BoxStyle } from './vocabulary';
+import type {
+  ColorRoleValue,
+  FontWeightValue,
+  ShapeScaleValue,
+  TypeRoleValue,
+  VariantValue,
+} from './enums.generated';
 
 /** A value per size, each optional (`small` · `medium` · `large` · `xLarge`). */
 export class SizeLadder {
@@ -67,19 +86,36 @@ export class ControlsTheme {
   }
 }
 
-/** The Button's slot: its own ladder ahead of the theme's, and what it wrote as constants. */
+/**
+ * The Button's slot: its own ladder ahead of the theme's, the width it never shrinks below, and the look of its container
+ * in each variant (C# `ButtonTheme`, #2568).
+ */
 export class ButtonTheme {
   controls: ControlsTheme | null = null;
   minWidth: number | null = null;
-  labelWeight: string | null = null;
-  labelTracking: number | null = null;
-  outlineWidth: number | null = null;
-  linkPaddingX: number | null = null;
-  outlineColor: ColorToken | null = null;
-  quietFill: ColorToken | null = null;
+  container: VariantStyles | null = null;
 
   constructor(config?: Partial<ButtonTheme>) {
     if (config) Object.assign(this, config);
+  }
+
+  /**
+   * C# `ButtonTheme.Default`: the SDK's own button, what a theme that states no recipe draws, from that theme's roles.
+   * Written once, from the C# value (`DesignSystemTsGenerator`), and handed here by the generated design system, which
+   * the runtime loads with the vocabulary; a slot laid over it restates only what it changes.
+   */
+  static get default(): ButtonTheme {
+    if (defaultButtonTheme === null) {
+      throw new Error(
+        "ButtonTheme.default was read before the generated design system defined it: import './design-system.generated'.",
+      );
+    }
+    return defaultButtonTheme;
+  }
+
+  /** The generated design system hands the twin of C# `ButtonTheme.Default` over, once. */
+  static defineDefault(theme: ButtonTheme): void {
+    defaultButtonTheme = theme;
   }
 
   /** C# `ButtonTheme.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
@@ -88,9 +124,12 @@ export class ButtonTheme {
   }
 }
 
+let defaultButtonTheme: ButtonTheme | null = null;
+
 /** The slot records a merge recurses into: a member holding one is merged member by member, as the C#
  * `Merge` of the record that holds it does. A family adds its records here. */
 export const slotClasses = new Set<unknown>([SizeLadder, DensityLadder, ControlsTheme, ButtonTheme]);
+
 
 /**
  * The twin of every slot record's C# `Merge`: `over`'s members laid over `under`'s. A member `over`
@@ -111,8 +150,390 @@ export function mergeSlot<T extends object>(under: T | null | undefined, over: T
         ? mergeSlot(a as object, b as object)
         : (b ?? a ?? null);
   }
+  // A record whose merge is more than member by member says what, once its members are laid.
+  (over.constructor as { afterMerge?: (merged: object, under: object, over: object) => void }).afterMerge?.(
+    merged,
+    below,
+    above,
+  );
   return merged as unknown as T;
 }
+
+// ---- a part's look (C# `ThemeColor`, `PartDiff`, `PartStyle`, `VariantStyles`; #2568) ----------------------------------------
+
+/**
+ * The constructors a part look needs of the vocabulary and cannot import: `vocabulary.ts` is the heavy module of the
+ * runtime, and it imports the design system, which imports this file. It binds its own once it is evaluated
+ * (`bindStyleClasses`), and a part look reads them when it is applied, long after.
+ */
+interface StyleClasses {
+  BoxStyle: new (config: object) => BoxStyle;
+  StyleDiff: new (config: object) => object;
+}
+let styleClasses: StyleClasses | null = null;
+
+/** `vocabulary.ts` hands over the twins of `BoxStyle` and `StyleDiff`, which a part look builds. */
+export function bindStyleClasses(classes: StyleClasses): void {
+  styleClasses = classes;
+}
+
+function styled(): StyleClasses {
+  if (styleClasses === null) {
+    throw new Error("A part look was applied before the vocabulary bound its style classes: import './vocabulary'.");
+  }
+  return styleClasses;
+}
+
+/** The roles of a variant, which are read from `theme.colors(variant)`: the rest are members of the theme itself. */
+const variantRoles: ReadonlySet<string> = new Set(['base', 'onBase', 'pressed', 'subtle', 'onSubtle', 'hover']);
+
+/** C# `ColorRoleExtensions.Resolve`: the colour the role names under the theme, for the variant a role of a variant is read for. */
+function resolveRole(role: ColorRoleValue, theme: AppTheme, variant: VariantValue): ColorToken {
+  const named = variantRoles.has(role)
+    ? (theme.colors(variant) as unknown as Record<string, ColorToken>)[role]
+    : (theme as unknown as Record<string, ColorToken>)[role];
+  if (named === undefined) throw new RangeError(`A colour role the theme does not name: ${role}.`);
+  return named;
+}
+
+/** Members a colour is made of (C# `ThemeColorNode`), each of which may be null. */
+interface ThemeColorParts {
+  token?: ColorToken | null;
+  role?: ColorRoleValue | null;
+  roleVariant?: VariantValue | null;
+  layer?: ThemeColor | null;
+  opacity?: number;
+  under?: ThemeColor | null;
+}
+
+/**
+ * C# `ThemeColor` (#2568): a token of its own, a role of the theme or none, taken at an opacity and laid over another,
+ * resolved where a component builds, from the theme in hand. Exactly one of `token`, `role` and `layer` is set on a colour
+ * that is not none.
+ */
+export class ThemeColor {
+  readonly token: ColorToken | null;
+  readonly role: ColorRoleValue | null;
+  readonly roleVariant: VariantValue | null;
+  readonly layer: ThemeColor | null;
+  readonly opacity: number;
+  readonly under: ThemeColor | null;
+
+  constructor(parts: ThemeColorParts = {}) {
+    this.token = parts.token ?? null;
+    this.role = parts.role ?? null;
+    this.roleVariant = parts.roleVariant ?? null;
+    this.layer = parts.layer ?? null;
+    this.opacity = parts.opacity ?? 1;
+    this.under = parts.under ?? null;
+  }
+
+  /** C# `ThemeColor.None`: no colour. */
+  static readonly none = new ThemeColor();
+
+  /**
+   * What a colour that crossed the wire (a part look in a page's state, a Server Action's result or a theme's own record) is
+   * revived by, as an in-source record's own `$hydration` is: the members EqJson writes (the C# constructor's own, `Token`,
+   * `Role`, `RoleVariant`, `Layer`, `Opacity`, `Under`), the token and the two colours it holds on this twin again, however
+   * deep they nest, and the opacity as the single it is. The compiler names this twin for a type that holds itself.
+   */
+  static readonly $hydration: Readonly<Record<string, HydrationSpec>> = {
+    token: ColorToken,
+    layer: ThemeColor,
+    under: ThemeColor,
+    opacity: 'single',
+  };
+
+  /** The colour no member of a payload states: a payload that leaves out a null member is still none. */
+  static readonly $zero = (): ThemeColor => new ThemeColor();
+
+  /** C# `ThemeColor.Of(role, variant)`: the role of the variant it names, whichever variant the part is drawn in. */
+  static of(role: ColorRoleValue, variant: VariantValue): ThemeColor {
+    return new ThemeColor({ role, roleVariant: variant });
+  }
+
+  /** C# `implicit operator ThemeColor(ColorToken)`: a literal. */
+  static fromColorToken(token: ColorToken): ThemeColor {
+    return new ThemeColor({ token });
+  }
+
+  /** C# `implicit operator ThemeColor(ColorRole)`: a role of the theme, or of the variant the part is drawn in. */
+  static fromColorRole(role: ColorRoleValue): ThemeColor {
+    return new ThemeColor({ role });
+  }
+
+  /** C# `IsNone`. */
+  get isNone(): boolean {
+    return this.token === null && this.role === null && this.layer === null;
+  }
+
+  /** C# `WithOpacity`: every leg's alpha scaled. None stays none, and a literal takes the opacity into its legs. */
+  withOpacity(opacity: number): ThemeColor {
+    if (this.isNone || opacity === 1) return this;
+    if (this.token !== null && this.under === null) return new ThemeColor({ token: this.token.withOpacity(opacity) });
+    if (this.under === null) return this.with({ opacity: Math.fround(this.opacity * opacity) });
+    return new ThemeColor({ layer: this, opacity });
+  }
+
+  /** C# `Over`: source-over of straight alpha in sRGB, leg by leg. Over no colour it is itself. */
+  over(under: ThemeColor): ThemeColor {
+    if (under.isNone) return this;
+    if (this.isNone) return under;
+    if (this.token !== null && this.under === null && under.token !== null && under.under === null) {
+      return new ThemeColor({ token: this.token.over(under.token) });
+    }
+    if (this.under === null) return this.with({ under });
+    return new ThemeColor({ layer: this, under });
+  }
+
+  /** C# `Resolve(theme, variant)`: the token this colour is under the theme, null for none. */
+  resolve(theme: AppTheme, variant: VariantValue = 'primary'): ColorToken | null {
+    if (this.isNone) return null;
+    let colour =
+      this.token ??
+      (this.role !== null ? resolveRole(this.role, theme, this.roleVariant ?? variant) : this.layer!.resolve(theme, variant)!);
+    if (this.opacity !== 1) colour = colour.withOpacity(this.opacity);
+    return this.under !== null ? colour.over(this.under.resolve(theme, variant)!) : colour;
+  }
+
+  /** Value equality, as the record struct's in C#. */
+  equals(other: ThemeColor | null | undefined): boolean {
+    return (
+      other != null &&
+      sameToken(this.token, other.token) &&
+      this.role === other.role &&
+      this.roleVariant === other.roleVariant &&
+      this.opacity === other.opacity &&
+      (this.layer?.equals(other.layer) ?? other.layer === null) &&
+      (this.under?.equals(other.under) ?? other.under === null)
+    );
+  }
+
+  private with(parts: ThemeColorParts): ThemeColor {
+    return new ThemeColor({
+      token: this.token,
+      role: this.role,
+      roleVariant: this.roleVariant,
+      layer: this.layer,
+      opacity: this.opacity,
+      under: this.under,
+      ...parts,
+    });
+  }
+}
+
+const sameToken = (a: ColorToken | null, b: ColorToken | null): boolean =>
+  a === b || (a !== null && b !== null && JSON.stringify(a.toJSON()) === JSON.stringify(b.toJSON()));
+
+/**
+ * The twin of C# `ColorRoleExtensions`, as the static home its extensions lower to (`role.WithOpacity(0.1f)` is
+ * `ColorRoleExtensions.withOpacity(role, 0.1)`, the receiver first): what a role names under a theme, and the two
+ * operations a recipe states on a colour.
+ */
+export class ColorRoleExtensions {
+  static resolve(role: ColorRoleValue, theme: AppTheme, variant: VariantValue = 'primary'): ColorToken {
+    return resolveRole(role, theme, variant);
+  }
+
+  static withOpacity(role: ColorRoleValue, opacity: number): ThemeColor {
+    return ThemeColor.fromColorRole(role).withOpacity(opacity);
+  }
+
+  static over(role: ColorRoleValue, under: ThemeColor): ThemeColor {
+    return ThemeColor.fromColorRole(role).over(under);
+  }
+}
+
+/** C# `PartDiff`: what a state, or the disabled condition, lays over a part's look. */
+export class PartDiff {
+  background: ThemeColor | null = null;
+  foreground: ThemeColor | null = null;
+  borderColor: ThemeColor | null = null;
+  borderWidth: number | null = null;
+  elevation: number | null = null;
+  opacity: number | null = null;
+
+  constructor(config?: Partial<PartDiff>) {
+    if (config) Object.assign(this, config);
+  }
+
+  /** C# `PartDiff.Merge`: `over`'s members laid over `under`'s (`mergeSlot`). */
+  static merge(under: PartDiff | null | undefined, over: PartDiff | null | undefined): PartDiff | null {
+    return mergeSlot(under, over);
+  }
+
+  /** C# `Resolve(theme, variant)`: the diff the realizers draw, each colour read from the theme. */
+  resolve(theme: AppTheme, variant: VariantValue = 'primary'): object {
+    return new (styled().StyleDiff)({
+      background: this.background?.resolve(theme, variant) ?? undefined,
+      foreground: this.foreground?.resolve(theme, variant) ?? undefined,
+      borderColor: this.borderColor?.resolve(theme, variant) ?? undefined,
+      borderWidth: this.borderWidth ?? undefined,
+      elevation: this.elevation ?? undefined,
+      opacity: this.opacity ?? undefined,
+    });
+  }
+}
+
+/** The members of a style diff that make it say something: C# `StyleDiff.IsEmpty` negated. */
+const sayingSomething = (diff: Record<string, unknown>): boolean =>
+  ['background', 'foreground', 'borderColor', 'borderWidth', 'elevation', 'opacity', 'gradient', 'backdropBlur', 'transform', 'shadows'].some(
+    key => diff[key] != null,
+  );
+
+/** C# `PartStyle`: the whole look of one part of a component, at rest and in each state. */
+export class PartStyle {
+  padding: EdgeInsets | null = null;
+  background: ThemeColor | null = null;
+  foreground: ThemeColor | null = null;
+  borderColor: ThemeColor | null = null;
+  borderWidth: number | null = null;
+  cornerRadius: CornerRadii | null = null;
+  shape: ShapeScaleValue | null = null;
+  elevation: number | null = null;
+  opacity: number | null = null;
+  role: TypeRoleValue | null = null;
+  type: TypeStyleValue | null = null;
+  iconSize: number | null = null;
+  transition: TransitionSpecValue | null = null;
+  hover: PartDiff | null = null;
+  focus: PartDiff | null = null;
+  pressed: PartDiff | null = null;
+  disabled: PartDiff | null = null;
+
+  constructor(config?: Partial<PartStyle>) {
+    if (config) Object.assign(this, config);
+  }
+
+  /** C# `PartStyle.Merge`: `over`'s members laid over `under`'s, each diff merged in turn, a type riding its role. */
+  static merge(under: PartStyle | null | undefined, over: PartStyle | null | undefined): PartStyle | null {
+    return mergeSlot(under, over);
+  }
+
+  /** What `mergeSlot` adds to a member-by-member merge: a style rides the role it was written for. */
+  static afterMerge(merged: object, under: object, over: object): void {
+    const above = over as PartStyle;
+    (merged as PartStyle).type = above.type ?? (above.role == null ? ((under as PartStyle).type ?? null) : null);
+  }
+
+  /** C# `ApplyTo`: the box with the look laid over it; a member the look leaves null keeps the box's. */
+  applyTo(box: Partial<BoxStyle>, theme: AppTheme, variant: VariantValue = 'primary', disabled = false): BoxStyle {
+    let { background, foreground, borderColor, borderWidth, elevation, opacity } = this;
+    if (disabled) {
+      const dimmed = this.disabled;
+      if (dimmed !== null) {
+        background = dimmed.background ?? background;
+        foreground = dimmed.foreground ?? foreground;
+        borderColor = dimmed.borderColor ?? borderColor;
+        borderWidth = dimmed.borderWidth ?? borderWidth;
+        elevation = dimmed.elevation ?? elevation;
+        opacity = dimmed.opacity ?? opacity;
+      } else {
+        const dim = theme.disabledOpacity;
+        background = background?.withOpacity(dim) ?? null;
+        foreground = foreground?.withOpacity(dim) ?? null;
+        borderColor = borderColor?.withOpacity(dim) ?? null;
+      }
+    }
+
+    // An outline stated as none has no line to draw, whatever width the look or the box holds (C# `ApplyTo`).
+    const noOutline = borderColor !== null && borderColor.resolve(theme, variant) === null;
+    const corners =
+      this.cornerRadius ?? (this.shape !== null ? new CornerRadii(theme.shape(this.shape)) : (box.cornerRadius as CornerRadii));
+    const content =
+      this.role === null && this.type === null && this.iconSize === null
+        ? (box.content as ContentStyleValue | null | undefined)
+        : ContentStyle.merge(box.content as ContentStyleValue | null | undefined, new ContentStyle({
+            role: this.role,
+            type: this.type,
+            iconSize: this.iconSize,
+          }));
+    const state = (diff: PartDiff | null, own: unknown): unknown => {
+      if (disabled || diff === null) return own;
+      const resolved = diff.resolve(theme, variant);
+      return sayingSomething(resolved as Record<string, unknown>) ? resolved : own;
+    };
+    return new (styled().BoxStyle)({
+      ...box,
+      padding: this.padding ?? box.padding,
+      background: background !== null ? background.resolve(theme, variant) : box.background,
+      foreground: foreground !== null ? foreground.resolve(theme, variant) : box.foreground,
+      borderColor: borderColor !== null ? (borderColor.resolve(theme, variant) ?? undefined) : box.borderColor,
+      borderWidth: noOutline ? 0 : (borderWidth ?? box.borderWidth),
+      cornerRadius: corners,
+      elevation: elevation ?? box.elevation,
+      opacity: opacity ?? box.opacity,
+      content,
+      transition: this.transition ?? box.transition,
+      hover: state(this.hover, box.hover),
+      focus: state(this.focus, box.focus),
+      pressed: state(this.pressed, box.pressed),
+    });
+  }
+}
+
+/** C# `VariantStyles`: a part look per variant and one laid under them all. */
+export class VariantStyles {
+  all: PartStyle | null = null;
+  primary: PartStyle | null = null;
+  secondary: PartStyle | null = null;
+  destructive: PartStyle | null = null;
+  outline: PartStyle | null = null;
+  ghost: PartStyle | null = null;
+  link: PartStyle | null = null;
+  success: PartStyle | null = null;
+  warning: PartStyle | null = null;
+  info: PartStyle | null = null;
+  tertiary: PartStyle | null = null;
+
+  constructor(config?: Partial<VariantStyles>) {
+    if (config) Object.assign(this, config);
+  }
+
+  /** C# `Of(variant)`: the variant's own member laid over `all`, never null. */
+  of(variant: VariantValue): PartStyle {
+    return PartStyle.merge(this.all, (this as unknown as Record<string, PartStyle | null>)[variant]) ?? new PartStyle();
+  }
+
+  /** C# `Every(look)`: a table with the look in every variant's member. */
+  static every(look: PartStyle): VariantStyles {
+    return new VariantStyles({
+      primary: look,
+      secondary: look,
+      destructive: look,
+      outline: look,
+      ghost: look,
+      link: look,
+      success: look,
+      warning: look,
+      info: look,
+      tertiary: look,
+    });
+  }
+
+  /** C# `VariantStyles.Merge` (`mergeSlot`, then `afterMerge`): the nearest layer wins whole. */
+  static merge(under: VariantStyles | null | undefined, over: VariantStyles | null | undefined): VariantStyles | null {
+    return mergeSlot(under, over);
+  }
+
+  /**
+   * What `mergeSlot` adds to a member-by-member merge, as C# `VariantStyles.Merge` has it: a variant is read from the layer
+   * over's own member, then its `all`, then the layer under's own member, then its `all`. Each variant's merged member is the
+   * layer under's, laid under by the layer over's `all`, then the layer over's own; `all` stays `all` over `all`.
+   */
+  static afterMerge(merged: object, under: object, over: object): void {
+    const table = merged as unknown as Record<string, PartStyle | null>;
+    const beneath = under as unknown as Record<string, PartStyle | null>;
+    const above = over as unknown as Record<string, PartStyle | null>;
+    for (const variant of Object.keys(table).filter(key => key !== 'all')) {
+      const lower = beneath[variant] ?? null;
+      table[variant] = PartStyle.merge(lower === null ? null : PartStyle.merge(lower, above.all), above[variant] ?? null);
+    }
+  }
+}
+slotClasses.add(PartDiff);
+slotClasses.add(PartStyle);
+slotClasses.add(VariantStyles);
 
 /** A number per density, each side optional, for a control that varies by density alone (E6b). */
 export class DensityPair {
@@ -701,6 +1122,10 @@ hashesByValue(SizeLadder);
 hashesByValue(DensityLadder);
 hashesByValue(ControlsTheme);
 hashesByValue(ButtonTheme);
+hashesByValue(ThemeColor);
+hashesByValue(PartDiff);
+hashesByValue(PartStyle);
+hashesByValue(VariantStyles);
 hashesByValue(DensityPair);
 hashesByValue(IconButtonTheme);
 hashesByValue(InputTheme);
@@ -728,7 +1153,12 @@ hashesByValue(SortableTheme);
 
 type RgbaTuple = readonly [number, number, number, number];
 /** A colour on the wire. */
-export type TokenTuple = readonly [RgbaTuple, RgbaTuple];
+/** A colour on the wire (C# `ThemeBridge.Token`): its light and dark legs, its More pair after them where it differs from
+ * Standard at More or at Medium (#1937), and its Medium pair last where that is not its More pair. */
+export type TokenTuple =
+  | readonly [RgbaTuple, RgbaTuple]
+  | readonly [RgbaTuple, RgbaTuple, RgbaTuple, RgbaTuple]
+  | readonly [RgbaTuple, RgbaTuple, RgbaTuple, RgbaTuple, RgbaTuple, RgbaTuple];
 /** Insets on the wire: `[start, top, end, bottom]`. */
 export type InsetsTuple = readonly [number, number, number, number];
 /** A face file on the wire: `[assembly, resource, minWeight, maxWeight, italic]`. */
@@ -791,8 +1221,13 @@ export type SlotData = Record<string, unknown>;
 
 const color = (t: RgbaTuple): ColorValue => ({ r: t[0], g: t[1], b: t[2], a: t[3] });
 
-export const slotToken = (t: unknown): ColorToken | null =>
-  t ? new ColorToken(color((t as TokenTuple)[0]), color((t as TokenTuple)[1])) : null;
+/** The one reader of a colour on the wire: the theme's own colours, a slot's, a part's and the sheet's come through it. */
+export function wireToken(t: TokenTuple): ColorToken {
+  const [light, dark, moreLight, moreDark, mediumLight, mediumDark] = (t as readonly RgbaTuple[]).map(color);
+  return new ColorToken(light, dark, moreLight, moreDark, mediumLight, mediumDark);
+}
+
+export const slotToken = (t: unknown): ColorToken | null => (t ? wireToken(t as TokenTuple) : null);
 
 export const slotInsets = (t: unknown): EdgeInsets | null => {
   if (!t) return null;
@@ -831,12 +1266,91 @@ export function buttonTheme(data: SlotData): ButtonTheme {
   return new ButtonTheme({
     controls: data.controls ? controlsTheme(data.controls as SlotData) : null,
     minWidth: slotValue<number>(data.minWidth),
-    labelWeight: slotValue<string>(data.labelWeight),
-    labelTracking: slotValue<number>(data.labelTracking),
-    outlineWidth: slotValue<number>(data.outlineWidth),
-    linkPaddingX: slotValue<number>(data.linkPaddingX),
-    outlineColor: slotToken(data.outlineColor),
-    quietFill: slotToken(data.quietFill),
+    container: slotVariantStyles(data.container),
+  });
+}
+
+/**
+ * A colour of a part look as the bridge wrote it: a token as its legs (the More legs after them where it steps up), none
+ * as `"none"`, anything else as an object, a role (`role`, and `of` for the variant it names) or a colour (`color`) at an
+ * `opacity` and laid `over` another.
+ */
+export function slotThemeColor(data: unknown): ThemeColor | null {
+  if (data === undefined || data === null) return null;
+  if (data === 'none') return ThemeColor.none;
+  if (Array.isArray(data)) return ThemeColor.fromColorToken(wireToken(data as unknown as TokenTuple));
+  const parts = data as SlotData;
+  return new ThemeColor({
+    role: slotValue<ColorRoleValue>(parts.role),
+    roleVariant: slotValue<VariantValue>(parts.of),
+    layer: slotThemeColor(parts.color),
+    // A float the server wrote in decimals, read as the single it was (C# holds the opacity as a float).
+    opacity: typeof parts.opacity === 'number' ? Math.fround(parts.opacity) : 1,
+    under: slotThemeColor(parts.over),
+  });
+}
+
+const slotCorners = (t: unknown): CornerRadii | null => {
+  if (!t) return null;
+  const [topLeft, topRight, bottomRight, bottomLeft] = t as [number, number, number, number];
+  return new CornerRadii(topLeft, topRight, bottomRight, bottomLeft);
+};
+
+/** A state's diff as the bridge wrote it. */
+export function slotPartDiff(data: unknown): PartDiff | null {
+  if (!data) return null;
+  const d = data as SlotData;
+  return new PartDiff({
+    background: slotThemeColor(d.background),
+    foreground: slotThemeColor(d.foreground),
+    borderColor: slotThemeColor(d.borderColor),
+    borderWidth: slotValue<number>(d.borderWidth),
+    elevation: slotValue<number>(d.elevation),
+    opacity: slotValue<number>(d.opacity),
+  });
+}
+
+/** A part's look as the bridge wrote it. */
+export function slotPartStyle(data: unknown): PartStyle | null {
+  if (!data) return null;
+  const d = data as SlotData;
+  return new PartStyle({
+    padding: slotInsets(d.padding),
+    background: slotThemeColor(d.background),
+    foreground: slotThemeColor(d.foreground),
+    borderColor: slotThemeColor(d.borderColor),
+    borderWidth: slotValue<number>(d.borderWidth),
+    cornerRadius: slotCorners(d.cornerRadius),
+    shape: slotValue<ShapeScaleValue>(d.shape),
+    elevation: slotValue<number>(d.elevation),
+    opacity: slotValue<number>(d.opacity),
+    role: slotValue<TypeRoleValue>(d.role),
+    type: slotType(d.type),
+    iconSize: slotValue<number>(d.iconSize),
+    transition: slotValue<TransitionSpecValue>(d.transition),
+    hover: slotPartDiff(d.hover),
+    focus: slotPartDiff(d.focus),
+    pressed: slotPartDiff(d.pressed),
+    disabled: slotPartDiff(d.disabled),
+  });
+}
+
+/** A table of part looks, one per variant, as the bridge wrote it. */
+export function slotVariantStyles(data: unknown): VariantStyles | null {
+  if (!data) return null;
+  const d = data as SlotData;
+  return new VariantStyles({
+    all: slotPartStyle(d.all),
+    primary: slotPartStyle(d.primary),
+    secondary: slotPartStyle(d.secondary),
+    destructive: slotPartStyle(d.destructive),
+    outline: slotPartStyle(d.outline),
+    ghost: slotPartStyle(d.ghost),
+    link: slotPartStyle(d.link),
+    success: slotPartStyle(d.success),
+    warning: slotPartStyle(d.warning),
+    info: slotPartStyle(d.info),
+    tertiary: slotPartStyle(d.tertiary),
   });
 }
 
@@ -846,21 +1360,11 @@ export function sheetTheme(data: SlotData): SheetTheme {
   const sheet = new SheetTheme();
   for (const [name, value] of Object.entries(data)) {
     if (!value) continue;
-    if (name === 'references') sheet.references = (value as readonly FullTokenTuple[]).map(fullToken);
-    else (sheet as unknown as Record<string, ColorToken | null>)[name] = fullToken(value as FullTokenTuple);
+    if (name === 'references') sheet.references = (value as readonly TokenTuple[]).map(wireToken);
+    else (sheet as unknown as Record<string, ColorToken | null>)[name] = wireToken(value as TokenTuple);
   }
   return sheet;
 }
-
-/** A colour on the wire with its More legs after its two, where it steps up at More (C# `ThemeBridge.Token`). */
-type FullTokenTuple = TokenTuple | readonly [RgbaTuple, RgbaTuple, RgbaTuple, RgbaTuple];
-
-/** A token with its More legs where the wire carries them: a reference tone derived against a surface that steps up
- * at More steps up with it. */
-const fullToken = (t: FullTokenTuple): ColorToken =>
-  t.length === 4
-    ? new ColorToken(color(t[0]), color(t[1]), color(t[2]), color(t[3]))
-    : new ColorToken(color(t[0]), color(t[1]));
 
 export const slotDensityPair = (data: unknown): DensityPair | null =>
   data ? new DensityPair(data as Partial<DensityPair>) : null;
@@ -1131,6 +1635,14 @@ export const slotBuilders: Record<string, (data: SlotData) => unknown> = {
 };
 
 /**
+ * What the bridge's marker `"default"` stands for, by the slot's name: the record's own fallback (C# `ThemeBridge.DefaultMarker`),
+ * which the server does not repeat in every page. A slot the payload leaves out is the theme answering none, which is not this.
+ */
+export const slotDefaults: Record<string, () => unknown> = {
+  button: () => ButtonTheme.default,
+};
+
+/**
  * The twin of C# `AppThemeExtensions`, as the static home its extension lowers to (`theme.With(…)` is
  * `AppThemeExtensions.with(theme, …)`, the receiver first): the theme with each slot it is given laid over
  * its own, member by member (`mergeSlot`), and every other member forwarded, its defaults included, as
@@ -1158,6 +1670,7 @@ export class AppThemeExtensions {
     calendar: CalendarTheme | null = null,
     markdown: MarkdownTheme | null = null,
     sortable: SortableTheme | null = null,
+    spacing: SpaceScale | null = null,
     values: readonly object[] | null = null,
   ): AppTheme {
     // A map, so a slot's name is never confused with a member every object inherits; each merge once.
@@ -1187,6 +1700,8 @@ export class AppThemeExtensions {
     let laid: ThemeValues | undefined;
     return new Proxy(theme, {
       get(target, key) {
+        // A scale is one grid and no slot to merge: the one given replaces the theme's whole.
+        if (key === 'spacing') return spacing ?? (Reflect.get(target, key, target) as SpaceScale | undefined) ?? SpaceScale.default;
         if (key === 'values' && values !== null) {
           laid ??= (Reflect.get(target, key, target) as ThemeValues).with(...values);
           return laid;

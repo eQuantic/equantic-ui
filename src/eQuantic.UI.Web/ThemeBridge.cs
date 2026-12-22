@@ -16,7 +16,7 @@ namespace eQuantic.UI.Web;
 public static class ThemeBridge
 {
     /// <summary>The theme as a single-line JSON object: surfaces, disabledOpacity, per-variant color
-    /// groups, the type scale, elevations 0–5, the shape scale, the data palette and the code palette — colors as <c>[[r,g,b,a],[r,g,b,a]]</c>
+    /// groups, the type scale, elevations 0–5, the shape scale, the spacing scale where it is not the default one, the data palette and the code palette — colors as <c>[[r,g,b,a],[r,g,b,a]]</c>
     /// light/dark tuples (with the two More legs after them where a token steps up at More), keys camelCased to match the enum-lowered names the client looks up.</summary>
     /// <param name="theme">The theme to write.</param>
     /// <param name="writeRecord">The function that writes one record of the theme's <see cref="IAppTheme.Values"/>
@@ -135,6 +135,23 @@ public static class ThemeBridge
         }
         sb.Append('}');
 
+        // The spacing scale, when the theme states another grid than the default one, each rung as the shortest text that reads
+        // back as the same float (the browser compares two scales exactly): the browser's theme answers the
+        // default where the payload carries none, so a theme with no opinion sends the payload it always sent, as the type
+        // tail and the faces do.
+        if (theme.Spacing != SpaceScale.Default)
+        {
+            sb.Append(",\"spacing\":{");
+            first = true;
+            foreach (var step in Enum.GetValues<SpaceStep>().Where(step => step != SpaceStep.None))
+            {
+                Comma(sb, ref first);
+                Key(sb, Camel(step.ToString()));
+                sb.Append(Exact(theme.Spacing.Of(step)));
+            }
+            sb.Append('}');
+        }
+
         // The colour of every kind of code token: the browser's theme answers Code from these, or a theme
         // that overrides it would colour a CodeBlock on the server and lose it once the page rendered (#936).
         sb.Append(",\"code\":{");
@@ -169,7 +186,7 @@ public static class ThemeBridge
         {
             sb.Append(',');
             Key(sb, name);
-            sb.Append(SlotJson(slot));
+            sb.Append(IsItsRecordsDefault(slot) ? $"\"{DefaultMarker}\"" : SlotJson(slot));
         }
 
         // The theme's own values (IAppTheme.Values), each under its type's full name, which is how the browser's
@@ -262,6 +279,30 @@ public static class ThemeBridge
             .Where(slot => slot.Item2 is not null)
             .Select(slot => (slot.Item1, slot.Item2!));
 
+    /// <summary>What a slot that IS its record's default is written as: the browser reads it as that default
+    /// (<c>slotDefaults</c> in <c>theme-slots.ts</c>), where a slot left out is a theme that answers none.</summary>
+    internal const string DefaultMarker = "default";
+
+    /// <summary>
+    /// The slot records that state a fallback of their own: a record with a public static <c>Default</c> of its own type
+    /// (<see cref="ButtonTheme.Default"/>). The browser holds the same value, written once from the C# one by the design
+    /// system's generator, and a component merges it under whatever the theme's slot states.
+    /// </summary>
+    internal static IEnumerable<object> Defaults() =>
+        SlotProperties()
+            .Select(slot => slot.PropertyType.GetProperty("Default", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
+            .Where(fallback => fallback is not null && SlotProperties().Any(slot => slot.PropertyType == fallback.PropertyType))
+            .Select(fallback => fallback!.GetValue(null)!);
+
+    /// <summary>
+    /// Whether the slot IS its record's <c>Default</c>. Its members are not written, since the browser holds the same value
+    /// (<see cref="Defaults"/>); the slot is written as <see cref="DefaultMarker"/>, which the browser reads as that value, so
+    /// a theme that answers it and a theme that answers none (a slot left out) stay told apart.
+    /// </summary>
+    internal static bool IsItsRecordsDefault(object slot) =>
+        slot.GetType().GetProperty("Default", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static) is { } fallback
+        && fallback.PropertyType == slot.GetType() && slot.Equals(fallback.GetValue(null));
+
     /// <summary>The members of <see cref="IAppTheme"/> that are slots: a record of the vocabulary named
     /// for what it styles (<c>ButtonTheme</c>, <c>SheetTheme</c>…).</summary>
     internal static IEnumerable<System.Reflection.PropertyInfo> SlotProperties() => SlotMembers;
@@ -285,7 +326,8 @@ public static class ThemeBridge
         var sb = new StringBuilder();
         sb.Append('{');
         var first = true;
-        foreach (var property in record.GetType().GetProperties()
+        // The members of the value: a record's static fallback (ButtonTheme.Default) is no member of any one of them.
+        foreach (var property in record.GetType().GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)
                      .Where(property => property.GetMethod is { IsPublic: true } && property.GetIndexParameters().Length == 0))
         {
             if (property.GetValue(record) is not { } value) continue;
@@ -319,6 +361,21 @@ public static class ThemeBridge
             case IReadOnlyList<ColorToken> tokens:
                 Tokens(sb, tokens);
                 break;
+            case ThemeColor themeColor:
+                ThemeColorJson(sb, themeColor);
+                break;
+            case CornerRadii corners:
+                sb.Append('[').Append(Num(corners.TopLeft)).Append(',').Append(Num(corners.TopRight)).Append(',')
+                  .Append(Num(corners.BottomRight)).Append(',').Append(Num(corners.BottomLeft)).Append(']');
+                break;
+            case TransitionSpec transition:
+                sb.Append("{\"channels\":").Append(((int)transition.Channels).ToString(CultureInfo.InvariantCulture))
+                  .Append(",\"durationMs\":").Append(Num(transition.DurationMs))
+                  .Append(",\"delayMs\":").Append(Num(transition.DelayMs))
+                  .Append(",\"easing\":{\"x1\":").Append(Exact(transition.Easing.X1)).Append(",\"y1\":").Append(Exact(transition.Easing.Y1))
+                  .Append(",\"x2\":").Append(Exact(transition.Easing.X2)).Append(",\"y2\":").Append(Exact(transition.Easing.Y2)).Append('}')
+                  .Append('}');
+                break;
             case EdgeInsets insets:
                 sb.Append('[').Append(Num(insets.Start)).Append(',').Append(Num(insets.Top)).Append(',')
                   .Append(Num(insets.End)).Append(',').Append(Num(insets.Bottom)).Append(']');
@@ -339,6 +396,65 @@ public static class ThemeBridge
         }
     }
 
+    /// <summary>
+    /// A part look's colour: a literal as the tuple a slot colour always was, so its bytes do not change; none as
+    /// <c>"none"</c>; and anything else as an object, a role (<c>role</c>, with <c>of</c> for the variant it names) or a
+    /// colour it was made of (<c>color</c>), at an <c>opacity</c> and laid <c>over</c> another. The browser reads each as the
+    /// server resolves it (<c>slotThemeColor</c>).
+    /// </summary>
+    private static void ThemeColorJson(StringBuilder sb, ThemeColor color)
+    {
+        if (color.IsNone)
+        {
+            sb.Append("\"none\"");
+            return;
+        }
+        if (color is { Token: { } literal, Under: null } && color.Opacity == 1f)
+        {
+            Token(sb, literal);
+            return;
+        }
+
+        sb.Append('{');
+        var first = true;
+        if (color.Role is { } role)
+        {
+            Comma(sb, ref first);
+            Key(sb, "role");
+            sb.Append('"').Append(Camel(role.ToString())).Append('"');
+            if (color.RoleVariant is { } variant)
+            {
+                sb.Append(",\"of\":\"").Append(Camel(variant.ToString())).Append('"');
+            }
+        }
+        else if (color.Token is { } token)
+        {
+            Comma(sb, ref first);
+            Key(sb, "color");
+            Token(sb, token);
+        }
+        else if (color.Layer is { } layer)
+        {
+            Comma(sb, ref first);
+            Key(sb, "color");
+            ThemeColorJson(sb, layer);
+        }
+        if (color.Opacity != 1f)
+        {
+            Comma(sb, ref first);
+            Key(sb, "opacity");
+            // The shortest text that reads back as the same float: four decimals of a third are another single.
+            sb.Append(Exact(color.Opacity));
+        }
+        if (color.Under is { } under)
+        {
+            Comma(sb, ref first);
+            Key(sb, "over");
+            ThemeColorJson(sb, under);
+        }
+        sb.Append('}');
+    }
+
     private static void Comma(ref bool first, StringBuilder sb) => Comma(sb, ref first);
 
     private static void Tokens(StringBuilder sb, IReadOnlyList<ColorToken> tokens)
@@ -353,21 +469,29 @@ public static class ThemeBridge
         sb.Append(']');
     }
 
-    /// <summary>A token as its light and dark legs, and its More legs after them when it steps up at
-    /// <see cref="ContrastLevel.More"/>: the twin's tile writes its contrast variants from them (#1937),
-    /// where every other colour reaches More through its theme variable.</summary>
+    /// <summary>A token as two, four or six colours: its light and dark legs, its More pair after them when it
+    /// differs from Standard at More or at Medium (the twin's tile writes its contrast variants from it, #1937,
+    /// where every other colour reaches More through its theme variable), and its Medium pair last when that is
+    /// not its More pair. <c>theme-bridge.ts</c> reads the length.</summary>
     private static void Token(StringBuilder sb, ColorToken token)
     {
         sb.Append('[');
         Color(sb, token.Light);
         sb.Append(',');
         Color(sb, token.Dark);
-        if (token.DiffersAtMore)
+        if (token.DiffersAtMore || token.DiffersAtMedium)
         {
             sb.Append(',');
             Color(sb, token.MoreLight);
             sb.Append(',');
             Color(sb, token.MoreDark);
+        }
+        if (token.DiffersAtMedium)
+        {
+            sb.Append(',');
+            Color(sb, token.MediumLight);
+            sb.Append(',');
+            Color(sb, token.MediumDark);
         }
         sb.Append(']');
     }

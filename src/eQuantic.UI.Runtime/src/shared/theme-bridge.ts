@@ -6,16 +6,22 @@
  * markup. The wire shape mirrors the generated `photonTheme`; the round-trip is pinned in vitest.
  */
 
-import { ColorToken, ThemeValues, TypeStyle, VariantColors, codeTokenColor } from './value-types';
+import { ColorToken, SpaceScale, ThemeValues, TypeStyle, VariantColors, codeTokenColor } from './value-types';
 import type { AppTheme, ShadowSpec } from './value-types';
-import type { ColorValue } from './nodes';
 import { DataPalette, DivergingScale, StatusScale } from './data-palette';
 import type { SheetTheme } from './sheet-theme';
-import { fontFamily, slotBuilders, typeStyle, type FontFamilyData, type SlotData, type TypeTuple } from './theme-slots';
-
-type RgbaTuple = readonly [number, number, number, number];
-/** A token's light and dark legs, and its More legs after them where it steps up at More (#1937). */
-type TokenTuple = readonly [RgbaTuple, RgbaTuple] | readonly [RgbaTuple, RgbaTuple, RgbaTuple, RgbaTuple];
+import {
+  fontFamily,
+  slotBuilders,
+  slotDefaults,
+  typeStyle,
+  wireToken as token,
+  type FontFamilyData,
+  type SlotData,
+  type TokenTuple,
+  type TypeTuple,
+} from './theme-slots';
+import { SPACE_STEPS } from './space-steps';
 
 /** The exact JSON `ThemeBridge.SerializeJson` emits into `window.__EQ_THEME__`. */
 export interface ThemeData {
@@ -33,6 +39,8 @@ export interface ThemeData {
   onSelection?: TokenTuple;
   elevations: ReadonlyArray<readonly [number, number, number, TokenTuple]>;
   shape: Record<string, number>;
+  /** The spacing scale, rung by rung, present only when the theme states another grid than the default one. */
+  spacing?: Record<(typeof SPACE_STEPS)[number], number>;
   /** The colour of every kind of code token, by the enum's lowered name. */
   code?: Record<string, TokenTuple>;
   /** The data palette: series and sequential as token lists, diverging as [negative, midpoint,
@@ -51,7 +59,7 @@ export interface ThemeData {
   /** The control ladder, present only when the theme answers one, with the members it names. */
   controls?: SlotData;
   /** The Button's slot, by the same rule. */
-  button?: SlotData;
+  button?: SlotData | 'default';
   /** The form controls' slots (E6b), by the same rule. */
   iconButton?: SlotData;
   input?: SlotData;
@@ -69,12 +77,6 @@ export interface ThemeData {
    * result is written, under its type's full name, revived by the record's twin on its first read. */
   values?: Record<string, unknown>;
 }
-
-const color = (t: RgbaTuple): ColorValue => ({ r: t[0], g: t[1], b: t[2], a: t[3] });
-const token = (t: TokenTuple): ColorToken =>
-  t.length === 4
-    ? new ColorToken(color(t[0]), color(t[1]), color(t[2]), color(t[3]))
-    : new ColorToken(color(t[0]), color(t[1]));
 
 /**
  * Rebuild an `AppTheme` from the serialized blob — the mirror of the generated `photonTheme` object:
@@ -127,8 +129,9 @@ export function materializeTheme(data: ThemeData): AppTheme {
   // as a theme that answers none.
   const slots: Record<string, unknown> = {};
   for (const [name, build] of Object.entries(slotBuilders)) {
-    const slot = (data as unknown as Record<string, SlotData | undefined>)[name];
-    slots[name] = slot ? build(slot) : null;
+    const slot = (data as unknown as Record<string, SlotData | 'default' | undefined>)[name];
+    // `"default"` is the record's own fallback, which the server writes as a marker; absent is a theme that answers none.
+    slots[name] = slot === 'default' ? slotDefaults[name]() : slot ? build(slot) : null;
   }
   const code: Record<string, ColorToken> = {};
   for (const [kind, value] of Object.entries(data.code ?? {})) code[kind] = token(value);
@@ -139,6 +142,8 @@ export function materializeTheme(data: ThemeData): AppTheme {
     // The theme's own records, as payloads the first read revives; a theme that sends none carries none.
     values: data.values ? ThemeValues.fromPayloads(data.values) : ThemeValues.none,
     disabledOpacity: data.disabledOpacity,
+    // The wire omits the default scale; the theme the browser holds never does.
+    spacing: data.spacing ? new SpaceScale(data.spacing) : SpaceScale.default,
     monoFamily: data.monoFamily ? fontFamily(data.monoFamily) : undefined,
     textFamily: data.textFamily ? fontFamily(data.textFamily) : undefined,
     onSelection: data.onSelection ? token(data.onSelection) : undefined,

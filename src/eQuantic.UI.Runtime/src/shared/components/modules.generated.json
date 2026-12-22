@@ -236,6 +236,7 @@
     "DateTimePicker": "DateTimePicker",
     "Dialog": "Dialog",
     "DialogAction": "DialogAction",
+    "DirectionalStep": "DirectionalStep",
     "Divider": "Divider",
     "DragItem": "zone-nodes",
     "Drawer": "Drawer",
@@ -455,10 +456,17 @@
     "SliverConstraints": "SliverConstraints",
     "SliverContext": "SliverContext",
     "SliverGeometry": "SliverGeometry",
+    "SliverGrid": "SliverGrid",
+    "SliverGridDelegate": "SliverGridDelegate",
+    "SliverGridDelegateWithFixedCrossAxisCount": "SliverGridDelegateWithFixedCrossAxisCount",
+    "SliverGridDelegateWithMaxCrossAxisExtent": "SliverGridDelegateWithMaxCrossAxisExtent",
+    "SliverGridLayout": "SliverGridLayout",
+    "SliverGridTiles": "SliverGridTiles",
     "SliverList": "SliverList",
     "SliverMainAxisGroup": "SliverMainAxisGroup",
     "SliverPersistentHeader": "SliverPersistentHeader",
     "SliverSequence": "SliverSequence",
+    "SliverWindow": "SliverWindow",
     "SortPlacement$copyElevation": "SortPlacement",
     "SortPlacement$copyOpacity": "SortPlacement",
     "SortPlacement$depthRange": "SortPlacement",
@@ -773,6 +781,20 @@
       "exports": [
         "DropZone",
         "DragItem"
+      ]
+    }
+  ],
+  "standalone": [
+    {
+      "module": "utils/regex",
+      "entry": "regex",
+      "exports": [
+        "RegexCapture",
+        "RegexGroup",
+        "RegexGroupCollection",
+        "RegexMatch",
+        "RegexMatchCollection",
+        "Regex"
       ]
     }
   ]

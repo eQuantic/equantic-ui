@@ -142,7 +142,7 @@ public class RoleBearingHostBoundsTests
         VisualNode node = name switch
         {
             "Progress" => new Progress(HugTrack()) { Label = "Uploading" },
-            "Adjustable" => new Adjustable(HugTrack(), _ => { }) { Label = "Volume" },
+            "Adjustable" => new Adjustable(HugTrack(), _ => { }, label: "Volume"),
             "LiveRegion" => new LiveRegion(HugTrack()) { Label = "Upload status" },
             "Semantics" => new Semantics(HugTrack()) { Label = "Rated 3 of 5" },
             _ => new Group(HugTrack()) { Label = "Shipping" },

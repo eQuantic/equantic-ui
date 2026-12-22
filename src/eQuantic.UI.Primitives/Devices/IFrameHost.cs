@@ -7,7 +7,7 @@ namespace eQuantic.UI.Primitives;
 /// <para>
 /// WHO it talks to is the app's, never a message's. The origins of the pages allowed to frame this
 /// one and talk to it are stated in <c>Program.cs</c> (<c>ui.AllowFrameHostOrigins(…)</c>) or in
-/// configuration (<c>EQuantic:FrameHost:AllowedOrigins</c>), and nowhere else: a message from a
+/// configuration (<c>Eq:FrameHost:AllowedOrigins</c>), and nowhere else: a message from a
 /// page of any other origin is dropped before a subscriber hears it, and <see cref="Post"/> addresses
 /// each allowed origin by name, so a page of any other origin that frames this one receives nothing.
 /// With none allowed, the service hears nothing and sends nothing.

@@ -316,10 +316,10 @@ public sealed class CodeDiff : StatefulComponent
         var modifiedScroll = new ScrollView(modifiedSurface, ScrollAxis.Horizontal)
         {
             Width = SizeValue.Fill,
-            OnViewportChanged = width =>
+            OnViewportChanged = viewport =>
             {
-                if (MathF.Abs(width - _modifiedWidth) < 1) return;
-                SetState(() => _modifiedWidth = width);
+                if (MathF.Abs(viewport.Width - _modifiedWidth) < 1) return;
+                SetState(() => _modifiedWidth = viewport.Width);
             },
         };
 
@@ -367,10 +367,10 @@ public sealed class CodeDiff : StatefulComponent
             var originalScroll = new ScrollView(originalSurface, ScrollAxis.Horizontal)
             {
                 Width = SizeValue.Fill,
-                OnViewportChanged = width =>
+                OnViewportChanged = viewport =>
                 {
-                    if (MathF.Abs(width - _originalWidth) < 1) return;
-                    SetState(() => _originalWidth = width);
+                    if (MathF.Abs(viewport.Width - _originalWidth) < 1) return;
+                    SetState(() => _originalWidth = viewport.Width);
                 },
             };
             var originalSide = new Row(gap: 0) { Width = SizeValue.Fill, Cross = CrossAlign.Start };
@@ -405,10 +405,10 @@ public sealed class CodeDiff : StatefulComponent
                     if (MathF.Abs(offset - _offset) < 1) return;
                     SetState(() => _offset = offset);
                 },
-                OnViewportChanged = height =>
+                OnViewportChanged = viewport =>
                 {
-                    if (MathF.Abs(height - _viewport) < 1) return;
-                    SetState(() => _viewport = height);
+                    if (MathF.Abs(viewport.Height - _viewport) < 1) return;
+                    SetState(() => _viewport = viewport.Height);
                 },
             });
         }
