@@ -7,9 +7,9 @@ using FluentAssertions;
 namespace eQuantic.UI.Native.Engine.Tests;
 
 /// <summary>
-/// Every node type of the vocabulary that declares a size of its own is read as SIZED by the flex
-/// pass's classifier, <c>MeasureVisitor.DeclaredSizeKind</c>, on each axis it declares one. On the
-/// main axis that answer decides whether a Flexible's child keeps its size inside the slot, as the
+/// Every node type of the vocabulary that declares a size of its own is read as SIZED by the
+/// vocabulary's one classifier, <see cref="DeclaredSize"/>, which the flex pass and the web's slot ask, on each axis it
+/// declares one. On the main axis that answer decides whether a Flexible's child keeps its size inside the slot, as the
 /// web keeps it, or is pinned to the slot; on the cross axis, whether a line that stretches may
 /// override the child's size, which CSS never does to an explicit one.
 /// <para>
@@ -22,12 +22,8 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// <see cref="SizeValue"/> of its own, through a style it carries, or as a number its constructor
 /// demands, is asked about, and the next one cannot be missed silently.
 /// </para>
-/// <para>
-/// The classifier is looked up by name rather than called, so this same test also runs against the
-/// classifier as it stood before, which is how it was shown to fail there.
-/// </para>
 /// </summary>
-public class DeclaredSizeKindCoverageTests
+public class DeclaredSizeCoverageTests
 {
     /// <summary>Each node type that declares a size, with each axis it declares one on.</summary>
     public static IEnumerable<object[]> SizedNodes() =>
@@ -66,14 +62,14 @@ public class DeclaredSizeKindCoverageTests
 
         if (Declaration(type, horizontal)!.Value.BySizeValue)
         {
-            DeclaredSizeKind(Declared(type, horizontal, 320), horizontal).Should()
+            DeclaredSize.KindOf(Declared(type, horizontal, 320), horizontal).Should()
                 .Be(SizeKind.Fixed, $"a {typeName} with a fixed {axis} declares that {axis}");
-            DeclaredSizeKind(Declared(type, horizontal, SizeValue.Fill), horizontal).Should()
+            DeclaredSize.KindOf(Declared(type, horizontal, SizeValue.Fill), horizontal).Should()
                 .Be(SizeKind.Fill, $"a {typeName} that fills declares no size of its own");
         }
         else
         {
-            DeclaredSizeKind(Declared(type, horizontal, 320), horizontal).Should()
+            DeclaredSize.KindOf(Declared(type, horizontal, 320), horizontal).Should()
                 .Be(SizeKind.Fixed, $"a {typeName}'s constructor demands its {axis}");
         }
     }
@@ -106,7 +102,7 @@ public class DeclaredSizeKindCoverageTests
         outer.Adopt(new LayoutNode(declared));
 
         SizedBy(outer).Source.Should().BeSameAs(declared, $"a {typeName} takes the size of what it holds");
-        DeclaredSizeKind(SizedBy(outer).Source, horizontal: true).Should().Be(SizeKind.Fixed);
+        DeclaredSize.KindOf(SizedBy(outer).Source, horizontal: true).Should().Be(SizeKind.Fixed);
     }
 
     /// <summary>
@@ -122,7 +118,7 @@ public class DeclaredSizeKindCoverageTests
             new LayoutContext(PhotonTheme.Instance, ApproximateTextMeasurer.Instance));
 
         SizedBy(measured).Source.Should().BeSameAs(arm);
-        DeclaredSizeKind(SizedBy(measured).Source, horizontal: true).Should().Be(SizeKind.Fixed);
+        DeclaredSize.KindOf(SizedBy(measured).Source, horizontal: true).Should().Be(SizeKind.Fixed);
     }
 
     /// <summary>Where a node type declares its size on an axis: a member of its own named for the axis (or
@@ -198,15 +194,5 @@ public class DeclaredSizeKindCoverageTests
         var method = visitor.GetMethod("SizedBy", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)
                      ?? throw new InvalidOperationException("MeasureVisitor.SizedBy is gone; point this test at what replaced it.");
         return (LayoutNode)method.Invoke(null, [measured])!;
-    }
-
-    private static SizeKind DeclaredSizeKind(VisualNode node, bool horizontal)
-    {
-        var visitor = typeof(LayoutEngine).Assembly.GetType("eQuantic.UI.Native.Framework.MeasureVisitor", throwOnError: true)!;
-        var method = visitor.GetMethod("DeclaredSizeKind",
-                         BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance)
-                     ?? throw new InvalidOperationException("MeasureVisitor.DeclaredSizeKind is gone; point this test at what replaced it.");
-        var target = method.IsStatic ? null : RuntimeHelpers.GetUninitializedObject(visitor);
-        return (SizeKind)method.Invoke(target, [node, horizontal])!;
     }
 }

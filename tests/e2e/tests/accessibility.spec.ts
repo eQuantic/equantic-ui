@@ -63,6 +63,7 @@ const known: Record<string, Record<string, string>> = {
   '/recovery-codes': layout,
   '/rows': layout,
   '/server-data': layout,
+  '/shares': layout,
   '/sheet': { ...layout, 'aria-required-children': reason.rows },
   '/sheet-goldens': { ...layout, 'aria-required-children': reason.rows },
   '/table': { ...layout, 'aria-required-children': reason.rows },

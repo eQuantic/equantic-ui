@@ -106,6 +106,9 @@
          browser is held to. Compiled in rather than copied, as the two above are. -->
     <Compile Include="..\..\samples\DefaultUIDashboard\Screens\SheetGoldens.cs" Link="Samples\SheetGoldens.cs" />
     <Compile Include="..\..\samples\DefaultUIDashboard\Screens\SheetGoldenTheme.cs" Link="Samples\SheetGoldenTheme.cs" />
+    <!-- What a Flexible gives its child (#2590): the cases the browser measures on the dashboard's /shares are the ones
+         AFlexiblesChildFillsItsShareTests lays out, against one table. -->
+    <Compile Include="..\..\samples\DefaultUIDashboard\Screens\SharesScreen.cs" Link="Samples\SharesScreen.cs" />
   </ItemGroup>
 
   <ItemGroup>

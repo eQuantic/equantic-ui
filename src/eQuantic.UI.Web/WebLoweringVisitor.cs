@@ -162,7 +162,7 @@ internal sealed partial class WebLoweringVisitor(
             if (node is not UiComponent) _placing = null;
         }
         var mark = _naming.Begin();
-        var lowered = Decorate(node, node.Accept(this, horizontalAxis));
+        var lowered = InSlot(node, () => Decorate(node, node.Accept(this, horizontalAxis)));
         if (lowered is not null) Settle(node, lowered, mark);
         return lowered;
     }

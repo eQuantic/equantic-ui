@@ -23,6 +23,7 @@ import { adaptiveGateOpen, atomizeEntries, hashDeclaration } from '../style-atom
 import type { VisualNodeValue } from '../nodes';
 import { collectBuilds, declarerAmong, lowerRecorded, patchableAt, replay, type LoweredRecord } from '../lowered-records';
 import { strategyOf, type LoweringContext } from './registry';
+import { inSlot, standInSlot, standsInSlot } from './slot';
 
 /**
  * The contained failure as DOM — for the seams that own a whole tree rather than a node inside one:
@@ -342,7 +343,7 @@ export function lowerNode(
   const position = node.nodeKind === 'component' ? context.frame?.elementAt(node) : null;
   const mark = beginParts();
   const lowered = !position
-    ? decorate(node, lowerNodeKind(node, context, horizontalAxis, path))
+    ? inSlot(node, () => decorate(node, lowerNodeKind(node, context, horizontalAxis, path)))
     : lowerRecorded(position, inputsOf(context, horizontalAxis, path), () =>
         decorate(node, lowerNodeKind(node, context, horizontalAxis, path)),
       );
@@ -375,6 +376,8 @@ interface WalkAmbients {
   readonly inDisabledControl: boolean;
   readonly inControl: boolean;
   readonly enclosingGates: readonly string[];
+  /** Whether it stands in a `Flexible`'s slot (slot.ts). */
+  readonly inSlot: boolean;
 }
 
 /**
@@ -418,7 +421,7 @@ function inputsOf(context: LoweringContext, horizontalAxis: boolean | null, path
 
 function walkAmbients(): WalkAmbients {
   const { placing, simulatedState, inDisabledControl, inControl, enclosingGates } = walkState;
-  return { placing, simulatedState, inDisabledControl, inControl, enclosingGates };
+  return { placing, simulatedState, inDisabledControl, inControl, enclosingGates, inSlot: standsInSlot() };
 }
 
 function setWalkAmbients(ambients: WalkAmbients): void {
@@ -427,6 +430,7 @@ function setWalkAmbients(ambients: WalkAmbients): void {
   walkState.inDisabledControl = ambients.inDisabledControl;
   walkState.inControl = ambients.inControl;
   walkState.enclosingGates = ambients.enclosingGates;
+  standInSlot(ambients.inSlot);
 }
 
 /**

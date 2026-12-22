@@ -22,6 +22,7 @@ import { positionOf } from '../node-states';
 import { reachedInto } from '../lowered-records';
 import type { LoweringContext, LoweringStrategy } from './registry';
 import { BORDER_ALL, SIMULATED_FOCUSED, SIMULATED_HOVERED, SIMULATED_PRESSED, appendAtomic, appendDiff, appendEntries, applyDiff, asSize, atomicAttrs, backgroundEntries, borderWidthEntries, chordId, comboboxOf, cssCursor, diffEntries, edge, element, isZeroRadii, laidOver, motionTransition, paddingEntries, partialBorder, prependClass, px, radiusValue, rigid, shadowList, shift, sidesAreAll, sizeValue, textControlOf, lentControlOf, transformValue, transitionValue, type StyleEntries } from './styles';
+import { CELL, isLayoutTransparent, lowerSlotted, outsideTheSlot } from './slot';
 import { buildsItsOwnNode, decorate, frameOf, liveInEnclosingArms, lowerNode, pathScope, showLayer, walkState, type PlaceRule } from './walk';
 
 /** The C# `Anchored.MotionLiftDp` twin — the open/close nudge toward the anchor. */
@@ -366,54 +367,11 @@ function lowerResolvedLayer(
 
 /**
  * What a stack's layer draws, seen through every wrapper the vocabulary calls layout-transparent (C# `LayerCore`,
- * which reads `IsLayoutTransparent`): the node those wrappers stand in for. Its cases are the C# set, compared with
- * it by `TheBrowsersLayerCore_SeesThroughEveryTransparentWrapper`.
+ * which reads `IsLayoutTransparent`): the node those wrappers stand in for.
  */
 function layerCore(node: VisualNodeValue): VisualNodeValue {
-  switch (node.nodeKind) {
-    case 'pressable':
-    case 'adjustable':
-    case 'progress':
-    case 'liveRegion':
-    case 'group':
-    case 'mergeSemantics':
-    case 'excludeSemantics':
-    case 'labelPart':
-    case 'descriptionPart':
-    case 'semantics':
-    case 'hoverable':
-    case 'dropTarget':
-    case 'contextTarget':
-    case 'listener':
-    case 'rawGestureDetector':
-    case 'sortable':
-    case 'sortableItem':
-    case 'dropZone':
-    case 'dragItem':
-    case 'simulated':
-    case 'opacityMask':
-    case 'layoutId':
-    case 'inFlow':
-    case 'inView':
-    case 'flexible':
-    case 'loopMotion':
-    case 'safeArea':
-    case 'draggable':
-    case 'dragDismiss':
-    case 'link':
-    case 'pinned':
-    case 'presence':
-    case 'shortcut':
-    case 'focus':
-    case 'focusScope':
-    case 'codeSurface':
-    case 'sheetSurface': {
-      const child = (node as unknown as { child?: VisualNodeValue | null }).child;
-      return child ? layerCore(child) : node;
-    }
-    default:
-      return node;
-  }
+  const { child } = node as { child?: VisualNodeValue | null };
+  return child && isLayoutTransparent(node) ? layerCore(child) : node;
 }
 
 /**
@@ -1023,6 +981,9 @@ export function lowerFlexible(
   // writes it — `0%` would size an item that never grows at nothing. The basis is a length like any
   // other, so it goes through `px`, the twin of TokenCss.Px: written raw, a basis of 540.125 was
   // `540.125px` here and `540.13px` on the server, two classes for one style (#692).
+  //
+  // The item is a grid of one cell, so a child without a size of its own fills it on both axes and a fixed one keeps
+  // its size (#2590); slot.ts carries it through the wrappers around the child.
   const basis =
     flexible.basis !== undefined && flexible.basis > 0
       ? px(flexible.basis)
@@ -1031,6 +992,7 @@ export function lowerFlexible(
         : '0%';
   const shrink = flexible.shrink ?? 1;
   const node = element('div', {
+    ...CELL,
     flex: `${flexible.flex} ${shrink} ${basis}`,
     // Spec B14: weight changes animate; the component omits the flag on a regression (snap).
     transition:
@@ -1040,7 +1002,7 @@ export function lowerFlexible(
     'min-width': horizontalAxis !== false ? '0' : undefined,
     'min-height': horizontalAxis === false ? '0' : undefined,
   });
-  const child = lowerNode(flexible.child, context, horizontalAxis, path + '/0');
+  const child = lowerSlotted(() => lowerNode(flexible.child, context, horizontalAxis, path + '/0'));
   if (child) node.children.push(child);
   return node;
 }
@@ -1070,7 +1032,7 @@ export function lowerAnchored(node: AnchoredNode, context: LoweringContext, path
   let describedBy: string | null = null;
   let hoverPanel: HtmlNode | null = null;
   if (node.describesAnchor === true && node.openOnHover === true) {
-    hoverPanel = buildAnchorPanel(node, context, path);
+    hoverPanel = outsideTheSlot(() => buildAnchorPanel(node, context, path));
     const words = wordsOf(hoverPanel);
     describedBy = words.length > 0 ? `eq-tip-${hashDeclaration(words)}` : `eq-tip-at-${pathScope(path)}`;
   }
@@ -1129,7 +1091,7 @@ export function lowerAnchored(node: AnchoredNode, context: LoweringContext, path
     host.children.push(anchor);
   }
   if (node.openOnHover === true) {
-    hoverPanel ??= buildAnchorPanel(node, context, path);
+    hoverPanel ??= outsideTheSlot(() => buildAnchorPanel(node, context, path));
     if (describedBy) {
       hoverPanel.attributes['role'] = 'tooltip';
       hoverPanel.attributes['id'] = describedBy;
@@ -1156,24 +1118,20 @@ export function lowerAnchored(node: AnchoredNode, context: LoweringContext, path
       });
 
     // Mega-menu dimming (C# twin): scrimStyle paints the outside-tap scrim as a full Box.
-    const scrim = lowerNode(
-      {
-        nodeKind: 'pressable',
-        child: {
-          nodeKind: 'box',
-          style: {
-            ...(node.scrimStyle ?? {}),
-            width: { kind: 'fill', value: 0 },
-            height: { kind: 'fill', value: 0 },
-          },
+    const veil = {
+      nodeKind: 'pressable',
+      child: {
+        nodeKind: 'box',
+        style: {
+          ...(node.scrimStyle ?? {}),
+          width: { kind: 'fill', value: 0 },
+          height: { kind: 'fill', value: 0 },
         },
-        onPressed: node.onDismiss,
-        label: 'Dismiss',
-      } as unknown as VisualNodeValue,
-      context,
-      null,
-      path + '/s',
-    );
+      },
+      onPressed: node.onDismiss,
+      label: 'Dismiss',
+    } as unknown as VisualNodeValue;
+    const scrim = outsideTheSlot(() => lowerNode(veil, context, null, path + '/s'));
     if (scrim) {
       const existing = scrim.attributes['class'];
       scrim.attributes['class'] = existing ? `${existing} eq-anchor-scrim` : 'eq-anchor-scrim';
@@ -1191,7 +1149,7 @@ export function lowerAnchored(node: AnchoredNode, context: LoweringContext, path
     }
   }
 
-  const openPanel = buildAnchorPanel(node, context, path);
+  const openPanel = outsideTheSlot(() => buildAnchorPanel(node, context, path));
   if (panelId) {
     // A panel holding a COMPOSITE (C15's calendar) is a dialog: focus moves INTO it, so its rows
     // are not items the trigger's activedescendant can point at.
@@ -1431,6 +1389,8 @@ export function lowerPinned(node: PinnedNode, context: LoweringContext, path: st
     // (elevation carries 1–5) would out-stack the pinned header and scroll straight over it.
     // FLOATING chrome is a band above PINNED chrome, so two of them on one page do not tie.
     'z-index': float ? FLOATING_CHROME_LAYER : PINNED_LAYER,
+    // As tall as its content whatever holds it, since it travels inside its parent (C# twin, #2590).
+    height: float ? undefined : 'fit-content',
     // Spec S6 (C# twin): the scrolled swap GLIDES instead of flipping in one frame.
     transition: node.transition ? transitionValue(node.transition) : undefined,
   });

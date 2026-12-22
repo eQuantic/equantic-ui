@@ -6,6 +6,10 @@ namespace eQuantic.UI.Primitives;
 /// let go at the end of its parent. Vertical scrolling, CSS <c>position: sticky; top</c> on the web and the
 /// layout's own pin on Photon, which draws it where the web does at every scroll offset. A <see cref="Float"/>
 /// header is fixed chrome instead, out of the flow.
+/// <para>
+/// It is as tall as its child whatever holds it: a rail in a <see cref="Flexible"/>'s share, or in a row that stretches,
+/// travels inside the height it was given instead of filling it (#2590).
+/// </para>
 /// </summary>
 public sealed class Pinned : SingleChildNode
 {

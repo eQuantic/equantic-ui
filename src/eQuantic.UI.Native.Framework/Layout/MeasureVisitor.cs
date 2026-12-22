@@ -158,10 +158,12 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
 
     // Spec S7: a Pinned is measured in flow, like the wrapper it is; where it is DRAWN is decided after
     // the scroll view's measure (PinSticky), once the offset is known. A floating one is fixed chrome, out
-    // of the flow (MeasureFloating).
+    // of the flow (MeasureFloating). One in flow is as tall as its content whatever holds it, the web's
+    // `height: fit-content`: it travels inside its parent, and one as tall as its parent has nowhere to go (#2590).
     public LayoutNode Visit(Pinned node, MeasureState s) => node.Float
         ? MeasureFloating(node, _ctx, s.At)
-        : MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
+        : MeasureWrapper(node, node.Child,
+            s.Constraints with { Height = s.Constraints.Height.Released().DecidedByContent(true) }, _ctx, s.At);
 
     /// <summary>
     /// A floating <see cref="Pinned"/>, the web's <c>position: fixed; left: 0; right: 0</c>: its child is laid out

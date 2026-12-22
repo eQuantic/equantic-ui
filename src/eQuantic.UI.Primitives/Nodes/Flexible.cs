@@ -1,6 +1,20 @@
 namespace eQuantic.UI.Primitives;
 
-/// <summary>Marks a flex child that shares LEFTOVER main-axis space by weight (spec A2 <c>Flex(n)</c>).</summary>
+/// <summary>
+/// Marks a flex child that shares LEFTOVER main-axis space by weight (spec A2 <c>Flex(n)</c>).
+/// <para>
+/// Its share is a slot, and a child that states no size of its own FILLS the slot on both axes, on every target: down as
+/// well as across, a button and a text as well as a box (#2590). On the cross axis the slot is as large as the container
+/// makes it, its own extent under <see cref="CrossAlign.Stretch"/> and the child's size under the other alignments. A
+/// child that states a size keeps it, from the slot's start, and a <see cref="Pinned"/> its content's height.
+/// </para>
+/// <para>
+/// Flutter's <c>Flexible</c> is loose by default and <c>Expanded</c> is the tight one. Here the one node is tight, on
+/// both axes, which is what a flex item is on the web and what a share of the room is for. A child that must keep its
+/// content's size is put in a <see cref="Row"/>, a <see cref="Column"/> or a <see cref="Stack"/>, which fills the slot
+/// and aligns it there.
+/// </para>
+/// </summary>
 public sealed class Flexible : SingleChildNode
 {
     public override string NodeKind => "flexible";
