@@ -426,6 +426,32 @@ public class DialogsAndNoticesTakeTheDevelopersContentTests
     private static Variant Tint(Target target, VisualNode avatar) =>
         target == Target.Web ? TintOnTheWeb(avatar) : TintOnPhoton(avatar);
 
+    /// <summary>The widths Chrome gives a small avatar's letters: "MWM" is 28.2 dp in a circle of 24, "WW" 20.2.</summary>
+    private sealed class AsWideAsChromes : ITextMeasurer
+    {
+        public TextMeasurement Measure(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines)
+        {
+            var natural = content switch { "MWM" => 28.2f, "WW" => 20.2f, _ => throw new ArgumentException(content) };
+            return new TextMeasurement(MathF.Min(natural, maxWidth), style.LineHeight, style.LineHeight,
+                [new MeasuredLine(MathF.Min(natural, maxWidth), natural > maxWidth)]);
+        }
+    }
+
+    /// <summary>Letters wider than the circle end at its edge, where they are cut, and those that fit stand in its middle, as
+    /// the web draws both (#2596).</summary>
+    [Theory]
+    [InlineData("MWM", 0, 24)]
+    [InlineData("WW", 1.9, 20.2)]
+    public void AnAvatarsLetters_StayInsideItsCircle(string letters, float start, float width)
+    {
+        var laid = LayoutEngine.Layout(new Avatar(letters, SizeVariant.Small), 24, 24, new LayoutContext(Theme, new AsWideAsChromes()));
+
+        var text = laid;
+        while (text.Source is not Text) text = text.Children.Single();
+        text.Bounds.X.Should().BeApproximately(start, 0.01f);
+        text.Bounds.Width.Should().BeApproximately(width, 0.01f);
+    }
+
     [Theory]
     [InlineData(Target.Web)]
     [InlineData(Target.Photon)]
