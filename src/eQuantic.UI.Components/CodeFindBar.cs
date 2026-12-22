@@ -84,7 +84,7 @@ internal static class CodeFindBar
         return Keyed(Coat(theme, bar, SizeValue.Hug), editor, IsFind, act);
     }
 
-    /// <summary>What a field over the code wears, the find's and the go-to's: a surface of its own, so the code under
+    /// <summary>What a field over the code wears, the find's, the go-to's and the rename's: a surface of its own, so the code under
     /// it does not show through.</summary>
     internal static Box Coat(IAppTheme theme, VisualNode child, SizeValue width) => new(new BoxStyle
     {

@@ -313,6 +313,12 @@
   <data name="NoReferences" xml:space="preserve">
     <value>No references found</value>
   </data>
+  <data name="NewName" xml:space="preserve">
+    <value>New name</value>
+  </data>
+  <data name="CannotRename" xml:space="preserve">
+    <value>This cannot be renamed</value>
+  </data>
   <data name="FoldLines" xml:space="preserve">
     <value>Fold lines {0} to {1}</value>
   </data>

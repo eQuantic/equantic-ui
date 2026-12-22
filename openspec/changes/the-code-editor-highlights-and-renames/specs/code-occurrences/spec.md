@@ -3,7 +3,8 @@
 ### Requirement: The places of the name at the caret are washed
 
 Once the caret has rested on a name for the session's delay, the editor SHALL wash every place its provider
-answers for it, on both targets. A place that writes the name SHALL be washed apart from one that reads it. The
+answers for it, on both targets. The names SHALL keep a contrast of 4.5 to 1 through the washes in the SDK's own
+theme. A place that writes the name SHALL be washed apart from one that reads it. The
 washes SHALL stand under the marks the person asked for: the find's matches, the brackets and the selection.
 
 #### Scenario: Read and written
@@ -42,7 +43,8 @@ left the name, or after an edit, SHALL be dropped.
 
 The providers SHALL be asked in the order the app gave them, and the first that answers anything but null SHALL be
 taken, an empty answer included. One that throws SHALL be reported through `Failed` and counted as null. With no
-provider, the places SHALL be those of the same word in the text, whole and in the same case.
+provider, or when none answers, the places SHALL be those of the same word in the text, whole and in the same
+case.
 
 #### Scenario: A provider that is not for this name
 

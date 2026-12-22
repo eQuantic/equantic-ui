@@ -67,12 +67,12 @@ internal sealed class CodeSearchPattern
     /// (<c>$1</c>, <c>${name}</c>, <c>$&amp;</c>, <c>$$</c>), once <c>\n</c>, <c>\t</c> and <c>\\</c> are the line
     /// break, the tab and the backslash a one-line field has no other way to hold.
     /// </summary>
-    public List<CodeRewrite> Rewrites(CodeDocument document, string replacement)
+    public List<CodeTextEdit> Rewrites(CodeDocument document, string replacement)
     {
-        var rewrites = new List<CodeRewrite>();
+        var rewrites = new List<CodeTextEdit>();
         var written = _search.IsRegex ? Unescaped(replacement) : replacement;
         Walk(document, (range, match) =>
-            rewrites.Add(new CodeRewrite(range, _search.IsRegex && match is not null ? match.Result(written) : written)));
+            rewrites.Add(new CodeTextEdit(range, _search.IsRegex && match is not null ? match.Result(written) : written)));
         if (Error is not null) rewrites.Clear();
         return rewrites;
     }

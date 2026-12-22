@@ -730,9 +730,7 @@ public sealed class CodeGoTo
         if (places.Count == 0)
         {
             if (muted) return;
-            var word = _editor.Definitions.WordUnder(at) ?? (at.Column > 0
-                ? _editor.Definitions.WordUnder(at with { Column = at.Column - 1 })
-                : null);
+            var word = _editor.Document.NameAt(at);
             _notFound = new CodeGoToNotFound(mode, kind, at, word is { } found ? _editor.Document.TextIn(found) : "");
             Changed?.Invoke();
             return;

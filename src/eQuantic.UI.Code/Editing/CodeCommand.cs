@@ -275,4 +275,10 @@ public enum CodeCommand
     ReplaceAll,
     /// <summary>Every match selected, a caret each. Claims nothing with the bar closed, or with no match.</summary>
     SelectAllMatches,
+
+    // ---- rename (#1121) ---------------------------------------------------------------------------------
+
+    /// <summary>The name at the caret given another, in a field at it. Claims nothing in a read-only editor, with no
+    /// <see cref="CodeRename.Providers"/>, or where the host draws no field (<see cref="CodeRename.HasField"/>).</summary>
+    Rename,
 }

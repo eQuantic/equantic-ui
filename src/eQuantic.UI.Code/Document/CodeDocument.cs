@@ -234,6 +234,14 @@ public sealed class CodeDocument
         return new CodeRange(here with { Column = start }, here with { Column = end });
     }
 
+    /// <summary>The word a caret at <paramref name="position"/> is on, the one after it before the one it ends, or null
+    /// when it touches none: the name a language service is asked about.</summary>
+    internal CodeRange? NameAt(CodePosition position)
+    {
+        var word = WordAt(position);
+        return !word.IsEmpty && IsWordChar(_lines[word.Start.Line][word.Start.Column]) ? word : null;
+    }
+
     /// <summary>The leading whitespace of a line — what a new line inherits (auto-indent).</summary>
     public string IndentOf(int line)
     {

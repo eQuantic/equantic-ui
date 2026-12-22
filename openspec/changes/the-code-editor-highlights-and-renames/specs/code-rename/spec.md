@@ -1,15 +1,16 @@
 ## ADDED Requirements
 
-### Requirement: F2 opens a field over the name
+### Requirement: F2 opens a field at the name
 
 `CodeCommand.Rename`, F2 in both conventions, SHALL ask the providers where the name at the caret is, and open a
-field over it holding the name. A provider with nothing to say SHALL leave it to the word at the caret. The field
-SHALL take the keyboard with the name selected, or with the part of it the person had selected.
+field under it holding the name, or over it where the view has no room below, inside the editor. When no provider
+has anything to say, the word at the caret SHALL be the name. The field SHALL take the keyboard with the whole name
+selected.
 
 #### Scenario: Opening
 
 - **WHEN** F2 is pressed with the caret in `_amounts`
-- **THEN** a field stands over it with `_amounts` selected, and the keyboard is in it
+- **THEN** a field stands under it with `_amounts` selected, and the keyboard is in it
 
 #### Scenario: The code is left alone
 
@@ -33,8 +34,8 @@ the key SHALL go on to the app.
 
 ### Requirement: Enter writes what the provider answers, as one undo step
 
-Accepting SHALL ask for the edits of the new name and write those of the editor's document as one undo step, the
-caret staying on the name. A name that did not change, or that is blank, SHALL close the field and ask nothing.
+Accepting SHALL ask for the edits of the new name, the provider that said where the name is first, and write those
+of the editor's document as one undo step, the caret staying on the name. A name that did not change, or that is blank, SHALL close the field and ask nothing.
 The app SHALL be told of the change as it is of a key's.
 
 #### Scenario: One undo
@@ -60,7 +61,8 @@ editor's own are written. The editor SHALL open and change no other document.
 ### Requirement: A refusal says why and writes nothing
 
 A provider that refuses, before the field opens or after Enter, SHALL have its reason shown at the caret, and
-nothing SHALL be written. The next provider SHALL be asked first when there is one. An answer whose edits overlap or
+nothing SHALL be written. The next provider SHALL be asked first when there is one. The reason SHALL stand until
+a key is pressed, the caret moves, the text changes or the keyboard leaves. An answer whose edits overlap or
 fall outside the document SHALL write nothing and be reported through `Failed`.
 
 #### Scenario: A keyword
@@ -75,10 +77,16 @@ fall outside the document SHALL write nothing and be reported through `Failed`.
 
 ### Requirement: A rename ends when the code moves under it
 
-The caret moving, the text changing or the keyboard leaving the field SHALL end a rename, while it is asked for and
-while its field shows, and an answer that comes after SHALL be dropped.
+The text changing or the caret leaving the name SHALL end a rename, while it is asked for and while its field shows,
+and an answer that comes after SHALL be dropped. The code taking the keyboard back, by a press on the name itself too,
+SHALL close the field. The keyboard going anywhere else SHALL leave it open.
 
 #### Scenario: An edit while the provider works
 
 - **WHEN** Enter was pressed and the app changes the text before the provider answers
 - **THEN** the answer is dropped and nothing of it is written
+
+#### Scenario: Another window
+
+- **WHEN** the person goes to another window with the field open and comes back
+- **THEN** the field is still there with what was typed

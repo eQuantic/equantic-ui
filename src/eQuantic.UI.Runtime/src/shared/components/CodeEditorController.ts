@@ -5,6 +5,7 @@ import { CodeCompletion } from "./CodeCompletion";
 import { CodeDefinitions } from "./CodeDefinitions";
 import { CodeDiagnostics } from "./CodeDiagnostics";
 import { CodeDocument } from "./CodeDocument";
+import { CodeDocumentEdit } from "./CodeDocumentEdit";
 import { CodeEdit } from "./CodeEdit";
 import { CodeFind } from "./CodeFind";
 import { CodeFolding } from "./CodeFolding";
@@ -21,10 +22,11 @@ import { CodeLanguages } from "./CodeLanguages";
 import { CodeLineAdvances } from "./CodeLineAdvances";
 import { CodeLineCells } from "./CodeLineCells";
 import { CodeLocation } from "./CodeLocation";
+import { CodeOccurrences } from "./CodeOccurrences";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
 import { CodeReferences } from "./CodeReferences";
-import { CodeRewrite } from "./CodeRewrite";
+import { CodeRename } from "./CodeRename";
 import { CodeRows } from "./CodeRows";
 import { CodeSearch } from "./CodeSearch";
 import { CodeSearchPattern } from "./CodeSearchPattern";
@@ -36,6 +38,7 @@ import { CodeSnippetSession } from "./CodeSnippetSession";
 import { CodeSnippetStop } from "./CodeSnippetStop";
 import { CodeStep } from "./CodeStep";
 import { CodeSymbols } from "./CodeSymbols";
+import { CodeTextEdit } from "./CodeTextEdit";
 
 export class CodeEditorController {
     constructor(text: string = '', language: any = null) {
@@ -57,7 +60,10 @@ export class CodeEditorController {
         this.jumpList = null!;
         this.folding = null!;
         this.find = null!;
+        this.occurrences = null!;
+        this.rename = null!;
         this.openRequested = null;
+        this.editRequested = null;
         this._view = new Rect();
         this._scrollVersion = 0;
         this.verticalScroll = null;
@@ -111,6 +117,8 @@ export class CodeEditorController {
         this.jumpList = new CodeJumpList(this);
         this.folding = new CodeFolding(this);
         this.find = new CodeFind(this);
+        this.occurrences = new CodeOccurrences(this);
+        this.rename = new CodeRename(this);
         this.folding.check();
     }
 
@@ -132,7 +140,10 @@ export class CodeEditorController {
     jumpList!: CodeJumpList;
     folding!: CodeFolding;
     find!: CodeFind;
+    occurrences!: CodeOccurrences;
+    rename!: CodeRename;
     openRequested!: ((codeLocation: CodeLocation) => void) | null;
+    editRequested!: ((value: CodeDocumentEdit[]) => void) | null;
     _view!: Rect;
     _scrollVersion!: number;
     verticalScroll!: ScrollRequest | null;
@@ -380,6 +391,10 @@ export class CodeEditorController {
         return this.openRequested?.(place);
     }
 
+    requestEdits(edits: CodeDocumentEdit[]) {
+        return this.editRequested?.(edits);
+    }
+
     revealInCenter(position: CodePosition) {
         return this.center(position, false);
     }
@@ -613,6 +628,7 @@ export class CodeEditorController {
     }
 
     leaveCode() {
+        this.rename.dismiss();
         this.completion.dismiss();
         this.hover.dismiss();
         this.signatureHelp.dismiss();
@@ -648,13 +664,18 @@ export class CodeEditorController {
     handleKey(key: string, modifiers: number, convention: $KeyboardConventionValue, clipboard: any) {
         if (!CodeKeymap.isModifierKey(key)) {
             this.definitions.clearLink();
-            if (this.goTo.unsay() && key === 'Escape' && modifiers === 0) return true;
+            if (this.unsay() && key === 'Escape' && modifiers === 0) return true;
         }
         return this.goTo.isOpen ? this.goTo.key(key, modifiers) : CodeKeymap.handle(this, key, modifiers, convention, clipboard);
     }
 
     claimsEscape(convention: $KeyboardConventionValue) {
-        return !(this.goTo.notFound == null) || this.goTo.isOpen || CodeKeymap.claims(this, KeyChord.escape, convention);
+        return !(this.goTo.notFound == null) || !(this.rename.refusal == null) || this.goTo.isOpen || CodeKeymap.claims(this, KeyChord.escape, convention);
+    }
+
+    unsay() {
+        let found = this.goTo.unsay();
+        return this.rename.unsay() || found;
     }
 
     execute(command: $CodeCommandValue, clipboard: any = null) {
@@ -806,6 +827,8 @@ export class CodeEditorController {
                 return true;
             case 'selectAllMatches':
                 return this.find.isOpen && this.find.selectAll();
+            case 'rename':
+                return this.rename.start();
             case 'navigateBack':
                 return this.jumpList.back();
             case 'navigateForward':
@@ -898,7 +921,7 @@ export class CodeEditorController {
     }
 
     canExecute(command: $CodeCommandValue) {
-        return (() => {let help: any;  const $s = command; if (($s === 'none' || $s === 'releaseKeyboard')) return false; if ((($s === 'newLine' || $s === 'cut') || $s === 'paste')) return !this.readOnly; if ((($s === 'deleteLeft' || $s === 'deleteWordLeft') || $s === 'deleteToLineStart')) return !this.readOnly && (this._others.length > 0 || !this._selection.isEmpty || !$eq.equals(this.caret, CodePosition.start)); if (($s === 'deleteRight' || $s === 'deleteWordRight')) return !this.readOnly && (this._others.length > 0 || !this._selection.isEmpty || !$eq.equals(this.caret, this._document.end)); if ($s === 'toggleLineComment') return !this.readOnly && !(this.rules.lineComment == null); if (($s === 'indent' || $s === 'outdent')) return !this.readOnly && !this.tabMovesFocus; if ($s === 'undo') return !this.readOnly && this.history.canUndo; if ($s === 'redo') return !this.readOnly && this.history.canRedo; if ($s === 'completionShow') return !this.readOnly && $eq.collections.count(this.completion.providers) > 0; if (((($s === 'completionNext' || $s === 'completionPrevious') || $s === 'completionNextPage') || $s === 'completionPreviousPage')) return this.completion.isOpen && $eq.collections.count(this.completion.items) > 1; if (($s === 'completionAccept' || $s === 'completionHide')) return this.completion.isOpen; if ($s === 'completionAcceptChangingText') return this.completion.isOpen && this.completion.acceptChangesText; if ($s === 'signatureHelpShow') return $eq.collections.count(this.signatureHelp.providers) > 0; if (($s === 'signatureHelpNext' || $s === 'signatureHelpPrevious')) return !this.hover.isOpen && (help = this.signatureHelp.help) != null && $eq.collections.count(help.signatures) > 1; if ($s === 'signatureHelpHide') return this.signatureHelp.isOpen; if ($s === 'hoverShow') return this.hover.canShowAt(this.caret); if ($s === 'hoverHide') return this.hover.isOpen; if (($s === 'problemNext' || $s === 'problemPrevious')) return $eq.collections.count(this.diagnostics.items) > 0; if ($s === 'moveLinesUp') return !this.readOnly && (this._others.length > 0 || this.selectedLines()[0] > 0); if ($s === 'moveLinesDown') return !this.readOnly && (this._others.length > 0 || this._selection.end.line < (this._document.lineCount - 1 | 0)); if (((($s === 'copyLinesUp' || $s === 'copyLinesDown') || $s === 'insertLineAbove') || $s === 'insertLineBelow')) return !this.readOnly; if ($s === 'deleteLines') return !this.readOnly && (this._document.lineCount > 1 || this._document.line(0).length > 0); if ($s === 'joinLines') return !this.readOnly && (this._others.length > 0 || this.canJoin()); if ($s === 'removeSecondaryCursors') return this._others.length > 0; if ($s === 'nextTabStop') return !this.readOnly && !this.tabMovesFocus && this.snippet.isActive; if ($s === 'previousTabStop') return !this.readOnly && !this.tabMovesFocus && this.snippet.hasPrevious; if ($s === 'leaveSnippet') return this.snippet.isActive; if ($s === 'find') return this.find.hasBar; if ($s === 'findReplace') return this.find.hasBar && !this.readOnly; if (($s === 'findNext' || $s === 'findPrevious')) return this.find.hasSomethingToLookFor; if ((($s === 'toggleFindMatchCase' || $s === 'toggleFindWholeWord') || $s === 'toggleFindRegex')) return this.find.isOpen; if (($s === 'replaceOne' || $s === 'replaceAll')) return this.find.isReplacing; if ($s === 'selectAllMatches') return this.find.isOpen && $eq.collections.count(this.find.matches) > 0; if ($s === 'navigateBack') return this.jumpList.canGoBack; if ($s === 'navigateForward') return this.jumpList.canGoForward; if (((($s === 'goToDefinition' || $s === 'goToDeclaration') || $s === 'goToTypeDefinition') || $s === 'goToImplementation')) return $eq.collections.count(this.definitions.providers) > 0; if ($s === 'findReferences') return $eq.collections.count(this.references.providers) > 0; if (($s === 'nextReference' || $s === 'previousReference')) return $eq.collections.count(this.goTo.places) > 0; if ($s === 'fold') return this.hidesFolds && this.folding.canFold(this._selection.focus.line); if ($s === 'unfold') return this.hidesFolds && this.folding.canUnfold(this._selection.focus.line); if ((($s === 'foldRecursively' || $s === 'unfoldRecursively') || $s === 'toggleFold')) return this.hidesFolds && this.folding.canToggle(this._selection.focus.line); if ($s === 'foldAll') return this.hidesFolds && this.folding.any(false); if ($s === 'unfoldAll') return this.hidesFolds && this.folding.any(true); if ($s === 'sortLinesAscending') return !this.readOnly && (this._others.length > 0 || this.unsorted(false)); if ($s === 'sortLinesDescending') return !this.readOnly && (this._others.length > 0 || this.unsorted(true)); return true; })();
+        return (() => {let help: any;  const $s = command; if (($s === 'none' || $s === 'releaseKeyboard')) return false; if ((($s === 'newLine' || $s === 'cut') || $s === 'paste')) return !this.readOnly; if ((($s === 'deleteLeft' || $s === 'deleteWordLeft') || $s === 'deleteToLineStart')) return !this.readOnly && (this._others.length > 0 || !this._selection.isEmpty || !$eq.equals(this.caret, CodePosition.start)); if (($s === 'deleteRight' || $s === 'deleteWordRight')) return !this.readOnly && (this._others.length > 0 || !this._selection.isEmpty || !$eq.equals(this.caret, this._document.end)); if ($s === 'toggleLineComment') return !this.readOnly && !(this.rules.lineComment == null); if (($s === 'indent' || $s === 'outdent')) return !this.readOnly && !this.tabMovesFocus; if ($s === 'undo') return !this.readOnly && this.history.canUndo; if ($s === 'redo') return !this.readOnly && this.history.canRedo; if ($s === 'completionShow') return !this.readOnly && $eq.collections.count(this.completion.providers) > 0; if (((($s === 'completionNext' || $s === 'completionPrevious') || $s === 'completionNextPage') || $s === 'completionPreviousPage')) return this.completion.isOpen && $eq.collections.count(this.completion.items) > 1; if (($s === 'completionAccept' || $s === 'completionHide')) return this.completion.isOpen; if ($s === 'completionAcceptChangingText') return this.completion.isOpen && this.completion.acceptChangesText; if ($s === 'signatureHelpShow') return $eq.collections.count(this.signatureHelp.providers) > 0; if (($s === 'signatureHelpNext' || $s === 'signatureHelpPrevious')) return !this.hover.isOpen && (help = this.signatureHelp.help) != null && $eq.collections.count(help.signatures) > 1; if ($s === 'signatureHelpHide') return this.signatureHelp.isOpen; if ($s === 'hoverShow') return this.hover.canShowAt(this.caret); if ($s === 'hoverHide') return this.hover.isOpen; if (($s === 'problemNext' || $s === 'problemPrevious')) return $eq.collections.count(this.diagnostics.items) > 0; if ($s === 'moveLinesUp') return !this.readOnly && (this._others.length > 0 || this.selectedLines()[0] > 0); if ($s === 'moveLinesDown') return !this.readOnly && (this._others.length > 0 || this._selection.end.line < (this._document.lineCount - 1 | 0)); if (((($s === 'copyLinesUp' || $s === 'copyLinesDown') || $s === 'insertLineAbove') || $s === 'insertLineBelow')) return !this.readOnly; if ($s === 'deleteLines') return !this.readOnly && (this._document.lineCount > 1 || this._document.line(0).length > 0); if ($s === 'joinLines') return !this.readOnly && (this._others.length > 0 || this.canJoin()); if ($s === 'removeSecondaryCursors') return this._others.length > 0; if ($s === 'nextTabStop') return !this.readOnly && !this.tabMovesFocus && this.snippet.isActive; if ($s === 'previousTabStop') return !this.readOnly && !this.tabMovesFocus && this.snippet.hasPrevious; if ($s === 'leaveSnippet') return this.snippet.isActive; if ($s === 'find') return this.find.hasBar; if ($s === 'findReplace') return this.find.hasBar && !this.readOnly; if (($s === 'findNext' || $s === 'findPrevious')) return this.find.hasSomethingToLookFor; if ((($s === 'toggleFindMatchCase' || $s === 'toggleFindWholeWord') || $s === 'toggleFindRegex')) return this.find.isOpen; if (($s === 'replaceOne' || $s === 'replaceAll')) return this.find.isReplacing; if ($s === 'selectAllMatches') return this.find.isOpen && $eq.collections.count(this.find.matches) > 0; if ($s === 'rename') return this.rename.canStart; if ($s === 'navigateBack') return this.jumpList.canGoBack; if ($s === 'navigateForward') return this.jumpList.canGoForward; if (((($s === 'goToDefinition' || $s === 'goToDeclaration') || $s === 'goToTypeDefinition') || $s === 'goToImplementation')) return $eq.collections.count(this.definitions.providers) > 0; if ($s === 'findReferences') return $eq.collections.count(this.references.providers) > 0; if (($s === 'nextReference' || $s === 'previousReference')) return $eq.collections.count(this.goTo.places) > 0; if ($s === 'fold') return this.hidesFolds && this.folding.canFold(this._selection.focus.line); if ($s === 'unfold') return this.hidesFolds && this.folding.canUnfold(this._selection.focus.line); if ((($s === 'foldRecursively' || $s === 'unfoldRecursively') || $s === 'toggleFold')) return this.hidesFolds && this.folding.canToggle(this._selection.focus.line); if ($s === 'foldAll') return this.hidesFolds && this.folding.any(false); if ($s === 'unfoldAll') return this.hidesFolds && this.folding.any(true); if ($s === 'sortLinesAscending') return !this.readOnly && (this._others.length > 0 || this.unsorted(false)); if ($s === 'sortLinesDescending') return !this.readOnly && (this._others.length > 0 || this.unsorted(true)); return true; })();
     }
 
     unsorted(descending: boolean) {
@@ -999,11 +1022,15 @@ export class CodeEditorController {
     focusChanged(focused: boolean) {
         this.history.break();
         this.tabMovesFocus = false;
-        if (focused) return;
+        if (focused) {
+            if (this.rename.isOpen) this.rename.dismiss();
+            return;
+        }
         this.completion.dismiss();
         this.hover.dismiss();
         this.signatureHelp.dismiss();
-        this.goTo.unsay();
+        if (!this.rename.isOpen) this.rename.dismiss();
+        this.unsay();
         this.definitions.clearLink();
         this._linkPress = -1;
         this.pendingChord = null;
@@ -1016,7 +1043,8 @@ export class CodeEditorController {
             case 'down':
                 {
                     this.goTo.dismiss();
-                    this.goTo.unsay();
+                    this.rename.dismiss();
+                    this.unsay();
                     this.hover.dismiss();
                     this.pendingChord = null;
                     if (this.onPlaceholder(position)) return false;
@@ -2316,7 +2344,7 @@ export class CodeEditorController {
         return match.isEmpty && this._selection.isEmpty && $eq.equals(match.start, this._selection.start);
     }
 
-    rewrite(rewrites: CodeRewrite[]) {
+    rewrite(rewrites: CodeTextEdit[]) {
         if (this.readOnly || $eq.collections.count(rewrites) === 0) return false;
         let kept = this._selection;
         for (let i = $eq.collections.count(rewrites) - 1 | 0; i >= 0; i = i - 1 | 0) {
@@ -2338,11 +2366,11 @@ export class CodeEditorController {
         return true;
     }
 
-    static stretch(rewrites: CodeRewrite[]) {
+    static stretch(rewrites: CodeTextEdit[]) {
         return new CodeRange($eq.collections.item(rewrites, 0).range.start, $eq.collections.item(rewrites, $eq.collections.count(rewrites) - 1 | 0).range.end);
     }
 
-    rewritten(rewrites: CodeRewrite[]) {
+    rewritten(rewrites: CodeTextEdit[]) {
         let text = $eq.text.stringBuilder();
         let from = $eq.collections.item(rewrites, 0).range.start;
         for (const rewrite of $eq.collections.sequenceWalk(rewrites)) {

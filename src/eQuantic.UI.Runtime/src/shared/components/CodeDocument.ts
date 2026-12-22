@@ -188,6 +188,11 @@ export class CodeDocument {
         return new CodeRange($eq.withPatch(here, { column: start }), $eq.withPatch(here, { column: end }));
     }
 
+    nameAt(position: CodePosition) {
+        let word = this.wordAt(position);
+        return !word.isEmpty && CodeDocument.isWordChar(this._lines[word.start.line][word.start.column]) ? word : null;
+    }
+
     indentOf(line: number) {
         let text = this.line(line);
         let indent = 0;

@@ -170,6 +170,33 @@ public sealed class CodeEditor : StatefulComponent
     public IReadOnlyList<ICodeFoldProvider> FoldProviders { get; set; } = [];
 
     /// <summary>
+    /// Whether the places of the name at the caret are washed (#1121), as VS Code highlights a symbol's occurrences:
+    /// true. A place the code writes is washed apart from the others, where a provider says which those are.
+    /// </summary>
+    public bool HighlightOccurrences { get; set; } = true;
+
+    /// <summary>
+    /// What says where the name at the caret stands in the document (<see cref="ICodeOccurrenceProvider"/>, #1121).
+    /// None, the default, washes the same word, whole and in the same case. Put in and taken out as
+    /// <see cref="DiagnosticProviders"/> are, and the places asked again when they change.
+    /// </summary>
+    public IReadOnlyList<ICodeOccurrenceProvider> OccurrenceProviders { get; set; } = [];
+
+    /// <summary>
+    /// What renames the name at the caret (<see cref="ICodeRenameProvider"/>, #1121): F2 opens a field at it, and Enter
+    /// writes what they answer. None, the default, renames nothing. Put in and taken out as
+    /// <see cref="DiagnosticProviders"/> are.
+    /// </summary>
+    public IReadOnlyList<ICodeRenameProvider> RenameProviders { get; set; } = [];
+
+    /// <summary>
+    /// The edits a rename makes in OTHER documents (#1121), all in one call, after this one's are written. The editor
+    /// holds one document, so the app writes them where it keeps the others
+    /// (<see cref="CodeEditorController.EditRequested"/>).
+    /// </summary>
+    public Action<IReadOnlyList<CodeDocumentEdit>>? OnEditRequested { get; set; }
+
+    /// <summary>
     /// A place in another document the person went to (#1084): a definition or a reference a provider answered
     /// there. The editor holds one document, so the app opens that one and puts the caret at the location's start
     /// (<see cref="CodeEditorController.OpenRequested"/>).
@@ -222,16 +249,25 @@ public sealed class CodeEditor : StatefulComponent
         editor.Find.HasBar = true;
         editor.Find.Changed += () => SetState(() => Notify(editor));
         editor.Find.Opened += () => _findField.RequestFocus();
+        // And the places of the name at the caret, and the rename, whose edits an answer brings after the key that
+        // asked: drawn, and heard by the app as any edit is (#1121).
+        editor.Occurrences.Changed += () => SetState(() => { });
+        editor.Rename.HasField = true;
+        editor.Rename.Changed += () => SetState(() => Notify(editor));
         // And a paste, whose text the web's clipboard hands over after the key that asked: drawn, and heard by the
         // app as any edit is (#1028).
         editor.Pasted += () => SetState(() => Notify(editor));
-        // A method, not a lambda: the twin's controller is untyped where an object initializer built it (#1106).
+        // Methods, not lambdas: the twin's controller is untyped where an object initializer built it (#1106).
         editor.OpenRequested += Opened;
+        editor.EditRequested += Edited;
         return editor;
     }
 
     /// <summary>A place in another document the person went to, handed on to the app (#1084).</summary>
     private void Opened(CodeLocation place) => OnOpenRequested?.Invoke(place);
+
+    /// <summary>The edits of a rename in other documents, handed on to the app (#1121).</summary>
+    private void Edited(IReadOnlyList<CodeDocumentEdit> edits) => OnEditRequested?.Invoke(edits);
 
     /// <summary>The providers last handed to the completion (a copy, since a parent may change the list
     /// it keeps in place, and null for the built-ins), whether any have been, and the providers the
@@ -249,6 +285,8 @@ public sealed class CodeEditor : StatefulComponent
     private List<ICodeDefinitionProvider> _definers = [];
     private List<ICodeReferenceProvider> _referrers = [];
     private List<ICodeFoldProvider> _folders = [];
+    private List<ICodeOccurrenceProvider> _finders = [];
+    private List<ICodeRenameProvider> _renamers = [];
 
     /// <summary>
     /// Reports <see cref="Diagnostics"/> when they are other problems than the last ones, and hands the
@@ -264,11 +302,7 @@ public sealed class CodeEditor : StatefulComponent
         }
         if (!SameProviders(DiagnosticProviders, _diagnosers))
         {
-            foreach (var provider in _diagnosers)
-            {
-                var at = IndexOfInstance(editor.Diagnostics.Providers, provider);
-                if (at >= 0) editor.Diagnostics.Providers.RemoveAt(at);
-            }
+            TakeOut(editor.Diagnostics.Providers, _diagnosers, at => editor.Diagnostics.Providers.RemoveAt(at));
             _diagnosers = [.. DiagnosticProviders];
             foreach (var provider in _diagnosers) editor.Diagnostics.Providers.Add(provider);
             // Asked at once, and what the providers taken out had found goes with them.
@@ -276,11 +310,7 @@ public sealed class CodeEditor : StatefulComponent
         }
         if (!SameProviders(HoverProviders, _explainers))
         {
-            foreach (var provider in _explainers)
-            {
-                var at = IndexOfInstance(editor.Hover.Providers, provider);
-                if (at >= 0) editor.Hover.Providers.RemoveAt(at);
-            }
+            TakeOut(editor.Hover.Providers, _explainers, at => editor.Hover.Providers.RemoveAt(at));
             _explainers = [.. HoverProviders];
             foreach (var provider in _explainers) editor.Hover.Providers.Add(provider);
             // What the card shows, and what it waits for, came from the providers before.
@@ -288,11 +318,7 @@ public sealed class CodeEditor : StatefulComponent
         }
         if (!SameProviders(SignatureProviders, _signers))
         {
-            foreach (var provider in _signers)
-            {
-                var at = IndexOfInstance(editor.SignatureHelp.Providers, provider);
-                if (at >= 0) editor.SignatureHelp.Providers.RemoveAt(at);
-            }
+            TakeOut(editor.SignatureHelp.Providers, _signers, at => editor.SignatureHelp.Providers.RemoveAt(at));
             _signers = [.. SignatureProviders];
             foreach (var provider in _signers) editor.SignatureHelp.Providers.Add(provider);
             // What the panel shows, and the requests still out for it, came from the providers before.
@@ -300,21 +326,13 @@ public sealed class CodeEditor : StatefulComponent
         }
         if (!SameProviders(SymbolProviders, _declarers))
         {
-            foreach (var provider in _declarers)
-            {
-                var at = IndexOfInstance(editor.Symbols.Providers, provider);
-                if (at >= 0) editor.Symbols.Providers.RemoveAt(at);
-            }
+            TakeOut(editor.Symbols.Providers, _declarers, at => editor.Symbols.Providers.RemoveAt(at));
             _declarers = [.. SymbolProviders];
             foreach (var provider in _declarers) editor.Symbols.Providers.Add(provider);
         }
         if (!SameProviders(DefinitionProviders, _definers))
         {
-            foreach (var provider in _definers)
-            {
-                var at = IndexOfInstance(editor.Definitions.Providers, provider);
-                if (at >= 0) editor.Definitions.Providers.RemoveAt(at);
-            }
+            TakeOut(editor.Definitions.Providers, _definers, at => editor.Definitions.Providers.RemoveAt(at));
             _definers = [.. DefinitionProviders];
             foreach (var provider in _definers) editor.Definitions.Providers.Add(provider);
             // The link stood on what the providers before answered.
@@ -322,25 +340,44 @@ public sealed class CodeEditor : StatefulComponent
         }
         if (!SameProviders(ReferenceProviders, _referrers))
         {
-            foreach (var provider in _referrers)
-            {
-                var at = IndexOfInstance(editor.References.Providers, provider);
-                if (at >= 0) editor.References.Providers.RemoveAt(at);
-            }
+            TakeOut(editor.References.Providers, _referrers, at => editor.References.Providers.RemoveAt(at));
             _referrers = [.. ReferenceProviders];
             foreach (var provider in _referrers) editor.References.Providers.Add(provider);
         }
         if (!SameProviders(FoldProviders, _folders))
         {
-            foreach (var provider in _folders)
-            {
-                var at = IndexOfInstance(editor.Folding.Providers, provider);
-                if (at >= 0) editor.Folding.Providers.RemoveAt(at);
-            }
+            TakeOut(editor.Folding.Providers, _folders, at => editor.Folding.Providers.RemoveAt(at));
             _folders = [.. FoldProviders];
             foreach (var provider in _folders) editor.Folding.Providers.Add(provider);
             // The regions came from the providers before.
             editor.Folding.Check();
+        }
+        editor.Occurrences.Enabled = HighlightOccurrences;
+        if (!SameProviders(OccurrenceProviders, _finders))
+        {
+            TakeOut(editor.Occurrences.Providers, _finders, at => editor.Occurrences.Providers.RemoveAt(at));
+            _finders = [.. OccurrenceProviders];
+            foreach (var provider in _finders) editor.Occurrences.Providers.Add(provider);
+            // The places shown came from the providers before.
+            editor.Occurrences.Check();
+        }
+        if (!SameProviders(RenameProviders, _renamers))
+        {
+            TakeOut(editor.Rename.Providers, _renamers, at => editor.Rename.Providers.RemoveAt(at));
+            _renamers = [.. RenameProviders];
+            foreach (var provider in _renamers) editor.Rename.Providers.Add(provider);
+        }
+    }
+
+    /// <summary>Takes <paramref name="put"/>, the providers the editor put in a session before, out of
+    /// <paramref name="held"/>, the ones it holds, through <paramref name="removeAt"/>. One the app added to the
+    /// session itself stays.</summary>
+    private static void TakeOut(IEnumerable<object> held, IReadOnlyList<object> put, Action<int> removeAt)
+    {
+        foreach (var provider in put)
+        {
+            var at = IndexOfInstance(held, provider);
+            if (at >= 0) removeAt(at);
         }
     }
 
@@ -434,11 +471,7 @@ public sealed class CodeEditor : StatefulComponent
         if (_handedAny && SameProviders(Completions, _handed)) return;
         _handedAny = true;
         var providers = completion.Providers;
-        foreach (var provider in _put)
-        {
-            var at = IndexOfInstance(providers, provider);
-            if (at >= 0) providers.RemoveAt(at);
-        }
+        TakeOut(providers, _put, at => providers.RemoveAt(at));
         _put = Completions is null
             ? [new CodeKeywordCompletionProvider(), new CodeWordCompletionProvider()]
             : [.. Completions];
@@ -553,8 +586,8 @@ public sealed class CodeEditor : StatefulComponent
 
     /// <summary>
     /// Everything the block should mark: what the app handed in, the search matches on the lines from
-    /// <paramref name="first"/> to <paramref name="last"/>, the bracket pair under the caret, the problems
-    /// on those lines, and a snippet's placeholders, in the colours of <paramref name="theme"/>. Computed per frame from the
+    /// <paramref name="first"/> to <paramref name="last"/>, the places of the name at the caret and the problems on
+    /// those lines, the bracket pair under the caret, and a snippet's placeholders, in the colours of <paramref name="theme"/>. Computed per frame from the
     /// model rather than stored, because the first three are functions of where the caret is — and a
     /// stored copy would be one keystroke behind.
     /// <para>
@@ -567,7 +600,8 @@ public sealed class CodeEditor : StatefulComponent
         int first, int last, IAppTheme theme)
     {
         var problems = editor.Diagnostics.Items;
-        if (matches.Count == 0 && !MatchBrackets && editor.Composition is null && problems.Count == 0
+        var occurrences = editor.Occurrences.Items;
+        if (matches.Count == 0 && occurrences.Count == 0 && !MatchBrackets && editor.Composition is null && problems.Count == 0
             && !editor.Snippet.IsActive && editor.GoTo.Preview is null && editor.Definitions.Link is null) return Decorations;
 
         var marks = new List<CodeDecoration>(Decorations);
@@ -598,10 +632,17 @@ public sealed class CodeEditor : StatefulComponent
         // in the code's own ink, until it is committed or cancelled.
         if (editor.Composition is { } composition)
             marks.Add(new CodeDecoration(composition, CodeDecorationKind.Underline));
+        // The places of the name at the caret in view, under the search's own matches (#1121).
+        for (var i = FirstEndingOnOrAfter(occurrences.Count, at => occurrences[at].Range.End.Line, first);
+             i < occurrences.Count && occurrences[i].Range.Start.Line <= last; i++)
+            marks.Add(new CodeDecoration(occurrences[i].Range, CodeDecorationKind.Highlight)
+            {
+                Color = CodeBlock.OccurrenceFor(Inverse, theme, occurrences[i].Kind),
+            });
         if (matches.Count > 0)
         {
             var current = editor.Selection;
-            for (var i = FirstEndingOnOrAfter(matches, first); i < matches.Count && matches[i].Start.Line <= last; i++)
+            for (var i = FirstEndingOnOrAfter(matches.Count, at => matches[at].End.Line, first); i < matches.Count && matches[i].Start.Line <= last; i++)
             {
                 var match = matches[i];
                 // The one the caret is ON wears the outline; the rest are washed. Without that,
@@ -670,6 +711,10 @@ public sealed class CodeEditor : StatefulComponent
         DefinitionProviders = fresh.DefinitionProviders;
         ReferenceProviders = fresh.ReferenceProviders;
         FoldProviders = fresh.FoldProviders;
+        HighlightOccurrences = fresh.HighlightOccurrences;
+        OccurrenceProviders = fresh.OccurrenceProviders;
+        RenameProviders = fresh.RenameProviders;
+        OnEditRequested = fresh.OnEditRequested;
         OnOpenRequested = fresh.OnOpenRequested;
         KeyBindings = fresh.KeyBindings;
     }
@@ -699,16 +744,17 @@ public sealed class CodeEditor : StatefulComponent
         return _matches;
     }
 
-    /// <summary>The index of the first match that ends on <paramref name="line"/> or after it. The
-    /// matches are in document order and never overlap, so their ends are in order too.</summary>
-    private static int FirstEndingOnOrAfter(IReadOnlyList<CodeRange> matches, int line)
+    /// <summary>The index of the first of <paramref name="count"/> ranges that ends on <paramref name="line"/> or after
+    /// it, each one's end asked of <paramref name="endLine"/>. They are in document order and never overlap, so their
+    /// ends are in order too.</summary>
+    private static int FirstEndingOnOrAfter(int count, Func<int, int> endLine, int line)
     {
         var low = 0;
-        var high = matches.Count;
+        var high = count;
         while (low < high)
         {
             var middle = (low + high) / 2;
-            if (matches[middle].End.Line < line) low = middle + 1;
+            if (endLine(middle) < line) low = middle + 1;
             else high = middle;
         }
         return low;
@@ -859,12 +905,12 @@ public sealed class CodeEditor : StatefulComponent
                 if (MathF.Abs(width - _viewportWidth) < 1) return;
                 SetState(() => _viewportWidth = width);
             },
-            // How far it slid, which only the completion list and the card read: a rebuild while either
-            // shows, and otherwise a number kept for when one opens.
+            // How far it slid, which only what stands at a place in the code reads, the completion list, the card, the
+            // panel and the rename's field: a rebuild while one shows, and otherwise a number kept for when one opens.
             OnScrolled = offset =>
             {
                 if (MathF.Abs(offset - _scrollX) < 1) return;
-                if (editor.Completion.IsOpen || editor.Hover.IsOpen || editor.SignatureHelp.IsOpen)
+                if (editor.Completion.IsOpen || editor.Hover.IsOpen || editor.SignatureHelp.IsOpen || editor.Rename.IsOpen)
                     SetState(() => _scrollX = offset);
                 else _scrollX = offset;
                 ReportView(editor, windowed);
@@ -949,6 +995,15 @@ public sealed class CodeEditor : StatefulComponent
         if (editor.Find.IsOpen)
             layers.Add(new Positioned(CodeFindBar.Build(context, editor, _viewportWidth, _findField, Act),
                 top: Space.S2, end: Space.S2));
+        // The rename's field at the name, over the code's frame rather than in it: a field inside the surface would have
+        // its own caret and its own presses in the code's (#1121).
+        if (editor.Rename.Range is { } renamed && editor.Rename.IsOpen)
+        {
+            var name = editor.CaretRect(renamed.Start);
+            var gutter = ShowLineNumbers ? metrics.GutterWidth : 0;
+            layers.Add(CodeRenameField.Build(context, editor.Rename, new Point(gutter + name.X - _scrollX, name.Y - viewTop),
+                name.Height, new Size(_viewportWidth > 0 ? gutter + _viewportWidth : 0, viewBottom - viewTop), Act));
+        }
         // The go-to field over the top of the code, centred, as VS Code's quick input stands over its editor
         // (#1083), over the find bar when both show.
         var goTo = editor.GoTo;

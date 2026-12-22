@@ -46,6 +46,8 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         JumpList = new CodeJumpList(this);
         Folding = new CodeFolding(this);
         Find = new CodeFind(this);
+        Occurrences = new CodeOccurrences(this);
+        Rename = new CodeRename(this);
         // Every editor folds, by its document's indentation until a language service says otherwise (#1119).
         Folding.Check();
     }
@@ -274,6 +276,14 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     /// and what replaces them. An app's menu runs its commands, or drives it here.</summary>
     public CodeFind Find { get; }
 
+    /// <summary>The places of the name at the caret (#1121), which the editor washes. An IDE adds its language service
+    /// to <see cref="CodeOccurrences.Providers"/>.</summary>
+    public CodeOccurrences Occurrences { get; }
+
+    /// <summary>The rename of the name at the caret (#1121). An IDE adds its language service to
+    /// <see cref="CodeRename.Providers"/>.</summary>
+    public CodeRename Rename { get; }
+
     /// <summary>
     /// Raised when the person goes to a place in another document (#1084): a definition or a reference a language
     /// service answered there, gone to by a key, a click or a walk. The editor holds one document and never opens
@@ -284,6 +294,16 @@ public sealed class CodeEditorController : ICodeSurfaceModel
 
     /// <summary>Hands <paramref name="place"/>, in another document, to the app.</summary>
     internal void RequestOpen(CodeLocation place) => OpenRequested?.Invoke(place);
+
+    /// <summary>
+    /// Raised when something the person asked for changes other documents too (#1121): a rename whose name is used in
+    /// other files. All of them come in one call, each with its document's name, once the edits of this editor's own
+    /// document are written. The editor holds one document and changes no other, so the app writes them.
+    /// </summary>
+    public event Action<IReadOnlyList<CodeDocumentEdit>>? EditRequested;
+
+    /// <summary>Hands <paramref name="edits"/>, in other documents, to the app.</summary>
+    internal void RequestEdits(IReadOnlyList<CodeDocumentEdit> edits) => EditRequested?.Invoke(edits);
 
     // ---- the view ---------------------------------------------------------------------------------------
 
@@ -868,11 +888,12 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     /// </summary>
     public void RequestFocus() => _focusVersion++;
 
-    /// <summary>What goes as the keyboard leaves the code for a field of the editor's own, the go-to's or the find's:
-    /// whatever was over the code (the completion's list, the card, the panel), and a composition in flight, whose
-    /// text is not the code's yet.</summary>
+    /// <summary>What goes as the keyboard leaves the code for a field of the editor's own, the go-to's, the find's or
+    /// the rename's: whatever was over the code (the completion's list, the card, the panel, the rename's field), and a
+    /// composition in flight, whose text is not the code's yet.</summary>
     internal void LeaveCode()
     {
+        Rename.Dismiss();
         Completion.Dismiss();
         Hover.Dismiss();
         SignatureHelp.Dismiss();
@@ -935,7 +956,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         if (!CodeKeymap.IsModifierKey(key))
         {
             Definitions.ClearLink();
-            if (GoTo.Unsay() && key == "Escape" && modifiers == KeyModifiers.None) return true;
+            if (Unsay() && key == "Escape" && modifiers == KeyModifiers.None) return true;
         }
         return GoTo.IsOpen ? GoTo.Key(key, modifiers) : CodeKeymap.Handle(this, key, modifiers, convention, clipboard);
     }
@@ -944,7 +965,16 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     /// <remarks>Read in the order <see cref="HandleKey"/> takes Escape: what was said about nothing found, the
     /// go-to field, then the keymap.</remarks>
     public bool ClaimsEscape(KeyboardConvention convention) =>
-        GoTo.NotFound is not null || GoTo.IsOpen || CodeKeymap.Claims(this, KeyChord.Escape, convention);
+        GoTo.NotFound is not null || Rename.Refusal is not null || GoTo.IsOpen
+        || CodeKeymap.Claims(this, KeyChord.Escape, convention);
+
+    /// <summary>Takes down what the editor said at the caret: that nothing was found, or that nothing was renamed.
+    /// Answers whether it said something.</summary>
+    private bool Unsay()
+    {
+        var found = GoTo.Unsay();
+        return Rename.Unsay() || found;
+    }
 
     /// <summary>
     /// Runs <paramref name="command"/> as its key would, with no key: what a menu, a command palette or an
@@ -1049,6 +1079,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
                 Find.ReplaceAll();
                 return true;
             case CodeCommand.SelectAllMatches: return Find.IsOpen && Find.SelectAll();
+            case CodeCommand.Rename: return Rename.Start();
             case CodeCommand.NavigateBack: return JumpList.Back();
             case CodeCommand.NavigateForward: return JumpList.Forward();
             case CodeCommand.GoToDefinition: return GoTo.Definition(CodeDefinitionKind.Definition);
@@ -1178,6 +1209,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         CodeCommand.ToggleFindMatchCase or CodeCommand.ToggleFindWholeWord or CodeCommand.ToggleFindRegex => Find.IsOpen,
         CodeCommand.ReplaceOne or CodeCommand.ReplaceAll => Find.IsReplacing,
         CodeCommand.SelectAllMatches => Find.IsOpen && Find.Matches.Count > 0,
+        CodeCommand.Rename => Rename.CanStart,
         CodeCommand.NavigateBack => JumpList.CanGoBack,
         CodeCommand.NavigateForward => JumpList.CanGoForward,
         CodeCommand.GoToDefinition or CodeCommand.GoToDeclaration or CodeCommand.GoToTypeDefinition
@@ -1369,13 +1401,20 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         // Leaving or arriving ends the typing run either way: the next character is a new step.
         History.Break();
         TabMovesFocus = false;
-        if (focused) return;
+        if (focused)
+        {
+            // The keyboard came back from the rename's field: a press in the code, on the name itself too, leaves it.
+            if (Rename.IsOpen) Rename.Dismiss();
+            return;
+        }
         // A list and a card belong to the editor being typed in, and this one no longer is; so does a
         // chord half typed, what was said about nothing found, and a link whose ⌘ may be released elsewhere.
         Completion.Dismiss();
         Hover.Dismiss();
         SignatureHelp.Dismiss();
-        GoTo.Unsay();
+        // One whose field shows took the keyboard itself, and stays.
+        if (!Rename.IsOpen) Rename.Dismiss();
+        Unsay();
         Definitions.ClearLink();
         _linkPress = -1;
         PendingChord = null;
@@ -1401,7 +1440,8 @@ public sealed class CodeEditorController : ICodeSurfaceModel
                 // A press in the code while the go-to field shows closes it where the view stands, and lands
                 // where the person pointed (#1083), and takes down what was said about nothing found (#1084).
                 GoTo.Dismiss();
-                GoTo.Unsay();
+                Rename.Dismiss();
+                Unsay();
                 // A press closes a card, as it does in every editor, even one that leaves the caret
                 // where it was, and ends a chord half typed.
                 Hover.Dismiss();
@@ -3473,7 +3513,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     /// which carries a mark between two of them exactly; more are one edit over the stretch they span, which writes
     /// the same text and leaves the marks inside it to the next answer, as VS Code's large replacement does.
     /// </summary>
-    internal bool Rewrite(IReadOnlyList<CodeRewrite> rewrites)
+    internal bool Rewrite(IReadOnlyList<CodeTextEdit> rewrites)
     {
         if (ReadOnly || rewrites.Count == 0) return false;
         // Last first, so each is made where it was found: nothing before it has moved.
@@ -3506,11 +3546,11 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         return true;
     }
 
-    private static CodeRange Stretch(IReadOnlyList<CodeRewrite> rewrites) =>
+    private static CodeRange Stretch(IReadOnlyList<CodeTextEdit> rewrites) =>
         new(rewrites[0].Range.Start, rewrites[rewrites.Count - 1].Range.End);
 
     /// <summary>The text of the stretch <paramref name="rewrites"/> span with each of them written.</summary>
-    private string Rewritten(IReadOnlyList<CodeRewrite> rewrites)
+    private string Rewritten(IReadOnlyList<CodeTextEdit> rewrites)
     {
         var text = new StringBuilder();
         var from = rewrites[0].Range.Start;

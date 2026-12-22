@@ -2,8 +2,8 @@ import { $eq, TimeSpan } from "../runtime-exports";
 import { CodeDocument } from "./CodeDocument";
 import { CodePosition } from "./CodePosition";
 import { CodeRange } from "./CodeRange";
-import { CodeRewrite } from "./CodeRewrite";
 import { CodeSearch } from "./CodeSearch";
+import { CodeTextEdit } from "./CodeTextEdit";
 import { Regex, RegexMatch } from "../../utils/regex";
 
 export class CodeSearchPattern {
@@ -71,9 +71,9 @@ export class CodeSearchPattern {
     }
 
     rewrites(document: CodeDocument, replacement: string) {
-        let rewrites: CodeRewrite[] = [];
+        let rewrites: CodeTextEdit[] = [];
         let written = this._search.isRegex ? CodeSearchPattern.unescaped(replacement) : replacement;
-        this.walk(document, (range, match) => $eq.collections.listAdd(rewrites, new CodeRewrite(range, this._search.isRegex && !(match == null) ? match.result(written) : written)));
+        this.walk(document, (range, match) => $eq.collections.listAdd(rewrites, new CodeTextEdit(range, this._search.isRegex && !(match == null) ? match.result(written) : written)));
         if (!(this.error == null)) $eq.collections.listClear(rewrites);
         return rewrites;
     }

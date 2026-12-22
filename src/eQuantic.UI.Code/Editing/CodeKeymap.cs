@@ -344,6 +344,9 @@ public static class CodeKeymap
             Bind("F4", none, CodeCommand.NextReference),
             Bind("F4", shift, CodeCommand.PreviousReference),
 
+            // ---- rename, F2 in both conventions, as VS Code has it (#1121).
+            Bind("F2", none, CodeCommand.Rename),
+
             // ---- folding, as VS Code binds it in both conventions (#1119): ⌘K ⌘[ and ⌘K ⌘] fold and unfold a
             // region with every region inside it, ⌘K ⌘L toggles it, ⌘K ⌘0 folds them all and ⌘K ⌘J unfolds them.
             new(new KeyChord("[", command), CodeCommand.FoldRecursively) { First = new KeyChord("k", command) },

@@ -1,0 +1,305 @@
+using eQuantic.UI.Code;
+using eQuantic.UI.Components;
+using eQuantic.UI.Native.Components;
+using eQuantic.UI.Native.Framework;
+using eQuantic.UI.Primitives;
+using FluentAssertions;
+
+namespace eQuantic.UI.Native.Engine.Tests;
+
+/// <summary>
+/// The rename on Photon, driven as a person drives it (#1121): F2 in the code, the name typed in the field, Enter and
+/// Escape, where the field stands, and the wash under the places of the name.
+/// </summary>
+[Collection(ProcessDispatcherCollection.Name)]
+public class CodeRenameFieldTests : IDisposable
+{
+    private readonly IUiDispatcher? _outer = UiDispatcher.Current;
+
+    public CodeRenameFieldTests() => UiDispatcher.Current = null;
+
+    public void Dispose() => UiDispatcher.Current = _outer;
+
+    /// <summary>Renames the word at the caret everywhere it stands, unless it is told to refuse.</summary>
+    private sealed class Words(string? refusal = null) : ICodeRenameProvider
+    {
+        public Task<CodeRenameTarget?> PrepareAsync(CodeDocument document, CodePosition position, CancellationToken cancellation) =>
+            Task.FromResult(refusal is null ? null : CodeRenameTarget.Refused(refusal));
+
+        public Task<CodeRenameEdits?> RenameAsync(CodeDocument document, CodePosition position, string newName,
+            CancellationToken cancellation) =>
+            Task.FromResult<CodeRenameEdits?>(CodeRenameEdits.Here(
+                [.. CodeWordOccurrenceProvider.Of(document, position).Select(place => new CodeTextEdit(place.Range, newName))]));
+    }
+
+    private sealed class Screen
+    {
+        private float _now;
+
+        public Screen(string text, ICodeRenameProvider provider, float width = 700, float height = 400)
+        {
+            Editor = new CodeEditor(text, "csharp")
+            {
+                Height = SizeValue.Fill,
+                RenameProviders = [provider],
+                OnChanged = Changes.Add,
+            };
+            Editor.Editor.Occurrences.Delay = TimeSpan.Zero;
+            Host = new PhotonHost(Editor, PhotonTheme.Instance, TestSettings.Light, width, height)
+            {
+                TextRasterizer = new FixedWidthRasterizer(),
+                KeyboardConvention = KeyboardConvention.Standard,
+            };
+            Draw();
+            Draw();
+            var code = Frame.CodeRegions.Single().Bounds;
+            Host.PressDown(code.X + 4, code.Y + 4);
+            Host.PressUp(code.X + 4, code.Y + 4);
+            Draw();
+        }
+
+        public CodeEditor Editor { get; }
+
+        public PhotonHost Host { get; }
+
+        public RealizeResult Frame { get; private set; } = null!;
+
+        public List<string> Changes { get; } = [];
+
+        public string Text => Editor.Editor.Document.Text;
+
+        private IEnumerable<SemanticNode> Fields => Host.Semantics()
+            .Where(node => node.Role == SemanticRole.TextField && node.Label == "New name");
+
+        public bool Open => Fields.Any();
+
+        public string? Name => Fields.Single().Value;
+
+        public Rect Bounds => Fields.Single().Bounds;
+
+        public bool InField => Fields.Any(node => node.Id == Host.FocusedId);
+
+        public void Draw() => Frame = Host.RenderFrame(new DisplayListBuilder(), _now += 1100);
+
+        public bool Press(string key)
+        {
+            var claimed = Host.KeyDown(key, KeyModifiers.None);
+            Draw();
+            return claimed;
+        }
+
+        public void Type(string text)
+        {
+            foreach (var c in text)
+            {
+                Host.TextInput(c.ToString());
+                Draw();
+            }
+        }
+
+        public void Caret(int line, int column)
+        {
+            Editor.Editor.Selection = new CodeRange(new CodePosition(line, column));
+            Draw();
+        }
+    }
+
+    [Fact]
+    public void F2ThenANameThenEnter_RenamesEveryPlace_AndTypingGoesOnInTheCode()
+    {
+        var screen = new Screen("total = total + 1;", new Words());
+        screen.Press("F2").Should().BeTrue();
+        screen.InField.Should().BeTrue();
+        screen.Name.Should().Be("total");
+
+        screen.Type("sum");
+        screen.Name.Should().Be("sum", "the whole name is selected, so what is typed takes its place");
+        screen.Press("Enter").Should().BeTrue();
+
+        screen.Text.Should().Be("sum = sum + 1;");
+        screen.Changes.Should().Equal("sum = sum + 1;");
+        screen.Open.Should().BeFalse();
+        screen.Type("x");
+        screen.Text.Should().Contain("x", "the code has the keyboard back");
+    }
+
+    [Fact]
+    public void EscapeLeavesTheTextAsItWas()
+    {
+        var screen = new Screen("total = total + 1;", new Words());
+        screen.Press("F2");
+        screen.Type("sum");
+        screen.Press("Escape").Should().BeTrue();
+        screen.Open.Should().BeFalse();
+        screen.Text.Should().Be("total = total + 1;");
+        screen.Changes.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void APressInTheCode_LeavesTheField()
+    {
+        var screen = new Screen("total = total + 1;\n\n\n\n\n\n\n\nend", new Words());
+        screen.Press("F2");
+        var code = screen.Frame.CodeRegions.Single().Bounds;
+        screen.Host.PressDown(code.X + 4, code.Y + 4);
+        screen.Host.PressUp(code.X + 4, code.Y + 4);
+        screen.Draw();
+        screen.Open.Should().BeFalse();
+    }
+
+    /// <summary>The field stands under the name and inside the editor, and over the name at the view's foot.</summary>
+    [Fact]
+    public void TheFieldStandsAtTheName_InsideTheEditor()
+    {
+        var text = string.Join("\n", Enumerable.Range(0, 200).Select(i => $"line{i}" + new string(' ', 60) + $"tail{i}"));
+        var screen = new Screen(text, new Words(), width: 480, height: 300);
+        screen.Press("F2");
+        var top = screen.Bounds;
+        var line = screen.Editor.Editor.Grid.Cell.Height;
+        top.Y.Should().BeGreaterThan(line).And.BeLessThan(4 * line);
+        screen.Press("Escape");
+
+        var last = (int)(300 / line) - 2;
+        screen.Caret(last, 66);
+        screen.Draw();
+        screen.Press("F2");
+        var foot = screen.Bounds;
+        foot.Bottom.Should().BeLessThanOrEqualTo(300);
+        foot.Bottom.Should().BeLessThan(last * line + line, "it stands over a name with no room under it");
+        foot.Right.Should().BeLessThanOrEqualTo(480);
+        foot.X.Should().BeGreaterThan(top.X);
+    }
+
+    [Fact]
+    public void ARefusalIsSaidAtTheCaret_AndHeard()
+    {
+        var screen = new Screen("total = 1;", new Words("A keyword cannot be renamed."));
+        screen.Host.TakeAnnouncements();
+        screen.Press("F2").Should().BeTrue();
+        screen.Open.Should().BeFalse();
+        screen.Host.TakeAnnouncements().Select(said => said.Text).Should().Contain("A keyword cannot be renamed.");
+        screen.Press("Escape").Should().BeTrue();
+        screen.Host.Semantics().Should().NotContain(node => node.Label == "A keyword cannot be renamed.");
+    }
+
+    // ---- the wash ----------------------------------------------------------------------------------------
+
+    private sealed class Kinds(params CodeOccurrence[] places) : ICodeOccurrenceProvider
+    {
+        public Task<IReadOnlyList<CodeOccurrence>?> OccurrencesAsync(CodeDocument document, CodePosition position,
+            CancellationToken cancellation) => Task.FromResult<IReadOnlyList<CodeOccurrence>?>(places);
+    }
+
+    private static CodeOccurrence Place(int from, int to, CodeOccurrenceKind kind) =>
+        new(new CodeRange(new CodePosition(0, from), new CodePosition(0, to)), kind);
+
+    private static IReadOnlyList<CodeDecoration> Marks(CodeEditor editor)
+    {
+        var found = new List<CodeDecoration>();
+        void Walk(VisualNode? node)
+        {
+            switch (node)
+            {
+                case CodeBlock block: found.AddRange(block.Decorations); break;
+                case FlexNode flex: foreach (var child in flex.Children) Walk(child); break;
+                case Stack stack: foreach (var child in stack.Children) Walk(child); break;
+                case Box box: Walk(box.Child); break;
+                case CodeSurface surface: Walk(surface.Child); break;
+                case SingleChildNode single: Walk(single.Child); break;
+                case InheritedComponent inherited: Walk(inherited.Child); break;
+            }
+        }
+        Walk(editor.Build(new ComponentContext(PhotonTheme.Instance)));
+        return found;
+    }
+
+    [Fact]
+    public void AWrittenPlaceIsWashedApart_AndTheWashIsTheAppsToTurnOff()
+    {
+        var editor = new CodeEditor("total = total + 1;", "csharp")
+        {
+            MatchBrackets = false,
+            OccurrenceProviders = [new Kinds(Place(0, 5, CodeOccurrenceKind.Write), Place(8, 13, CodeOccurrenceKind.Read))],
+        };
+        editor.Editor.Occurrences.Delay = TimeSpan.Zero;
+        Marks(editor).Should().BeEmpty("the caret is where the editor opened, and nobody moved it there");
+
+        editor.Editor.Selection = new CodeRange(new CodePosition(0, 2));
+        var marks = Marks(editor);
+        marks.Select(mark => mark.Range.Start.Column).Should().Equal(0, 8);
+        marks[0].Color.Should().NotBe(marks[1].Color);
+
+        editor.HighlightOccurrences = false;
+        Marks(editor).Should().BeEmpty();
+    }
+
+    /// <summary>Other providers are asked at once about the name the caret is on, and the editor takes out only what it
+    /// put in.</summary>
+    [Fact]
+    public void OtherProviders_AreAskedAgain_AndTheAppsOwnStays()
+    {
+        var own = new Words();
+        var editor = new CodeEditor("total = total + 1;", "csharp") { MatchBrackets = false, RenameProviders = [new Words()] };
+        editor.Editor.Occurrences.Delay = TimeSpan.Zero;
+        editor.Editor.Rename.Providers.Add(own);
+        Marks(editor);
+        editor.Editor.Selection = new CodeRange(new CodePosition(0, 2));
+        Marks(editor).Should().HaveCount(2);
+
+        editor.OccurrenceProviders = [new Kinds(Place(0, 5, CodeOccurrenceKind.Write))];
+        editor.RenameProviders = [];
+        Marks(editor);
+        Marks(editor).Should().ContainSingle();
+        editor.Editor.Rename.Providers.Should().Equal(own);
+    }
+
+    /// <summary>The names are read through the wash: each ink a name is written in keeps 4.5 to 1 on it, on the code's
+    /// slab and on the caret's line, and the wash itself is seen.</summary>
+    [Theory]
+    [InlineData(ThemeMode.Light)]
+    [InlineData(ThemeMode.Dark)]
+    public void TheWashIsSeen_AndTheNamesAreReadThroughIt(ThemeMode mode)
+    {
+        IAppTheme theme = PhotonTheme.Instance;
+        var editor = new CodeEditor("total = total + 1;", "csharp")
+        {
+            MatchBrackets = false,
+            OccurrenceProviders = [new Kinds(Place(0, 5, CodeOccurrenceKind.Write), Place(8, 13, CodeOccurrenceKind.Read))],
+        };
+        editor.Editor.Occurrences.Delay = TimeSpan.Zero;
+        Marks(editor);
+        editor.Editor.Selection = new CodeRange(new CodePosition(0, 2));
+
+        foreach (var mark in Marks(editor))
+            foreach (var under in new[] { theme.SurfaceSubtle, theme.Colors(Variant.Primary).Subtle })
+            {
+                var ground = under.Resolve(mode, ContrastLevel.Standard);
+                var washed = Over(mark.Color!.Value.Resolve(mode, ContrastLevel.Standard), ground);
+                Ratio(washed, ground).Should().BeGreaterThan(1.1);
+                foreach (var kind in new[] { CodeTokenKind.Plain, CodeTokenKind.Type, CodeTokenKind.Function, CodeTokenKind.Property, CodeTokenKind.Keyword })
+                    Ratio(theme.Code(kind).Resolve(mode, ContrastLevel.Standard), washed).Should().BeGreaterThanOrEqualTo(4.5, $"{kind} on {washed}");
+            }
+    }
+
+    private static Color Over(Color wash, Color ground)
+    {
+        var alpha = wash.A / 255f;
+        byte Mix(byte top, byte under) => (byte)MathF.Round(top * alpha + under * (1 - alpha));
+        return new Color(Mix(wash.R, ground.R), Mix(wash.G, ground.G), Mix(wash.B, ground.B), 255);
+    }
+
+    private static double Ratio(Color one, Color other)
+    {
+        static double Light(Color color)
+        {
+            static double Linear(byte channel)
+            {
+                var value = channel / 255.0;
+                return value <= 0.04045 ? value / 12.92 : Math.Pow((value + 0.055) / 1.055, 2.4);
+            }
+            return 0.2126 * Linear(color.R) + 0.7152 * Linear(color.G) + 0.0722 * Linear(color.B);
+        }
+        var (high, low) = (Math.Max(Light(one), Light(other)), Math.Min(Light(one), Light(other)));
+        return (high + 0.05) / (low + 0.05);
+    }
+}
