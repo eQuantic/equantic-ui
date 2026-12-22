@@ -288,6 +288,18 @@ public class FlutterParityPinTests
             && HasMember("SliverGridDelegateWithFixedCrossAxisCount", "MainAxisExtent"),
         ["SliverMainAxisGroup"] = () => Find("SliverMainAxisGroup") is { } group && Find("Sliver")!.IsAssignableFrom(group)
             && HasMember("SliverMainAxisGroup", "Slivers"),
+        // A box measured where it stands (#2067): the adapter, what the view keeps of it, and the node that measures it.
+        ["SliverToBoxAdapter"] = () => Find("SliverToBoxAdapter") is { } adapter && Find("Sliver")!.IsAssignableFrom(adapter)
+            && HasMember("SliverToBoxAdapter", "Child") && HasMember("SliverContext", "MeasuredExtent")
+            && HasMember("SliverContext", "Measure") && HasMember("SliverContext", "At"),
+        // DIFFERENT: the node hands over the size, the first one included, where Flutter's notifier says only that
+        // something changed.
+        ["SizeChangedLayoutNotifier"] = () => typeof(Measured).Assembly == typeof(VisualNode).Assembly
+            && typeof(Measured).GetProperty("OnChanged")?.PropertyType == typeof(Action<Size>)
+            && Nothing("SizeChangedLayoutNotifier"),
+        // DIFFERENT: a running total on the scroll view, where Flutter's sliver answers a step in its geometry.
+        ["scrollOffsetCorrection"] = () => HasMember("ScrollView", "OffsetCorrection")
+            && !HasMember("SliverGeometry", "ScrollOffsetCorrection"),
         // Two axes, one viewport: the pinned bands are its own, and the scroll it carries is written
         // once for both targets.
         ["ReorderableListView"] = () => HasMember("Sortable", "OnDropped") && HasMember("Sortable", "Accepts")
