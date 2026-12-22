@@ -33,7 +33,7 @@ public sealed class InspectTests : IDisposable
                 var column = new Column(gap: Space.S2);
                 column.Add(new Text("only", TypeRole.BodyM, context.Theme.TextPrimary));
                 column.Add(Button("Save"));
-                column.Add(new Button("Stop"));
+                column.Add(new eQuantic.UI.Components.Button("Stop"));
                 column.Add(new Meter(0.5f));
 
                 return Row(gap: Space.S2, children: [
@@ -224,7 +224,7 @@ public sealed class InspectTests : IDisposable
     /// </summary>
     [Theory]
     [InlineData("Button(\"Save\")")]
-    [InlineData("new Button(\"Stop\")")]
+    [InlineData("new eQuantic.UI.Components.Button(\"Stop\")")]
     public void AnArgumentItsMethodSaysNothingOf_IsDescribedByThePropertyItSets(string call)
     {
         var properties = Inspect(call).Properties;
