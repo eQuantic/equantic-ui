@@ -73,41 +73,19 @@ public class TypeScaleInTheBrowserTests
             + "document.querySelectorAll('span').forEach(e=>{const c=getComputedStyle(e);o[e.id]=[c.fontSize,c.lineHeight]});"
             + "document.getElementById('out').textContent='RESULT'+JSON.stringify(o)+'END';</script>";
 
-        var dir = Directory.CreateTempSubdirectory("eq-type-scale-");
-        try
+        var json = Reported(chrome!, html, browserFontSize);
+        using var report = JsonDocument.Parse(json);
+        ParsePx(report.RootElement.GetProperty("root").GetString()!).Should().Be(browserFontSize,
+            "the browser's own default font size is the root's, whatever the page says");
+        var factor = browserFontSize / 16f;
+        foreach (var role in roles)
         {
-            Directory.CreateDirectory(Path.Combine(dir.FullName, "profile", "Default"));
-            File.WriteAllText(Path.Combine(dir.FullName, "profile", "Default", "Preferences"),
-                "{\"webkit\":{\"webprefs\":{\"default_font_size\":" + browserFontSize + ",\"minimum_font_size\":0,\"minimum_logical_font_size\":0}}}");
-            var page = Path.Combine(dir.FullName, "page.html");
-            File.WriteAllText(page, html);
-
-            var (exit, dom, _) = ChildProcess.Run(chrome!,
-            [
-                "--headless=new", "--disable-gpu", "--no-first-run", "--no-sandbox", $"--user-data-dir={Path.Combine(dir.FullName, "profile")}",
-                "--virtual-time-budget=3000", "--dump-dom", new Uri(page).AbsoluteUri,
-            ], TimeSpan.FromSeconds(60));
-            exit.Should().Be(0, "Chrome answers");
-            var json = Regex.Match(dom, "RESULT(.*?)END", RegexOptions.Singleline).Groups[1].Value;
-            json.Should().NotBeEmpty("the page reports what it computed");
-
-            using var report = JsonDocument.Parse(json);
-            ParsePx(report.RootElement.GetProperty("root").GetString()!).Should().Be(browserFontSize,
-                "the browser's own default font size is the root's, whatever the page says");
-            var factor = browserFontSize / 16f;
-            foreach (var role in roles)
-            {
-                var style = theme.Type(role);
-                var computed = report.RootElement.GetProperty(role.ToString());
-                ParsePx(computed[0].GetString()!).Should().BeApproximately(style.ScaledSize(TypeScale.Proportional(factor)), 0.01f,
-                    $"{themeName} {role}'s font-size at {browserFontSize}px");
-                ParsePx(computed[1].GetString()!).Should().BeApproximately(style.ScaledLineHeight(TypeScale.Proportional(factor)), 0.01f,
-                    $"{themeName} {role}'s line-height at {browserFontSize}px");
-            }
-        }
-        finally
-        {
-            try { dir.Delete(true); } catch (IOException) { }
+            var style = theme.Type(role);
+            var computed = report.RootElement.GetProperty(role.ToString());
+            ParsePx(computed[0].GetString()!).Should().BeApproximately(style.ScaledSize(TypeScale.Proportional(factor)), 0.01f,
+                $"{themeName} {role}'s font-size at {browserFontSize}px");
+            ParsePx(computed[1].GetString()!).Should().BeApproximately(style.ScaledLineHeight(TypeScale.Proportional(factor)), 0.01f,
+                $"{themeName} {role}'s line-height at {browserFontSize}px");
         }
     }
 
@@ -126,7 +104,7 @@ public class TypeScaleInTheBrowserTests
         var scale = TypeScale.Proportional(1.5f);
         var theme = PhotonTheme.Instance;
         var block = new eQuantic.UI.Components.CodeBlock("var x = 40;\nvar y = 41;", "csharp");
-        var metrics = eQuantic.UI.Components.CodeBlock.MetricsFor(new ComponentContext(theme, scale), SizeVariant.Medium, true, 2);
+        var metrics = eQuantic.UI.Components.CodeBlock.MetricsFor(new ComponentContext(theme, scale), block.Size, true, 2);
         var html = "<!doctype html><meta charset=utf-8><style>" + ThemeStylesheet.Generate(theme) + "</style><body>"
             + HtmlRenderer.RenderNode(WebRealizer.Lower(block, theme, scale).Render())
             + "<pre id=out></pre><script>const rows=[];document.querySelectorAll('*').forEach(e=>{"
@@ -135,31 +113,42 @@ public class TypeScaleInTheBrowserTests
             + "rows.push({font:c.fontSize,line:c.lineHeight,row:p?p.getBoundingClientRect().height:-1})}});"
             + "document.getElementById('out').textContent='RESULT'+JSON.stringify(rows)+'END';</script>";
 
-        var dir = Directory.CreateTempSubdirectory("eq-code-row-");
+        var json = Reported(chrome!, html, 24);
+        using var report = JsonDocument.Parse(json);
+        report.RootElement.GetArrayLength().Should().BeGreaterThan(0, "the page holds code text to measure");
+        foreach (var found in report.RootElement.EnumerateArray())
+        {
+            ParsePx(found.GetProperty("font").GetString()!).Should().BeApproximately(metrics.Style.ScaledSize(scale), 0.01f);
+            found.GetProperty("row").GetSingle().Should().Be(metrics.LineHeight, "the row is the code's own line box at 1.5, times 1.15");
+            metrics.LineHeight.Should().BeGreaterThanOrEqualTo(metrics.Style.ScaledLineHeight(scale), "the text's line box fits the row it is drawn in");
+        }
+    }
+
+    /// <summary>
+    /// What the page wrote between RESULT and END in a Chrome whose default font size is <paramref name="fontSize"/>. The page's
+    /// answer is what is judged, never Chrome's exit code: on a loaded machine Chrome hands the whole document over and is then
+    /// ended by its own teardown watchdog, with 2. When there is no answer, the code and what Chrome said are the failure's text.
+    /// </summary>
+    private static string Reported(string chrome, string html, int fontSize)
+    {
+        var dir = Directory.CreateTempSubdirectory("eq-type-scale-");
         try
         {
-            Directory.CreateDirectory(Path.Combine(dir.FullName, "profile", "Default"));
-            File.WriteAllText(Path.Combine(dir.FullName, "profile", "Default", "Preferences"),
-                "{\"webkit\":{\"webprefs\":{\"default_font_size\":24,\"minimum_font_size\":0,\"minimum_logical_font_size\":0}}}");
+            var profile = Path.Combine(dir.FullName, "profile");
+            Directory.CreateDirectory(Path.Combine(profile, "Default"));
+            File.WriteAllText(Path.Combine(profile, "Default", "Preferences"),
+                "{\"webkit\":{\"webprefs\":{\"default_font_size\":" + fontSize + ",\"minimum_font_size\":0,\"minimum_logical_font_size\":0}}}");
             var page = Path.Combine(dir.FullName, "page.html");
             File.WriteAllText(page, html);
 
-            var (exit, dom, _) = ChildProcess.Run(chrome!,
+            var (exit, dom, said) = ChildProcess.Run(chrome,
             [
-                "--headless=new", "--disable-gpu", "--no-first-run", "--no-sandbox", $"--user-data-dir={Path.Combine(dir.FullName, "profile")}",
+                "--headless=new", "--disable-gpu", "--no-first-run", "--no-sandbox", $"--user-data-dir={profile}",
                 "--virtual-time-budget=3000", "--dump-dom", new Uri(page).AbsoluteUri,
             ], TimeSpan.FromSeconds(60));
-            exit.Should().Be(0);
-            var json = Regex.Match(dom, "RESULT(.*?)END", RegexOptions.Singleline).Groups[1].Value;
-            json.Should().NotBeEmpty();
-            using var report = JsonDocument.Parse(json);
-            report.RootElement.GetArrayLength().Should().BeGreaterThan(0, "the page holds code text to measure");
-            foreach (var found in report.RootElement.EnumerateArray())
-            {
-                ParsePx(found.GetProperty("font").GetString()!).Should().BeApproximately(metrics.Style.ScaledSize(scale), 0.01f);
-                found.GetProperty("row").GetSingle().Should().Be(metrics.LineHeight, "the row is the code's own line box at 1.5, times 1.15");
-                metrics.LineHeight.Should().BeGreaterThanOrEqualTo(metrics.Style.ScaledLineHeight(scale), "the text's line box fits the row it is drawn in");
-            }
+            var answer = Regex.Match(dom, "RESULT(.*?)END", RegexOptions.Singleline).Groups[1].Value;
+            answer.Should().NotBeEmpty("the page reports what it computed, and Chrome ended with {0} saying: {1}", exit, said);
+            return answer;
         }
         finally
         {
