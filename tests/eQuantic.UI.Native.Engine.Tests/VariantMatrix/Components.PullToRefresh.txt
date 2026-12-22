@@ -3,7 +3,7 @@
 <div class="eq-box eq-5ew4ww eq-akjizx eq-mbtjfn">
 <div class="eq-1avhl7d eq-1eviv88">
 <div class="eq-1mjhwhb eq-1pwthtl eq-1xlbso6 eq-lgyrlq eq-mfc69x">
-<div class="eq-box eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-8y94ea eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-18mx06j eq-1uhnwvg eq-5ew4ww eq-8y94ea eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu">
 <svg class="eq-spinner eq-13zzdqz eq-96qelu eq-i95eb9" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
 <rect class="eq-153eepm" x="7" y="0" width="2" height="5" rx="1" transform="rotate(0 8 8)">
 </rect>
@@ -35,6 +35,7 @@
 .eq-13zzdqz{color:var(--eq-color-primary-base, light-dark(#0050a0, #76baff))}
 .eq-153eepm{animation-delay:-0ms}
 .eq-16x7aca{display:block}
+.eq-18mx06j{justify-content:safe center}
 .eq-19zfii6{grid-area:1 / 1}
 .eq-1avhl7d{display:grid}
 .eq-1e3tu7p{animation-delay:-500ms}
@@ -53,7 +54,6 @@
 .eq-1x7lrpl{animation-delay:-100ms}
 .eq-1xlbso6{top:0}
 .eq-5ew4ww{min-width:0}
-.eq-6gdbvu{justify-content:center}
 .eq-8y94ea{height:64px}
 .eq-96qelu{height:20px}
 .eq-akjizx{width:100%}
@@ -87,7 +87,7 @@ PullToRefresh 0 0 480x24
 <div class="eq-box eq-5ew4ww eq-akjizx eq-mbtjfn">
 <div class="eq-1avhl7d eq-1eviv88">
 <div class="eq-1mjhwhb eq-1pwthtl eq-1xlbso6 eq-lgyrlq eq-mfc69x">
-<div class="eq-box eq-1uhnwvg eq-5ew4ww eq-6gdbvu eq-8y94ea eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu">
+<div class="eq-box eq-18mx06j eq-1uhnwvg eq-5ew4ww eq-8y94ea eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu">
 <svg class="eq-spinner eq-13zzdqz eq-96qelu eq-i95eb9" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
 <rect class="eq-153eepm" x="7" y="0" width="2" height="5" rx="1" transform="rotate(0 8 8)">
 </rect>
@@ -119,6 +119,7 @@ PullToRefresh 0 0 480x24
 .eq-13zzdqz{color:var(--eq-color-primary-base, light-dark(#0050a0, #76baff))}
 .eq-153eepm{animation-delay:-0ms}
 .eq-16x7aca{display:block}
+.eq-18mx06j{justify-content:safe center}
 .eq-19zfii6{grid-area:1 / 1}
 .eq-1avhl7d{display:grid}
 .eq-1e3tu7p{animation-delay:-500ms}
@@ -137,7 +138,6 @@ PullToRefresh 0 0 480x24
 .eq-1x7lrpl{animation-delay:-100ms}
 .eq-1xlbso6{top:0}
 .eq-5ew4ww{min-width:0}
-.eq-6gdbvu{justify-content:center}
 .eq-8y94ea{height:64px}
 .eq-96qelu{height:20px}
 .eq-akjizx{width:100%}

@@ -1405,10 +1405,12 @@ internal sealed partial class WebLoweringVisitor
                 // lines stack on (rows stack vertically for a Row, horizontally for a Column).
                 FlexWrap = flex.Wrap ? FlexWrap.Wrap : null,
                 Gap = GapValue(flex, horizontal),
+                // Safe, because CSS's own center and flex-end push the start of what overflows out of any scroller's
+                // reach (#2596), where Photon starts it at the line's start.
                 JustifyContent = flex.Main switch
                 {
-                    MainAlign.Center => JustifyContent.Center,
-                    MainAlign.End => JustifyContent.FlexEnd,
+                    MainAlign.Center => JustifyContent.SafeCenter,
+                    MainAlign.End => JustifyContent.SafeFlexEnd,
                     MainAlign.SpaceBetween => JustifyContent.SpaceBetween,
                     _ => JustifyContent.FlexStart,
                 },
