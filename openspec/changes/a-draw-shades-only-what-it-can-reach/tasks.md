@@ -9,7 +9,7 @@
 - [x] 1.3 `RhiRenderer.EncodeRange` hands every draw its scissor and draws nothing for an empty one; a layer's composite,
       a blur level and a backdrop's composite are bounded by what they read.
 - [x] 1.4 Metal sets `setScissorRect:` and Vulkan `vkCmdSetScissor` before a draw, only when the rectangle moves.
-- [ ] 1.5 Check: the Metal and Vulkan goldens, hashed before and after, are byte for byte the same.
+- [x] 1.5 Check: the Metal and Vulkan goldens, hashed before and after, are byte for byte the same.
 
 ## 2. The test that reads each draw's scissor
 
