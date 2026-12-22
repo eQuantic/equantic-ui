@@ -133,21 +133,29 @@ internal static class DefaultInterfaceMembers
     }
 
     /// <summary>
-    /// The static member of an interface a default's body reaches, if any. An interface erases, so a
-    /// static of one has no JavaScript home, and the default would call a name nothing defines (found
-    /// in review, #418). A constant is inlined where it is read, so it needs none.
+    /// The static member of an interface a default's body reaches that its copy in a class cannot reach, if any
+    /// (found in review, #418): one of an interface whose statics the build writes in no module
+    /// (<see cref="InterfaceStatics"/>, #2655), or a generic interface's own, which C# keeps per closed type, where
+    /// the copy has no closed type in hand. A constant is inlined where it is read, so it needs none.
     /// </summary>
     public static ISymbol? InterfaceStaticIn(MemberDeclarationSyntax declaration, SemanticModel model) =>
         RunTimeNames(declaration, model)
             .Select(name => model.GetSymbolInfo(name).Symbol)
             .FirstOrDefault(symbol => symbol is { IsStatic: true, ContainingType.TypeKind: TypeKind.Interface }
-                and not ITypeSymbol and not IFieldSymbol { IsConst: true });
+                and not ITypeSymbol and not IFieldSymbol { IsConst: true }
+                && (!InterfaceStatics.AreWritten(symbol.ContainingType)
+                    || symbol.ContainingType.KeepsPerClosure()
+                    && SymbolEqualityComparer.Default.Equals(symbol.ContainingType, symbol.ContainingType.OriginalDefinition)));
 
     /// <summary>The error for a default that reaches a static member of an interface.</summary>
     public static string Homeless(INamedTypeSymbol type, ISymbol implementation, ISymbol reached) =>
         $"{type.Name} relies on the default {implementation.ContainingType.Name}.{implementation.Name}, which uses "
-        + $"{reached.ContainingType.Name}.{reached.Name}, a static member of an interface, and an interface has no "
-        + $"JavaScript form to hold it, so the default cannot be written into {type.Name}'s twin. Declare "
+        + $"{reached.ContainingType.Name}.{reached.Name}, a static member of "
+        + (reached.ContainingType.KeepsPerClosure()
+            ? "a generic interface, which C# keeps for each closed type, and the browser carries no type arguments at run "
+              + "time to say which one's it is"
+            : "an interface the build writes no module for")
+        + $", so the default cannot be written into {type.Name}'s twin. Declare "
         + $"{implementation.Name} in {type.Name}, or keep {type.Name} out of client code.";
 
     /// <summary>The error for a vocabulary default event: the runtime carries its interface, and a twin reaches

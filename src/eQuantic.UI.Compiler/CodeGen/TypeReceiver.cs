@@ -15,8 +15,8 @@ internal static class TypeReceiver
 {
     /// <summary>
     /// How <paramref name="named"/>, which binds <paramref name="type"/>, is written, or null for a type with no
-    /// twin a module can import: an interface, an enum, a .NET type, a host-only one. Those are left to the
-    /// strategies that handle them however they are spelled.
+    /// twin a module can import: an interface that declares no static, an enum, a .NET type, a host-only one. Those
+    /// are left to the strategies that handle them however they are spelled.
     /// </summary>
     internal static JsExpr? Of(INamedTypeSymbol type, ExpressionSyntax named, ConversionContext context)
     {
@@ -24,8 +24,18 @@ internal static class TypeReceiver
         // reached the app's own [ServerOnly] class through its namespace, which wrote `Vault` (#823), and
         // `Vault<int>.Key()` through its type arguments.
         if (type.ReportIfKeptOut(named, context)) return JsExpr.Identifier("undefined");
-        if (type.TypeKind is not (TypeKind.Class or TypeKind.Struct) || !type.HasTwin()) return null;
-        // A static generic class's member is its closed type's (#1855): `Cache<int>.Keep(1)` is
+        if (type.TypeKind == TypeKind.Interface)
+        {
+            // A static is reached on the interface that DECLARES it: C# finds a base interface's through a derived
+            // one's name (`ISquare.Of(2)` for `IShape.Of`), and their modules do not extend each other (#2655).
+            if (named.Parent is MemberAccessExpressionSyntax read && read.Expression == named
+                && context.SemanticHelper.GetSymbol(read.Name) is { IsStatic: true } member
+                && member.ContainingType is { TypeKind: TypeKind.Interface } declaring)
+                type = declaring;
+            if (!InterfaceStatics.AreWritten(type)) return null;
+        }
+        else if (type.TypeKind is not (TypeKind.Class or TypeKind.Struct) || !type.HasTwin()) return null;
+        // A static generic class's member, and a generic interface's, is its closed type's (#1855): `Cache<int>.Keep(1)` is
         // `$eq.statics(Cache, 'int').keep(1)`.
         if (named.Parent is MemberAccessExpressionSyntax access && access.Expression == named
             && ClosedStatics.Home(type, named, context) is { } closed)

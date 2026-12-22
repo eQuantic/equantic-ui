@@ -127,9 +127,10 @@ public static class TypeSymbolExtensions
     /// The name a REFERENCE to a type writes, and imports: its twin's where eqc writes it under another
     /// name (<see cref="RenamedTwin"/>), and the type's own name otherwise, which is what a top-level type's
     /// twin and a hand-written twin of the runtime are called (a nested vocabulary type keeps its simple
-    /// name there). Registering one name and calling another imported nothing the call named.
+    /// name there). Registering one name and calling another imported nothing the call named. An interface has a
+    /// module for its statics alone, whose name it is (<see cref="InterfaceStatics.NameOf"/>).
     /// </summary>
-    internal static string TwinReference(this INamedTypeSymbol type) => type.RenamedTwin() ?? type.Name;
+    internal static string TwinReference(this INamedTypeSymbol type) => type.RenamedTwin() ?? InterfaceStatics.NameOf(type) ?? type.Name;
 
     /// <summary>
     /// True when the type derives (transitively) from a framework component/state base. Walking the base

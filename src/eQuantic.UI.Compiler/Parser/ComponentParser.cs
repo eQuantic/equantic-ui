@@ -154,6 +154,20 @@ public class ComponentParser
             });
         }
 
+        // Interfaces that declare statics (#2655): a module of those statics, as a static class is one.
+        foreach (var face in root.DescendantNodes().OfType<InterfaceDeclarationSyntax>().Where(InterfaceStatics.AreWritten))
+        {
+            results.Add(new ComponentDefinition
+            {
+                Name = face.TwinTypeName(),
+                SourcePath = sourcePath,
+                SyntaxTree = tree,
+                Namespace = ns ?? "",
+                IsStaticHelper = true,
+                ValueTypeSyntax = face,
+            });
+        }
+
         // Discover static utility classes (`static class Format { … }`) used from components — emitted as
         // their own module of static members so `Format.Foo()` resolves at runtime. A NESTED one is a
         // module of its own too, named by its owner (`Section$Copy`, #584), so two sections' `Copy`

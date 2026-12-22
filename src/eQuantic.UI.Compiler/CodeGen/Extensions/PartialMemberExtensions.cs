@@ -34,9 +34,12 @@ internal static class PartialMemberExtensions
             && !Defines(other) && Key(other) is { } key && key == Key(member));
 
     /// <summary>The members <paramref name="type"/>'s twin is written from: every member it declares but
-    /// the defining half of a partial property, indexer or event whose implementing half it declares too.</summary>
+    /// the defining half of a partial property, indexer or event whose implementing half it declares too, and of an
+    /// interface whose statics are written, those statics alone (<see cref="InterfaceStatics"/>).</summary>
     internal static IEnumerable<MemberDeclarationSyntax> TwinMembers(this TypeDeclarationSyntax type) =>
-        type.Members.Where(member => !member.DefinesAPartialBesideItsImplementation());
+        type is InterfaceDeclarationSyntax face && InterfaceStatics.AreWritten(face)
+            ? face.Members.Where(InterfaceStatics.Holds)
+            : type.Members.Where(member => !member.DefinesAPartialBesideItsImplementation());
 
     /// <summary>Whether <paramref name="member"/> is a partial member's defining half.</summary>
     private static bool Defines(MemberDeclarationSyntax member) =>

@@ -71,7 +71,7 @@ public class DefaultInterfaceMemberEmissionTests
             public interface IBeta { string Mark() => "b"; }
             public sealed class Doubled : IAlpha, IBeta { public int N; }
             """,
-        // A default that reaches a static of its interface, which has no JavaScript home.
+        // A default that reaches a static of its interface, which the interface's module holds (#2655).
         ["Wrapped.cs"] = """
             namespace App;
             public interface IWrapping
@@ -80,6 +80,16 @@ public class DefaultInterfaceMemberEmissionTests
                 private static string Wrap(string text) => "<" + text + ">";
             }
             public sealed class Wrapped : IWrapping { public int N; }
+            """,
+        // One that reaches a generic interface's own static, which C# keeps for each closed type.
+        ["Counted.cs"] = """
+            namespace App;
+            public interface ICounted<T>
+            {
+                static int Count;
+                int Next() => ++Count;
+            }
+            public sealed class Counted : ICounted<int> { public int N; }
             """,
         // A type named only in a default method's signature.
         ["Canvas.cs"] = """
@@ -246,6 +256,16 @@ public class DefaultInterfaceMemberEmissionTests
                 public override VisualNode Build(ComponentContext context) => new Text(((IShown)this).Show());
             }
             """,
+        // A static of an interface compiled into a referenced assembly, reached from a default and from a class.
+        ["Louder.cs"] = """
+            namespace App;
+            public interface ILouder { string Shout() => Lib.IVoice.Loud("a"); }
+            public sealed class Louder : ILouder { public int N; }
+            """,
+        ["Caller.cs"] = """
+            namespace App;
+            public sealed class Caller { public string Call() => Lib.IVoice.Loud("a"); }
+            """,
         // Compiled into a referenced assembly below, not into this compilation.
         ["Voiced.cs"] = """
             namespace App;
@@ -263,6 +283,7 @@ public class DefaultInterfaceMemberEmissionTests
             {
                 string Word { get; }
                 string Say() => Word + ".";
+                static string Loud(string word) => word + "!";
             }
         }
 
@@ -384,16 +405,38 @@ public class DefaultInterfaceMemberEmissionTests
             .And.Contain("'IAlpha.Mark'");
     }
 
-    /// <summary>A default that reaches a static member of its interface (found in review, #418): an
-    /// interface has no JavaScript form, so nothing would define the static it calls.</summary>
+    /// <summary>A default that reaches a static member of its interface (found in review, #418) calls it on the
+    /// interface's module, which holds its statics (#2655). It was refused while nothing held them.</summary>
     [Fact]
-    public void ADefaultReachingAnInterfaceStaticIsRefused()
+    public void ADefaultReachingAnInterfaceStaticCallsItOnTheInterfacesModule()
     {
-        var result = Compile("Wrapped", succeeds: false);
+        var result = Compile("Wrapped");
+
+        result.TypeScript.Should().Contain("return IWrapping.wrap('x');")
+            .And.Contain("import { IWrapping } from \"./IWrapping\";");
+    }
+
+    /// <summary>A generic interface's own static is its closed type's, and the copy of the default in a class has no
+    /// closed type in hand, so the class is refused (#2655).</summary>
+    [Fact]
+    public void ADefaultReachingAGenericInterfacesOwnStaticIsRefused()
+    {
+        var result = Compile("Counted", succeeds: false);
 
         result.Errors.Should().ContainSingle(error => error.Code == "EQ1008")
-            .Which.Message.Should().Contain("IWrapping.Wrap, a static member of an interface")
-            .And.Contain("Declare Show in Wrapped");
+            .Which.Message.Should().Contain("ICounted.Count, a static member of a generic interface")
+            .And.Contain("Declare Next in Counted");
+    }
+
+    /// <summary>The build writes no module for an interface compiled into a referenced assembly, so its statics are
+    /// refused where they are reached, in a default and in a class's own code (#2655).</summary>
+    [Fact]
+    public void AStaticOfACompiledInterfaceIsRefused()
+    {
+        Compile("Louder", succeeds: false).Errors.Should().ContainSingle(error => error.Code == "EQ1008")
+            .Which.Message.Should().Contain("IVoice.Loud, a static member of an interface the build writes no module for");
+        Compile("Caller", succeeds: false).Errors.Should().ContainSingle(error => error.Code == "EQ2004")
+            .Which.Message.Should().Contain("Loud");
     }
 
     /// <summary>An event on the name of a default (found in review, #418): the event is an instance
@@ -487,16 +530,14 @@ public class DefaultInterfaceMemberEmissionTests
         result.TypeScript.Should().Contain("'default'").And.NotContain("'server '");
     }
 
-    /// <summary>A static of the interface reached through a private helper is refused too (asked in
-    /// review, #418): every helper a default carries is checked as the default is, so the helper
-    /// that reaches the static is the one the error names.</summary>
+    /// <summary>A static of the interface reached through a private helper (asked in review, #418): the helper
+    /// travels with the default that calls it, and calls the static on the interface's module (#2655).</summary>
     [Fact]
-    public void AStaticReachedThroughAHelperIsRefused()
+    public void AStaticReachedThroughAHelperIsCalledOnTheInterfacesModule()
     {
-        var result = Compile("Deep", succeeds: false);
+        var result = Compile("Deep");
 
-        result.Errors.Should().ContainSingle(error => error.Code == "EQ1008")
-            .Which.Message.Should().Contain("Deep relies on the default IDeep.Wrap, which uses IDeep.Bracket");
+        result.TypeScript.Should().Contain("return IDeep.bracket(text);").And.Contain("import { IDeep } from \"./IDeep\";");
     }
 
     /// <summary>A type named only in a default method's signature is imported, since the signature

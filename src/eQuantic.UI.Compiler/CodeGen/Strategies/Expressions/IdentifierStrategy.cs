@@ -45,8 +45,9 @@ public class IdentifierStrategy : IExpressionIrStrategy
         // A type named through a using alias is written by its own name and imported by it, as through its
         // namespace (#625): `using F = Falei.Web.Portal.Fold;` then `F.Text(1)` wrote `F.text(1)`, a name
         // nothing defines. A name that differs from the type's own is only ever an alias, and so is a bare name
-        // that binds a generic type (`using Cache = Shelf.Cache<int>;`), whose own spelling writes its arguments.
-        if (symbol is INamedTypeSymbol aliased && (aliased.Name != name || aliased.IsGenericType)
+        // that binds a generic type (`using Cache = Shelf.Cache<int>;`), whose own spelling writes its arguments. An
+        // interface is always asked, since the static it is named for may be a base interface's (#2655).
+        if (symbol is INamedTypeSymbol aliased && (aliased.Name != name || aliased.IsGenericType || aliased.TypeKind == TypeKind.Interface)
             && TypeReceiver.Of(aliased, identifier, context) is { } written)
             return written;
 

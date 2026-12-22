@@ -1136,7 +1136,7 @@ internal static class OverloadedMethods
     private static IEnumerable<(MethodDeclarationSyntax Method, bool Static)> Methods(TypeDeclarationSyntax type,
         bool allStatic, bool isComponent, SemanticModel? model)
     {
-        foreach (var member in type.Members)
+        foreach (var member in type.TwinMembers())
         {
             switch (member)
             {

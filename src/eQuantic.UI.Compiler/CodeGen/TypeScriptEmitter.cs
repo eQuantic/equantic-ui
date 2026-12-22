@@ -1865,7 +1865,7 @@ public class TypeScriptEmitter
     /// Neither keyword exists in JavaScript, and neither carries runtime behaviour to preserve.</summary>
     private bool CanDeclareTypeOnly => TypeAnnotations;
 
-    private void EmitStaticMembers(ClassDeclarationSyntax cls, TypeScriptCodeBuilder.ClassBuilder c,
+    private void EmitStaticMembers(TypeDeclarationSyntax cls, TypeScriptCodeBuilder.ClassBuilder c,
         bool asStatic = true)
     {
         var name = cls.TwinTypeName();
@@ -1884,7 +1884,7 @@ public class TypeScriptEmitter
             _converter.SetCurrentClass(name);
             var initialized = ordered ? TypeInitializer.Collect(cls, ModelFor, DeclaredType, DefaultOf, StaticValue) : [];
             var slots = initialized.Select(member => member.Name).ToHashSet(StringComparer.Ordinal);
-            foreach (var f in cls.Members.OfType<FieldDeclarationSyntax>())
+            foreach (var f in cls.TwinMembers().OfType<FieldDeclarationSyntax>())
             {
                 foreach (var v in f.Declaration.Variables)
                 {
@@ -2029,7 +2029,7 @@ public class TypeScriptEmitter
                 foreach (var member in TypeInitializer.Members(cls, StaticsHome(cls, name), initialized, _converter, Lowering, TypeAnnotations, _converter.Layout))
                     c.Member(member, member.Origin?.Member);
             }
-            foreach (var m in cls.Members.OfType<MethodDeclarationSyntax>())
+            foreach (var m in cls.TwinMembers().OfType<MethodDeclarationSyntax>())
                 EmitClassMethod(m, c, asStatic);
             foreach (var indexer in cls.TwinMembers().OfType<IndexerDeclarationSyntax>())
                 EmitIndexer(indexer, c);
@@ -2046,7 +2046,7 @@ public class TypeScriptEmitter
             // The NAMES come from RecordTypeEmitter, which is also where the call-site lowering gets
             // them. Three places, one spelling — computing it here instead is how the two sides of a
             // conversion came to disagree once already.
-            foreach (var op in cls.Members.OfType<OperatorDeclarationSyntax>())
+            foreach (var op in cls.TwinMembers().OfType<OperatorDeclarationSyntax>())
             {
                 // A [ServerOnly] operator never crosses, as a [ServerOnly] method does not (#816).
                 if (Parser.ComponentParser.StaysOnTheServer(op, inAComponent: false, ModelFor(op))) continue;
@@ -2062,7 +2062,7 @@ public class TypeScriptEmitter
                 c.Member(JsClassMember.Method("static ", opName, "", opPars, "", opBody), op);
             }
 
-            foreach (var conversion in cls.Members.OfType<ConversionOperatorDeclarationSyntax>())
+            foreach (var conversion in cls.TwinMembers().OfType<ConversionOperatorDeclarationSyntax>())
             {
                 if (Parser.ComponentParser.StaysOnTheServer(conversion, inAComponent: false, ModelFor(conversion))) continue;
                 if (OperatorBody(conversion) is not { } convBody) continue;
@@ -2110,7 +2110,7 @@ public class TypeScriptEmitter
 
     /// <summary>What a class's static members reach its statics through: the class, or <c>this</c> for a static
     /// generic class, whose statics are the closed type's they were reached through (<see cref="ClosedStatics"/>).</summary>
-    private static string StaticsHome(ClassDeclarationSyntax cls, string name) =>
+    private static string StaticsHome(TypeDeclarationSyntax cls, string name) =>
         ClosedStatics.KeepsPerClosure(cls) ? ClosedStatics.Own : name;
 
     /// <summary>
@@ -2120,7 +2120,7 @@ public class TypeScriptEmitter
     /// the right one. An alias only for a parameter the module names, as one it never reads is refused (TS6133); and
     /// after the class, so the lines the class's source map records stay where they are.
     /// </summary>
-    private string ErasedTypeParameters(ClassDeclarationSyntax cls, string emitted)
+    private string ErasedTypeParameters(TypeDeclarationSyntax cls, string emitted)
     {
         if (!TypeAnnotations || !ClosedStatics.KeepsPerClosure(cls)) return "";
         var aliases = cls.TypeParameterList!.Parameters
@@ -2325,7 +2325,7 @@ public class TypeScriptEmitter
     /// Before this, an extension block emitted NOTHING — the class shipped empty and every use
     /// site died in the browser.
     /// </summary>
-    private void EmitExtensionBlocks(ClassDeclarationSyntax cls, TypeScriptCodeBuilder.ClassBuilder c)
+    private void EmitExtensionBlocks(TypeDeclarationSyntax cls, TypeScriptCodeBuilder.ClassBuilder c)
     {
         foreach (var block in cls.Members.OfType<ExtensionBlockDeclarationSyntax>())
         {
@@ -2477,7 +2477,7 @@ public class TypeScriptEmitter
     /// primary constructor was not read at all, its first argument taken for the config. An object
     /// initializer is applied by the construction site once the constructor returns, as C# applies it.
     /// </summary>
-    private void EmitInstanceConstructor(ClassDeclarationSyntax cls, TypeScriptCodeBuilder.ClassBuilder c)
+    private void EmitInstanceConstructor(TypeDeclarationSyntax cls, TypeScriptCodeBuilder.ClassBuilder c)
     {
         var twin = new TwinConstructor(_converter, Lowering, ModelFor, TypeAnnotations, _converter.Layout, DeclaredType);
         var clause = cls.BaseList?.Types.OfType<PrimaryConstructorBaseTypeSyntax>().FirstOrDefault();
@@ -2509,7 +2509,7 @@ public class TypeScriptEmitter
     /// property's alike: the property's was a class field with its initializer, which ran before every
     /// field's initializer the constructor wrote, and in a derived class after its base's constructor.
     /// </summary>
-    private IReadOnlyList<InstanceMember> InstanceState(ClassDeclarationSyntax cls)
+    private IReadOnlyList<InstanceMember> InstanceState(TypeDeclarationSyntax cls)
     {
         var state = new List<InstanceMember>();
         var model = ModelFor(cls);
@@ -2879,9 +2879,9 @@ public class TypeScriptEmitter
     /// and a generic base loses its arguments — TypeScript needs none of them to extend. An exception
     /// class of the app's over one of .NET's, which has no twin, extends the runtime's exception base
     /// (<see cref="Eq.ExceptionBase"/>, #611).</summary>
-    private string? BaseClassOf(ClassDeclarationSyntax cls)
+    private string? BaseClassOf(TypeDeclarationSyntax cls)
     {
-        if (cls.BaseList is null) return null;
+        if (cls.BaseList is null || cls is InterfaceDeclarationSyntax) return null;
         foreach (var entry in cls.BaseList.Types)
         {
             // Named as its twin: a namespace in the spelling is no name the module has (#479).
@@ -2903,7 +2903,7 @@ public class TypeScriptEmitter
     /// the runtime to every other one, an app's recognizer among them: the mark says how the twin is written, and
     /// where the module that extends it lives says where it is imported from (#1993).
     /// </summary>
-    private bool BaseComesThroughTheRuntime(ClassDeclarationSyntax cls)
+    private bool BaseComesThroughTheRuntime(TypeDeclarationSyntax cls)
     {
         if (cls.BaseList is null || _semanticModel is null) return false;
         foreach (var entry in cls.BaseList.Types)
@@ -2923,7 +2923,7 @@ public class TypeScriptEmitter
 
     /// <summary>Whether the class extends one this compilation EMITS — an interface in the base
     /// list is not a base class, and calling super() for one would call Object's.</summary>
-    private bool HasEmittedBase(ClassDeclarationSyntax cls) => BaseClassOf(cls) is not null;
+    private bool HasEmittedBase(TypeDeclarationSyntax cls) => BaseClassOf(cls) is not null;
 
     /// <summary>Whether the per-app scan knows this name became one of the app's OWN modules — the
     /// only kind a <c>./Name</c> import may point at.</summary>
@@ -3072,7 +3072,7 @@ public class TypeScriptEmitter
     public string EmitPlainClassModule(ClassDeclarationSyntax cls, SemanticModel? semanticModel) =>
         EmitClassModule(cls, semanticModel, asStatic: false);
 
-    public string EmitStaticHelperModule(ClassDeclarationSyntax cls, SemanticModel? semanticModel) =>
+    public string EmitStaticHelperModule(TypeDeclarationSyntax cls, SemanticModel? semanticModel) =>
         EmitClassModule(cls, semanticModel, asStatic: true);
 
     /// <summary>
@@ -3217,7 +3217,7 @@ public class TypeScriptEmitter
         return JsModuleWriter.Write(new JsModule(imports, emitted));
     }
 
-    private string EmitClassModule(ClassDeclarationSyntax cls, SemanticModel? semanticModel, bool asStatic)
+    private string EmitClassModule(TypeDeclarationSyntax cls, SemanticModel? semanticModel, bool asStatic)
     {
         // Its twin's name, its owners' and its own (#584): a nested class is a module of its own too.
         var name = cls.TwinTypeName();
@@ -3276,11 +3276,12 @@ public class TypeScriptEmitter
         var runtimeProvided = new HashSet<string>();
         var referencedEnums = new HashSet<string>();
         var hostOnlyInSignatures = new Dictionary<string, SyntaxNode>();
-        var inheritedDefaults = InheritedDeclarations(cls).ToList();
+        var inheritedDefaults = asStatic ? [] : InheritedDeclarations(cls).ToList();
         if (semanticModel != null)
         {
-            Services.RuntimeProvidedTypeScanner.Collect(cls, semanticModel, asComponent: false, runtimeProvided,
-                referencedEnums, appTypes: null, hostOnly: hostOnlyInSignatures);
+            foreach (var written in InterfaceStatics.Written(cls))
+                Services.RuntimeProvidedTypeScanner.Collect(written, semanticModel, asComponent: false, runtimeProvided,
+                    referencedEnums, appTypes: null, hostOnly: hostOnlyInSignatures);
             // The defaults the class takes from its interfaces (#414) name types the class never does.
             foreach (var inherited in inheritedDefaults)
                 if (ModelFor(inherited) is { } inheritedModel)
@@ -3345,7 +3346,8 @@ public class TypeScriptEmitter
         // The base class is imported whether or not the syntax scanner noticed it: `extends` is the
         // one reference that must resolve before this module's first statement runs.
         if (baseName is not null && !baseThroughTheRuntime) imports.Add(new JsImport([baseName], $"./{baseName}"));
-        foreach (var t in CollectComponentTypesFromNode(cls, asComponent: false, new HashSet<string> { name })
+        foreach (var t in InterfaceStatics.Written(cls)
+                     .SelectMany(written => CollectComponentTypesFromNode(written, asComponent: false, new HashSet<string> { name }))
                      .Concat(inheritedDefaults.SelectMany(inherited => CollectComponentTypesFromNode(inherited, asComponent: false, new HashSet<string> { name })))
                      .Concat(_converter.UsedAppTypes) // conversion-introduced names (reduced extension calls)
                      .Distinct().OrderBy(x => x))

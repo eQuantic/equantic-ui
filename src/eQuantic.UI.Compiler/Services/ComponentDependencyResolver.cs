@@ -192,6 +192,9 @@ public class ComponentDependencyResolver
             if (KeptOut(valueType)) _keptOut.Add(valueType.TwinTypeName());
             if (valueType is InterfaceDeclarationSyntax face && CodeGen.InterfaceTwin.CanBeWritten(face))
                 _interfaceTwins.Add(face.TwinTypeName());
+            // One that declares statics is a module of them, as a static class is (#2655).
+            if (valueType is InterfaceDeclarationSyntax holder && CodeGen.InterfaceStatics.AreWritten(holder))
+                _staticHelpers.Add(holder.TwinTypeName());
         }
 
         _scan.Add(root);
