@@ -44,6 +44,12 @@ An edit rebuilds the document's list of lines. Measured on .NET over 50,000 line
 - **A session on the controller, `CodeFind`**, holds whether the bar shows, whether it replaces, the search,
   the replacement and the matches, found again only when the document or the search changed. The component draws
   it, as it draws the go-to field.
+- **The host says whether it draws the bar**, `CodeFind.HasBar`, off until it does. A controller is also a
+  diff's side, a cell being edited and the sheet's name box, where a key that opened the bar would be taken and
+  show nothing, and the browser's own find would no longer open. The ready-made editor turns it on. A search an
+  app gives a controller with no bar is still walked by F3.
+- **Whatever moves the selection or writes raises `Changed`**, once, so an app's menu that runs the session is
+  drawn and told like a key.
 - **Plain text stays a search for text**, with no `Regex` built, and `IsRegex` builds one, with
   `CultureInvariant`, and `IgnoreCase` unless the case matters. The compiled pattern is kept for the last search.
 - **Line by line, unless the pattern can cross one.** `^` and `$` then stand at each line's ends with nothing

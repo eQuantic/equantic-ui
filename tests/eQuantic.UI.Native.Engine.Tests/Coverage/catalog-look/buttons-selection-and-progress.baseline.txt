@@ -95,6 +95,7 @@ IconButton  Box.Foreground  Colors(Primary).OnBase  #2572
 IconButton  Box.Foreground  Colors(Primary).OnSubtle  #2572
 IconButton  Box.Hover.Background  Colors(Primary).OnBase  #2572
 IconButton  Box.Pressed.Background  Colors(Primary).Pressed  #2572
+IconButton  Text.Role  LabelSmall  #2576: the mark the code editor's find hands each of its choices
 IconButtonTheme.Controls.Gap.Large  moves nothing  #2572: no component reads it
 IconButtonTheme.Controls.Gap.Medium  moves nothing  #2572: no component reads it
 IconButtonTheme.Controls.Gap.Small  moves nothing  #2572: no component reads it

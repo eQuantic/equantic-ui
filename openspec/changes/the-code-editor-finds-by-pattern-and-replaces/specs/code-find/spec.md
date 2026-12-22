@@ -100,6 +100,22 @@ SHALL replace one, and ⌘Enter, Ctrl+Alt+Enter elsewhere, all.
 - **WHEN** Alt+C is pressed in the find field under the standard convention, and then under Apple's
 - **THEN** the first turns match case on, and the second is left to the field, which types what the key types
 
+#### Scenario: An editor with no bar
+
+- **WHEN** Ctrl+F is pressed in the side of a `CodeDiff`, whose host draws no bar
+- **THEN** the editor does not take the key, and the browser's own find opens
+
+### Requirement: An app drives the find
+
+Everything the bar does SHALL be a member of `CodeEditorController.Find`, which an app runs with no key. A step,
+a selection of every match and a replacement that did something SHALL raise `Changed` once, and the ready-made
+editor SHALL be drawn again and tell the app of the selection and of the text.
+
+#### Scenario: A toolbar outside the editor
+
+- **WHEN** an app's own button runs `Find.ReplaceAll()` on the editor's controller
+- **THEN** the editor shows the new text, and `OnChanged` is called once with it
+
 ### Requirement: The bar
 
 The bar SHALL say which match the selection is on and how many there are, or that there are none, in the
