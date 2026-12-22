@@ -1,0 +1,17 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Primitives.LoopMotion.DurationMs.init -> void
+*REMOVED*eQuantic.UI.Primitives.LoopMotion.Effect.init -> void
+*REMOVED*eQuantic.UI.Primitives.LoopMotion.FromX.get -> float
+*REMOVED*eQuantic.UI.Primitives.LoopMotion.FromX.init -> void
+*REMOVED*eQuantic.UI.Primitives.LoopMotion.HideAtRest.init -> void
+*REMOVED*eQuantic.UI.Primitives.LoopMotion.LoopMotion(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.LoopEffect effect, float fromX, float toX, int durationMs) -> void
+*REMOVED*eQuantic.UI.Primitives.LoopMotion.ToX.get -> float
+*REMOVED*eQuantic.UI.Primitives.LoopMotion.ToX.init -> void
+eQuantic.UI.Primitives.LoopEffect.Scale = 1 -> eQuantic.UI.Primitives.LoopEffect
+eQuantic.UI.Primitives.LoopEffect.Fade = 2 -> eQuantic.UI.Primitives.LoopEffect
+eQuantic.UI.Primitives.LoopMotion.LoopMotion(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.LoopEffect effect, float from, float to, int durationMs, eQuantic.UI.Primitives.Curve? curve = null, eQuantic.UI.Primitives.AnimationRepeat repeat = eQuantic.UI.Primitives.AnimationRepeat.Restart, float phase = 0, bool hideAtRest = false) -> void
+eQuantic.UI.Primitives.LoopMotion.From.get -> float
+eQuantic.UI.Primitives.LoopMotion.To.get -> float
+eQuantic.UI.Primitives.LoopMotion.Curve.get -> eQuantic.UI.Primitives.Curve?
+eQuantic.UI.Primitives.LoopMotion.Repeat.get -> eQuantic.UI.Primitives.AnimationRepeat
+eQuantic.UI.Primitives.LoopMotion.Phase.get -> float
