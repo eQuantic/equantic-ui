@@ -1,6 +1,6 @@
 import { test, expect, type Browser, type BrowserContext } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { hydration, nextFrames, open, routesOf } from '../support/pages';
+import { hydration, limitFor, nextFrames, notAdopted, open, routesOf } from '../support/pages';
 
 /**
  * Every route of the dashboard sample, read by axe as the first document of a fresh page (#2319).
@@ -10,7 +10,7 @@ import { hydration, nextFrames, open, routesOf } from '../support/pages';
  * component the sample shows, so a finding here is almost always the SDK's, and one the web harness cannot see, since it
  * reads the markup it is handed rather than the rules a browser applies to it. Each route is held to the violations
  * `known` names for it, by rule: a new one fails, and so does one that is gone, whose line the fix removes. A route that
- * does not hydrate is one axe did not read: it fails the pass by name, in seconds, and the routes after it are read (#2495).
+ * does not come up is one axe did not read: it fails the pass by name, in seconds, and the routes after it are read (#2495).
  */
 
 /** Why a rule is still failed, and the issue whose fix removes it: one reason per rule and cause. */
@@ -73,8 +73,8 @@ const known: Record<string, Record<string, string>> = {
   '/week': layout,
 };
 
-/** What axe says of each route it read, and why it could not read each of the others. */
-type Reading = { found: Record<string, string[]>; details: string[]; unread: Record<string, string> };
+/** The routes axe read, what it says of each, and why it could not read each of the others. */
+type Reading = { read: string[]; found: Record<string, string[]>; details: string[]; unread: Record<string, string> };
 
 /** Reads each route with axe, in a context of its own, which `prepare` is handed before its page opens. */
 async function read(
@@ -83,7 +83,7 @@ async function read(
   routes: string[],
   prepare: (context: BrowserContext, route: string) => Promise<void> = async () => {},
 ): Promise<Reading> {
-  const reading: Reading = { found: {}, details: [], unread: {} };
+  const reading: Reading = { read: [], found: {}, details: [], unread: {} };
   for (const route of routes) {
     // A fresh context per route, as the first document of a fresh page, which axe needs the page to come from.
     const context = await browser.newContext({ baseURL });
@@ -93,9 +93,11 @@ async function read(
       await open(page, route);
       // Until the page adopted the server's markup, and drew the frame after it. Not until the network is idle: a page
       // that streams the server's events (/live) never is.
-      await hydration(page);
+      const problem = notAdopted(route, await hydration(page));
+      if (problem) throw new Error(`${route}: ${problem}`);
       await nextFrames(page);
       const { violations } = await new AxeBuilder({ page }).analyze();
+      reading.read.push(route);
       if (violations.length > 0) reading.found[route] = violations.map((violation) => violation.id).sort();
       for (const violation of violations) {
         reading.details.push(`${route} ${violation.impact} ${violation.id}: ${violation.nodes.length} node(s), first ` +
@@ -111,8 +113,8 @@ async function read(
 }
 
 test('every route is read by axe with no violation but the ones it names (#2319)', async ({ browser, page: listing, baseURL }) => {
-  test.setTimeout(600_000);
   const routes = await routesOf(listing);
+  test.setTimeout(limitFor(routes.length));
   expect(routes.length).toBeGreaterThan(10);
 
   const { found, details, unread } = await read(browser, baseURL, routes);
@@ -125,15 +127,18 @@ test('every route is read by axe with no violation but the ones it names (#2319)
   expect(found, details.join('\n')).toEqual(expected);
 });
 
-test('a route that never hydrates is named in seconds, and the routes after it are read (#2495)', async ({ browser, baseURL }) => {
-  test.setTimeout(60_000);
+test('a route that does not come up is named in seconds, and the routes after it are read (#2495)', async ({ browser, baseURL }) => {
+  test.setTimeout(limitFor(3));
 
-  const { found, unread } = await read(browser, baseURL, ['/charts', '/clock'], async (context, route) => {
-    // The page whose bundle is missing: the server answers its document, and nothing ever runs it.
+  const { read: visited, unread } = await read(browser, baseURL, ['/charts', '/board', '/clock'], async (context, route) => {
+    // The runtime is missing: the server answers the document, and nothing ever runs it or says so.
     if (route === '/charts') await context.route('**/_equantic/runtime/**', (request) => request.abort());
+    // The page's own module is missing: the runtime says so, and leaves the server's markup on screen.
+    if (route === '/board') await context.route(/\/_equantic\/[^/]+\.js/, (request) => request.abort());
   });
 
-  expect(Object.keys(unread)).toEqual(['/charts']);
+  expect(Object.keys(unread)).toEqual(['/charts', '/board']);
   expect(unread['/charts']).toContain('/charts: the page did not hydrate, since window.__EQ_HYDRATION__ was never written');
-  expect(Object.keys(found), 'the route after it was read').toEqual(['/clock']);
+  expect(unread['/board']).toMatch(/^\/board: did not adopt the server's markup: '\w+' did not load$/);
+  expect(visited, 'the route after them was read').toEqual(['/clock']);
 });

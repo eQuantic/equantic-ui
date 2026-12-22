@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { hydration, open, routesOf } from '../support/pages';
+import { drawnOver, hydration, limitFor, notAdopted, open, routesOf } from '../support/pages';
 
 /**
  * Every route of the dashboard sample, loaded first and reached by navigation (#2196).
@@ -16,15 +16,13 @@ import { hydration, open, routesOf } from '../support/pages';
  */
 
 /**
- * What three pages do with the server's markup today, each measured the same on `main` before #2196 (147d61f9a) and so not this
- * case's to judge: the count of differences between what the server sent and what the client built (`azulejo`, `recovery-codes`),
- * and a page the client draws over because its tree is not the server's (`passkeys`). A page not named here holds none, and a
- * number that moves, up or down, fails: a fix removes its line.
+ * The count of differences between what the server sent and what the client built that two pages hold today, each measured the
+ * same on `main` before #2196 (147d61f9a) and so not this case's to judge. A page not named here holds none, and a number that
+ * moves, up or down, fails: a fix removes its line. The pages the client draws over are `drawnOver`'s, held the same way.
  */
-const known: Record<string, { differences?: number; drawsOver?: boolean }> = {
-  '/azulejo': { differences: 1 },
-  '/passkeys': { drawsOver: true },
-  '/recovery-codes': { differences: 3 },
+const known: Record<string, number> = {
+  '/azulejo': 1,
+  '/recovery-codes': 3,
 };
 
 /** Everything the page reports as wrong while it loads: errors thrown, console errors, requests that failed or were refused. */
@@ -60,6 +58,7 @@ test.describe('every route of the dashboard', () => {
     // The field guide's collapsing bar is a runtime-provided component and a lowering of its own (#1558): a page that drew nothing
     // for want of a module would be this sweep's to find, so the sweep must reach it, and the route is named so it cannot drop out.
     expect(routes, 'the field guide is one of the routes swept').toContain('/field-guide');
+    test.setTimeout(limitFor(routes.length));
 
     const failures: string[] = [];
     for (const route of routes) {
@@ -70,11 +69,11 @@ test.describe('every route of the dashboard', () => {
         const record = await hydration(fresh);
         // The page's own requests after it hydrated (a deferred module, a font) are given a moment to fail.
         await fresh.waitForTimeout(500);
-        const expected = known[route] ?? {};
-        if (record.hydrated === (expected.drawsOver ?? false)) {
-          problems.push(expected.drawsOver ? 'adopts the markup now: remove it from `known`' : `did not adopt the server's markup: ${record.drewOver.join('; ')}`);
-        }
-        if (record.differences.length !== (expected.differences ?? 0)) problems.push(`${record.differences.length} differences from the server's markup, ${expected.differences ?? 0} expected`);
+        const problem = notAdopted(route, record);
+        if (problem) problems.push(problem);
+        if (record.hydrated && route in drawnOver) problems.push('adopts the markup now: remove it from `drawnOver`');
+        const expected = known[route] ?? 0;
+        if (record.differences.length !== expected) problems.push(`${record.differences.length} differences from the server's markup, ${expected} expected`);
         if (!answer?.ok()) problems.push(`the document answered ${answer?.status()}`);
       } catch (error) {
         problems.push(`threw: ${String(error)}`);

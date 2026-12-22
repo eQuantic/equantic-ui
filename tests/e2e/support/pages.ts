@@ -3,9 +3,11 @@ import type { Page, Response } from '@playwright/test';
 /**
  * What every case that opens a page of the sample needs: its routes, and the moment a page has drawn.
  *
- * Each wait is bounded, and one that runs out says which page it was and what never came. A page whose module throws, or whose
- * bundle is missing, never writes `window.__EQ_HYDRATION__`, and a wait with no limit of its own held the whole case until the
- * case's own limit, ten minutes in the axe pass, and named neither (#2495).
+ * Each wait is bounded, and one that runs out says which page it was and what never came (#2495). A page fails to come up in two
+ * ways. The runtime never runs, so nothing writes `window.__EQ_HYDRATION__`, and a wait with no limit of its own held the whole
+ * case until the case's own limit. Or the runtime runs and the page's module does not load, or throws: the record is written at
+ * once, with `hydrated` false and the reason, and the server's markup stays on screen with nothing behind it, so a case that only
+ * waits for the record takes it for a page that came up (`notAdopted`).
  */
 
 /** What the runtime says it did with the server's markup, on `window.__EQ_HYDRATION__`, once the page is on screen. */
@@ -13,6 +15,24 @@ export type Hydration = { hydrated: boolean; routed: string; drewOver: string[];
 
 /** How long a page has to load, and then to hydrate, in milliseconds: many times what one takes on a busy machine. */
 const LIMIT = 15_000;
+
+/**
+ * How long a case that visits `routes` pages one after the other may take, in milliseconds: each one's load and hydration at their
+ * limit, and what the case does with it. A case that gives itself less ends at its own limit when no page comes up, and names none.
+ */
+export const limitFor = (routes: number): number => routes * (2 * LIMIT + 5_000);
+
+/** The pages the client draws over today although they came up, with the reason the runtime gives: a fix removes its line. */
+export const drawnOver: Record<string, string> = {
+  '/passkeys': "the client's tree did not match the server's markup",
+};
+
+/** Why the page at `route` did not adopt the server's markup, or null when it did or is one `drawnOver` names for that reason. */
+export function notAdopted(route: string, record: Hydration): string | null {
+  if (record.hydrated) return null;
+  const reason = record.drewOver.join('; ');
+  return reason === drawnOver[route] ? null : `did not adopt the server's markup: ${reason}`;
+}
 
 /** The routes the sample's route table names without a parameter, read the way the browser reads them. */
 export async function routesOf(page: Page): Promise<string[]> {

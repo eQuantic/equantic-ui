@@ -193,9 +193,9 @@ Every route of the dashboard sample, read by axe (`@axe-core/playwright`) as the
 removes it: a new violation fails, and so does one that is gone, whose line the fix removes. No CI job runs it: like the
 rest of this suite it runs by hand, so a change to what the SDK lowers runs it before its pull request opens.
 
-A route has 15 seconds to load and 15 to hydrate. One that does not is a route axe did not read: the pass goes on to the
-routes after it, and fails at its end naming the route and what never came (#2495). A second case takes the runtime away
-from one route and holds the pass to that.
+A route has 15 seconds to load and 15 to hydrate. One that does not, or whose page says it did not load, is a route axe did
+not read: the pass goes on to the routes after it, and fails at its end naming the route and what went wrong (#2495). A second
+case takes the runtime away from one route and the page's module from another, and holds the pass to naming both.
 
 ## Estrutura
 
