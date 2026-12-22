@@ -195,6 +195,11 @@ public class DeconstructionConformanceTests
         }
         public record struct Spot(int X);
         public record Holder(Spot At);
+        public class Node { public int Value; }
+        public struct Cell { public int Value; }
+        public record Link(Link? Next, int Value);
+        public record Swap(Node First, int Second);
+        public record Put(Cell At, int Value);
         """;
 
     /// <summary>
@@ -202,7 +207,8 @@ public class DeconstructionConformanceTests
     /// record's twin carries none and the call named one that is not there, or the record's own overload of the name,
     /// whose outs left the variables with no value (#2561). It assigns every out, each once, and reads every part, a
     /// discarded one too, in the parts' order whatever order names them, as the method does. The places the outs name are
-    /// taken in the order they are written.
+    /// taken in the order they are written, after the record and before any part is read, so an element, a member or the
+    /// record itself is the one the call named, whatever another out of it assigns.
     /// </summary>
     [SkippableTheory]
     [InlineData("var pair = new Point(1, 2); pair.Deconstruct(out var a, out var b); return a * 10 + b;")]                 // 12
@@ -220,6 +226,15 @@ public class DeconstructionConformanceTests
     [InlineData("var log = new List<string>(); new Told(1, 2, log).Deconstruct(Log: out _, B: out var b, A: out var a); return string.Join(\"\", log) + a + b;")] // "ab12"
     [InlineData("int c; new Point(1, 2).Deconstruct(Y: out c, X: out c); return c;")]                                       // 2: the last part is assigned last
     [InlineData("var p = new Point(3, 4); var xs = new int[2]; var i = 0; p.Deconstruct(Y: out xs[i++], X: out xs[i++]); return xs[0] * 100 + xs[1] * 10 + i;")] // 432
+    [InlineData("var p = new Point(3, 4); var xs = new int[5]; var i = 0; p.Deconstruct(Y: out xs[i], X: out i); return xs[0] * 100 + xs[3] * 10 + i;")]        // 403: the index another out assigns
+    [InlineData("var p = new Point(3, 4); var xs = new int[5]; var i = 0; p.Deconstruct(out i, out xs[i]); return xs[0] * 100 + xs[3] * 10 + i;")]              // 403: written in the record's order
+    [InlineData("var made = new List<Node>(); Func<Node> next = () => { made.Add(new Node()); return made[made.Count - 1]; }; new Point(3, 4).Deconstruct(Y: out next().Value, X: out next().Value); return made[0].Value * 10 + made[1].Value;")] // 43: a member of a call's answer
+    [InlineData("var p = new Point(3, 4); var grid = new int[2, 2]; var i = 0; p.Deconstruct(Y: out grid[i++, 0], X: out grid[i++, 1]); return grid[0, 0] * 100 + grid[1, 1] * 10 + i;")] // 432: two dimensions
+    [InlineData("var xs = new int[2]; Func<Point> make = () => { xs = new[] { 7, 7, 7 }; return new Point(3, 4); }; make().Deconstruct(out xs[^1], out xs[^3]); return xs[0] * 100 + xs[1] * 10 + xs[2];")] // 473: counted from the end, after the record
+    [InlineData("Link? at = new Link(new Link(null, 2), 1); at.Deconstruct(out at, out var value); return value * 10 + at!.Value;")]                               // 12: into the variable the record is read from
+    [InlineData("var node = new Node(); var first = node; new Swap(new Node(), 5).Deconstruct(out node, out node.Value); return first.Value * 10 + node.Value;")] // 50: a member of the object the variable held
+    [InlineData("var cell = new Cell(); new Put(new Cell { Value = 1 }, 5).Deconstruct(out cell, out cell.Value); return cell.Value;")]                          // 5: a field of a struct is its variable's
+    [InlineData("var pairs = new (int A, int B)[2]; var i = 0; new Point(3, 4).Deconstruct(Y: out pairs[i++].B, X: out pairs[i++].A); return pairs[0].B * 100 + pairs[1].A * 10 + i;")] // 432: a tuple's, in an array
     [InlineData("var h = new Holder(new Spot(1)); h.Deconstruct(out var s); s.X = 9; return h.At.X * 10 + s.X;")]           // 19: a copy of the struct it holds
     [InlineData("var said = 0; Action<Point> take = p => { p.Deconstruct(out var a, out var b); said += a * 10 + b; }; take(new Point(1, 2)); take(new Point(3, 4)); return said;")] // 46
     public void ARecordsOwnDeconstruct_CalledByName_AssignsEveryOut(string statements)

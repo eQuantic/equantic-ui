@@ -32,11 +32,11 @@ public class InvocationStrategy : IExpressionIrStrategy
     {
         var invocation = (InvocationExpressionSyntax)node;
         var symbol = context.SemanticHelper.GetSymbol(invocation) as IMethodSymbol;
-        // A record's own Deconstruct has no method on its twin: the call reads the members it hands out, off the
-        // record itself (#2561). In `?.` binding shape it is a transit, which its conditional access rebuilds.
-        var parts = symbol is not null && DeconstructionPattern.IsTheCompilers(symbol) && !invocation.IsNullConditional()
-            ? symbol : null;
-        var byReference = ByReferenceArguments(invocation, parts, context);
+        // A record's own Deconstruct has no method on its twin (#2561). In `?.` binding shape it is a transit, which its
+        // conditional access rebuilds.
+        if (symbol is not null && DeconstructionPattern.IsTheCompilers(symbol) && !invocation.IsNullConditional())
+            return Deconstructed(invocation, symbol, context);
+        var byReference = ByReferenceArguments(invocation, context);
         // A method the compiler EMITS returns the object this unwraps, one of this build's and one of the SDK's own,
         // whose twins are emitted with the runtime: left out, `SheetReference.TryParse(text, …, out var range)` was
         // the object itself, which is always true, and `range` was never assigned (#2561). The platform's either has
@@ -60,10 +60,8 @@ public class InvocationStrategy : IExpressionIrStrategy
                 throughTemporary[entry.Argument] = (name, entry.Held);
             }
         }
-        var call = parts is null
-            ? ConvertCall(invocation, context,
-                throughTemporary.ToDictionary(pair => pair.Key, pair => JsExpr.Opaque(Place.ThroughHeld(pair.Value.Name))))
-            : Deconstructed(invocation, parts, context);
+        var call = ConvertCall(invocation, context,
+            throughTemporary.ToDictionary(pair => pair.Key, pair => JsExpr.Opaque(Place.ThroughHeld(pair.Value.Name))));
 
         // A generic method builds its record where the type arguments are only known at run time, and the value
         // comes back unmarked to the code that knows them: the call's own type closes it (#687).
@@ -79,60 +77,79 @@ public class InvocationStrategy : IExpressionIrStrategy
 
         // An `out` target counted from the end is held before the call, as C# evaluates it: what it reads
         // is a template no value can be assigned to, and the receiver would run again after the call.
-        var pieces = new List<JsExpr>();
-        string Assigned((ArgumentSyntax Argument, string Target, string Field, bool IsOut, JsExpr? Held) entry)
-        {
-            if (throughTemporary.TryGetValue(entry.Argument, out var held))
-                return $"{Place.ThroughHeld(held.Name)} = $o.{entry.Field}";
-            if (entry.Target.Length == 0) return $"$o.{entry.Field}";
-            if (entry.Held is null) return $"{entry.Target} = $o.{entry.Field}";
-            pieces.Add(entry.Held);
-            return $"{Place.ThroughHeld("{" + (pieces.Count - 1) + "}")} = $o.{entry.Field}";
-        }
-        var written = byReference
-            // A record's part is read whether or not it is kept, as its Deconstruct reads it: a getter runs.
-            .Where(entry => parts is not null || entry.Target.Length > 0)
-            .Select(entry => (entry.Argument, Text: Assigned(entry)))
+        var parts = new List<JsExpr>();
+        var assignments = byReference
+            .Where(entry => entry.Target.Length > 0)
+            .Select(entry =>
+            {
+                if (throughTemporary.TryGetValue(entry.Argument, out var held))
+                    return $"{Place.ThroughHeld(held.Name)} = $o.{entry.Field}, ";
+                if (entry.Held is null) return $"{entry.Target} = $o.{entry.Field}, ";
+                parts.Add(entry.Held);
+                return $"{Place.ThroughHeld("{" + (parts.Count - 1) + "}")} = $o.{entry.Field}, ";
+            })
             .ToList();
-        // The places are taken in the order the arguments are written, and a record's own Deconstruct reads and
-        // assigns its parts in its parameters' order, whatever order names them.
-        var assignments = written.OrderBy(entry => parts is null ? 0 : PartOf(parts, entry.Argument).Ordinal)
-            .Select(entry => entry.Text).ToList();
-        // What the call answers, after its outs: a Deconstruct answers nothing.
-        if (parts is null) assignments.Add("$o.$");
-        string Unwrapped(string result) => $"($o => ({string.Join(", ", assignments)}))({result})";
+        string Unwrapped(string result) => $"($o => ({string.Concat(assignments)}$o.$))({result})";
         // Each temporary takes its receiver and position first, in the order the arguments are written.
         var holds = throughTemporary.Values.Select(held =>
         {
-            pieces.Add(held.Held);
-            return $"{held.Name} = {{{pieces.Count - 1}}}, ";
+            parts.Add(held.Held);
+            return $"{held.Name} = {{{parts.Count - 1}}}, ";
         }).ToList();
-        if (pieces.Count == 0) return JsExpr.Callish(Unwrapped(JsExprWriter.Write(call)));
-        pieces.Add(call);
-        var unwrapped = Unwrapped("{" + (pieces.Count - 1) + "}");
-        return JsExpr.Template(holds.Count == 0 ? unwrapped : $"({string.Concat(holds)}{unwrapped})", pieces);
+        if (parts.Count == 0) return JsExpr.Callish(Unwrapped(JsExprWriter.Write(call)));
+        parts.Add(call);
+        var unwrapped = Unwrapped("{" + (parts.Count - 1) + "}");
+        return JsExpr.Template(holds.Count == 0 ? unwrapped : $"({string.Concat(holds)}{unwrapped})", parts);
     }
 
     /// <summary>
-    /// What an explicit call of a record's own <c>Deconstruct</c> reads its parts off: the record it is called on, or
-    /// <c>this</c> where the call is written bare or on <c>base</c>, which is this same object. The fences ask what they
-    /// ask of any call, and of each member the call reads, which the source does not name.
+    /// An explicit call of a record's own <c>Deconstruct</c>, which the C# compiler writes and the twin does not carry: it
+    /// reads the members the method hands out, off the record it is called on, or off <c>this</c> where it is written bare
+    /// or on <c>base</c>, which is this same object. C# takes the record first and then each place an out names, in the
+    /// order they are written, so all of them are arguments here, and only then does the method read its parts and assign
+    /// them, in the record's order whatever order names them: <c>p.Deconstruct(Y: out xs[i++], X: out xs[i++])</c> is
+    /// <c>(($o, $p1, $p2, $p3, $p4) => ($p3[$p4] = $o.x, $p1[$p2] = $o.y))(p, xs, i++, xs, i++)</c>. A discarded part is
+    /// read too, since its getter runs. The fences ask what they ask of any call, and of each member the call reads, which
+    /// the source does not name.
     /// </summary>
     private static JsExpr Deconstructed(InvocationExpressionSyntax invocation, IMethodSymbol deconstruct, ConversionContext context)
     {
         ReportIfUntranslatable(deconstruct, deconstruct.Name, invocation, context);
-        foreach (var part in deconstruct.Parameters)
-            DeconstructionPattern.PartMember(deconstruct, part)?.ReportIfHostOnly(invocation, context);
-        return invocation.Expression is MemberAccessExpressionSyntax { Expression: not BaseExpressionSyntax } access
+        List<JsExpr> taken = [invocation.Expression is MemberAccessExpressionSyntax { Expression: not BaseExpressionSyntax } access
             ? context.Converter.ConvertIr(access.Expression)
-            : JsExpr.This;
+            : JsExpr.This];
+        string Taken(JsExpr part)
+        {
+            if (JsExprWriter.IsFixed(part)) return JsExprWriter.Write(part);
+            taken.Add(part);
+            return $"$p{taken.Count - 1}";
+        }
+        var places = new string[deconstruct.Parameters.Length];
+        foreach (var argument in invocation.ArgumentList.Arguments)
+            places[PartOf(deconstruct, argument).Ordinal] = OutArgument.IsDiscard(argument, context)
+                ? ""
+                : OutArgument.Place(argument, context, Taken) + " = ";
+        var assigned = deconstruct.Parameters.Select(part =>
+        {
+            DeconstructionPattern.PartMember(deconstruct, part)?.ReportIfHostOnly(invocation, context);
+            return $"{places[part.Ordinal]}$o.{DeconstructionPattern.PartName(deconstruct, part)}";
+        });
+        var names = string.Join(", ", taken.Select((_, at) => at == 0 ? "$o" : $"$p{at}"));
+        return JsExpr.Template($"({(taken.Count == 1 ? names : $"({names})")} => ({string.Join(", ", assigned)}))"
+            + $"({string.Join(", ", taken.Select((_, at) => "{" + at + "}"))})", taken);
     }
 
+    /// <summary>The part of a record's own <c>Deconstruct</c> that <paramref name="argument"/> takes: the one it names,
+    /// or the one at its place in the list.</summary>
+    private static IParameterSymbol PartOf(IMethodSymbol deconstruct, ArgumentSyntax argument) =>
+        argument.NameColon?.Name.Identifier.ValueText is { } name
+            ? deconstruct.Parameters.First(part => part.Name == name)
+            : deconstruct.Parameters[((ArgumentListSyntax)argument.Parent!).Arguments.IndexOf(argument)];
+
     /// <summary>Each `out`/`ref` argument: what it assigns to, and the field of the result object it
-    /// takes that from (the callee's parameter name, or the member <paramref name="deconstruct"/>, a record's own, reads
-    /// for it). `out _` discards, so it has no target.</summary>
+    /// takes that from (the callee's parameter name). `out _` discards, so it has no target.</summary>
     private static List<(ArgumentSyntax Argument, string Target, string Field, bool IsOut, JsExpr? Held)> ByReferenceArguments(
-        InvocationExpressionSyntax invocation, IMethodSymbol? deconstruct, ConversionContext context)
+        InvocationExpressionSyntax invocation, ConversionContext context)
     {
         var result = new List<(ArgumentSyntax, string, string, bool, JsExpr?)>();
         // The arguments held before the call, which are taken there in the order they are written.
@@ -159,7 +176,6 @@ public class InvocationStrategy : IExpressionIrStrategy
                 : symbol is not null && index < symbol.Parameters.Length
                     ? symbol.Parameters[index].Name.ToJsIdentifier()
                     : $"$out{index}";
-            if (deconstruct is not null) field = DeconstructionPattern.PartName(deconstruct, PartOf(deconstruct, argument));
             var held = Place.HeldFor(argument.Expression, context);
             if (held is not null && !HeldInItsPlace(invocation, index, heldBefore, context))
             {
@@ -175,13 +191,6 @@ public class InvocationStrategy : IExpressionIrStrategy
         }
         return result;
     }
-
-    /// <summary>The part of a record's own <c>Deconstruct</c> that <paramref name="argument"/> takes: the one it names,
-    /// or the one at its place in the list.</summary>
-    private static IParameterSymbol PartOf(IMethodSymbol deconstruct, ArgumentSyntax argument) =>
-        argument.NameColon?.Name.Identifier.ValueText is { } name
-            ? deconstruct.Parameters.First(part => part.Name == name)
-            : deconstruct.Parameters[((ArgumentListSyntax)argument.Parent!).Arguments.IndexOf(argument)];
 
     /// <summary>
     /// Whether holding the element of the argument at <paramref name="index"/> before the call takes it

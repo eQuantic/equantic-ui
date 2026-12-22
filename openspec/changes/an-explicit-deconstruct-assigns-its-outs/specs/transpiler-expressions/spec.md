@@ -6,9 +6,10 @@
 
 A call of a positional record's own `Deconstruct`, written with its outs, SHALL evaluate the record once and SHALL assign
 each out the record's member of that part's name, reading a discarded part too, whether the record is the build's or the
-SDK's. The places the outs name SHALL be taken in the order they are written, and the parts SHALL be read and assigned in
-the order the record declares them, whatever order names them. A `Deconstruct` the app wrote SHALL be called. A method group of a record's own `Deconstruct` SHALL fail the build
-with EQ2004.
+SDK's. The record SHALL be taken first, then the place each out names, in the order they are written, and only then SHALL
+the parts be read and assigned, in the order the record declares them, whatever order names them. A field of a struct or
+of a tuple SHALL be written in the variable that holds the value when it is assigned. A `Deconstruct` the app wrote SHALL
+be called. A method group of a record's own `Deconstruct` SHALL fail the build with EQ2004.
 
 #### Scenario: A record's own Deconstruct
 
@@ -19,6 +20,11 @@ with EQ2004.
 
 - **WHEN** `new Pair(1, 2).Deconstruct(B: out c, A: out c)` runs
 - **THEN** `c` is 2, since `A` is read and assigned before `B`, as in .NET
+
+#### Scenario: A place another out of the call moves
+
+- **WHEN** `i` is 0 and `new Pair(3, 4).Deconstruct(B: out xs[i], A: out i)` runs
+- **THEN** `xs[0]` is 4 and `i` is 3, since the element is taken before `i` is assigned, as in .NET
 
 #### Scenario: Beside an overload the app wrote
 
