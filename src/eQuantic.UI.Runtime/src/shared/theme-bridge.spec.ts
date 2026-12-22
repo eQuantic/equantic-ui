@@ -410,9 +410,10 @@ describe("theme bridge: a theme's own values revive to their twins", () => {
 
   const files = (style: TypeStyle) =>
     style.family!.files.map((file) => [file.assembly, file.resource, file.minWeight, file.maxWeight, file.italic ? 'True' : 'False'].join('/'));
-  // A record's floats hydrate to the single C# holds ('single'); the bridge's tuples, a role's and a slot's, hold the
-  // shortest text that names it, as they always have.
-  const expectLead = (lead: TypeStyle, single: (value: number) => number) => {
+  // The wire holds the shortest text that names a single, and a style holds the single: a record's floats hydrate to it
+  // ('single'), and the constructor a role's and a slot's tuple go through rounds to it, as C#'s does.
+  const single = Math.fround;
+  const expectLead = (lead: TypeStyle) => {
     const expected = fixture.expected.lead;
     expect(lead).toBeInstanceOf(TypeStyle);
     expect(lead.size).toBe(single(expected.size));
@@ -472,12 +473,12 @@ describe("theme bridge: a theme's own values revive to their twins", () => {
   it('a type style revives with its face, its files, its slant and its fluid size', () => {
     const type = AppThemeExtensions.value(cura(), typeName, Type) as { lead: TypeStyle; motto: string };
 
-    expectLead(type.lead, Math.fround);
+    expectLead(type.lead);
     expect(type.motto).toBe(fixture.expected.motto);
   });
 
   it("a slot's type style is read as a role's, the tail included", () => {
-    expectLead(slotType(fixture.slot.lead)!, (value) => value);
+    expectLead(slotType(fixture.slot.lead)!);
   });
 
   it('a second read answers the same instance, and Get answers what Value does', () => {

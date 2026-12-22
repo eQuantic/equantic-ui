@@ -128,7 +128,7 @@ public class TypeScaleInTheBrowserTests
         var block = new eQuantic.UI.Components.CodeBlock("var x = 40;\nvar y = 41;", "csharp");
         var metrics = eQuantic.UI.Components.CodeBlock.MetricsFor(new ComponentContext(theme, scale), SizeVariant.Medium, true, 2);
         var html = "<!doctype html><meta charset=utf-8><style>" + ThemeStylesheet.Generate(theme) + "</style><body>"
-            + HtmlRenderer.RenderNode(WebRealizer.Lower(block, theme, scale))
+            + HtmlRenderer.RenderNode(WebRealizer.Lower(block, theme, scale).Render())
             + "<pre id=out></pre><script>const rows=[];document.querySelectorAll('*').forEach(e=>{"
             + "if([...e.childNodes].some(n=>n.nodeType==3&&n.textContent.trim()=='var x = 40;'||n.nodeType==3&&n.textContent.trim()=='var')){"
             + "const c=getComputedStyle(e);let p=e;while(p&&!(p.style&&/(^|;| )height: [\\d.]+px/.test(p.style.cssText)))p=p.parentElement;"

@@ -1143,6 +1143,7 @@ describe('code editor (the component, end to end)', () => {
     const editor = new CodeEditor('var x = 1;', 'csharp');
     const context = {
       theme,
+      typeScale: TypeScale.none,
       density: 'comfortable',
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
@@ -1170,6 +1171,7 @@ describe('the block draws the cells the engine counts', () => {
     setPhotonTheme(theme);
     const context = {
       theme,
+      typeScale: TypeScale.none,
       density: 'comfortable',
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
@@ -1219,6 +1221,7 @@ describe('a plain-text block', () => {
     setPhotonTheme(theme);
     const context = {
       theme,
+      typeScale: TypeScale.none,
       density: 'comfortable',
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
@@ -1380,6 +1383,7 @@ describe('the component draws the selection, under the text', () => {
     const component = new CodeEditor('one\ntwo\nthree', 'csharp');
     const context = {
       theme,
+      typeScale: TypeScale.none,
       density: 'comfortable',
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
@@ -1410,6 +1414,7 @@ describe('the component draws the selection, under the text', () => {
     const component = new CodeEditor('one two', 'csharp');
     const context = {
       theme,
+      typeScale: TypeScale.none,
       density: 'comfortable',
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
@@ -1441,6 +1446,7 @@ describe('the component draws the selection, under the text', () => {
     component.editor.selection = new CodeRange(new CodePosition(0, 4), new CodePosition(0, 7));
     const context = {
       theme,
+      typeScale: TypeScale.none,
       density: 'comfortable',
       measureText: (text: string) => text.length * 7,
       monoAdvance: () => 7,
@@ -1582,6 +1588,7 @@ describe('the find bar', () => {
     setPhotonTheme(theme);
     const context = {
       theme,
+      typeScale: TypeScale.none,
       textPrimary: theme.textPrimary,
       density: 'comfortable',
       measureText: (text: string) => text.length * 7,
@@ -1615,6 +1622,7 @@ describe('the find bar', () => {
     setPhotonTheme(theme);
     const context = {
       theme,
+      typeScale: TypeScale.none,
       textPrimary: theme.textPrimary,
       density: 'comfortable',
       measureText: (text: string) => text.length * 7,

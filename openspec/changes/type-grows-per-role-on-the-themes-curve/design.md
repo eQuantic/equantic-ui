@@ -526,6 +526,10 @@ The review of `ff86b30e0` found six defects, all agreed, each fixed with a test 
 4. A run in a fluid paragraph is resized from the paragraph BEFORE its window was resolved (`Resolve(run, paragraph, original, theme)`), so a run that states a size grows as the paragraph's own scaling grows that many dp, as the web writes it.
 5. **The code row, and what the web answers.** The server builds a page at a factor of 1 (it cannot know the browser's) and the browser's hydration builds at 1 too; `settleTypeScale` then reads the page's `--eq-rem` through a probe and renders again at the person's factor, and `context.TypeScale`, `MeasureText` and `MonoAdvance` all read that frame (`getPhotonTypeScale`). So after the first settle the row is `Round(ScaledLineHeight(context.TypeScale) * 1.15)`, and the gutter, caret, selection and notes read that one number. Until it settles the server's bytes hold the row at the factor-1 number while the type is already at the person's size: a price of the server not knowing, paid for one frame and named. The proof in Chrome at a default size of 24px holds the row to its line box (`ACodeRow_HoldsItsLineBox_AtADefaultFontSizeOf24`); the caret at column 40 in the real editor needs the hydrated page and is not driven here.
 6. The TS twin of `ScopeTypeScale` is `scopeTypeScale` (`lowering/tree.ts`), called by `VisualNodeComponent.render`, so a tree lowered at a stated text size keeps `--eq-rem: 16 × factor px` through hydration.
+   The variable is an atomic class on both sides, one of `StyleAtomizer.SubtreeVariables` beside the two face variables of #2300: the first
+   version left it inline, and `mergeAtomicDeclaration`, which writes classes alone, dropped it, so the browser's render lost the text size the
+   server had written. The runtime's spec found it; the entry in the shared atomizer fixture and `ATreeAtAStatedTextSize_HoldsTheUnitOnItsRoot_AsAClass`
+   hold the two lists together.
 
 Hardening in the same change: `TypeScaling.Linear` refuses a growth over 2 (a negative size at the factor 0.5), in both languages.
 

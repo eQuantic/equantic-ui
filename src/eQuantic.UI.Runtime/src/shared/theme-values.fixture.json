@@ -93,6 +93,7 @@
         "FontFamily",
         "FontFile",
         "TypeScaling",
+        "TypeStop",
         "TypeStyle"
       ]
     }

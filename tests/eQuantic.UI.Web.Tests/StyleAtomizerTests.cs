@@ -45,6 +45,9 @@ public class StyleAtomizerTests
         // A declaration whose hash starts as an adaptive gate's name does (vc191n): both twins write its
         // class outside the gates' namespace, or the runtime takes it for a gate (#2133).
         ("height", "38px"),
+        // A variable a subtree redeclares on its root is a class, not an inline tail: both twins hold the same list
+        // of them, or the class the server wrote is dropped where the browser renders the root again (#343).
+        ("--eq-rem", "20.8px"),
     ];
 
     /// <summary>

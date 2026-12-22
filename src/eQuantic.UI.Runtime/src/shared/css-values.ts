@@ -9,6 +9,9 @@
 
 import type { ColorTokenValue, ColorValue } from './nodes';
 
+/** The length 16dp of type becomes at the person's text size, which every size a style sets is a function of (C# `TokenCss.RemVariable`). */
+export const REM_VARIABLE = '--eq-rem';
+
 /**
  * A float as C#'s `ToString("0.##")`, with as many `#` as `places`, writes it, which the server's
  * `TokenCss` does and an atomic class is named from: its seven significant digits, a tie among them going

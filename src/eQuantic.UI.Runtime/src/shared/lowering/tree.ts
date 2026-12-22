@@ -7,7 +7,7 @@ import type { HtmlNode } from '../../core/types';
 import { directionSetBy, faceNames, getPhotonTheme, sameFaces, themeSetBy, type FaceNames } from '../photon-context';
 import type { InheritedNode, VisualNodeValue } from '../nodes';
 import type { AppTheme, TypeScale } from '../value-types';
-import { px } from '../css-values';
+import { px, REM_VARIABLE } from '../css-values';
 import { declareFamily } from '../face-declarations';
 import { faceVariable, FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE } from '../face-stacks';
 import { reachedInto } from '../lowered-records';
@@ -78,9 +78,6 @@ export function scopeWhereFacesDiffer(element: HtmlNode | null, theme: AppTheme,
   scopeFaces(element, theme, faces);
   return element;
 }
-
-/** The length 16dp of type becomes at the person's text size, which every size a style sets is a function of (C# `TokenCss.RemVariable`). */
-export const REM_VARIABLE = '--eq-rem';
 
 /**
  * The root of a tree lowered at a text size its host STATED: `--eq-rem` written on it as 16 × factor px, so the parameter

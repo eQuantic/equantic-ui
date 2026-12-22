@@ -18,11 +18,11 @@
  * A LEAF module: the lowering and the property coverage both read it.
  */
 
-import { floatText, num, px } from './css-values';
+import { floatText, num, px, REM_VARIABLE } from './css-values';
 import type { TypeStyleValue } from './nodes';
 
 const f = Math.fround;
-const REM = 'var(--eq-rem)';
+const REM = `var(${REM_VARIABLE})`;
 
 /** A number to six decimals: a single's seven significant digits, no trailing zero. */
 const six = (value: number): string => floatText(f(value), 6);

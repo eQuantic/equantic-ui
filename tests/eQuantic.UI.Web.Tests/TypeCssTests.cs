@@ -36,4 +36,26 @@ public class TypeCssTests
         TokenCss.LineHeight(style).Should().Be(line, form);
         TokenCss.LetterSpacing(style).Should().Be(tracking, form);
     }
+
+    /// <summary>
+    /// A host that states a text size writes the unit on the tree's root as an atomic class, as a section's faces are: the
+    /// runtime replays what a parent did to a child's root as an attribute difference, and an inline tail there would be
+    /// replayed whole. The twin's half is <c>visual-node-component.spec.ts</c>'s.
+    /// </summary>
+    [Fact]
+    public void ATreeAtAStatedTextSize_HoldsTheUnitOnItsRoot_AsAClass()
+    {
+        var sink = new StyleSink();
+        var root = WebRealizer.Lower(new Text("body"), PhotonTheme.Instance, TypeScale.Proportional(1.3f), sink).Render();
+
+        var unit = StyleAtomizer.AtomicClass("--eq-rem:20.8px");
+        root.Attributes["class"]!.Split(' ').Should().Contain(unit);
+        root.Attributes.GetValueOrDefault("style").Should().BeNull("a style attribute is replayed whole");
+        sink.Css.Should().Contain($".{unit}{{--eq-rem:20.8px}}");
+
+        var platform = new StyleSink();
+        WebRealizer.Lower(new Text("body"), PhotonTheme.Instance, TypeScale.None, platform).Render()
+            .Attributes["class"].Should().NotContain(unit);
+        platform.Css.Should().NotContain("{--eq-rem:", "the theme's stylesheet declares it as 1rem");
+    }
 }

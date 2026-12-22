@@ -327,7 +327,7 @@ public class TypeScalingTests
             table[i].LineHeight.Should().BeGreaterThanOrEqualTo(table[i - 1].LineHeight);
         }
 
-        table.Take(4).Select(stop => stop.Size).Distinct().Should().Equal(size, "the stops that were the style's own size are the new size, exactly");
+        table.Take(4).Select(stop => stop.Size).Distinct().Should().Equal([size], "the stops that were the style's own size are the new size, exactly");
         table.Take(4).Select(stop => stop.LineHeight).Distinct().Should().HaveCount(1, "and a flat row stays flat");
     }
 
