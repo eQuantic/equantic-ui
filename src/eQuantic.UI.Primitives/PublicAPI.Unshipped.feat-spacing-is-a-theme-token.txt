@@ -1,0 +1,96 @@
+#nullable enable
+eQuantic.UI.Primitives.LayoutMetrics.WindowWidth.get -> float?
+eQuantic.UI.Primitives.LayoutMetrics.WindowWidth.init -> void
+eQuantic.UI.Primitives.LayoutMetrics
+eQuantic.UI.Primitives.LayoutMetrics.Equals(eQuantic.UI.Primitives.LayoutMetrics other) -> bool
+eQuantic.UI.Primitives.LayoutMetrics.LayoutMetrics() -> void
+override eQuantic.UI.Primitives.LayoutMetrics.GetHashCode() -> int
+static eQuantic.UI.Primitives.LayoutMetrics.operator !=(eQuantic.UI.Primitives.LayoutMetrics left, eQuantic.UI.Primitives.LayoutMetrics right) -> bool
+static eQuantic.UI.Primitives.LayoutMetrics.operator ==(eQuantic.UI.Primitives.LayoutMetrics left, eQuantic.UI.Primitives.LayoutMetrics right) -> bool
+~override eQuantic.UI.Primitives.LayoutMetrics.Equals(object obj) -> bool
+~override eQuantic.UI.Primitives.LayoutMetrics.ToString() -> string
+eQuantic.UI.Primitives.ResolvedInsets.Horizontal.get -> float
+eQuantic.UI.Primitives.ResolvedInsets.Vertical.get -> float
+eQuantic.UI.Primitives.ResolvedInsets
+eQuantic.UI.Primitives.ResolvedInsets.Deconstruct(out float Start, out float Top, out float End, out float Bottom) -> void
+eQuantic.UI.Primitives.ResolvedInsets.Equals(eQuantic.UI.Primitives.ResolvedInsets other) -> bool
+eQuantic.UI.Primitives.ResolvedInsets.ResolvedInsets() -> void
+eQuantic.UI.Primitives.ResolvedInsets.ResolvedInsets(float Start, float Top, float End, float Bottom) -> void
+override eQuantic.UI.Primitives.ResolvedInsets.GetHashCode() -> int
+static eQuantic.UI.Primitives.ResolvedInsets.operator !=(eQuantic.UI.Primitives.ResolvedInsets left, eQuantic.UI.Primitives.ResolvedInsets right) -> bool
+static eQuantic.UI.Primitives.ResolvedInsets.operator ==(eQuantic.UI.Primitives.ResolvedInsets left, eQuantic.UI.Primitives.ResolvedInsets right) -> bool
+~override eQuantic.UI.Primitives.ResolvedInsets.Equals(object obj) -> bool
+~override eQuantic.UI.Primitives.ResolvedInsets.ToString() -> string
+eQuantic.UI.Primitives.ResolvedInsets.Start.get -> float
+eQuantic.UI.Primitives.ResolvedInsets.Start.init -> void
+eQuantic.UI.Primitives.ResolvedInsets.Top.get -> float
+eQuantic.UI.Primitives.ResolvedInsets.Top.init -> void
+eQuantic.UI.Primitives.ResolvedInsets.End.get -> float
+eQuantic.UI.Primitives.ResolvedInsets.End.init -> void
+eQuantic.UI.Primitives.ResolvedInsets.Bottom.get -> float
+eQuantic.UI.Primitives.ResolvedInsets.Bottom.init -> void
+eQuantic.UI.Primitives.IAppTheme.Spacing.get -> eQuantic.UI.Primitives.SpaceScale!
+eQuantic.UI.Primitives.PhotonTheme.Spacing.get -> eQuantic.UI.Primitives.SpaceScale!
+eQuantic.UI.Primitives.Space.Deconstruct(out eQuantic.UI.Primitives.SpaceStep Step, out float Value) -> void
+eQuantic.UI.Primitives.Space.Equals(eQuantic.UI.Primitives.Space other) -> bool
+eQuantic.UI.Primitives.Space.Space() -> void
+eQuantic.UI.Primitives.Space.Space(eQuantic.UI.Primitives.SpaceStep Step, float Value) -> void
+override eQuantic.UI.Primitives.Space.GetHashCode() -> int
+static eQuantic.UI.Primitives.Space.operator !=(eQuantic.UI.Primitives.Space left, eQuantic.UI.Primitives.Space right) -> bool
+static eQuantic.UI.Primitives.Space.operator ==(eQuantic.UI.Primitives.Space left, eQuantic.UI.Primitives.Space right) -> bool
+~override eQuantic.UI.Primitives.Space.Equals(object obj) -> bool
+~override eQuantic.UI.Primitives.Space.ToString() -> string
+eQuantic.UI.Primitives.Space.Step.get -> eQuantic.UI.Primitives.SpaceStep
+eQuantic.UI.Primitives.Space.Step.init -> void
+eQuantic.UI.Primitives.Space.Value.get -> float
+eQuantic.UI.Primitives.Space.Value.init -> void
+eQuantic.UI.Primitives.Space.IsLiteral.get -> bool
+static eQuantic.UI.Primitives.Space.implicit operator eQuantic.UI.Primitives.Space(float dp) -> eQuantic.UI.Primitives.Space
+static eQuantic.UI.Primitives.Space.operator *(eQuantic.UI.Primitives.Space space, float factor) -> eQuantic.UI.Primitives.Space
+static eQuantic.UI.Primitives.Space.operator *(float factor, eQuantic.UI.Primitives.Space space) -> eQuantic.UI.Primitives.Space
+static eQuantic.UI.Primitives.Space.operator -(eQuantic.UI.Primitives.Space space) -> eQuantic.UI.Primitives.Space
+eQuantic.UI.Primitives.SpaceScale
+eQuantic.UI.Primitives.SpaceScale.<Clone>$() -> eQuantic.UI.Primitives.SpaceScale!
+eQuantic.UI.Primitives.SpaceScale.Equals(eQuantic.UI.Primitives.SpaceScale? other) -> bool
+eQuantic.UI.Primitives.SpaceScale.SpaceScale() -> void
+override eQuantic.UI.Primitives.SpaceScale.Equals(object? obj) -> bool
+override eQuantic.UI.Primitives.SpaceScale.GetHashCode() -> int
+override eQuantic.UI.Primitives.SpaceScale.ToString() -> string!
+static eQuantic.UI.Primitives.SpaceScale.operator !=(eQuantic.UI.Primitives.SpaceScale? left, eQuantic.UI.Primitives.SpaceScale? right) -> bool
+static eQuantic.UI.Primitives.SpaceScale.operator ==(eQuantic.UI.Primitives.SpaceScale? left, eQuantic.UI.Primitives.SpaceScale? right) -> bool
+eQuantic.UI.Primitives.SpaceScale.S1.get -> float
+eQuantic.UI.Primitives.SpaceScale.S1.init -> void
+eQuantic.UI.Primitives.SpaceScale.S2.get -> float
+eQuantic.UI.Primitives.SpaceScale.S2.init -> void
+eQuantic.UI.Primitives.SpaceScale.S3.get -> float
+eQuantic.UI.Primitives.SpaceScale.S3.init -> void
+eQuantic.UI.Primitives.SpaceScale.S4.get -> float
+eQuantic.UI.Primitives.SpaceScale.S4.init -> void
+eQuantic.UI.Primitives.SpaceScale.S5.get -> float
+eQuantic.UI.Primitives.SpaceScale.S5.init -> void
+eQuantic.UI.Primitives.SpaceScale.S6.get -> float
+eQuantic.UI.Primitives.SpaceScale.S6.init -> void
+eQuantic.UI.Primitives.SpaceScale.S8.get -> float
+eQuantic.UI.Primitives.SpaceScale.S8.init -> void
+eQuantic.UI.Primitives.SpaceScale.S10.get -> float
+eQuantic.UI.Primitives.SpaceScale.S10.init -> void
+eQuantic.UI.Primitives.SpaceScale.S12.get -> float
+eQuantic.UI.Primitives.SpaceScale.S12.init -> void
+eQuantic.UI.Primitives.SpaceScale.S16.get -> float
+eQuantic.UI.Primitives.SpaceScale.S16.init -> void
+static readonly eQuantic.UI.Primitives.SpaceScale.Default -> eQuantic.UI.Primitives.SpaceScale!
+static eQuantic.UI.Primitives.SpaceScale.OnGrid(float unit) -> eQuantic.UI.Primitives.SpaceScale!
+eQuantic.UI.Primitives.SpaceScale.Of(eQuantic.UI.Primitives.SpaceStep step, eQuantic.UI.Primitives.LayoutMetrics at = default(eQuantic.UI.Primitives.LayoutMetrics)) -> float
+eQuantic.UI.Primitives.SpaceScale.Resolve(eQuantic.UI.Primitives.Space space, eQuantic.UI.Primitives.LayoutMetrics at = default(eQuantic.UI.Primitives.LayoutMetrics)) -> float
+eQuantic.UI.Primitives.SpaceStep
+eQuantic.UI.Primitives.SpaceStep.None = 0 -> eQuantic.UI.Primitives.SpaceStep
+eQuantic.UI.Primitives.SpaceStep.S1 = 1 -> eQuantic.UI.Primitives.SpaceStep
+eQuantic.UI.Primitives.SpaceStep.S2 = 2 -> eQuantic.UI.Primitives.SpaceStep
+eQuantic.UI.Primitives.SpaceStep.S3 = 3 -> eQuantic.UI.Primitives.SpaceStep
+eQuantic.UI.Primitives.SpaceStep.S4 = 4 -> eQuantic.UI.Primitives.SpaceStep
+eQuantic.UI.Primitives.SpaceStep.S5 = 5 -> eQuantic.UI.Primitives.SpaceStep
+eQuantic.UI.Primitives.SpaceStep.S6 = 6 -> eQuantic.UI.Primitives.SpaceStep
+eQuantic.UI.Primitives.SpaceStep.S8 = 8 -> eQuantic.UI.Primitives.SpaceStep
+eQuantic.UI.Primitives.SpaceStep.S10 = 10 -> eQuantic.UI.Primitives.SpaceStep
+eQuantic.UI.Primitives.SpaceStep.S12 = 12 -> eQuantic.UI.Primitives.SpaceStep
+eQuantic.UI.Primitives.SpaceStep.S16 = 16 -> eQuantic.UI.Primitives.SpaceStep

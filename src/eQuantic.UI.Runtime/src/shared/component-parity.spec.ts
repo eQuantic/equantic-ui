@@ -84,7 +84,7 @@ import { Listener } from './listener-node';
 import { RawGestureDetector } from './raw-gesture-detector-node';
 import { Sortable, SortableItem } from './sortable-nodes';
 import { TableViewCell } from './table-nodes';
-import { Color, ColorToken, EdgeInsets, FontFamily, Point, SizeValue, SortAnnouncements, StyleChannels, TableRange, Transform2D, type AppTheme } from './value-types';
+import { Color, ColorToken, EdgeInsets, FontFamily, Point, SizeValue, SortAnnouncements, SpaceScale, StyleChannels, TableRange, Transform2D, type AppTheme } from './value-types';
 import { Accordion } from './components/Accordion';
 import { AccordionItem } from './components/AccordionItem';
 import { ContextMenu } from './components/ContextMenu';
@@ -1338,6 +1338,25 @@ function cases(): Record<string, { node: unknown; presses: number[] }> {
         ),
       ),
     ),
+    // A section that states another spacing scale (C# twin, #2448).
+    'theme-spacing-differ': still(new Theme(spacingTheme(6), facedLines())),
+    'theme-spacing-equal': still(new Theme(spacingTheme(4), facedLines())),
+    'theme-spacing-nested': still(
+      new Theme(spacingTheme(6), new Theme(spacingTheme(8), new Text('Pricing', 'bodyM', photonTheme.textPrimary))),
+    ),
+    'theme-spacing-nested-apart': still(
+      new Theme(
+        spacingTheme(6),
+        column(
+          8,
+          new Theme(photonTheme, column(8, new Text('inside', 'bodyM', photonTheme.textPrimary))),
+          new Text('after', 'bodyM', photonTheme.textPrimary),
+          new Theme(spacingTheme(6), new Text('again', 'bodyM', photonTheme.textPrimary)),
+        ),
+      ),
+    ),
+    'bridge-spacing-differ': still(new VisualNodeComponent(facedLines() as never, spacingTheme(6))),
+    'bridge-spacing-equal': still(new VisualNodeComponent(facedLines() as never, spacingTheme(4))),
     'shifted-centre': still(
       new Stack()
         .with(new Box(new BoxStyle({ width: 200, height: 100 })))
@@ -1388,6 +1407,11 @@ function facedDocument(): AppTheme {
 /** The section the face cases place, Photon's theme with its own faces (C# twin: `SubtreeFacesTheme.Section`). */
 function section(): AppTheme {
   return { ...photonTheme, textFamily: new FontFamily('Fraunces'), monoFamily: new FontFamily('Victor Mono') } as AppTheme;
+}
+
+/** Photon's theme on a grid of `unit` dp (C# twin: `Theme.With(spacing: SpaceScale.OnGrid(unit))`). */
+function spacingTheme(unit: number): AppTheme {
+  return { ...photonTheme, spacing: SpaceScale.onGrid(unit) } as AppTheme;
 }
 
 /** A paragraph and a line of code (C# twin: `FacedLines`). */
