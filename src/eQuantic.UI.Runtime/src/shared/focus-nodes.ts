@@ -45,7 +45,8 @@ export class Focus extends VisualNode {
 
 /**
  * Mirror of the C# `FocusScope` (#1897): a group of stops the focus walks inside, held by a `FocusScopeNode`;
- * `traversalEdgeBehavior` is written onto the scope at every build when given.
+ * `traversalEdgeBehavior` and `directionalTraversalEdgeBehavior` (#1898) are written onto the scope at every build when
+ * given.
  */
 export class FocusScope extends VisualNode {
   readonly nodeKind = 'focusScope';
@@ -54,6 +55,7 @@ export class FocusScope extends VisualNode {
   autofocus: boolean;
   onFocusChange: ((hasFocus: boolean) => void) | null;
   traversalEdgeBehavior: TraversalEdgeBehaviorValue | null;
+  directionalTraversalEdgeBehavior: TraversalEdgeBehaviorValue | null;
 
   constructor(
     child: VisualChild,
@@ -61,6 +63,7 @@ export class FocusScope extends VisualNode {
     autofocus = false,
     onFocusChange: ((hasFocus: boolean) => void) | null = null,
     traversalEdgeBehavior: TraversalEdgeBehaviorValue | null = null,
+    directionalTraversalEdgeBehavior: TraversalEdgeBehaviorValue | null = null,
     config?: EqConfig,
   ) {
     super();
@@ -69,6 +72,7 @@ export class FocusScope extends VisualNode {
     this.autofocus = autofocus;
     this.onFocusChange = onFocusChange;
     this.traversalEdgeBehavior = traversalEdgeBehavior;
+    this.directionalTraversalEdgeBehavior = directionalTraversalEdgeBehavior;
     if (config) Object.assign(this, config);
   }
 }

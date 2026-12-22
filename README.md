@@ -434,7 +434,7 @@ src/
 ├── eQuantic.UI.Native.*        # Photon: Engine (+ Metal, Vulkan, Reference), Framework (layout), Components (realizer, host),
 │                               # Hosting (application builder), Build (eqicon), Generators, and the shells
 │                               # (Shell.Apple, Shell.MacOS, Shell.iOS, Shell.Android, Shell.Windows)
-├── eQuantic.UI.Design*/        # The visual editor's design host
+├── eQuantic.UI.Design*/        # The design engine, a library; .Host is its stdio host for VS Code, .Photon its native renderer
 ├── eQuantic.UI.Templates/      # dotnet new equantic-app / equantic-native
 ├── eQuantic.UI.Material/       # Material 3 theme (dynamic color)
 ├── eQuantic.UI.<Pack>/         # Icon catalogs (Lucide, Heroicons, Tabler, …), Gtm, Images, Lottie, Charts.ChartJs/.ApexCharts
