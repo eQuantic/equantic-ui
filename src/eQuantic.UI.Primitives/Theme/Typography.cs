@@ -307,6 +307,6 @@ public readonly record struct TypeStyle(float Size, float LineHeight, FontWeight
     /// is stated, with no default: a style that stated none once took a ceiling the vocabulary chose, and a call site
     /// that left it out grew without one (<see cref="TypeScaling.Platform"/> is the platform's curve, written).
     /// </summary>
-    public static TypeStyle OfSize(float size, FontWeight weight, float tracking, TypeScaling scaling) =
+    public static TypeStyle OfSize(float size, FontWeight weight, float tracking, TypeScaling scaling) =>
         new(size, MathF.Round(size * 1.25f * 2f) / 2f, weight, tracking, scaling);
 }
