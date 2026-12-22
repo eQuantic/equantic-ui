@@ -92,7 +92,7 @@ that takes the path and before it reads anything, whichever host calls it, when 
 list, the generated sources, the runtime manifest, the file being edited, an open buffer, or the file an origin or a
 target names lies outside every root once made absolute, and the error SHALL name the parameter. The assemblies a
 reference list names SHALL be read where they are, since a package's live outside any project, except one on the
-network, which SHALL be refused on Windows unless a root is there. The stdio host SHALL allow any path, since its caller
+network, which SHALL be refused on Windows unless a root is on the same server. The stdio host SHALL allow any path, since its caller
 is the machine's own user.
 
 #### Scenario: An engine with no roots

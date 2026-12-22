@@ -32,14 +32,25 @@ internal sealed class PathAccess
     }
 
     /// <summary>Whether an assembly a reference list names may be read. Any on this machine may, since a package's live in
-    /// NuGet's cache, outside every root, and one on the network only for a host whose roots are there.</summary>
+    /// NuGet's cache, outside every root, and one on the network only from a server a root of the host's is on.</summary>
     public bool AllowsReference(string path) =>
-        _roots is null || !OperatingSystem.IsWindows() || !IsNetworkOrDevice(path) || _roots.Any(IsNetworkOrDevice);
+        _roots is null || !OperatingSystem.IsWindows() || ServerOf(path) is not { } server
+        || _roots.Any(root => string.Equals(ServerOf(root), server, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Whether Windows reads <paramref name="path"/> as a share's or a device's: two separators first, either way
-    /// they are written.</summary>
-    internal static bool IsNetworkOrDevice(string path) =>
-        path.Length > 1 && path[0] is '\\' or '/' && path[1] is '\\' or '/';
+    /// <summary>The server Windows asks for <paramref name="path"/>, or null for a path of this machine's own drives. A
+    /// device path that names no server answers its prefix, so it matches a root written the same way and no other.</summary>
+    internal static string? ServerOf(string path)
+    {
+        // Two separators first, either way they are written, or the other prefix .NET reads as a device's.
+        var twoSeparators = path.Length > 1 && path[0] is '\\' or '/' && path[1] is '\\' or '/';
+        if (!twoSeparators && !path.StartsWith(@"\??\", StringComparison.Ordinal)) return null;
+        return path.Split(['\\', '/'], StringSplitOptions.RemoveEmptyEntries) switch
+        {
+            ["?" or "??" or ".", var share, var server, ..] when share.Equals("UNC", StringComparison.OrdinalIgnoreCase) => server,
+            [var first, ..] => first,
+            _ => "",
+        };
+    }
 
     /// <summary>Refuses a request that names a path outside the roots in any field the protocol reads as one, before an
     /// operation sees it: an operation a host adds is handed no path it would have to check.</summary>

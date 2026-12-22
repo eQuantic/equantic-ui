@@ -147,12 +147,33 @@ public sealed class AServersEngineKeepsWhatItHoldsTests : IDisposable
     }
 
     [Theory]
-    [InlineData(@"\\server\share\Page.cs", true)]
-    [InlineData("//server/share/Page.cs", true)]
-    [InlineData(@"\\?\C:\work\Page.cs", true)]
-    [InlineData(@"C:\work\Page.cs", false)]
-    [InlineData("/work/Page.cs", false)]
-    [InlineData("Page.cs", false)]
-    public void ANetworkOrDevicePath_IsKnownByItsSpelling(string path, bool expected) =>
-        PathAccess.IsNetworkOrDevice(path).Should().Be(expected);
+    [InlineData(@"\\server\share\Page.cs", "server")]
+    [InlineData("//server/share/Page.cs", "server")]
+    [InlineData(@"\\?\UNC\server\share\Page.cs", "server")]
+    [InlineData(@"\\.\unc\server\share\Page.cs", "server")]
+    [InlineData(@"\??\UNC\server\share\Page.cs", "server")]
+    [InlineData(@"\\?\C:\work\Page.cs", "?")]
+    [InlineData(@"\??\C:\work\Page.cs", "??")]
+    [InlineData(@"\\", "")]
+    [InlineData(@"C:\work\Page.cs", null)]
+    [InlineData(@"\work\Page.cs", null)]
+    [InlineData("/work/Page.cs", null)]
+    [InlineData("Page.cs", null)]
+    public void TheServerAPathAsks_IsKnownByItsSpelling(string path, string? expected) =>
+        PathAccess.ServerOf(path).Should().Be(expected);
+
+    /// <summary>A root on one server lets a reference be read from that server and from no other, on Windows, where such a
+    /// path reaches a server at all.</summary>
+    [Fact]
+    public void ARootOnTheNetwork_ReachesItsOwnServerAlone()
+    {
+        var access = new PathAccess(new DesignEngineOptions { Roots = { @"\\eq-files\work" } });
+        var elsewhere = !OperatingSystem.IsWindows();
+
+        access.AllowsReference(@"\\EQ-FILES\packages\Library.dll").Should().BeTrue("a server's name has no case");
+        access.AllowsReference(@"\\?\UNC\eq-files\packages\Library.dll").Should().BeTrue("the same server, written as a device");
+        access.AllowsReference(@"C:\packages\Library.dll").Should().BeTrue();
+        access.AllowsReference(@"\\eq-other\packages\Library.dll").Should().Be(elsewhere);
+        access.AllowsReference(@"\\?\UNC\eq-other\packages\Library.dll").Should().Be(elsewhere);
+    }
 }
