@@ -2748,12 +2748,14 @@ export class Spacer extends VisualNode {
     }
   }
 
-  static fixed(length: number): Spacer {
+  static fixed(length: number, key: string | null = null): Spacer {
     const spacer = new Spacer();
     // The rigid form's weight, the one zero a spacer holds, written past the constructor's check
     // as the C# writes it past the accessor's.
     spacer.flex = 0;
     spacer.fixedLength = length;
+    // The node's key, as `Spacer.Fixed(length, key)` gives it (#2500).
+    spacer.key = key;
     return spacer;
   }
 }
