@@ -64,9 +64,6 @@ internal sealed class FormulaVertex
     /// read it: edges of one walk, which it takes away as it releases the cell. Null when there are none.</summary>
     public List<FormulaVertex>? Waiting { get; set; }
 
-    /// <summary>Which of the walk's evaluations was the formula's last, counted from 1, and 0 before the first.</summary>
-    public int Evaluated { get; set; }
-
     /// <summary>The round of the walk in which a cell that still waits was found before this one, which is left for the
     /// next (<see cref="FormulaWalk"/>).</summary>
     public int Held { get; set; }

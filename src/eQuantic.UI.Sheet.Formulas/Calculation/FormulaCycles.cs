@@ -27,8 +27,8 @@ internal sealed class FormulaCycles
 
     /// <summary>The groups of the cells of <paramref name="cells"/> that still wait for another (their
     /// <see cref="FormulaVertex.Pending"/> is above zero), each before the groups it follows: the last is the one no other
-    /// comes before. <paramref name="evaluated"/> is how many evaluations the walk has made.</summary>
-    public List<FormulaCycleGroup> Groups(List<FormulaVertex> cells, int evaluated)
+    /// comes before.</summary>
+    public List<FormulaCycleGroup> Groups(List<FormulaVertex> cells)
     {
         _numbers++;
         _search = _numbers;
@@ -44,7 +44,7 @@ internal sealed class FormulaCycles
         {
             if (!IsIn(start) || start.Visit >= 0) continue;
             Enter(start);
-            while (_path.Count > 0) Step(groups, evaluated);
+            while (_path.Count > 0) Step(groups);
         }
         return groups;
     }
@@ -66,7 +66,7 @@ internal sealed class FormulaCycles
     }
 
     /// <summary>Takes the next edge of the vertex the search is at, or leaves the vertex when it has none.</summary>
-    private void Step(List<FormulaCycleGroup> groups, int evaluated)
+    private void Step(List<FormulaCycleGroup> groups)
     {
         var top = _path.Count - 1;
         var vertex = _path[top];
@@ -81,7 +81,7 @@ internal sealed class FormulaCycles
             else vertex.Low = Math.Min(vertex.Low, next.Visit);
             return;
         }
-        if (vertex.Low == vertex.Visit) groups.Add(Close(vertex, followers, evaluated));
+        if (vertex.Low == vertex.Visit) groups.Add(Close(vertex, followers));
         _path.RemoveAt(top);
         _followers.RemoveAt(top);
         _next.RemoveAt(top);
@@ -94,7 +94,7 @@ internal sealed class FormulaCycles
 
     /// <summary>The cells the search came to from <paramref name="root"/> on and has not grouped are one group, a ring where
     /// they are more than one or the one follows itself.</summary>
-    private FormulaCycleGroup Close(FormulaVertex root, List<FormulaVertex> followers, int evaluated)
+    private FormulaCycleGroup Close(FormulaVertex root, List<FormulaVertex> followers)
     {
         _numbers++;
         var cells = new List<FormulaVertex>();
@@ -106,6 +106,6 @@ internal sealed class FormulaCycles
             cells.Add(member);
             if (ReferenceEquals(member, root)) break;
         }
-        return new FormulaCycleGroup(cells, cells.Count > 1 || followers.Contains(root), evaluated);
+        return new FormulaCycleGroup(cells, cells.Count > 1 || followers.Contains(root));
     }
 }

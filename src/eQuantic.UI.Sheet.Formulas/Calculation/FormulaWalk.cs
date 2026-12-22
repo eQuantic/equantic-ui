@@ -64,9 +64,6 @@ internal sealed class FormulaWalk
     /// <summary>The searches of all the cells left so far.</summary>
     private int _round;
 
-    /// <summary>How many formulas the walk has evaluated, one that waited again each time.</summary>
-    private int _evaluated;
-
     public FormulaWalk(FormulaGraph graph, FormulaEvaluator evaluator, SheetRecalculation step, Func<double> dice)
     {
         _graph = graph;
@@ -101,28 +98,28 @@ internal sealed class FormulaWalk
     /// <summary>Puts the groups of those of <paramref name="cells"/> that still wait before the ones to be looked at.</summary>
     private void Regroup(List<FormulaVertex> cells)
     {
-        foreach (var group in _graph.Groups(cells, _evaluated)) _groups.Add(group);
+        foreach (var group in _graph.Groups(cells)) _groups.Add(group);
     }
 
-    /// <summary>Settles the cells of a group that wait for each other, once each has been evaluated with what comes before
-    /// the group in place, and until then lets them go and looks at them again.</summary>
+    /// <summary>Settles the cells of a group that wait for each other, once each has been let go with what comes before the
+    /// group in place. While one is not, or one has settled since the group was found, what is left is looked at again: a
+    /// cell that was in the ring through the one that settled may only follow it now.</summary>
     private void Untie(FormulaCycleGroup group)
     {
         var left = new List<FormulaVertex>();
         var held = !group.IsRing;
-        var changed = false;
         foreach (var vertex in group.Cells)
         {
             if (vertex.Pending <= 0) continue;
             left.Add(vertex);
             if (vertex.Held == _round) held = true;
-            if (vertex.Evaluated > group.Evaluated) changed = true;
         }
         if (held)
         {
             foreach (var vertex in left) Hold(vertex);
             return;
         }
+        var changed = left.Count < group.Cells.Count;
         foreach (var vertex in left)
         {
             if (_graph.IsLoose(vertex)) continue;
@@ -178,8 +175,6 @@ internal sealed class FormulaWalk
     private SheetValue? Evaluate(FormulaVertex vertex)
     {
         if (vertex.Formula is not { } formula) return SheetValue.FromError(SheetError.Name);
-        _evaluated++;
-        vertex.Evaluated = _evaluated;
         _evaluation.Owed = vertex.Volatile || _graph.IsLoose(vertex) ? _owed : null;
         var value = _evaluator.Evaluate(formula, vertex.Cell, _evaluation);
         if (_evaluation.Awaited.Count == 0) return value;

@@ -219,7 +219,7 @@ internal sealed class FormulaGraph
 
     /// <summary>The cells of <paramref name="cells"/> no ordering reached, grouped with those that name or read each other
     /// (<see cref="FormulaCycles.Groups"/>).</summary>
-    public List<FormulaCycleGroup> Groups(List<FormulaVertex> cells, int evaluated) => _cycles.Groups(cells, evaluated);
+    public List<FormulaCycleGroup> Groups(List<FormulaVertex> cells) => _cycles.Groups(cells);
 
     /// <summary>Keeps which cells are on a cycle after a walk that found <paramref name="found"/>: those of earlier walks
     /// that this one did not reach are still on theirs, and those it reached are on one only when it found them again,
@@ -240,7 +240,6 @@ internal sealed class FormulaGraph
         vertex.Mark = _walk;
         vertex.Pending = 0;
         vertex.Settled = false;
-        vertex.Evaluated = 0;
         vertex.Held = 0;
         cone.Add(vertex);
     }
