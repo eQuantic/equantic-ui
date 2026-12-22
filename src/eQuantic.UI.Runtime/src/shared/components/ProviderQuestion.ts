@@ -1,4 +1,6 @@
 import { $eq, CancellationToken, CancellationTokenSource, TimeSpan } from "../runtime-exports";
+import { CodeChange } from "./CodeChange";
+import { CodeEditorController } from "./CodeEditorController";
 import { ProviderRequest$answer } from "./ProviderRequest$answer";
 import { ProviderRequest$cancel } from "./ProviderRequest$cancel";
 import { UiThread$run } from "./UiThread$run";
@@ -19,6 +21,12 @@ export class ProviderQuestion {
 
     get isOut(): boolean {
         return !(this._request == null);
+    }
+
+    static aboutText(editor: CodeEditorController, edited: (codeChange: CodeChange) => void, check: () => void, failed: (exception: Error) => void) {
+        editor.changed = $eq.delegates.combine(editor.changed, edited);
+        editor.highlighter.languageChanged = $eq.delegates.combine(editor.highlighter.languageChanged, check);
+        return new ProviderQuestion(failed);
     }
 
     drop() {

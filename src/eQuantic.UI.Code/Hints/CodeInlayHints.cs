@@ -32,10 +32,7 @@ public sealed class CodeInlayHints
     internal CodeInlayHints(CodeEditorController editor)
     {
         _editor = editor;
-        _question = new ProviderQuestion(error => Failed?.Invoke(error));
-        editor.Changed += Edited;
-        // What was said was said in the language before.
-        editor.Highlighter.LanguageChanged += Check;
+        _question = ProviderQuestion.AboutText(editor, Edited, Check, error => Failed?.Invoke(error));
     }
 
     /// <summary>The language services this editor asks. None to begin with, and with none a line is its text.</summary>

@@ -19,6 +19,17 @@ internal sealed class ProviderQuestion
     /// <summary>A session's question, whose failures go to <paramref name="failed"/>.</summary>
     internal ProviderQuestion(Action<Exception> failed) => _failed = failed;
 
+    /// <summary>The question of a session about the whole text of <paramref name="editor"/>: <paramref name="edited"/> hears
+    /// of every change to it, and <paramref name="check"/> of another language, since what was said was said in the one
+    /// before.</summary>
+    internal static ProviderQuestion AboutText(CodeEditorController editor, Action<CodeChange> edited, Action check,
+        Action<Exception> failed)
+    {
+        editor.Changed += edited;
+        editor.Highlighter.LanguageChanged += check;
+        return new ProviderQuestion(failed);
+    }
+
     /// <summary>Whether a question is waiting to be asked, or for its answer.</summary>
     internal bool IsOut => _request is not null;
 

@@ -110,7 +110,7 @@ describe('what a language service says inside a line', () => {
     expect(editor.selectionBandsIn(0, 0)[0].width).toBeCloseTo(ADVANCE);
   });
 
-  it('is in no copy and no search', async () => {
+  it('is in no copy, no search and nothing a screen reader hears', async () => {
     const page = new Page(SOURCE, saying(TOTAL, AMOUNT));
     await page.settle();
     const { editor } = page.editor;
@@ -118,6 +118,11 @@ describe('what a language service says inside a line', () => {
     editor.selectAll();
     expect(editor.copyText()).toBe(SOURCE);
     expect(editor.reading.text).toBe(SOURCE);
+    const label = [...page.parent.querySelectorAll('span')].find(
+      (span) => span.textContent === 'amount:',
+    )!;
+    expect(label.closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(page.parent.querySelector('textarea')!.value).not.toContain('amount:');
   });
 
   it('goes when it is turned off, and nothing is asked meanwhile', async () => {

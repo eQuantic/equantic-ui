@@ -25,9 +25,7 @@ export class CodeInlayHints {
         this.changed = null;
         this.failed = null;
         this._editor = editor;
-        this._question = new ProviderQuestion((error) => this.failed?.(error));
-        editor.changed = $eq.delegates.combine(editor.changed, $eq.delegates.bound(this, this.edited));
-        editor.highlighter.languageChanged = $eq.delegates.combine(editor.highlighter.languageChanged, $eq.delegates.bound(this, this.check));
+        this._question = ProviderQuestion.aboutText(editor, $eq.delegates.bound(this, this.edited), $eq.delegates.bound(this, this.check), (error) => this.failed?.(error));
     }
 
     _editor!: CodeEditorController;
