@@ -15,9 +15,12 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Expressions;
 /// glyphs actually referenced (no giant per-pack JS module) and needs no runtime pack registry —
 /// the only import is IconGlyph itself, which the runtime already provides.
 ///
-/// The initializer lives in the PACK's syntax tree (added to the compilation as a reference source),
-/// so it is converted with the pack tree's own semantic model. Triggers ONLY when the field's
-/// initializer is reachable and side-effect-free; otherwise the fallback member-access applies.
+/// The initializer lives in the PACK's syntax tree (added to the app's compilation as a reference source),
+/// so it is converted with the pack tree's own semantic model. A project the app references reads the pack
+/// from its assembly, and its glyph's initializer is found in the app's compilation by the member's name
+/// (#2594), and is data there: one that names anything but constants would run code of the pack, which has
+/// no module. Triggers ONLY when the field's initializer is reachable and side-effect-free; otherwise the
+/// fallback member-access applies.
 /// <para>
 /// A <c>const</c> is written as its value in its C# type (<see cref="ConstantLiteral"/>), reached
 /// through its type (<c>decimal.MaxValue</c>) or, for one with no source here to emit a twin from,
@@ -49,10 +52,17 @@ public class InlinedConstantStrategy : IConversionStrategy
         if (!TryResolveInlinable(node, context, out var initializer, out var glyphTypeName))
             return context.Converter.ConvertExpression(((MemberAccessExpressionSyntax)node).Expression);
 
-        // The initializer's own file's model, which a pack's or a referenced project's file has in
-        // the compilation that holds it.
-        var model = context.SemanticModel!.Compilation.ModelOf(initializer.SyntaxTree) ?? context.SemanticModel;
-        var inlined = context.Converter.ConvertExpressionWithModel(initializer, model);
+        var outer = context.InlinedInitializer;
+        context.InlinedInitializer = initializer;
+        string inlined;
+        try
+        {
+            inlined = context.Converter.ConvertExpressionWithModel(initializer, ModelOf(initializer, context));
+        }
+        finally
+        {
+            context.InlinedInitializer = outer;
+        }
 
         // The inlined `new IconGlyph(...)` references a runtime-provided type the COMPONENT never
         // named itself — register it so the emitter adds the import (the same channel UsedHelpers
@@ -71,7 +81,8 @@ public class InlinedConstantStrategy : IConversionStrategy
     {
         field = context.SemanticModel is null
             ? null
-            : ConstantWrittenAsItsValue(node, context.SemanticHelper.GetSymbol(node));
+            : ConstantWrittenAsItsValue(node, context.SemanticHelper.GetSymbol(node),
+                awayFromItsClass: context.InlinedInitializer?.Contains(node) == true);
         return field is not null;
     }
 
@@ -85,7 +96,11 @@ public class InlinedConstantStrategy : IConversionStrategy
     /// to import.
     /// </para>
     /// </summary>
-    internal static IFieldSymbol? ConstantWrittenAsItsValue(SyntaxNode node, ISymbol? symbol)
+    /// <param name="node">The read.</param>
+    /// <param name="symbol">What it binds to.</param>
+    /// <param name="awayFromItsClass">Whether the read is written outside the class it is in, as a glyph's initializer is
+    /// where the glyph is named (<see cref="ConversionContext.InlinedInitializer"/>).</param>
+    internal static IFieldSymbol? ConstantWrittenAsItsValue(SyntaxNode node, ISymbol? symbol, bool awayFromItsClass = false)
     {
         if (symbol is not IFieldSymbol
             {
@@ -101,9 +116,11 @@ public class InlinedConstantStrategy : IConversionStrategy
             // `using static System.Math;` then a bare `PI` reads the constant `Math.PI` reads, so it
             // inlines as that one does: it fell to the rule for the app's own statics and read
             // `Math.pI` (#485). Only a constant no source here declares: an app's own, reached by
-            // its simple name, stays its twin's static.
+            // its simple name, stays its twin's static. In a glyph written away from its class it is
+            // its value whoever declares it: `new("wave", WavePath)` was a pack's `AcmeIcons.wavePath`,
+            // of a class no module declares (#2594).
             case IdentifierNameSyntax name when name.StandsAlone()
-                && !owner.Locations.Any(location => location.IsInSource):
+                && (awayFromItsClass || !owner.Locations.Any(location => location.IsInSource)):
                 break;
             default:
                 return null;
@@ -140,6 +157,37 @@ public class InlinedConstantStrategy : IConversionStrategy
                 _ => null,
             }
             : null;
+
+    /// <summary>Whether <paramref name="access"/> is written as the glyph it names, so that it names no class:
+    /// what the fence on a package's statics lets through (<see cref="PlatformMemberRead.ReportIfPackageStatic"/>).</summary>
+    internal static bool IsInlinedGlyph(MemberAccessExpressionSyntax access, ConversionContext context) =>
+        TryResolveInlinable(access, context, out _, out _);
+
+    /// <summary>
+    /// Where the app's compilation declares a member this one reads from an assembly. The icon packs' sources are
+    /// among the app's trees and in no other compilation, and a project the app references is a compilation of its
+    /// own (#624), so the glyph it names has no declaration there. They stay out of it: a type declared in a
+    /// compilation's source is one eqc writes a module for, and a pack has none (#2594).
+    /// </summary>
+    private static SyntaxReference? DeclaredInTheApp(ISymbol member, ConversionContext context) =>
+        context.ProjectCompilation?.Assembly.GetTypeByMetadataName(NamedSourceTypes.ClrName(member.ContainingType))
+            ?.GetMembers(member.Name).FirstOrDefault(declared => declared.Kind == member.Kind)
+            ?.ReadDeclarations().FirstOrDefault();
+
+    /// <summary>The model of <paramref name="initializer"/>'s own file, which a pack's or a referenced project's file has in
+    /// the compilation that holds it: the app's, where a referenced project's code names the glyph.</summary>
+    private static SemanticModel ModelOf(ExpressionSyntax initializer, ConversionContext context) =>
+        context.SemanticModel!.Compilation.ModelOf(initializer.SyntaxTree)
+        ?? context.ProjectCompilation?.ModelOf(initializer.SyntaxTree) ?? context.SemanticModel;
+
+    /// <summary>Whether <paramref name="value"/> is a glyph of constants alone, which C# computed when it compiled it.</summary>
+    private static bool IsData(ExpressionSyntax value, SemanticModel model)
+    {
+        if (value is not BaseObjectCreationExpressionSyntax creation) return true;
+        var arguments = creation.ArgumentList?.Arguments.Select(argument => argument.Expression) ?? [];
+        var set = creation.Initializer?.Expressions.Select(part => (part as AssignmentExpressionSyntax)?.Right ?? part) ?? [];
+        return arguments.Concat(set).All(part => model.GetConstantValue(part).HasValue);
+    }
 
     /// <summary>The inlinable initializer for the accessed field, when this is an external constant
     /// of the write-once icon-glyph type with a reachable, side-effect-free value.</summary>
@@ -182,7 +230,8 @@ public class InlinedConstantStrategy : IConversionStrategy
         // reference. Metadata is not empty here — the IL of a field initializer and of a property
         // getter are both in it — but this strategy converts a syntax node, and
         // DeclaringSyntaxReferences has nothing to give for a type that arrived compiled.
-        var declaration = member.ReadDeclarations().FirstOrDefault()?.GetSyntax();
+        var here = member.ReadDeclarations().FirstOrDefault();
+        var declaration = (here ?? DeclaredInTheApp(member, context))?.GetSyntax();
         var value = declaration switch
         {
             VariableDeclaratorSyntax { Initializer.Value: { } initialized } => initialized,
@@ -199,6 +248,10 @@ public class InlinedConstantStrategy : IConversionStrategy
         {
             return false;
         }
+
+        // A pack read from its assembly has no module here for the rest of what a value may call, so its glyph is
+        // its data or it is the pack's to compute, which the fence refuses as any member of a package (#2594).
+        if (here is null && !IsData(value, ModelOf(value, context))) return false;
 
         initializer = value;
         glyphTypeName = fieldType.Name;
