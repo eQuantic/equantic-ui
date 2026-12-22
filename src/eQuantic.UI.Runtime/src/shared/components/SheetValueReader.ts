@@ -61,7 +61,7 @@ export class SheetValueReader {
             }
             if (percent) return SheetValue.fromText(input);
         }
-        if (misgrouped && $eq.text.numberFormat(false).numberGroupSeparator !== $eq.text.dateTimeFormat(false).dateSeparator) return SheetValue.fromText(input);
+        if (misgrouped && !SheetValueReader.isAMomentsMark($eq.text.numberFormat(false).numberGroupSeparator)) return SheetValue.fromText(input);
         let serial: any; 
         return SheetValueReader.hasDigit(text) && ($o => (serial = $o.serial, $o.$))(this._moments.tryRead(text)) ? SheetValue.fromSerial(serial) : SheetValue.fromText(input);
     }
@@ -84,6 +84,10 @@ export class SheetValueReader {
             default:
                 return '';
         }
+    }
+
+    static isAMomentsMark(mark: string) {
+        return mark === $eq.text.dateTimeFormat(false).dateSeparator || mark === $eq.text.dateTimeFormat(false).timeSeparator;
     }
 
     static hasDigit(text: string) {

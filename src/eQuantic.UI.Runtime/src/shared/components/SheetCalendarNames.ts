@@ -1,5 +1,6 @@
 import { $eq, DateTime } from "../runtime-exports";
 import { SheetClock } from "./SheetClock";
+import { SheetDateParts } from "./SheetDateParts";
 
 export class SheetCalendarNames {
     constructor(key: string) {
@@ -7,6 +8,7 @@ export class SheetCalendarNames {
         this._months = [];
         this._shortMonths = [];
         this._days = [];
+        this._longDate = null!;
         this.morning = null!;
         this.afternoon = null!;
         this.writesAfternoon = false;
@@ -16,26 +18,28 @@ export class SheetCalendarNames {
         this._key = key;
         for (let month = 1; month <= 12; month = month + 1 | 0) {
             let first = $eq.time.dateTime.of(2023, month, 1);
-            $eq.collections.listAdd(this._months, $eq.text.format(first, 'MMMM'));
-            $eq.collections.listAdd(this._shortMonths, $eq.text.format(first, 'MMM'));
+            $eq.collections.listAdd(this._months, $eq.text.toLower(SheetCalendarNames.written(first, 'MMMM')));
+            $eq.collections.listAdd(this._shortMonths, $eq.text.toLower(SheetCalendarNames.written(first, 'MMM')));
         }
         for (let day = 1; day <= 7; day = day + 1 | 0) {
             let date = $eq.time.dateTime.of(2023, 10, day);
-            $eq.collections.listAdd(this._days, SheetCalendarNames.firstWord($eq.text.format(date, 'dddd')));
-            $eq.collections.listAdd(this._days, SheetCalendarNames.firstWord($eq.text.format(date, 'ddd')));
+            $eq.collections.listAdd(this._days, $eq.text.toLower(SheetCalendarNames.firstWord(SheetCalendarNames.written(date, 'dddd'))));
+            $eq.collections.listAdd(this._days, $eq.text.toLower(SheetCalendarNames.firstWord(SheetCalendarNames.written(date, 'ddd'))));
         }
-        this.morning = $eq.text.format($eq.time.dateTime.of(2023, 1, 1, 1, 0, 0), 'tt');
-        this.afternoon = $eq.text.format(SheetCalendarNames.sample, 'tt');
-        let clock = $eq.text.format(SheetCalendarNames.sample, 't');
+        this._longDate = SheetCalendarNames.written(SheetCalendarNames.sample, 'D');
+        this.morning = SheetCalendarNames.written(SheetCalendarNames.early, 'tt');
+        this.afternoon = SheetCalendarNames.written(SheetCalendarNames.sample, 'tt');
+        let clock = SheetCalendarNames.written(SheetCalendarNames.sample, 't');
         this.writesAfternoon = this.afternoon.length > 0 && $eq.text.indexOf(clock, this.afternoon, 'ordinal') >= 0;
-        this.afternoonFirst = this.writesAfternoon && $eq.text.startsWith(clock, this.afternoon, 'ordinal');
-        this.readOrder($eq.text.format(SheetCalendarNames.sample, 'd'));
+        this.afternoonFirst = this.writesAfternoon ? $eq.text.startsWith(clock, this.afternoon, 'ordinal') : SheetCalendarNames.isEastAsian(this.afternoon);
+        this.readOrder(SheetCalendarNames.written(SheetCalendarNames.sample, 'd'));
     }
 
     _key!: string;
     _months!: string[];
     _shortMonths!: string[];
     _days!: string[];
+    _longDate!: string;
     morning!: string;
     afternoon!: string;
     writesAfternoon!: boolean;
@@ -56,9 +60,11 @@ export class SheetCalendarNames {
             let $slots: any = SheetCalendarNames.$slots = {};
             try {
                 $slots.sample = $eq.time.dateTime.minValue();
-                $slots.zones = null;
+                $slots.early = $eq.time.dateTime.minValue();
+                $slots.besideADate = null;
                 $slots.sample = $eq.time.dateTime.of(2023, 10, 31, 13, 0, 0);
-                $slots.zones = ['Z', 'GMT', 'UTC'];
+                $slots.early = $eq.time.dateTime.of(2023, 10, 31, 1, 0, 0);
+                $slots.besideADate = ['Z', 'GMT', 'UTC', 'A', 'AD'];
             } catch ($error) {
                 SheetCalendarNames.$slots = null;
                 throw SheetCalendarNames.$failure = $eq.exceptions.typeInitialization('eQuantic.UI.Sheet.SheetCalendarNames', $error);
@@ -75,25 +81,34 @@ export class SheetCalendarNames {
         SheetCalendarNames.$init().sample = value;
     }
 
-    static get zones(): string[] {
-        return SheetCalendarNames.$init().zones;
+    static get early(): DateTime {
+        return SheetCalendarNames.$init().early;
     }
 
-    static set zones(value: string[]) {
-        SheetCalendarNames.$init().zones = value;
+    static set early(value: DateTime) {
+        SheetCalendarNames.$init().early = value;
+    }
+
+    static get besideADate(): string[] {
+        return SheetCalendarNames.$init().besideADate;
+    }
+
+    static set besideADate(value: string[]) {
+        SheetCalendarNames.$init().besideADate = value;
     }
 
     static of(held: SheetCalendarNames | null) {
-        let key = $eq.text.format(SheetCalendarNames.sample, 'F') + '|' + $eq.text.format(SheetCalendarNames.sample, 'd');
+        let key = SheetCalendarNames.written(SheetCalendarNames.sample, 'dddd ddd MMMM MMM tt') + '|' + SheetCalendarNames.written(SheetCalendarNames.early, 'g') + '|' + SheetCalendarNames.written(SheetCalendarNames.early, 'tt');
         return !(held == null) && held._key === key ? held : new SheetCalendarNames(key);
     }
 
     month(word: string) {
-        for (let i = 0; i < 12; i = i + 1 | 0) if (SheetCalendarNames.same(word, this._months[i]) || SheetCalendarNames.same(word, this._shortMonths[i]) || SheetCalendarNames.same(word + '.', this._shortMonths[i])) return i + 1 | 0;
+        word = $eq.text.toLower(word);
+        for (let i = 0; i < 12; i = i + 1 | 0) if (word === this._months[i] || word === this._shortMonths[i] || word + '.' === this._shortMonths[i]) return i + 1 | 0;
         if (word.length < 3) return 0;
         let found = 0;
         for (let i = 0; i < 12; i = i + 1 | 0) {
-            if (!$eq.text.startsWith(this._months[i], word, 'ordinalIgnoreCase')) continue;
+            if (!$eq.text.startsWith(this._months[i], word, 'ordinal')) continue;
             if (found !== 0) return 0;
             found = i + 1 | 0;
         }
@@ -105,9 +120,19 @@ export class SheetCalendarNames {
     }
 
     isNoDates(word: string) {
-        for (const day of $eq.collections.listWalk(this._days)) if (SheetCalendarNames.same(word, day)) return true;
-        for (const zone of SheetCalendarNames.zones) if (SheetCalendarNames.same(word, zone)) return true;
+        if (SheetCalendarNames.isEastAsian(word) && $eq.text.indexOf(this._longDate, word, 'ordinal') < 0) return true;
+        let lower = $eq.text.toLower(word);
+        for (const day of $eq.collections.listWalk(this._days)) if (day.length > 1 && lower === day) return true;
+        for (const beside of SheetCalendarNames.besideADate) if (SheetCalendarNames.same(word, beside)) return true;
         return SheetCalendarNames.same(word, 'AM') || SheetCalendarNames.same(word, 'PM') || SheetCalendarNames.same(word, this.morning) || SheetCalendarNames.same(word, this.afternoon);
+    }
+
+    static written(date: DateTime, format: string) {
+        return SheetDateParts.plain($eq.text.format(date, format));
+    }
+
+    static isEastAsian(word: string) {
+        return word.length > 0 && word[0] >= '぀' && word[0] <= '힣';
     }
 
     readOrder(written: string) {
@@ -128,7 +153,7 @@ export class SheetCalendarNames {
 
     static firstWord(text: string) {
         let end = 0;
-        while (end < text.length && (/^\p{L}$/u.test(text[end]))) end = end + 1 | 0;
+        while (end < text.length && SheetDateParts.isOfAWord(text[end])) end = end + 1 | 0;
         return $eq.text.substring(text, 0, end);
     }
 

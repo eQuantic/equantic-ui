@@ -40,6 +40,10 @@ public class SheetValueTwinTests
         "1:30 p", "6 PM", "6PM", "1:30PM", "12:00 AM", "1 : 30", "12:", ":30", "25:00", "0:90", "25:75", "0:0:9999", "10000:00",
         "001:30", "1:30.5", "1:30:15.5", "1:30:15,5", "0:0:0.0001", "13:30 PM", "1:2:3:4", "PM 1:30", "오후 1:30", "午後1:30",
         "1/31/2024 6:00 PM", "6 PM 1/31/2024", "31/01/2024 18:00", "18:00 31/01/2024", "1/31/2024 25:00", "2/29/1900 12:00",
+        "2024年1月31日", "2024年1月31日 13:30", "2024/1/31 午後1:30", "下午1:30", "13時30分", "2024년 1월 31일", "31. januar 2024.",
+        "31\u200F/1\u200F/2024", "31 जनवरी 2024", "जनवरी 2024", "1:30 p. m.", "1:30 p.\u00A0m.", "6 p. m.", "30 KASIM 2024",
+        "1 NİSAN 2024", "31. januar", "31. tammikuuta", "13.30", "14.30", "31.1.2024 13.30", "13.30 31.1.2024",
+        "31/01/2024 14.30", "5 jui 2024", "A10-12", "1-2A", "1/31/2024 AD", "1/31/2024 Z",
     ];
 
     /// <summary>The words each culture's strings hand the reader for true and false.</summary>
@@ -72,6 +76,17 @@ public class SheetValueTwinTests
     [InlineData("sv-SE")]
     [InlineData("ko-KR")]
     [InlineData("ja-JP")]
+    [InlineData("zh-CN")]
+    // A mark nobody sees before each slash, vowels written over the letters, two letters i, a space no line breaks at.
+    [InlineData("ar-EG")]
+    [InlineData("hi-IN")]
+    [InlineData("tr-TR")]
+    [InlineData("es-ES")]
+    // A point after the year, and the date's point or the thousands' in the clock too.
+    [InlineData("sr-Latn-RS")]
+    [InlineData("fi-FI")]
+    [InlineData("da-DK")]
+    [InlineData("id-ID")]
     public void EveryInput_MeansTheSameOnBothSides(string culture)
     {
         OnBun();

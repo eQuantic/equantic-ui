@@ -8,7 +8,8 @@ namespace eQuantic.UI.Sheet;
 /// year down, or a day, a month's name and a year: <c>31 Jan 2024</c>, or <c>Jan 31, 2024</c> with its comma and its
 /// space. A year of two digits is of this century below 30 and of the last from there on, two numbers that are no day of
 /// this year are a month and a year (<c>1/32</c>), and 29 February 1900 is the day Excel's calendar has and no other
-/// does. A time of day (<see cref="SheetClock"/>) stands before the date or after it, a space between them.
+/// does. A time of day (<see cref="SheetClock"/>) stands before the date or after it, a space between them, and is written
+/// with a colon or with the mark of the culture's own clock (<c>13.30</c> in Finnish).
 /// </summary>
 /// <remarks>
 /// .NET takes more than Excel does, <c>January 31 2024</c>, <c>Wednesday, January 31, 2024</c> and <c>1:30PM</c> among
@@ -32,9 +33,10 @@ internal sealed class SheetMomentReader
     public bool TryRead(string text, out double serial)
     {
         serial = 0;
+        text = SheetDateParts.Plain(text).Trim();
         var names = SheetCalendarNames.Of(_held);
         _held = names;
-        if (SheetClock.In(text, names) is not { } clock) return TryDay(text, names, out serial);
+        if (SheetClock.In(text, names) is not { } clock) return TryCulturesClock(text, names, out serial) || TryDay(text, names, out serial);
         if (!clock.IsRead) return false;
         var before = text.Substring(0, clock.Start);
         var after = text.Substring(clock.End);
@@ -48,18 +50,46 @@ internal sealed class SheetMomentReader
         return true;
     }
 
+    /// <summary>A time written with the mark of the culture's own clock where that is no colon, alone or at either end of a
+    /// date. The mark is often the date's too (<c>31.1.2024 13.30</c>), so what is a time is .NET's to say.</summary>
+    private static bool TryCulturesClock(string text, SheetCalendarNames names, out double serial)
+    {
+        serial = 0;
+        var mark = DateTimeFormatInfo.CurrentInfo.TimeSeparator;
+        if (mark == ":" || text.IndexOf(mark, StringComparison.Ordinal) < 0) return false;
+        if (TryTime(text, mark, out serial)) return true;
+        for (var at = text.Length - 1; at > 0; at--)
+        {
+            if (!char.IsWhiteSpace(text[at])) continue;
+            var before = text.Substring(0, at).TrimEnd();
+            var after = text.Substring(at + 1);
+            if ((TryTime(after, mark, out var time) && TryDay(before, names, out var day))
+                || (TryTime(before, mark, out time) && TryDay(after, names, out day)))
+            {
+                serial = day + time;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>The time a text is, in the culture's own marks. .NET takes the words of a date for midnight
+    /// (<c>31. januar</c> in Danish), so the mark has to stand between two numbers.</summary>
+    private static bool TryTime(string text, string mark, out double days)
+    {
+        days = 0;
+        var at = text.IndexOf(mark, StringComparison.Ordinal);
+        var next = at + mark.Length;
+        if (at < 1 || next >= text.Length || !SheetClock.IsDigit(text[at - 1]) || !SheetClock.IsDigit(text[next])) return false;
+        if (!TimeOnly.TryParse(text, CultureInfo.CurrentCulture, DateTimeStyles.None, out var time)) return false;
+        days = time.ToTimeSpan().TotalDays;
+        return true;
+    }
+
     private static bool TryDay(string text, SheetCalendarNames names, out double serial)
     {
         serial = 0;
         var format = DateTimeFormatInfo.CurrentInfo;
-        // A culture whose clock has another mark than the colon keeps .NET's reading of it.
-        if (format.TimeSeparator != ":" && text.IndexOf(format.TimeSeparator, StringComparison.Ordinal) >= 0
-            && TimeOnly.TryParse(text, CultureInfo.CurrentCulture, DateTimeStyles.None, out var time))
-        {
-            serial = time.ToTimeSpan().TotalDays;
-            return true;
-        }
-
         var parts = SheetDateParts.Of(text);
         if (parts.Words.Count == 0)
         {
@@ -117,7 +147,7 @@ internal sealed class SheetMomentReader
             return at == 1 && after.Length == 0 && Joins(parts.MarkAfter(0), separator)
                 && TryDate(DateTime.Today.Year, month, Day(parts.Numbers[0]), out serial);
         }
-        if (parts.Tail.Length > 0 || !Joins(after, separator)) return false;
+        if ((parts.Tail.Length > 0 && parts.Tail != names.Tail) || !Joins(after, separator)) return false;
         if (at == 1)
             return Joins(parts.MarkAfter(0), separator) && TryDate(Year(parts.Numbers[1]), month, Day(parts.Numbers[0]), out serial);
         if (parts.Numbers.Count == 2)
@@ -164,11 +194,13 @@ internal sealed class SheetMomentReader
         return true;
     }
 
-    /// <summary>What .NET reads, a date before 1900 being none, as Excel holds no serial for one.</summary>
+    /// <summary>The date .NET reads, one before 1900 being none, as Excel holds no serial for it. What .NET finds an hour in
+    /// is a time alone it lays over today (<c>13時30分</c>), since the clock beside a date was taken before.</summary>
     private static bool TryDotNet(string text, out double serial)
     {
         serial = 0;
-        if (!DateTime.TryParse(text, CultureInfo.CurrentCulture, DateTimeStyles.None, out var date) || date.Year < 1900) return false;
+        if (!DateTime.TryParse(text, CultureInfo.CurrentCulture, DateTimeStyles.None, out var date)
+            || date.Year < 1900 || date.TimeOfDay != TimeSpan.Zero) return false;
         serial = SheetValue.FromDate(date).Number;
         return true;
     }

@@ -17,10 +17,11 @@ export class SheetMomentReader {
         let serial: any;
         const $r = (() => {
             serial = 0;
+            text = $eq.text.trim(SheetDateParts.plain(text));
             let names = SheetCalendarNames.of(this._held);
             this._held = names;
             let clock: any; 
-            if (!((clock = SheetClock.in(text, names)) != null)) return ($o => (serial = $o.serial, $o.$))(SheetMomentReader.tryDay(text, names));
+            if (!((clock = SheetClock.in(text, names)) != null)) return ($o => (serial = $o.serial, $o.$))(SheetMomentReader.tryCulturesClock(text, names)) || ($o => (serial = $o.serial, $o.$))(SheetMomentReader.tryDay(text, names));
             if (!clock.isRead) return false;
             let before = $eq.text.substring(text, 0, clock.start);
             let after = $eq.text.substring(text, clock.end);
@@ -37,16 +38,48 @@ export class SheetMomentReader {
         return { $: $r, serial };
     }
 
+    static tryCulturesClock(text: string, names: SheetCalendarNames) {
+        let serial: any;
+        const $r = (() => {
+            serial = 0;
+            let mark = $eq.text.dateTimeFormat(false).timeSeparator;
+            if (mark === ':' || $eq.text.indexOf(text, mark, 'ordinal') < 0) return false;
+            if (($o => (serial = $o.days, $o.$))(SheetMomentReader.tryTime(text, mark))) return true;
+            for (let at = text.length - 1 | 0; at > 0; at = at - 1 | 0) {
+                if (!$eq.text.isWhiteSpace(text[at])) continue;
+                let before = $eq.text.trimEnd($eq.text.substring(text, 0, at));
+                let after = $eq.text.substring(text, at + 1 | 0);
+                let time: any; let day: any; 
+                if (($o => (time = $o.days, $o.$))(SheetMomentReader.tryTime(after, mark)) && ($o => (day = $o.serial, $o.$))(SheetMomentReader.tryDay(before, names)) || ($o => (time = $o.days, $o.$))(SheetMomentReader.tryTime(before, mark)) && ($o => (day = $o.serial, $o.$))(SheetMomentReader.tryDay(after, names))) {
+                    serial = day + time;
+                    return true;
+                }
+            }
+            return false;
+        })();
+        return { $: $r, serial };
+    }
+
+    static tryTime(text: string, mark: string) {
+        let days: any;
+        const $r = (() => {
+            days = 0;
+            let at = $eq.text.indexOf(text, mark, 'ordinal');
+            let next = at + mark.length | 0;
+            if (at < 1 || next >= text.length || !SheetClock.isDigit(text[at - 1 | 0]) || !SheetClock.isDigit(text[next])) return false;
+            let time!: TimeOnly; 
+            if (!((time = ($eq.time.timeOnly.tryParse(text))!) !== undefined || ((time = $eq.time.timeOnly.minValue()), false))) return false;
+            days = time.toTimeSpan().totalDays;
+            return true;
+        })();
+        return { $: $r, days };
+    }
+
     static tryDay(text: string, names: SheetCalendarNames) {
         let serial: any;
         const $r = (() => {
             serial = 0;
             let format = $eq.text.dateTimeFormat(false);
-            let time!: TimeOnly; 
-            if (format.timeSeparator !== ':' && $eq.text.indexOf(text, format.timeSeparator, 'ordinal') >= 0 && ((time = ($eq.time.timeOnly.tryParse(text))!) !== undefined || ((time = $eq.time.timeOnly.minValue()), false))) {
-                serial = time.toTimeSpan().totalDays;
-                return true;
-            }
             let parts = SheetDateParts.of(text);
             if (parts.words.length === 0) {
                 if (!parts.areMarked(format.dateSeparator)) return false;
@@ -94,7 +127,7 @@ export class SheetMomentReader {
             if (at === parts.numbers.length) {
                 return at === 1 && after.length === 0 && SheetMomentReader.joins(parts.markAfter(0), separator) && ($o => (serial = $o.serial, $o.$))(SheetMomentReader.tryDate($eq.time.dateTime.today().year, month, SheetMomentReader.day(parts.numbers[0])));
             }
-            if (parts.tail.length > 0 || !SheetMomentReader.joins(after, separator)) return false;
+            if (parts.tail.length > 0 && parts.tail !== names.tail || !SheetMomentReader.joins(after, separator)) return false;
             if (at === 1) return SheetMomentReader.joins(parts.markAfter(0), separator) && ($o => (serial = $o.serial, $o.$))(SheetMomentReader.tryDate(SheetMomentReader.year(parts.numbers[1]), month, SheetMomentReader.day(parts.numbers[0])));
             if (parts.numbers.length === 2) {
                 let comma = parts.markAfter(1);
@@ -142,7 +175,7 @@ export class SheetMomentReader {
         const $r = (() => {
             serial = 0;
             let date: any; 
-            if (!((date = ($eq.time.dateTime.tryParse(text))!) !== undefined || ((date = $eq.time.dateTime.minValue()), false)) || date.year < 1900) return false;
+            if (!((date = ($eq.time.dateTime.tryParse(text))!) !== undefined || ((date = $eq.time.dateTime.minValue()), false)) || date.year < 1900 || !date.timeOfDay.equals($eq.time.timeSpan.zero)) return false;
             serial = SheetValue.fromDate(date).number;
             return true;
         })();

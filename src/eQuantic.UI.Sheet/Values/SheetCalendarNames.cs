@@ -12,13 +12,18 @@ internal sealed class SheetCalendarNames
     /// <summary>31 October 2023, a Tuesday, at one in the afternoon: no two of its numbers are alike.</summary>
     private static readonly DateTime Sample = new(2023, 10, 31, 13, 0, 0);
 
-    /// <summary>The words that say a zone, which .NET reads after a date and a cell does not.</summary>
-    private static readonly string[] Zones = ["Z", "GMT", "UTC"];
+    /// <summary>The same day, at one in the morning.</summary>
+    private static readonly DateTime Early = new(2023, 10, 31, 1, 0, 0);
+
+    /// <summary>The words .NET reads beside a date and a cell does not: a zone, and English's own for the years since
+    /// Christ, <c>A10-12</c> being a code and no day.</summary>
+    private static readonly string[] BesideADate = ["Z", "GMT", "UTC", "A", "AD"];
 
     private readonly string _key;
     private readonly List<string> _months = new();
     private readonly List<string> _shortMonths = new();
     private readonly List<string> _days = new();
+    private readonly string _longDate;
 
     private SheetCalendarNames(string key)
     {
@@ -26,21 +31,22 @@ internal sealed class SheetCalendarNames
         for (var month = 1; month <= 12; month++)
         {
             var first = new DateTime(2023, month, 1);
-            _months.Add(first.ToString("MMMM", CultureInfo.CurrentCulture));
-            _shortMonths.Add(first.ToString("MMM", CultureInfo.CurrentCulture));
+            _months.Add(Written(first, "MMMM").ToLower());
+            _shortMonths.Add(Written(first, "MMM").ToLower());
         }
         for (var day = 1; day <= 7; day++)
         {
             var date = new DateTime(2023, 10, day);
-            _days.Add(FirstWord(date.ToString("dddd", CultureInfo.CurrentCulture)));
-            _days.Add(FirstWord(date.ToString("ddd", CultureInfo.CurrentCulture)));
+            _days.Add(FirstWord(Written(date, "dddd")).ToLower());
+            _days.Add(FirstWord(Written(date, "ddd")).ToLower());
         }
-        Morning = new DateTime(2023, 1, 1, 1, 0, 0).ToString("tt", CultureInfo.CurrentCulture);
-        Afternoon = Sample.ToString("tt", CultureInfo.CurrentCulture);
-        var clock = Sample.ToString("t", CultureInfo.CurrentCulture);
+        _longDate = Written(Sample, "D");
+        Morning = Written(Early, "tt");
+        Afternoon = Written(Sample, "tt");
+        var clock = Written(Sample, "t");
         WritesAfternoon = Afternoon.Length > 0 && clock.IndexOf(Afternoon, StringComparison.Ordinal) >= 0;
-        AfternoonFirst = WritesAfternoon && clock.StartsWith(Afternoon, StringComparison.Ordinal);
-        ReadOrder(Sample.ToString("d", CultureInfo.CurrentCulture));
+        AfternoonFirst = WritesAfternoon ? clock.StartsWith(Afternoon, StringComparison.Ordinal) : IsEastAsian(Afternoon);
+        ReadOrder(Written(Sample, "d"));
     }
 
     /// <summary>The culture's word for the morning, empty where it has none.</summary>
@@ -52,7 +58,7 @@ internal sealed class SheetCalendarNames
     /// <summary>Whether the culture's own clock writes the morning or the afternoon, as the United States' does.</summary>
     public bool WritesAfternoon { get; }
 
-    /// <summary>Whether it writes it before the hour, as Korea's does.</summary>
+    /// <summary>Whether the word stands before the hour, as Korean, Chinese and Japanese write it.</summary>
     public bool AfternoonFirst { get; }
 
     /// <summary>The order of a short date's numbers, a letter each (<c>mdy</c>), empty where they are not the Gregorian
@@ -68,7 +74,8 @@ internal sealed class SheetCalendarNames
     /// <summary>The names of the culture the app runs in now: <paramref name="held"/> while it is still theirs.</summary>
     public static SheetCalendarNames Of(SheetCalendarNames? held)
     {
-        var key = Sample.ToString("F", CultureInfo.CurrentCulture) + "|" + Sample.ToString("d", CultureInfo.CurrentCulture);
+        // Two cultures that write one date alike may name the morning or a month each in its own way.
+        var key = Written(Sample, "dddd ddd MMMM MMM tt") + "|" + Written(Early, "g") + "|" + Written(Early, "tt");
         return held is not null && held._key == key ? held : new SheetCalendarNames(key);
     }
 
@@ -76,13 +83,14 @@ internal sealed class SheetCalendarNames
     /// the first letters of its name, three of them or more, where no other month begins so. 0 when it names none.</summary>
     public int Month(string word)
     {
+        word = word.ToLower();
         for (var i = 0; i < 12; i++)
-            if (Same(word, _months[i]) || Same(word, _shortMonths[i]) || Same(word + ".", _shortMonths[i])) return i + 1;
+            if (word == _months[i] || word == _shortMonths[i] || word + "." == _shortMonths[i]) return i + 1;
         if (word.Length < 3) return 0;
         var found = 0;
         for (var i = 0; i < 12; i++)
         {
-            if (!_months[i].StartsWith(word, StringComparison.OrdinalIgnoreCase)) continue;
+            if (!_months[i].StartsWith(word, StringComparison.Ordinal)) continue;
             if (found != 0) return 0;
             found = i + 1;
         }
@@ -93,15 +101,28 @@ internal sealed class SheetCalendarNames
     public bool EndsWithAPoint(int month) => _shortMonths[month - 1].EndsWith('.');
 
     /// <summary>Whether <paramref name="word"/> is one that is never in a date a cell reads: the name of a day of the week, a
-    /// zone, or the morning's or the afternoon's word, which only follows an hour and a space.</summary>
+    /// word .NET alone reads there, or the morning's or the afternoon's, which only stands beside an hour.</summary>
+    /// <remarks>Chinese, Japanese and Korean write a character after each of a date's numbers, and two of them name a day of
+    /// the week as well: 月, the month and Monday, and 日, the day and Sunday. A name of one character is so no refusal,
+    /// and a character the culture's own long date does not hold is no date's, though .NET reads each of them
+    /// everywhere.</remarks>
     public bool IsNoDates(string word)
     {
+        if (IsEastAsian(word) && _longDate.IndexOf(word, StringComparison.Ordinal) < 0) return true;
+        var lower = word.ToLower();
         foreach (var day in _days)
-            if (Same(word, day)) return true;
-        foreach (var zone in Zones)
-            if (Same(word, zone)) return true;
+            if (day.Length > 1 && lower == day) return true;
+        foreach (var beside in BesideADate)
+            if (Same(word, beside)) return true;
         return Same(word, "AM") || Same(word, "PM") || Same(word, Morning) || Same(word, Afternoon);
     }
+
+    /// <summary>What the culture writes of a date, as a person types it.</summary>
+    private static string Written(DateTime date, string format) =>
+        SheetDateParts.Plain(date.ToString(format, CultureInfo.CurrentCulture));
+
+    /// <summary>Whether a word is written in Chinese, Japanese or Korean.</summary>
+    private static bool IsEastAsian(string word) => word.Length > 0 && word[0] >= '\u3040' && word[0] <= '\uD7A3';
 
     private void ReadOrder(string written)
     {
@@ -127,7 +148,7 @@ internal sealed class SheetCalendarNames
     private static string FirstWord(string text)
     {
         var end = 0;
-        while (end < text.Length && char.IsLetter(text[end])) end++;
+        while (end < text.Length && SheetDateParts.IsOfAWord(text[end])) end++;
         return text.Substring(0, end);
     }
 

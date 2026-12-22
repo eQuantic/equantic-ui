@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace eQuantic.UI.Sheet;
 
 /// <summary>
@@ -42,14 +44,14 @@ internal sealed class SheetDateParts
                 at += digits.Length;
                 parts.Numbers.Add(digits);
             }
-            else if (char.IsLetter(text[at]))
+            else if (IsOfAWord(text[at]))
             {
-                while (at < text.Length && char.IsLetter(text[at])) at++;
+                while (at < text.Length && IsOfAWord(text[at])) at++;
                 parts.Words.Add(text.Substring(from, at - from));
                 parts.WordAt = parts.Numbers.Count;
             }
             from = at;
-            while (at < text.Length && !SheetClock.IsDigit(text[at]) && !char.IsLetter(text[at])) at++;
+            while (at < text.Length && !SheetClock.IsDigit(text[at]) && !IsOfAWord(text[at])) at++;
             var mark = text.Substring(from, at - from);
             if (parts.Numbers.Count + parts.Words.Count == 0) parts._lead = mark;
             else parts._marks.Add(mark);
@@ -73,5 +75,16 @@ internal sealed class SheetDateParts
     /// <summary>Whether <paramref name="mark"/> is one a date is written with: a slash, a hyphen, or the culture's
     /// own.</summary>
     public static bool IsMark(string mark, string separator) =>
-        mark == "/" || mark == "-" || mark == separator.Trim();
+        mark == "/" || mark == "-" || mark == Plain(separator).Trim();
+
+    /// <summary>Whether <paramref name="c"/> is of a word: a letter, or a sign written over, under or beside one, as the
+    /// vowels of Hindi, Tamil and Khmer are.</summary>
+    public static bool IsOfAWord(char c) =>
+        char.IsLetter(c) || char.GetUnicodeCategory(c) is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark;
+
+    /// <summary><paramref name="text"/> without the marks nobody sees that say which way it runs, which Arabic's short date
+    /// holds, and with the space a line does not break at, which many a culture writes, as the space a person types.</summary>
+    public static string Plain(string text) => text
+        .Replace("\u200E", "").Replace("\u200F", "").Replace("\u061C", "")
+        .Replace('\u00A0', ' ').Replace('\u202F', ' ');
 }

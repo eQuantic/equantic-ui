@@ -65,8 +65,7 @@ public sealed class SheetValueReader
             if (percent) return SheetValue.FromText(input);
         }
 
-        if (misgrouped && NumberFormatInfo.CurrentInfo.NumberGroupSeparator != DateTimeFormatInfo.CurrentInfo.DateSeparator)
-            return SheetValue.FromText(input);
+        if (misgrouped && !IsAMomentsMark(NumberFormatInfo.CurrentInfo.NumberGroupSeparator)) return SheetValue.FromText(input);
         return HasDigit(text) && _moments.TryRead(text, out var serial)
             ? SheetValue.FromSerial(serial)
             : SheetValue.FromText(input);
@@ -101,6 +100,11 @@ public sealed class SheetValueReader
                 return "";
         }
     }
+
+    /// <summary>Whether the culture writes its dates or its times of day with <paramref name="mark"/>, as German writes
+    /// <c>31.1.2024</c> and Indonesian <c>14.30</c> with the point between their thousands.</summary>
+    private static bool IsAMomentsMark(string mark) =>
+        mark == DateTimeFormatInfo.CurrentInfo.DateSeparator || mark == DateTimeFormatInfo.CurrentInfo.TimeSeparator;
 
     private static bool HasDigit(string text)
     {

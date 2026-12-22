@@ -55,6 +55,26 @@ public class SheetMomentReaderTests
     [InlineData("ja-JP", "1/31/2024", "2024-01-31")]
     [InlineData("ko-KR", "2024-01-31", "2024-01-31")]
     [InlineData("hu-HU", "2024. 01. 31.", "2024-01-31")]
+    // The characters after the numbers are the names of Monday and of Sunday too.
+    [InlineData("ja-JP", "2024年1月31日", "2024-01-31")]
+    [InlineData("ja-JP", "2024年1月", "2024-01-01")]
+    [InlineData("zh-CN", "2024年1月31日", "2024-01-31")]
+    [InlineData("ko-KR", "2024년 1월 31일", "2024-01-31")]
+    // A mark nobody sees stands before each slash, as the culture writes its own short date.
+    [InlineData("ar-EG", "31\u200F/1\u200F/2024", "2024-01-31")]
+    [InlineData("ar-EG", "31/1/2024", "2024-01-31")]
+    // A vowel written over or beside a letter is of the month's name.
+    [InlineData("hi-IN", "31 जनवरी 2024", "2024-01-31")]
+    [InlineData("hi-IN", "जनवरी 2024", "2024-01-01")]
+    [InlineData("ta-IN", "31 ஜனவரி 2024", "2024-01-31")]
+    [InlineData("te-IN", "31 జనవరి 2024", "2024-01-31")]
+    // The point the culture ends its dates with stands after a month's name as well.
+    [InlineData("sr-Latn-RS", "31. januar 2024.", "2024-01-31")]
+    [InlineData("sr-Latn-RS", "januar 2024.", "2024-01-01")]
+    [InlineData("hr-HR", "siječanj 2024.", "2024-01-01")]
+    // Turkish has two letters i, each with a capital of its own.
+    [InlineData("tr-TR", "30 KASIM 2024", "2024-11-30")]
+    [InlineData("tr-TR", "1 NİSAN 2024", "2024-04-01")]
     public void ADate_IsReadInTheCulturesOrderAndNames(string culture, string input, string date) =>
         Read(input, culture).Should().Be(
             SheetValue.FromDate(DateTime.ParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture)));
@@ -90,6 +110,22 @@ public class SheetMomentReaderTests
     [InlineData("pt-BR", "1/31/2024")]
     [InlineData("pt-BR", "quarta-feira, 31 de janeiro de 2024")]
     [InlineData("de-DE", "1.31.2024")]
+    // The first letters of two months: juin and juillet.
+    [InlineData("fr-FR", "5 jui 2024")]
+    [InlineData("en-US", "Ma 5, 2024")]
+    [InlineData("en-US", "Ju 5, 2024")]
+    [InlineData("en-US", "1/31/2024 Z")]
+    [InlineData("en-US", "Jan 31, 2024 GMT")]
+    [InlineData("en-US", "1/31/2024 UTC")]
+    // A code, which .NET reads as a day of the years since Christ.
+    [InlineData("en-US", "A10-12")]
+    [InlineData("en-US", "1-2A")]
+    [InlineData("en-US", "A1/2 5:00")]
+    [InlineData("en-US", "1/31/2024 AD")]
+    // The date of another writing, and a time .NET lays over today.
+    [InlineData("en-US", "2024年1月31日")]
+    [InlineData("ja-JP", "13時30分")]
+    [InlineData("ja-JP", "2024年1月31日 水曜日")]
     public void WhatExcelReadsAsNoDate_IsText(string culture, string input) =>
         Read(input, culture).Should().Be(SheetValue.FromText(input));
 
@@ -112,13 +148,33 @@ public class SheetMomentReaderTests
     [InlineData("pt-BR", "13:30", 13, 30, 0)]
     [InlineData("pt-BR", "1:30:15,5", 1, 30, 15.5)]
     [InlineData("de-DE", "13:30:45", 13, 30, 45)]
-    [InlineData("ko-KR", "오후 1:30", 13, 30, 0)]
+    [InlineData("fi-FI", "13.30", 13, 30, 0)]
+    [InlineData("fi-FI", "13:30", 13, 30, 0)]
+    // The point is the mark between thousands there too.
+    [InlineData("id-ID", "14.30", 14, 30, 0)]
+    // A space no line breaks at, which the culture's own word holds and a person does not type.
+    [InlineData("es-ES", "1:30 p. m.", 13, 30, 0)]
+    [InlineData("es-ES", "1:30 p.\u00A0m.", 13, 30, 0)]
+    [InlineData("es-ES", "6 p. m.", 18, 0, 0)]
+    // Written before the hour, though the culture's own clock counts to 24.
+    [InlineData("ja-JP", "午後1:30", 13, 30, 0)]
+    [InlineData("zh-CN", "下午1:30", 13, 30, 0)]
     public void ATimeOfDay_IsItsPartOfADay(string culture, string input, double hours, double minutes, double seconds)
     {
         var value = Read(input, culture);
 
         value.Kind.Should().Be(SheetValueKind.Date);
         value.Number.Should().BeApproximately((hours * 3600 + minutes * 60 + seconds) / 86400, 1e-12);
+    }
+
+    /// <summary>Where a culture writes the half of the day before the time, so does the person. The word is the culture's
+    /// data's own, which differs between one version of it and another ("오후" or "PM").</summary>
+    [Fact]
+    public void TheHalfOfTheDay_IsReadBeforeTheTime_WhereTheCultureWritesItThere()
+    {
+        var after = CultureInfo.GetCultureInfo("ko-KR").DateTimeFormat.PMDesignator;
+
+        Read(after + " 1:30", "ko-KR").Number.Should().BeApproximately(13.5 / 24, 1e-12);
     }
 
     [Theory]
@@ -174,6 +230,100 @@ public class SheetMomentReaderTests
     [InlineData("sv-SE", "2-1", 2, 1)]
     public void ADayAndAMonth_AreThisYears(string culture, string input, int month, int day) =>
         Read(input, culture).Should().Be(SheetValue.FromDate(new DateTime(DateTime.Today.Year, month, day)));
+
+    /// <summary>A date's day and month in the culture's own words, which .NET takes for a time of day where the clock's mark
+    /// is the date's too.</summary>
+    [Theory]
+    [InlineData("da-DK", "31. januar", 1, 31)]
+    [InlineData("da-DK", "3. maj", 5, 3)]
+    [InlineData("fi-FI", "31. tammikuuta", 1, 31)]
+    public void ADayAndAMonthsName_AreNoTime_WhereTheClockIsWrittenWithTheDatesMark(string culture, string input, int month, int day) =>
+        Read(input, culture).Should().Be(SheetValue.FromDate(new DateTime(DateTime.Today.Year, month, day)));
+
+    [Theory]
+    [InlineData("fi-FI", "31.1.2024 13.30")]
+    [InlineData("fi-FI", "31.1.2024 13:30")]
+    [InlineData("fi-FI", "13.30 31.1.2024")]
+    [InlineData("da-DK", "31.01.2024 13.30")]
+    [InlineData("da-DK", "31. januar 2024 13.30")]
+    [InlineData("sv-FI", "31-01-2024 13.30")]
+    [InlineData("ja-JP", "2024/1/31 午後1:30")]
+    [InlineData("ja-JP", "2024年1月31日 13:30")]
+    [InlineData("zh-CN", "2024年1月31日 下午1:30")]
+    [InlineData("es-ES", "31/1/2024 1:30 p. m.")]
+    public void ADateAndATime_AreReadTogether_InTheCulturesOwnMarks(string culture, string input) =>
+        Read(input, culture).Should().Be(SheetValue.FromDate(new DateTime(2024, 1, 31, 13, 30, 0)));
+
+    /// <summary>What a culture writes of a date is what a sheet in it shows, so it is read back. Hebrew is not here: it joins
+    /// a letter to the month's name after a day, which .NET does not read either.</summary>
+    [Theory]
+    [InlineData("ar-AE")]
+    [InlineData("ar-EG")]
+    [InlineData("cs-CZ")]
+    [InlineData("da-DK")]
+    [InlineData("de-DE")]
+    [InlineData("el-GR")]
+    [InlineData("en-GB")]
+    [InlineData("en-US")]
+    [InlineData("es-ES")]
+    [InlineData("fi-FI")]
+    [InlineData("fr-FR")]
+    [InlineData("hi-IN")]
+    [InlineData("hr-HR")]
+    [InlineData("hu-HU")]
+    [InlineData("id-ID")]
+    [InlineData("it-IT")]
+    [InlineData("ja-JP")]
+    [InlineData("ko-KR")]
+    [InlineData("nl-NL")]
+    [InlineData("pl-PL")]
+    [InlineData("pt-BR")]
+    [InlineData("ru-RU")]
+    [InlineData("sr-Latn-RS")]
+    [InlineData("sv-SE")]
+    [InlineData("ta-IN")]
+    [InlineData("te-IN")]
+    [InlineData("tr-TR")]
+    [InlineData("uk-UA")]
+    [InlineData("vi-VN")]
+    [InlineData("zh-CN")]
+    [InlineData("zh-TW")]
+    public void WhatACultureWrites_IsReadBack(string culture)
+    {
+        var moment = new DateTime(DateTime.Today.Year, 8, 31, 14, 30, 0);
+        var format = CultureInfo.GetCultureInfo(culture);
+
+        foreach (var (written, meant) in new[]
+                 {
+                     ("d", moment.Date), ("g", moment), ("m", moment.Date), ("y", new DateTime(moment.Year, 8, 1)),
+                 })
+        {
+            var text = moment.ToString(written, format);
+            Read(text, culture).Should().Be(SheetValue.FromDate(meant), $"`{text}` is what {culture} writes with \"{written}\"");
+        }
+        Read(moment.ToString("t", format), culture).Number.Should().BeApproximately(14.5 / 24, 1e-12);
+    }
+
+    /// <summary>Two cultures can write one date alike and name the morning each in its own way.</summary>
+    [Fact]
+    public void AReader_FollowsTheCulture_WhereTwoWriteADateAlike()
+    {
+        var before = CultureInfo.CurrentCulture;
+        var reader = new SheetValueReader();
+        try
+        {
+            foreach (var culture in new[] { "sr-Latn-RS", "sr-Latn-BA", "es-ES", "es-GQ", "sr-Latn-RS" })
+            {
+                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
+                var morning = CultureInfo.CurrentCulture.DateTimeFormat.AMDesignator;
+                reader.Read("7:30 " + morning).Number.Should().BeApproximately(7.5 / 24, 1e-12, $"`{morning}` is the morning in {culture}");
+            }
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = before;
+        }
+    }
 
     /// <summary>The names a reader holds are the culture's it last read in, so one reader serves a page whose language
     /// changes.</summary>
