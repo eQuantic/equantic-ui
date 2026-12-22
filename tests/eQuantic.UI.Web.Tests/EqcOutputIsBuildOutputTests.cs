@@ -47,7 +47,7 @@ public class EqcOutputIsBuildOutputTests
     public void TheSdk_ReadsNoFileTimeOverEqcsFolder()
     {
         var timed = ShippedSdk().Root!.Elements("Target")
-            .Where(t => t.ToString().Contains("EQuanticOutputPath", StringComparison.Ordinal)
+            .Where(t => t.ToString().Contains("EqOutputPath", StringComparison.Ordinal)
                 && t.ToString().Contains("GetLastWriteTime", StringComparison.Ordinal))
             .Select(t => (string?)t.Attribute("Name"))
             .ToList();
@@ -58,7 +58,7 @@ public class EqcOutputIsBuildOutputTests
     [Fact]
     public void TheCompile_DeletesNothingBeforeItWrites()
     {
-        var compile = ShippedSdk().Root!.Elements("Target").Single(t => (string?)t.Attribute("Name") == "CompileEQuanticUI");
+        var compile = ShippedSdk().Root!.Elements("Target").Single(t => (string?)t.Attribute("Name") == "EqCompile");
 
         compile.Descendants("Delete").Should().BeEmpty(
             "eqc's output is replaced in place, and eqc removes what it stopped writing after it wrote the rest");
@@ -133,7 +133,7 @@ public class EqcOutputIsBuildOutputTests
         {
             File.WriteAllText(Path.Combine(directory, "wwwroot", "_equantic", "Page.js"), "");
 
-            var (excludes, content) = Evaluate(directory, properties: "EnableEQuanticUICompilation=false");
+            var (excludes, content) = Evaluate(directory, properties: "EqEnableCompilation=false");
 
             excludes.Split(';').Should().NotContain("wwwroot/_equantic/**");
             content.Should().Contain("wwwroot/_equantic/Page.js");

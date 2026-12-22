@@ -157,16 +157,13 @@ public class ServerActionHardeningTests
         }
         var options = new UIOptions().ScanAssembly(typeof(ServerActionHardeningTests).Assembly);
         var log = new Recorder();
-        var middleware = new ServerActionsMiddleware(
-            next: _ => Task.CompletedTask,
+        var endpoint = new ServerActionsEndpoint(
             registry: registry,
-            serviceProvider: new ServiceCollection().BuildServiceProvider(),
-            authorizationService: new AlwaysAllowed(),
             options: options,
             actions: new FixedOptions<ServerActionsOptions>(new ServerActionsOptions { MaxRequestBodySize = cap }),
             logger: log);
 
-        var context = new DefaultHttpContext { RequestServices = new ServiceCollection().BuildServiceProvider() };
+        var context = new DefaultHttpContext { RequestServices = new ServiceCollection().AddSingleton<IServerActionAuthorizationService>(new AlwaysAllowed()).BuildServiceProvider() };
         context.Request.Path = "/api/_equantic/actions";
         context.Request.Method = "POST";
         context.Request.ContentType = contentType;
@@ -174,7 +171,7 @@ public class ServerActionHardeningTests
         var response = new MemoryStream();
         context.Response.Body = response;
 
-        await middleware.InvokeAsync(context);
+        await endpoint.HandleAsync(context);
 
         return (context.Response.StatusCode, Encoding.UTF8.GetString(response.ToArray()), log.Entries);
     }
@@ -185,7 +182,7 @@ public class ServerActionHardeningTests
             Task.FromResult(ServerActionAuthorizationResult.Success());
     }
 
-    private sealed class Recorder : ILogger<ServerActionsMiddleware>
+    private sealed class Recorder : ILogger<ServerActionsEndpoint>
     {
         public List<(LogLevel Level, string Message)> Entries { get; } = [];
 
