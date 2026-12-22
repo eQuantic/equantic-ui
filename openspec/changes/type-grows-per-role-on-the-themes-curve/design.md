@@ -495,6 +495,12 @@ is kept (a browser that does not know it ignores it) and the task is left unchec
 - `style.ScaledSize(1.3f)` is `style.ScaledSize(TypeScale.Proportional(1.3f))`; `style.AtWindow(width)` is `style.AtWindow(width, TypeScale.None)`.
 - A text service's `Measure(content, style, 1.3f, …)` and `Rasterize(…)` take a `TypeScale`.
 
+**Migration lines of `eQuantic.UI.Web`**, whose `float typeScale = 1` is a `TypeScale? typeScale = null`:
+
+- `WebRealizer.Lower(node, theme, 1.3f)` is `WebRealizer.Lower(node, theme, TypeScale.Proportional(1.3f))`.
+- `new MarkupHost(theme, 1.3f)`, `MarkupHost.ForPage(theme, 1.3f)` and `MarkupHost.Structural(theme, 1.3f)` take the same value.
+- `new VisualNodeComponent(node, theme, 1.3f)` is `new VisualNodeComponent(node, theme, TypeScale.Proportional(1.3f))`.
+
 ## Not driven
 
 - **`UIFontMetrics.default` on a simulator**: driven; see "Measured while building".
