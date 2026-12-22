@@ -132,7 +132,7 @@ public class ReferencedProjectFactoriesBuildTests
         {
             Build(dir);
             Surface(dir).Should().Contain(
-                "public static global::Lib.Sections.Seal Seal(float size = 32f) => new global::Lib.Sections.Seal(size);");
+                "public static global::Lib.Sections.Seal Seal(float size = 32f, string? key = null) => new global::Lib.Sections.Seal(size) { Key = key };");
         }
         finally
         {
@@ -151,7 +151,7 @@ public class ReferencedProjectFactoriesBuildTests
         try
         {
             Build(dir);
-            Surface(dir).Should().Contain("public static global::Lib.Sections.Seal Seal(float size = 32f)");
+            Surface(dir).Should().Contain("public static global::Lib.Sections.Seal Seal(float size = 32f, string? key = null)");
         }
         finally
         {
