@@ -11,10 +11,12 @@
 - [ ] 2.2 That key is the child's own, never one read from what it lowered to. Verify: the row that keyed its own root anew loses its elements with the key read from the lowered child, and the first two parity cases fail with either producer reading it there
 
 - [ ] 2.3 A row that is a component keeps what its composite wrote below its root (#2691). Verify: four cases of `keyed-wrapped-children.spec.ts` fail on main's walk, one of them with the header's cells left out and one with the row's root alone marked, and two cases of `subtree-relowering.spec.ts` fail with every node marked
+- [ ] 2.4 The walk stops at a composite inside a cell, on both producers (#2706). Verify: a case of `grid-semantics.spec.ts` and one of `GridSemanticsTests` fail with the walk going through
+- [ ] 2.5 A component that was a cell and draws none is lowered with its composite (#2707). Verify: a case of `subtree-relowering.spec.ts` fails without the rule, and the one of a component that stays a cell fails with every id refused
 
 ## 3. Proof
 
 - [ ] 3.1 The served runtime's delta, measured against the commit the branch leaves main at
 - [ ] 3.2 The runtime's whole suite and the .NET suites
 - [ ] 3.3 A page in a browser whose keyed grid rows rotate, on the bundle the build wrote. Verify: the focused cell is the same element after the rotation
-- [ ] 3.4 The ledger entry under `docs/ledger/`, citing #2565, #2566 and #2691
+- [ ] 3.4 The ledger entry under `docs/ledger/`, citing #2565, #2566, #2691, #2706 and #2707

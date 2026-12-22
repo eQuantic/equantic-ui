@@ -401,7 +401,8 @@ internal sealed partial class WebLoweringVisitor
 
     /// <summary>Walks one lowered row and ids every cell of the composite's kind (a grid's gridcells, a
     /// tree's treeitems) in tree order — the id the host's aria-activedescendant points at, built the
-    /// same way by the TS twin.</summary>
+    /// same way by the TS twin. A grid or a tree inside it numbered its own cells, which its own active
+    /// descendant names: the walk stops there (a date field's calendar, open in a cell).</summary>
     private void NumberCells(HtmlElement element, string role, string scope, int row, ref int item)
     {
         if (element.Role == role)
@@ -409,10 +410,16 @@ internal sealed partial class WebLoweringVisitor
             element.Id = NavigableCellId(scope, row, item);
             item++;
         }
+        if (IsComposite(element)) return;
         foreach (var child in element.Children)
             if (child is HtmlElement childElement)
                 NumberCells(childElement, role, scope, row, ref item);
     }
+
+    /// <summary>Whether <paramref name="element"/> is the host of a grid or a tree, a <c>Navigable</c>'s or a
+    /// table view's (TS twin: <c>isComposite</c>).</summary>
+    private static bool IsComposite(HtmlElement element) =>
+        (element.Role ?? (element as RealizedElement)?.RawAttributes?.GetValueOrDefault("role")) is "grid" or "tree";
 
     /// <summary>Whether a key press is a character a composite searches with (TS twin:
     /// <c>isTextSearch</c>): one printable character, no modifier but Shift, and never Space, which is a

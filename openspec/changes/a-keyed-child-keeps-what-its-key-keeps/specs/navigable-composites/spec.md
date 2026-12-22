@@ -23,7 +23,8 @@ component's build gives its own root SHALL stay on that root.
 
 A composite gives the cells of its rows the ids its active descendant names, and a header row's cells their
 `columnheader` role. Where the row is a component, or a component stands between the row and its cells, those SHALL be
-there after that component renders alone. A component that is a cell, or stands inside one, SHALL still be lowered alone.
+there after that component renders alone. A component that is a cell, or stands inside one, SHALL still be lowered alone,
+unless it was a cell and draws none: the composite's cells are then counted again.
 
 #### Scenario: A row that is a component renders alone
 
@@ -35,3 +36,18 @@ there after that component renders alone. A component that is a cell, or stands 
 
 - **WHEN** a component inside a grid's cell, or one that is the cell, changes a state of its own
 - **THEN** it is the one component lowered again, and the cell keeps its id
+
+#### Scenario: A cell that stops being one
+
+- **WHEN** a component that is a grid's cell draws something that is no cell, in a render of its own
+- **THEN** what it drew carries no id of the grid's, and the cells after it are counted as a whole render counts them
+
+### Requirement: A composite inside a cell keeps the ids of its cells
+
+A grid or a tree that stands inside a cell of another composite SHALL keep the ids it gave its own cells, and the outer
+composite SHALL count its cells without them, in the server's markup and in the browser's.
+
+#### Scenario: A calendar open in a grid's cell
+
+- **WHEN** a cell of a grid holds a date field whose calendar is open
+- **THEN** the calendar's active descendant is its own active day, and the grid's is the cell its position says

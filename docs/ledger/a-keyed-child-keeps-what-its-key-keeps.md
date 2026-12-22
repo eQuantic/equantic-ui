@@ -7,7 +7,9 @@
   lower them inside, and both producers write the child's key on that element now
   ([#2566](https://github.com/eQuantic/equantic-ui/issues/2566)). The review of the pull request found that the keyed
   diff matched every sibling of a repeated key to the last new one and left the others in the parent: each is
-  matched to one now, in order. And a grid's row that is a
-  component lost the ids and the header roles the grid wrote into it whenever it drew again by itself, until the page
-  drew whole: the walk that writes them says so to the row's component now, as a menu's does
-  ([#2691](https://github.com/eQuantic/equantic-ui/issues/2691)).
+  matched to one now, in order. Reading the walk that ids a grid's cells found three more. A row that is a component lost
+  the ids and the header roles the grid wrote into it whenever it drew again by itself, until the page drew whole
+  ([#2691](https://github.com/eQuantic/equantic-ui/issues/2691)). A calendar open in a grid's cell had its days counted as
+  the grid's cells, so neither named its active one ([#2706](https://github.com/eQuantic/equantic-ui/issues/2706)). And a
+  component that was a cell and drew something else kept the cell's id
+  ([#2707](https://github.com/eQuantic/equantic-ui/issues/2707)).

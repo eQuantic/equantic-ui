@@ -129,6 +129,19 @@ class CellCounter extends StatefulComponent {
   }
 }
 
+/** A day of a grid: a cell while it is free, and a label once it is taken. */
+class Day extends StatefulComponent {
+  taken = false;
+
+  build(): VisualNodeValue {
+    if (this.taken) return new Text('taken', 'label') as unknown as VisualNodeValue;
+    return new Pressable(new Text('free', 'label'), () => this.setState(() => (this.taken = true)), {
+      label: 'take',
+      role: 'gridCell',
+    }) as unknown as VisualNodeValue;
+  }
+}
+
 /** A component holding a counter of its own, both with a state that shows. */
 class Holder extends StatefulComponent {
   count = 0;
@@ -233,6 +246,23 @@ describe('a dirty element lowers its own subtree', () => {
     expect(patched).toBe(whole);
     expect(patched).toContain('inner: 1');
     expect(container.querySelector('[role="gridcell"]')!.id).toMatch(/-0-0$/);
+  });
+
+  it('counts a grid’s cells again when a component that was one draws something else', async () => {
+    const cell = () => new Pressable(new Text('next', 'label'), () => undefined, { label: 'next', role: 'gridCell' });
+    const page = new Page(
+      () => new Navigable(() => undefined, [row(new Day(), cell())] as never, { label: 'Days' }) as unknown as VisualNodeValue,
+    );
+    const container = mount(page);
+    await nextFrame();
+    expect(container.querySelector('[aria-label="next"]')!.id).toMatch(/-0-1$/);
+
+    const { patched, whole } = await pressAndCompare(page, container, 'take');
+
+    expect(patched).toContain('taken');
+    expect(patched).toBe(whole);
+    expect(container.querySelector('[aria-label="next"]')!.id).toMatch(/-0-0$/);
+    expect(container.querySelectorAll('[id^="eq-cell-"]')).toHaveLength(1);
   });
 
   it('lowers each of two components that built, and nothing between them', async () => {

@@ -1,7 +1,7 @@
 # Proposal
 
-Closes #2565 and #2566, two Bugs under #2498, found while proving #2500, which gives every factory a key, and #2691, which
-the review of the change found in the same walk.
+Closes #2565 and #2566, two Bugs under #2498, found while proving #2500, which gives every factory a key, and #2691,
+#2706 and #2707, which reading the same walk found.
 
 ## Why
 
@@ -21,6 +21,11 @@ the web two cases broke that promise.
 - **A row drawn again by itself** (#2691). A composite writes into its rows below their roots: the ids its active
   descendant names, and a header's `columnheader` roles. A row that is a component of its own state was lowered without
   the composite around it, and lost them until the page rendered whole.
+- **A calendar open in a grid's cell** (#2706). The walk that ids a row's cells went through a grid standing inside one, so
+  a date field's days took the outer grid's ids, the calendar's active day named nothing, and the outer cells after it
+  were counted wrong.
+- **A cell that stops being one** (#2707). A component that is a cell and draws something else in a render of its own had
+  the cell's id written back on what it drew, and the cells after it kept their old count.
 
 ## What Changes
 
@@ -33,11 +38,14 @@ the web two cases broke that promise.
   browser's: a grid's row, a stack's cell, and a custom layout's wrapper, which is the `LayoutId`'s element and so carries
   its bookmark and its origin too. It is the key of the child the container was handed. A key that a component's build
   gives its own root stays on that root: every instance repeats it, and it changes when the component renders alone.
+- **A composite's walk over its rows says what it wrote into**, so a component that stands between a row and its cells is
+  lowered with the composite. One that is a cell, or stands inside one, is still lowered alone.
+- **That walk stops at a composite inside a cell**, in the server's lowering and in the browser's: a grid or a tree there
+  gave its cells ids of its own.
+- **A component that was a cell and draws no cell is lowered with its composite**, which counts its cells again.
 
 A developer writes nothing new. The runtime and the web realizer change, and no public or developer surface moves.
 Photon matches the nodes themselves by their keys, so it had neither defect.
-- **A composite's walk over its rows says what it wrote into**, so a component that stands between a row and its cells is
-  lowered with the composite. One that is a cell, or stands inside one, is still lowered alone.
 
 ## Capabilities
 
@@ -46,4 +54,5 @@ Photon matches the nodes themselves by their keys, so it had neither defect.
 - `element-tree`: a key that comes back with another element is replaced once, at its place in the new order, siblings that
   repeat a key are matched one to one, and a keyed layer of a stack and a keyed child of a custom layout keep their elements
   across a reorder.
-- `navigable-composites`: a keyed row keeps its cells across a reorder.
+- `navigable-composites`: a keyed row keeps its cells across a reorder, what a composite wrote into a row outlives a render
+  of the row's own, and a composite inside a cell keeps the ids of its cells.

@@ -777,6 +777,9 @@ export function lowerNavigable(node: NavigableNode, context: LoweringContext, pa
  * A component between the row and its cells was reached into: drawn alone, it would lose the ids and
  * number no cell it gained. One that IS a cell has its id put back with the rest of its root, and one
  * inside a cell holds nothing the composite wrote, so each still draws by itself.
+ *
+ * A grid or a tree inside it numbered its own cells, which its own active descendant names: the walk
+ * stops there (a date field's calendar, open in a cell).
  */
 function numberCells(
   node: HtmlNode,
@@ -792,10 +795,17 @@ function numberCells(
     counter.next++;
   }
   let below = false;
-  for (const child of node.children ?? [])
+  const inside = isComposite(node) ? [] : (node.children ?? []);
+  for (const child of inside)
     below = numberCells(child as HtmlNode, role, scope, row, counter, inCell || cell) || below;
   if (below || !(inCell || cell)) reachedInto(node);
   return below || cell;
+}
+
+/** Whether `node` is the host of a grid or a tree, a `Navigable`'s or a table view's (C# twin: IsComposite). */
+function isComposite(node: HtmlNode): boolean {
+  const role = node.attributes?.role;
+  return role === 'grid' || role === 'tree';
 }
 
 /** Whether an event's target is a text field (or inside one): what it receives is the field's, never the

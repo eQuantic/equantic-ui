@@ -142,7 +142,7 @@ export function keep(record: LoweredRecord, lowered: HtmlNode | null): void {
 /**
  * An ancestor reads what `node` lowered to, or walks into it: when it is a component's root, that
  * component cannot be lowered alone. Called by every reader of a lowered child, and on every node a
- * walk over a lowered subtree visits.
+ * walk over a lowered subtree visits, but the ones the walk settles by the root alone (a composite's cells).
  */
 export function reachedInto(node: HtmlNode | null | undefined): void {
   if (!node) return;
@@ -176,7 +176,8 @@ export function patchableAt(position: Position): LoweredRecord | null {
 /**
  * What the record's parents did to its root, done again to `next`, the root a lowering alone made.
  * Null when what they did cannot be said exactly: the replay of the snapshot does not give back the
- * root the page drew, so the record must not be patched alone.
+ * root the page drew, so the record must not be patched alone. An id is a composite's, counted over the
+ * roles of its row's cells: a root whose role changed counts another way, and its composite counts again.
  */
 export function replay(
   record: Pick<LoweredRecord, 'root' | 'snapshot'>,
@@ -190,6 +191,7 @@ export function replay(
   // cannot say exactly is refused rather than guessed.
   const check = applied(before);
   if (!check || !same(check, current(drawn))) return undefined;
+  if (before.attributes['id'] !== drawn.attributes['id'] && before.attributes['role'] !== next.attributes['role']) return undefined;
   const result = applied(snapshotOf(next));
   if (!result) return undefined;
   if (result.key === undefined) delete next.key;

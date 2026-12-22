@@ -73,6 +73,26 @@ public class GridSemanticsTests
             .Should().ContainSingle().Which.Attributes["role"].Should().Be("gridcell");
     }
 
+    /// <summary>A date field in a cell of an app's own grid: the calendar's days are the calendar's (#2706).</summary>
+    [Fact]
+    public void AGridOpenInACell_KeepsItsOwnIds_AndTheCellsAroundItKeepTheirCount()
+    {
+        var holding = new Pressable(Month(), () => { }) { Role = PressableRole.GridCell, Label = "Due" };
+        var page = Render(new Navigable(_ => { }, [Row(Cell("first", false), holding, Cell("last", false))])
+        {
+            Label = "Tasks",
+            ActiveCell = (0, 2),
+        });
+
+        var grids = Walk(page).Where(node => node.Attributes.GetValueOrDefault("role") == "grid").ToList();
+        grids.Select(grid => Walk(grid)
+                .Where(node => node.Attributes.GetValueOrDefault("id") == grid.Attributes["aria-activedescendant"])
+                .Select(node => node.Attributes["aria-label"]).Should().ContainSingle().Subject)
+            .Should().Equal("July last", "July 2");
+        Walk(page).Select(node => node.Attributes.GetValueOrDefault("id")).Where(id => id is not null)
+            .Should().HaveCount(6).And.OnlyHaveUniqueItems();
+    }
+
     [Fact]
     public void TheHeaderRowNamesItsColumns()
     {
