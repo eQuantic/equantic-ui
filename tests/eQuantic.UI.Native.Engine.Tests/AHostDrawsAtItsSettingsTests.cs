@@ -61,6 +61,14 @@ public class AHostDrawsAtItsSettingsTests
         }
     }
 
+    /// <summary>Does something of the app's as it mounts, which is inside the frame that drew it first.</summary>
+    private sealed class ActsOnMount(Action act) : StatefulComponent
+    {
+        protected override void OnMount() => act();
+
+        public override VisualNode Build(ComponentContext context) => new Text("acts", TypeRole.BodyM);
+    }
+
     /// <summary>Reads what a build can read of the person's settings.</summary>
     private sealed class SettingsReader(Log log) : StatelessComponent
     {
@@ -118,6 +126,51 @@ public class AHostDrawsAtItsSettingsTests
         host.RenderFrame(new DisplayListBuilder());
 
         log.Entries.Should().BeEquivalentTo("mode Dark", "themed Dark", "in flow Dark");
+    }
+
+    /// <summary>
+    /// An app that keeps the mode itself applies it as its screen mounts (#2613): the frame that mounted it drew the
+    /// system's, so the next one is wanted, once. The end of a frame wrote over the request, and the window stayed in
+    /// the mode the app had left until the person touched it.
+    /// </summary>
+    [Fact]
+    public void AModeAppliedAsAComponentMounts_IsDrawnByTheNextFrame()
+    {
+        var log = new Log();
+        PhotonHost host = null!;
+        host = new PhotonHost(new Column
+        {
+            new ActsOnMount(() => host.Settings = host.Settings with { Mode = ThemeMode.Dark }), new ModeReader(log), Fill(),
+        }, Theme, TestSettings.Light, 300, 200);
+        host.RenderFrame(new DisplayListBuilder());
+        log.Entries.Should().Equal("mode Light");
+        log.Entries.Clear();
+
+        host.NeedsRender.Should().BeTrue("the frame drew light, and the app is dark since");
+        var builder = new DisplayListBuilder();
+        host.RenderFrame(builder);
+
+        Fills(builder).Should().Contain(Theme.Colors(Variant.Primary).Base.Dark);
+        log.Entries.Should().Equal("mode Dark");
+        host.NeedsRender.Should().BeFalse("the frame drew what the host holds");
+    }
+
+    /// <summary>What a language applied as a screen mounts asks for: every build again, in the next frame.</summary>
+    [Fact]
+    public void ARebuildAskedForAsAComponentMounts_IsDoneByTheNextFrame()
+    {
+        var log = new Log();
+        PhotonHost host = null!;
+        host = new PhotonHost(new Column { new ActsOnMount(() => host.Invalidate()), new Bystander(log) },
+            Theme, TestSettings.Light, 300, 200);
+        host.RenderFrame(new DisplayListBuilder());
+        log.Entries.Clear();
+
+        host.NeedsRender.Should().BeTrue();
+        host.RenderFrame(new DisplayListBuilder());
+
+        log.Entries.Should().Equal("bystander");
+        host.NeedsRender.Should().BeFalse();
     }
 
     [Fact]

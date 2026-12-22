@@ -63,6 +63,11 @@ changed SHALL leave the host as it is.
 - **WHEN** an app applies dark before its shell has a window
 - **THEN** the window's first frame is dark
 
+#### Scenario: Applied as a component mounts
+
+- **WHEN** a component applies dark in its `OnMount`, which runs at the end of the frame that drew it light
+- **THEN** the host wants a frame, that frame is dark, and it wants no other
+
 ### Requirement: A component asks whether the person wants less motion
 
 `ComponentContext.ReducedMotion` SHALL answer whether the person asked their system for less motion:
@@ -170,7 +175,8 @@ the app draws in the system's mode and follows it. The controller SHALL answer n
 The mode a served page paints in and the mode its components read SHALL come from one answer per request: the
 visitor's remembered choice, under the cookie name the app gave it, and only when the app remembers one;
 else the mode the app declared, for the request when it declared a function of the request; else none,
-which the page's colors follow the system by and `context.AppMode` reads as light.
+which the page's colors follow the system by and `context.AppMode` reads as light. A function that throws SHALL
+be reported to the app's log and SHALL count as none declared, so it never costs the app a page.
 
 #### Scenario: A renamed cookie
 
@@ -187,7 +193,10 @@ which the page's colors follow the system by and `context.AppMode` reads as ligh
 - **WHEN** an app declares `UseInitialThemeMode(http => ModeOf(http.User))` and the request's person keeps dark
 - **THEN** the page's `color-scheme` is dark and its components read dark
 
-### Requirement: A color is never chosen by the mode
+#### Scenario: The app's function throws
+
+- **WHEN** that function throws because the store it reads is down
+- **THEN** every page is served, the app's error page included, following the system or the visitor's remembered choice, and the app's log is told once for each request
 
 The component libraries the SDK ships SHALL NOT read `ComponentContext.AppMode`: a color is a token that
 carries its legs, and each target resolves it where it paints. A test SHALL read their source and fail on a

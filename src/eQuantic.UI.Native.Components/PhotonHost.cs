@@ -471,9 +471,11 @@ public sealed partial class PhotonHost
         // request does unless something marked a position. A position still waiting to build keeps
         // the request too: a SetState from a scroll callback, from a hook at the end of the frame or
         // from a build is waiting in the owner, and a write of `false` here would leave it there
-        // until something else asked for a frame.
+        // until something else asked for a frame. So do settings assigned while the frame was drawn, a mode the app
+        // applies in OnMount say, which this frame did not draw at (#2613), and a rebuild asked for meanwhile.
         NeedsRender = _lastFrame.HasActiveMotion || gliding || PhotonFrameTicker.Shared.HasSubscribers
-            || _owner.HasDirty || SortWantsFrames(sortScrolled) || ZoneWantsFrames(sortScrolled) || focusMoved;
+            || _owner.HasDirty || SortWantsFrames(sortScrolled) || ZoneWantsFrames(sortScrolled) || focusMoved
+            || _settings != settings || Volatile.Read(ref _rebuildAll) == 1;
 
         // A code surface whose caret was MOVED since the last frame is brought into view — by a key,
         // a command, a find stepping to a match. After the frame, because that is when the caret's

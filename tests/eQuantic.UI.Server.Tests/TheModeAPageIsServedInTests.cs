@@ -1,9 +1,11 @@
+using System.Collections.Concurrent;
 using System.Reflection;
 using eQuantic.UI.Primitives;
 using FluentAssertions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace eQuantic.UI.Server.Tests;
@@ -43,10 +45,33 @@ public class TheModeAPageIsServedInTests
         }
     }
 
-    private static async Task<WebApplication> StartAsync(Action<UIOptions>? configure = null)
+    /// <summary>What an app's log was told as an error.</summary>
+    private sealed class Errors : ILoggerProvider, ILogger
+    {
+        public ConcurrentQueue<(string Message, Exception? Error)> Told { get; } = new();
+
+        public ILogger CreateLogger(string categoryName) => this;
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Error;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter)
+        {
+            if (IsEnabled(logLevel)) Told.Enqueue((formatter(state, exception), exception));
+        }
+
+        public void Dispose()
+        {
+        }
+    }
+
+    private static async Task<WebApplication> StartAsync(Action<UIOptions>? configure = null, ILoggerProvider? log = null)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
+        if (log is not null) builder.Logging.AddProvider(log);
         builder.Services.AddUI(options =>
         {
             options.ScanAssembly(Assembly.GetExecutingAssembly());
@@ -138,6 +163,28 @@ public class TheModeAPageIsServedInTests
         SaysEverywhere(await GetAsync(app, "/the-mode", header: "dark"), ThemeMode.Dark, "dark");
         SaysEverywhere(await GetAsync(app, "/the-mode", header: "light"), ThemeMode.Light, "light");
         SaysEverywhere(await GetAsync(app, "/the-mode"), ThemeMode.Light, "light dark");
+    }
+
+    /// <summary>
+    /// An app's function that throws, a store that is down say, costs the page the mode it would have declared and
+    /// nothing else: the page is served, following the system or the visitor's own choice, and the app's log is told once.
+    /// The shell asks for the mode before anything that contains a failed page, so the throw was a bare 500 on every
+    /// route, the app's own error page included.
+    /// </summary>
+    [Fact]
+    public async Task AFunctionThatThrows_IsReported_AndThePageIsServedAsIfItDeclaredNone()
+    {
+        var log = new Errors();
+        var down = new InvalidOperationException("the profile store is down");
+        await using var app = await StartAsync(options => options.UseInitialThemeMode(_ => throw down), log);
+
+        SaysEverywhere(await GetAsync(app, "/the-mode"), ThemeMode.Light, "light dark");
+        log.Told.Should().ContainSingle("a page asks more than once, and the answer is kept with its request")
+            .Which.Should().Match<(string Message, Exception? Error)>(told =>
+                told.Message.Contains("UseInitialThemeMode") && ReferenceEquals(told.Error, down));
+
+        SaysEverywhere(await GetAsync(app, "/the-mode", "eq-theme=dark"), ThemeMode.Dark, "dark");
+        (await GetAsync(app, "/500")).Should().Contain("something broke", "the app's error page is a page like another");
     }
 
     /// <summary>The controller is a singleton: a mode applied while one page is drawn would be the next visitor's.</summary>

@@ -277,6 +277,9 @@ public class UIOptions
     /// outranks it while the app remembers one; an app that remembers it itself turns the cookie off
     /// (<see cref="WithoutThemeCookie"/>).
     /// </para>
+    /// <para>
+    /// A function that throws is reported to the app's log, and its page is served as if it had answered null.
+    /// </para>
     /// </summary>
     public UIOptions UseInitialThemeMode(Func<Microsoft.AspNetCore.Http.HttpContext, eQuantic.UI.Primitives.ThemeMode?> mode)
     {

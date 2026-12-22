@@ -9,7 +9,7 @@
 ## 2. The web
 
 - [x] 2.1 The server's one answer, for the page's colors, its components and the cookie's name; `UseInitialThemeMode` over the request. Verify: a renamed cookie, a cookie turned off, `system`, and a function of the request, each read from the served page
-- [ ] 2.2 The runtime's module and the controller: the choice, null, the system's change. Verify: specs, and the page of the issue in a browser under both color schemes
+- [x] 2.2 The runtime's module and the controller: the choice, null, the system's change. Verify: specs, and the page of the issue in a browser under both color schemes
 - [x] 2.3 Hydration builds what the server wrote, then its readers settle. Verify: `HydrationAssert` under a dark system reports no difference, and only the reader builds
 
 ## 3. Photon

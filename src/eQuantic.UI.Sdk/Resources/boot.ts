@@ -691,8 +691,13 @@ async function navigateToPage(
         // Diff the new page against the outgoing tree (captured now, so it reflects any state the outgoing
         // page rendered while the bundle loaded). A shared shell is preserved; only changed content patches.
         const previousTree = previous?.getCurrentTree?.() ?? null;
-        next.mountReconcile(root, previousTree);
-        previous?.disposeQuietly?.();
+        try {
+          next.mountReconcile(root, previousTree);
+        } finally {
+          // The page that leaves is let go whatever its successor does: nothing else holds it from here, so one that
+          // throws as it mounts would leave this one's timers and subscriptions running until the tab closes.
+          previous?.disposeQuietly?.();
+        }
       } else {
         // Fallback for component shapes without reconcile support: clean remount.
         mountComponent(root, next, pageName);
