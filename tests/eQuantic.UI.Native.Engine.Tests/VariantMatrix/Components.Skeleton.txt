@@ -3,11 +3,11 @@
 <div class="eq-box eq-12ve49g eq-17a2pwz eq-2l5nkt eq-94p0gr eq-bo3n4y eq-mbtjfn">
 <div style="--eq-loop-from: -100%; --eq-loop-to: 100%" class="eq-loop eq-loop-rest-hidden eq-lucgj8">
 <div class="eq-box eq-1uhnwvg eq-5ew4ww eq-94p0gr eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-box eq-94p0gr eq-bo3n4y eq-lr4qmx">
 </div>
 </div>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-box eq-94p0gr eq-af7hnd eq-bo3n4y">
 </div>
 </div>
@@ -16,8 +16,11 @@
 </div>
 ### css
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
+.eq-14287bi{grid-template-rows:minmax(0, 1fr)}
 .eq-168ghzj{flex:1 1 0%}
 .eq-17a2pwz{border-radius:999px}
+.eq-1avhl7d{display:grid}
+.eq-1e4k1c{grid-template-columns:100%}
 .eq-1uhnwvg{flex-direction:row}
 .eq-2l5nkt{width:0}
 .eq-5ew4ww{min-width:0}
@@ -48,11 +51,11 @@ Skeleton 0 0 0x12
 <div class="eq-box eq-12ve49g eq-17a2pwz eq-2l5nkt eq-94p0gr eq-bo3n4y eq-mbtjfn">
 <div style="--eq-loop-from: -100%; --eq-loop-to: 100%" class="eq-loop eq-loop-rest-hidden eq-lucgj8">
 <div class="eq-box eq-1uhnwvg eq-5ew4ww eq-94p0gr eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-box eq-94p0gr eq-bo3n4y eq-lr4qmx">
 </div>
 </div>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-box eq-94p0gr eq-af7hnd eq-bo3n4y">
 </div>
 </div>
@@ -61,8 +64,11 @@ Skeleton 0 0 0x12
 </div>
 ### css
 .eq-12ve49g{background-color:var(--eq-color-surface-subtle, light-dark(#eff1f4, #1c232b))}
+.eq-14287bi{grid-template-rows:minmax(0, 1fr)}
 .eq-168ghzj{flex:1 1 0%}
 .eq-17a2pwz{border-radius:999px}
+.eq-1avhl7d{display:grid}
+.eq-1e4k1c{grid-template-columns:100%}
 .eq-1uhnwvg{flex-direction:row}
 .eq-2l5nkt{width:0}
 .eq-5ew4ww{min-width:0}

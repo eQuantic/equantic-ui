@@ -2,7 +2,7 @@
 ### web
 <div class="eq-box eq-1x18l2e eq-5ew4ww eq-akjizx">
 <div class="eq-box eq-1iu691c eq-1uhnwvg eq-5ew4ww eq-akjizx eq-b97nbe eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-box eq-11yg588 eq-aexooi eq-cjx69j eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-7gvrt4">
 <span class="eq-type-bodym eq-1566de eq-16x7aca eq-1xqhk2i eq-da01c7 eq-epaxs4 eq-jsw0f2 eq-mbtjfn eq-pbx3g3">x</span>
@@ -13,9 +13,12 @@
 </div>
 ### css
 .eq-11yg588{align-items:stretch}
+.eq-14287bi{grid-template-rows:minmax(0, 1fr)}
 .eq-1566de{white-space:pre}
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
+.eq-1avhl7d{display:grid}
+.eq-1e4k1c{grid-template-columns:100%}
 .eq-1iu691c{gap:12px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1x18l2e{min-height:52px}
@@ -50,7 +53,7 @@ ListItem 0 0 480x52
 ### web
 <div class="eq-box eq-1x18l2e eq-5ew4ww eq-akjizx">
 <div class="eq-box eq-1iu691c eq-1uhnwvg eq-5ew4ww eq-akjizx eq-b97nbe eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-box eq-11yg588 eq-aexooi eq-cjx69j eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-box eq-7gvrt4">
 <span class="eq-type-bodym eq-1566de eq-16x7aca eq-1xqhk2i eq-da01c7 eq-epaxs4 eq-jsw0f2 eq-mbtjfn eq-pbx3g3">x</span>
@@ -61,9 +64,12 @@ ListItem 0 0 480x52
 </div>
 ### css
 .eq-11yg588{align-items:stretch}
+.eq-14287bi{grid-template-rows:minmax(0, 1fr)}
 .eq-1566de{white-space:pre}
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
+.eq-1avhl7d{display:grid}
+.eq-1e4k1c{grid-template-columns:100%}
 .eq-1iu691c{gap:12px}
 .eq-1uhnwvg{flex-direction:row}
 .eq-1x18l2e{min-height:52px}

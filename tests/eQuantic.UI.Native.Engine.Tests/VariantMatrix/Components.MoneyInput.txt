@@ -4,7 +4,7 @@
 <div class="eq-box eq-12kbhu0 eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-akjizx eq-bo3n4y eq-cl6mtg eq-hebsiu">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <span class="eq-type-bodyl eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">x</span>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-field">
 <input aria-describedby="eq-desc-18mek71" class="eq-entry eq-type-bodyl eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="" inputmode="text" spellcheck="false" autocapitalize="none" autocorrect="off" />
 <span class="eq-desc" hidden="">
@@ -25,10 +25,13 @@
 ### css
 .eq-11yg588{align-items:stretch}
 .eq-12kbhu0{border:1px solid var(--eq-color-border-strong, light-dark(#c9ced6, #4c5664))}
+.eq-14287bi{grid-template-rows:minmax(0, 1fr)}
 .eq-1566de{white-space:pre}
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
 .eq-196dx6e{gap:10px}
+.eq-1avhl7d{display:grid}
+.eq-1e4k1c{grid-template-columns:100%}
 .eq-1etnzxl{border:none}
 .eq-1gudvpj{min-height:0}
 .eq-1h7x8t7{padding:5px 0 0 0}
@@ -78,7 +81,7 @@ MoneyInput 0 0 480x61
 <div class="eq-box eq-12kbhu0 eq-1o1uad7 eq-1su9m49 eq-5ew4ww eq-5hocaj eq-akjizx eq-bo3n4y eq-hebsiu">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <span class="eq-type-bodyl eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">x</span>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-field">
 <input aria-describedby="eq-desc-18mek71" class="eq-entry eq-type-bodyl eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="" inputmode="text" spellcheck="false" autocapitalize="none" autocorrect="off" />
 <span class="eq-desc" hidden="">
@@ -99,10 +102,13 @@ MoneyInput 0 0 480x61
 ### css
 .eq-11yg588{align-items:stretch}
 .eq-12kbhu0{border:1px solid var(--eq-color-border-strong, light-dark(#c9ced6, #4c5664))}
+.eq-14287bi{grid-template-rows:minmax(0, 1fr)}
 .eq-1566de{white-space:pre}
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
 .eq-196dx6e{gap:10px}
+.eq-1avhl7d{display:grid}
+.eq-1e4k1c{grid-template-columns:100%}
 .eq-1etnzxl{border:none}
 .eq-1gudvpj{min-height:0}
 .eq-1h7x8t7{padding:5px 0 0 0}
@@ -152,7 +158,7 @@ MoneyInput 0 0 480x53
 <div class="eq-box eq-12kbhu0 eq-15qobfw eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-akjizx eq-bo3n4y eq-hebsiu">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <span class="eq-type-bodyl eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">x</span>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-field">
 <input aria-describedby="eq-desc-18mek71" class="eq-entry eq-type-bodyl eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="" inputmode="text" spellcheck="false" autocapitalize="none" autocorrect="off" />
 <span class="eq-desc" hidden="">
@@ -173,11 +179,14 @@ MoneyInput 0 0 480x53
 ### css
 .eq-11yg588{align-items:stretch}
 .eq-12kbhu0{border:1px solid var(--eq-color-border-strong, light-dark(#c9ced6, #4c5664))}
+.eq-14287bi{grid-template-rows:minmax(0, 1fr)}
 .eq-1566de{white-space:pre}
 .eq-15qobfw{height:48px}
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
 .eq-196dx6e{gap:10px}
+.eq-1avhl7d{display:grid}
+.eq-1e4k1c{grid-template-columns:100%}
 .eq-1etnzxl{border:none}
 .eq-1gudvpj{min-height:0}
 .eq-1h7x8t7{padding:5px 0 0 0}
@@ -226,7 +235,7 @@ MoneyInput 0 0 480x69
 <div class="eq-box eq-12kbhu0 eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-akjizx eq-bo3n4y eq-cl6mtg eq-hebsiu">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <span class="eq-type-bodyl eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">x</span>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-field">
 <input aria-describedby="eq-desc-18mek71" class="eq-entry eq-type-bodyl eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="" inputmode="text" spellcheck="false" autocapitalize="none" autocorrect="off" />
 <span class="eq-desc" hidden="">
@@ -247,10 +256,13 @@ MoneyInput 0 0 480x69
 ### css
 .eq-11yg588{align-items:stretch}
 .eq-12kbhu0{border:1px solid var(--eq-color-border-strong, light-dark(#c9ced6, #4c5664))}
+.eq-14287bi{grid-template-rows:minmax(0, 1fr)}
 .eq-1566de{white-space:pre}
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
 .eq-196dx6e{gap:10px}
+.eq-1avhl7d{display:grid}
+.eq-1e4k1c{grid-template-columns:100%}
 .eq-1etnzxl{border:none}
 .eq-1gudvpj{min-height:0}
 .eq-1h7x8t7{padding:5px 0 0 0}
@@ -300,7 +312,7 @@ MoneyInput 0 0 480x61
 <div class="eq-box eq-12kbhu0 eq-1fdhaeb eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-akjizx eq-bo3n4y eq-hebsiu">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <span class="eq-type-bodyl eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">x</span>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-field">
 <input aria-describedby="eq-desc-18mek71" class="eq-entry eq-type-bodyl eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="" inputmode="text" spellcheck="false" autocapitalize="none" autocorrect="off" />
 <span class="eq-desc" hidden="">
@@ -321,10 +333,13 @@ MoneyInput 0 0 480x61
 ### css
 .eq-11yg588{align-items:stretch}
 .eq-12kbhu0{border:1px solid var(--eq-color-border-strong, light-dark(#c9ced6, #4c5664))}
+.eq-14287bi{grid-template-rows:minmax(0, 1fr)}
 .eq-1566de{white-space:pre}
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
 .eq-196dx6e{gap:10px}
+.eq-1avhl7d{display:grid}
+.eq-1e4k1c{grid-template-columns:100%}
 .eq-1etnzxl{border:none}
 .eq-1fdhaeb{height:56px}
 .eq-1gudvpj{min-height:0}
@@ -374,7 +389,7 @@ MoneyInput 0 0 480x77
 <div class="eq-box eq-12kbhu0 eq-15qobfw eq-1o1uad7 eq-5ew4ww eq-5hocaj eq-akjizx eq-bo3n4y eq-hebsiu">
 <div class="eq-box eq-196dx6e eq-1gudvpj eq-1jjc6f6 eq-1uhnwvg eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <span class="eq-type-bodyl eq-1566de eq-16x7aca eq-epaxs4 eq-lgp7n6 eq-mbtjfn">x</span>
-<div class="eq-168ghzj eq-5ew4ww">
+<div class="eq-14287bi eq-168ghzj eq-1avhl7d eq-1e4k1c eq-5ew4ww">
 <div class="eq-field">
 <input aria-describedby="eq-desc-18mek71" class="eq-entry eq-type-bodyl eq-1etnzxl eq-1uykvw eq-7gvrt4 eq-akjizx eq-byqqyj eq-g7fowl" type="text" value="" inputmode="text" spellcheck="false" autocapitalize="none" autocorrect="off" />
 <span class="eq-desc" hidden="">
@@ -395,11 +410,14 @@ MoneyInput 0 0 480x77
 ### css
 .eq-11yg588{align-items:stretch}
 .eq-12kbhu0{border:1px solid var(--eq-color-border-strong, light-dark(#c9ced6, #4c5664))}
+.eq-14287bi{grid-template-rows:minmax(0, 1fr)}
 .eq-1566de{white-space:pre}
 .eq-15qobfw{height:48px}
 .eq-168ghzj{flex:1 1 0%}
 .eq-16x7aca{display:block}
 .eq-196dx6e{gap:10px}
+.eq-1avhl7d{display:grid}
+.eq-1e4k1c{grid-template-columns:100%}
 .eq-1etnzxl{border:none}
 .eq-1gudvpj{min-height:0}
 .eq-1h7x8t7{padding:5px 0 0 0}
