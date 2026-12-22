@@ -29,6 +29,21 @@ public sealed record FormulaFunction(string Name, IReadOnlyList<FormulaParameter
     /// computes it again.</summary>
     internal bool Placed { get; init; }
 
+    /// <summary>The argument that is read in the shape of the first one, from its own first cell, as <c>SUMIF</c>'s sum
+    /// range is: cells the formula does not name, which the graph follows all the same.</summary>
+    internal int? ShapedLikeFirst { get; init; }
+
+    /// <summary>Where the parameters that repeat together at the end begin: the last one when only it repeats.</summary>
+    internal int RepeatingFrom
+    {
+        get
+        {
+            var first = Parameters.Count - 1;
+            while (first > 0 && Parameters[first - 1].Repeating) first--;
+            return first;
+        }
+    }
+
     /// <summary>How the argument at <paramref name="index"/> is read: its parameter's way, and past the parameters that of
     /// the ones repeating at the end, in turn.</summary>
     internal FormulaReading ReadingOf(int index)
@@ -36,8 +51,7 @@ public sealed record FormulaFunction(string Name, IReadOnlyList<FormulaParameter
         var count = Parameters.Count;
         if (count == 0) return FormulaReading.Value;
         if (index < count) return Parameters[index].Reading;
-        var first = count - 1;
-        while (first > 0 && Parameters[first - 1].Repeating) first--;
+        var first = RepeatingFrom;
         return Parameters[first + (index - first) % (count - first)].Reading;
     }
 }

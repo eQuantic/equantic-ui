@@ -49,6 +49,52 @@ public sealed class FormulaArguments
     /// <summary>The cell the formula stands at. A function that reads it says it is <see cref="FormulaFunction.Placed"/>.</summary>
     internal CellRef Cell => _at;
 
+    /// <summary>How a value is read as a number, a text or a boolean, in the sheet's culture.</summary>
+    internal FormulaCoercion Coercion => _values;
+
+    /// <summary>The cells the argument refers to, or why it has none: its own error, or <c>#VALUE!</c> for a value that
+    /// is no reference, which Excel refuses where a function asks for a range.</summary>
+    internal SheetError Area(int index, out SheetRange area)
+    {
+        area = new SheetRange(new CellRef(0, 0));
+        if (Reference(index) is { } cells)
+        {
+            area = cells;
+            return SheetError.None;
+        }
+        var operand = Argument(index);
+        return !operand.IsList && operand.Value.Kind == SheetValueKind.Error ? operand.Value.Error : SheetError.Value;
+    }
+
+    /// <summary>The numbers every argument stands for, each read as <see cref="Numbers"/> reads it.</summary>
+    internal List<double> AllNumbers()
+    {
+        var numbers = new List<double>();
+        for (var i = 0; i < Count; i++) numbers.AddRange(Numbers(i));
+        return numbers;
+    }
+
+    /// <summary>The held cells of <paramref name="area"/>, row by row, read once a step.</summary>
+    internal FormulaCells Cells(SheetRange area) => _grid.Cells(area);
+
+    /// <summary>The value a cell holds, read as an argument's cells are.</summary>
+    internal SheetValue Read(CellRef cell) => _grid.Read(cell);
+
+    /// <summary>The value a lookup searches for, read as <see cref="Value"/> reads it, an empty cell being the number 0 as
+    /// Excel looks one up.</summary>
+    internal SheetValue LookupValue(int index)
+    {
+        var value = Value(index);
+        return value.Kind == SheetValueKind.Empty ? SheetValue.FromNumber(0) : value;
+    }
+
+    /// <summary>A mode or a flag a call may leave out: <paramref name="omitted"/> when it does, and the whole number it
+    /// reads otherwise.</summary>
+    internal int Option(int index, int omitted) => IsMissing(index) ? omitted : Integer(index);
+
+    /// <summary>The argument's values place by place, null when they are more than an array holds.</summary>
+    internal FormulaArray? ArrayAt(int index) => _operands.ArrayOf(Argument(index));
+
     /// <summary>The next number of the sheet's dice, from 0 up to and without 1. A function that asks for one says it is
     /// <see cref="FormulaFunction.Volatile"/>.</summary>
     public double NextRandom() => _step.NextRandom();

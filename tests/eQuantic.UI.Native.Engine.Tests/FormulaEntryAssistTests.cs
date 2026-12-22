@@ -359,6 +359,17 @@ public class FormulaEntryAssistTests : IDisposable
         Hint(text).Should().Be((label, active));
     }
 
+    [Theory]
+    [InlineData("=SUMIFS(", "SUMIFS(sum_range, criteria_range1, criteria1, ...)", "sum_range")]
+    [InlineData("=SUMIFS(A1,B1,", "SUMIFS(sum_range, criteria_range1, criteria1, ...)", "criteria1")]
+    [InlineData("=SUMIFS(A1,B1,1,", "SUMIFS(..., criteria_range2, criteria2, ...)", "criteria_range2")]
+    [InlineData("=SUMIFS(A1,B1,1,C1,", "SUMIFS(..., criteria_range2, criteria2, ...)", "criteria2")]
+    [InlineData("=COUNTIFS(A1,1,B1,1,", "COUNTIFS(..., criteria_range3, criteria3, ...)", "criteria_range3")]
+    public void ParametersThatRepeatTogether_AreHintedInPairs(string text, string label, string active)
+    {
+        Hint(text).Should().Be((label, active));
+    }
+
     [Fact]
     public void AnOptionalParameter_IsInBrackets_AndNoRepeatAddsNoEllipsis()
     {

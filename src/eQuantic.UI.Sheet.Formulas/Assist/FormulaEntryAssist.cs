@@ -315,7 +315,7 @@ internal sealed class FormulaEntryAssist : ISheetEntryAssist
             label = name + "(" + string.Join(separator, shown) + (repeats ? separator + "..." : "") + ")";
             active = argument < count ? argument : -1;
         }
-        else
+        else if (function.RepeatingFrom == count - 1)
         {
             var repeating = parameters[count - 1];
             var step = argument - (count - 1);
@@ -323,6 +323,16 @@ internal sealed class FormulaEntryAssist : ISheetEntryAssist
             shown.Add(Shown(Numbered(repeating.Name, step + 1), repeating.Optional));
             label = name + "(..." + separator + shown[0] + separator + shown[1] + separator + "...)";
             active = 0;
+        }
+        else
+        {
+            // Parameters that repeat together are shown together, the turn the argument is in.
+            var first = function.RepeatingFrom;
+            var turn = (argument - first) / (count - first);
+            for (var i = first; i < count; i++)
+                shown.Add(Shown(Numbered(parameters[i].Name, turn), parameters[i].Optional));
+            label = name + "(..." + separator + string.Join(separator, shown) + separator + "...)";
+            active = (argument - first) % (count - first);
         }
         var labelled = new List<CodeSignatureParameter>();
         foreach (var parameter in shown) labelled.Add(new CodeSignatureParameter(parameter));
