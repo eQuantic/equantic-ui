@@ -54,3 +54,5 @@ eQuantic.UI.Code.CodeSearch.WholeWord.init -> void
 eQuantic.UI.Code.CodeSearch.IsRegex.get -> bool
 eQuantic.UI.Code.CodeSearch.IsRegex.init -> void
 eQuantic.UI.Code.CodeSearch.Error.get -> string?
+eQuantic.UI.Code.CodeFind.HasBar.get -> bool
+eQuantic.UI.Code.CodeFind.HasBar.set -> void
