@@ -81,7 +81,7 @@ public class InvocationStrategy : IExpressionIrStrategy
         var parts = new List<JsExpr>();
         // The value an out writes a member of is given its copy here where an earlier out of the call replaces it.
         string Copied(ArgumentSyntax argument) => context.SemanticHelper.GetOperation(argument) is IArgumentOperation handed
-            ? ValueCopies.CopiedAtTheWrite(handed, ValueCopies.HoldersOf(handed, context))
+            ? ValueCopies.CopiedAtTheWrite(handed, ValueCopies.HoldersOf(handed, context), context)
             : "";
         var assignments = byReference
             .Where(entry => entry.Target.Length > 0)
@@ -139,9 +139,9 @@ public class InvocationStrategy : IExpressionIrStrategy
         }
         // The value a part is written into is given its copy here, by the places taken, where an earlier part replaces it.
         string Copied(IParameterSymbol part) =>
-            context.SemanticHelper.GetOperation(places[part.Ordinal].Argument) is IArgumentOperation handed
-            && ValueCopies.HoldersOf(handed, context).Count > 0
-                ? ValueCopies.CopiedAtTheWrite(handed, places[part.Ordinal].Holders)
+            ValueCopies.WritesACopy(places[part.Ordinal].Argument.Expression, context)
+            && context.SemanticHelper.GetOperation(places[part.Ordinal].Argument) is IArgumentOperation handed
+                ? ValueCopies.CopiedAtTheWrite(handed, places[part.Ordinal].Holders, context)
                 : "";
         var assigned = deconstruct.Parameters.Select(part =>
         {

@@ -115,12 +115,14 @@ internal static class ValueCopies
     }
 
     /// <summary>
-    /// Whether <paramref name="target"/>, one of a deconstruction's, is a member of a value whose holders are given a
-    /// copy before it is written. False for a value written in place (<see cref="HoldersBefore"/>).
+    /// Whether <paramref name="target"/>, one of a deconstruction's or an out of a record's own <c>Deconstruct</c>, is a
+    /// member of a value whose holders are given a copy before it is written. Each part of its place is evaluated by then,
+    /// once, so an element counted from the end and a field of what a call answers are given theirs too. False for a value
+    /// written in place (<see cref="HoldersBefore"/>).
     /// </summary>
     internal static bool WritesACopy(ExpressionSyntax target, ConversionContext context) =>
         context.SemanticHelper.GetOperation(target) is { } operation && Owner(operation) is { } owner
-        && IsMutableValue(owner.Type) && HoldersBefore(owner, target, [], context);
+        && IsMutableValue(owner.Type) && HoldersBefore(owner, target, holders: null, context);
 
     /// <summary>Whether a value of <paramref name="written"/> can be the very one a place of <paramref name="held"/>
     /// holds, so that writing it may replace what the place was given: a struct of the same type, or a tuple.</summary>
@@ -134,9 +136,14 @@ internal static class ValueCopies
     /// assigned a copy. Each is followed by the comma the write stands after.
     /// </summary>
     /// <param name="argument">The out or the ref.</param>
-    /// <param name="holders">The values it writes a member of (<see cref="HoldersOf"/>), by the places the write names.</param>
-    internal static string CopiedAtTheWrite(IArgumentOperation argument, IReadOnlyList<Holder> holders) => string.Concat(
-        holders.Skip(CopiedBeforeTheCall(argument, holders)).Select(holder => $"{JsExprWriter.Write(holder.Copied)}, "));
+    /// <param name="holders">The values it writes a member of, by the places the write names.</param>
+    /// <param name="context">The conversion the call is part of.</param>
+    internal static string CopiedAtTheWrite(IArgumentOperation argument, IReadOnlyList<Holder> holders, ConversionContext context)
+    {
+        // Ahead of the call a place whose evaluation has effects is given no copy (HoldersOf), so all of its are taken here.
+        var before = HoldersOf(argument, context).Count > 0 ? CopiedBeforeTheCall(argument, holders) : 0;
+        return string.Concat(holders.Skip(before).Select(holder => $"{JsExprWriter.Write(holder.Copied)}, "));
+    }
 
     /// <summary>
     /// How many of the values an out or a ref writes a member of are given their copy before the call: those outside the
@@ -243,8 +250,14 @@ internal static class ValueCopies
     /// values that hold it first. False where the write is done in place: storage that cannot be
     /// replaced, and a path whose evaluation has effects.
     /// </summary>
-    private static bool HoldersBefore(IOperation storage, SyntaxNode at, List<Holder> holders, ConversionContext context)
+    /// <param name="storage">What holds the value.</param>
+    /// <param name="at">Where it is written.</param>
+    /// <param name="holders">Given each value to copy, by its place; null where the caller has evaluated each part of the
+    /// path once and names the places itself, so an evaluation with effects is no reason to write in place.</param>
+    /// <param name="context">The conversion the write is part of.</param>
+    private static bool HoldersBefore(IOperation storage, SyntaxNode at, List<Holder>? holders, ConversionContext context)
     {
+        bool Reads(IOperation part) => holders is null || Pure(part);
         switch (storage)
         {
             case IInstanceReferenceOperation:
@@ -252,6 +265,9 @@ internal static class ValueCopies
             case ILocalReferenceOperation { Local: { RefKind: RefKind.None, IsForEach: false, IsUsing: false } }:
             // An out parameter is a variable of the body's own, handed back when it returns.
             case IParameterReferenceOperation { Parameter.RefKind: RefKind.None or RefKind.Out }:
+            // So is a ref one, but for an extension's receiver, which no call hands back. A deconstruction can have
+            // replaced what it holds in the target before; a write of its own still reaches the caller's value in place.
+            case IParameterReferenceOperation { Parameter: { RefKind: RefKind.Ref } given } when holders is null && IsHandedBack(given):
                 break;
             case IFieldReferenceOperation field when field.Field.IsStatic ? !field.Field.IsReadOnly : Writable(field, at, context):
                 if (field.Instance is { } instance)
@@ -260,18 +276,23 @@ internal static class ValueCopies
                     {
                         if (!HoldersBefore(instance, at, holders, context)) return false;
                     }
-                    else if (!Pure(instance)) return false;
+                    else if (!Reads(instance)) return false;
                 }
                 break;
-            case IArrayElementReferenceOperation element when Pure(element.ArrayReference) && element.Indices.All(Pure):
+            case IArrayElementReferenceOperation element when Reads(element.ArrayReference) && element.Indices.All(Reads):
                 break;
             default:
                 return false;
         }
         if (storage.Syntax is not ExpressionSyntax syntax) return false;
-        holders.Add(new Holder(storage.Type!, context.Converter.ConvertIr(syntax)));
+        holders?.Add(new Holder(storage.Type!, context.Converter.ConvertIr(syntax)));
         return true;
     }
+
+    /// <summary>Whether the caller takes back what a ref parameter holds when its method returns: any but the receiver of an
+    /// extension (<c>this ref Cell cell</c>, an extension block's), which is no argument of the call.</summary>
+    private static bool IsHandedBack(IParameterSymbol parameter) =>
+        parameter.ContainingSymbol is IMethodSymbol method && !(method.IsExtensionMethod && parameter.Ordinal == 0);
 
     /// <summary>Whether a field can be given a copy here: one that is not readonly, or a readonly one
     /// inside a constructor of its own type.</summary>

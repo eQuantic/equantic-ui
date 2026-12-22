@@ -266,6 +266,9 @@ public class DeconstructionConformanceTests
     [InlineData("var put = new Packed(new Box { In = new Cell { Value = 1 } }, 5); var box = new Box(); put.Deconstruct(out box, out box.In.Value); return put.Whole.In.Value * 10 + box.In.Value;")] // 15: a value inside the one handed over
     [InlineData("var turn = new Turn(1, 2); var old = turn; turn.Deconstruct(Y: out turn.X, X: out turn.Y); return old.X * 1000 + old.Y * 100 + turn.X * 10 + turn.Y;")] // 1211: into the record struct it reads
     [InlineData("Point? pair = new Point(3, 4); var old = new Turn(1, 2); var next = old; pair?.Deconstruct(out next.X, out next.Y); return old.X * 1000 + old.Y * 100 + next.X * 10 + next.Y;")] // 1234
+    [InlineData("var put = new Put(new Cell { Value = 1 }, 5); var cells = new Cell[1]; put.Deconstruct(out cells[^1], out cells[^1].Value); return put.At.Value * 10 + cells[0].Value;")] // 15: counted from the end
+    [InlineData("var cells = new[] { new Cell { Value = 1 } }; var old = cells[0]; new Point(3, 4).Deconstruct(out cells[^1].Value, out _); return old.Value * 10 + cells[0].Value;")] // 13
+    [InlineData("var cells = new[] { new Cell { Value = 1 }, new Cell { Value = 2 } }; var old = cells[1]; var i = 0; new Point(3, 4).Deconstruct(out cells[++i].Value, out _); return old.Value * 100 + cells[1].Value * 10 + i;")] // 231: an index that steps
     public void APartWrittenIntoAMemberOfAValue_ChangesNoOtherNameThatHoldsIt(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
@@ -300,14 +303,37 @@ public class DeconstructionConformanceTests
     [InlineData("var cells = new Cell[2]; var i = 0; (i, cells[i].Value) = (1, 5); return cells[0].Value * 100 + cells[1].Value * 10 + i;")] // 501: its index read before the assignment
     [InlineData("var said = \"\"; int Say(string word, int answer) { said += word; return answer; } var cells = new Cell[2]; (cells[Say(\"a\", 1)].Value, cells[Say(\"b\", 0)].Value) = (Say(\"c\", 5), Say(\"d\", 6)); return said + cells[1].Value + cells[0].Value;")] // "abcd56"
     [InlineData("var put = new Put(new Cell { Value = 1 }, 5); var cell = new Cell(); var both = ((cell, cell.Value) = (put.At, 5)); return both.Item1.Value * 100 + both.Item2 * 10 + cell.Value;")] // 155: the value of the assignment
+    [InlineData("var put = new Put(new Cell { Value = 1 }, 5); var cells = new Cell[2]; var i = 0; int At(int by) { i += by; return i; } (cells[At(1)], cells[At(0)].Value) = (put.At, 5); return put.At.Value * 100 + cells[1].Value * 10 + i;")] // 151: an index a call answers
+    [InlineData("var put = new Put(new Cell { Value = 1 }, 5); var shelf = new Shelf(); Shelf Reach() => shelf; (Reach().At, Reach().At.Value) = (put.At, 5); return put.At.Value * 10 + shelf.At.Value;")] // 15: a field of what a call answers
+    [InlineData("var cells = new[] { new Cell { Value = 1 } }; var old = cells[0]; int n; (cells[^1].Value, n) = (5, 7); return old.Value * 100 + cells[0].Value * 10 + n;")] // 157: another name that held the element
+    [InlineData("var put = new Put(new Cell { Value = 1 }, 5); void Set(ref Cell c) { (c, c.Value) = (put.At, 5); } var cell = new Cell(); Set(ref cell); return put.At.Value * 10 + cell.Value;")] // 15: a ref parameter, handed back
+    [InlineData("var put = new Put(new Cell { Value = 1 }, 5); void Set(out Cell c) { (c, c.Value) = (put.At, 5); } Set(out var cell); return put.At.Value * 10 + cell.Value;")] // 15: an out one
+    [InlineData("var low = new Low(); return low.Fill();")] // 3485: a base's field, by its members and whole
     public void ATargetInsideAValue_IsWrittenWhereItsVariableStands(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
         ConformanceRunner.AssertStatementsSameAsDotNet(statements, Called + """
 
-            public class Shelf { public Cell At; }
+            public record Shelf { public Cell At; }
             public struct Gauge { public int Level { get; set; } }
-            public class Hand(Cell at, int value) { public Cell At = at; public void Deconstruct(out Cell at, out int v) { at = At; v = value; } }
+            public record Hand
+            {
+                public Cell At;
+                private int _value;
+                public Hand(Cell at, int value) { At = at; _value = value; }
+                public void Deconstruct(out Cell at, out int v) { at = At; v = _value; }
+            }
+            public record Rack { protected Turn At; protected Cell Held; }
+            public record Low : Rack
+            {
+                public int Fill()
+                {
+                    var kept = new Cell { Value = 8 };
+                    (base.At.X, base.At.Y) = (3, 4);
+                    (base.Held, base.Held.Value) = (kept, 5);
+                    return base.At.X * 1000 + At.Y * 100 + kept.Value * 10 + base.Held.Value;
+                }
+            }
             """);
     }
 

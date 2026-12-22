@@ -81,6 +81,9 @@ public class NullableConformanceTests
     [InlineData("(int A, string B)? t = null; return t.GetValueOrDefault().A;")]                // 0
     [InlineData("KeyValuePair<int, string>? p = null; return p.GetValueOrDefault().Key;")]      // 0
     [InlineData("Spot? s = null; var a = s.GetValueOrDefault(); a.Row = 5; return s.GetValueOrDefault().Row * 10 + a.Row;")] // 5
+    [InlineData("static T Or<T>(T? x) where T : struct => x.GetValueOrDefault(); return Or<int>(null) + 1;")]     // 1: a type parameter's
+    [InlineData("static T Or<T>(T? x) where T : struct => x.GetValueOrDefault(); return Or<double>(null) + 1.5;")] // 1.5
+    [InlineData("static T Or<T>(T? x) where T : struct => x.GetValueOrDefault(); return Or<int>(4) + 1;")]        // 5
     public void AnEmptyNullablesDefault_IsItsTypesZero(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
