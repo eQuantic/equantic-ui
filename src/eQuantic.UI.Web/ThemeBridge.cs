@@ -370,21 +370,29 @@ public static class ThemeBridge
         sb.Append(']');
     }
 
-    /// <summary>A token as its light and dark legs, and its More legs after them when it steps up at
-    /// <see cref="ContrastLevel.More"/>: the twin's tile writes its contrast variants from them (#1937),
-    /// where every other colour reaches More through its theme variable.</summary>
+    /// <summary>A token as two, four or six colours: its light and dark legs, its More pair after them when it
+    /// differs from Standard at More or at Medium (the twin's tile writes its contrast variants from it, #1937,
+    /// where every other colour reaches More through its theme variable), and its Medium pair last when that is
+    /// not its More pair. <c>theme-bridge.ts</c> reads the length.</summary>
     private static void Token(StringBuilder sb, ColorToken token)
     {
         sb.Append('[');
         Color(sb, token.Light);
         sb.Append(',');
         Color(sb, token.Dark);
-        if (token.DiffersAtMore)
+        if (token.DiffersAtMore || token.DiffersAtMedium)
         {
             sb.Append(',');
             Color(sb, token.MoreLight);
             sb.Append(',');
             Color(sb, token.MoreDark);
+        }
+        if (token.DiffersAtMedium)
+        {
+            sb.Append(',');
+            Color(sb, token.MediumLight);
+            sb.Append(',');
+            Color(sb, token.MediumDark);
         }
         sb.Append(']');
     }

@@ -15,8 +15,12 @@ import { fontFamily, slotBuilders, typeStyle, type FontFamilyData, type SlotData
 import { SPACE_STEPS } from './space-steps';
 
 type RgbaTuple = readonly [number, number, number, number];
-/** A token's light and dark legs, and its More legs after them where it steps up at More (#1937). */
-type TokenTuple = readonly [RgbaTuple, RgbaTuple] | readonly [RgbaTuple, RgbaTuple, RgbaTuple, RgbaTuple];
+/** A token's light and dark legs, its More pair after them where it differs from Standard at More or at Medium (#1937),
+ * and its Medium pair last where that is not its More pair (C# `ThemeBridge.Token`). */
+type TokenTuple =
+  | readonly [RgbaTuple, RgbaTuple]
+  | readonly [RgbaTuple, RgbaTuple, RgbaTuple, RgbaTuple]
+  | readonly [RgbaTuple, RgbaTuple, RgbaTuple, RgbaTuple, RgbaTuple, RgbaTuple];
 
 /** The exact JSON `ThemeBridge.SerializeJson` emits into `window.__EQ_THEME__`. */
 export interface ThemeData {
@@ -75,9 +79,11 @@ export interface ThemeData {
 
 const color = (t: RgbaTuple): ColorValue => ({ r: t[0], g: t[1], b: t[2], a: t[3] });
 const token = (t: TokenTuple): ColorToken =>
-  t.length === 4
-    ? new ColorToken(color(t[0]), color(t[1]), color(t[2]), color(t[3]))
-    : new ColorToken(color(t[0]), color(t[1]));
+  t.length === 6
+    ? new ColorToken(color(t[0]), color(t[1]), color(t[2]), color(t[3]), color(t[4]), color(t[5]))
+    : t.length === 4
+      ? new ColorToken(color(t[0]), color(t[1]), color(t[2]), color(t[3]))
+      : new ColorToken(color(t[0]), color(t[1]));
 
 /**
  * Rebuild an `AppTheme` from the serialized blob — the mirror of the generated `photonTheme` object:

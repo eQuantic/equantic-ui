@@ -359,12 +359,18 @@ public static class DesignSystemTsGenerator
         ts.AppendLine("  ],");
     }
 
-    // A token that steps up at ContrastLevel.More carries its More legs too, as the C# token does: a
-    // tile's contrast variants read them (#1937), where every other colour reaches More through its
-    // theme variable.
-    private static string Token(ColorToken token) => token.DiffersAtMore
-        ? $"t({Color(token.Light)}, {Color(token.Dark)}).withMore({Color(token.MoreLight)}, {Color(token.MoreDark)})"
-        : $"t({Color(token.Light)}, {Color(token.Dark)})";
+    // A token that differs from Standard at More or at Medium carries its More pair too, as the C# token does: a
+    // tile's contrast variants read it (#1937), where every other colour reaches More through its theme
+    // variable. Its Medium pair follows when that is not its More pair.
+    private static string Token(ColorToken token)
+    {
+        var text = $"t({Color(token.Light)}, {Color(token.Dark)})";
+        if (token.DiffersAtMore || token.DiffersAtMedium)
+            text += $".withMore({Color(token.MoreLight)}, {Color(token.MoreDark)})";
+        if (token.DiffersAtMedium)
+            text += $".withMedium({Color(token.MediumLight)}, {Color(token.MediumDark)})";
+        return text;
+    }
 
     private static string Color(Color color) => $"c({color.R}, {color.G}, {color.B}, {color.A})";
 
