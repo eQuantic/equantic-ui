@@ -25,6 +25,8 @@ PNGs the native tests already hold on every system. The macOS `build-platform-ru
   the same check name. A merge group asks for three macOS jobs rather than four, against the five GitHub Free runs at
   once.
 - No required check changes its name, so the ruleset stays as it is.
+- `scripts/measure-edit-to-view.cs`, which drives a Chrome on the Mac in `samples`, bounds each wait on it at 30 seconds
+  and names the one that ran out. Its socket's connection and each command it sent waited with no bound (#2412).
 
 A macOS job that no runner takes still fails its group. That is left to an issue of its own.
 
@@ -35,6 +37,6 @@ None applies: this is where this repository's CI runs two steps, and it changes 
 ## Impact
 
 - `.github/workflows/ci.yml`, `.github/actions/pack-runtime/action.yml`, the comments of
-  `scripts/check-cross-target-goldens.cs`.
+  `scripts/check-cross-target-goldens.cs`, and `scripts/measure-edit-to-view.cs`.
 - Specs: `working-agreement` and `release-publishing`.
 - The Workflow section of `CLAUDE.md` and `AGENTS.md`, which counted four macOS jobs.

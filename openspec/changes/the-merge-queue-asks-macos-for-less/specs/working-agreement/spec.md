@@ -71,12 +71,18 @@ The `samples` job SHALL stop at 60 minutes wherever it builds the samples and it
 measurement that hangs on the macOS runner fails the merge group within a known time rather than holding the runner,
 and the queue behind it, until the runner dies. On a tag, where it builds nothing and reads its commit's proof on Linux,
 it SHALL stop at the proof reader's 240 minutes. The cross-target goldens step, which runs in
-`test (ubuntu-latest, rest)`, SHALL stop at 10 minutes.
+`test (ubuntu-latest, rest)`, SHALL stop at 10 minutes. The edit-to-view step SHALL bound every wait it makes on Chrome,
+and SHALL fail naming the one that ran out.
 
 #### Scenario: The edit-to-view step hangs
 
 - **WHEN** the edit-to-view step does not end
 - **THEN** it is stopped 15 minutes after it started, and the job fails with the step's log
+
+#### Scenario: Chrome stops answering the edit-to-view step
+
+- **WHEN** Chrome accepts the connection and never completes the socket's handshake, or never answers a command
+- **THEN** the step fails within 30 seconds of that wait, saying what Chrome did not do
 
 #### Scenario: The cross-target goldens step hangs
 
