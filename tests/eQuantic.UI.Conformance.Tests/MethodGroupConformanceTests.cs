@@ -20,6 +20,8 @@ namespace eQuantic.UI.Conformance.Tests;
 public class MethodGroupConformanceTests
 {
     private const string Declarations = """
+        using System.Linq;
+
         public class Counter { public int Made; public Counter Make() { Made++; return this; } public int Value() => Made; }
         public class Animal { public virtual string Sound() => "..."; }
         public class Dog : Animal { public override string Sound() => "woof"; public System.Func<string> Quiet() => base.Sound; }
@@ -35,7 +37,7 @@ public class MethodGroupConformanceTests
             public T Mine<T>(T value) { Step++; return value; }
             public System.Func<int, int> OfTheClass() => Pick<int>;
             public System.Func<string, string> OfTheInstance() => Mine<string>;
-            public System.Collections.Generic.List<int> Each(int[] xs) => System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(xs, Pick<int>));
+            public System.Collections.Generic.List<int> Each(int[] xs) => xs.Select(Pick<int>).ToList();
         }
         public static class Home
         {

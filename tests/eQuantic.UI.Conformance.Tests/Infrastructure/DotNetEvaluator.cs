@@ -34,6 +34,9 @@ public static class DotNetEvaluator
             typeof(eQuantic.UI.Primitives.VisualNode).Assembly,
             // And the mask engine the SDK hands every app, on the same terms.
             typeof(eQuantic.UI.Masking.MaskFormatter).Assembly,
+            // And the editor's and the spreadsheet's engines (#2561).
+            typeof(eQuantic.UI.Code.CodeDocument).Assembly,
+            typeof(eQuantic.UI.Sheet.SheetReference).Assembly,
             // And the component library, which the SDK hands every app too: a case that says
             // `using eQuantic.UI.Components;` builds a component its twin transpiles (#2425).
             typeof(eQuantic.UI.Components.Card).Assembly)
