@@ -187,13 +187,10 @@ public sealed partial class PhotonHost
         if (timeMs - pressedAt < ContextTarget.HoldMs) return;
         _contextHold = null;
         if (!RequestAt(hold.At)) return;
-        _pressed = null;
-        _pressedAt = null;
-        _pan = null;
-        _drag = null;
         _pressSwallowed = true;
-        // The menu was asked for: the hold takes the pointer, from a recognizer waiting under it too (#1563).
-        AskFor(BuiltInGestureKind.ContextHold);
+        // The menu was asked for: the hold takes the pointer, from a recognizer waiting under it too (#1563), and from all
+        // the press armed beside it. Only a finger or a pen holds, and neither gesture tells the two apart from here on.
+        TakePress(BuiltInGestureKind.ContextHold, PointerKind.Touch);
     }
 
     /// <summary>When a finger's hold is due, for a frame then even if nothing else asks for one.</summary>

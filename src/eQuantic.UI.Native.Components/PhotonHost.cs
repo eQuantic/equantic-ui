@@ -2303,17 +2303,11 @@ public sealed partial class PhotonHost
             if (!table.Active
                 && MathF.Max(MathF.Abs(x - table.StartX), MathF.Abs(y - table.StartY)) > Touch.PressCancelSlop)
             {
-                _pressed = null;
-                _pressedAt = null;
-                // A sheet's press under the pan is taken away, and told so: a finger's tap selects
-                // nothing once the grid moved under it.
-                CancelSheetPress(kind);
-                // So is one that was drawing a selection in a cell's field or code, which ends where it is.
-                _dragSelecting = false;
-                CancelCodePress();
                 table.Active = true;
                 _tablePress = table;
-                AskFor(BuiltInGestureKind.TablePan);
+                // A sheet's press under the pan is told it was taken away: a finger's tap selects nothing once the
+                // grid moved under it.
+                TakePress(BuiltInGestureKind.TablePan, kind);
             }
             if (table.Active)
             {
@@ -2395,10 +2389,8 @@ public sealed partial class PhotonHost
             if (!drag.Active && armed)
             {
                 _drag = drag with { Active = true };
-                _pressed = null;
-                _pressedAt = null;
                 drag = _drag.Value;
-                AskFor(BuiltInGestureKind.Drag);
+                TakePress(BuiltInGestureKind.Drag, kind);
             }
             if (drag.Active)
             {
@@ -2437,14 +2429,9 @@ public sealed partial class PhotonHost
 
             if (!pan.Active && MathF.Abs(travelled) > SlopIn(pan.Space, pan.Axis == ScrollAxis.Horizontal))
             {
-                _pressed = null;
-                _pressedAt = null;
                 pan.Active = true;
                 _pan = pan;
-                AskFor(BuiltInGestureKind.Pan);
-                // The control under the finger is at rest from here on, and that owes a frame even where the scroll has
-                // nowhere to go.
-                NeedsRender = true;
+                TakePress(BuiltInGestureKind.Pan, kind);
             }
 
             if (pan.Active)
@@ -3201,8 +3188,10 @@ public sealed partial class PhotonHost
     /// <item>A code surface's drag ends, and a sheet's fill pours nothing.</item>
     /// <item>A surface it dragged glides back to where its owner last put it, and its release is not reported.</item>
     /// </list>
+    /// <paramref name="but"/> is the one gesture that goes on, where one of the press's own took it from the others
+    /// (<see cref="TakePress"/>).
     /// </summary>
-    private void EndArmedPress(PointerKind kind)
+    private void EndArmedPress(PointerKind kind, BuiltInGestureKind? but = null)
     {
         if (_pressedCanvas is { } canvas)
         {
@@ -3210,29 +3199,47 @@ public sealed partial class PhotonHost
             canvas.Node.OnPointerCancel?.Invoke();
             NeedsRender = true;
         }
-        if (_tablePress is { } table)
+        if (but != BuiltInGestureKind.TablePan && _tablePress is { } table)
         {
             _tablePress = null;
             table.Viewport.Scroll.Pointer(PointerPhase.Cancel, Point.Zero, kind, _lastTimeMs);
         }
 
-        _pan = null;
-        _panBeside = null;
+        // The scrollers around a table move by what its pan passes on to them (PassOn), so they go on with it.
+        if (but is not (BuiltInGestureKind.Pan or BuiltInGestureKind.TablePan))
+        {
+            _pan = null;
+            _panBeside = null;
+        }
         _contextHold = null;
-        CancelPointerSort();
-        CancelPointerZone();
+        if (but != BuiltInGestureKind.Sort)
+        {
+            CancelPointerSort();
+            CancelPointerZone();
+        }
         // A control held pressed is drawn at rest from here on, and a caret a drag held still blinks again: a frame is
         // owed for either, whatever the press that ended this one lands on.
         if (_pressed is not null || _dragSelecting || _codeDragging) NeedsRender = true;
         _dragSelecting = false;
         CancelCodePress();
         CancelSheetPress(kind);
-        ReturnDrag();
+        if (but != BuiltInGestureKind.Drag) ReturnDrag();
 
         _pressed = null;
         // The press's position goes with it, or the paint walk, which asks by position, kept the
         // control drawn pressed after the system took the finger.
         _pressedAt = null;
+    }
+
+    /// <summary>
+    /// One of the gestures the press armed takes it from the others (#2755): each of them ends here, and
+    /// <paramref name="winner"/> asks the arena for the pointer. Every gesture that wins comes through here, so what a press
+    /// armed goes off neither under the gesture that won nor later, under a pointer with no button down.
+    /// </summary>
+    private void TakePress(BuiltInGestureKind winner, PointerKind kind)
+    {
+        EndArmedPress(kind, winner);
+        AskFor(winner);
     }
 
     /// <summary>A press a code surface owned was taken away: the drag that was selecting ends where it is.</summary>
@@ -3314,9 +3321,19 @@ public sealed partial class PhotonHost
         // decided the first member, the innermost under the press, takes the pointer, which may be a recognizer's.
         Route(PointerPhase.Up, new Point(x, y), Point.Zero, kind, PointerButtons.None, _pointerModifiers, time);
         _held = false;
-        _contextHold = null;
         // Where a drag ended is where the pointer is (#1084): ⌘ pressed next, with no move, is heard there.
         if (kind == PointerKind.Mouse) _pointerAt = new Point(x, y);
+        var taken = Release(x, y, kind);
+        // Whatever the release went to, nothing the press armed outlives it: a pan or a drag left armed went on under the
+        // mouse that moved next, with no button down.
+        EndArmedPress(kind);
+        return taken;
+    }
+
+    /// <summary>What the release at (<paramref name="x"/>, <paramref name="y"/>), already lifted, goes to: the gesture that
+    /// has the press, or the control it is still on. Returns whether one took it.</summary>
+    private bool Release(float x, float y, PointerKind kind)
+    {
         // The canvas that took the press gets the release, wherever it happens — a drag that ends
         // outside the box still ends, which is what every gesture on every platform means by "up".
         if (_pressedCanvas is { } canvas)
@@ -3393,17 +3410,8 @@ public sealed partial class PhotonHost
         if (_pressSwallowed || _gestureTaken)
         {
             _gestureTaken = false;
-            // Suppressed OUTCOME, not suppressed CLEANUP. The press-down armed the same gesture
-            // candidates every press arms — the pan for a scrollable under the point above all —
-            // and returning without clearing them left the pan latched: every mouse move after
-            // releasing on an inert control kept scrolling, stuck to the pointer with no button
-            // down. The release still ends the gesture; it just performs nothing.
+            // The release still ends what the press armed (PressUp); it just performs nothing.
             _pressSwallowed = false;
-            _drag = null;
-            _pan = null;
-            _panBeside = null;
-            _pressed = null;
-            _pressedAt = null;
             return true;
         }
 
