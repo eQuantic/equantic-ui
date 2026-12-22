@@ -203,6 +203,19 @@ frame hears only the origin it framed:
 
 `E2E_PORT` runs the server on another port, beside another checkout's.
 
+### `loop-motion.spec.ts`
+
+The `/layout` screen's last section (#713) has a live dot whose ring pulses and a typing line whose three dots fade in
+turn. The browser's compositor runs them, so each test asks it: the animations are paused at a time, and the computed
+style is read:
+
+1. **A ring pulses about the centre of its dot, on the curve Photon draws it on**: at five moments of the period the
+   scale and the opacity are the ones `CurveSimulation` gives, and the ring's centre has not moved.
+2. **Three dots fade in turn, a third of a period apart, and come back.**
+3. **Reduce Motion stills every loop the moment it is asked for, and hides the ring**, and gives them back when it is
+   turned off. The rule that stills a loop has to beat the atomic class that declares its animation, which only a
+   cascade can say.
+
 ### `accessibility.spec.ts`
 
 Every route of the dashboard sample, read by axe (`@axe-core/playwright`) as the first document of a fresh context
@@ -254,6 +267,7 @@ tests/e2e/
 │   ├── sliver-grid.spec.ts    # A grid is a sliver of a scroll view (#2066)
 │   ├── frame-messages.spec.ts # A page and the page it frames talk (#2078)
 │   ├── listener.spec.ts       # A listener in a real browser (#1562)
+│   ├── loop-motion.spec.ts    # Loops, and Reduce Motion, in a real browser (#713)
 │   ├── focus.spec.ts          # The focus moved from code, and one Tab walk (#1897)
 │   ├── content-security.spec.ts # The strict policy in a real browser (#1270)
 │   ├── passkeys.spec.ts       # Passkeys through IPasskeys (#1017)
