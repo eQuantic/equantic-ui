@@ -4,66 +4,89 @@ using BenchBoard.Data;
 using BenchBoard.Harness.Frameworks;
 using BenchBoard.Harness.Measurement;
 using BenchBoard.Harness.Results;
+using Microsoft.Playwright;
 
 namespace BenchBoard.Harness.Parity;
 
 /// <summary>
 /// The check that runs before anything is measured: the same gestures, driven by the same ids, must leave the
 /// three apps with the same DOM at every step. A difference is a benchmark bug, and it fails the run, because
-/// a timing of two apps that do different things compares nothing.
+/// a timing of two apps that do different things compares nothing. A step that could not be read fails the run too, as
+/// what it is.
 /// </summary>
-public sealed class ParityCheck(BenchBrowser browser, PageScripts scripts, int proxyPort, ParityScript script)
+/// <param name="answerLimit">How long a call of the page may go without an answer, <see cref="AnswerLimit"/> when it is not said.</param>
+public sealed class ParityCheck(BenchBrowser browser, PageScripts scripts, int proxyPort, ParityScript script, TimeSpan? answerLimit = null)
 {
+    /// <summary>Shorter than the 30 seconds after which eQuantic.UI's client gives a Server Action up, which ends the call and leaves a page that only looks different.</summary>
+    private static readonly TimeSpan AnswerLimit = TimeSpan.FromSeconds(20);
+
     public async Task<(ParityResult Result, IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyList<string>>> Lines)> RunAsync(
         IReadOnlyList<Framework> frameworks)
     {
         var pageErrors = new List<string>();
+        var failures = new List<string>();
+        var stopped = new HashSet<string>();
+        var logs = new Dictionary<string, BrowserLog>();
         var results = new Dictionary<string, IReadOnlyList<ParityStepResult>>();
         var lines = new Dictionary<string, IReadOnlyList<IReadOnlyList<string>>>();
         foreach (var framework in frameworks)
         {
             var steps = new List<ParityStepResult>();
             var full = new List<IReadOnlyList<string>>();
+            var log = new StepLog();
             foreach (var segment in script.Segments)
             {
-                await Drive(framework, segment, steps, full, pageErrors);
+                if (await Drive(framework, segment, steps, full, pageErrors, log) is not { } failure) continue;
+                failures.Add($"{framework.Id} at '{log.Step}': {failure}");
+                stopped.Add(framework.Id);
             }
 
             results[framework.Id] = steps;
             lines[framework.Id] = full;
+            logs[framework.Id] = log.ToResult();
         }
 
-        var differences = new ParityComparison(results, lines).Differences();
-        differences.AddRange(Oracle(frameworks, lines));
+        var differences = new ParityComparison(results, lines, stopped).Differences();
+        differences.AddRange(Oracle(frameworks.Where(framework => !stopped.Contains(framework.Id)), lines));
         differences.AddRange(pageErrors);
-        return (new ParityResult(results, differences), lines);
+        return (new ParityResult(results, differences) { Failures = failures, Browser = logs }, lines);
     }
 
-    private async Task Drive(Framework framework, ParitySegment segment, List<ParityStepResult> steps, List<IReadOnlyList<string>> full, List<string> pageErrors)
+    /// <summary>
+    /// Drives one segment, and says why it stopped when a step could not be read. The steps after that one start from what
+    /// it should have left, so they are not driven; the next segment starts from a page of its own, and is.
+    /// </summary>
+    private async Task<string?> Drive(Framework framework, ParitySegment segment, List<ParityStepResult> steps, List<IReadOnlyList<string>> full,
+        List<string> pageErrors, StepLog log)
     {
         await using var context = await browser.NewContextAsync();
         await using var measured = await MeasuredPage.OpenAsync(context, NetworkProfile.Unthrottled, scripts, segment.Route, probeIntervalMs: 600);
-        await measured.NavigateAsync(framework.Url(proxyPort, segment.Route.Path));
+        var calls = measured.WatchCalls();
+        log.Listen(measured, calls);
+        log.Step = $"{segment.Name}: the first working click";
         try
         {
+            await measured.NavigateAsync(framework.Url(proxyPort, segment.Route.Path));
             await measured.WaitForFirstClickAsync(TimeSpan.FromSeconds(60));
-        }
-        catch (TimeoutException)
-        {
-            throw new InvalidOperationException($"{framework.Id} {segment.Route.Path}: the first working click never worked within 60 seconds.");
-        }
+            var page = new BenchBoardPage(measured.Page, scripts, calls, answerLimit ?? AnswerLimit);
+            foreach (var step in segment.Steps)
+            {
+                log.Step = $"{segment.Name}: {step.Name}";
+                await step.Gesture(page);
+                var read = await page.ReadSettledAsync();
+                steps.Add(new ParityStepResult(log.Step, Digest(read), read.Count, read.Take(30).ToArray()));
+                full.Add(read);
+            }
 
-        var page = new BenchBoardPage(measured.Page, scripts);
-        foreach (var step in segment.Steps)
+            calls.EnsureEveryCircuitIsRead();
+        }
+        catch (Exception problem) when (problem is UnansweredCallException or TimeoutException or PlaywrightException)
         {
-            await step.Gesture(page);
-            var read = await page.ReadSettledAsync();
-            var name = $"{segment.Name}: {step.Name}";
-            steps.Add(new ParityStepResult(name, Digest(read), read.Count, read.Take(30).ToArray()));
-            full.Add(read);
+            return string.Join(' ', problem.Message.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries));
         }
 
         foreach (var error in measured.PageErrors) pageErrors.Add($"{framework.Id} {segment.Route.Path}: the page threw '{error.Split('\n')[0]}'");
+        return null;
     }
 
     private static string Digest(IReadOnlyList<string> lines) =>
@@ -73,7 +96,7 @@ public sealed class ParityCheck(BenchBrowser browser, PageScripts scripts, int p
     /// What no framework's agreement with another can show: that they agree on the right thing. The list's
     /// first item is the generator's, and a valid entry's reference is the one the shared record computes.
     /// </summary>
-    private static IEnumerable<string> Oracle(IReadOnlyList<Framework> frameworks, IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyList<string>>> lines)
+    private static IEnumerable<string> Oracle(IEnumerable<Framework> frameworks, IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyList<string>>> lines)
     {
         var first = new DataGenerator().Items(100)[0];
         var expectedName = $"item-1-name={first.Name}";

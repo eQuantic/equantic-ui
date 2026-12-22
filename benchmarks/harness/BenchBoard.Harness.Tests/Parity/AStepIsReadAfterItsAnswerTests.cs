@@ -1,0 +1,52 @@
+namespace BenchBoard.Harness.Tests.Parity;
+
+/// <summary>
+/// The check against pages whose server takes its time (#2732). It took 250 ms without a change for the end of a gesture,
+/// and nothing changes while a call is in flight: a form answered later than that was read without its confirmation, and
+/// the run failed as if the frameworks behaved differently.
+/// </summary>
+public sealed class AStepIsReadAfterItsAnswerTests(TestPages pages) : IClassFixture<TestPages>
+{
+    [Theory]
+    [InlineData("late.http")]
+    [InlineData("late.circuit")]
+    public async Task AnAnswerHeldLongerThanTheStillness_IsWaitedFor(string late)
+    {
+        var result = await pages.CheckAsync(answerLimit: null, "prompt.http", late);
+
+        Assert.Empty(result.Failures);
+        Assert.Empty(result.Differences);
+        var steps = result.Frameworks[late].ToDictionary(step => step.Step, step => step.Head);
+        Assert.Contains("confirmation=" + HeldAnswer.Text, steps["form: submit"]);
+        Assert.Equal(["confirmation=" + HeldAnswer.Text], steps["form: next page"]);
+    }
+
+    [Theory]
+    [InlineData("silent.http", "POST https://silent.http.localhost:")]
+    [InlineData("silent.circuit", "a call over wss://silent.circuit.localhost:")]
+    public async Task ACallThatIsNeverAnswered_FailsItsStepByName_AndIsNoDifference(string silent, string call)
+    {
+        var result = await pages.CheckAsync(TimeSpan.FromSeconds(2), "prompt.http", silent, "prompt.circuit");
+
+        var failure = Assert.Single(result.Failures);
+        Assert.StartsWith($"{silent} at 'form: submit': {call}", failure);
+        Assert.Matches(@" had no answer after 2\.\d seconds$", failure);
+        Assert.Empty(result.Differences);
+        Assert.False(result.Passed);
+        Assert.Equal(["form: loaded"], result.Frameworks[silent].Select(step => step.Step));
+    }
+
+    [Fact]
+    public async Task WhatTheBrowserSaid_IsInTheResult_UnderTheStepItWasSaidIn()
+    {
+        var result = await pages.CheckAsync(answerLimit: null, "prompt.http", "refused.http");
+
+        Assert.StartsWith("refused.http differs from prompt.http at 'form: submit'", result.Differences[0]);
+        var refused = Assert.Single(result.Browser["refused.http"].FailedRequests);
+        Assert.Equal(("form: submit", 413, (string?)null), (refused.Step, refused.Status, refused.Error));
+        Assert.StartsWith("POST https://refused.http.localhost:", refused.Request);
+        Assert.Contains(result.Browser["refused.http"].Console,
+            line => line is { Step: "form: submit", Type: "error", Text: "the server refused the form" });
+        Assert.Empty(result.Browser["prompt.http"].FailedRequests);
+    }
+}

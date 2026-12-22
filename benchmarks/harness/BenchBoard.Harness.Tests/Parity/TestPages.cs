@@ -1,0 +1,111 @@
+using System.Net;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using BenchBoard.Data;
+using BenchBoard.Harness.Frameworks;
+using BenchBoard.Harness.Measurement;
+using BenchBoard.Harness.Parity;
+using BenchBoard.Harness.Results;
+
+namespace BenchBoard.Harness.Tests.Parity;
+
+/// <summary>
+/// The parity check over pages of its own: a form and the page it links to, written with a script that calls the server
+/// and as Blazor Server components, reached by names that say how the server answers (<see cref="HeldAnswer"/>). The
+/// browser, the server, the circuit and the check are the ones a run has.
+/// </summary>
+public sealed class TestPages : IAsyncLifetime
+{
+    public const string Refusal = "8 fields need attention";
+
+    private WebApplication? _app;
+    private BenchBrowser? _browser;
+    private int _port;
+
+    /// <summary>What the check knows the first item of the list by.</summary>
+    public static string FirstItem { get; } = $"<p id=\"item-1-name\">{new DataGenerator().Items(100)[0].Name}</p>";
+
+    private static string Document { get; } = $$"""
+        <!DOCTYPE html>
+        <html><body>
+        <div id="app">{{FirstItem}}<button id="submit">Submit</button><p id="error-summary"></p><p id="confirmation"></p><a id="nav-next" href="/next">Next</a></div>
+        <script>
+        const show = (id, text) => document.getElementById(id).textContent = text;
+        let tried = false;
+        document.getElementById('submit').addEventListener('click', async () => {
+          if (!tried) { tried = true; show('error-summary', '{{Refusal}}'); return; }
+          const answer = await fetch('/answer', { method: 'POST' });
+          if (answer.ok) show('confirmation', await answer.text());
+          else console.error('the server refused the form');
+        });
+        document.getElementById('nav-next').addEventListener('click', async (event) => {
+          event.preventDefault();
+          const answer = await fetch('/answer', { method: 'POST' });
+          document.getElementById('app').innerHTML = `<p id="confirmation">${await answer.text()}</p>`;
+        });
+        </script>
+        </body></html>
+        """;
+
+    public async Task InitializeAsync()
+    {
+        // Downloads the browser the harness drives when the machine does not have it, as run.sh does.
+        if (Microsoft.Playwright.Program.Main(["install", "--only-shell", "chromium"]) is var code and not 0)
+            throw new InvalidOperationException($"Playwright could not install the browser: it exited with {code}.");
+
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            ApplicationName = typeof(TestPages).Assembly.GetName().Name,
+            ContentRootPath = AppContext.BaseDirectory,
+            EnvironmentName = Environments.Development,
+        });
+        builder.Logging.ClearProviders();
+        builder.WebHost.ConfigureKestrel(kestrel => kestrel.Listen(IPAddress.Loopback, 0, listen => listen.UseHttps(Certificate())));
+        builder.Services.Configure<HostOptions>(host => host.ShutdownTimeout = TimeSpan.FromSeconds(1));
+        builder.Services.AddRazorComponents().AddInteractiveServerComponents();
+        _app = builder.Build();
+        _app.UseAntiforgery();
+        _app.MapStaticAssets();
+        _app.MapRazorComponents<CircuitDocument>().AddInteractiveServerRenderMode().RequireHost("*.circuit.localhost");
+        _app.MapGet("/form", () => TypedResults.Content(Document, "text/html")).RequireHost("*.http.localhost");
+        _app.MapPost("/answer", async (HttpContext http) => http.Request.Host.Host.StartsWith("refused", StringComparison.Ordinal)
+            ? (IResult)TypedResults.StatusCode(StatusCodes.Status413PayloadTooLarge)
+            : TypedResults.Text(await HeldAnswer.For(http.Request.Host.Host, http.RequestAborted)));
+        await _app.StartAsync();
+        _port = new Uri(_app.Urls.Single()).Port;
+        _browser = await BenchBrowser.LaunchAsync();
+    }
+
+    public async Task DisposeAsync()
+    {
+        if (_browser is not null) await _browser.DisposeAsync();
+        if (_app is not null) await _app.DisposeAsync();
+    }
+
+    /// <summary>Runs the check over the pages with these names: the form, submitted after its first refusal, and its link.</summary>
+    public async Task<ParityResult> CheckAsync(TimeSpan? answerLimit, params string[] names)
+    {
+        var script = new ParityScript
+        {
+            Segments =
+            [
+                new("form", Route.Form,
+                [
+                    new("loaded", _ => Task.CompletedTask),
+                    new("submit", page => page.ClickAsync("submit")),
+                    new("next page", page => page.ClickAsync("nav-next")),
+                ]),
+            ],
+        };
+        var frameworks = names.Select(name => new Framework(name, name, $"{name}.localhost", 0, "", "", [])).ToArray();
+        return (await new ParityCheck(_browser!, new PageScripts(), _port, script, answerLimit).RunAsync(frameworks)).Result;
+    }
+
+    private static X509Certificate2 Certificate()
+    {
+        using var key = RSA.Create(2048);
+        var request = new CertificateRequest("CN=localhost", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        using var made = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+        return X509CertificateLoader.LoadPkcs12(made.Export(X509ContentType.Pfx), null);
+    }
+}
