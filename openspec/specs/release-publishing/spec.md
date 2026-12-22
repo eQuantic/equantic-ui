@@ -199,7 +199,7 @@ SHALL run on Linux. The reader SHALL be exercised on every pull request against 
 
 #### Scenario: A run by hand gives a commit its proof
 
-- **WHEN** main's push run of the tag's commit was cancelled by a newer push, and the CI is run by hand on a
+- **WHEN** a newer push took the place of main's push run of the tag's commit, and the CI is run by hand on a
   branch whose head is that commit and passes `test (macos-latest)`
 - **THEN** the tag's `test (macos-latest)` passes on that run, and a run by hand on the tag itself is never
   read as its proof
@@ -220,6 +220,12 @@ SHALL run on Linux. The reader SHALL be exercised on every pull request against 
 
 - **WHEN** main's run ended without the job and is run again before the grace runs out
 - **THEN** the tag's job waits for the rerun and passes on its success
+
+#### Scenario: A commit of documents
+
+- **WHEN** a tag points at a commit whose change was documents alone, so the queue's run of it skipped the macOS jobs
+  and main's repeated nothing
+- **THEN** both jobs fail once the grace passes, naming those runs, until the CI is run by hand on a branch at that commit
 
 #### Scenario: A commit main never ran
 
@@ -243,7 +249,7 @@ When a CI run of a push or of a run by hand fails, its failed jobs SHALL be run 
 all of these hold: every job that failed (failure, cancelled or timed out) carries GitHub's annotation that no
 runner acquired it; no job that publishes (`publish-nuget`, `publish-github`, `release-github`) ran, each being
 absent or skipped; the run is below its fourth attempt; and a run of a push to main is of main's head, since
-main's runs share a concurrency group in which a rerun of an older head cancels the newer run. A run on a tag
+main's runs share a concurrency group in which a rerun of an older head can cancel a newer run that waits. A run on a tag
 or by hand has a group of its own, and the last rule does not bind it. A pull request's run and a merge
 group's run SHALL NOT be run again. When a rule does not hold the helper SHALL say which and pass; a read it
 cannot make, or a rerun GitHub refuses, SHALL rerun nothing and fail. Every rule SHALL be exercised on every
@@ -275,3 +281,19 @@ pull request against a stub of the API.
 
 - **WHEN** a run at its fourth attempt fails with its jobs starved
 - **THEN** nothing runs again
+
+### Requirement: GitHub Packages receives a release, never a push to main
+
+`publish-github` SHALL publish to GitHub Packages on a release's tag, once the template gate has passed, and on a run by
+hand. It SHALL NOT publish on a push to main, where every version but a new one is refused as already there, and a new
+one would be there before its release's gate had run.
+
+#### Scenario: A push between releases
+
+- **WHEN** main gets a push and the version in `Directory.Build.props` has not moved
+- **THEN** nothing is pushed to GitHub Packages
+
+#### Scenario: The version's bump reaches main
+
+- **WHEN** the commit that bumps the version merges
+- **THEN** the version is on GitHub Packages only after its tag's run has passed the template gate
