@@ -60,8 +60,42 @@ export function throwIfNegativeCount(value: number, paramName: string): void {
   throwIfNegative(value, paramName, int32Text);
 }
 
+/**
+ * `new ArgumentOutOfRangeException(paramName, value, message)`, for a value the runtime refuses on .NET's
+ * behalf with words of its own: `ActualValue` answers the value, and the message ends with it, written by
+ * `text` as `string.Format` writes it in the current culture. The throws wrote the last line by hand, so
+ * the message stated a value `ActualValue` did not hold (#1273, #2676).
+ */
+export function refusedValue<T>(paramName: string | null, value: T, message: string, text: (value: T) => string): Error {
+  return exception('System.ArgumentOutOfRangeException', message, {
+    paramName,
+    actualValue: value,
+    actualText: value == null ? undefined : text(value),
+  });
+}
+
+/** {@link refusedValue} for an `int`: a count, an index or a capacity. */
+export function refusedInt32(paramName: string, value: number, message: string): Error {
+  return refusedValue(paramName, value, message, int32Text);
+}
+
+/** A `long` as `string.Format` writes it in the current culture. */
+export function int64Text(value: bigint): string {
+  return format(value, null);
+}
+
+/** A `float` as `string.Format` writes it in the current culture. */
+export function singleText(value: number): string {
+  return format(value, null, undefined, undefined, 'single');
+}
+
+/** `ThrowIfLessThan(capacity, count)`'s exception: a collection trimmed to less than it holds. */
+export function refusedCapacity(capacity: number, count: number): Error {
+  return refusedInt32('capacity', capacity, `capacity ('${int32Text(capacity)}') must be greater than or equal to '${int32Text(count)}'.`);
+}
+
 /** An `int` as `string.Format` writes it in the current culture. */
-function int32Text(value: number): string {
+export function int32Text(value: number): string {
   return format(value, null, undefined, undefined, 'int32');
 }
 
@@ -166,11 +200,7 @@ function outOfRange<T>(
   rule: string,
   write: (value: T, text: (value: T) => string) => string = shown,
 ): Error {
-  return exception('System.ArgumentOutOfRangeException', `${paramName ?? ''} ('${write(value, text)}') ${rule}`, {
-    paramName,
-    actualValue: value,
-    actualText: value == null ? undefined : text(value),
-  });
+  return refusedValue(paramName, value, `${paramName ?? ''} ('${write(value, text)}') ${rule}`, text);
 }
 
 function nullArgument(paramName: string | null): Error {

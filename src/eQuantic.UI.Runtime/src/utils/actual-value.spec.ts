@@ -1,0 +1,64 @@
+/**
+ * `ArgumentOutOfRangeException.ActualValue` answers the value the message states (#2676). The runtime's throws
+ * wrote the message's last line by hand in twelve places, so a page read `Actual value was -1.` in the text
+ * and null in the member. One module writes that line now, from the value the exception holds, and this
+ * reads the runtime's source to refuse it anywhere else.
+ */
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, sep } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { UploadPolicy } from '../shared/primitive-values';
+import { BoxConstraints } from '../shared/value-types';
+import { INVARIANT_FORMAT, installCulture } from './culture';
+import { SortedSet } from './sorted';
+
+/** What a refused call answers: its value, its parameter and the message's last line. */
+function refused(run: () => unknown): unknown[] {
+  try {
+    run();
+  } catch (error) {
+    const kept = error as Error & { actualValue?: unknown; paramName?: unknown };
+    return [kept.actualValue, kept.paramName, kept.message.split('\n')[1]];
+  }
+  return ['passed'];
+}
+
+/** Every TypeScript source under `dir`, specs left out. */
+function sources(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return sources(path);
+    return name.endsWith('.ts') && !name.endsWith('.spec.ts') ? [path] : [];
+  });
+}
+
+describe('a refused value is answered by ActualValue', () => {
+  afterEach(() => installCulture('', '', {}));
+
+  it('by a collection, a file policy and a box of the vocabulary', () => {
+    expect(refused(() => new SortedSet<number>([1]).copyTo([], -1))).toEqual([-1, 'index', 'Actual value was -1.']);
+    expect(refused(() => new UploadPolicy('p', [], 0n))).toEqual([0n, 'maxSize', 'Actual value was 0.']);
+    expect(refused(() => new BoxConstraints(-1.5))).toEqual([-1.5, 'minWidth', 'Actual value was -1.5.']);
+  });
+
+  it('writes the value as the current culture writes it, its minus sign included', () => {
+    // Swedish writes U+2212 and a decimal comma, where the hand-written text was JavaScript's.
+    installCulture('sv-SE', 'sv-SE', {}, {
+      ...INVARIANT_FORMAT,
+      numberFormat: { ...INVARIANT_FORMAT.numberFormat, negativeSign: '\u2212', numberDecimalSeparator: ',' },
+    });
+
+    expect(refused(() => new SortedSet<number>([1]).copyTo([], -1))).toEqual([-1, 'index', 'Actual value was \u22121.']);
+    expect(refused(() => new BoxConstraints(-1.5))).toEqual([-1.5, 'minWidth', 'Actual value was \u22121,5.']);
+  });
+
+  it('states the actual value in one module of the runtime and nowhere else', () => {
+    const naming = sources('src')
+      .filter((file) => /Actual value was/.test(readFileSync(file, 'utf8')))
+      .map((file) => file.split(sep).join('/'));
+
+    expect(naming, "throw the guards' refusedValue, whose ActualValue answers what the message states").toEqual([
+      'src/utils/exceptions.ts',
+    ]);
+  });
+});

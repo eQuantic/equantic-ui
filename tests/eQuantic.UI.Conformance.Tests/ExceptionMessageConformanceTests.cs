@@ -89,4 +89,42 @@ public class ExceptionMessageConformanceTests
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
         ConformanceRunner.AssertStatementsSameAsDotNet(statements);
     }
+
+    private static string Refused(string call) =>
+        $"try {{ {call} return \"no\"; }} catch (ArgumentOutOfRangeException e) {{ return (e.ActualValue == null ? \"null\" : $\"{{e.ActualValue}}\") + \"|\" + e.ParamName + \"|\" + e.Message; }}";
+
+    /// <summary>
+    /// A value the runtime refuses on .NET's behalf is answered by <c>ActualValue</c> wherever the message states it, and
+    /// is null where .NET states none (#2676): the throws wrote the message's last line by hand, so a page read a value in
+    /// the text and null in the member.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("new SortedSet<int> { 1 }.CopyTo(new int[1], -1);")]                          // -1|index
+    [InlineData("new SortedSet<int> { 1 }.CopyTo(new int[1], 0, -2);")]                       // -2|count
+    [InlineData("new HashSet<int> { 1, 2 }.TrimExcess(1);")]                                  // 1|capacity
+    [InlineData("var q = new Queue<int>(); q.Enqueue(1); q.Enqueue(2); q.TrimExcess(1);")]    // 1|capacity
+    [InlineData("var s = new Stack<int>(); s.Push(1); s.Push(2); s.TrimExcess(1);")]          // 1|capacity
+    [InlineData("var s = new Stack<int>(); s.Push(1); s.CopyTo(new int[1], 3);")]             // 3|arrayIndex
+    [InlineData("var q = new Queue<int>(); q.Enqueue(1); q.CopyTo(new int[1], 3);")]          // null|arrayIndex: a queue states none
+    [InlineData("var l = new LinkedList<int>(); l.AddLast(1); l.CopyTo(new int[1], 3);")]     // 3|index
+    [InlineData("new List<int> { 1 }.CopyTo(new int[1], -1);")]                               // -1|destinationIndex or arrayIndex
+    [InlineData("new List<int> { 1, 2 }.CopyTo(-1, new int[2], 0, 1);")]                      // -1|sourceIndex
+    [InlineData("new List<int> { 1, 2 }.CopyTo(0, new int[2], 0, -1);")]                      // -1|length
+    [InlineData("string.Join(\",\", new[] { \"a\", \"b\" }, -1, 1);")]                       // -1|startIndex
+    [InlineData("string.Join(\",\", new[] { \"a\", \"b\" }, 2, 1);")]                        // 2|startIndex
+    [InlineData("\"a,b\".Split(',', -1);")]                                                   // -1|count
+    [InlineData("string.Compare(\"abc\", 0, \"abd\", 0, -1);")]                               // -1|length
+    [InlineData("new StringBuilder(\"abc\").Remove(-1, 1);")]                                 // -1|startIndex
+    [InlineData("new StringBuilder(-5);")]                                                    // -5|capacity
+    [InlineData("new StringBuilder(0, 0);")]                                                  // 0|maxCapacity
+    [InlineData("new StringBuilder(\"abc\").ToString(1, 9);")]                                // null|length: .NET states none
+    [InlineData("Convert.ToBase64String(new byte[] { 1, 2 }, -1, 1);")]                       // -1|offset
+    [InlineData("Convert.ToBase64String(new byte[] { 1, 2 }, 2, 1);")]                        // 2|offset
+    [InlineData("new List<int>(-1);")]                                                        // null|capacity: .NET states none
+    public void AValueTheRuntimeRefuses_IsAnsweredByActualValue(string call)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertStatementsSameAsDotNetExceptTheHostsNewline(Refused(call),
+            ".NET ends the message's first line with Environment.NewLine");
+    }
 }
