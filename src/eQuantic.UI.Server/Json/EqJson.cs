@@ -5,6 +5,8 @@ using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
+using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Server.Json;
 
@@ -48,6 +50,86 @@ public static class EqJson
         options.Converters.Add(new FlagsEnumConverter());
         options.Converters.Add(new DictionaryPairsConverter());
         options.Converters.Add(new ColorTokenConverter());
+        options.Converters.Add(new SolidBrushConverter());
+        options.TypeInfoResolver = (options.TypeInfoResolver ?? new DefaultJsonTypeInfoResolver())
+            .WithAddedModifier(WriteTheKindHeld);
+    }
+
+    /// <summary>
+    /// A closed hierarchy of the vocabulary (<see cref="Brush"/>, <c>OpacityGradient</c>) is written as the kind a
+    /// value holds: System.Text.Json writes a value as its DECLARED type, so a member typed with the base crossed as the
+    /// base's members alone, and a gradient arrived with no stop (#2528). No type is named on the wire: the kind every
+    /// one of them writes as data says which twin rebuilds it. An abstract type of the vocabulary that declares such a
+    /// kind, or stands under one that does, is such a hierarchy.
+    /// </summary>
+    private static void WriteTheKindHeld(JsonTypeInfo info)
+    {
+        var type = info.Type;
+        if (!type.IsAbstract || type.Assembly != typeof(Brush).Assembly || !NamesItsKind(type)) return;
+        var polymorphism = new JsonPolymorphismOptions();
+        foreach (var kind in type.Assembly.GetExportedTypes()
+                     .Where(candidate => !candidate.IsAbstract && candidate.IsSubclassOf(type)))
+            polymorphism.DerivedTypes.Add(new JsonDerivedType(kind));
+        if (polymorphism.DerivedTypes.Count > 0) info.PolymorphismOptions = polymorphism;
+    }
+
+    private static bool NamesItsKind(Type type)
+    {
+        for (var at = type; at is { IsAbstract: true }; at = at.BaseType)
+            if (at.GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance
+                    | System.Reflection.BindingFlags.DeclaredOnly)
+                .Any(property => property.PropertyType.IsEnum && property.GetMethod?.IsAbstract == true))
+                return true;
+        return false;
+    }
+
+    /// <summary>
+    /// A solid brush laid where every solid is, crosses as the token it holds, so what a fill of one colour writes is
+    /// what it wrote when a fill was a colour (#2528). One laid or clipped elsewhere says so beside its colour, or the
+    /// area would be lost on the way. The browser reads a bare token as a solid (<c>Brush.$revive</c>).
+    /// </summary>
+    private sealed class SolidBrushConverter : JsonConverter<SolidBrush>
+    {
+        public override void Write(Utf8JsonWriter writer, SolidBrush value, JsonSerializerOptions options)
+        {
+            if (value is { Area: BoxArea.Border, ClipTo: BoxArea.Border })
+            {
+                JsonSerializer.Serialize(writer, value.Color, options);
+                return;
+            }
+            writer.WriteStartObject();
+            Member(writer, options, nameof(value.BrushKind), value.BrushKind);
+            Member(writer, options, nameof(value.Color), value.Color);
+            Member(writer, options, nameof(value.Area), value.Area);
+            Member(writer, options, nameof(value.ClipTo), value.ClipTo);
+            writer.WriteEndObject();
+        }
+
+        public override SolidBrush Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            using var document = JsonDocument.ParseValue(ref reader);
+            var root = document.RootElement;
+            if (Find(root, nameof(SolidBrush.Color)) is not { } color)
+                return new SolidBrush(root.Deserialize<ColorToken>(options));
+            var solid = new SolidBrush(color.Deserialize<ColorToken>(options));
+            if (Find(root, nameof(SolidBrush.Area)) is { } area) solid = solid with { Area = area.Deserialize<BoxArea>(options) };
+            if (Find(root, nameof(SolidBrush.ClipTo)) is { } clip) solid = solid with { ClipTo = clip.Deserialize<BoxArea>(options) };
+            return solid;
+        }
+
+        private static void Member<T>(Utf8JsonWriter writer, JsonSerializerOptions options, string member, T value)
+        {
+            writer.WritePropertyName(options.PropertyNamingPolicy?.ConvertName(member) ?? member);
+            JsonSerializer.Serialize(writer, value, options);
+        }
+
+        private static JsonElement? Find(JsonElement element, string member)
+        {
+            if (element.ValueKind != JsonValueKind.Object) return null;
+            foreach (var property in element.EnumerateObject())
+                if (string.Equals(property.Name, member, StringComparison.OrdinalIgnoreCase)) return property.Value;
+            return null;
+        }
     }
 
     /// <summary>

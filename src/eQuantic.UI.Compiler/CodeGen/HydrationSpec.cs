@@ -175,9 +175,17 @@ public static class HydrationSpec
         // twin says which twin a payload's kind is ($kindOf), and each kind is described here by its own members, so
         // the value is rebuilt on its own twin. Described by the base alone, it was rebuilt on the abstract twin with
         // no kind, and a mask held in a page's state threw where its CSS is written (#1938).
-        if (named.IsAbstract && named.IsRuntimeProvided() && !named.TwinIsData() && DeclaresItsKind(named)
-            && visiting.Add(named))
+        if (named.IsAbstract && named.IsRuntimeProvided() && !named.TwinIsData() && DeclaresItsKind(named))
         {
+            // A hierarchy that holds its own base (a LayeredBrush holds brushes, #2528) cannot be described kind by
+            // kind: the spec that reached the base again would be cut where it began. The base's twin is named, and
+            // rebuilds each payload on the twin of its kind, whose own `static $hydration` says which members coerce.
+            if (HoldsItsBase(named))
+            {
+                referenced.Runtime.Add(named.Name);
+                return named.Name;
+            }
+            if (!visiting.Add(named)) return null;
             try
             {
                 if (KindsSpec(named, referenced, visiting) is { } kinds) return kinds;
@@ -223,10 +231,27 @@ public static class HydrationSpec
     }
 
     /// <summary>Whether an abstract base names the kind of each of its types as data: a public abstract property of
-    /// an enum type, which every kind answers and EqJson writes, as <c>OpacityGradient.GradientKind</c> does.</summary>
-    private static bool DeclaresItsKind(INamedTypeSymbol named) =>
-        named.GetMembers().OfType<IPropertySymbol>().Any(property => property is
-            { IsAbstract: true, IsStatic: false, DeclaredAccessibility: Accessibility.Public, Type.TypeKind: TypeKind.Enum });
+    /// an enum type, which every kind answers and EqJson writes, as <c>OpacityGradient.GradientKind</c> does. An
+    /// abstract type under such a base (<c>Gradient</c> under <c>Brush</c>) names them too.</summary>
+    private static bool DeclaresItsKind(INamedTypeSymbol named)
+    {
+        for (var type = named; type is { IsAbstract: true } && type.IsRuntimeProvided(); type = type.BaseType)
+            if (type.GetMembers().OfType<IPropertySymbol>().Any(property => property is
+                { IsAbstract: true, IsStatic: false, DeclaredAccessibility: Accessibility.Public, Type.TypeKind: TypeKind.Enum }))
+                return true;
+        return false;
+    }
+
+    /// <summary>Whether a type of the hierarchy holds the base itself, or a list of it, as
+    /// <c>LayeredBrush.Layers</c> does.</summary>
+    private static bool HoldsItsBase(INamedTypeSymbol root) =>
+        TypesOf(root.ContainingAssembly.GlobalNamespace)
+            .Where(type => DerivesFrom(type, root))
+            .SelectMany(type => type.GetMembers().OfType<IPropertySymbol>())
+            .Where(property => property is { IsStatic: false, DeclaredAccessibility: Accessibility.Public })
+            .Any(property => property.Type.UnwrapNullable() is INamedTypeSymbol held
+                && (SymbolEqualityComparer.Default.Equals(held, root)
+                    || SymbolEqualityComparer.Default.Equals(ElementType(held)?.UnwrapNullable(), root)));
 
     /// <summary>
     /// <c>{ of: Base, members: { … }, kinds: [{ of: Kind, members: { … } }, …] }</c>: every concrete type of the base's

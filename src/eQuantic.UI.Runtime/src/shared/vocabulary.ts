@@ -67,7 +67,7 @@ import { bindStyleClasses } from './theme-slots';
 import type { ContentStyle } from './content-style';
 import type { MotionSpec } from './primitive-values';
 import { hashesByValue } from '../utils/hash';
-import { hydrate } from '../utils/hydrate';
+import { hydrate, type HydrationSpec } from '../utils/hydrate';
 
 export { StyleChannels } from './value-types';
 
@@ -1517,8 +1517,17 @@ export abstract class Brush {
   }
 }
 
+/** A point of a brush as it comes back from the wire: its coordinates the singles C# holds. */
+function pointSpec(): HydrationSpec {
+  return { members: { x: 'single', y: 'single' }, of: Point };
+}
+
 /** Mirror of the C# `SolidBrush`: one colour. */
 export class SolidBrush extends Brush {
+  static get $hydration(): Readonly<Record<string, HydrationSpec>> {
+    return { color: ColorToken };
+  }
+
   readonly brushKind = 'solid' as const;
   readonly color: ColorToken;
 
@@ -1539,6 +1548,10 @@ export class SolidBrush extends Brush {
 
 /** Mirror of the C# `GradientStop`: a colour, and where along the gradient it stands, or null for CSS's place. */
 export class GradientStop {
+  static get $hydration(): Readonly<Record<string, HydrationSpec>> {
+    return { color: ColorToken, offset: 'single' };
+  }
+
   readonly color: ColorToken;
   readonly offset: number | null;
 
@@ -1557,6 +1570,10 @@ export class GradientStop {
 /** Mirror of the C# `GradientLine`: toward a side or corner (the default, toward right), at an angle, or between two
  * points of the box. */
 export class GradientLine {
+  static get $hydration(): Readonly<Record<string, HydrationSpec>> {
+    return { degrees: 'single', start: pointSpec(), end: pointSpec() };
+  }
+
   readonly kind: 'direction' | 'angle' | 'between' = 'direction';
   readonly direction: GradientDirectionValue = 'toRight';
   readonly degrees: number = 0;
@@ -1661,6 +1678,10 @@ export abstract class Gradient extends Brush {
 
 /** Mirror of the C# `LinearGradient`: a gradient along a straight line. */
 export class LinearGradient extends Gradient {
+  static get $hydration(): Readonly<Record<string, HydrationSpec>> {
+    return { line: GradientLine, stops: [GradientStop] };
+  }
+
   readonly brushKind = 'linear' as const;
   readonly line: GradientLine;
 
@@ -1673,6 +1694,10 @@ export class LinearGradient extends Gradient {
 
 /** Mirror of the C# `RadialGradient`: a gradient out from a centre, given as fractions of the box, along an ellipse. */
 export class RadialGradient extends Gradient {
+  static get $hydration(): Readonly<Record<string, HydrationSpec>> {
+    return { center: pointSpec(), extent: RadialExtent, stops: [GradientStop] };
+  }
+
   readonly brushKind = 'radial' as const;
   readonly center: Point;
   readonly extent: RadialExtent;
@@ -1696,6 +1721,10 @@ export class RadialGradient extends Gradient {
  * arrive with their own.
  */
 export class LayeredBrush extends Brush {
+  static get $hydration(): Readonly<Record<string, HydrationSpec>> {
+    return { layers: [Brush] };
+  }
+
   readonly brushKind = 'layered' as const;
   readonly layers: Brush[];
 
@@ -1783,6 +1812,10 @@ export abstract class Pattern extends Brush {
  * init accessors' refusals run once the config is applied, word for word.
  */
 export class GridPattern extends Pattern {
+  static get $hydration(): Readonly<Record<string, HydrationSpec>> {
+    return { cell: 'single', color: ColorToken, lineWidth: 'single' };
+  }
+
   readonly brushKind = 'grid' as const;
   cell: number;
   color: ColorToken;
@@ -1819,6 +1852,10 @@ export class GridPattern extends Pattern {
  * `TileLength.from` normalizes it here, refusing what the conversion refuses.
  */
 export class TileLength {
+  static get $hydration(): Readonly<Record<string, HydrationSpec>> {
+    return { value: 'single' };
+  }
+
   readonly value: number = 0;
   readonly isFraction: boolean = false;
   /**
@@ -1925,6 +1962,18 @@ export abstract class ArtworkPattern extends Pattern {
 
 /** Mirror of the C# `DrawingPattern` (#1937): a vector drawing repeated behind a box. */
 export class DrawingPattern extends ArtworkPattern {
+  static get $hydration(): Readonly<Record<string, HydrationSpec>> {
+    return {
+      artwork: VectorDrawing,
+      tint: ColorToken,
+      opacity: 'single',
+      width: TileLength,
+      height: TileLength,
+      anchor: pointSpec(),
+      offset: pointSpec(),
+    };
+  }
+
   readonly brushKind = 'drawing' as const;
   artwork: VectorDrawing;
   tint: ColorToken | null;
@@ -1967,6 +2016,10 @@ export class DrawingPattern extends ArtworkPattern {
 
 /** Mirror of the C# `ImagePattern` (#1937): a raster image repeated behind a box, with its dark pair. */
 export class ImagePattern extends ArtworkPattern {
+  static get $hydration(): Readonly<Record<string, HydrationSpec>> {
+    return { width: TileLength, height: TileLength, anchor: pointSpec(), offset: pointSpec() };
+  }
+
   readonly brushKind = 'image' as const;
   source: string;
   darkSource: string | null = null;
@@ -2015,6 +2068,10 @@ export class OpacityStop {
  * C# `default(RadialExtent)` is, and a bare `new RadialExtent()` is it.
  */
 export class RadialExtent {
+  static get $hydration(): Readonly<Record<string, HydrationSpec>> {
+    return { x: 'single', y: 'single' };
+  }
+
   readonly kind: RadialExtentKindValue = 'farthestCorner';
   readonly x: number = 0;
   readonly y: number = 0;
