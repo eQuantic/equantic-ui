@@ -8,7 +8,7 @@
 
 import type { HtmlNode } from '../core/types';
 import { hex, num } from './css-values';
-import { hashName, hashState } from './style-atomizer';
+import { NameProbes, hashName, hashState } from './style-atomizer';
 import type { ColorValue, VectorDrawingValue, VectorGradientValue, VectorPaintValue } from './nodes';
 
 /** Whether a paint is a run of colours rather than one — the twin of `VectorPaint.IsGradient`. */
@@ -27,9 +27,10 @@ export function gradientText(run: VectorGradientValue): string {
 }
 
 /**
- * The id a run PROPOSES on `probe`, from the hash's `state` over its text, byte for byte with the C# `WebRealizer.GradientId`: the FNV hash of everything
- * that makes the run what it is. Content-addressed rather than counted — SSR and this twin do not agree about how many
- * drawings came before, and a mismatched id repaints every path that names it. Probe 0 is the hash of the text, probe n
+ * The id a run PROPOSES on `probe`, from the hash's `state` over its text, byte for byte with the C#
+ * `WebRealizer.GradientId`: the FNV hash of everything that makes the run what it is. Content-addressed rather than
+ * counted — SSR and this twin do not agree about how many drawings came before, and a mismatched id repaints every path
+ * that names it. Probe 0 is the hash of the text, probe n
  * the hash of the text, `\u0004` and n. A hash only proposes: the registry that holds the definitions owns the ids
  * ({@link GradientRegistry}, #1947).
  */
@@ -43,51 +44,60 @@ export function gradientId(state: number, probe: number): string {
  * that share a hash are two definitions and each shape names its own.
  *
  * `served` holds the definitions the server declared, by id: a served id is the run's when the definition the run would
- * be written as is the served one, attribute by attribute, and another run's for good when it is not. The browser then
- * takes the id the server gave the run, whatever order either side met the runs in, and the page carries no byte for it.
- * `onMint` is told each definition this registry mints, the ones the document does not hold yet.
+ * be written as is the served one, attribute by attribute, and another run's for good when it is not. They are asked for
+ * by content, once a run. The browser then takes the id the server gave the run, whatever order either side met the runs
+ * in, and the page carries no byte for it. `onMint` is told each definition this registry mints, the ones the document
+ * does not hold yet.
  */
 export class GradientRegistry {
   private readonly ids = new Map<string, string>();
-  private readonly minted = new Set<string>();
+  private readonly taken: Set<string>;
+  private readonly adopted = new Map<string, string>();
+  private readonly probes = new NameProbes();
 
   constructor(
-    private readonly served: ReadonlyMap<string, Element>,
+    served: ReadonlyMap<string, Element>,
     private readonly onMint: (id: string, paint: VectorPaintValue) => void,
-  ) {}
+  ) {
+    this.taken = new Set(served.keys());
+    for (const [id, held] of served) this.adopted.set(heldText(held), id);
+  }
 
   /** Declares the paint's run for the document, once, and answers the id its shapes name. */
   add(paint: VectorPaintValue): string {
     const text = gradientText(paint.gradient!);
     // The kind is part of what a definition is: a linear and a radial run of one text are two elements.
     const identity = `${paint.kind}|${text}`;
-    const owned = this.ids.get(identity);
-    if (owned !== undefined) return owned;
-    const state = hashState(text);
-    // One definition for the walk, which only its id tells apart.
-    const definition = gradientElement('', paint);
-    for (let probe = 0; ; probe++) {
-      const id = gradientId(state, probe);
-      if (this.minted.has(id)) continue;
-      const adopted = this.served.get(id);
-      definition.attributes['id'] = id;
-      if (adopted !== undefined && !sameDefinition(adopted, definition)) continue;
-      this.minted.add(id);
-      this.ids.set(identity, id);
-      if (adopted === undefined) this.onMint(id, paint);
-      return id;
+    let id = this.ids.get(identity);
+    if (id !== undefined) return id;
+    id = this.adopted.get(writtenText(gradientElement('', paint)));
+    if (id === undefined) {
+      id = this.probes.take(hashState(text), gradientId, this.taken);
+      this.onMint(id, paint);
     }
+    this.ids.set(identity, id);
+    return id;
   }
 }
 
-/** Whether a definition the document holds is `expected`, the element the run is written as: its tag, its attributes and its children. */
-function sameDefinition(held: Element, expected: HtmlNode): boolean {
-  if (held.localName.toLowerCase() !== expected.tag.toLowerCase()) return false;
-  const attributes = Object.entries(expected.attributes).filter(([, value]) => value !== undefined);
-  if (held.attributes.length !== attributes.length) return false;
-  if (attributes.some(([name, value]) => held.getAttribute(name) !== value)) return false;
-  if (held.children.length !== expected.children.length) return false;
-  return expected.children.every((child, i) => sameDefinition(held.children[i], child as HtmlNode));
+/** What a definition says, whatever id it is declared under: its tag, its attributes in one order and its children. */
+function definitionText(tag: string, attributes: [string, string | undefined][], children: string[]): string {
+  const said = attributes.filter(([name, value]) => name !== 'id' && value !== undefined).sort(([a], [b]) => (a < b ? -1 : 1));
+  return JSON.stringify([tag.toLowerCase(), said, children]);
+}
+
+/** A definition the document holds. */
+function heldText(held: Element): string {
+  return definitionText(
+    held.localName,
+    Array.from(held.attributes, (attribute) => [attribute.name, attribute.value]),
+    Array.from(held.children, heldText),
+  );
+}
+
+/** The definition a run is written as. */
+function writtenText(node: HtmlNode): string {
+  return definitionText(node.tag, Object.entries(node.attributes), node.children.map((child) => writtenText(child as HtmlNode)));
 }
 
 /** The C# `WebRealizer.PaintCss`: a paint as an SVG paint. A gradient names the id `gradients` owns for its run. */

@@ -34,6 +34,12 @@
       keeps the name it gave a rule, so a rule met before walks nothing, and the runtime finds a served name by its
       rule's content instead of comparing the key under every name. The runtime's test fails with the key hashed again
       (7,510 ms against its bound); the C# one is run against the same wrong version by the pull request's proof.
+- [x] 2.6 A hash's walk goes on from where its last key stopped (`NameProbes`, in both twins, the one walk of the class
+      and the gradient registries), so n keys that share a hash take n steps between them. The runtime's test counts
+      them: 10,003 names offered for 10,000 keys, and 50,034,962 with every walk from probe 0.
+- [x] 2.7 The classes written by hand that a hash can spell are owned before anything is named (`HandWrittenClasses`,
+      `HAND_WRITTEN_CLASSES`), with a guard that reads the sources for one the list lacks. The runtime's nine cases, one
+      a class, fail with the list left out.
 
 ## 3. The runtime's registry owns its names (TypeScript twin of 2)
 
@@ -51,6 +57,10 @@
       hashing at module load.
 - [ ] 3.5 Check: 1.2 and 1.3 pass, the whole runtime suite passes, and the conformance suite runs on both sides
       unchanged.
+- [x] 3.6 The served gates are known by their whole names and never adopted by content, and every served name is read
+      from its rule's selector alone. The cross-pin fixture holds two sheets with gates, written by the C# sink. The
+      runtime's tests fail with the gates adopted by content (`display:none` answered `eq-vx840`) and with the names
+      scanned out of the whole text (the rules of a gate the text only spells were never written).
 
 ## 4. A gradient's id names one run (C# and its twin)
 
@@ -58,12 +68,12 @@
       on each producer: one page painting both must declare two definitions, each shape naming its own.
 - [x] 4.2 C#: `GradientSink` owns its ids by the run's text: `Add(VectorPaint) -> string` answers the owned id and
       replaces `Add(string, VectorPaint)`; `WebRealizer.GradientId` becomes internal. Where a drawing has no sink, its
-      own run map (`WebRealizer.Gradients`) owns the ids, for the inline defs and the tile's standalone document.
+      own `GradientSink` owns the ids, for the inline defs and the tile's standalone document.
       Record both moves in `eQuantic.UI.Web/PublicAPI.Unshipped.txt` with `./scripts/public-api.sh update` and read
-      the diff; fix `UIExtensions` and `VectorGradientTests`.
-- [x] 4.3 TypeScript: `knownGradients` owns its ids the same way and adopts the served definitions' owners by
+      the diff; fix `VectorGradientTests`.
+- [x] 4.3 TypeScript: `GradientRegistry` owns its ids the same way and adopts the served definitions' owners by
       comparing each with `gradientElement(id, run)` (design.md, Open questions 2: fall back to a served `data-` key
-      only if the comparison fails against `vector-gradient.txt`); `drawingRuns` and `paintCss` take the owned id.
+      only if the comparison fails against `vector-gradient.txt`); `drawingShapes` and `paintCss` take the owned id.
 - [ ] 4.4 Check: 4.1 passes on both sides, the gradient fixture and the drawing pins are unchanged, and a sample page
       with gradients (`/charts`) hydrates without repainting a path.
 

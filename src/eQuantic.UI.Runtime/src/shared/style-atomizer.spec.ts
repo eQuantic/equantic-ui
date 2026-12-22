@@ -1,5 +1,8 @@
-import { afterEach, beforeEach, describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import {
+  CONTROL_HOVER,
+  HAND_WRITTEN_CLASSES,
+  NameProbes,
   atomicClass,
   atomicDeclaration,
   atomicRuleText,
@@ -7,6 +10,7 @@ import {
   atomizePseudo,
   atomizeScrolled,
   declarationFor,
+  ensureAdaptiveGate,
   hashDeclaration,
   isAdaptiveGate,
   resetAtomizerForTests,
@@ -300,7 +304,18 @@ function lower(entry: OwnershipEntry): string {
 }
 
 describe('a class is owned by its declaration: the twins agree (#1947)', () => {
-  const { rules, sequences } = ownership as { rules: OwnershipEntry[]; sequences: OwnershipEntry[][] };
+  const { rules, sequences, gated } = ownership as {
+    rules: OwnershipEntry[];
+    sequences: OwnershipEntry[][];
+    gated: { css: string; entries: OwnershipEntry[] }[];
+  };
+
+  const serve = (css: string): void => {
+    const element = document.createElement('style');
+    element.id = 'eq-atomic';
+    element.textContent = css;
+    document.head.appendChild(element);
+  };
 
   beforeEach(() => {
     document.getElementById('eq-atomic')?.remove();
@@ -364,5 +379,124 @@ describe('a class is owned by its declaration: the twins agree (#1947)', () => {
     const names = new Map(served.map((entry) => [`${entry.prop}:${entry.value}`, entry.class]));
     for (const entry of lowered) expect(lower(entry)).toBe(names.get(`${entry.prop}:${entry.value}`));
     expect(writtenRules()).toHaveLength(before);
+  });
+
+  // A sheet with adaptive gates, as the C# sink writes it: a gate's first rule reads as a plain `display` rule.
+  it('has a sheet whose gates say what a declaration says', () => {
+    expect(gated).toHaveLength(2);
+    for (const { css } of gated) {
+      expect(css).toContain('.eq-vc600{display:contents}');
+      expect(css).toContain('.eq-vx840{display:none}');
+    }
+  });
+
+  it.each([0, 1])("never hands a declaration the class of a served gate (sheet %i)", (which) => {
+    const { css, entries } = gated[which];
+    serve(css);
+    for (const entry of entries) expect(lower(entry), `${entry.prop}:${entry.value}`).toBe(entry.class);
+    for (const value of ['none', 'contents']) {
+      const className = atomizeEntries({ display: value }).class;
+      expect(isAdaptiveGate(className), `display:${value} is ${className}`).toBe(false);
+      expect(ruleOf(className).join()).toContain(`display: ${value}`);
+    }
+  });
+
+  it.each(['eq-vm600', 'eq-vx1200'])('writes the rules of %s, a gate the served sheet only spells', (gate) => {
+    // One is the start of the served `eq-vm600-840`, and the other is a word of a served source's address.
+    serve(gated[0].css);
+    expect(gated[0].css).toContain(`.${gate}`);
+    const written = () => writtenRules().filter((rule) => new RegExp(`\\.${gate}\\s*\\{`).test(rule));
+    expect(written()).toHaveLength(0);
+
+    ensureAdaptiveGate(gate);
+
+    expect(written()).toHaveLength(2);
+  });
+
+  it('does not write a served gate again', () => {
+    serve(gated[0].css);
+    const before = writtenRules().length;
+    for (const gate of ['eq-vc600', 'eq-vm600-840', 'eq-vx840']) ensureAdaptiveGate(gate);
+    expect(writtenRules()).toHaveLength(before);
+  });
+});
+
+/** An image source whose declaration, under `family`, hashes to the name `word` spells: its last character is solved for. */
+function sourceNamed(word: string, family = ''): string {
+  const inverseOfThePrime = 899433627;
+  let state = parseInt(word, 36);
+  for (const ch of ')"') state = Math.imul(state, inverseOfThePrime) ^ ch.charCodeAt(0);
+  const before = Math.imul(state, inverseOfThePrime) >>> 0;
+  const start = 'url("https://cdn.example.com/';
+  for (let i = 0; ; i++) {
+    const last = (hashState(`${family}background-image:${start}${i}`) ^ before) >>> 0;
+    if (last > 127 && last < 0xd800) return `${start}${i}${String.fromCharCode(last)}")`;
+  }
+}
+
+describe('a class written by hand is never a hash\'s (#1947)', () => {
+  beforeEach(() => {
+    document.getElementById('eq-atomic')?.remove();
+    resetAtomizerForTests();
+  });
+
+  it.each(HAND_WRITTEN_CLASSES)('never names a declaration %s', (written) => {
+    const source = sourceNamed(written.slice('eq-'.length));
+    expect(atomicClass(hashState(`background-image:${source}`), 0), 'the name the hash offers').toBe(written);
+
+    const className = atomizeEntries({ 'background-image': source }).class;
+
+    expect(className).toBe(atomicClass(hashState(`background-image:${source}`), 1));
+    expect(ruleOf(written)).toHaveLength(0);
+    expect(ruleOf(className).join()).toContain(source);
+  });
+
+  it('reads whose a served name is where the name starts another class of its selector', () => {
+    // A control's state names `eq-pressable` beside the class, and `eq-pr` is how that starts.
+    const source = sourceNamed('pr', `${CONTROL_HOVER}|`);
+    const rule = atomicRuleText('eq-pr', CONTROL_HOVER, `background-image:${source}`);
+    const served = document.createElement('style');
+    served.id = 'eq-atomic';
+    served.textContent = rule;
+    document.head.appendChild(served);
+
+    expect(atomizePseudo(CONTROL_HOVER, { 'background-image': source })).toBe('eq-pr');
+    expect(writtenRules()).toHaveLength(1);
+  });
+});
+
+describe('the walk of a hash goes on from where the last key stopped (#1947)', () => {
+  it('offers each name once, whatever number of keys share the hash, and passes the names already held', () => {
+    let offered = 0;
+    const propose = (state: number, probe: number) => {
+      offered++;
+      return atomicClass(state, probe);
+    };
+    const state = hashState('display:none');
+    // Names another key holds before the first walk, as a served sheet's are: the first two and one further on.
+    const held = [0, 1, 40].map((probe) => atomicClass(state, probe));
+    const taken = new Set(held);
+    const probes = new NameProbes();
+
+    const given = Array.from({ length: 10_000 }, () => probes.take(state, propose, taken));
+
+    expect(offered).toBe(10_000 + held.length);
+    // The names a walk from probe 0 would find, in its order.
+    const expected = Array.from({ length: 10_003 }, (_, probe) => atomicClass(state, probe)).filter((name) => !held.includes(name));
+    expect(given).toEqual(expected);
+  });
+
+  it('is the walk the atomic registry takes, one for each new declaration', () => {
+    document.getElementById('eq-atomic')?.remove();
+    resetAtomizerForTests();
+    const take = vi.spyOn(NameProbes.prototype, 'take');
+    try {
+      const given = [SOURCE_ONE, SOURCE_TWO, SOURCE_ONE].map((source) => atomizeEntries({ 'background-image': source }).class);
+      expect(take.mock.results.map((result) => result.value)).toEqual(given.slice(0, 2));
+      expect(new Set(take.mock.calls.map(([state]) => state)).size, 'one hash').toBe(1);
+      expect(new Set(take.mock.contexts).size, 'one walk for the sheet').toBe(1);
+    } finally {
+      take.mockRestore();
+    }
   });
 });

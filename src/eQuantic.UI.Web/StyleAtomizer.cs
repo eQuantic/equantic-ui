@@ -232,6 +232,8 @@ public sealed class StyleSink
     /// <summary>Rule to the name it was given: a declaration the sink met before keeps its name without a walk.</summary>
     private readonly Dictionary<string, string> _names = new(StringComparer.Ordinal);
 
+    private readonly NameProbes _probes = new();
+
     /// <summary>
     /// A vendor prefix is not a declaration of its own — it is the SAME declaration written for
     /// another engine, and the two belong in one rule.
@@ -277,19 +279,14 @@ public sealed class StyleSink
     /// The hash only proposes a name: <paramref name="rule"/> is the declaration after its family, as
     /// <see cref="_rules"/> keeps it, and a rule the sink met before is handed the name it was given. A new one takes the
     /// first free name of its probe sequence (<see cref="StyleAtomizer.AtomicClass"/>), so the first key to reach a name
-    /// keeps it and a page that collides nowhere names every key as it always did.
+    /// keeps it and a page that collides nowhere names every key as it always did. A class written by hand is never free
+    /// (<see cref="HandWrittenClasses"/>).
     /// </summary>
     private string Own(string key, string rule)
     {
         if (_names.TryGetValue(rule, out var owned)) return owned;
-        var state = StyleAtomizer.HashState(key);
-        for (var probe = 0; ; probe++)
-        {
-            var className = StyleAtomizer.AtomicClass(state, probe);
-            if (!_rules.TryAdd(className, rule)) continue;
-            _names[rule] = className;
-            return className;
-        }
+        return _names[rule] = _probes.Take(StyleAtomizer.HashState(key), StyleAtomizer.AtomicClass,
+            name => !HandWrittenClasses.Names.Contains(name) && _rules.TryAdd(name, rule));
     }
 
     public bool IsEmpty => _rules.Count == 0;

@@ -168,8 +168,22 @@ public class StyleAtomizerTests
             orders.Add("    [\n" + string.Join(",\n", entries) + "\n    ]");
         }
 
+        // A sheet with adaptive gates, whose first rule reads as a declaration's own, and a source that spells a gate's name:
+        // without the declarations a gate's rules look like, and with them.
+        (string? Family, string Prop, string Value) spelled = (null, "background-image", "url(\"https://cdn.example.com/a.eq-vx1200/b.png\")");
+        (string? Family, string Prop, string Value)[][] beside =
+            [[spelled], [spelled, hidden, (null, "display", "contents"), (":hover", "display", "none")]];
+        var gated = new List<string>();
+        foreach (var keys in beside)
+        {
+            var sink = new StyleSink();
+            foreach (var gate in (string[])["eq-vc600", "eq-vm600-840", "eq-vx840"]) sink.AddAdaptiveGate(gate);
+            var entries = keys.Select(k => "      " + Entry(k.Family, k.Prop, k.Value, Mint(sink, k.Family, k.Prop, k.Value))).ToList();
+            gated.Add($"    {{\"css\":{System.Text.Json.JsonSerializer.Serialize(sink.Css)},\"entries\":[\n{string.Join(",\n", entries)}\n    ]}}");
+        }
+
         var json = "{\n  \"rules\": [\n" + string.Join(",\n", rules) + "\n  ],\n  \"sequences\": [\n"
-            + string.Join(",\n", orders) + "\n  ]\n}\n";
+            + string.Join(",\n", orders) + "\n  ],\n  \"gated\": [\n" + string.Join(",\n", gated) + "\n  ]\n}\n";
 
         var path = OwnershipFixturePath();
         if (Environment.GetEnvironmentVariable("EQ_UPDATE_ATOMIC_FIXTURE") == "1")
@@ -318,6 +332,91 @@ public class StyleAtomizerTests
         names.Should().OnlyHaveUniqueItems();
         clock.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(3));
         declarations.ConvertAll(value => sink.ClassFor("background-image", value)).Should().Equal(names, "a declaration keeps its name");
+    }
+
+    public static TheoryData<string> HandWritten()
+    {
+        var names = new TheoryData<string>();
+        foreach (var name in HandWrittenClasses.Names) names.Add(name);
+        return names;
+    }
+
+    /// <summary>
+    /// A class the theme's stylesheet and the lowerings write by hand is never a declaration's, whatever the declaration
+    /// hashes to: the source here is written to hash to it, and takes its next name.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(HandWritten))]
+    public void AClassWrittenByHand_IsNeverADeclarations(string written)
+    {
+        const uint inverseOfThePrime = 899433627;
+        const string start = "background-image:url(\"https://cdn.example.com/";
+        var state = written["eq-".Length..].Aggregate(0u, (value, digit) =>
+            value * 36 + (uint)(char.IsAsciiDigit(digit) ? digit - '0' : digit - 'a' + 10));
+        foreach (var ch in ")\"") state = (state * inverseOfThePrime) ^ ch;
+        var declaration = Enumerable.Range(0, int.MaxValue)
+            .Select(i => (Text: $"{start}{i}", Last: StyleAtomizer.HashState($"{start}{i}") ^ (state * inverseOfThePrime)))
+            .Where(found => found.Last is > 127 and < 0xD800)
+            .Select(found => $"{found.Text}{(char)found.Last}\")").First();
+        StyleAtomizer.AtomicClass(StyleAtomizer.HashState(declaration), 0).Should().Be(written, "the name the hash offers");
+        var sink = new StyleSink();
+
+        var className = sink.ClassFor("background-image", declaration["background-image:".Length..]);
+
+        className.Should().Be(StyleAtomizer.AtomicClass(StyleAtomizer.HashState(declaration), 1));
+        sink.Css.Should().Be($".{className}{{{declaration}}}");
+    }
+
+    /// <summary>
+    /// The walk of a hash goes on from where the last key of that hash stopped, and answers the names a walk from the start
+    /// would: each name is offered once, whatever number of keys share the hash, and one another key holds is passed.
+    /// </summary>
+    [Fact]
+    public void TheWalkOfAHash_OffersEachNameOnce_AndPassesTheNamesAlreadyHeld()
+    {
+        const int count = 10_000;
+        var state = StyleAtomizer.HashState("display:none");
+        var held = new[] { 0, 1, 40 }.Select(probe => StyleAtomizer.AtomicClass(state, probe)).ToHashSet();
+        var taken = new HashSet<string>(held);
+        var probes = new NameProbes();
+        var offered = 0;
+
+        var given = Enumerable.Range(0, count).Select(_ => probes.Take(state, (of, probe) =>
+        {
+            offered++;
+            return StyleAtomizer.AtomicClass(of, probe);
+        }, taken.Add)).ToList();
+
+        offered.Should().Be(count + held.Count, "each name is offered to one key");
+        given.Should().Equal(Enumerable.Range(0, count + held.Count).Select(probe => StyleAtomizer.AtomicClass(state, probe))
+            .Where(name => !held.Contains(name)));
+    }
+
+    /// <summary>The sink takes that walk: twenty thousand declarations of one hash are named in the time their number asks
+    /// for, where each walk from the start offered two hundred million names.</summary>
+    [Fact]
+    public void TheSink_NamesManyDeclarationsOfOneHash_WithoutWalkingPastEachOther()
+    {
+        const int count = 20_000;
+        const uint inverseOfThePrime = 899433627;
+        const string start = "background-image:url(\"";
+        var state = StyleAtomizer.HashState(start);
+        var preimage = StyleAtomizer.HashState("z", state) * inverseOfThePrime;
+        var declarations = new List<string>();
+        for (var i = 0; declarations.Count < count; i++)
+        {
+            var middle = i.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var last = StyleAtomizer.HashState(middle, state) ^ preimage;
+            if (last is > 127 and < 0xD800) declarations.Add($"{start}{middle}{(char)last}\")"["background-image:".Length..]);
+        }
+
+        var sink = new StyleSink();
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var names = declarations.ConvertAll(value => sink.ClassFor("background-image", value));
+        clock.Stop();
+
+        names.Should().OnlyHaveUniqueItems();
+        clock.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(3));
     }
 
     /// <summary>

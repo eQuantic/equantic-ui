@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { hashState } from './style-atomizer';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { NameProbes, hashState } from './style-atomizer';
 import { Drawing, VectorDrawing, VectorGradient, VectorPaint, VectorShape, VectorStop } from './vocabulary';
 import { gradientId, gradientText } from './lowering';
 import type { HtmlNode } from '../core/types';
@@ -55,6 +55,17 @@ describe('a gradient id names one run (#1947)', () => {
       .filter((node) => node.tag === 'path')
       .map((path) => path.attributes['fill']);
     expect(fills).toEqual(declared.map((definition) => `url(#${definition.id})`));
+  });
+
+  it('walks a hash once for the runs that share it, whose names the document already holds or not', () => {
+    const take = vi.spyOn(NameProbes.prototype, 'take');
+    try {
+      drawing(ONE, TWO, ONE).render();
+      expect(take.mock.results.map((result) => result.value)).toEqual(definitions().map((definition) => definition.id));
+      expect(new Set(take.mock.contexts).size, 'one walk for the document').toBe(1);
+    } finally {
+      take.mockRestore();
+    }
   });
 
   it('keeps the id a run was given when it is painted again', () => {
@@ -132,5 +143,24 @@ describe('a container the server declared is adopted run by run (#1947)', () => 
     const fills = walk(svg).filter((node) => node.tag === 'path').map((path) => path.attributes['fill']);
     expect(fills).toEqual([...served.runs].reverse().map((run) => `url(#${run.id})`));
     expect(definitions(), 'every run was the server\'s, so none was declared again').toEqual(before);
+  });
+
+  it('gives a run the server did not declare an id no served run holds', () => {
+    const [first, second] = served.runs;
+    expect(second.id, 'the fixture starts with the two runs that share a hash').not.toBe(first.id);
+    const paint = (run: ServedRun) =>
+      VectorPaint.gradients(
+        run.kind,
+        new VectorGradient(run.gradient.x1, run.gradient.y1, run.gradient.x2, run.gradient.y2, run.gradient.radius, run.gradient.userSpace,
+          run.gradient.stops.map((stop) => new VectorStop(stop.offset, stop.color))),
+      );
+    document.getElementById(second.id)!.remove();
+    const paths = [second, first].map((run, i) => new VectorShape(`M${i} 0H${i + 1}V10H${i}Z`, paint(run)));
+    const svg = new Drawing(new VectorDrawing(0, 0, 10, 10, paths), 100, 100).render() as HtmlNode;
+
+    const fills = walk(svg).filter((node) => node.tag === 'path').map((path) => path.attributes['fill']);
+    expect(fills).toEqual([`url(#${second.id})`, `url(#${first.id})`]);
+    expect(document.getElementById(second.id)!.getAttribute('x2')).toBe(String(second.gradient.x2));
+    expect(document.getElementById(first.id)!.getAttribute('x2')).toBe(String(first.gradient.x2));
   });
 });

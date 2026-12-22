@@ -8,8 +8,9 @@ state family), and SHALL compare a key with that owner, character for character,
 owned by another key SHALL never be handed out: the key SHALL take the first name of its probe sequence (probe 0 is
 the hash of the key, probe n the hash of the key, `\u0004` and n, each through the `eq-_` escape) that is free or its
 own. This SHALL hold for the resting family, every state family and the scrolled family. A producer SHALL read a key once
-however many names it walks, so the work of naming a page's declarations does not grow with their length times the
-square of how many share a hash.
+however many names it walks, and SHALL offer each name of a hash's sequence once, so the work of naming a page's
+declarations grows with their number and their length, however many of them share a hash. A class the stylesheet or a
+lowering writes by hand SHALL never be handed out to a declaration.
 
 #### Scenario: Two image sources that share a hash, on the server
 
@@ -35,6 +36,16 @@ square of how many share a hash.
 - **WHEN** one render writes 400 declarations of 50,000 characters each that all hash to one name
 - **THEN** each has a name of its own, and the walk reads each declaration once
 
+#### Scenario: The walk of a hash goes on
+
+- **WHEN** 10,000 keys of one hash are named by one registry, three of whose sequence's names another key holds
+- **THEN** 10,003 names are offered, and each key has the name a walk from the start of the sequence gives it
+
+#### Scenario: A declaration that hashes to a class written by hand
+
+- **WHEN** a producer names a declaration whose hash spells a class the theme's stylesheet writes, `eq-` and a word
+- **THEN** the declaration takes its next name, and the sheet holds no rule under the hand-written class
+
 ### Requirement: The browser takes the names the server gave
 
 The runtime SHALL read the served `eq-atomic` sheet, once and before it names its first class, as the set of its
@@ -49,6 +60,13 @@ met the keys in.
   lowering the avatar first
 - **THEN** the browser gives each element the name the served markup carries, inserts no rule, and the page hydrates
   without repainting either element
+
+#### Scenario: A page served with adaptive arms
+
+- **WHEN** the served sheet holds an adaptive gate's rules, and the browser lowers `display:none` and
+  `display:contents`
+- **THEN** each takes the class of its own declaration, never the gate's, and a gate the served sheet does not hold is
+  written when an arm needs it, whatever the sheet's names and values spell
 
 #### Scenario: A name the server never minted
 

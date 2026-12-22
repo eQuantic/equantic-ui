@@ -65,14 +65,13 @@ None.
 
 - **The web realizer** (`src/eQuantic.UI.Web`): `StyleSink` (the ownership check and the probe), `StyleAtomizer`
   (the probe name), `GradientSink` and `WebRealizer`'s paint and gradient code; its `PublicAPI.Unshipped.txt` (above).
-- **The server** (`src/eQuantic.UI.Server`): only where `UIExtensions` reaches `GradientSink`.
 - **The runtime** (`src/eQuantic.UI.Runtime`): `style-atomizer.ts` (adoption of the served rules, the ownership check,
   `atomicRuleText`), `tile-artwork.ts`'s gradient container, `dom/focusables.ts`.
 - **The served runtime's budget**: this branch records a delta under
   `tests/eQuantic.UI.Server.Tests/Budgets/served-runtime/`, estimated at about 265 bytes gzip of 180,487 (design.md,
   M6) and measured by task 6.1.
-- **A new guard** in the web tests: a shared name minted outside its registry fails, against a baseline that only
-  shrinks.
+- **Two new guards** in the web tests: a shared name minted outside its registry fails, against a baseline that only
+  shrinks, and so does a class written by hand that a hash can spell and no registry owns.
 - **Not reached**: eqc, Photon (it names no shared rule), the SDKs, the templates.
 - **Not in this change, and why**: the ids a description, a tooltip, a panel or a table's cells are named by are
   content-addressed too, but each names an element of the page rather than a shared definition, and a collision

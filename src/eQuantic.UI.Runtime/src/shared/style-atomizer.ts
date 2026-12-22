@@ -205,10 +205,39 @@ function rewrite(value: string, entries: VarEntry[]): string {
   return out;
 }
 
+/**
+ * Where each hash's walk stands: the one way a registry that owns its names takes the next free name of a key's probe
+ * sequence (the C# `NameProbes`, #1947). Two keys that share a hash share every probe, and a registry never frees a
+ * name, so a key goes on from the probe the last one with its hash stopped at and is given the name a walk from probe 0
+ * would find: n keys that share a hash take n steps between them, not the square of their number.
+ */
+export class NameProbes {
+  private readonly next = new Map<number, number>();
+
+  /** Takes, in `taken`, the first name of the sequence of `state` it does not hold. `propose` spells a probe's name. */
+  take(state: number, propose: (state: number, probe: number) => string, taken: Set<string>): string {
+    let probe = this.next.get(state) ?? 0;
+    let name: string;
+    do name = propose(state, probe++);
+    while (taken.has(name));
+    this.next.set(state, probe);
+    taken.add(name);
+    return name;
+  }
+}
+
 // ---- the rule registry (insert-once CSSOM) --------------------------------------------------------
 
-/** Every name a rule of the sheet is written under: the served rules' and the ones this registry inserted, gates included. */
-const known = new Set<string>();
+/**
+ * The classes the lowerings and the theme's stylesheet write by hand whose name a hash can also spell (the C#
+ * `HandWrittenClasses`): owned before a page names anything, so an atomic declaration offered one takes its next name.
+ */
+export const HAND_WRITTEN_CLASSES: readonly string[] = [
+  'eq-box', 'eq-desc', 'eq-entry', 'eq-field', 'eq-lift', 'eq-link', 'eq-loop', 'eq-press', 'eq-shape',
+];
+
+/** Every name that is taken: the ones written by hand, the served rules' and the ones this registry inserted, gates included. */
+const known = new Set(HAND_WRITTEN_CLASSES);
 /**
  * class → the OWNER of the name: the declaration the name was minted for, after its family (`prop:value` at rest, the
  * family, `\u0001` and the declaration under a state or a scroll) — the lookup behind {@link effectiveStyle}, and the
@@ -220,15 +249,15 @@ const ruleTexts = new Map<string, string>();
 const names = new Map<string, string>();
 /** The rules the server wrote, each with its name taken out, to that name: whose a served name is, read once. */
 const served = new Map<string, string>();
+let probes = new NameProbes();
 let sheet: CSSStyleSheet | null = null;
 let adopted = false;
 
 /**
  * The top-level rules of a stylesheet's text, split where the braces close at depth zero. A served rule is
- * `.name{…}`, an `@media` with its rules inside, or a gate's two rules written one after the other. A source's braces
- * are escaped by the C# `DataUrl.Css`, so none stands in a value; one that did would split a rule wrongly, and a rule
- * split wrongly is not recognised as its owner's, which fails closed (the key takes another name and the class is
- * written again).
+ * `.name{…}`, an `@media` with its rules inside, or a gate's two rules written one after the other. No value holds a
+ * brace: the C# `DataUrl.Css` escapes a source's, a family's name is refused with one, and the rest is what the
+ * lowering spells.
  */
 function topLevelRules(text: string): string[] {
   const rules: string[] = [];
@@ -245,16 +274,23 @@ function topLevelRules(text: string): string[] {
   return rules;
 }
 
+/** A class of the SDK's in a selector, whole. */
+const CLASS = /\.(eq-[0-9a-z_-]+)/g;
+
 /**
- * Adopts a served rule: its text with its name taken out, which is what {@link own} asks for, to the name. The name is the
- * last class of the selector in every family {@link stateSelector} writes, and is taken out of the selector alone, since a
- * source can spell it too. Asked by content, the name of a key is one lookup, however many served names share its hash.
+ * Adopts a served rule: its name is known, and its text with the name taken out, which is what {@link own} asks for, leads
+ * to it. The name is the last class of the selector in every family {@link stateSelector} writes, and both are read from
+ * the selector alone, since a source can spell a class too. Asked by content, the name of a key is one lookup, however
+ * many served names share its hash. A gate's rules are known by name and never asked for by content: the first of them
+ * reads as a plain `display` rule, and its class shows and hides by the window's width.
  */
 function adopt(rule: string): void {
   const open = rule.indexOf('{', rule.startsWith('@media') ? rule.indexOf('{') + 1 : 0);
   const selector = rule.slice(0, open);
-  const name = [...selector.matchAll(/\.(eq-[0-9a-z_]+)/g)].pop()?.[1];
-  if (name) served.set(selector.split(name).join('') + rule.slice(open), name);
+  const name = [...selector.matchAll(CLASS)].pop()?.[1];
+  if (!name) return;
+  known.add(name);
+  if (!isAdaptiveGate(name)) served.set(selector.replace(CLASS, (all, spelled) => (spelled === name ? '.' : all)) + rule.slice(open), name);
 }
 
 /**
@@ -274,9 +310,7 @@ function registry(): CSSStyleSheet | null {
   let el = document.getElementById('eq-atomic') as HTMLStyleElement | null;
   if (el && !adopted) {
     adopted = true;
-    const text = el.textContent ?? '';
-    topLevelRules(text).forEach(adopt);
-    for (const match of text.matchAll(/\.(eq-[0-9a-z_]+)/g)) known.add(match[1]);
+    topLevelRules(el.textContent ?? '').forEach(adopt);
   }
   if (!el) {
     el = createStyleElement('eq-atomic');
@@ -301,11 +335,7 @@ function own(key: string, family: string | null, declaration: string): string {
   if (given !== undefined) return given;
   let className = served.get(inStyleElement(atomicRuleText('', family, declaration)));
   if (className === undefined) {
-    const state = hashState(key);
-    let probe = 0;
-    do className = atomicClass(state, probe++);
-    while (known.has(className));
-    known.add(className);
+    className = probes.take(hashState(key), atomicClass, known);
     insertRule(className, family, declaration);
   }
   names.set(owner, className);
@@ -369,9 +399,11 @@ function atomizedUnder(vars: VarEntry[]): Map<string, Map<string, string>> {
 export function resetAtomizerForTests(): void {
   atomizedByTheme = new WeakMap();
   known.clear();
+  for (const name of HAND_WRITTEN_CLASSES) known.add(name);
   ruleTexts.clear();
   names.clear();
   served.clear();
+  probes = new NameProbes();
   sheet = null;
   adopted = false;
 }

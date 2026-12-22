@@ -134,6 +134,18 @@ alone, so the names are the same and the reading is once. Two walks measured in 
 characters: 9,039 ms hashing the key again, 92 ms going on from the state. Each registry also keeps the name it gave a
 rule, so a rule met before walks nothing.
 
+The number of steps is the keys' own too. `NameProbes`, the one walk every registry takes, keeps for each hash's state
+the probe its last key stopped at, and the next key of that state goes on from there: a registry never frees a name, so
+every name before it is still taken and the answer is the one a walk from probe 0 gives. n keys that share a hash take n
+steps between them. Without it, 10,000 of them took 50,034,962 steps, and seconds of the server for each render of the
+page. Keys of different hashes cannot rebuild that cost: at one probe number a name belongs to one state.
+
+A class can be written by hand too: the theme's stylesheet and the lowerings write `eq-` and a word, and a word of up to
+seven characters is spelled as a hash is. Those names are a list both producers own before they name anything
+(`HandWrittenClasses`, `HAND_WRITTEN_CLASSES`), so a declaration offered one takes its next name, and no rule of a page's
+data reaches an element the theme styles by that class. Renaming the nine classes instead was the alternative: it asks
+the same guard of every class to come, and changes markup that collides with nothing.
+
 ### 3. The browser adopts the server's owners, not only its names
 
 Today the runtime reads the served `eq-atomic` text once and adds every `.eq-…{` name to `known`, owner unknown. It
@@ -146,6 +158,11 @@ it). An adopted name is the key's when `atomicRuleText(name, key)`, written as t
 key probes on. The set is kept by content: each served rule with its name taken out of its selector, to the name. A key
 asks for its own rule once, instead of writing its text under every served name it walks to compare it (decision 2's
 cost, on the other side).
+
+An adaptive gate's rules are served beside them and are not asked for by content: the first of a gate's two rules reads
+as a plain `display:none` or `display:contents`, and its class shows and hides by the window's width. A gate is known by
+its name, whole (`eq-vm600-840` is not `eq-vm600`), and every name is read from a rule's selector, never from a value,
+which can spell one: a gate believed served and never written would show its arm at every width.
 
 Why hydration agrees whatever order either side meets the keys in: on the server, a key K on the page sits at the
 first probe that was free or K's in that render, say probe m, and probes 0 to m−1 were owned by other keys of the same
@@ -173,11 +190,11 @@ load: a fixed declaration can lose its probe 0 to an earlier key like any other.
 
 A gradient's definition is shared by the document (`GradientSink`, `eq-vectors`) and named by a hash of its run, so
 it is the same defect: two runs that share a hash paint with the first one's stops. The same rule holds: the registry
-that holds the definitions owns the ids (`GradientSink` per render on the server, `knownGradients` per document in the
-runtime, and the run map of one drawing where there is no sink, `WebRealizer.Gradients` and `drawingRuns`, which also
-writes a tile's standalone document), the key is the run's text that `GradientId` already hashes, and a paint names
-the id its registry answers. The runtime adopts the served definitions' owners by comparing each served definition
-with `gradientElement(id, run)`, attribute by attribute, so the served page carries no extra byte (Open questions, 2).
+that holds the definitions owns the ids (`GradientSink` per render on the server and `GradientRegistry` per document in
+the runtime, and one of a drawing's or a tile's own where there is no document to share), the key is the run's text
+that `GradientId` already hashes, and a paint names the id its registry answers. The runtime adopts the served
+definitions' owners by content, as it adopts the rules: a run asks once for the definition it would be written as, its
+tag, its attributes and its children, so the served page carries no extra byte (Open questions, 2).
 
 ### 7. A name minted outside a registry fails a test
 
@@ -186,6 +203,10 @@ A guard reads the sources of `src/eQuantic.UI.Web` and `src/eQuantic.UI.Runtime/
 shrink and names each remaining use with its reason (the element ids of M1 until their follow-up). A brush kind of
 #2528 or #2536 that writes a declaration goes through `StyleSink` and the runtime's mint like any other and inherits
 the rule; one that tries to name a shared thing of its own meets the guard.
+
+A second guard reads the same sources for a name written by hand that a hash can spell, and fails on one that is neither
+in decision 2's list nor said in the test to be no class (an event, an element's id, a data attribute). It holds the two
+producers' lists to each other as well.
 
 ## Alternatives, with what each costs
 
@@ -233,7 +254,7 @@ public surface moves by two members, both of decision 6 (`eQuantic.UI.Web/Public
 `GradientSink.Add(string id, VectorPaint paint) -> void` is replaced by `GradientSink.Add(VectorPaint paint) -> string`,
 which answers the owned id, and `static WebRealizer.GradientId(VectorGradient run) -> string` leaves the public
 surface (internal, as the key's first proposal), since a hash alone is no longer the id. In preview the old shapes go
-with no forwarder (principle 13). Their callers are the realizer, `UIExtensions` and `VectorGradientTests`; the
+with no forwarder (principle 13). Their callers are the realizer and `VectorGradientTests`; the
 release notes' line is "ask the render's `GradientSink` for a gradient's id; `WebRealizer.GradientId` is gone".
 `StyleSink` keeps its public shapes; `developer-surface.baseline.txt` does not move.
 

@@ -37,6 +37,8 @@ public sealed class GradientSink
     /// <summary>The paint server's identity (its kind and its run's text) to the id the sink gave it.</summary>
     private readonly Dictionary<string, string> _ids = new(StringComparer.Ordinal);
 
+    private readonly NameProbes _probes = new();
+
     /// <summary>
     /// Declares <paramref name="paint"/>'s run for the document, once, and answers the id its shapes name. The same run
     /// from two drawings is one entry; a run whose proposed id another run holds takes the next id of its probe
@@ -47,14 +49,8 @@ public sealed class GradientSink
         var text = WebRealizer.GradientText(paint.Gradient!.Value);
         var identity = $"{(int)paint.Kind}|{text}";
         if (_ids.TryGetValue(identity, out var owned)) return owned;
-        var state = StyleAtomizer.HashState(text);
-        for (var probe = 0; ; probe++)
-        {
-            var id = WebRealizer.GradientId(state, probe);
-            if (!_runs.TryAdd(id, paint)) continue;
-            _ids[identity] = id;
-            return id;
-        }
+        return _ids[identity] = _probes.Take(StyleAtomizer.HashState(text), WebRealizer.GradientId,
+            id => _runs.TryAdd(id, paint));
     }
 
     public bool IsEmpty => _runs.Count == 0;
