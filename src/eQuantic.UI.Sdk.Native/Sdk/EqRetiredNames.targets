@@ -1,0 +1,61 @@
+<Project>
+    <!--
+        THE NAMES THIS SDK RETIRED, AND THEIR REFUSAL (#2375, EQ4011).
+
+        What an app sets is named Eq…, and the names it set before were EQuantic…. A property the SDK stops
+        reading is ignored in silence by MSBuild, so an app that kept the old spelling would sign nothing,
+        notarize nothing and compile with the wrong source maps, and see no error. The old name is never read:
+        it is looked at here only to fail, naming the name to write instead. A row is there when the project,
+        Directory.Build.props, the environment or -p: set the name (MSBuild evaluates every property before any
+        item, so the table sees them all, wherever they were set), and holds no value: only that it was set, since an
+        item's metadata is written into every log of a build, and one of these is a password. The condition asks the
+        ENVIRONMENT first: MSBuild logs a property it expands from the environment with its value (measured, in the
+        binary log), and Or stops at a true left side, so an environment variable is never expanded. An environment
+        variable's name is case-sensitive on macOS and Linux and a property's is not, and no property function lists the
+        environment, so the left side names the spellings it covers: as the name is written here, in UPPER case and in
+        lower case, which are the ones a CI writes. Any other spelling (EQuanticnotarypassword) is found by the last
+        term, which expands the property and so puts the value into a binary log, as does a value the project or -p: gave,
+        which is a property of the build whatever this file does.
+
+        This file is the one place the old spelling may appear: NoMsBuildNameCarriesTheCompanysNameTests exempts
+        it by name. It stays through 0.x and 1.x and goes in the first preview of 2.0, which RetiredNamesAreRefusedTests
+        enforces from the version in Directory.Build.props.
+    -->
+    <ItemGroup>
+        <_EqRetiredName Include="EQuanticAppIconSource" Now="EqAppIconSource" Condition="'$([System.Environment]::GetEnvironmentVariable(`EQuanticAppIconSource`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`EQUANTICAPPICONSOURCE`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`equanticappiconsource`))' != '' Or '$(EQuanticAppIconSource)' != ''" />
+        <_EqRetiredName Include="EQuanticAssetsDir" Now="EqAssetsDir" Condition="'$([System.Environment]::GetEnvironmentVariable(`EQuanticAssetsDir`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`EQUANTICASSETSDIR`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`equanticassetsdir`))' != '' Or '$(EQuanticAssetsDir)' != ''" />
+        <_EqRetiredName Include="EQuanticBundleId" Now="EqBundleId" Condition="'$([System.Environment]::GetEnvironmentVariable(`EQuanticBundleId`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`EQUANTICBUNDLEID`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`equanticbundleid`))' != '' Or '$(EQuanticBundleId)' != ''" />
+        <_EqRetiredName Include="EQuanticConsole" Now="EqConsole" Condition="'$([System.Environment]::GetEnvironmentVariable(`EQuanticConsole`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`EQUANTICCONSOLE`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`equanticconsole`))' != '' Or '$(EQuanticConsole)' != ''" />
+        <_EqRetiredName Include="EQuanticFontsFile" Now="EqFontsFile" Condition="'$([System.Environment]::GetEnvironmentVariable(`EQuanticFontsFile`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`EQUANTICFONTSFILE`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`equanticfontsfile`))' != '' Or '$(EQuanticFontsFile)' != ''" />
+        <_EqRetiredName Include="EQuanticFontsNamespace" Now="EqFontsNamespace" Condition="'$([System.Environment]::GetEnvironmentVariable(`EQuanticFontsNamespace`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`EQUANTICFONTSNAMESPACE`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`equanticfontsnamespace`))' != '' Or '$(EQuanticFontsNamespace)' != ''" />
+        <_EqRetiredName Include="EQuanticGeneratedAssetsDir" Now="EqGeneratedAssetsDir" Condition="'$([System.Environment]::GetEnvironmentVariable(`EQuanticGeneratedAssetsDir`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`EQUANTICGENERATEDASSETSDIR`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`equanticgeneratedassetsdir`))' != '' Or '$(EQuanticGeneratedAssetsDir)' != ''" />
+        <_EqRetiredName Include="EQuanticHardenedRuntime" Now="EqHardenedRuntime" Condition="'$([System.Environment]::GetEnvironmentVariable(`EQuanticHardenedRuntime`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`EQUANTICHARDENEDRUNTIME`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`equantichardenedruntime`))' != '' Or '$(EQuanticHardenedRuntime)' != ''" />
+        <_EqRetiredName Include="EQuanticImplicitComponentAliases" Now="EqImplicitComponentAliases" Condition="'$([System.Environment]::GetEnvironmentVariable(`EQuanticImplicitComponentAliases`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`EQUANTICIMPLICITCOMPONENTALIASES`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`equanticimplicitcomponentaliases`))' != '' Or '$(EQuanticImplicitComponentAliases)' != ''" />
+        <_EqRetiredName Include="EQuanticImplicitFactoryUsing" Now="EqImplicitFactoryUsing" Condition="'$([System.Environment]::GetEnvironmentVariable(`EQuanticImplicitFactoryUsing`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`EQUANTICIMPLICITFACTORYUSING`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`equanticimplicitfactoryusing`))' != '' Or '$(EQuanticImplicitFactoryUsing)' != ''" />
+        <_EqRetiredName Include="EQuanticMacAppBundle" Now="EqMacAppBundle" Condition="'$([System.Environment]::GetEnvironmentVariable(`EQuanticMacAppBundle`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`EQUANTICMACAPPBUNDLE`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`equanticmacappbundle`))' != '' Or '$(EQuanticMacAppBundle)' != ''" />
+        <_EqRetiredName Include="EQuanticNotaryAppleId" Now="EqNotaryAppleId" Condition="'$([System.Environment]::GetEnvironmentVariable(`EQuanticNotaryAppleId`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`EQUANTICNOTARYAPPLEID`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`equanticnotaryappleid`))' != '' Or '$(EQuanticNotaryAppleId)' != ''" />
+        <_EqRetiredName Include="EQuanticNotaryPassword" Now="EqNotaryPassword" Condition="'$([System.Environment]::GetEnvironmentVariable(`EQuanticNotaryPassword`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`EQUANTICNOTARYPASSWORD`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`equanticnotarypassword`))' != '' Or '$(EQuanticNotaryPassword)' != ''" />
+        <_EqRetiredName Include="EQuanticNotaryProfile" Now="EqNotaryProfile" Condition="'$([System.Environment]::GetEnvironmentVariable(`EQuanticNotaryProfile`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`EQUANTICNOTARYPROFILE`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`equanticnotaryprofile`))' != '' Or '$(EQuanticNotaryProfile)' != ''" />
+        <_EqRetiredName Include="EQuanticNotaryTeamId" Now="EqNotaryTeamId" Condition="'$([System.Environment]::GetEnvironmentVariable(`EQuanticNotaryTeamId`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`EQUANTICNOTARYTEAMID`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`equanticnotaryteamid`))' != '' Or '$(EQuanticNotaryTeamId)' != ''" />
+        <_EqRetiredName Include="EQuanticPackageFormat" Now="EqPackageFormat" Condition="'$([System.Environment]::GetEnvironmentVariable(`EQuanticPackageFormat`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`EQUANTICPACKAGEFORMAT`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`equanticpackageformat`))' != '' Or '$(EQuanticPackageFormat)' != ''" />
+        <_EqRetiredName Include="EQuanticSigningIdentity" Now="EqSigningIdentity" Condition="'$([System.Environment]::GetEnvironmentVariable(`EQuanticSigningIdentity`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`EQUANTICSIGNINGIDENTITY`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`equanticsigningidentity`))' != '' Or '$(EQuanticSigningIdentity)' != ''" />
+        <_EqRetiredName Include="EQuanticUIVersion" Now="(the SDK no longer reads it: every eQuantic.UI package takes the SDK's version; a project outside the SDK that reads it needs a property with a name of your own)" Condition="'$([System.Environment]::GetEnvironmentVariable(`EQuanticUIVersion`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`EQUANTICUIVERSION`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`equanticuiversion`))' != '' Or '$(EQuanticUIVersion)' != ''" />
+        <_EqRetiredName Include="EQuanticVectorsFile" Now="EqVectorsFile" Condition="'$([System.Environment]::GetEnvironmentVariable(`EQuanticVectorsFile`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`EQUANTICVECTORSFILE`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`equanticvectorsfile`))' != '' Or '$(EQuanticVectorsFile)' != ''" />
+        <_EqRetiredName Include="EQuanticVectorsNamespace" Now="EqVectorsNamespace" Condition="'$([System.Environment]::GetEnvironmentVariable(`EQuanticVectorsNamespace`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`EQUANTICVECTORSNAMESPACE`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`equanticvectorsnamespace`))' != '' Or '$(EQuanticVectorsNamespace)' != ''" />
+        <_EqRetiredName Include="IsEQuanticDevMode" Now="(the SDK's own; remove it)" Condition="'$([System.Environment]::GetEnvironmentVariable(`IsEQuanticDevMode`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`ISEQUANTICDEVMODE`))' != '' Or '$([System.Environment]::GetEnvironmentVariable(`isequanticdevmode`))' != '' Or '$(IsEQuanticDevMode)' != ''" />
+    </ItemGroup>
+
+    <!-- Where EQ4010 is, so a restore fails too. -->
+    <Target Name="_EqRefuseRetiredNames" BeforeTargets="CollectPackageReferences;PrepareForBuild">
+        <ItemGroup>
+            <_EqRetiredFont Include="@(EmbeddedResource)" Condition="'%(EmbeddedResource.EQuanticFont)' != ''" />
+        </ItemGroup>
+        <PropertyGroup>
+            <_EqRetiredList>@(_EqRetiredName->'%(Identity) is now %(Now)', '; ')</_EqRetiredList>
+            <_EqRetiredList Condition="'@(_EqRetiredFont)' != '' And '$(_EqRetiredList)' != ''">$(_EqRetiredList); EQuanticFont is now EqFont</_EqRetiredList>
+            <_EqRetiredList Condition="'@(_EqRetiredFont)' != '' And '$(_EqRetiredList)' == ''">EQuanticFont is now EqFont</_EqRetiredList>
+        </PropertyGroup>
+        <Error Code="EQ4011" Condition="'$(_EqRetiredList)' != ''"
+            Text="This project uses names the SDK retired, and an old name is never read: $(_EqRetiredList). Rename each in the project, Directory.Build.props, the environment or -p:, and delete the ones the SDK no longer reads." />
+    </Target>
+</Project>

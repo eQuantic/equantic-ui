@@ -31,6 +31,7 @@ public enum GallerySection
     Culture = 15,
     Layout = 16,
     FieldGuide = 17,
+    SpecimenWall = 18,
 }
 
 /// <summary>
@@ -69,6 +70,7 @@ public static partial class Gallery
         GallerySection.Culture => "Language",
         GallerySection.Layout => "Custom layout",
         GallerySection.FieldGuide => "Field guide",
+        GallerySection.SpecimenWall => "Specimen wall",
         _ => "Device",
     };
 
@@ -82,7 +84,7 @@ public static partial class Gallery
             or GallerySection.Board or GallerySection.Week => "Data display",
         GallerySection.Navigation => "Navigation",
         GallerySection.Feedback or GallerySection.Overlays => "Feedback",
-        GallerySection.Layout or GallerySection.FieldGuide => "Layout",
+        GallerySection.Layout or GallerySection.FieldGuide or GallerySection.SpecimenWall => "Layout",
         _ => "Device",   // Language belongs here too: what the MACHINE says, taken as a service.
     };
 
@@ -130,6 +132,8 @@ public static partial class Gallery
             "Children laid out by a delegate written in C#: a masonry grid and a radial menu, the web's own layout too.",
         GallerySection.FieldGuide =>
             "A bar that collapses into a pinned toolbar and sections whose headers pin under it: one file, the web's /field-guide too.",
+        GallerySection.SpecimenWall =>
+            "A list and then a wall of six hundred plates that builds only the rows in view, its columns counted from a maximum width: one file, the web's /specimen-wall too.",
         _ => "What the DEVICE can do, taken through a constructor like any other dependency.",
     };
 
@@ -152,6 +156,7 @@ public static partial class Gallery
         GallerySection.Culture => Icons.Mail,
         GallerySection.Layout => Icons.Table,
         GallerySection.FieldGuide => Icons.Menu,
+        GallerySection.SpecimenWall => Icons.Table,
         _ => Icons.Person,
     };
 
@@ -175,6 +180,7 @@ public static partial class Gallery
         GallerySection.Culture => 2,
         GallerySection.Layout => 2,
         GallerySection.FieldGuide => 2,
+        GallerySection.SpecimenWall => 2,
         _ => 6,
     };
 
@@ -199,6 +205,7 @@ public static partial class Gallery
         GallerySection.Culture => Culture(theme, state),
         GallerySection.Layout => CustomLayouts(theme),
         GallerySection.FieldGuide => FieldGuideSection(theme),
+        GallerySection.SpecimenWall => SpecimenWallSection(theme),
         _ => Device(theme, state, mutate),
     };
 
@@ -354,12 +361,7 @@ public static partial class Gallery
         // Stepper and Slider share the last cell, as they do in the handoff.
         var bounded = new Row(gap: Space.S4) { Width = SizeValue.Fill, Cross = CrossAlign.End };
         bounded.Add(Labelled(theme,
-            new Stepper(state.Quantity, v => mutate(() => state.Quantity = v))
-            {
-                Min = 1,
-                Max = 9,
-                Label = "Quantity",
-            },
+            new Stepper(state.Quantity, v => mutate(() => state.Quantity = v), min: 1, max: 9, label: "Quantity"),
             "Stepper"));
         bounded.Add(new Flexible(Labelled(theme,
             new Slider(state.Budget, v => mutate(() => state.Budget = v))

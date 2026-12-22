@@ -33,12 +33,6 @@ public class PageAttribute : Attribute
     /// </remarks>
     public bool DisableSsr { get; set; }
 
-    /// <summary>
-    /// Cache duration in seconds for SSR output.
-    /// Set to 0 to disable caching (default).
-    /// </summary>
-    public int SsrCacheDuration { get; set; }
-
     public PageAttribute(string route)
     {
         Route = route ?? throw new ArgumentNullException(nameof(route));

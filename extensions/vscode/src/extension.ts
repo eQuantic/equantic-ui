@@ -61,9 +61,9 @@ function resolveSidecar(context: vscode.ExtensionContext): string {
   if (configured) return configured;
 
   const bundled = path.join(context.extensionPath, 'host', 'eqdesign.dll');
-  // Developing the extension from the repo: src/eQuantic.UI.Design builds beside extensions/vscode.
+  // Developing the extension from the repo: src/eQuantic.UI.Design.Host builds beside extensions/vscode.
   const fromRepo = path.resolve(path.join(
-    context.extensionPath, '..', '..', 'src', 'eQuantic.UI.Design', 'bin', 'Debug', 'net10.0', 'eqdesign.dll'));
+    context.extensionPath, '..', '..', 'src', 'eQuantic.UI.Design.Host', 'bin', 'Debug', 'net10.0', 'eqdesign.dll'));
 
   // In DEVELOPMENT the repo's own build wins. Packaging leaves a Release host in host/, and preferring
   // it afterwards would run yesterday's host against today's source — silently, and only until
@@ -94,7 +94,7 @@ async function hostFor(context: vscode.ExtensionContext, layout: ProjectLayout):
   const dll = resolveSidecar(context);
   if (!fs.existsSync(dll)) {
     throw new ProjectNotReady(
-      `The design host is missing at ${dll}. Build src/eQuantic.UI.Design, or set equanticUI.sidecarPath.`);
+      `The design host is missing at ${dll}. Build src/eQuantic.UI.Design.Host, or set equanticUI.sidecarPath.`);
   }
 
   const sidecar = new Sidecar(dll, (line) => log(line));

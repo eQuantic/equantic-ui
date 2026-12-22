@@ -28,10 +28,12 @@ import {
 } from './vocabulary';
 
 const VIEWPORT = 600;
+/** The view's width, the extent across its axis every sliver is handed. */
+const WIDTH = 600;
 const context = new SliverContext(photonTheme as never);
 
 const at = (offset: number, overlap = 0, cache = 250) =>
-  new SliverConstraints(offset, overlap, VIEWPORT, VIEWPORT + cache, VIEWPORT, cache);
+  new SliverConstraints(offset, overlap, VIEWPORT, VIEWPORT + cache, VIEWPORT, cache, WIDTH);
 
 const shape = (geometry: SliverGeometry) => [
   geometry.scrollExtent,

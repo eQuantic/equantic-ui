@@ -16,4 +16,11 @@ public sealed class FocusScopeNode : FocusNode
     /// <summary>What the focus does past the scope's last traversable stop, or before its first: Flutter's
     /// <c>traversalEdgeBehavior</c>, <see cref="Primitives.TraversalEdgeBehavior.ClosedLoop"/> by default.</summary>
     public TraversalEdgeBehavior TraversalEdgeBehavior { get; set; } = TraversalEdgeBehavior.ClosedLoop;
+
+    /// <summary>What a move by direction does when no stop of the scope lies that way (#1898): Flutter's
+    /// <c>directionalTraversalEdgeBehavior</c>, <see cref="Primitives.TraversalEdgeBehavior.Stop"/> by default, as
+    /// Flutter's. <see cref="Primitives.TraversalEdgeBehavior.ClosedLoop"/> lands on the farthest stop the other way,
+    /// and <see cref="Primitives.TraversalEdgeBehavior.ParentScope"/> goes on among the stops of the scope around this
+    /// one, the page being the scope around an outermost one.</summary>
+    public TraversalEdgeBehavior DirectionalTraversalEdgeBehavior { get; set; } = TraversalEdgeBehavior.Stop;
 }

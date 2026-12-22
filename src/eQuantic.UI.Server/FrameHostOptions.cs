@@ -2,7 +2,7 @@ namespace eQuantic.UI.Server;
 
 /// <summary>
 /// The pages allowed to frame the app's pages and talk to them through <c>IFrameHost</c>, read from
-/// <c>EQuantic:FrameHost</c> in configuration and added to with <see cref="UIOptions.AllowFrameHostOrigins"/>.
+/// <c>Eq:FrameHost</c> in configuration and added to with <see cref="UIOptions.AllowFrameHostOrigins"/>.
 /// <para>
 /// One list says both, because talking needs both: a page that may talk to the app's pages has to be
 /// able to frame them, and a page that talks to the page framing it must not be framed by any other.
@@ -21,7 +21,7 @@ namespace eQuantic.UI.Server;
 public sealed class FrameHostOptions
 {
     /// <summary>The configuration section the options are read from.</summary>
-    public const string SectionName = "EQuantic:FrameHost";
+    public const string SectionName = "Eq:FrameHost";
 
     /// <summary>
     /// The origins of the pages that may frame the app's pages and talk to them, each a bare

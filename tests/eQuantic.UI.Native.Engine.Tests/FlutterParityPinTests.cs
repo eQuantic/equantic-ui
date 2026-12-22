@@ -255,7 +255,9 @@ public class FlutterParityPinTests
             && HasMember("SliverGeometry", "ScrollExtent") && HasMember("SliverGeometry", "FirstBuilt")
             // Flutter's overlap and obstruction, and the context a sliver reads beside its constraints (#1558).
             && HasMember("SliverConstraints", "Overlap") && HasMember("SliverGeometry", "MaxScrollObstructionExtent")
-            && HasMember("SliverContext", "Theme"),
+            && HasMember("SliverContext", "Theme")
+            // Flutter's crossAxisExtent, which a grid counts its columns in (#2066).
+            && HasMember("SliverConstraints", "CrossAxisExtent"),
         ["CustomScrollView"] = () => HasMember("CustomScrollView", "Slivers") && HasMember("CustomScrollView", "CacheExtent"),
         // PARTIAL: an extent the app states, never one a child measures.
         ["SliverList"] = () => HasMember("SliverList", "ItemExtent") && HasMember("SliverList", "ItemExtentBuilder"),
@@ -274,6 +276,16 @@ public class FlutterParityPinTests
             && HasMember("FlexibleSpaceBar", "ExpandedTitleScale")
             && Has("CollapseMode") && Enum.GetNames(Find("CollapseMode")!).SequenceEqual(["Parallax", "Pin", "None"])
             && !HasMember("SliverAppBar", "Floating") && !HasMember("SliverAppBar", "Snap"),
+        // SAME, run in the build and windowed by rows: the delegate answers the layout, the builder the tiles (#2066).
+        ["SliverGrid"] = () => Find("SliverGrid") is { } grid && Find("Sliver")!.IsAssignableFrom(grid)
+            && HasMember("SliverGrid", "Count") && HasMember("SliverGrid", "GridDelegate")
+            && HasMember("SliverGrid", "ItemBuilder") && HasMember("SliverGridDelegate", "GetLayout")
+            && HasMember("SliverGridLayout", "CrossAxisCount") && HasMember("SliverGridLayout", "MainAxisStride"),
+        ["SliverGridDelegateWithFixedCrossAxisCount"] = () => Find("SliverGridDelegateWithFixedCrossAxisCount") is { } fixedCount
+            && Find("SliverGridDelegate")!.IsAssignableFrom(fixedCount)
+            && HasMember("SliverGridDelegateWithFixedCrossAxisCount", "CrossAxisCount")
+            && HasMember("SliverGridDelegateWithFixedCrossAxisCount", "ChildAspectRatio")
+            && HasMember("SliverGridDelegateWithFixedCrossAxisCount", "MainAxisExtent"),
         ["SliverMainAxisGroup"] = () => Find("SliverMainAxisGroup") is { } group && Find("Sliver")!.IsAssignableFrom(group)
             && HasMember("SliverMainAxisGroup", "Slivers"),
         // Two axes, one viewport: the pinned bands are its own, and the scroll it carries is written
@@ -352,8 +364,15 @@ public class FlutterParityPinTests
             && HasMember("StyleDiff", "Transform"),
         ["Align"] = () => HasMember("Positioned", "TopFraction") && HasMember("Positioned", "StartFraction")
             && HasMember("Positioned", "ShiftX") && HasMember("Positioned", "ShiftY"),
+        // DIFFERENT: the delegate keeps the maximum its name states where Flutter's count can exceed it by the spacing
+        // (#2066), and a non-virtualized Grid's AutoFill bounds the minimum, as CSS does.
         ["SliverGridDelegateWithMaxCrossAxisExtent"] = () => HasMember("GridTrack", "AutoFill")
-            && HasMember("GridTrack", "Repeats"),
+            && HasMember("GridTrack", "Repeats")
+            && Find("SliverGridDelegateWithMaxCrossAxisExtent") is { } maxExtent
+            && Find("SliverGridDelegate")!.IsAssignableFrom(maxExtent)
+            && HasMember("SliverGridDelegateWithMaxCrossAxisExtent", "MaxCrossAxisExtent")
+            && HasMember("SliverGridDelegateWithMaxCrossAxisExtent", "ChildAspectRatio")
+            && HasMember("SliverGridDelegateWithMaxCrossAxisExtent", "MainAxisExtent"),
         ["SvgPicture"] = () => HasMember("Drawing", "Aspect") && HasMember("Drawing", "HeightAt"),
         ["DecorationImage"] = () => HasMember("BoxStyle", "Patterns") && Has("DrawingPattern") && Has("ImagePattern")
             && HasMember("ArtworkPattern", "Anchor") && HasMember("ArtworkPattern", "HorizontalRepeat")
@@ -384,6 +403,10 @@ public class FlutterParityPinTests
         ["AnimatedBuilder"] = () => typeof(AnimatedBuilder).Assembly == typeof(VisualNode).Assembly
             && typeof(AnimatedBuilder).GetProperty("Builder")?.PropertyType == typeof(Func<double, VisualNode>)
             && HasMember("ValueAnimation", "Retarget") && Nothing("AnimatedWidget", "AnimationController"),
+        // A loop that scales and fades, runs in turn by a phase and back and forth, with no controller (#713).
+        ["ScaleTransition"] = () => HasMember("LoopEffect", "Scale") && HasMember("LoopEffect", "Fade")
+            && HasMember("LoopMotion", "Curve") && HasMember("LoopMotion", "Repeat") && HasMember("LoopMotion", "Phase")
+            && Nothing("ScaleTransition", "FadeTransition", "AnimationController"),
         ["Hero"] = () => Nothing("Hero", "SharedElement"),
         ["SpringSimulation"] = () => Has("SpringSpec") && HasMember("Simulation", "Dx") && Has("CurveSimulation")
             && Nothing("SpringSimulation", "FrictionSimulation", "GravitySimulation"),

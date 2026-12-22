@@ -74,6 +74,7 @@ import type {
   ImageFitValue,
   KeyboardConventionValue,
   LiveRegionUrgencyValue,
+  LoopEffectValue,
   MainAlignValue,
   NavigableMoveValue,
   PointerPhaseValue,
@@ -680,6 +681,7 @@ export interface FocusScopeValueNode extends FocusWrapperNode {
   nodeKind: 'focusScope';
   node?: FocusScopeNode | null;
   traversalEdgeBehavior?: TraversalEdgeBehaviorValue | null;
+  directionalTraversalEdgeBehavior?: TraversalEdgeBehaviorValue | null;
 }
 
 /** The value a C# `SortDrop` crosses as (value-types.ts `SortDrop`). */
@@ -907,11 +909,18 @@ export type AlignmentValue =
 export interface LoopMotionNode extends VisualNodeValue {
   nodeKind: 'loopMotion';
   child: VisualNodeValue;
-  effect: string;
-  fromX: number;
-  toX: number;
+  effect: LoopEffectValue;
+  /** Where each period starts and ends, in the effect's unit (#713): a fraction of the width, a factor, an opacity. */
+  from: number;
+  to: number;
   durationMs: number;
-  /** Reduce Motion policy: decorative loops hide entirely at rest (Skeleton shimmer). */
+  /** The curve each period moves on; linear when null. */
+  curve?: CurveValue | null;
+  /** `restart` or `reverse`: a loop never stops. */
+  repeat?: AnimationRepeatValue;
+  /** How far into its period the loop is ahead, at least 0 and below 1. */
+  phase?: number;
+  /** Reduce Motion policy: decorative loops hide entirely at rest (Skeleton shimmer, a pulse ring). */
   hideAtRest?: boolean;
 }
 
@@ -1030,8 +1039,9 @@ export interface ScrollViewNode extends VisualNodeValue {
   request?: { readonly version: number; readonly offset: number } | null;
   /** Where it IS, whenever that changes — what a windowed list reads to know what to build. */
   onScrolled?: ((offset: number) => void) | null;
-  /** How tall the viewport turned out to be, reported after the pass mounts it. */
-  onViewportChanged?: ((height: number) => void) | null;
+  /** The viewport's size, both extents of the room inside the scroller, reported after the pass mounts it and
+   * again whenever either changes (C# `ScrollView.OnViewportChanged`, an `Action<Size>`). */
+  onViewportChanged?: ((viewport: { width: number; height: number }) => void) | null;
   /** The content is never smaller than the viewport (C# `ScrollView.FillViewport`). */
   fillViewport?: boolean;
 }

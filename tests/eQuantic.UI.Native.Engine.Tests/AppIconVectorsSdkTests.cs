@@ -57,7 +57,7 @@ public sealed class AppIconVectorsSdkTests : IDisposable
     [Fact]
     public void OnIos_TheIconDrawsTheCatalogsArt()
     {
-        Draw("-t:EQuanticAppIcon", "-p:_EqPlatform=ios");
+        Draw("-t:EqAppIcon", "-p:_EqPlatform=ios");
 
         var set = Path.Combine(_dir, "obj", "eQuantic", "Assets.xcassets");
         Directory.Exists(set).Should().BeTrue("the asset catalog is written");
@@ -70,7 +70,7 @@ public sealed class AppIconVectorsSdkTests : IDisposable
     [Fact]
     public void OnAndroid_TheLauncherDrawsTheCatalogsArt()
     {
-        Draw("-t:EQuanticAndroidIcon", "-p:_EqPlatform=android");
+        Draw("-t:EqAndroidIcon", "-p:_EqPlatform=android");
 
         CentreOf(Mipmap("xxxhdpi")).Should().Be((79, 70, 229), "the launcher draws Vectors.Launcher");
     }
@@ -82,7 +82,7 @@ public sealed class AppIconVectorsSdkTests : IDisposable
     [Fact]
     public void WithNoTargetFramework_TheIconDrawsTheCatalogsArt()
     {
-        Draw("-t:EQuanticAppIcon", "-p:TargetFramework=");
+        Draw("-t:EqAppIcon", "-p:TargetFramework=");
 
         CentreOf(Mipmap("xxxhdpi")).Should().Be((79, 70, 229), "the icon restore draws is Vectors.Launcher too");
     }
@@ -94,7 +94,7 @@ public sealed class AppIconVectorsSdkTests : IDisposable
     [Fact]
     public void OnWindows_TheExecutablesIconIsDrawnFromTheCatalog()
     {
-        Draw("-t:EQuanticAppIcon", "-p:_EqWindowsHead=true");
+        Draw("-t:EqAppIcon", "-p:_EqWindowsHead=true");
 
         var ico = Path.Combine(_dir, "obj", "eQuantic", "Acme.Probe.ico");
         File.Exists(ico).Should().BeTrue("the executable's icon is written");
