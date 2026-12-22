@@ -145,7 +145,7 @@ public class CatalogCustomizationTests
             ["eQuantic.UI.Components", "eQuantic.UI.Charts", "eQuantic.UI.Spreadsheets"]);
         Catalog.SelectMany(Census.ComponentsOf).Should().HaveCountGreaterThan(55);
         Catalog.SelectMany(Census.SliversOf).Should().Contain(
-            [typeof(SliverAppBar), typeof(SliverList), typeof(SliverMainAxisGroup), typeof(SliverPersistentHeader)],
+            [typeof(SliverAppBar), typeof(SliverGrid), typeof(SliverList), typeof(SliverMainAxisGroup), typeof(SliverPersistentHeader)],
             "the slivers of the catalog are read as its components are, so the set is derived and holds what it must");
         Census.SliversOf(typeof(Sliver).Assembly).Should().NotContain(typeof(Sliver),
             "the protocol's base is abstract and is no sliver an app draws");

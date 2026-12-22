@@ -187,7 +187,8 @@ public sealed class CodeBlock : StatelessComponent
     /// </summary>
     public float ViewportWidth { get; init; }
 
-    /// <summary>Reported when the viewport moves or resizes — an editor feeds these back in.</summary>
+    /// <summary>Reported when the viewport moves or resizes — an editor feeds these back in. The viewport's is the code's
+    /// visible HEIGHT, the one extent of the scroll view's reported size that a window of lines is measured in.</summary>
     public Action<float>? OnScrolled { get; init; }
     public Action<float>? OnViewportChanged { get; init; }
 
@@ -406,7 +407,9 @@ public sealed class CodeBlock : StatelessComponent
                 {
                     Width = SizeValue.Fill,
                     OnScrolled = OnScrolled,
-                    OnViewportChanged = OnViewportChanged,
+                    OnViewportChanged = OnViewportChanged is { } visibleHeight
+                        ? viewport => visibleHeight(viewport.Height)
+                        : null,
                 });
         }
 
