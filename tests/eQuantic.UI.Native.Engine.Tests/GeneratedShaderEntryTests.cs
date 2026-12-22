@@ -58,22 +58,23 @@ public class GeneratedShaderEntryTests
     }
 
     /// <summary>
-    /// The committed metallib was compiled from the committed <c>Sdf.metal</c> (#2226). The script records the SHA-256 of
-    /// the source it compiled, only when it compiles one: a run on a machine without the Metal toolchain writes a new
-    /// <c>Sdf.metal</c> and leaves the metallib, which a Mac loads first, drawing the old program, and no entry is missing
-    /// for the other tests here to see. The source is read as its bytes, which <c>.gitattributes</c> marks binary, so no
-    /// checkout rewrites them.
+    /// The committed metallib is the one the script compiled from the committed <c>Sdf.metal</c> (#2226, #2528). The
+    /// script records the SHA-256 of both, only when it compiles: a run on a machine without the Metal toolchain writes a
+    /// new <c>Sdf.metal</c> and leaves the metallib, which a Mac loads first, drawing the old program, and a library copied
+    /// in by hand is one nothing says the source of. Neither is an entry missing for the other tests here to see. The files
+    /// are read as their bytes, which <c>.gitattributes</c> marks binary, so no checkout rewrites them.
     /// </summary>
     [Fact]
-    public void TheCommittedMetallib_WasCompiledFromTheCommittedMetalSource()
+    public void TheCommittedMetallib_IsTheOneCompiledFromTheCommittedMetalSource()
     {
         var generated = Path.Combine(Shaders(), "Generated");
-        var recorded = File.ReadAllText(Path.Combine(generated, "Sdf.metallib.source")).Trim();
-        var source = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(Path.Combine(generated, "Sdf.metal"))));
+        var committed = new[] { "Sdf.metal", "Sdf.metallib" }.Select(file =>
+            $"{Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(Path.Combine(generated, file))))}  {file}");
 
-        recorded.Should().Be(source,
-            "Sdf.metallib is older than Sdf.metal, and a Mac loads the metallib first: run ./scripts/generate-shaders.sh "
-            + "on a Mac with the Xcode Metal Toolchain (xcodebuild -downloadComponent MetalToolchain) and commit both");
+        File.ReadAllLines(Path.Combine(generated, "Sdf.metallib.source")).Should().Equal(committed,
+            "a Mac loads Sdf.metallib first, so it must be the one compiled from Sdf.metal: run "
+            + "./scripts/generate-shaders.sh on a Mac with the Xcode Metal Toolchain "
+            + "(xcodebuild -downloadComponent MetalToolchain) and commit what it writes");
     }
 
     /// <summary>

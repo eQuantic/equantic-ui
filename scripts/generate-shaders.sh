@@ -49,9 +49,10 @@ if xcrun metal --version >/dev/null 2>&1; then
   xcrun metal -mmacosx-version-min=11.0 -c "$OUT/Sdf.metal" -o "$OUT/Sdf.air"
   xcrun metallib "$OUT/Sdf.air" -o "$OUT/Sdf.metallib"
   rm -f "$OUT/Sdf.air"
-  # Which Sdf.metal the metallib was compiled from, written here and nowhere else: the Mac loads the metallib first, so
-  # one left behind by a run without the toolchain draws the old program. GeneratedShaderEntryTests compares the two.
-  shasum -a 256 "$OUT/Sdf.metal" | cut -d' ' -f1 > "$OUT/Sdf.metallib.source"
+  # The record of this compile, written here and nowhere else: which Sdf.metal went in, and which metallib came out.
+  # The Mac loads the metallib first, so one left behind by a run without the toolchain, or copied in by hand, draws
+  # another program. GeneratedShaderEntryTests compares both with what is committed.
+  (cd "$OUT" && shasum -a 256 Sdf.metal Sdf.metallib > Sdf.metallib.source)
   echo "Generated: $OUT/Sdf.metallib ($(wc -c < "$OUT/Sdf.metallib") bytes)"
 else
   echo "WARNING: Metal Toolchain missing, so Sdf.metallib is the one compiled before. A Mac loads it first, and" \
