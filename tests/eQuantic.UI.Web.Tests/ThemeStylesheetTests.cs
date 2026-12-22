@@ -255,6 +255,10 @@ public class ThemeStylesheetTests
         declared.Should().NotBeEmpty();
         declared.Select(list => Regex.Replace(list, @"calc\(\d+ms \* var\(--eq-motion, 1\)\)", ""))
             .Should().NotContain(list => Regex.IsMatch(list, @"\d+m?s\b"), "a time written bare is one the setting does not reach");
+
+        // A transition also names its time (var(--eq-motion-base)), so what each name holds is read as well.
+        var named = Regex.Matches(Css, @"--eq-motion-\w+: ([^;]+);").Select(match => match.Groups[1].Value).ToList();
+        named.Should().HaveCount(3).And.OnlyContain(time => Regex.IsMatch(time, @"^calc\(\d+ms \* var\(--eq-motion, 1\)\)$"));
     }
 
     [Fact]
