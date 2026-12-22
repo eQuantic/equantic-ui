@@ -85,6 +85,8 @@ public class StructuralEqualsStrategy : IExpressionIrStrategy
         return receiver.IsStructuralValueType() || receiver is { IsAnonymousType: true }
             || IsNullablesEquals(bound) && receiver.UnwrapNullable().IsStructuralValueType()
             || receiver.UnwrapNullable() is INamedTypeSymbol { IsTupleType: true } or INamedTypeSymbol { TypeKind: TypeKind.Enum }
+            // Held as Enum or ValueType, whose Equals(object) is the boxed value's (#2499).
+            || receiver?.SpecialType is SpecialType.System_Enum or SpecialType.System_ValueType
             || bound is null && receiver?.SpecialType == SpecialType.System_Object;
     }
 

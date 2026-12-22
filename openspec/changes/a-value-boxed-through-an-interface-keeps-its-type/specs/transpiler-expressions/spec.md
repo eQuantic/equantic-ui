@@ -1,0 +1,48 @@
+## MODIFIED Requirements
+
+### Requirement: A value held as object keeps the type its answers depend on
+
+An enum member and a float boxed into `object`, `ValueType`, `Enum` or an interface SHALL keep their .NET type in the
+browser: their `Equals`, `GetHashCode` and `ToString`, a type pattern, a constant pattern, a `switch` over the boxed
+value, an unboxing cast, `Convert` and the `Enum` statics that take an `object` SHALL answer as .NET's do, and JSON
+SHALL write the value as it was written before it was boxed. `HasFlag` and `CompareTo` on a member held as `Enum`, and
+`HasFlag` with a flag held as `Enum`, SHALL answer as .NET's do, a value of another enum refused with .NET's
+ArgumentException. `IComparable.CompareTo` SHALL be refused by the build, since a char and a string of one character
+are one text in the browser and .NET orders them apart. A `List<T>` and a `T[]` held as `object` SHALL compare and hash by
+reference, and a value tuple by its elements. An anonymous object SHALL never equal a value of another type that
+has the same members.
+
+#### Scenario: A boxed member is not a string of its name
+
+- **WHEN** browser-side code runs `Enum.IsDefined(typeof(Status), (object)"pending")` and `(Status)(object)"pending"`
+- **THEN** the first answers false and the second throws an InvalidCastException, as in .NET; they answered true and the member
+
+#### Scenario: A boxed float and a boxed member print as .NET prints them
+
+- **WHEN** browser-side code writes `object o = 0.1f;` and `object e = Tone.Warm;` into text
+- **THEN** they print `0.1` and `Warm`, as in .NET; they printed `0.10000000149011612` and `warm`
+
+#### Scenario: Two lists held as object
+
+- **WHEN** browser-side code compares `object a = new List<int> { 1 }, b = new List<int> { 1 };` with `a.Equals(b)`
+- **THEN** it answers false, as in .NET, and `new HashSet<object> { a, b }` holds two; it answered true and one
+
+#### Scenario: A value held as data and an anonymous object
+
+- **WHEN** browser-side code runs `Color.White.Equals((object)new { R = (byte)255, G = (byte)255, B = (byte)255, A = (byte)255 })`
+- **THEN** it answers false, as in .NET; it answered true
+
+#### Scenario: A member and a float held as an interface
+
+- **WHEN** browser-side code writes `IFormattable f = Tone.Cool;` and `IFormattable g = 0.1f;` into text, and asks `f.ToString("D", null)`
+- **THEN** they print `Cool`, `0.1` and `1`, as in .NET; they printed `cool`, `0.10000000149011612` and `cool`
+
+#### Scenario: An unboxing from an interface
+
+- **WHEN** browser-side code runs `(Tone)c` and `c is Other` over `IComparable c = Tone.Cool;`
+- **THEN** the first gives `Cool` and the second false, as in .NET; the first threw an InvalidCastException and the second answered true
+
+#### Scenario: A member held as Enum
+
+- **WHEN** browser-side code runs `e.HasFlag(Perm.Write)`, `e.CompareTo(Perm.None)` and `e.HasFlag(Tone.Cool)` over `Enum e = Perm.Read | Perm.Write;`
+- **THEN** the first answers true, the second a positive number, and the third throws an ArgumentException naming both enums, as in .NET; the build refused all three

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { box, Boxed, isBoxOf, isDefined, name, SINGLE, unbox, unboxed, unboxEnum, unboxTo, values } from './box';
+import { box, Boxed, compareTo, hasFlag, isBoxOf, isDefined, name, SINGLE, unbox, unboxed, unboxEnum, unboxTo, values } from './box';
 import { Decimal } from './decimal';
-import { equals } from './equals';
+import { equals, equalsInstance } from './equals';
 import { format } from './format';
 import { hash } from './hash';
-import { sameKey } from './key-equality';
+import { equatableCall, sameGeneric, sameKey } from './key-equality';
 
 /** The shapes the compiler writes for `enum Tone { Warm, Cool }`, `enum Other { Small }` and a flags enum. */
 const tone = { names: ['Warm', 'Cool'], keys: ['warm', 'cool'], values: [0, 1], flags: false, digits: 8 };
@@ -124,5 +124,45 @@ describe('a value boxed into object (#552, #768, #954)', () => {
     expect(isBoxOf(box('cool', 'Tone', tone), 'Tone')).toBe(true);
     expect(isBoxOf(box('small', 'Other', other), 'Tone')).toBe(false);
     expect(isBoxOf('cool', 'Tone')).toBe(false);
+  });
+});
+
+/** `Enum e = Tone.Cool`: the calls `Enum` declares, on the box (#2499). */
+describe('a member held as Enum', () => {
+  const high = { names: ['None', 'Low', 'Top'], values: [0, 1, 0x80000000], flags: true, digits: 8, unsigned: true };
+  const long = { names: ['Low', 'Top'], values: [1n, 0x8000000000000000n], flags: true, digits: 16, unsigned: true };
+
+  it('has a flag whose every bit it has, one with no bits and a high one included', () => {
+    expect(hasFlag(box(3, 'Perm', perm), box(2, 'Perm', perm))).toBe(true);
+    expect(hasFlag(box(1, 'Perm', perm), box(3, 'Perm', perm))).toBe(false);
+    expect(hasFlag(box(1, 'Perm', perm), box(0, 'Perm', perm))).toBe(true);
+    expect(hasFlag(box(0x80000001, 'High', high), box(0x80000000, 'High', high))).toBe(true);
+    expect(hasFlag(box(1, 'High', high), box(0x80000000, 'High', high))).toBe(false);
+    expect(hasFlag(box(0x8000000000000001n, 'Long', long), box(0x8000000000000000n, 'Long', long))).toBe(true);
+    expect(hasFlag(box('cool', 'Tone', tone), box('cool', 'Tone', tone))).toBe(true);
+  });
+
+  it('refuses a flag of another enum, a null one and a call through null, as .NET does', () => {
+    expect(() => hasFlag(box(1, 'Perm', perm), box('cool', 'Tone', tone))).toThrow(
+      "The argument type, 'Tone', is not the same as the enum type 'Perm'.",
+    );
+    expect(() => hasFlag(box(1, 'Perm', perm), null)).toThrow("Value cannot be null. (Parameter 'flag')");
+    expect(() => hasFlag(null, box(1, 'Perm', perm))).toThrow('Object reference not set to an instance of an object.');
+  });
+
+  it('compares by its value, after a null, and refuses a value of any other type', () => {
+    const cool = box('cool', 'Tone', tone);
+    expect([compareTo(cool, box('warm', 'Tone', tone)), compareTo(cool, cool), compareTo(cool, null)]).toEqual([1, 0, 1]);
+    expect(compareTo(box('warm', 'Tone', tone), cool)).toBe(-1);
+    expect(() => compareTo(cool, box('small', 'Other', other))).toThrow("The type passed in was 'Other'; the enum type was 'Tone'.");
+    expect(() => compareTo(cool, 'cool')).toThrow("The type passed in was 'System.String'; the enum type was 'Tone'.");
+    expect(() => compareTo(null, cool)).toThrow('Object reference not set to an instance of an object.');
+  });
+
+  it('answers a typed Equals with what it holds, and stays itself where generic code compares boxes', () => {
+    const typed = equatableCall('System.IEquatable<T>|System.Single');
+    expect(equalsInstance(box(0.5, SINGLE), 0.5, typed)).toBe(true);
+    expect(equalsInstance(box(0.5, SINGLE), 0.25, typed)).toBe(false);
+    expect(sameGeneric(box('cool', 'Tone', tone), 'cool')).toBe(false);
   });
 });

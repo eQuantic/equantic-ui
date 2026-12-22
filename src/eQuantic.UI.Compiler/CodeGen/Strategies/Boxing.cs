@@ -9,11 +9,11 @@ using eQuantic.UI.Compiler.CodeGen.Strategies.Types;
 namespace eQuantic.UI.Compiler.CodeGen.Strategies;
 
 /// <summary>
-/// A value C# holds as <c>object</c> whose .NET type the browser cannot read from the value itself (#552, #742,
-/// #768, #954). An enum member is its key (or a flags enum's number) and a float a number there, so a boxing
-/// conversion of either boxes it with its type (<c>utils/box.ts</c>), and an unboxing asks the box. A list and an
-/// array are one JavaScript array with a value tuple, so the conversion of either to <c>object</c> marks it as
-/// compared by reference (<c>utils/marks.ts</c>). Read by <see cref="ValueFlow.Apply"/>, where every conversion
+/// A value C# holds as <c>object</c>, <c>ValueType</c>, <c>Enum</c> or an interface whose .NET type the browser
+/// cannot read from the value itself (#552, #742, #768, #954, #2499). An enum member is its key (or a flags enum's
+/// number) and a float a number there, so a boxing conversion of either boxes it with its type
+/// (<c>utils/box.ts</c>), and an unboxing asks the box. A list and an array are one JavaScript array with a value
+/// tuple, so the conversion of either to <c>object</c> marks it as compared by reference (<c>utils/marks.ts</c>). Read by <see cref="ValueFlow.Apply"/>, where every conversion
 /// the bound tree reports is applied, and by the patterns and the casts that unbox.
 /// <para>
 /// An int and a double, a char and a string, a long and a ulong stay unboxed: boxing every number would cost
@@ -35,22 +35,35 @@ internal static class Boxing
     internal static bool Carries(ITypeSymbol? type) =>
         type?.UnwrapNullable() is { SpecialType: SpecialType.System_Single } or INamedTypeSymbol { TypeKind: TypeKind.Enum };
 
-    /// <summary>Whether <paramref name="type"/> is one a value is boxed into: <c>object</c> or <c>ValueType</c>. An
-    /// interface and <c>Enum</c> keep the value as it is: their calls (<c>HasFlag(Enum)</c>, <c>CompareTo</c>)
-    /// are the value's own lowerings, which read it as the browser holds it.</summary>
+    /// <summary>Whether <paramref name="type"/> is one a value is boxed into: <c>object</c>, <c>ValueType</c>,
+    /// <c>Enum</c> or an interface. A member held as <c>IFormattable</c> or <c>Enum</c> stayed the key the browser
+    /// holds, so it printed <c>cool</c> for <c>Cool</c>, was every other enum and was refused by its own unboxing
+    /// (#2499).</summary>
     internal static bool IsABox(ITypeSymbol? type) =>
-        type?.SpecialType is SpecialType.System_Object or SpecialType.System_ValueType;
+        type is { SpecialType: SpecialType.System_Object or SpecialType.System_ValueType or SpecialType.System_Enum }
+            or { TypeKind: TypeKind.Interface };
 
     /// <summary>
     /// Whether a boxing is an argument a call's own lowering reads by the value's type, which the box would hide
     /// from it: <c>Convert</c>'s <c>object</c> overloads, which read an enum and a nullable as they are written, and
-    /// the BCL's <c>CompareTo(object)</c> (an enum's, a float's), which compares a member by its value. What they answer
-    /// was already .NET's. An app's own <c>CompareTo(object)</c> is handed the box, as .NET hands it.
+    /// the BCL's <c>CompareTo(object)</c> (an enum's, a float's) and an enum's <c>HasFlag(Enum)</c>, which read a member
+    /// by its value. What they answer was already .NET's. Called on a value held as <c>Enum</c>, those two ask the box
+    /// (<c>$eq.enums</c>), so the argument is boxed as C# boxes it, and so is a flag a cast already made an
+    /// <c>Enum</c>. An app's own <c>CompareTo(object)</c> is handed the box, as .NET hands it.
     /// </summary>
     internal static bool ReadThrough(IConversionOperation conversion) =>
-        conversion.Parent is IArgumentOperation { Parent: IInvocationOperation { TargetMethod: var method } }
+        conversion.Parent is IArgumentOperation { Parent: IInvocationOperation { TargetMethod: var method } call }
         && (method.ContainingType.ToDisplayString() == "System.Convert"
-            || method.Name == "CompareTo" && method.ContainingType.ContainingNamespace?.ToDisplayString() == "System");
+            || (method.Name == "CompareTo" || method.Name == "HasFlag" && conversion.IsImplicit)
+                && method.ContainingType.ContainingNamespace?.ToDisplayString() == "System"
+                && !IsHeldAsEnum(Unconverted(call.Instance)?.Type));
+
+    /// <summary>Whether a value of <paramref name="type"/> is an enum's member held as <c>Enum</c>, a box always.</summary>
+    internal static bool IsHeldAsEnum(ITypeSymbol? type) => type?.SpecialType == SpecialType.System_Enum;
+
+    /// <summary>A receiver without the conversion C# applies to it to call a base's method.</summary>
+    private static IOperation? Unconverted(IOperation? receiver) =>
+        receiver is IConversionOperation { IsImplicit: true } conversion ? conversion.Operand : receiver;
 
     /// <summary>Whether a conversion is an argument of <c>object</c>'s statics (<c>Equals</c>, <c>ReferenceEquals</c>),
     /// which compare a list by the type it had before the conversion, or an operand of a reference equality
@@ -129,7 +142,7 @@ internal static class Boxing
     /// <summary>
     /// Whether a type test of <paramref name="typeSyntax"/> (<c>o is Tone</c>, <c>Tone t =&gt;</c>, <c>case float f:</c>)
     /// meets a value boxed here: the type is one a box carries and the pattern's input, as the bound tree types it,
-    /// is <c>object</c> or <c>ValueType</c>. Over its own type, or a nullable one, the value is not boxed.
+    /// is one a value is boxed into (<see cref="IsABox"/>). Over its own type, or a nullable one, the value is not boxed.
     /// </summary>
     internal static bool TestsABox(ExpressionSyntax typeSyntax, ConversionContext context)
     {
@@ -146,7 +159,7 @@ internal static class Boxing
         return IsABox(input);
     }
 
-    /// <summary><c>$eq.isBox(value, type)</c>: the test of a value held as <c>object</c> for an enum or a float.</summary>
+    /// <summary><c>$eq.isBox(value, type)</c>: the test of a boxed value for an enum or a float.</summary>
     internal static string IsBox(ExpressionSyntax typeSyntax, string access, ConversionContext context)
     {
         context.UsedHelpers.Add(Eq.Import);
@@ -155,8 +168,8 @@ internal static class Boxing
 
     /// <summary>
     /// The type of the constant a pattern or a case label compares with, where it is an enum member or a float and
-    /// the value it is compared with is held as <c>object</c>, as the pattern's input or the switch's value types
-    /// it: that value is a box, and the constant is boxed to be compared with it. Null otherwise.
+    /// the value it is compared with is held boxed (<see cref="IsABox"/>), as the pattern's input or the switch's
+    /// value types it: that value is a box, and the constant is boxed to be compared with it. Null otherwise.
     /// </summary>
     internal static ITypeSymbol? BoxedConstant(IOperation? value)
     {

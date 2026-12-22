@@ -1,0 +1,3 @@
+#nullable enable
+const eQuantic.UI.Compiler.CodeGen.Eq.EnumCompareTo = "$eq.enums.compareTo" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.EnumHasFlag = "$eq.enums.hasFlag" -> string!
