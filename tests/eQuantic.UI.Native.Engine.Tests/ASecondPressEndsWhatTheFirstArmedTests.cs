@@ -227,7 +227,7 @@ public class ASecondPressEndsWhatTheFirstArmedTests
     public void ASurfaceBeingDragged_GlidesBackWhenAnotherPressGoesDown_AndReportsNoRelease(float second)
     {
         var released = new List<float>();
-        var host = Open(new Draggable(Filled(200, 100)) { Axis = DragAxis.Horizontal, OnReleased = released.Add },
+        var host = Open(new Draggable(Filled(200, 100), released.Add, DragAxis.Horizontal, min: 0, max: 100),
             Drawn("A", []));
         var before = Shown(host, 16);
 
