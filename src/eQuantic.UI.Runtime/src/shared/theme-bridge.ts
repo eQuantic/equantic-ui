@@ -6,7 +6,7 @@
  * markup. The wire shape mirrors the generated `photonTheme`; the round-trip is pinned in vitest.
  */
 
-import { ColorToken, ThemeValues, TypeStyle, VariantColors, codeTokenColor } from './value-types';
+import { ColorToken, SpaceScale, ThemeValues, TypeStyle, VariantColors, codeTokenColor } from './value-types';
 import type { AppTheme, ShadowSpec } from './value-types';
 import { DataPalette, DivergingScale, StatusScale } from './data-palette';
 import type { SheetTheme } from './sheet-theme';
@@ -20,6 +20,7 @@ import {
   type TokenTuple,
   type TypeTuple,
 } from './theme-slots';
+import { SPACE_STEPS } from './space-steps';
 
 /** The exact JSON `ThemeBridge.SerializeJson` emits into `window.__EQ_THEME__`. */
 export interface ThemeData {
@@ -37,6 +38,8 @@ export interface ThemeData {
   onSelection?: TokenTuple;
   elevations: ReadonlyArray<readonly [number, number, number, TokenTuple]>;
   shape: Record<string, number>;
+  /** The spacing scale, rung by rung, present only when the theme states another grid than the default one. */
+  spacing?: Record<(typeof SPACE_STEPS)[number], number>;
   /** The colour of every kind of code token, by the enum's lowered name. */
   code?: Record<string, TokenTuple>;
   /** The data palette: series and sequential as token lists, diverging as [negative, midpoint,
@@ -137,6 +140,8 @@ export function materializeTheme(data: ThemeData): AppTheme {
     // The theme's own records, as payloads the first read revives; a theme that sends none carries none.
     values: data.values ? ThemeValues.fromPayloads(data.values) : ThemeValues.none,
     disabledOpacity: data.disabledOpacity,
+    // The wire omits the default scale; the theme the browser holds never does.
+    spacing: data.spacing ? new SpaceScale(data.spacing) : SpaceScale.default,
     monoFamily: data.monoFamily ? fontFamily(data.monoFamily) : undefined,
     textFamily: data.textFamily ? fontFamily(data.textFamily) : undefined,
     onSelection: data.onSelection ? token(data.onSelection) : undefined,

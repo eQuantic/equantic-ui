@@ -9,7 +9,7 @@
  */
 
 import { hashesByValue } from '../utils/hash';
-import { ColorToken, EdgeInsets, FluidSize, FontFamily, FontFile, ThemeValues, TypeStyle, type AppTheme } from './value-types';
+import { ColorToken, EdgeInsets, FluidSize, FontFamily, FontFile, SpaceScale, ThemeValues, TypeStyle, type AppTheme } from './value-types';
 import type { HydratableConstructor } from '../utils/hydrate';
 import { exception } from '../utils/exceptions';
 import type { ColorValue } from './nodes';
@@ -1157,6 +1157,7 @@ export class AppThemeExtensions {
     calendar: CalendarTheme | null = null,
     markdown: MarkdownTheme | null = null,
     sortable: SortableTheme | null = null,
+    spacing: SpaceScale | null = null,
     values: readonly object[] | null = null,
   ): AppTheme {
     // A map, so a slot's name is never confused with a member every object inherits; each merge once.
@@ -1186,6 +1187,8 @@ export class AppThemeExtensions {
     let laid: ThemeValues | undefined;
     return new Proxy(theme, {
       get(target, key) {
+        // A scale is one grid and no slot to merge: the one given replaces the theme's whole.
+        if (key === 'spacing') return spacing ?? (Reflect.get(target, key, target) as SpaceScale | undefined) ?? SpaceScale.default;
         if (key === 'values' && values !== null) {
           laid ??= (Reflect.get(target, key, target) as ThemeValues).with(...values);
           return laid;
