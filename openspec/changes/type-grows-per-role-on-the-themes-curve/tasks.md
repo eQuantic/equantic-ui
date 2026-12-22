@@ -47,6 +47,7 @@ The rules of each area are `.github/instructions/vocabulary.instructions.md` (gr
 - [x] 4.4 iOS: `PhotonViewController` computes the Body ratio in single precision and builds `TypeScale.OfPlatform(ratio, size => UIFontMetrics.DefaultMetrics.GetScaledValue(size, traits))` from the traits it read.
 - [x] 4.5 Windows and macOS state `TypeScale.Proportional(…)` of the factor each already read. The app icon's rasterizer and the design host state `TypeScale.None`.
 - [ ] 4.6 Check, on each platform: the Wallet sample with one screen in `MaterialTheme`. Android at a font scale of 2: a BodyM text is laid out at the size 4.2 measured for 14, and the screen keeps its state when the scale changes while the app is in front. iOS at `accessibility-extra-extra-extra-large`: a `Platform` text of 17 is at the size 4.1 measured. Windows on the runner and macOS on this machine: the suites, and a window at a text scale of 1.5 (Windows) through the tester. The A/B on Android: with `TypeScale.Proportional(fontScale)`, the BodyM text is 28dp at a scale of 2 and the check fails.
+  - 2026-12-22: Android and iOS driven, each beside its wrong version (design.md, "The Wallet sample on the two phones"): 26 and 28 on Android, 48 and 53 on iOS. No physical device. Windows' suite runs in the pull request's own CI; a Windows window at 1.5 was not driven.
 
 ## 5. The web
 

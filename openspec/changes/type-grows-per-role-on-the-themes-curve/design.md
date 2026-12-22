@@ -480,6 +480,8 @@ iPhone 17 simulator (iOS 27.0):
 - Android at a font scale of 2, changed while the app was in front: BodyM's 14 is drawn at **26** in a line box of 37.142857 (20 x 26 / 14), where twice
   would be 28; 11, 22, 28 and 45 are drawn at 22, 35, 37.333332 and 51.285713, the platform's own numbers above. The screen kept its state (the tab, a
   switch turned on, a counter at 4) in the same process, and a cold start at 2 gives the same sizes.
+  With the shell handing `TypeScale.Proportional(fontScale)` in its place, the same 14 is drawn at **28** in a box of 40, live and on a cold start, and
+  17, 34 and 45 at 34, 68 and 90, so a check for 26 fails. 11 is 22 either way: twice and the curve agree there, and a check on 11 alone would tell nothing.
 - iOS at `accessibility-extra-extra-extra-large`, changed while the app was in front and again on a cold start: a text of 17 is drawn at **48** in a line
   box of 62.117645, 34 at 95.666664 and 11 at 31, as the function answers above. With the shell handing Body's ratio in its place
   (`TypeScale.Proportional`), 17 is drawn at 53 and 34 at 106, so a check for 48 fails.
