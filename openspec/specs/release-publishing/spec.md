@@ -180,8 +180,8 @@ with the same links and pictures. The rest SHALL be `README.md`.
 
 ### Requirement: A tag's run asks macOS only for what it builds
 
-On a `v*` tag the CI SHALL take a macOS runner only for the jobs that build on a Mac: the macOS
-`build-platform-runtimes`, `build-packages` and the macOS leg of `gate-templates`. `test (macos-latest)` and
+On a `v*` tag the CI SHALL take a macOS runner only for the jobs that build on a Mac: `build-packages` and the
+macOS leg of `gate-templates`. `test (macos-latest)` and
 `samples` SHALL run on Linux under their own names, and SHALL pass only when a CI run of the same commit, on
 a push to main, in the merge queue or by hand on any ref but the tag, and never the tag's own run, passed the
 job of the same name in its latest attempt. While such a run is not completed they SHALL wait and read again. Once every such run has
@@ -194,7 +194,7 @@ SHALL run on Linux. The reader SHALL be exercised on every pull request against 
 #### Scenario: The merge queue proved the commit
 
 - **WHEN** a tag is pushed on a commit whose merge queue's run passed `test (macos-latest)` and `samples`
-- **THEN** both jobs of the tag's run pass on Linux at their first read, and the tag's run takes three macOS
+- **THEN** both jobs of the tag's run pass on Linux at their first read, and the tag's run takes two macOS
   runners at most
 
 #### Scenario: A run by hand gives a commit its proof
