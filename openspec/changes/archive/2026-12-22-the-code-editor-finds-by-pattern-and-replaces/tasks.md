@@ -23,7 +23,7 @@
 
 ## 5. Proof and documentation
 
-- [ ] 5.1 The dashboard sample's code screen finds and replaces, driven in a browser by the keys and the buttons
+- [x] 5.1 The dashboard sample's code screen finds and replaces, driven in a browser by the keys and the buttons
 - [x] 5.2 The wiki's CodeEditor page in its five languages, docs/CODE-EDITOR-PLAN.md, and a ledger entry citing #1120
-- [ ] 5.3 The served runtime's delta, the public API's files, and what the company site says of the editor
-- [ ] 5.4 The change archived before the merge
+- [x] 5.3 The served runtime's delta, the public API's files, and what the company site says of the editor
+- [x] 5.4 The change archived before the merge
