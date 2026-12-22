@@ -284,14 +284,7 @@ public sealed class CodeRename
     /// </summary>
     private void Write(CodeRenameEdits edits)
     {
-        var here = new List<CodeTextEdit>();
-        var elsewhere = new List<CodeDocumentEdit>();
-        foreach (var document in edits.Documents)
-        {
-            if (document.Document is null) here.AddRange(document.Edits);
-            else if (document.Edits.Count > 0) elsewhere.Add(document);
-        }
-        if (CodeTextEdit.InOrder(here, _editor.Document) is not { } ordered)
+        if (CodeEditSet.Of(edits.Documents, _editor.Document) is not { } set)
         {
             Refuse(null);
             Failed?.Invoke(new InvalidOperationException("A rename answered edits that overlap, or that stand outside the document."));
@@ -300,10 +293,7 @@ public sealed class CodeRename
         // Over before the edit is heard, which would end it.
         _request = null;
         End();
-        if (_editor.ReadOnly) return;
-        _editor.Rewrite(ordered);
-        Changed?.Invoke();
-        if (elsewhere.Count > 0) _editor.RequestEdits(elsewhere);
+        _editor.Write(set, () => Changed?.Invoke());
     }
 
     /// <summary>The reasons given so far with <paramref name="reason"/> after them, a line each, or null when nobody

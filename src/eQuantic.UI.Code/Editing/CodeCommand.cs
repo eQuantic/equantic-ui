@@ -281,4 +281,17 @@ public enum CodeCommand
     /// <summary>The name at the caret given another, in a field at it. Claims nothing in a read-only editor, with no
     /// <see cref="CodeRename.Providers"/>, or where the host draws no field (<see cref="CodeRename.HasField"/>).</summary>
     Rename,
+
+    // ---- code actions and formatting (#1122) ------------------------------------------------------------
+
+    /// <summary>What can be done at the caret, listed there: the fixes of a problem, a method taken out. Claims nothing in
+    /// a read-only editor, with no <see cref="CodeActions.Providers"/>, or where the host draws no list
+    /// (<see cref="CodeActions.Enabled"/>).</summary>
+    ShowActions,
+    /// <summary>The whole document formatted. Claims nothing in a read-only editor, or with no
+    /// <see cref="CodeFormatting.Providers"/>.</summary>
+    FormatDocument,
+    /// <summary>Every selection formatted, and the line of a caret with nothing selected. Claims nothing in a read-only
+    /// editor, or with no <see cref="CodeFormatting.Providers"/>.</summary>
+    FormatSelection,
 }

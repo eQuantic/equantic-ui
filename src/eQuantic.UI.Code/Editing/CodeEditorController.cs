@@ -48,6 +48,8 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         Find = new CodeFind(this);
         Occurrences = new CodeOccurrences(this);
         Rename = new CodeRename(this);
+        Actions = new CodeActions(this);
+        Formatting = new CodeFormatting(this);
         // Every editor folds, by its document's indentation until a language service says otherwise (#1119).
         Folding.Check();
     }
@@ -284,6 +286,14 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     /// <see cref="CodeRename.Providers"/>.</summary>
     public CodeRename Rename { get; }
 
+    /// <summary>What can be done at the caret (#1122): the bulb, and the list ⌘. opens. An IDE adds its language service to
+    /// <see cref="CodeActions.Providers"/>.</summary>
+    public CodeActions Actions { get; }
+
+    /// <summary>The formatting of the document and of the selection (#1122). An IDE adds its formatter to
+    /// <see cref="CodeFormatting.Providers"/>.</summary>
+    public CodeFormatting Formatting { get; }
+
     /// <summary>
     /// Raised when the person goes to a place in another document (#1084): a definition or a reference a language
     /// service answered there, gone to by a key, a click or a walk. The editor holds one document and never opens
@@ -302,8 +312,19 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     /// </summary>
     public event Action<IReadOnlyList<CodeDocumentEdit>>? EditRequested;
 
-    /// <summary>Hands <paramref name="edits"/>, in other documents, to the app.</summary>
-    internal void RequestEdits(IReadOnlyList<CodeDocumentEdit> edits) => EditRequested?.Invoke(edits);
+    /// <summary>
+    /// Writes <paramref name="edits"/>: those of this document as one undo step, <paramref name="written"/> to say so, and
+    /// then those of the others to the app, all in one call. An app that saves its files as it writes them has this one's
+    /// new text already. Writes nothing, in any document, in a read-only editor, and answers whether it did.
+    /// </summary>
+    internal bool Write(CodeEditSet edits, Action written)
+    {
+        if (ReadOnly) return false;
+        Rewrite(edits.Here);
+        written();
+        if (edits.Elsewhere.Count > 0) EditRequested?.Invoke(edits.Elsewhere);
+        return true;
+    }
 
     // ---- the view ---------------------------------------------------------------------------------------
 
@@ -396,6 +417,18 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         return null;
     }
 
+    /// <summary>
+    /// Runs <paramref name="change"/>, the primary caret's line kept at the height of the view it stood at, as VS Code keeps
+    /// it when it formats (#1122): lines written above it would push it down under the person's eyes. A view never known
+    /// asks nothing.
+    /// </summary>
+    internal void HoldingTheCaretsLine(Action change)
+    {
+        var height = CaretRect(Caret).Y - _view.Y;
+        change();
+        if (_view.Height > 0) Scroll(MathF.Max(0, CaretRect(Caret).Y - height), null);
+    }
+
     /// <summary>Asks the view to stand where <paramref name="view"/> stood: what closing the go-to field gives
     /// back, down where it scrolls down and across where its width is known. A view never known asks nothing.</summary>
     internal void ScrollTo(Rect view) =>
@@ -432,7 +465,9 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         set
         {
             _readOnly = value;
-            if (value) Completion.Dismiss();
+            if (!value) return;
+            Completion.Dismiss();
+            Actions.Dismiss();
         }
     }
 
@@ -958,22 +993,24 @@ public sealed class CodeEditorController : ICodeSurfaceModel
             Definitions.ClearLink();
             if (Unsay() && key == "Escape" && modifiers == KeyModifiers.None) return true;
         }
+        if (Actions.IsOpen && Actions.Key(key, modifiers)) return true;
         return GoTo.IsOpen ? GoTo.Key(key, modifiers) : CodeKeymap.Handle(this, key, modifiers, convention, clipboard);
     }
 
     /// <inheritdoc />
-    /// <remarks>Read in the order <see cref="HandleKey"/> takes Escape: what was said about nothing found, the
-    /// go-to field, then the keymap.</remarks>
+    /// <remarks>Read in the order <see cref="HandleKey"/> takes Escape: what was said about nothing found, the list of
+    /// what can be done, the go-to field, then the keymap.</remarks>
     public bool ClaimsEscape(KeyboardConvention convention) =>
-        GoTo.NotFound is not null || Rename.Refusal is not null || GoTo.IsOpen
+        GoTo.NotFound is not null || Rename.Refusal is not null || Actions.NothingAt is not null || Actions.IsOpen || GoTo.IsOpen
         || CodeKeymap.Claims(this, KeyChord.Escape, convention);
 
-    /// <summary>Takes down what the editor said at the caret: that nothing was found, or that nothing was renamed.
-    /// Answers whether it said something.</summary>
+    /// <summary>Takes down what the editor said at the caret: that nothing was found, that nothing was renamed, or that
+    /// there is nothing to do there. Answers whether it said something.</summary>
     private bool Unsay()
     {
         var found = GoTo.Unsay();
-        return Rename.Unsay() || found;
+        var refused = Rename.Unsay();
+        return Actions.Unsay() || refused || found;
     }
 
     /// <summary>
@@ -1080,6 +1117,9 @@ public sealed class CodeEditorController : ICodeSurfaceModel
                 return true;
             case CodeCommand.SelectAllMatches: return Find.IsOpen && Find.SelectAll();
             case CodeCommand.Rename: return Rename.Start();
+            case CodeCommand.ShowActions: return Actions.Show();
+            case CodeCommand.FormatDocument: return Formatting.Format();
+            case CodeCommand.FormatSelection: return Formatting.FormatSelection();
             case CodeCommand.NavigateBack: return JumpList.Back();
             case CodeCommand.NavigateForward: return JumpList.Forward();
             case CodeCommand.GoToDefinition: return GoTo.Definition(CodeDefinitionKind.Definition);
@@ -1210,6 +1250,8 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         CodeCommand.ReplaceOne or CodeCommand.ReplaceAll => Find.IsReplacing,
         CodeCommand.SelectAllMatches => Find.IsOpen && Find.Matches.Count > 0,
         CodeCommand.Rename => Rename.CanStart,
+        CodeCommand.ShowActions => Actions.CanShow,
+        CodeCommand.FormatDocument or CodeCommand.FormatSelection => Formatting.CanFormat,
         CodeCommand.NavigateBack => JumpList.CanGoBack,
         CodeCommand.NavigateForward => JumpList.CanGoForward,
         CodeCommand.GoToDefinition or CodeCommand.GoToDeclaration or CodeCommand.GoToTypeDefinition
@@ -1402,6 +1444,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         History.Break();
         TabMovesFocus = false;
         Rename.CodeFocusChanged(focused);
+        Actions.CodeFocusChanged(focused);
         if (focused) return;
         // A list and a card belong to the editor being typed in, and this one no longer is; so does a
         // chord half typed, what was said about nothing found, and a link whose ⌘ may be released elsewhere.
@@ -1435,6 +1478,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
                 // where the person pointed (#1083), and takes down what was said about nothing found (#1084).
                 GoTo.Dismiss();
                 Rename.Dismiss();
+                Actions.Close();
                 Unsay();
                 // A press closes a card, as it does in every editor, even one that leaves the caret
                 // where it was, and ends a chord half typed.
@@ -3505,19 +3549,16 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     /// Writes every one of <paramref name="rewrites"/>, which are in document order and never overlap, as one undo
     /// step, the primary caret where its text went and the others gone (#1120). Up to a thousand are an edit each,
     /// which carries a mark between two of them exactly; more are one edit over the stretch they span, which writes
-    /// the same text and leaves the marks inside it to the next answer, as VS Code's large replacement does.
+    /// the same text and leaves the marks inside it to the next answer, as VS Code's large replacement does. With
+    /// <paramref name="everyCaret"/> the other carets go where their text went too, as after a formatting (#1122).
     /// </summary>
-    internal bool Rewrite(IReadOnlyList<CodeTextEdit> rewrites)
+    internal bool Rewrite(IReadOnlyList<CodeTextEdit> rewrites, bool everyCaret = false)
     {
         if (ReadOnly || rewrites.Count == 0) return false;
-        // Last first, so each is made where it was found: nothing before it has moved.
-        var kept = _selection;
-        for (var i = rewrites.Count - 1; i >= 0; i--)
-        {
-            var carried = new CodeEdit(rewrites[i].Range, "", rewrites[i].Text, kept, kept, false).Carry(kept);
-            // A caret inside a match stays a caret, after what was written: carried as a range, it selected it.
-            kept = kept.IsEmpty ? new CodeRange(carried.End) : carried;
-        }
+        var kept = Carried(_selection, rewrites);
+        var others = new List<CodeRange>();
+        if (everyCaret)
+            foreach (var other in _others) others.Add(Carried(other.Selection, rewrites));
         return AsOneStep(() =>
         {
             var any = false;
@@ -3528,9 +3569,24 @@ public sealed class CodeEditorController : ICodeSurfaceModel
             if (!any) return false;
             // Only once something is written: with nothing to write, every caret stays where it is.
             _others.Clear();
+            foreach (var other in others) _others.Add(new CodeCaret(OnElementEdges(other), -1));
             Select(kept, keepCell: false);
+            Merge();
             return true;
         });
+    }
+
+    /// <summary>Where <paramref name="selection"/> goes as every one of <paramref name="rewrites"/> is written.</summary>
+    private static CodeRange Carried(CodeRange selection, IReadOnlyList<CodeTextEdit> rewrites)
+    {
+        // Last first, so each is made where it was found: nothing before it has moved.
+        for (var i = rewrites.Count - 1; i >= 0; i--)
+        {
+            var carried = new CodeEdit(rewrites[i].Range, "", rewrites[i].Text, selection, selection, false).Carry(selection);
+            // A caret inside a match stays a caret, after what was written: carried as a range, it selected it.
+            selection = selection.IsEmpty ? new CodeRange(carried.End) : carried;
+        }
+        return selection;
     }
 
     /// <summary>Has the bar look for <paramref name="search"/>. False with the bar closed, whose toggles no key

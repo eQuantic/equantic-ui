@@ -84,8 +84,12 @@ public sealed class CodeDiagnostics
 
     /// <summary>The problems at <paramref name="position"/>: those whose range holds it, its ends
     /// included, the worst first.</summary>
-    public IReadOnlyList<CodeDiagnostic> At(CodePosition position) =>
-        _items.Where(problem => problem.Range.Start <= position && position <= problem.Range.End)
+    public IReadOnlyList<CodeDiagnostic> At(CodePosition position) => Over(new CodeRange(position));
+
+    /// <summary>The problems <paramref name="range"/> touches, its ends and theirs included, the worst first: what a code
+    /// action is asked to fix (#1122).</summary>
+    internal IReadOnlyList<CodeDiagnostic> Over(CodeRange range) =>
+        _items.Where(problem => problem.Range.Start <= range.End && range.Start <= problem.Range.End)
             .OrderByDescending(problem => (int)problem.Severity)
             .ThenBy(problem => problem.Range.Start.Line)
             .ThenBy(problem => problem.Range.Start.Column)

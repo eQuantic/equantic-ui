@@ -234,6 +234,11 @@ public static class CodeKeymap
             // ---- the card and the problems: ⌘K ⌘I shows the card at the caret, and F8 and ⇧F8 walk the
             // problems.
             new(new KeyChord("i", command), CodeCommand.HoverShow) { First = new KeyChord("k", command) },
+            // What can be done at the caret, and the formatting (#1122). ⇧⌥F in both conventions: VS Code's other choice,
+            // Ctrl+Shift+I, opens a browser's developer tools.
+            Bind(".", command, CodeCommand.ShowActions),
+            Bind("f", shift | alt, CodeCommand.FormatDocument),
+            new(new KeyChord("f", command), CodeCommand.FormatSelection) { First = new KeyChord("k", command) },
             Bind("F8", none, CodeCommand.ProblemNext),
             Bind("F8", shift, CodeCommand.ProblemPrevious),
 
