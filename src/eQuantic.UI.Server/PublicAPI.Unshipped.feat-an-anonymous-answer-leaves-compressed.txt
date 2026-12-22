@@ -1,6 +1,0 @@
-#nullable enable
-eQuantic.UI.Server.CompressionBuilder
-eQuantic.UI.Server.CompressionBuilder.AllowCookies(params string![]! names) -> eQuantic.UI.Server.CompressionBuilder!
-eQuantic.UI.Server.CompressionBuilder.AssetsOnly() -> eQuantic.UI.Server.CompressionBuilder!
-eQuantic.UI.Server.UIOptions.Compression.get -> eQuantic.UI.Server.CompressionBuilder!
-eQuantic.UI.Server.UIOptions.ConfigureCompression(System.Action<eQuantic.UI.Server.CompressionBuilder!>! configure) -> eQuantic.UI.Server.UIOptions!
