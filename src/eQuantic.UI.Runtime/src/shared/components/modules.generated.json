@@ -241,6 +241,7 @@
     "DateTimePicker": "DateTimePicker",
     "Dialog": "Dialog",
     "DialogAction": "DialogAction",
+    "DirectionalStep": "DirectionalStep",
     "Divider": "Divider",
     "DragItem": "zone-nodes",
     "Drawer": "Drawer",

@@ -30,13 +30,7 @@ public class DraggableTests
                 Background = context.Theme.Surface,
             });
 
-            return new Draggable(child, offset => Released = offset)
-            {
-                Axis = Axis,
-                Min = -96,
-                Max = 96,
-                RestOffset = Rest,
-            };
+            return new Draggable(child, offset => Released = offset, axis: Axis, min: -96, max: 96, restOffset: Rest);
         }
     }
 
@@ -226,16 +220,14 @@ public class DraggableTests
         public override VisualNode Build(ComponentContext context)
         {
             var child = new Box(new BoxStyle { Width = SizeValue.Fill, Height = 60 });
-            return new Draggable(child)
-            {
-                Axis = DragAxis.Horizontal,
-                Normalized = true,
-                Follows = false,
-                Min = 0,
-                Max = 1,
-                RestOffset = 0.5f,
-                OnMoved = offset => Moved = offset,
-            };
+            return new Draggable(child,
+                axis: DragAxis.Horizontal,
+                min: 0,
+                max: 1,
+                restOffset: 0.5f,
+                onMoved: offset => Moved = offset,
+                normalized: true,
+                follows: false);
         }
     }
 
