@@ -74,7 +74,7 @@ public sealed class ServerEventsBuilder
         return this;
     }
 
-    /// <summary>Overrides the limits read from <c>EQuantic:ServerEvents</c>.</summary>
+    /// <summary>Overrides the limits read from <c>Eq:ServerEvents</c>.</summary>
     public ServerEventsBuilder Configure(Action<ServerEventsOptions> configure)
     {
         ArgumentNullException.ThrowIfNull(configure);

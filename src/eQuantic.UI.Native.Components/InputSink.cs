@@ -200,11 +200,14 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
         regions.Pointer?.Answers();
         // A control with nothing to DO is not somewhere Tab should ever land — disabled, or a
         // handler-less pressable that only exists as another control's visual — and neither is one
-        // that may not take the keyboard (Pressable.CanRequestFocus). Scrolled out of sight is NOT
-        // the same thing: see FocusStop.
+        // that may not take the keyboard (Pressable.CanRequestFocus). A pressable that lent itself to
+        // the control it holds is that control, and does what the control does (#2494): one with no
+        // press of its own, around a button that has one, is the button's stop, and one around a control
+        // that may not take the keyboard is none. Scrolled out of sight is NOT the same thing: see
+        // FocusStop.
         var placed = region with { Bounds = Place(region.Bounds), Drawn = Place(region.Drawn) };
-        if (!suppressFocusStops && !region.Node.Disabled && region.Node.OnPressed is not null
-            && region.Node.CanRequestFocus)
+        if (!suppressFocusStops && !region.Node.Disabled && region.TakesKeyboard
+            && (region.Node.OnPressed is not null || region.Lent is { Runs: true }))
             AddStop(new FocusStop(region.Id, region.Element, region.Node, null, placed.Bounds), region.Bounds);
         if (!Visible(placed.Bounds)) return;
         Note(regions.Hits, regions.Hits.Count, region.Bounds, region.Drawn);
