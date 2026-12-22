@@ -465,6 +465,17 @@ export function ilogb(x: number): number {
   return mantissa.toString(2).length - 1 - 1074;
 }
 
+/** x · 2^n rounded once (.NET ScaleB). The power of two goes in by steps, since 2^n alone may be past
+ * what a double holds where the answer is not (#2712), and a step down stops 2^53 short of the smallest
+ * normal double, so only the last one rounds. No double is left standing past the third step. */
+export function scaleB(x: number, n: number): number {
+  let left = Math.max(-2907, Math.min(n, 3069));
+  let scaled = x;
+  for (; left > 1023; left -= 1023) scaled *= 2 ** 1023;
+  for (; left < -1022; left += 969) scaled *= 2 ** -969;
+  return scaled * 2 ** left;
+}
+
 /** a·b + c with ONE rounding (.NET FusedMultiplyAdd) — TwoProduct/TwoSum over Veltkamp splits,
  * so the product's low bits survive into the sum instead of rounding away first. */
 export function fma(a: number, b: number, c: number): number {
@@ -511,7 +522,7 @@ export function pow(x: number, y: number): number {
 
   // The base between 1 and 2, whose power neither overflows nor loses a product's low half.
   const exponent = ilogb(x);
-  let base = x / Math.pow(2, exponent);
+  let base = scaleB(x, -exponent);
   let baseLost = 0;
   let power = 1;
   let powerLost = 0;
@@ -529,9 +540,7 @@ export function pow(x: number, y: number): number {
     base = square + lost;
     baseLost = lost - (base - square);
   }
-  // The base's power of two goes back in halves, since the whole of it may not fit a double.
-  const half = Math.trunc((exponent * y) / 2);
-  return power * Math.pow(2, half) * Math.pow(2, exponent * y - half);
+  return scaleB(power, exponent * y);
 }
 
 /**

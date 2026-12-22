@@ -6,10 +6,12 @@ import {
   hypotSingle,
   ieeeRemainder,
   logBase,
+  pow,
   round,
   roundSingle,
   roundSingleWithMode,
   roundWithMode,
+  scaleB,
 } from './dotnet-math';
 import { typesOf } from './exceptions';
 
@@ -80,9 +82,15 @@ describe("round (banker's rounding, like .NET Math.Round)", () => {
 
 describe('the overload with a mode and no digits reads the mode first, as .NET does', () => {
   it('throws for a mode that is not one, even where the value is not rounded', () => {
-    expect(thrownType(() => roundWithMode(Infinity, 'sideways' as never))).toBe('System.ArgumentException');
-    expect(thrownType(() => roundWithMode(1e17, 'sideways' as never))).toBe('System.ArgumentException');
-    expect(thrownType(() => roundSingleWithMode(1e9, 'sideways' as never))).toBe('System.ArgumentException');
+    expect(thrownType(() => roundWithMode(Infinity, 'sideways' as never))).toBe(
+      'System.ArgumentException',
+    );
+    expect(thrownType(() => roundWithMode(1e17, 'sideways' as never))).toBe(
+      'System.ArgumentException',
+    );
+    expect(thrownType(() => roundSingleWithMode(1e9, 'sideways' as never))).toBe(
+      'System.ArgumentException',
+    );
   });
 
   it('leaves the digits overload returning such a value unread, as .NET does', () => {
@@ -229,6 +237,80 @@ describe('the min/max tie and NaN rules', () => {
     expect(minNumber(3, NaN)).toBe(3);
     expect(maxMagnitudeNumber(NaN, 3)).toBe(3);
     expect(minMagnitudeNumber(-5, NaN)).toBe(-5);
+  });
+});
+
+describe('a power (#2671)', () => {
+  it('is the double nearest a whole power of a whole number', () => {
+    // A BigInt holds the power whole, and Number() rounds it once.
+    const off: string[] = [];
+    for (let x = 2; x <= 40; x++)
+      for (let y = 2; y <= 60; y++)
+        if (pow(x, y) !== Number(BigInt(x) ** BigInt(y))) off.push(`${x}^${y}`);
+    expect(off).toEqual([]);
+  });
+
+  it('is the power of ten its digits write, up to the last a double holds', () => {
+    const off: number[] = [];
+    for (let y = 0; y <= 309; y++) if (pow(10, y) !== Number(`1e${y}`)) off.push(y);
+    expect(off).toEqual([]);
+  });
+
+  it('rounds once for a base with a fraction, and keeps its sign', () => {
+    expect(pow(Math.PI, 12)).toBe(924269.1815233737); // 924269.1815233739 where every step rounds
+    expect(pow(-Math.PI, 13)).toBe(-pow(Math.PI, 13));
+    expect(pow(1.01, 365)).toBe(37.78343433288728);
+  });
+
+  it('comes back to a range the base left', () => {
+    expect(pow(1e-200, 3)).toBe(0);
+    expect(pow(1.7976931348623157e308, 3)).toBe(Infinity);
+    expect(pow(-1e200, 3)).toBe(-Infinity);
+    expect(pow(2, 1000)).toBe(2 ** 500 * 2 ** 500);
+    expect(pow(0.5, 1000)).toBe(1 / (2 ** 500 * 2 ** 500));
+  });
+
+  it('answers 1 where .NET does and JavaScript answers NaN', () => {
+    expect(pow(1, NaN)).toBe(1);
+    expect(pow(-1, Infinity)).toBe(1);
+    expect(pow(-1, -Infinity)).toBe(1);
+    expect(pow(2, NaN)).toBeNaN();
+    expect(pow(NaN, 0)).toBe(1);
+  });
+
+  it('leaves a negative, a fractional and a zero base to the engine', () => {
+    expect(pow(2, -3)).toBe(0.125);
+    expect(pow(2, 0.5)).toBe(Math.SQRT2);
+    expect(pow(-8, 1 / 3)).toBeNaN();
+    expect(Object.is(pow(-0, 3), -0)).toBe(true);
+    expect(pow(0, -1)).toBe(Infinity);
+  });
+});
+
+describe('a scale by a power of two (#2712)', () => {
+  it('holds where the power alone does not', () => {
+    expect(scaleB(5e-324, 1074)).toBe(1);
+    expect(scaleB(1e-300, 1100)).toBe(1.3582985290493859e31);
+    expect(scaleB(1.7976931348623157e308, -2098)).toBe(5e-324);
+    expect(scaleB(3, -1075)).toBe(1e-323);
+  });
+
+  it('keeps a zero, an infinity and NaN, and leaves the range where the answer does', () => {
+    expect(scaleB(0, 2000)).toBe(0);
+    expect(Object.is(scaleB(-0, 2000), -0)).toBe(true);
+    expect(scaleB(Infinity, -2000)).toBe(Infinity);
+    expect(scaleB(NaN, 3)).toBeNaN();
+    expect(scaleB(1.5, 1024)).toBe(Infinity);
+    expect(scaleB(-1, 2147483647)).toBe(-Infinity);
+    expect(scaleB(1, -2147483648)).toBe(0);
+  });
+
+  it('rounds once on its way below the smallest normal double', () => {
+    // Just past the middle between 0 and the smallest double. A first step of 2^-1022 would leave it a
+    // subnormal, rounded onto the middle, and the second would take the even side of it: 0.
+    expect(scaleB((1 + 2 ** -52) * 2 ** -52, -1023)).toBe(5e-324);
+    expect(scaleB(1 + 2 ** -52, -1075)).toBe(5e-324);
+    expect(scaleB(1, -1075)).toBe(0); // the middle itself goes to the even one
   });
 });
 

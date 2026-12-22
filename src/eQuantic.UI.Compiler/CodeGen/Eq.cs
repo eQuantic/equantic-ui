@@ -106,6 +106,8 @@ public static class Eq
     public const string RoundSingleWithMode = "$eq.math.roundSingleWithMode";
     /// <summary>Math.Pow, a whole power rounded once: an engine may multiply it out and round at every step.</summary>
     public const string Pow = "$eq.math.pow";
+    /// <summary>Math.ScaleB: the power of two alone may be past what a double holds where the answer is not.</summary>
+    public const string ScaleB = "$eq.math.scaleB";
     /// <summary>A checked arithmetic result — the value, or the OverflowException C# throws.</summary>
     public const string Checked = "$eq.num.checked";
     /// <summary>C#'s integer <c>/</c> for a width a plain number carries: the throws .NET throws for a

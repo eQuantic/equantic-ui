@@ -356,7 +356,7 @@ public class PrimitiveStaticStrategy : IExpressionIrStrategy
                 // .NET's formula: MultiplyAddEstimate(v1, 1 - t, v2 * t) — fused wherever the host
                 // has FMA, which is every host this SDK runs on.
                 "Lerp" => "$eq.math.fma({0}, 1 - {2}, {1} * {2})",
-                "ScaleB" => "({0} * Math.pow(2, {1}))",
+                "ScaleB" => $"{Eq.ScaleB}({{0}}, {{1}})",
                 "RootN" => "$eq.math.rootN({0}, {1})",
                 // Native = the platform's plain comparison; no NaN promises to keep.
                 "MaxNative" => "Math.max({0}, {1})",

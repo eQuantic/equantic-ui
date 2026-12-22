@@ -68,6 +68,24 @@ public class PowerConformanceTests
         ConformanceRunner.AssertStatementsSameAsDotNet(statements);
     }
 
+    /// <summary>`Math.ScaleB` crossed as `x * Math.pow(2, n)`, and 2^n alone leaves what a double holds past 1023 or below
+    /// -1074, where the answer may not (#2712).</summary>
+    [SkippableTheory]
+    [InlineData("return Math.ScaleB(5E-324, 1074) + \"|\" + Math.ScaleB(1E-300, 1100) + \"|\" + Math.ScaleB(1.5, 1024);")]
+    [InlineData("return Math.ScaleB(1.7976931348623157E+308, -2098) + \"|\" + Math.ScaleB(3, -1075) + \"|\" + Math.ScaleB(1, -1075);")]
+    [InlineData("return Math.ScaleB(0, 2000) + \"|\" + 1 / Math.ScaleB(-0.0, 2000) + \"|\" + Math.ScaleB(double.PositiveInfinity, -2000) + \"|\" + Math.ScaleB(double.NaN, 3);")]
+    [InlineData("return Math.ScaleB(1, int.MaxValue) + \"|\" + Math.ScaleB(-1, int.MaxValue) + \"|\" + Math.ScaleB(1, int.MinValue);")]
+    // Below the smallest normal double it rounds once: a first step that stopped among the subnormals would round twice.
+    [InlineData("return Math.ScaleB(1.0000000000000002 / 4503599627370496, -1023) + \"|\" + Math.ScaleB(1.0000000000000002, -1075);")]
+    [InlineData("var answers = new List<double>(); for (var n = -1080; n <= -960; n++) answers.Add(Math.ScaleB(1.3333333333333333, n) + Math.ScaleB(1.7976931348623157E+308, n - 1023)); return answers;")]
+    [InlineData("return MathF.ScaleB(0f, 2000) + \"|\" + MathF.ScaleB(1.1f, 127) + \"|\" + MathF.ScaleB(1.1f, -149) + \"|\" + float.ScaleB(float.PositiveInfinity, -2000);")]
+    [InlineData("return Math.ScaleB(n: 1074, x: 5E-324) + \"|\" + double.ScaleB(3.0, 4);")]
+    public void AScale_MatchesDotNet(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertStatementsSameAsDotNet(statements);
+    }
+
     /// <summary>The double nearest a whole power, a middle going to the even one: the base's digits multiplied out as an
     /// integer, and cut to the 53 a double holds.</summary>
     private static double Nearest(double x, int y)
