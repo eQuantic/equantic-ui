@@ -15,9 +15,9 @@ namespace eQuantic.UI.Compiler.CodeGen.Strategies.Types;
 /// place. The collections' indexers are the twin's <c>item</c> (<see cref="CarriesIndexer"/>).
 /// <para>
 /// What the twin does not carry is refused by the build, never sent to the browser to fail there: the captures of
-/// a repeated group, which the browser's engine does not keep; a span, which JavaScript does not have; the match
-/// timeout, which it cannot enforce; the cache's size; the collections' synchronization; and a method that writes
-/// into an out argument. Writing <c>Regex.IsMatch(s, p)</c> as JavaScript's <c>new RegExp(p).test(s)</c> read
+/// a repeated group, which the browser's engine does not keep; a span, which JavaScript does not have; reading the
+/// match timeout, which it cannot enforce, and which an overload that takes one accepts; the cache's size; the
+/// collections' synchronization; and a method that writes into an out argument. Writing <c>Regex.IsMatch(s, p)</c> as JavaScript's <c>new RegExp(p).test(s)</c> read
 /// the pattern as JavaScript reads it, and every other member passed the build to fail in the browser.
 /// </para>
 /// </summary>
@@ -93,13 +93,15 @@ public class RegexStrategy : ConversionStrategyBase
     {
         null => "this member",
         IPropertySymbol { Name: "Captures" } => "the captures of a repeated group, which the browser's engine does not keep",
-        IPropertySymbol { Name: "MatchTimeout" or "InfiniteMatchTimeout" } => "the match timeout, which the browser cannot enforce",
+        IPropertySymbol { Name: "MatchTimeout" } or IFieldSymbol { Name: "InfiniteMatchTimeout" } =>
+            "the match timeout, which the browser cannot enforce",
         IPropertySymbol { Name: "CacheSize" } => "the cache's size",
         IPropertySymbol { Name: "IsReadOnly" or "IsSynchronized" or "SyncRoot" } => "a collection's synchronization",
         IMethodSymbol { Name: "EnumerateMatches" or "EnumerateSplits" or "ValueMatch" } =>
             "a match over a span, which JavaScript does not have",
         IMethodSymbol { Name: "Synchronized" or "CopyTo" or "CompileToAssembly" or "TryGetValue" } =>
             $"{symbol.ContainingType.Name}.{symbol.Name}",
+        IPropertySymbol { Type.Name: "ReadOnlySpan" } => "a span, which JavaScript does not have",
         IMethodSymbol method when method.Parameters.Any(parameter => parameter.Type.Name is "ReadOnlySpan" or "Span") =>
             "a span, which JavaScript does not have",
         _ => null,

@@ -227,8 +227,8 @@ public class RegexTwinTests
     /// <summary>
     /// The shapes .NET's backtracking engine makes atomic ahead of a word boundary where its <c>NonBacktracking</c>
     /// engine does not, measured in #1131: a loop of <c>\W</c> before a <c>\B</c>, and a loop of a negated class
-    /// before a <c>\b</c>. A pattern with a backreference has no <c>NonBacktracking</c> answer to compare, so the
-    /// shape is read from the pattern.
+    /// before a <c>\b</c>. A pattern with a backreference has no <c>NonBacktracking</c> answer to compare, so there, and
+    /// only there, the shape is read from the pattern.
     /// </summary>
     private static bool AtomicAheadOfABoundary(string pattern) =>
         Regex.IsMatch(pattern, @"\\W[+*{].*\\B") || Regex.IsMatch(pattern, @"\[\^[^\]]*\][+*{].*\\b");
@@ -257,7 +257,9 @@ public class RegexTwinTests
               return matches.join(' ') + ' | ' + regex.replace(text, '<$&>') + ' | ' + regex.split(text).join('/')
                 + ' | ' + attempt(() => regex.replace(text, replacement)) + ' | ' + regex.getGroupNames().join(',');
             }));
-          } catch {
+          } catch (error) {
+            // The twin's own refusal, and nothing else: any other error is the twin failing.
+            if (error?.name !== 'NotSupportedException') throw error;
             return 'unsupported';
           }
         });
@@ -310,7 +312,11 @@ public class RegexTwinTests
                     Matched = tally.Matched + (threw || dotnet.Contains("||  | ") ? 0 : 1),
                 };
                 if (dotnet == answer) continue;
-                if (OnDotNetWithoutBacktracking(one) == answer || AtomicAheadOfABoundary(one.Pattern))
+                // Where its other engine takes the pattern, that engine's answer decides. The shape decides where it does not,
+                // for a pattern .NET and the twin both take: an error is never an engine's choice.
+                var other = OnDotNetWithoutBacktracking(one);
+                var bothTake = !threw && !answer.Contains("|| error: ");
+                if (other == answer || (bothTake && other.Contains("|| error: NotSupportedException: ") && AtomicAheadOfABoundary(one.Pattern)))
                 {
                     // .NET's own engines disagree here, and the twin's answer is the documented one.
                     tally = tally with { Disagreeing = tally.Disagreeing + 1 };

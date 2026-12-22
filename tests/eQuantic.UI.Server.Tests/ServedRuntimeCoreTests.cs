@@ -127,7 +127,7 @@ public class ServedRuntimeCoreTests
     [Fact]
     public void TheSplitGuard_FailsOnAChunkOneEntryTookOut_AndPassesOnOneTwoOthersShare()
     {
-        // The core reads culture and nodes. Button reads both, and Regex reads culture alone, or both.
+        // The core reads culture, nodes and ids. Button reads the first two, and Regex reads one of the three, or two.
         static string Metafile(string regex) => $$"""
             { "inputs": {},
               "outputs": {
@@ -144,6 +144,13 @@ public class ServedRuntimeCoreTests
         var split = RuntimeMetafile.Parse(Metafile("""{ "path": "./chunks/culture.js", "kind": "import-statement" }"""));
         split.CoreOutputsSplitBy(new HashSet<string> { "./regex.js" }).Should().Equal("./chunks/culture.js and ./chunks/nodes.js");
         split.CoreOutputsSplitBy(new HashSet<string>()).Should().BeEmpty("the entry counts as any other when it is not asked about");
+
+        var both = RuntimeMetafile.Parse(Metafile("""{ "path": "./chunks/culture.js", "kind": "import-statement" }, { "path": "./chunks/nodes.js", "kind": "import-statement" }"""));
+        both.CoreOutputsSplitBy(new HashSet<string> { "./regex.js" }).Should().BeEmpty("the entry reaches both, so it did not part them");
+
+        // What the core alone read was in its own output, until the entry that reads it too took it out.
+        var offTheCore = RuntimeMetafile.Parse(Metafile("""{ "path": "./chunks/ids.js", "kind": "import-statement" }"""));
+        offTheCore.CoreOutputsSplitBy(new HashSet<string> { "./regex.js" }).Should().Equal("./chunks/ids.js and ./runtime.js");
     }
 
     private static HashSet<string> LibraryInterfaces()
