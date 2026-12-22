@@ -56,14 +56,27 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     private ContentStyle? _content;
 
     /// <summary>
-    /// The theme whose faces are in effect where the node being measured stands (#2300): the nearest
-    /// <see cref="Theme"/> above it, and the host's at the root. A text, a run or a field that names no face
+    /// The theme whose faces are in effect where the node being measured stands (#2300), and whose spacing scale
+    /// (<see cref="Spacing"/>): the nearest <see cref="Theme"/> above it, and the host's at the root. A text, a run or a field that names no face
     /// is measured in this theme's, while its ROLE is cut by the host's (<see cref="LayoutContext.Theme"/>).
     /// A field beside <see cref="_content"/>, for the same reasons: it changes only where a <see cref="Theme"/>
     /// stands, it is set around that node's child and restored after it, and a root measured on its own
     /// starts from the theme where it stands (<see cref="MeasureRoot"/>).
     /// </summary>
     private IAppTheme _faces;
+
+    /// <summary>
+    /// The spacing scale in effect where the node being measured stands (#2448): the scale of the theme whose faces are
+    /// in effect, the host's at the root and the nearest <see cref="Theme"/>'s under one, put back after it. Read from
+    /// that theme rather than held beside it, so the two cannot disagree about which section a node stands in, and by
+    /// every walk of this visitor, the intrinsic ones included, since they are its methods.
+    /// </summary>
+    internal SpaceScale Spacing => _faces.Spacing;
+
+    /// <summary>The dp a distance is where the node being measured stands: a literal is itself, a step is the rung of the
+    /// scale in effect (<see cref="Spacing"/>). The measure records what it resolves, so the paint and the host read
+    /// resolved geometry and never a <see cref="Space"/>.</summary>
+    internal float Resolve(Space space) => Spacing.Resolve(space, new LayoutMetrics { WindowWidth = _ctx.WindowWidth });
 
     internal MeasureVisitor(LayoutContext context)
     {
@@ -152,7 +165,7 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     // Spec S6: an AdaptiveNode IS its resolved variant on native — the other variants never measure,
     // never paint (the web keeps them, CSS-gated). A line and a grid lay out the arm in its place
     // (LaidOutChildren); every other parent measures the node through this door, a Stack included,
-    // which reads the arm off the node it measured (PositionedOf).
+    // which asks the arm whether it is a Positioned (BuiltAt).
     public LayoutNode Visit(AdaptiveNode node, MeasureState s) =>
         Measure(_ctx.ArmOf(node), s.Constraints, _ctx, s.At?.ChildAt(_ctx.ArmSlotOf(node)));
 
@@ -405,8 +418,8 @@ internal sealed partial class MeasureVisitor : IVisualNodeVisitor<MeasureState, 
     public LayoutNode Visit(Flexible node, MeasureState s) =>
         MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
 
-    // Loop motion is layout-transparent: the offset is a REALIZE-time transform (spec §06 —
-    // transform-only frames never re-lay-out).
+    // Loop motion is layout-transparent: the offset, the scale and the opacity are resolved at REALIZE time (spec §06,
+    // frames that only move never re-lay-out), and the child takes the stretch its parent gives, as it would alone (#713).
     public LayoutNode Visit(LoopMotion node, MeasureState s) =>
         MeasureWrapper(node, node.Child, s.Constraints, _ctx, s.At);
 

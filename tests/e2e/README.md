@@ -74,6 +74,23 @@ The sample's `/uploads` page sends files through `FileUpload` to the real upload
    nothing reaches the endpoint.
 3. **The server's own refusal reaches the row in its words**: a creation answered 413 shows its body.
 
+### `space-scope.spec.ts`
+
+The spacing scale a theme states (#2448), read on the hydration site's `/spacing` page, which holds a section under
+a theme on a 6dp grid, a section nested in it that goes back to the default grid, and text outside both. It runs
+with its own config, `npm run test:space` (`playwright.space.config.ts`, `E2E_SPACE_PORT` for another port), since
+the dashboard config's server does not hold the page. Each case reads COMPUTED values, once on the markup the server
+drew (scripts off) and once after the runtime has adopted the page:
+
+1. **A step resolves against the nearest scale**: `--eq-space-s4` is 16px at `:root`, 24px inside the section,
+   16px in the nested default section and 16px in the text outside, with the other nine rungs alongside it, and a
+   probe padded by `var(--eq-space-s4)` at each label measures that scale's pixels.
+2. **The scopes are the sections' own elements**: two elements carry the `eq-space-scope` marker, the text outside
+   neither.
+
+CI does not run Playwright (no job serves a site to it); `HydrationAssertTests` in `eQuantic.UI.Testing.Tests` serves
+the same page in-process and holds its hydration and its two scopes.
+
 ### `contrast.spec.ts`
 
 Contrast levels (#340): the browser reads the system's setting as `prefers-contrast: more`, emulated
@@ -170,7 +187,7 @@ The keyboard focus moved from code, and one walk for Tab (#1897):
 
 The sample's `/frames` page, at `localhost`, frames the same app at `127.0.0.1`, which the browser treats as
 another site (#2078). The framed page talks through `IFrameHost` to the origins the app allows
-(`EQuantic:FrameHost:AllowedOrigins`, set by the config to the server's own port at `localhost`), and the
+(`Eq:FrameHost:AllowedOrigins`, set by the config to the server's own port at `localhost`), and the
 frame hears only the origin it framed:
 
 1. **The framed page posts select, the frame hears it with its origin, and refresh goes back**: a press in
@@ -179,12 +196,25 @@ frame hears only the origin it framed:
 2. **A message from any other window or origin is dropped on both sides**: what each page posts to its own
    window is heard by neither, while a real message each way still is.
 3. **A framing page of an origin the app does not allow is neither heard nor heard from**: served at
-   `127.0.0.1`, which may frame the pages (`EQuantic:ContentSecurityPolicy:FrameAncestors`) and is no frame
+   `127.0.0.1`, which may frame the pages (`Eq:ContentSecurityPolicy:FrameAncestors`) and is no frame
    host, the page hears nothing, and the framed page hears nothing from it.
 4. **Outside a frame the framed page says so, and its post goes nowhere**: the server renders it unframed,
    and a press sends nothing.
 
 `E2E_PORT` runs the server on another port, beside another checkout's.
+
+### `loop-motion.spec.ts`
+
+The `/layout` screen's last section (#713) has a live dot whose ring pulses and a typing line whose three dots fade in
+turn. The browser's compositor runs them, so each test asks it: the animations are paused at a time, and the computed
+style is read:
+
+1. **A ring pulses about the centre of its dot, on the curve Photon draws it on**: at five moments of the period the
+   scale and the opacity are the ones `CurveSimulation` gives, and the ring's centre has not moved.
+2. **Three dots fade in turn, a third of a period apart, and come back.**
+3. **Reduce Motion stills every loop the moment it is asked for, and hides the ring**, and gives them back when it is
+   turned off. The rule that stills a loop has to beat the atomic class that declares its animation, which only a
+   cascade can say.
 
 ### `accessibility.spec.ts`
 
@@ -192,6 +222,10 @@ Every route of the dashboard sample, read by axe (`@axe-core/playwright`) as the
 (#2319). Each route is held to exactly the rules `known` names for it, each with its reason and the issue whose fix
 removes it: a new violation fails, and so does one that is gone, whose line the fix removes. No CI job runs it: like the
 rest of this suite it runs by hand, so a change to what the SDK lowers runs it before its pull request opens.
+
+A route has 15 seconds to load and 15 to hydrate. One that does not, or whose page says it did not load, is a route axe did
+not read: the pass goes on to the routes after it, and fails at its end naming the route and what went wrong (#2495). A second
+case takes the runtime away from one route and the page's module from another, and holds the pass to naming both.
 
 ### `sliver-grid.spec.ts`
 
@@ -223,15 +257,21 @@ window would, and each case waits for the plates the table names to be built:
 ```
 tests/e2e/
 ├── playwright.config.ts    # Configuração do Playwright
+├── playwright.space.config.ts # The spacing case, served by tests/HydrationSite
+├── support/
+│   └── pages.ts               # The sample's routes, and the bounded waits for a page to load and hydrate
 ├── tests/
+│   ├── accessibility.spec.ts  # Every route read by axe (#2319)
 │   ├── app-layout.spec.ts     # The app's layout stays mounted (#1129)
 │   ├── contrast.spec.ts       # Contrast levels in a real browser (#340)
 │   ├── sliver-grid.spec.ts    # A grid is a sliver of a scroll view (#2066)
 │   ├── frame-messages.spec.ts # A page and the page it frames talk (#2078)
 │   ├── listener.spec.ts       # A listener in a real browser (#1562)
+│   ├── loop-motion.spec.ts    # Loops, and Reduce Motion, in a real browser (#713)
 │   ├── focus.spec.ts          # The focus moved from code, and one Tab walk (#1897)
 │   ├── content-security.spec.ts # The strict policy in a real browser (#1270)
 │   ├── passkeys.spec.ts       # Passkeys through IPasskeys (#1017)
+│   ├── space-scope.spec.ts    # A theme's spacing scale, nearest wins (#2448; playwright.space.config.ts)
 │   ├── uploads.spec.ts        # Uploads through FileUpload (#1215)
 │   └── ssr-hydration.spec.ts  # Testes de SSR/hidratação
 └── package.json

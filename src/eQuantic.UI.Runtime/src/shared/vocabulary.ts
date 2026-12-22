@@ -10,7 +10,6 @@
 
 import type {
   AnchorPlacementValue,
-  DraggableNode,
   ITextInputFormatter,
   NavigableMoveValue,
   NavigableNode,
@@ -22,8 +21,10 @@ import type {
 } from './nodes';
 import type { NodeKind } from './node-kinds.generated';
 import type {
+  AnimationRepeatValue,
   BoxAreaValue,
   ImageFitValue,
+  LoopEffectValue,
   RadialExtentKindValue,
   TextDirectionValue,
   TextEntryKindValue,
@@ -496,15 +497,28 @@ export class Draggable extends VisualNode {
   onReleased: ((offset: number) => void) | null;
   onMoved: ((offset: number) => void) | null = null;
 
+  // Every knob is a constructor parameter, in the C# order, as the factory mirrors it (#2149).
   constructor(
     readonly child: VisualChild,
     onReleased: ((offset: number) => void) | null = null,
-    // `onReleased` is also a constructor parameter: C# lets an initializer set it instead, and the transpiled
-    // call then carries it in the config object.
-    config?: SingleChildNodeConfig & ConfigOf<DraggableNode, 'child'>,
+    axis = 'vertical',
+    min = 0,
+    max = 0,
+    restOffset = 0,
+    onMoved: ((offset: number) => void) | null = null,
+    normalized = false,
+    follows = true,
+    config?: SingleChildNodeConfig,
   ) {
     super();
     this.onReleased = onReleased;
+    this.axis = axis;
+    this.min = min;
+    this.max = max;
+    this.restOffset = restOffset;
+    this.onMoved = onMoved;
+    this.normalized = normalized;
+    this.follows = follows;
     if (config) Object.assign(this, config);
   }
 }
@@ -1281,7 +1295,9 @@ export class KeyChord {
   static readonly escape = new KeyChord('Escape');
   static readonly enter = new KeyChord('Enter');
   static readonly arrowUp = new KeyChord('ArrowUp');
+  static readonly arrowRight = new KeyChord('ArrowRight');
   static readonly arrowDown = new KeyChord('ArrowDown');
+  static readonly arrowLeft = new KeyChord('ArrowLeft');
 }
 
 /** Mirror of the C# `[Flags] KeyModifiers` (numeric, like every flags enum). */
@@ -1838,39 +1854,34 @@ export class OpacityMask extends VisualNode {
   }
 }
 
-interface LoopMotionConfig extends SingleChildNodeConfig {
-  /** Also constructor parameters: an initializer that sets one reaches the config (#1823). */
-  effect?: string;
-  fromX?: number;
-  toX?: number;
-  durationMs?: number;
-  hideAtRest?: boolean;
-}
-
-/** Mirror of the C# `LoopMotion` (spec §06): continuous transform-only loop around one child. */
+/**
+ * Mirror of the C# `LoopMotion` (spec §06, #713): a child that moves for as long as it is on screen, by one effect,
+ * every argument a constructor parameter as in C#, which refuses a loop that does not repeat and a phase outside 0
+ * up to 1.
+ */
 export class LoopMotion extends VisualNode {
   readonly nodeKind = 'loopMotion';
-  child: VisualChild;
-  effect: string;
-  fromX: number;
-  toX: number;
-  durationMs: number;
-  hideAtRest = false;
 
   constructor(
-    child: VisualChild,
-    effect: string,
-    fromX: number,
-    toX: number,
-    durationMs: number,
-    config?: LoopMotionConfig,
+    readonly child: VisualChild,
+    readonly effect: LoopEffectValue,
+    readonly from: number,
+    readonly to: number,
+    readonly durationMs: number,
+    readonly curve: CurveValue | null = null,
+    readonly repeat: AnimationRepeatValue = 'restart',
+    readonly phase: number = 0,
+    readonly hideAtRest: boolean = false,
+    config?: EqConfig,
   ) {
     super();
-    this.child = child;
-    this.effect = effect;
-    this.fromX = fromX;
-    this.toX = toX;
-    this.durationMs = durationMs;
+    if (repeat === 'none') {
+      throw exception('System.ArgumentException', "A loop repeats: Restart or Reverse, never None. (Parameter 'repeat')");
+    }
+    if (!(phase >= 0 && phase < 1)) {
+      throw exception('System.ArgumentOutOfRangeException',
+        "A loop's phase is at least 0 and below 1. (Parameter 'phase')");
+    }
     if (config) Object.assign(this, config);
   }
 }
@@ -2204,22 +2215,25 @@ export class Adjustable extends VisualNode {
     return this.valueText ? this.valueText : (this.value?.number ?? null);
   }
 
+  // Every knob is a constructor parameter, in the C# order, as the factory mirrors it (#2149).
   constructor(
     child: VisualNode,
     onAdjust: (direction: number) => void,
-    config?: SingleChildNodeConfig & {
-      // Also constructor parameters: an initializer that sets one reaches the config (#1823).
-      onAdjust?: (direction: number) => void;
-      label?: string;
-      role?: 'slider' | 'tablist' | 'radiogroup' | 'separator';
-      axis?: 'vertical' | 'horizontal';
-      value?: RangeValue | null;
-      valueText?: string | null;
-    },
+    value: RangeValue | null = null,
+    role: 'slider' | 'tablist' | 'radiogroup' | 'separator' = 'slider',
+    valueText: string | null = null,
+    axis: 'vertical' | 'horizontal' = 'horizontal',
+    label = '',
+    config?: SingleChildNodeConfig,
   ) {
     super();
     this.child = child;
     this.onAdjust = onAdjust;
+    this.value = value;
+    this.role = role;
+    this.valueText = valueText;
+    this.axis = axis;
+    this.label = label;
     if (config) Object.assign(this, config);
   }
 }

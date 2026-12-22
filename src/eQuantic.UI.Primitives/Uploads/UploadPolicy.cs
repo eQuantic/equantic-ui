@@ -13,9 +13,9 @@ namespace eQuantic.UI.Primitives;
 /// builder.Services.AddUI(ui =&gt; ui.UseUploads(uploads =&gt; uploads.Accept(Models)));
 /// </code>
 /// <para>
-/// It is a declaration rather than a value, so two policies are the same policy when they are the same
-/// object; the server knows a policy by its <see cref="Name"/>, which is unique among the ones it
-/// accepts.
+/// The server knows a policy by its <see cref="Name"/>, which is unique among the ones it accepts. A policy
+/// accepted twice, by a library and by the app, is accepted once when it is the same object or declares the same
+/// name, formats, largest size and sign-in rule; another policy under the name is refused.
 /// </para>
 /// </summary>
 public sealed class UploadPolicy

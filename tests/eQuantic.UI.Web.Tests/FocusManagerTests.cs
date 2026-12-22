@@ -11,12 +11,17 @@ public class FocusManagerTests
 {
     private static IReadOnlyList<FocusAttachment> Under(FocusNode node) => [new FocusAttachment(node, null, false)];
 
+    /// <summary>A manager's measure for cases that never move by direction: a stop measured here fails the test, since
+    /// only a move by direction reads a box (#1898).</summary>
+    private static Rect Unmeasured(object position) =>
+        throw new InvalidOperationException("only a move by direction measures a stop");
+
     [Fact]
     public void ANodeAnotherManagerShowedInAFrameOfTheSameNumber_IsShownByThisOneToo()
     {
         var node = new FocusNode();
-        var other = new FocusManager(leavesViewAtRoot: false);
-        var mine = new FocusManager(leavesViewAtRoot: false);
+        var other = new FocusManager(leavesViewAtRoot: false, Unmeasured);
+        var mine = new FocusManager(leavesViewAtRoot: false, Unmeasured);
         var there = new object();
         var here = new object();
 
@@ -36,8 +41,8 @@ public class FocusManagerTests
     public void ANodeAnotherManagerTookSince_IsLeftToIt_WhenThisOneNoLongerShowsIt()
     {
         var node = new FocusNode();
-        var mine = new FocusManager(leavesViewAtRoot: false);
-        var other = new FocusManager(leavesViewAtRoot: false);
+        var mine = new FocusManager(leavesViewAtRoot: false, Unmeasured);
+        var other = new FocusManager(leavesViewAtRoot: false, Unmeasured);
         var here = new object();
         var there = new object();
         var elsewhere = new object();
@@ -62,7 +67,7 @@ public class FocusManagerTests
         // given the keyboard back after a field inside it closed stays where the person was (#1897).
         var a = new FocusNode();
         var b = new FocusNode();
-        var manager = new FocusManager(leavesViewAtRoot: false);
+        var manager = new FocusManager(leavesViewAtRoot: false, Unmeasured);
         object first = "A", second = "B";
         manager.Attach([new TraversalStop(first, Under(a)), new TraversalStop(second, Under(b))]);
         manager.Focused(first);
@@ -83,7 +88,7 @@ public class FocusManagerTests
         var skipped = new FocusNode { SkipTraversal = true };
         var refused = new FocusNode { CanRequestFocus = false };
         var dialog = new FocusScopeNode();
-        var manager = new FocusManager(leavesViewAtRoot: true);
+        var manager = new FocusManager(leavesViewAtRoot: true, Unmeasured);
         object a = "A", s = "S", r = "R", d = "D", elsewhere = "elsewhere";
         manager.Attach([
             new TraversalStop(a, Under(plain)),
