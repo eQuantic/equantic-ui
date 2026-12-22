@@ -189,4 +189,56 @@ public class FormulaBudgetTests(ITestOutputHelper output)
         recorded.Should().NotBeNull($"the sheet of running totals is recorded: run this test with {FormulaBudgetRecord.Variable}=1");
         ((int)recorded!["rows"]!).Should().Be(Rows, "the record was measured over another sheet");
     }
+
+    /// <summary>
+    /// <see cref="FormulaBudgetRecord.RunningTotalRows"/> exact lookups and as many conditional sums over as many rows are
+    /// quadratic with no index by value: each reads the column it searches. The column's cells are read once a step for all
+    /// of them (design decision 5), and the sheet is benched and recorded and never budgeted, like the running totals.
+    /// </summary>
+    [Fact]
+    public void LookupsAndConditionalSums_AreBenchedAndRecorded()
+    {
+        const int Rows = FormulaBudgetRecord.RunningTotalRows;
+        var document = Empty(Rows);
+        var load = Stopwatch.StartNew();
+        using (document.BeginStep())
+        {
+            for (var row = 0; row < Rows; row++)
+            {
+                var n = row + 1;
+                document.SetCell(new CellRef(row, 0), n.ToString());
+                document.SetCell(new CellRef(row, 1), n.ToString());
+                document.SetCell(new CellRef(row, 2), $"=VLOOKUP(A{n},$A$1:$B${Rows},2,FALSE)");
+                document.SetCell(new CellRef(row, 3), $"=SUMIF($A$1:$A${Rows},A{n},$B$1:$B${Rows})");
+            }
+        }
+        load.Stop();
+        document.GetValue(new CellRef(Rows - 1, 2)).Number.Should().Be(Rows, "the last lookup finds its row");
+        document.GetValue(new CellRef(Rows - 1, 3)).Number.Should().Be(Rows, "the last sum meets its row alone");
+
+        var recalculation = Stopwatch.StartNew();
+        document.SetCell(new CellRef(0, 1), "3");
+        recalculation.Stop();
+        document.GetValue(new CellRef(0, 2)).Number.Should().Be(3, "the changed value reached its lookup");
+        document.GetValue(new CellRef(0, 3)).Number.Should().Be(3, "the changed value reached its sum");
+
+        output.WriteLine($"{Rows} lookups and {Rows} conditional sums in .NET: bound and computed {load.ElapsedMilliseconds} ms, one value changed and recalculated {recalculation.ElapsedMilliseconds} ms");
+        var measured = new JsonObject
+        {
+            ["rows"] = Rows,
+            ["bindingMilliseconds"] = Math.Ceiling(load.Elapsed.TotalMilliseconds),
+            ["recalculationMilliseconds"] = Math.Ceiling(recalculation.Elapsed.TotalMilliseconds),
+        };
+        if (FormulaBudgetRecord.Updating)
+        {
+            var section = FormulaBudgetRecord.Read()["dotNet"] as JsonObject ?? new JsonObject();
+            section["lookupsAndConditionalSums"] = measured;
+            FormulaBudgetRecord.Record("dotNet", Length, section);
+            return;
+        }
+
+        var recorded = FormulaBudgetRecord.Of("dotNet")["lookupsAndConditionalSums"] as JsonObject;
+        recorded.Should().NotBeNull($"the sheet of lookups is recorded: run this test with {FormulaBudgetRecord.Variable}=1");
+        ((int)recorded!["rows"]!).Should().Be(Rows, "the record was measured over another sheet");
+    }
 }

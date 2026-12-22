@@ -145,18 +145,18 @@ public class FormulaCatalogTests
 
         standard.Find("COMMISSION").Should().BeNull("an app's catalogue is its own");
         more.Find("COMMISSION").Should().NotBeNull();
-        more.Functions.Should().HaveCount(43);
+        more.Functions.Should().HaveCount(standard.Functions.Count + 1);
         standard.Find("SUM").Should().NotBeNull();
         fewer.Find("SUM").Should().BeNull();
-        fewer.Functions.Should().HaveCount(41);
-        FormulaCatalog.Standard.Functions.Should().HaveCount(42);
+        fewer.Functions.Should().HaveCount(standard.Functions.Count - 1);
+        FormulaCatalog.Standard.Functions.Should().HaveCount(standard.Functions.Count);
         FormulaCatalog.Empty.Functions.Should().BeEmpty();
     }
 
     [Fact]
     public void WithoutAName_ThatIsNotThere_IsNothing_AndLetsTheOneThatMeansToReplace()
     {
-        FormulaCatalog.Standard.Without("NOPE").Functions.Should().HaveCount(42);
+        FormulaCatalog.Standard.Without("NOPE").Functions.Should().HaveCount(FormulaCatalog.Standard.Functions.Count);
 
         var sum = new FormulaFunction("SUM", [new FormulaParameter("x")], _ => SheetValue.FromNumber(1));
         var replaced = FormulaCatalog.Standard.Without("SUM").With(sum);
@@ -203,5 +203,18 @@ public class FormulaCatalogTests
         var catalog = FormulaCatalog.Empty.With(new FormulaFunction(name, [], _ => SheetValue.FromNumber(1)));
 
         catalog.Find(name).Should().NotBeNull();
+    }
+
+    [Fact]
+    public void TheConditionsAndTheLookups_AreTierTwoAndTierFour_OffsetAndIndirectAloneVolatile()
+    {
+        FormulaTierTwo.Functions().Select(function => function.Name).Should().BeEquivalentTo(
+            "SUMIF", "SUMIFS", "COUNTIF", "COUNTIFS", "AVERAGEIF", "AVERAGEIFS", "MAXIFS", "MINIFS", "MEDIAN", "MODE.SNGL",
+            "STDEV.S", "STDEV.P", "VAR.S", "VAR.P", "LARGE", "SMALL", "RANK.EQ", "SUMPRODUCT");
+        FormulaTierFour.Functions().Select(function => function.Name).Should().BeEquivalentTo(
+            "VLOOKUP", "HLOOKUP", "XLOOKUP", "MATCH", "XMATCH", "INDEX", "CHOOSE", "ROW", "COLUMN", "ROWS", "COLUMNS",
+            "OFFSET", "INDIRECT");
+        FormulaTierTwo.Functions().Concat(FormulaTierFour.Functions()).Where(function => function.Volatile)
+            .Select(function => function.Name).Should().BeEquivalentTo("OFFSET", "INDIRECT");
     }
 }

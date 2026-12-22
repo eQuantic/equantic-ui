@@ -300,11 +300,11 @@ public class FormulaEntryAssistTests : IDisposable
 
         entry.Completion.IsOpen.Should().BeTrue();
         entry.Completion.Items.Select(match => match.Item.Label)
-            .Should().Equal("CONCAT", "CONCATENATE", "COUNT", "COUNTA", "COUNTBLANK");
+            .Should().Equal("COLUMN", "COLUMNS", "CONCAT", "CONCATENATE", "COUNT", "COUNTA", "COUNTBLANK", "COUNTIF", "COUNTIFS");
         entry.Completion.Selected.Should().Be(0);
 
         entry.Completion.Accept().Should().BeTrue();
-        entry.Document.Text.Should().Be("=CONCAT(");
+        entry.Document.Text.Should().Be("=COLUMN(");
     }
 
     [Fact]

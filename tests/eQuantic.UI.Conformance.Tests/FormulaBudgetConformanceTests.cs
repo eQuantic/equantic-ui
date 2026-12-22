@@ -84,6 +84,32 @@ public class FormulaBudgetConformanceTests(ITestOutputHelper output)
             }
 
             public static double LastTotal(int rows) => _document!.GetValue(new CellRef(rows - 1, 1)).Number;
+
+            /// <summary>Keys and values down two columns, and beside each a lookup of its key and a conditional sum of
+            /// it.</summary>
+            public static void BindLookups(int rows)
+            {
+                var document = new SheetDocument(rows, 4);
+                document.Calculator = new FormulaCalculator();
+                using (document.BeginStep())
+                {
+                    for (var row = 0; row < rows; row++)
+                    {
+                        var n = row + 1;
+                        document.SetCell(new CellRef(row, 0), n.ToString());
+                        document.SetCell(new CellRef(row, 1), n.ToString());
+                        document.SetCell(new CellRef(row, 2), "=VLOOKUP(A" + n + ",$A$1:$B$" + rows + ",2,FALSE)");
+                        document.SetCell(new CellRef(row, 3), "=SUMIF($A$1:$A$" + rows + ",A" + n + ",$B$1:$B$" + rows + ")");
+                    }
+                }
+                _document = document;
+            }
+
+            public static void Revalue(int value) => _document!.SetCell(new CellRef(0, 1), value.ToString());
+
+            public static double Found(int row) => _document!.GetValue(new CellRef(row, 2)).Number;
+
+            public static double Summed(int row) => _document!.GetValue(new CellRef(row, 3)).Number;
         }
         """;
 
@@ -225,6 +251,58 @@ public class FormulaBudgetConformanceTests(ITestOutputHelper output)
 
         var recorded = FormulaBudgetRecord.Of("runtime")["runningTotals"] as JsonObject;
         recorded.Should().NotBeNull($"the sheet of running totals is recorded: run this test with {FormulaBudgetRecord.Variable}=1");
+        ((int)recorded!["rows"]!).Should().Be(rows, "the record was measured over another sheet");
+    }
+
+    /// <summary>As many exact lookups and conditional sums as the running totals have rows, over as many rows: quadratic
+    /// with no index by value, benched and recorded and never budgeted. The same sheet as the .NET bench.</summary>
+    [SkippableFact]
+    public void LookupsAndConditionalSums_AreBenchedAndRecordedInTheRuntime()
+    {
+        using var twin = new FormulaTwin(Reach, ("ChainProbe.cs", Probe));
+        var rows = FormulaBudgetRecord.RunningTotalRows;
+
+        var lookups = JsonSerializer.Deserialize<JsonObject>(twin.Run("lookups", Import,
+            $$"""
+            const rows = {{rows}};
+            const answer = {};
+            try {
+              let start = performance.now();
+              ChainProbe.bindLookups(rows);
+              answer.bind = performance.now() - start;
+              answer.found = ChainProbe.found(rows - 1);
+              answer.summed = ChainProbe.summed(rows - 1);
+              start = performance.now();
+              ChainProbe.revalue(3);
+              answer.change = performance.now() - start;
+              answer.changed = [ChainProbe.found(0), ChainProbe.summed(0)];
+            } catch (e) {
+              answer.threw = String(e);
+            }
+            console.log(JSON.stringify(answer));
+            """))!;
+
+        lookups["threw"].Should().BeNull("the sheet of lookups loads and recalculates");
+        ((double)lookups["found"]!).Should().Be(rows, "the last lookup finds its row");
+        ((double)lookups["summed"]!).Should().Be(rows, "the last sum meets its row alone");
+        lookups["changed"]!.AsArray().Select(value => (double)value!).Should().Equal(3, 3);
+        output.WriteLine($"{rows} lookups and {rows} conditional sums in the runtime: bound and computed {(double)lookups["bind"]!:F0} ms, one value changed and recalculated {(double)lookups["change"]!:F0} ms");
+        var measured = new JsonObject
+        {
+            ["rows"] = rows,
+            ["bindingMilliseconds"] = Math.Ceiling((double)lookups["bind"]!),
+            ["recalculationMilliseconds"] = Math.Ceiling((double)lookups["change"]!),
+        };
+        if (FormulaBudgetRecord.Updating)
+        {
+            var section = FormulaBudgetRecord.Read()["runtime"] as JsonObject ?? new JsonObject();
+            section["lookupsAndConditionalSums"] = measured;
+            FormulaBudgetRecord.Record("runtime", Length, section);
+            return;
+        }
+
+        var recorded = FormulaBudgetRecord.Of("runtime")["lookupsAndConditionalSums"] as JsonObject;
+        recorded.Should().NotBeNull($"the sheet of lookups is recorded: run this test with {FormulaBudgetRecord.Variable}=1");
         ((int)recorded!["rows"]!).Should().Be(rows, "the record was measured over another sheet");
     }
 }
