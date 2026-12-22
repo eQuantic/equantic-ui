@@ -63,15 +63,12 @@ public class ServerActionDictionaryTests
         registry.ScanAssembly(typeof(ServerActionDictionaryTests).Assembly);
         registry.GetAction($"{typeof(OrderActions).FullName}/{method}").Should().NotBeNull();
 
-        var root = new ServiceCollection().BuildServiceProvider(validateScopes: true);
-        var middleware = new ServerActionsMiddleware(
-            next: _ => Task.CompletedTask,
+        var root = new ServiceCollection().AddSingleton<IServerActionAuthorizationService>(new AlwaysAllowed()).BuildServiceProvider(validateScopes: true);
+        var endpoint = new ServerActionsEndpoint(
             registry: registry,
-            serviceProvider: root,
-            authorizationService: new AlwaysAllowed(),
             options: new UIOptions(),
             actions: new FixedOptions<ServerActionsOptions>(new ServerActionsOptions()),
-            logger: NullLogger<ServerActionsMiddleware>.Instance);
+            logger: NullLogger<ServerActionsEndpoint>.Instance);
 
         using var scope = root.CreateScope();
         var context = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
@@ -82,7 +79,7 @@ public class ServerActionDictionaryTests
         var response = new MemoryStream();
         context.Response.Body = response;
 
-        await middleware.InvokeAsync(context);
+        await endpoint.HandleAsync(context);
 
         return (context.Response.StatusCode, Encoding.UTF8.GetString(response.ToArray()));
     }

@@ -125,7 +125,6 @@ src/eQuantic.UI.Server/IServerActionRegistry.cs  2  not looked at yet
 src/eQuantic.UI.Server/Metadata/IMetaTag.cs  2  not looked at yet
 src/eQuantic.UI.Server/Metadata/MetaTags.cs  3  not looked at yet
 src/eQuantic.UI.Server/Rendering/IServerRenderingService.cs  2  not looked at yet
-src/eQuantic.UI.Server/ServerActionsMiddleware.cs  2  not looked at yet
 src/eQuantic.UI.Server/SsrConsent.cs  2  not looked at yet
 src/eQuantic.UI.Web/Dom/CssEnums.cs  8  not looked at yet
 src/eQuantic.UI.Web/Dom/EventArgs.cs  3  not looked at yet

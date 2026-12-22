@@ -3,7 +3,7 @@ using eQuantic.UI.Primitives;
 using eQuantic.Studio;
 
 /// <summary>
-/// eQUANTIC STUDIO — the component gallery. `--Photon:MaxFrames 120` presents that many frames and
+/// eQUANTIC STUDIO — the component gallery. `--Eq:Photon:MaxFrames 120` presents that many frames and
 /// exits, which is what the self-test runs; every other setting reaches the app from appsettings.json
 /// or the command line the way a .NET developer already expects.
 /// </summary>

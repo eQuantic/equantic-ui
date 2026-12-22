@@ -8,7 +8,7 @@ namespace eQuantic.UI.Server.HotReload;
 
 /// <summary>
 /// Phase 3 hot reload (v1, in Development and under dotnet watch): watches the app's C# sources, re-runs the SDK's own
-/// eqc target (<c>dotnet msbuild -t:CompileEQuanticUI</c> — the exact pipeline a normal build
+/// eqc target (<c>dotnet msbuild -t:EqCompile</c> — the exact pipeline a normal build
 /// uses, nothing bespoke), and notifies connected browsers over SSE. The RUNTIME side captures the
 /// live page state before reloading and replays it through the ordinary SSR-hydration mechanic —
 /// save a file, the UI updates, the state survives. v2 fence: module hot-swap without a reload.
