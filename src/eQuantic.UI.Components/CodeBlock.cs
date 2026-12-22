@@ -106,6 +106,13 @@ public sealed class CodeBlock : StatelessComponent
     public int? WidestLine { get; init; }
 
     /// <summary>
+    /// Where a line of the document lands on the grid, when whoever composes the block keeps it (an editor does:
+    /// <c>CodeEditorController.CellsOf</c>, with what a language service says inside the line, #1124). Null, the default,
+    /// has the block map each line it draws.
+    /// </summary>
+    public Func<int, CodeLineCells>? LineCells { get; init; }
+
+    /// <summary>
     /// The rows the lines are drawn on, when a row is not simply a line (docs/CODE-EDITOR-PLAN.md, the
     /// shape, §9): the padding that keeps two sides of a diff level, the lines a change removed drawn
     /// between the lines that replaced them, a run of unchanged lines folded into one row. Null, the
@@ -295,7 +302,7 @@ public sealed class CodeBlock : StatelessComponent
         foreach (var header in FoldedLines)
         {
             if (header < 0 || header >= Document.LineCount || FoldAt(header) is not { } fold) continue;
-            var cells = CodeLineCells.WidthOf(Document.Line(header), TabSize) + CodeLineCells.WidthOf(MarkerOf(fold), TabSize);
+            var cells = CellsOf(header).Width + CodeLineCells.WidthOf(MarkerOf(fold), TabSize);
             codeWidth = MathF.Max(codeWidth, WidthFor(cells * metrics.ColumnWidth + MarkerRoom, metrics));
         }
 
@@ -740,7 +747,6 @@ public sealed class CodeBlock : StatelessComponent
     {
         var style = metrics.Style;
         var lineHeight = metrics.LineHeight;
-        var columnWidth = metrics.ColumnWidth;
         var row = new Row(gap: 0) { Width = SizeValue.Fill, Height = lineHeight, Cross = CrossAlign.Center };
 
         // No numbers here: the gutter is a sibling of this whole column now (see Gutter), so a row
@@ -760,13 +766,15 @@ public sealed class CodeBlock : StatelessComponent
             // drawn twice and none past the end of its line.
             var start = Math.Clamp(token.Start, at, text.Length);
             var end = Math.Clamp(token.End, start, text.Length);
-            if (start > at) AddSpans(code, cells, at, start, ink, style, columnWidth, inkAt, inks);
-            AddSpans(code, cells, start, end, Inverse ? InverseCode(token.Kind, theme) : theme.Code(token.Kind),
-                style, columnWidth, inkAt, inks);
+            if (start > at) AddStretch(code, cells, at, start, ink, metrics, theme, inkAt, inks);
+            AddStretch(code, cells, start, end, Inverse ? InverseCode(token.Kind, theme) : theme.Code(token.Kind),
+                metrics, theme, inkAt, inks);
             at = end;
         }
         if (at < text.Length)
-            AddSpans(code, cells, at, text.Length, ink, style, columnWidth, inkAt, inks);
+            AddStretch(code, cells, at, text.Length, ink, metrics, theme, inkAt, inks);
+        foreach (var hint in cells.Hints)
+            if (hint.Position.Column >= text.Length) code.Add(HintView(hint, metrics, theme, null));
         // An empty line still needs its height, and a space is the cheapest way to say so.
         if (text.Length == 0) code.Add(Run(" ", ink, style));
         // A folded header says so after its text, as VS Code's inline marker does, and opens on a press (#1119).
@@ -787,6 +795,7 @@ public sealed class CodeBlock : StatelessComponent
 
     private CodeLineCells CellsOf(int line)
     {
+        if (LineCells is { } kept) return kept(line);
         if (_cells.TryGetValue(line, out var cells)) return cells;
         cells = new CodeLineCells(Document.Line(line), TabSize);
         _cells[line] = cells;
@@ -950,12 +959,15 @@ public sealed class CodeBlock : StatelessComponent
             if (to <= from && !point) continue;
 
             // Through the line's CELLS, the way the engine places its caret: a match after a tab
-            // or across a wide character is drawn where the characters are.
+            // or across a wide character is drawn where the characters are, and what a language service says
+            // at either end of it is no part of it (#1124). Past the line's end a problem is where the caret is.
             var cells = cellsOf(line);
-            var left = metrics.ContentLeft + cells.CellOf(from) * metrics.ColumnWidth;
+            var ended = from >= document.Line(line).Length;
+            var at = point && ended ? cells.CellOf(from) : cells.StartOf(from);
+            var left = metrics.ContentLeft + at * metrics.ColumnWidth;
             var width = point
-                ? metrics.ColumnWidth * Math.Max(1, cells.CellOf(Math.Min(from + 1, document.Line(line).Length)) - cells.CellOf(from))
-                : (cells.CellOf(to) - cells.CellOf(from)) * metrics.ColumnWidth;
+                ? metrics.ColumnWidth * Math.Max(1, ended ? 0 : cells.EndOf(from + 1) - at)
+                : (cells.EndOf(to) - at) * metrics.ColumnWidth;
             // A mark of no width draws nothing: the server, which has no font, measures every column
             // as 0 and draws this block again in the browser anyway, and a range of characters that
             // take no cell (a combining mark) has nowhere to be drawn. A wave refused one (#1367).
@@ -1152,6 +1164,54 @@ public sealed class CodeBlock : StatelessComponent
             at = end;
         }
     }
+
+    /// <summary>The columns from <paramref name="from"/> up to <paramref name="to"/> in <paramref name="color"/>, and what a
+    /// language service says inside them, each before the character it stands at (#1124).</summary>
+    private void AddStretch(Row code, CodeLineCells cells, int from, int to, ColorToken color, CodeMetrics metrics,
+        IAppTheme theme, int[]? inkAt, List<ColorToken> inks)
+    {
+        var at = from;
+        foreach (var hint in cells.Hints)
+        {
+            var column = hint.Position.Column;
+            if (column < from || column >= to) continue;
+            if (column > at) AddSpans(code, cells, at, column, color, metrics.Style, metrics.ColumnWidth, inkAt, inks);
+            // Between two characters the selection covers it is covered too, and written as they are.
+            var ink = inkAt is not null && column > 0 && inkAt[column - 1] == inkAt[column] ? inkAt[column] : 0;
+            code.Add(HintView(hint, metrics, theme, ink == 0 ? null : inks[ink]));
+            at = column;
+        }
+        AddSpans(code, cells, at, to, color, metrics.Style, metrics.ColumnWidth, inkAt, inks);
+    }
+
+    /// <summary>
+    /// What a language service says inside a line, on the cells the engine counts for it: its label a little smaller than
+    /// the code and in the quiet ink, on a wash of its own, which is how it reads as nobody's text. A mark that covers it
+    /// gives it <paramref name="ink"/>.
+    /// </summary>
+    private VisualNode HintView(CodeInlayHint hint, CodeMetrics metrics, IAppTheme theme, ColorToken? ink)
+    {
+        var quiet = Inverse ? CodeInkMuted : theme.TextSecondary;
+        var style = metrics.Style with { Size = metrics.Style.Size * CodeInlayHint.TextScale };
+        var label = new Row(gap: 0) { Height = SizeValue.Fill, Cross = CrossAlign.Center, Main = MainAlign.Center };
+        label.Add(Run(hint.Label, ink ?? quiet, style));
+        return new Box(new BoxStyle
+        {
+            Width = hint.Cells * metrics.ColumnWidth,
+            Height = SizeValue.Fill,
+            Padding = new EdgeInsets(hint.SpaceBefore ? metrics.ColumnWidth : 0, 0, hint.SpaceAfter ? metrics.ColumnWidth : 0, 0),
+        }, new Box(new BoxStyle
+        {
+            Width = SizeValue.Fill,
+            Height = SizeValue.Fill,
+            Background = quiet.WithOpacity(HintWash),
+            CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Small)),
+        }, label));
+    }
+
+    /// <summary>How much of the quiet ink a hint's wash is. The ink is read over it, so it is as light as it can be
+    /// seen.</summary>
+    private const float HintWash = 0.08f;
 
     private static VisualNode Run(string content, ColorToken color, TypeStyle style) =>
         new Text(content, TypeRole.LabelSmall, color, maxLines: 1)

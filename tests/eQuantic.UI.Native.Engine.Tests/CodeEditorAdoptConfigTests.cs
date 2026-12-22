@@ -58,6 +58,27 @@ public class CodeEditorAdoptConfigTests
         retained.Search.Should().Be(new CodeSearch("needle"));
     }
 
+    /// <summary>What is said inside the lines (#1124), and whether it is, are the page's as it is now.</summary>
+    [Fact]
+    public void WhatIsSaidInsideTheLines_Travels()
+    {
+        var retained = Editor();
+        var fresh = Editor();
+        fresh.ShowInlayHints = false;
+        fresh.InlayHintProviders = [new NoHints()];
+
+        retained.AdoptConfig(fresh);
+
+        retained.ShowInlayHints.Should().BeFalse();
+        retained.InlayHintProviders.Should().BeSameAs(fresh.InlayHintProviders);
+    }
+
+    private sealed class NoHints : ICodeInlayHintProvider
+    {
+        public Task<IReadOnlyList<CodeInlayHint>?> HintsAsync(CodeDocument document, CodeRange range, CancellationToken cancellation) =>
+            Task.FromResult<IReadOnlyList<CodeInlayHint>?>(null);
+    }
+
     /// <summary>What washes and renames a name (#1121), and who hears of the edits elsewhere, are the page's as it is
     /// now.</summary>
     [Fact]

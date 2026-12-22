@@ -122,7 +122,7 @@ public class DocumentSlotsTests
     }
 
     /// <summary>Photon's theme with the document's slots it is given.</summary>
-    private sealed class SlottedTheme(IAppTheme inner) : IAppTheme
+    internal sealed class SlottedTheme(IAppTheme inner) : IAppTheme
     {
         public FontFamily? Text { get; init; }
         public ColorToken? Wash { get; init; }

@@ -335,7 +335,7 @@ export class CodeGoTo {
         if (!((typed = CodeGoTo.parseInt($eq.text.trim(parts[0]))) != null)) return;
         let count = this._editor.document.lineCount;
         let line = $eq.num.saturate(Math.min(Math.max(1, typed >= 0 ? typed : (count + 1 | 0) + typed), count));
-        let cells = this._editor.cellsOf(line - 1 | 0);
+        let cells = this._editor.cellsOf(line - 1 | 0).withoutHints;
         let columns = cells.width + 1 | 0;
         let column: any; 
         if (parts.length < 2 || !((column = CodeGoTo.parseInt($eq.text.trim(parts[1]))) != null)) {

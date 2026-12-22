@@ -85,6 +85,8 @@ export type CodeGutterKindValue =
   'none' | 'breakpoint' | 'breakpointDisabled' | 'error' | 'warning' | 'added' | 'modified'
   | 'removed' | 'currentStatement';
 
+export type CodeInlayHintKindValue = 'type' | 'parameter';
+
 export type CodeMotionValue =
   'character' | 'word' | 'line' | 'lineBoundary' | 'documentBoundary' | 'page';
 
@@ -317,6 +319,7 @@ export type {
     CodeDirectionValue as $CodeDirectionValue,
     CodeGoToModeValue as $CodeGoToModeValue,
     CodeGutterKindValue as $CodeGutterKindValue,
+    CodeInlayHintKindValue as $CodeInlayHintKindValue,
     CodeMotionValue as $CodeMotionValue,
     CodeOccurrenceKindValue as $CodeOccurrenceKindValue,
     CodePatchLineKindValue as $CodePatchLineKindValue,

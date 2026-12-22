@@ -415,7 +415,8 @@ public sealed class CodeGoTo
         if (ParseInt(parts[0].Trim()) is not { } typed) return;
         var count = _editor.Document.LineCount;
         var line = (int)Math.Min(Math.Max(1, typed >= 0 ? typed : count + 1 + typed), count);
-        var cells = _editor.CellsOf(line - 1);
+        // The columns a person counts are the text's.
+        var cells = _editor.CellsOf(line - 1).WithoutHints;
         var columns = cells.Width + 1;
         if (parts.Count < 2 || ParseInt(parts[1].Trim()) is not { } column)
         {

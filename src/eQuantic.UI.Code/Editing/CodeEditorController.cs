@@ -51,6 +51,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         Actions = new CodeActions(this);
         Formatting = new CodeFormatting(this);
         SemanticTokens = new CodeSemanticTokens(this);
+        InlayHints = new CodeInlayHints(this);
         // Every editor folds, by its document's indentation until a language service says otherwise (#1119).
         Folding.Check();
     }
@@ -298,6 +299,10 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     /// <summary>The colours a language service gives the names a grammar cannot tell apart (#1123).</summary>
     public CodeSemanticTokens SemanticTokens { get; }
 
+    /// <summary>What language services say inside the lines (#1124): a parameter's name, an inferred type. An IDE adds its
+    /// language service to <see cref="CodeInlayHints.Providers"/>.</summary>
+    public CodeInlayHints InlayHints { get; }
+
     /// <summary>
     /// Raised when the person goes to a place in another document (#1084): a definition or a reference a language
     /// service answered there, gone to by a key, a click or a walk. The editor holds one document and never opens
@@ -347,10 +352,12 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         set
         {
             var scrolled = value.X != _view.X || value.Y != _view.Y;
+            var shows = value.Y != _view.Y || value.Height != _view.Height;
             _view = value;
             // The link stands under a pointer that rests: the code scrolling under it moves the word away, and VS
             // Code takes its link down as the view scrolls (#1084).
             if (scrolled) Definitions.ClearLink();
+            if (shows) InlayHints.Viewed();
         }
     }
 
@@ -546,7 +553,8 @@ public sealed class CodeEditorController : ICodeSurfaceModel
     /// How many cells the widest line of the document takes. A view is as wide as the widest line
     /// of the FILE, so its width does not breathe as the window scrolls, and measuring every line on
     /// every build cost a scroll step 14 ms over 50,000 lines on the web. An edit measures the lines
-    /// it touched, and only an edit to the widest line looks at the others' widths again.
+    /// it touched, and only an edit to the widest line looks at the others' widths again. What stands in
+    /// a line that is no text of it (<see cref="InlayHints"/>) counts.
     /// </summary>
     public int WidestLine
     {
@@ -561,7 +569,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
                 _widthsTabs = tabSize;
                 _widest = Widest(_widths);
             }
-            return _widest;
+            return Math.Max(_widest, InlayHints.Widest(_widths));
         }
     }
 
@@ -622,16 +630,18 @@ public sealed class CodeEditorController : ICodeSurfaceModel
 
     /// <summary>
     /// Where line <paramref name="line"/>'s columns land on the grid: tabs to their stops, wide
-    /// characters two cells, every text element whole (see <see cref="CodeLineCells"/>). The tab
-    /// stops are the language's indent width.
+    /// characters two cells, every text element whole, and what a language service says inside it on
+    /// cells of its own (see <see cref="CodeLineCells"/>). The tab stops are the language's indent width.
     /// </summary>
     public CodeLineCells CellsOf(int line)
     {
         var text = _document.Line(line);
         var tabSize = Rules.IndentWidth;
-        if (_cells.TryGetValue(line, out var cells) && cells.Text == text && cells.TabSize == tabSize)
+        var hints = InlayHints.On(line);
+        if (_cells.TryGetValue(line, out var cells) && cells.Text == text && cells.TabSize == tabSize
+            && CodeInlayHints.Same(cells.Hints, hints))
             return cells;
-        cells = new CodeLineCells(text, tabSize);
+        cells = new CodeLineCells(text, tabSize, hints);
         _cells[line] = cells;
         return cells;
     }
@@ -751,6 +761,8 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         var before = _grid.Rows;
         _grid = _grid with { Rows = Folding.Rows };
         KeepTheTopLine(before);
+        // Fewer rows show lines further down.
+        InlayHints.Viewed();
     }
 
     /// <summary>
@@ -856,10 +868,13 @@ public sealed class CodeEditorController : ICodeSurfaceModel
             // A line a fold hides has no row of its own to draw a band on: its band would lie over
             // the placeholder that stands for it, once for every line selected under it.
             if (Grid.Rows is { } rows && !rows.IsVisible(line)) continue;
-            var fromAdvance = AdvanceOf(line, from);
+            // From where its first character begins to where its last one ends, so a hint at either end is left out
+            // (#1124). A measured line has none.
+            var fromAdvance = Grid.Measure is null ? CellsOf(line).StartOf(from) : AdvanceOf(line, from);
             // A measured line's break is one cell's width of the grid past its end, as a monospaced
             // line's is one cell.
-            var toAdvance = line == end.Line ? AdvanceOf(line, end.Column)
+            var toAdvance = line == end.Line
+                ? Grid.Measure is null ? CellsOf(line).EndOf(end.Column) : AdvanceOf(line, end.Column)
                 : Grid.Measure is null ? CellsOf(line).Width + 1
                 : AdvanceOf(line, _document.Line(line).Length) + Grid.Cell.Width;
             if (toAdvance <= fromAdvance) continue;
@@ -2110,7 +2125,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         {
             // Back to the previous stop ON SCREEN, over a tab in the indent too.
             var width = Rules.IndentWidth;
-            var cells = CellsOf(Caret.Line);
+            var cells = CellsOf(Caret.Line).WithoutHints;
             var cell = cells.CellOf(Caret.Column);
             var stop = cell % width == 0 ? cell - width : cell - cell % width;
             return Edit(new CodeRange(Caret with { Column = cells.ColumnAt(stop) }, Caret), string.Empty, false);
@@ -2178,7 +2193,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         // The stop is ON SCREEN: counted in columns, a caret after a tab or a wide character
         // stopped short of it or ran past it.
         var width = Rules.IndentWidth;
-        var cell = CellsOf(Caret.Line).CellOf(Caret.Column);
+        var cell = CellsOf(Caret.Line).WithoutHints.CellOf(Caret.Column);
         return Edit(_selection, new string(' ', width - cell % width), false);
     }
 
@@ -3491,6 +3506,7 @@ public sealed class CodeEditorController : ICodeSurfaceModel
         var linesRemoved = edit.Range.End.Line - line;
         Highlighter.LineChanged(_document, line, linesInserted, linesRemoved);
         SemanticTokens.Carry(edit);
+        InlayHints.Carry(edit);
         WidthsChanged(line, linesInserted, linesRemoved);
         Diagnostics.Carry(edit);
     }
