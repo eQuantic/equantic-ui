@@ -156,6 +156,89 @@ public class APressableThatLentItselfIsOneStopTests
         host.FocusedId.Should().Be(Trigger(host).Id);
         host.KeyDown("Enter").Should().BeTrue();
         pressed.Should().Equal(["button"]);
+
+        using var tester = new ComponentTester(Theme);
+        tester.Pump(named);
+        System.Text.RegularExpressions.Regex.Matches(tester.Html, "<button").Should().ContainSingle();
+        tester.Html.Should().NotContain("tabindex=\"0\"", "the button is the stop by itself, and the wrapper is none");
+    }
+
+    /// <summary>A control that may not take the keyboard keeps the pair out of the Tab order, whatever the pressables around
+    /// it do: the pair is that control. A tap still runs every press.</summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void AroundAControlThatMayNotTakeTheKeyboard_ItIsNoStop(bool wrapperPresses, bool twice)
+    {
+        var pressed = new List<string>();
+        VisualNode Tree()
+        {
+            var control = new Pressable(new Box(new BoxStyle { Width = 40, Height = 40 }), () => pressed.Add("control"))
+            {
+                CanRequestFocus = false,
+            };
+            var around = new Pressable(control, wrapperPresses ? () => pressed.Add("wrapper") : null) { Label = "Help" };
+            return twice ? new Pressable(around, () => pressed.Add("outer")) : around;
+        }
+
+        var host = new PhotonHost(Tree(), Theme, TestSettings.Light, 800, 600);
+        host.RenderFrame(new DisplayListBuilder());
+
+        host.LastFrame!.FocusStops.Should().BeEmpty("the control asked not to take the keyboard, and the pair is that control");
+        var at = host.LastFrame.HitRegions.Single(region => !region.Node.CanRequestFocus).Drawn;
+        host.Tap(at.X + at.Width / 2, at.Y + at.Height / 2).Should().BeTrue();
+        string[] all = twice ? ["control", "wrapper", "outer"] : wrapperPresses ? ["control", "wrapper"] : ["control"];
+        pressed.Should().Equal(all);
+
+        using var tester = new ComponentTester(Theme);
+        tester.Pump(Tree());
+        tester.Html.Should().Contain("tabindex=\"-1\"", "the web's button is out of the Tab order").And
+            .NotContain("tabindex=\"0\"", "and nothing around it is a stop in its place");
+    }
+
+    /// <summary>And a pointer on what the wrapper shows around such a control takes the keyboard from nobody.</summary>
+    [Fact]
+    public void APointerOnTheWrapperOfAControlThatMayNotTakeTheKeyboard_LeavesTheFocusWhereItIs()
+    {
+        var pressed = new List<string>();
+        var control = new Pressable(new Box(new BoxStyle { Width = 60, Height = 60 }), () => pressed.Add("control"))
+        {
+            CanRequestFocus = false,
+        };
+        var card = new Pressable(new Box(new BoxStyle { Padding = EdgeInsets.All(70) }, control), () => pressed.Add("card"));
+        var row = new Row(gap: 20);
+        row.Add(new Button("Before", onPressed: () => { }));
+        row.Add(card);
+        var host = new PhotonHost(row, Theme, TestSettings.Light, 800, 600);
+        host.RenderFrame(new DisplayListBuilder());
+        host.FocusNext().Should().BeTrue();
+        var before = host.FocusedId;
+        var corner = host.LastFrame!.HitRegions.Single(region => region.Node == card).Drawn;
+
+        host.PressDown(corner.X + 6, corner.Y + 6);
+        host.PressUp(corner.X + 6, corner.Y + 6);
+
+        pressed.Should().Equal(["card"]);
+        host.FocusedId.Should().Be(before);
+    }
+
+    /// <summary>A click on a button in two pressables leaves the keyboard on the outermost one's stop, the pair's only
+    /// one.</summary>
+    [Fact]
+    public void AClickOnAButtonInTwoPressables_LeavesTheKeyboardOnTheirOneStop()
+    {
+        var host = new PhotonHost(
+            new Pressable(new Pressable(new IconButton(new Icon(Icons.Info), "Help", onPressed: () => { }), () => { }), () => { }),
+            Theme, TestSettings.Light, 800, 600);
+        host.RenderFrame(new DisplayListBuilder());
+        var node = Trigger(host);
+
+        host.PressDown(node.Bounds.X + node.Bounds.Width / 2, node.Bounds.Y + node.Bounds.Height / 2);
+        host.PressUp(node.Bounds.X + node.Bounds.Width / 2, node.Bounds.Y + node.Bounds.Height / 2);
+
+        host.FocusedId.Should().Be(host.LastFrame!.FocusStops.Single().Id);
+        host.FocusedId.Should().Be(node.Id);
     }
 
     /// <summary>One pressable object under two wrappers is two controls: a tap on the second runs the second's wrapper,

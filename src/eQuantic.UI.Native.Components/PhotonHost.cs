@@ -3018,7 +3018,7 @@ public sealed partial class PhotonHost
             // whose caret must not go on blinking somewhere the user is no longer looking. Unless
             // it may not take the keyboard (Pressable.CanRequestFocus): a row of the list a code
             // editor shows at its caret is pressed while the code keeps the keyboard.
-            if (region.Node.CanRequestFocus)
+            if (region.TakesKeyboard)
             {
                 EndEditing();
                 // Focused, but not RINGED: pressing Enter after clicking a button goes on working,

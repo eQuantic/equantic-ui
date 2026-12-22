@@ -15,9 +15,10 @@ then the wrapper's, as the web clicks the control and the click reaches the wrap
 SHALL run the presses from what it lands on out: both on the control, and the wrapper's alone on what the wrapper shows
 around it. The wrapper SHALL be the one around the place that was pressed, since one pressable object may stand in two.
 The pair SHALL hold the keyboard at its one stop: a pointer that presses the control SHALL leave the focus there, and a
-wrapper with no press of its own around a control that has one SHALL be a stop, which runs the control's. Where a wrapper
-stands around another, every press SHALL run from the control out, and the outermost one's label, state and id SHALL
-stand, an inner one filling only what those around it left unsaid (#2492).
+wrapper with no press of its own around a control that has one SHALL be a stop, which runs the control's. A pair whose
+control may not take the keyboard (`CanRequestFocus = false`) SHALL be no stop, whatever presses the wrappers have, and a
+pointer on it SHALL move no focus. Where a wrapper stands around another, every press SHALL run from the control out, and
+the outermost one's label, state and id SHALL stand, an inner one filling only what those around it left unsaid (#2492).
 
 #### Scenario: A menu's icon button
 
@@ -45,6 +46,11 @@ stand, an inner one filling only what those around it left unsaid (#2492).
 
 - **WHEN** a pressable labelled `Help` with no press stands around an icon button that has one, and Tab and Enter are pressed
 - **THEN** Tab reaches the one stop, and Enter runs the icon button's press, on both targets
+
+#### Scenario: A pressable around a control that may not take the keyboard
+
+- **WHEN** a pressable with a press of its own stands around a pressable whose `CanRequestFocus` is false
+- **THEN** Tab passes the pair by on both targets, and a tap on the control runs its press and then the wrapper's
 
 #### Scenario: Two pressables around one button
 

@@ -9,7 +9,7 @@
   the web's click bubbles: a key and a reader's activation run the control's press and go on out, and a pointer starts
   from what it lands on, so a card's padding around its one control runs the card's press alone. The pair holds the
   keyboard at its one stop: a click on the control left the focus on it, which is no stop, so Tab began at the page's
-  first one again, and a pressable with no press of its own around a button that has one was no stop at all. Two such
-  pressables around one button all run, and are named by the outer one, as on the web, where Photon kept the inner
-  one's name and id. The Tab stops, which #2494 first named, were measured to be one already. Proposed and archived
-  through OpenSpec (`openspec/specs/screen-reader-parity`).
+  first one again, and a pressable with no press of its own around a button that has one was no stop at all. A pair
+  whose control may not take the keyboard is no stop. Two such pressables around one button all run, and are named by
+  the outer one, as on the web, where Photon kept the inner one's name and id. The Tab stops, which #2494 first named,
+  were measured to be one already. Proposed and archived through OpenSpec (`openspec/specs/screen-reader-parity`).

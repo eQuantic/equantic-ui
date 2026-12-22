@@ -13,4 +13,8 @@ internal sealed record LentPress(Pressable Control, Element Position, LentPress?
 {
     /// <summary>Whether a click on the control runs anything before it reaches the pressable around it.</summary>
     public bool Runs => Control.OnPressed is not null || Inner is { Runs: true };
+
+    /// <summary>Whether the control the pressable comes down to may take the keyboard (<see cref="Pressable.CanRequestFocus"/>).
+    /// The pair is that control, so one that may not is no stop, whatever holds it.</summary>
+    public bool CanRequestFocus => Inner is null ? Control.CanRequestFocus : Inner.CanRequestFocus;
 }
