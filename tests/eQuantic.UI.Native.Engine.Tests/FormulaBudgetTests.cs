@@ -17,7 +17,8 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// <para>
 /// The same budget holds for two more chains (#2212): one with a volatile cell in its middle, and one whose middle reads
 /// the cell above through a reference it computes, which no edge puts before it, so it waits for the half of the chain
-/// that is before it. A walk that began again where it met one would be quadratic, and would not end here.
+/// that is before it. That a chain with many such cells computes each cell once is counted, not timed, in
+/// <see cref="FormulaWalkTests"/>.
 /// </para>
 /// <para>
 /// A time is the FASTEST of a few runs, since a loaded machine slows a run and never makes one faster, and the budget is

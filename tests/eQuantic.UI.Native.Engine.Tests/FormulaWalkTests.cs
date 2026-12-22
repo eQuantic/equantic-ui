@@ -101,6 +101,30 @@ public class FormulaWalkTests
     }
 
     [Fact]
+    public void AChainWithManyWaitingCells_IsWalkedOnce()
+    {
+        var sheet = new Sheet();
+        sheet.Set("A1", "1");
+        using (sheet.Document.BeginStep())
+        {
+            for (var row = 2; row <= 200; row++)
+            {
+                var above = "A" + (row - 1);
+                var read = row % 10 == 0 ? $"AT(\"{above}\")" : above;
+                sheet.Set("A" + row, $"=PROBE(\"A{row}\",{read})+1");
+            }
+        }
+        sheet.Probes.Clear();
+
+        sheet.Set("A1", "2");
+
+        sheet["A200"].Should().Be(Number(201), "the change went through the twenty cells that wait");
+        foreach (var evaluated in sheet.Probes.GroupBy(label => label))
+            evaluated.Should().HaveCount(evaluated.Key.EndsWith('0') ? 2 : 1,
+                "a cell that waits is evaluated again when its turn comes, and no other is for its sake");
+    }
+
+    [Fact]
     public void AComputedReference_ToACellTheStepDoesNotTouch_WaitsForNothing()
     {
         var sheet = new Sheet();
