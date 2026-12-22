@@ -231,8 +231,10 @@ variables; Photon's clocks against the theme its measure tracks. A literal stays
 language's further motion tokens (Fluent has eight durations) are a record of M1.
 
 **M6. A contrast level per level its language defines.** `ContrastLevel` gains `Medium`, and a
-`ColorToken` a pair for it. A token that states none answers its `More` pair there, which is what
-Android's middle setting paints today.
+`ColorToken` a pair for it, stated with `WithMedium`. A level a token does not state answers the
+nearest one it does (Medium its More pair, else its Standard; More its Medium pair, else its
+Standard), which is what Android's middle setting paints today and what Material Components applies
+when a theme overlay is missing. Built as slice 9 (#2480).
 
 **M7. A surface's tone follows its level (#344).** `IAppTheme.SurfaceAt(level)` and
 `SurfaceSubtleAt(level)`, each `Surface` and `SurfaceSubtle` by default. Photon's theme answers the
@@ -254,7 +256,7 @@ Each row is a limit of ours, never of a target. None is answered by a narrower d
 | G4 | A distance or a size cannot follow the window | section 1 | a case of #2448's `Space` and a kind of `SizeValue` (M4); the resolvers take the window, through the `LayoutMetrics` #2467 carries for it | 5 |
 | G5 | The spacing scale is static, a step is a constant copied into its caller, and the web's spacing variables are read by nothing | section 1; #2448's own measurement of the constant | closed by #2448, the 1.0 lane's: `Space` as a token and `IAppTheme.Spacing`, in #2467 to #2471. Not this plan's | #2448 |
 | G6 | One factor with a ceiling cannot say Apple's table per style, nor Android 14's curve, which depends on the size ("fonts are no longer scaled with a single scalar value") | Apple's tables; Android 14's notes | `TypeScaling` (M3) | 7 |
-| G7 | Contrast has two rungs; Material has three and Android reports a number | Flutter's `contrastLevel`; `UiModeManager.getContrast` | `ContrastLevel.Medium` and a third pair (M6) | 9 |
+| G7 | Contrast has two rungs; Material has three and Android reports a number | Flutter's `contrastLevel`; `UiModeManager.getContrast` | `ContrastLevel.Medium` and a third pair (M6), **delivered** by #2480: Android's shell selects the level, and Material's own medium and high schemes are #2582 | 9 |
 | G8 | Two surface tones where Material has seven; no tone by level | Compose's `ColorScheme` | `SurfaceAt(level)` (M7), and Material's named tones through M1 | 10 |
 | G9 | Hover is derived in the type, focus and dragged have no fill, and there is no dragged state | `VariantColors.Hover`; Material's state layers | M8 | 11 |
 | G10 | A motion role is a duration and a curve; Material's motion schemes are specs that may overshoot | `MotionSpec(int, Curve)`; Compose's `MotionScheme` | a motion role that may be a spring, run by both transition engines. The spring itself is #341's; slice 4 leaves the role ready for it and #341 lands before Material 3 complete (#1045) | 4, #341 |
@@ -302,7 +304,7 @@ property, a configuration section or a template parameter.
 | M3 type | `font-size` in `rem`: `min(calc(…px + …rem), …px)` for a linear growth, a sum of clamped ramps for stops; the shell declares the text scale opt-in | `ScaledSize` at the frame's text scale; on Android the platform's curve through the shell's text service | the base size | goldens at 100%, 130% and the largest size on both; a cross-pin of the web's computed size against `ScaledSize` |
 | M4 distances | `clamp()`: two literal ends as `clamp(min, calc(intercept + slope × vw), max)`, an end that is a step from the spacing variables | `SpaceScale.Resolve(space, at)` with the window's width, in measure | the wide end | one screen held by a cross-pin golden of the two targets; a test per target that a distance between two steps follows a theme on another grid |
 | M5 motion | the motion variables written from the theme, and scoped under a `Theme` whose roles differ; a role lowers to its variables | the clocks resolve a role against the theme of the node's subtree | none (a message does not move) | a source guard with a baseline that only shrinks: no realizer and no component of the catalog reads a duration of `Motion`; a theme with doubled durations doubles a transition, a presence and a settle on both targets |
-| M6 contrast | a third toggle beside the two shipped | a third pair in `Resolve` | the standard pair | `DesignTokenTests` for the pairs; `EnumValueAbiTests` for the appended value |
+| M6 contrast | none: no browser reports a middle level (`prefers-contrast` has no value between `no-preference` and `more`; Chromium on Android matches `more` at exactly 1 and nothing at 0.5), so the stylesheet and the classes are written as before and a page paints Standard or More | a third pair in `Resolve`, selected by Android's number: `More` from 2/3, `Medium` from 1/3 | the standard pair | `DesignTokenTests` for the pairs; `EnumValueAbiTests` for the appended value; `TheHostPaintsTheContrastLevelTests` at every member of `ContrastLevel`; `ContrastLevelStylesheetTests` for the web's unchanged text |
 | M7 surfaces | a token, resolved as any | a token | a token | a probe theme whose `SurfaceAt` answers a different colour per level, drawn across the catalog |
 | M8 states | an atomic rule in a dragged family, as pressed has | the diff applied while a drag is live | none | the state proved with an assertion beside the golden, on both |
 
@@ -335,11 +337,11 @@ slices 1 and 4 and of #2448, which is the 1.0 lane's and is counted there (35 po
 | 6 | A type size that follows the window states its size at two window widths | Task | 3 | #2478 | 5 |
 | 7 | Type grows per role with the person's text size, on a curve the theme states | User Story | 8 | #343, narrowed to this | 2 |
 | 8 | A row that cannot fit at a large text size stacks | User Story | 3 | #2479, split from #343 | 7 |
-| 9 | A token steps up at each contrast level its language defines | User Story | 5 | #2480 | 2 |
+| 9 | A token steps up at each contrast level its language defines | User Story | 8, filed at 5 | #2480, **delivered** | 2 |
 | 10 | A surface's tone follows its level, as the theme states it | User Story | 5 | #344, narrowed to this | 1 |
 | 11 | Dragged is a state a box declares, and each state's look is the theme's to state | User Story | 8 | #2481, split from #344 | 10 |
 
-72 points by this estimate (slice 2's own design put it at 13, against the 8 first planned), beside #2448's 35. The six children carried 37 before the split: the
+75 points by this estimate (slice 2's own design put it at 13, against the 8 first planned, and slice 9's at 8, against the 5), beside #2448's 35. The six children carried 37 before the split: the
 difference is what section 1 measured that the issues had not (no shell reads the text size, three
 never read the motion setting, the middle contrast level, the stated states) and what the rule of
 section 2.3 asks of motion.
@@ -405,7 +407,17 @@ by the platform's own curve where it has one (each shell already hands its text 
 whose type scale differs, on both targets. **Slice 8** is the issue's second bullet: the rows that
 stack from a scale of 1.5.
 
-**Slice 9** closes G7 (Windows' contrast is read by slice 2, whose record requires it of every shell). **Slice 10** closes G8 for what a level decides.
+**Slice 9** closes G7 (Windows' contrast is read by slice 2, whose record requires it of every shell). As built:
+`ContrastLevel.Medium = 2` is appended and is never an order of contrast; `ColorToken.WithMedium`
+states a pair beside `WithMore`, each call states one level and the two commute, a pair is kept as
+stated, and a token is equal to another when they paint the same six legs; a token that crosses
+(`EqJson`, `ThemeBridge`, the generated design system) carries two, four or six colours, the fewest
+that say it; and Android's shell maps its contrast number with Material Components' thresholds. The
+fidelity ladder, what a target itself cannot do: no browser reports a middle level, and Chromium on
+Android matches `prefers-contrast: more` only at exactly 1, so a page on a phone set to the middle
+level paints Standard where Photon paints Medium; Apple reports two levels; Windows reports none, only
+a contrast theme. Material's own medium and high schemes are #2582 and the person's own palette,
+under a Windows contrast theme or forced colours, is #2583. **Slice 10** closes G8 for what a level decides.
 **Slice 11** closes G9.
 
 ## 7. Measured for this plan
