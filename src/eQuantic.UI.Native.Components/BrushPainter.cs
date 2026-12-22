@@ -4,21 +4,23 @@ using eQuantic.UI.Primitives;
 namespace eQuantic.UI.Native.Components;
 
 /// <summary>
-/// Photon's realizer of <see cref="Pattern"/> (#1937, #1939): every kind of the closed set placed in its
-/// <see cref="Pattern.Area"/> (or the window), clipped to its <see cref="Pattern.ClipTo"/> with that
-/// area's rounded corners, as CSS places and clips a background layer.
+/// Photon's realizer of <see cref="Brush"/> (#2528): every kind of the closed set drawn into its box's areas, the
+/// layers of a layered brush from the first to the last.
 /// <list type="bullet">
-/// <item>A grid is its hairlines, ordinary fills from the placing area's origin across the clip area.</item>
-/// <item>A tile, vector or raster, is composited ONCE at its device size (<see cref="TileCompositor"/>,
-/// kept by <see cref="PatternTileCache"/>) and drawn as ONE <see cref="DrawCommandKind.TiledTexture"/>,
-/// however many tiles show. A host with no rasterizer draws no vector tile, and one with no image
-/// loader no raster tile.</item>
+/// <item>A colour and a gradient fill the box's <see cref="Brush.ClipTo"/> area with that area's rounded corners, the
+/// gradient laid in its <see cref="Brush.Area"/> (<see cref="GradientPaint"/>).</item>
+/// <item>A pattern (#1937, #1939) is placed in its <see cref="Brush.Area"/> (or the window) and clipped to its
+/// <see cref="Brush.ClipTo"/>, as CSS places and clips a background layer. A grid is its hairlines, ordinary fills
+/// from the placing area's origin across the clip area. A tile, vector or raster, is composited ONCE at its device
+/// size (<see cref="TileCompositor"/>, kept by <see cref="PatternTileCache"/>) and drawn as ONE
+/// <see cref="DrawCommandKind.TiledTexture"/>, however many tiles show. A host with no rasterizer draws no vector
+/// tile, and one with no image loader no raster tile.</item>
 /// </list>
 /// It keeps nothing: one instance serves every frame, as <see cref="EmitVisitor"/> does.
 /// </summary>
-internal sealed class PatternPainter : IPatternVisitor<PatternLayer, Nothing>
+internal sealed class BrushPainter : IBrushVisitor<BrushLayer, Nothing>
 {
-    public static readonly PatternPainter Shared = new();
+    public static readonly BrushPainter Shared = new();
 
     /// <summary>The largest side of a tile's texture, in device pixels: a 4096-pixel square is the whole
     /// budget of <see cref="PatternTileCache"/>. A larger tile is drawn from a texture of this size,
@@ -29,9 +31,40 @@ internal sealed class PatternPainter : IPatternVisitor<PatternLayer, Nothing>
     /// side. Past it, the rules are closer than any screen tells apart.</summary>
     internal const int MaxRulesPerAxis = MaxTileSide;
 
-    private PatternPainter() { }
+    private BrushPainter() { }
 
-    public Nothing Visit(GridPattern pattern, PatternLayer layer)
+    public Nothing Visit(SolidBrush brush, BrushLayer layer)
+    {
+        var s = layer.State;
+        var color = brush.Color.Resolve(s.Mode, s.Contrast);
+        var clip = layer.Placement[brush.ClipTo];
+        if (color.A > 0 && !clip.Rect.IsEmpty) s.Builder.FillRRect(clip, Paint.Solid(color));
+        return Nothing.Value;
+    }
+
+    public Nothing Visit(LinearGradient gradient, BrushLayer layer) => Fill(gradient, layer);
+
+    public Nothing Visit(RadialGradient gradient, BrushLayer layer) => Fill(gradient, layer);
+
+    public Nothing Visit(LayeredBrush brush, BrushLayer layer)
+    {
+        foreach (var painted in brush.Layers)
+            painted.Accept(this, layer);
+        return Nothing.Value;
+    }
+
+    /// <summary>A gradient, laid in its area and filled into the one it is clipped to.</summary>
+    private static Nothing Fill(Gradient gradient, BrushLayer layer)
+    {
+        var s = layer.State;
+        var clip = layer.Placement[gradient.ClipTo];
+        if (clip.Rect.IsEmpty) return Nothing.Value;
+        var placing = new GradientPlacing(layer.Placement[gradient.Area].Rect, s.Mode, s.Contrast);
+        s.Builder.FillRRect(clip, gradient.Accept(GradientPaint.Shared, placing));
+        return Nothing.Value;
+    }
+
+    public Nothing Visit(GridPattern pattern, BrushLayer layer)
     {
         var s = layer.State;
         var color = pattern.Color.Resolve(s.Mode, s.Contrast);
@@ -87,7 +120,7 @@ internal sealed class PatternPainter : IPatternVisitor<PatternLayer, Nothing>
         }
     }
 
-    public Nothing Visit(DrawingPattern pattern, PatternLayer layer)
+    public Nothing Visit(DrawingPattern pattern, BrushLayer layer)
     {
         var s = layer.State;
         if (s.Motion.IconRasterizer is not { } rasterizer || pattern.Artwork.IsEmpty || pattern.Opacity <= 0)
@@ -113,7 +146,7 @@ internal sealed class PatternPainter : IPatternVisitor<PatternLayer, Nothing>
         return Nothing.Value;
     }
 
-    public Nothing Visit(ImagePattern pattern, PatternLayer layer)
+    public Nothing Visit(ImagePattern pattern, BrushLayer layer)
     {
         var s = layer.State;
         if (s.Motion.ImageLoader is null) return Nothing.Value;
