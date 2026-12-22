@@ -63,4 +63,27 @@ public class NullableConformanceTests
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
         ConformanceRunner.AssertStatementsSameAsDotNet(statements);
     }
+
+    /// <summary>
+    /// An empty nullable's <c>GetValueOrDefault()</c> is the zero of its type, as every other default is (#408): a table of
+    /// its own knew the numbers, the bool and the enums, and answered null for the rest, whose first read threw.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("DateTime? d = null; return d.GetValueOrDefault().Year;")]                      // 1
+    [InlineData("DateOnly? d = null; return d.GetValueOrDefault().Year;")]                      // 1
+    [InlineData("TimeOnly? t = null; return t.GetValueOrDefault().Hour;")]                      // 0
+    [InlineData("DateTimeOffset? d = null; return d.GetValueOrDefault().Year;")]                // 1
+    [InlineData("TimeSpan? t = null; return t.GetValueOrDefault().TotalSeconds;")]              // 0
+    [InlineData("Guid? g = null; return g.GetValueOrDefault() == Guid.Empty;")]                 // true
+    [InlineData("char? c = null; return (int)c.GetValueOrDefault();")]                          // 0
+    [InlineData("Spot? s = null; return s.GetValueOrDefault().Row;")]                           // 0
+    [InlineData("Spot? s = new Spot { Row = 2 }; return s.GetValueOrDefault().Row;")]           // 2
+    [InlineData("(int A, string B)? t = null; return t.GetValueOrDefault().A;")]                // 0
+    [InlineData("KeyValuePair<int, string>? p = null; return p.GetValueOrDefault().Key;")]      // 0
+    [InlineData("Spot? s = null; var a = s.GetValueOrDefault(); a.Row = 5; return s.GetValueOrDefault().Row * 10 + a.Row;")] // 5
+    public void AnEmptyNullablesDefault_IsItsTypesZero(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertStatementsSameAsDotNet(statements, "public struct Spot { public int Row; public int Col; }");
+    }
 }

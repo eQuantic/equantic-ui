@@ -147,12 +147,16 @@ internal static class DeconstructionPattern
     /// <summary>The parts a target splits into, or null for a target that is one part.</summary>
     private static IReadOnlyList<SyntaxNode>? Parts(SyntaxNode target) => target switch
     {
-        TupleExpressionSyntax tuple => tuple.Arguments.Select(argument => (SyntaxNode)argument.Expression).ToList(),
+        TupleExpressionSyntax tuple => tuple.Arguments.Select(argument => (SyntaxNode)Unparenthesized(argument.Expression)).ToList(),
         DeclarationExpressionSyntax { Designation: ParenthesizedVariableDesignationSyntax designation } =>
             designation.Variables.Cast<SyntaxNode>().ToList(),
         ParenthesizedVariableDesignationSyntax designation => designation.Variables.Cast<SyntaxNode>().ToList(),
         _ => null,
     };
+
+    /// <summary>A target without the parentheses around it, which C# allows and which name the same place.</summary>
+    private static ExpressionSyntax Unparenthesized(ExpressionSyntax target) =>
+        target is ParenthesizedExpressionSyntax parenthesized ? Unparenthesized(parenthesized.Expression) : target;
 
     /// <summary>
     /// The <c>Deconstruct</c> a level calls: the bound tree's, which is none for a tuple's level.
@@ -223,6 +227,10 @@ internal static class DeconstructionPattern
         public List<(string Name, string Value)> Captures { get; } = [];
         public List<(string Name, string Value)> Declared { get; } = [];
 
+        // The places a write of this deconstruction has given a copy of their own, that no write since can have replaced.
+        private readonly HashSet<string> _own = [];
+        private readonly List<ValueCopies.Holder> _copied = [];
+
         private string Fresh()
         {
             var name = prefix + Temporaries.Count;
@@ -242,10 +250,20 @@ internal static class DeconstructionPattern
         /// receiver indexed by its captured index, a member read off its captured receiver. Null for
         /// any other target, and for an element whose indexer is a call (a dictionary's, which
         /// <see cref="Part"/> writes through its class).
+        /// <para>
+        /// A member of a value is a piece of the VARIABLE that holds the value, so what it captures is what that variable
+        /// reads, never the value itself: in <c>(cell, cell.Value) = (put.At, 5)</c> the second write went to the value
+        /// <c>cell</c> held before the first, and was lost (#2653). The values it is a member of go into
+        /// <paramref name="holders"/>.
+        /// </para>
         /// </summary>
-        private string? Captured(ExpressionSyntax target)
+        private string? Captured(ExpressionSyntax target, List<ValueCopies.Holder> holders)
         {
             if (!temporaries) return null;
+            if (target is MemberAccessExpressionSyntax { Expression: not (ThisExpressionSyntax or BaseExpressionSyntax) } piece
+                && context.SemanticHelper.GetType(piece.Expression) is { IsValueType: true }
+                && context.SemanticHelper.GetSymbol(piece) is IFieldSymbol { IsStatic: false } or IPropertySymbol { IsStatic: false })
+                return OutArgument.Place(piece, context, part => Capture(JsExprWriter.Write(part)), holders);
             if (target is ElementAccessExpressionSyntax { ArgumentList.Arguments: [var argument] } element)
             {
                 var receiver = context.Converter.ConvertExpression(element.Expression);
@@ -261,6 +279,31 @@ internal static class DeconstructionPattern
                 return Capture(receiver) + written[receiver.Length..];
             }
             return null;
+        }
+
+        /// <summary>
+        /// The copies a write of <paramref name="target"/> takes, each followed by the comma the write stands after. They
+        /// are taken here, once every value is read and every target before this one is written, as C# copies a value it
+        /// assigns: taken ahead of both, <c>(a.X, b) = (5, a)</c> gave <c>b</c> the copy <c>a</c> then writes, and
+        /// <c>(a, b.X) = (b, 5)</c> gave it to <c>a</c>. A value two targets write is copied once, unless a write between
+        /// them can have replaced it, and then so is each value inside it.
+        /// </summary>
+        private string Copies(ExpressionSyntax target, ITypeSymbol? type, List<ValueCopies.Holder> holders)
+        {
+            var copies = holders.Count > 0 && ValueCopies.WritesACopy(target, context)
+                ? holders.SkipWhile(holder => _own.Contains(JsExprWriter.Write(holder.Place))).ToList()
+                : [];
+            foreach (var holder in copies)
+            {
+                _own.Add(JsExprWriter.Write(holder.Place));
+                _copied.Add(holder);
+            }
+            // What this target takes next replaces the value of every place that may be the same variable, and a setter
+            // is the app's code, which may replace any.
+            var anything = context.SemanticHelper.GetSymbol(target) is IPropertySymbol;
+            foreach (var replaced in _copied.Where(holder => anything || ValueCopies.Replaces(type, holder.Type)))
+                _own.Remove(JsExprWriter.Write(replaced.Place));
+            return string.Concat(copies.Select(holder => $"{JsExprWriter.Write(holder.Copied)}, "));
         }
 
         /// <summary>
@@ -370,14 +413,16 @@ internal static class DeconstructionPattern
             {
                 List<JsExpr> captured = [.. entry.Evaluated.Select(part => JsExpr.Identifier(Capture(JsExprWriter.Write(part))))];
                 var entered = Fresh();
+                _own.Clear();
                 Assignments.Add((entered, JsExprWriter.Write(entry.Over(captured).Write(JsExpr.Opaque(InPlace(entered))))));
                 return (entered, entered);
             }
-            var place = Captured(written) ?? context.Converter.ConvertExpression(written);
+            var holders = new List<ValueCopies.Holder>();
+            var place = Captured(written, holders) ?? context.Converter.ConvertExpression(written);
             if (temporaries)
             {
                 var placed = Fresh();
-                Assignments.Add((placed, $"{place} = {InPlace(placed)}"));
+                Assignments.Add((placed, $"{Copies(written, targetType, holders)}{place} = {InPlace(placed)}"));
                 return (placed, placed);
             }
             return (place, place);

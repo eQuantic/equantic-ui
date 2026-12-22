@@ -45,12 +45,17 @@ internal static class OutParameters
     public static bool IsOut(ParameterSyntax parameter) => parameter.Modifiers.Any(SyntaxKind.OutKeyword);
 
     /// <summary>An <c>out</c> parameter as the body's <c>let</c> declares it: by its type in TypeScript, where it has one
-    /// to say (<see cref="CSharpToJsConverter.OutParameterType"/>), and <c>any</c> otherwise.</summary>
+    /// to say (<see cref="CSharpToJsConverter.OutParameterType"/>), and <c>any</c> otherwise. One the body may fill a member
+    /// at a time (<c>void Read(out Cell c) { c.Value = 3; }</c>) starts as its zero, as a local declared with no value does
+    /// (#2652).</summary>
     private static string Declared(ParameterSyntax parameter, CSharpToJsConverter converter)
     {
         var name = parameter.Identifier.ValueText.ToJsIdentifier();
-        if (!converter.TypeAnnotations) return name;
-        return converter.OutParameterType(parameter) is { } type ? $"{name}!: {type}" : $"{name}: any";
+        var zero = converter.Unassigned(parameter) is { } value ? $" = {JsExprWriter.Write(value)}" : "";
+        if (!converter.TypeAnnotations) return name + zero;
+        return converter.OutParameterType(parameter) is { } type
+            ? $"{name}{(zero.Length > 0 ? "" : "!")}: {type}{zero}"
+            : $"{name}: any{zero}";
     }
 
     /// <summary>

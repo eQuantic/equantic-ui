@@ -134,12 +134,15 @@ public class ForStatementStrategy : IStatementStrategy
     /// another, and the initializer. <c>for (Element? at = this; …; at = at.Parent)</c> was written
     /// <c>let at = this</c>, which TypeScript types as the class's polymorphic <c>this</c> and then
     /// refuses <c>at = at.parent</c>, where a local declared the same way keeps <c>Element | null</c>
-    /// (#1483). A declarator with no initializer is written <c>undefined</c> and annotated with nothing.
+    /// (#1483). A declarator with no initializer is written <c>undefined</c> and annotated with nothing, but for a value
+    /// C# may fill one member at a time, which starts as its zero (<see cref="ValueCopies.Unassigned"/>).
     /// </summary>
     private static string Declarator(VariableDeclarationSyntax declaration, VariableDeclaratorSyntax v,
         ConversionContext context) =>
         v.Initializer is null
-            ? $"{v.Identifier.ValueText.ToJsIdentifier()} = undefined"
+            ? ValueCopies.Unassigned(context.SemanticHelper.GetType(declaration.Type), context) is { } zero
+                ? $"{v.Identifier.ValueText.ToJsIdentifier()}{LocalDeclarationStrategy.Annotation(declaration, v, context)} = {JsExprWriter.Write(zero)}"
+                : $"{v.Identifier.ValueText.ToJsIdentifier()} = undefined"
             : $"{v.Identifier.ValueText.ToJsIdentifier()}{LocalDeclarationStrategy.Annotation(declaration, v, context)} = "
               + context.Converter.ConvertExpression(v.Initializer.Value);
 

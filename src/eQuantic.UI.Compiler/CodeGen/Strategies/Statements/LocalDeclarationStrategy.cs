@@ -30,7 +30,7 @@ public class LocalDeclarationStrategy : IStatementStrategy
             var declared = ExpressionVariableScanner.InFrontOf(decl, variable.Initializer?.Value, context);
             var init = variable.Initializer != null
                 ? context.Converter.ConvertIr(variable.Initializer.Value)
-                : JsExpr.Literal("null");
+                : ValueCopies.Unassigned(context.SemanticHelper.GetType(decl.Declaration.Type), context) ?? JsExpr.Literal("null");
 
             if (decl.UsingKeyword.IsKind(SyntaxKind.UsingKeyword))
             {
@@ -145,7 +145,11 @@ public class LocalDeclarationStrategy : IStatementStrategy
             && ThisLocalAnnotation(variable, context) is { } self)
             return self;
 
-        if (declaration.Type.IsVar || variable.Initializer is null) return "";
+        // A tuple declared with no value starts as its zero, `[0, null]`, whose elements TypeScript would type by it, and
+        // refuse the text the second one is given next.
+        if (variable.Initializer is null) return context.SemanticHelper.GetType(declaration.Type) is { IsTupleType: true } ? ": any" : "";
+
+        if (declaration.Type.IsVar) return "";
 
         return DeclaredTypeAnnotation(declaration, variable.Initializer.Value, context);
     }
