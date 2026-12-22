@@ -301,7 +301,8 @@ public static class ThemeBridge
         var sb = new StringBuilder();
         sb.Append('{');
         var first = true;
-        foreach (var property in record.GetType().GetProperties()
+        // The members of the value: a record's static fallback (ButtonTheme.Default) is no member of any one of them.
+        foreach (var property in record.GetType().GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)
                      .Where(property => property.GetMethod is { IsPublic: true } && property.GetIndexParameters().Length == 0))
         {
             if (property.GetValue(record) is not { } value) continue;

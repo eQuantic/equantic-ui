@@ -91,10 +91,11 @@ public class ThemeColorTests
     [Fact]
     public void TwoColoursStatedTheSameWay_AreEqual()
     {
-        ((ThemeColor)ColorRole.Base).Should().Be(ColorRole.Base);
-        ((ThemeColor)ColorRole.Base).Should().NotBe(ColorRole.OnBase);
-        ((ThemeColor)Brand).Should().Be(Brand);
-        ThemeColor.Of(ColorRole.Base, Variant.Info).Should().NotBe(ColorRole.Base);
+        ThemeColor Role(ColorRole role) => role;
+        Role(ColorRole.Base).Should().Be(Role(ColorRole.Base));
+        Role(ColorRole.Base).Should().NotBe(Role(ColorRole.OnBase));
+        ((ThemeColor)Brand).Should().Be((ThemeColor)Brand);
+        ThemeColor.Of(ColorRole.Base, Variant.Info).Should().NotBe(Role(ColorRole.Base));
         ColorRole.OnBase.WithOpacity(0.08f).Over(ColorRole.Base).Should().Be(ColorRole.OnBase.WithOpacity(0.08f).Over(ColorRole.Base));
         ColorRole.OnBase.WithOpacity(0.08f).Over(ColorRole.Base).Should().NotBe(ColorRole.OnBase.WithOpacity(0.1f).Over(ColorRole.Base));
     }
