@@ -51,6 +51,11 @@ public static class PatternConverter
             case RelationalPatternSyntax relational:
                 // A null never matches a relation, where JavaScript's `null < 5` is true: an input that may
                 // be null is tested for a value first, so `n is < 5` over an empty `int?` is false, as in C#.
+                // Over a box, the relation is of the value it holds, and only a box of the constant's type has it.
+                if (context.SemanticHelper.GetType(relational.Expression) is { } compared && Strategies.Boxing.Carries(compared)
+                    && context.SemanticHelper.GetOperation(relational) is IPatternOperation { InputType: var over }
+                    && Strategies.Boxing.IsABox(over))
+                    return $"({Strategies.Boxing.IsBox(compared, access, context)} && {Relation(relational, $"{access}.value", context)})";
                 return MayBeNull(relational, context)
                     ? $"({access} != null && {Relation(relational, access, context)})"
                     : Relation(relational, access, context);
@@ -78,9 +83,9 @@ public static class PatternConverter
                 };
 
             case BinaryPatternSyntax binary:
-                var l = BuildCondition(binary.Left, access, context);
-                var r = BuildCondition(binary.Right, access, context);
                 var or = binary.OperatorToken.IsKind(SyntaxKind.OrKeyword);
+                var l = BuildCondition(binary.Left, access, context);
+                var r = BuildCondition(binary.Right, or ? access : Matched(binary.Left, access, context), context);
                 // A left side that matches everything or nothing (`var _`, `not var _`) decides the
                 // combination, or hands it to the right, before the right is read: written as it was,
                 // `f() is var _ or 1` was `(true || f() === 1)`, and the input's one read sat where it
@@ -160,13 +165,12 @@ public static class PatternConverter
                 bindings.Add((v.Identifier.ValueText.ToJsIdentifier(), access));
                 break;
 
-            // A box's value is what binds, where the test met a value boxed into object (Boxing).
             case DeclarationPatternSyntax { Designation: SingleVariableDesignationSyntax d } declaration:
-                bindings.Add((d.Identifier.ValueText.ToJsIdentifier(),
-                    Strategies.Boxing.TestsABox(declaration.Type, context) ? $"{access}.value" : access));
+                bindings.Add((d.Identifier.ValueText.ToJsIdentifier(), Matched(declaration, access, context)));
                 break;
 
             case RecursivePatternSyntax recursive:
+                access = Matched(recursive, access, context);
                 if (recursive.Designation is SingleVariableDesignationSyntax r)
                     bindings.Add((r.Identifier.ValueText.ToJsIdentifier(), access));
                 if (recursive.PositionalPatternClause is { } positional)
@@ -192,9 +196,23 @@ public static class PatternConverter
 
             case BinaryPatternSyntax binary when binary.OperatorToken.IsKind(SyntaxKind.AndKeyword):
                 CollectBindings(binary.Left, access, context, bindings);
-                CollectBindings(binary.Right, access, context, bindings);
+                CollectBindings(binary.Right, Matched(binary.Left, access, context), context, bindings);
                 break;
         }
+    }
+
+    /// <summary>
+    /// How the value at <paramref name="access"/> is read once <paramref name="pattern"/> has matched it, which is what a
+    /// designation binds, a subpattern reads and the right side of an <c>and</c> is asked: C# types it as the type the
+    /// pattern narrowed it to, so a member or a float is out of its box by then (<see cref="Strategies.Boxing.Read"/>).
+    /// <c>c is Tone { } t</c> bound the box, and <c>c is Tone and Tone.Cool</c> compared it with a key (#2499).
+    /// </summary>
+    private static string Matched(PatternSyntax pattern, string access, ConversionContext context)
+    {
+        while (pattern is ParenthesizedPatternSyntax parenthesized) pattern = parenthesized.Pattern;
+        return context.SemanticHelper.GetOperation(pattern) is IPatternOperation { InputType: var input, NarrowedType: var narrowed }
+            ? Strategies.Boxing.Read(input, narrowed, access, context)
+            : access;
     }
 
     private static string BuildRecursive(RecursivePatternSyntax recursive, string access,
@@ -209,6 +227,7 @@ public static class PatternConverter
             checks.Add(TypeCheck(patternType, access, context));
         else if (recursive.PropertyPatternClause != null || recursive.PositionalPatternClause != null)
             checks.Add($"{access} != null");
+        access = Matched(recursive, access, context);
 
         if (recursive.PositionalPatternClause is { } positional)
         {
@@ -387,7 +406,8 @@ public static class PatternConverter
         // enum is not: the package's fence below refuses its test (EQ2004), as it refuses every other type of a
         // package, since a value of it the server hands over arrives with no box to ask.
         if (type is null || !type.IsPackages())
-            if (Strategies.Boxing.TestsABox(typeSyntax, input, context)) return Strategies.Boxing.IsBox(typeSyntax, access, context);
+            if (Strategies.Boxing.TestsABox(typeSyntax, input, context))
+                return Strategies.Boxing.IsBox(context.SemanticHelper.GetType(typeSyntax)!, access, context);
         if (type is INamedTypeSymbol known && ScalarCheck(known, access, context) is { } scalar)
             return scalar;
         switch ((typeSyntax is NullableTypeSyntax nullable ? nullable.ElementType : typeSyntax).ValueText())

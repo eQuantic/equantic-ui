@@ -6,8 +6,10 @@
 each one on as a `T`: a member of an enum or a float held in a box SHALL leave it. Where the source's element type says
 the answer, it SHALL be the answer: a value type is no other type than its own. `source.Cast<T>()` SHALL hand each
 element on as `(T)(object)x` reads it, and SHALL refuse one that cast refuses. `OfType` of an enum or a float over a
-sequence that names no element type SHALL fail the build, since nothing says whether its elements are boxed.
-`Enum.GetValues(typeof(Tone))` SHALL be read as a sequence of `Tone`, which its argument names.
+sequence that names no element type SHALL fail the build, since nothing says whether its elements are boxed, and so
+SHALL `OfType` of a type the browser has no test for over elements whose type does not answer.
+`Enum.GetValues(typeof(Tone))` SHALL be read as a sequence of boxed members. Over an array of an enum, that one included,
+`OfType` of the number under it or of another enum over that number SHALL keep every element, as .NET does.
 
 #### Scenario: A long among ints
 
@@ -38,3 +40,13 @@ sequence that names no element type SHALL fail the build, since nothing says whe
 
 - **WHEN** browser-side code runs `OfType<Tone>()` over a `System.Collections.IEnumerable`
 - **THEN** the build fails with EQ1004
+
+#### Scenario: A type with no test
+
+- **WHEN** browser-side code runs `OfType<Guid>()` over an `object[]`
+- **THEN** the build fails with EQ1004
+
+#### Scenario: An array of an enum
+
+- **WHEN** browser-side code runs `OfType<int>()` over a `Tone[]` and over a `List<Tone>`
+- **THEN** the first keeps every member as its number and the second none, as in .NET

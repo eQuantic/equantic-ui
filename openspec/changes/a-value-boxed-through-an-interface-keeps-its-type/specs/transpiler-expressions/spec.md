@@ -7,7 +7,9 @@ browser: their `Equals`, `GetHashCode` and `ToString`, a type pattern, a constan
 value, an unboxing cast, `Convert` and the `Enum` statics that take an `object` SHALL answer as .NET's do, and JSON
 SHALL write the value as it was written before it was boxed. `HasFlag` and `CompareTo` on a member held as `Enum`, and
 `HasFlag` with a flag held as `Enum`, SHALL answer as .NET's do, a value of another enum refused with .NET's
-ArgumentException. `IComparable.CompareTo` SHALL be refused by the build, since a char and a string of one character
+ArgumentException, and so SHALL `CompareTo` of a member or a float handed a boxed value. What a pattern binds, tests and
+relates after it has narrowed a boxed value to an enum or a float SHALL be the value out of its box, and an order by a
+boxed key SHALL be by its number. A spread SHALL convert each element to the collection's element type. `IComparable.CompareTo` SHALL be refused by the build, since a char and a string of one character
 are one text in the browser and .NET orders them apart. A `List<T>` and a `T[]` held as `object` SHALL compare and hash by
 reference, and a value tuple by its elements. An anonymous object SHALL never equal a value of another type that
 has the same members.
@@ -41,6 +43,16 @@ has the same members.
 
 - **WHEN** browser-side code runs `(Tone)c` and `c is Other` over `IComparable c = Tone.Cool;`
 - **THEN** the first gives `Cool` and the second false, as in .NET; the first threw an InvalidCastException and the second answered true
+
+#### Scenario: A pattern that goes on after the type
+
+- **WHEN** browser-side code asks `c is Tone { } t && t == Tone.Cool`, `c is Tone and Tone.Cool` and `c is > Tone.Warm` over `IComparable c = Tone.Cool;`
+- **THEN** each is true, as in .NET
+
+#### Scenario: A spread into an interface
+
+- **WHEN** browser-side code runs `List<IComparable> all = [.. tones];` over a `Tone[]` and asks `all[0] is Tone`
+- **THEN** the answer is true, as in .NET
 
 #### Scenario: A member held as Enum
 

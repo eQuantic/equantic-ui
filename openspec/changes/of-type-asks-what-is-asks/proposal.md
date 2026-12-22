@@ -13,7 +13,7 @@ Closes #2626, a Bug under #2498.
 - **`OfType<T>()` asks what `x is T` asks**, through the same code, over the type the source holds its elements as. A member or a float held in a box leaves it. Where the element's static type already answers, it answers: a list of ints holds no double, which the browser could not tell from an int.
 - **`Cast<T>()` reads each element as `(T)(object)x` does**: out of its box, into one, or a member as its number. An element of another type is refused with .NET's InvalidCastException where the unboxing cast refuses it. Where the cast changes nothing the browser holds, the source is still what it answers.
 - **A type test over a nullable type** (`o is int?`, `o as Tone?`) asks its value's test, and one over a `List<T>` or an array asks whether the value is an array. Both were true for any value that is not null.
-- **`OfType` of an enum or a float over a sequence with no element type** (`IEnumerable`, `Array`) is a build error (EQ1004): its elements may be a list's members as they are or an object's in their boxes, and nothing says which.
+- **`OfType` of an enum or a float over a sequence with no element type** (`IEnumerable`, `Array`) is a build error (EQ1004): its elements may be a list's members as they are or an object's in their boxes, and nothing says which. So is `OfType` of a type the browser has no test for (`Guid`, a delegate) over elements that may be anything: it would keep them all.
 - Both strategies move to the IR.
 
 ## Capabilities

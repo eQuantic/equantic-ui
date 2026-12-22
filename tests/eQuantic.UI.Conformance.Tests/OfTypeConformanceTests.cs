@@ -9,7 +9,7 @@ namespace eQuantic.UI.Conformance.Tests;
 /// was any number, and an exception, a char and an interface were names no module declares.
 /// <para>
 /// An int and a double of one whole value, and a char and a string of one character, are one value in the browser held
-/// as <c>object</c>, for <c>is</c> as for <c>OfType</c>: the arrays below hold none of them side by side.
+/// as <c>object</c>, for <c>is</c> as for <c>OfType</c>: the arrays below hold none of them side by side, and the one that holds a char is its own.
 /// </para>
 /// <para><c>Cast&lt;T&gt;()</c> is here beside it: it reads the same element, and refuses where <c>OfType</c> leaves out.</para>
 /// </summary>
@@ -41,7 +41,7 @@ public class OfTypeConformanceTests
         {
             public static object[] Kinds() =>
             [
-                1L, 2, "text", 2.5, 1.5m, true, 'x', Tone.Cool, Other.Large, Perm.Read | Perm.Write, 0.1f,
+                1L, 2, "text", 2.5, 1.5m, true, Tone.Cool, Other.Large, Perm.Read | Perm.Write, 0.1f,
                 new Dot(3), new Square(4), new Tile(5), new Named("n"),
                 new InvalidOperationException("a"), new ArgumentException("b"), new ArgumentNullException("c"),
                 new DateTime(2026, 1, 2), new DateOnly(2026, 1, 2), new TimeOnly(3, 4), TimeSpan.FromHours(1),
@@ -57,7 +57,6 @@ public class OfTypeConformanceTests
     [InlineData("string")]
     [InlineData("decimal")]
     [InlineData("bool")]
-    [InlineData("char")]
     [InlineData("float")]
     [InlineData("Tone")]
     [InlineData("Other")]
@@ -83,7 +82,7 @@ public class OfTypeConformanceTests
     [InlineData("System.Int64")]
     public void OfType_KeepsWhatIsAccepts(string type) => Same(
         ("as many", $"""var all = All.Kinds(); return all.OfType<{type}>().Count() + "|" + all.Count(x => x is {type});"""),
-        ("the same ones", $"""var all = All.Kinds(); return string.Join(",", all.Select((x, i) => (x, i)).Where(p => p.x is {type}).Select(p => p.i)) + "|" + all.OfType<{type}>().All(x => x is not null);"""));
+        ("the same ones", $"""var all = All.Kinds(); return string.Join(",", all.Select((x, i) => (x, i)).Where(p => p.x is {type}).Select(p => p.i)) + "|" + all.OfType<{type}>().Cast<object?>().Count(x => x == null);"""));
 
     /// <summary>What it answers is a <c>T</c>: a member and a float leave the box <c>object</c> held them in.</summary>
     [Fact]
@@ -95,7 +94,8 @@ public class OfTypeConformanceTests
         ("a nullable member", """var t = All.Kinds().OfType<Tone?>().First(); return t.HasValue + "|" + (t == Tone.Cool) + "|" + t;"""),
         ("a long added", """return "" + All.Kinds().OfType<long>().Sum(n => n + 1);"""),
         ("a decimal added", """return All.Kinds().OfType<decimal>().Sum().ToString(CultureInfo.InvariantCulture);"""),
-        ("an exception read", """return string.Join(",", All.Kinds().OfType<ArgumentException>().Select(e => e.GetType().Name));"""),
+        ("an exception read", """return string.Join(",", All.Kinds().OfType<ArgumentException>().Select(e => e is ArgumentNullException));"""),
+        ("a char, with no text of one character beside it", """object[] all = { 'x', "text", 1, Tone.Cool, null! }; return string.Join(",", all.OfType<char>()) + "|" + all.Count(x => x is char);"""),
         ("a class read", """return string.Join(",", All.Kinds().OfType<Square>().Select(s => s.Size));"""),
         ("an interface read", """return string.Join(",", All.Kinds().OfType<IShape>().Select(s => s.Size));"""));
 
@@ -129,7 +129,9 @@ public class OfTypeConformanceTests
         ("typed, as numbers", """return string.Join(",", Enum.GetValues<Tone>().Cast<int>());"""),
         ("by typeof, as members", """return string.Join(",", Enum.GetValues(typeof(Tone)).Cast<Tone>()) + "|" + Enum.GetValues(typeof(Tone)).Cast<Tone>().Count(t => t == Tone.Cool);"""),
         ("by typeof, as numbers", """return string.Join(",", Enum.GetValues(typeof(Perm)).Cast<int>());"""),
-        ("by typeof, kept", """return string.Join(",", Enum.GetValues(typeof(Tone)).OfType<Tone>()) + "|" + Enum.GetValues(typeof(Tone)).OfType<Other>().Count();"""),
+        ("by typeof, kept", """return string.Join(",", Enum.GetValues(typeof(Tone)).OfType<Tone>()) + "|" + Enum.GetValues(typeof(Tone)).OfType<Tone>().Count(t => t == Tone.Cool) + "|" + Enum.GetValues(typeof(Tone)).OfType<string>().Count();"""),
+        ("by typeof, as objects", """return "" + Enum.GetValues(typeof(Tone)).Cast<object>().Count(x => x is Tone) + Enum.GetValues(typeof(Tone)).OfType<object>().Count(x => x is Other);"""),
+        ("an array is its numbers too", """Tone[] all = { Tone.Cool, Tone.Warm }; return string.Join(",", all.OfType<int>()) + "|" + string.Join(",", all.OfType<Other>()) + "|" + all.OfType<long>().Count() + "|" + all.OfType<int?>().Count() + "|" + string.Join(",", Enum.GetValues(typeof(Tone)).OfType<int>());"""),
         ("numbers as members", """var a = new List<int> { 1, 0 }; return string.Join(",", a.Cast<Tone>()) + "|" + (a.Cast<Tone>().First() == Tone.Cool);"""));
 
     /// <summary><c>Cast&lt;T&gt;()</c> hands each element on as <c>(T)(object)x</c> reads it. It handed its source back,

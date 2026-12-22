@@ -12,7 +12,11 @@
 
 **`Cast` converts by the table every cast goes through** (`ValueFlow.Apply`), and only for what .NET's walk allows. The walk boxes each element and unboxes it as `T`, so an `int` asked for as a `long` is refused there, where C#'s own conversion would widen it: only a boxing, an unboxing, a reference conversion, and an enum with the number under it are converted. Any other pair hands the source on as before.
 
-**No element type and an enum is a build error, not a guess.** An `IEnumerable` may be a list that holds members as their keys, or an `ArrayList` that holds boxes. `Enum.GetValues(typeof(Tone))` is an `Array` too, and its argument says what is in it, so that idiom keeps working and `Cast<int>()` over it answers the numbers. `Cast<Tone>()` over any other such sequence hands it back as before.
+**No element type and an enum is a build error, not a guess.** An `IEnumerable` may be a list that holds members as their keys, or an `ArrayList` that holds boxes. `Enum.GetValues(typeof(Tone))` is an `Array` too, whose members the runtime boxes, so it is read as an `object[]` and `Cast<int>()` over it answers the numbers. `Cast<Tone>()` over any other such sequence hands it back as before.
+
+**An array of an enum is a sequence of its numbers.** The CLR reads a `Tone[]` as an `IEnumerable<int>` and as one of any other enum over `int`, and .NET hands such a source back before it asks an element: measured, `new[] { Tone.Cool }.OfType<int>()` has one element and the same over a `List<Tone>` has none. So over an array, `Enum.GetValues(typeof(Tone))` included, that pair is `Cast`'s.
+
+**A type nothing can be asked for is a build error.** The shared test answers `x != null` for a `Guid`, a delegate or a dictionary. As a filter that keeps every element, where the test `OfType` had before failed at run time, so `OfType` refuses it (EQ1004) unless the element's static type answers.
 
 ## Risks
 

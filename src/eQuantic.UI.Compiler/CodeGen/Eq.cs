@@ -365,7 +365,8 @@ public static class Eq
     /// <summary><c>HasFlag</c> where the value or the flag is held as <c>Enum</c>: both boxes asked (#2499).</summary>
     public const string EnumHasFlag = "$eq.enums.hasFlag";
 
-    /// <summary><c>CompareTo</c> of a member held as <c>Enum</c>, by its box (#2499).</summary>
+    /// <summary><c>CompareTo</c> of a member held as <c>Enum</c>, or of a member or a float with a value held in a box: by
+    /// the two boxes (#2499).</summary>
     public const string EnumCompareTo = "$eq.enums.compareTo";
 
     /// <summary>C# multicast delegates: `+=` composes an invocation list, `-=` drops the last

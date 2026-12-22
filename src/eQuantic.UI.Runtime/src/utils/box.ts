@@ -64,6 +64,14 @@ export class Boxed {
     return this.shape === undefined ? single(this.value as number) : enumText(this.value, this.shape);
   }
 
+  /**
+   * What an order reads (`<`, `>`, a sort by a key held as `IComparable`): the number, a member's by its value. It read
+   * the text, so a sort put 10 before 9. Joined to a text it is still its text.
+   */
+  [Symbol.toPrimitive](hint: string): string | EnumValue {
+    return hint === 'number' ? (unboxed(this) as EnumValue) : this.toString();
+  }
+
   /** What JSON writes: the value itself, as it was written before it was boxed. */
   toJSON(): unknown {
     return this.value;
@@ -184,7 +192,10 @@ export function hasFlag(given: unknown, flag: unknown): boolean {
   return typeof value === 'bigint' ? (value & (bits as bigint)) === bits : (value & (bits as number)) === (Number(bits) | 0);
 }
 
-/** `CompareTo(object)` of a member held as `Enum`: by its value, a null before it, and another type's value refused. */
+/**
+ * `CompareTo(object)` of a member held as `Enum`, or of a member or a float whose argument is held in a box: by its
+ * value, a null before it, a float's NaN before every number, and another type's value refused.
+ */
 export function compareTo(given: unknown, other: unknown): number {
   const held = member(given);
   if (other == null) return 1;
@@ -192,10 +203,13 @@ export function compareTo(given: unknown, other: unknown): number {
   if (type !== held.type)
     throw exception(
       'System.ArgumentException',
-      `Object must be the same type as the enum. The type passed in was '${type}'; the enum type was '${held.type}'.`,
+      held.shape === undefined
+        ? 'Object must be of type Single.'
+        : `Object must be the same type as the enum. The type passed in was '${type}'; the enum type was '${held.type}'.`,
     );
-  const value = numberOf(held.value, held.shape!);
-  const against = numberOf((other as Boxed).value, held.shape!);
+  const value = unboxed(held) as EnumValue;
+  const against = unboxed(other) as EnumValue;
+  if (Number.isNaN(value) || Number.isNaN(against)) return Number(Number.isNaN(against)) - Number(Number.isNaN(value));
   return value < against ? -1 : value > against ? 1 : 0;
 }
 

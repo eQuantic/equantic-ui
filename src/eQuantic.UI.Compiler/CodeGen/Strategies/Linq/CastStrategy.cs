@@ -22,14 +22,21 @@ public class CastStrategy : IExpressionIrStrategy
     public JsExpr ConvertIr(SyntaxNode node, ConversionContext context)
     {
         var invocation = (InvocationExpressionSyntax)node;
-        var source = ((MemberAccessExpressionSyntax)invocation.Expression).Expression;
-        var item = JsExpr.Identifier(OfTypeStrategy.Element);
-        var cast = Cast(source, OfTypeStrategy.Written(context.SemanticHelper.Original(invocation)), item, context);
+        return Of(((MemberAccessExpressionSyntax)invocation.Expression).Expression,
+            OfTypeStrategy.Written(context.SemanticHelper.Original(invocation)), context);
+    }
+
+    /// <summary>Every element of <paramref name="source"/> as the type written, which <c>OfType</c> answers too where the
+    /// source is one of that type to the CLR.</summary>
+    internal static JsExpr Of(ExpressionSyntax source, TypeSyntax? written, ConversionContext context)
+    {
+        var item = ElementFunction.Element;
+        var cast = Cast(source, written, item, context);
         if (ReferenceEquals(cast, item)) return LinqSource.Ir(source, context);
 
         context.UsedHelpers.Add(Eq.Import);
         return JsExpr.Call(JsExpr.Identifier($"{Eq.Query}.select"), LinqSource.Lazy(source, context),
-            OfTypeStrategy.Function(cast, context));
+            ElementFunction.Of(cast, context));
     }
 
     /// <summary>The element as the type argument holds it, or <paramref name="item"/> itself where that is one value.</summary>
@@ -46,5 +53,6 @@ public class CastStrategy : IExpressionIrStrategy
         return allowed ? ValueFlow.Apply(conversion, element, type, null, null, item, context) : item;
     }
 
-    private static ITypeSymbol Underlying(ITypeSymbol type) => (type as INamedTypeSymbol)?.EnumUnderlyingType ?? type;
+    /// <summary>The number under an enum, or the type itself.</summary>
+    internal static ITypeSymbol Underlying(ITypeSymbol type) => (type as INamedTypeSymbol)?.EnumUnderlyingType ?? type;
 }

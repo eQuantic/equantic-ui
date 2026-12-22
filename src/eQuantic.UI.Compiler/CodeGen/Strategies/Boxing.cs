@@ -48,13 +48,13 @@ internal static class Boxing
     /// from it: <c>Convert</c>'s <c>object</c> overloads, which read an enum and a nullable as they are written, and
     /// the BCL's <c>CompareTo(object)</c> (an enum's, a float's) and an enum's <c>HasFlag(Enum)</c>, which read a member
     /// by its value. What they answer was already .NET's. Called on a value held as <c>Enum</c>, those two ask the box
-    /// (<c>$eq.enums</c>), so the argument is boxed as C# boxes it, and so is a flag a cast already made an
-    /// <c>Enum</c>. An app's own <c>CompareTo(object)</c> is handed the box, as .NET hands it.
+    /// (<c>$eq.enums</c>), so the argument is boxed as C# boxes it, and so is a flag or a value a cast already made an
+    /// <c>Enum</c> or an <c>object</c>. An app's own <c>CompareTo(object)</c> is handed the box, as .NET hands it.
     /// </summary>
     internal static bool ReadThrough(IConversionOperation conversion) =>
         conversion.Parent is IArgumentOperation { Parent: IInvocationOperation { TargetMethod: var method } call }
         && (method.ContainingType.ToDisplayString() == "System.Convert"
-            || (method.Name == "CompareTo" || method.Name == "HasFlag" && conversion.IsImplicit)
+            || method.Name is "CompareTo" or "HasFlag" && conversion.IsImplicit
                 && method.ContainingType.ContainingNamespace?.ToDisplayString() == "System"
                 && !IsHeldAsEnum(Unconverted(call.Instance)?.Type));
 
@@ -141,16 +141,22 @@ internal static class Boxing
 
     /// <summary>
     /// Whether a type test of <paramref name="typeSyntax"/> (<c>o is Tone</c>, <c>Tone t =&gt;</c>, <c>case float f:</c>)
-    /// meets a value boxed here: the type is one a box carries and the pattern's input, as the bound tree types it,
-    /// is one a value is boxed into (<see cref="IsABox"/>). Over its own type the value is not boxed.
+    /// meets a value boxed here: the type is one a box carries and <paramref name="input"/>, what the value is held as,
+    /// is one a value is boxed into (<see cref="IsABox"/>). Over its own type the value is not boxed. A nullable type's
+    /// test is its value's, which is what is boxed.
     /// </summary>
-    internal static bool TestsABox(ExpressionSyntax typeSyntax, ConversionContext context) =>
-        TestsABox(typeSyntax, InputOf(typeSyntax, context), context);
-
-    /// <summary>The same test over a value held as <paramref name="input"/>, for a test whose operand is no node of the
-    /// C#: an element of <c>OfType&lt;T&gt;()</c>. A nullable type's test is its value's, which is what is boxed.</summary>
     internal static bool TestsABox(ExpressionSyntax typeSyntax, ITypeSymbol? input, ConversionContext context) =>
         IsABox(input) && Carries(context.SemanticHelper.GetType(typeSyntax));
+
+    /// <summary>
+    /// How a value held as <paramref name="input"/> is read once a test has said it is a <paramref name="type"/>: out of
+    /// its box where that is a member or a float, in one where a member or a float is read as a type it is boxed into
+    /// (<c>tone is Enum e</c>), and as it is otherwise.
+    /// </summary>
+    internal static string Read(ITypeSymbol? input, ITypeSymbol? type, string access, ConversionContext context) =>
+        IsABox(input) && Carries(type) ? $"{access}.value"
+        : Carries(input) && IsABox(type) ? JsExprWriter.Write(Box(input!, JsExpr.Opaque(access), context))
+        : access;
 
     /// <summary>The type the value of a type test is held as, from the bound tree, or null where it shows none.</summary>
     internal static ITypeSymbol? InputOf(ExpressionSyntax typeSyntax, ConversionContext context)
@@ -169,10 +175,10 @@ internal static class Boxing
     }
 
     /// <summary><c>$eq.isBox(value, type)</c>: the test of a boxed value for an enum or a float.</summary>
-    internal static string IsBox(ExpressionSyntax typeSyntax, string access, ConversionContext context)
+    internal static string IsBox(ITypeSymbol type, string access, ConversionContext context)
     {
         context.UsedHelpers.Add(Eq.Import);
-        return $"{Eq.IsBox}({access}, {JsStringLiteral.Quote(NameOf(context.SemanticHelper.GetType(typeSyntax).UnwrapNullable()!))})";
+        return $"{Eq.IsBox}({access}, {JsStringLiteral.Quote(NameOf(type.UnwrapNullable()!))})";
     }
 
     /// <summary>

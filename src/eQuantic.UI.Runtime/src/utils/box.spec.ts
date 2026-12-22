@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { box, Boxed, compareTo, hasFlag, isBoxOf, isDefined, name, SINGLE, unbox, unboxed, unboxEnum, unboxTo, values } from './box';
-import { Decimal } from './decimal';
+import { Decimal, decConvert } from './decimal';
 import { equals, equalsInstance } from './equals';
 import { format } from './format';
 import { hash } from './hash';
@@ -157,6 +157,28 @@ describe('a member held as Enum', () => {
     expect(() => compareTo(cool, box('small', 'Other', other))).toThrow("The type passed in was 'Other'; the enum type was 'Tone'.");
     expect(() => compareTo(cool, 'cool')).toThrow("The type passed in was 'System.String'; the enum type was 'Tone'.");
     expect(() => compareTo(null, cool)).toThrow('Object reference not set to an instance of an object.');
+  });
+
+  it('compares a float with one held in a box, a NaN before every number', () => {
+    const half = box(0.5, SINGLE);
+    expect([compareTo(half, box(0.25, SINGLE)), compareTo(half, half), compareTo(half, null)]).toEqual([1, 0, 1]);
+    const nan = box(Number.NaN, SINGLE);
+    expect([compareTo(nan, half), compareTo(half, nan), compareTo(nan, nan)]).toEqual([-1, 1, 0]);
+    expect(() => compareTo(half, 0.5)).toThrow('Object must be of type Single.');
+  });
+
+  it('orders by its number and joins a text as its text', () => {
+    const key = (value: unknown) => value as number;
+    expect(key(box(9, SINGLE)) < key(box(10, SINGLE))).toBe(true);
+    expect(key(box('warm', 'Tone', tone)) < key(box('cool', 'Tone', tone))).toBe(true);
+    expect(key(box(0x7000000000000000n, 'Long', long)) < key(box(0x8000000000000000n, 'Long', long))).toBe(true);
+    expect('' + key(box('cool', 'Tone', tone)) + `|${key(box(0.1, SINGLE))}`).toBe('Cool|0.1');
+  });
+
+  it('is converted to a decimal by its number, a float by its own digits', () => {
+    expect(decConvert(box(Math.fround(0.1), SINGLE)).toString()).toBe('0.1');
+    expect(decConvert(box('cool', 'Tone', tone)).toString()).toBe('1');
+    expect(decConvert(box(0x8000000000000000n, 'Long', long)).toString()).toBe('9223372036854775808');
   });
 
   it('answers a typed Equals with what it holds, and stays itself where generic code compares boxes', () => {
