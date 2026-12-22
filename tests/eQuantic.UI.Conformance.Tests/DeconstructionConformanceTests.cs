@@ -200,6 +200,10 @@ public class DeconstructionConformanceTests
         public record Link(Link? Next, int Value);
         public record Swap(Node First, int Second);
         public record Put(Cell At, int Value);
+        public struct Box { public Cell In; public int Size; }
+        public record Packed(Box Whole, int Value);
+        public record Paired((int A, int B) At, int Value);
+        public record struct Turn(int X, int Y);
         """;
 
     /// <summary>
@@ -238,6 +242,31 @@ public class DeconstructionConformanceTests
     [InlineData("var h = new Holder(new Spot(1)); h.Deconstruct(out var s); s.X = 9; return h.At.X * 10 + s.X;")]           // 19: a copy of the struct it holds
     [InlineData("var said = 0; Action<Point> take = p => { p.Deconstruct(out var a, out var b); said += a * 10 + b; }; take(new Point(1, 2)); take(new Point(3, 4)); return said;")] // 46
     public void ARecordsOwnDeconstruct_CalledByName_AssignsEveryOut(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertStatementsSameAsDotNet(statements, Called);
+    }
+
+    /// <summary>
+    /// A part written into a member of a struct or of a tuple changes the variable the out names and no other name that
+    /// holds the value, as an assignment to it does: the browser shares such a value until it is written (#560), and the
+    /// call wrote the shared one (#2561). The record it reads is one of those names, where an earlier out of the call
+    /// handed over a value the record holds.
+    /// </summary>
+    [SkippableTheory]
+    [InlineData("var old = new Turn(1, 2); var next = old; new Point(3, 4).Deconstruct(out next.X, out next.Y); return old.X * 1000 + old.Y * 100 + next.X * 10 + next.Y;")] // 1234
+    [InlineData("var old = (A: 1, B: 2); var next = old; new Point(3, 4).Deconstruct(Y: out next.A, X: out next.B); return old.A * 1000 + old.B * 100 + next.A * 10 + next.B;")] // 1243: a tuple's
+    [InlineData("var old = new Box { In = new Cell { Value = 1 } }; var next = old; new Point(3, 4).Deconstruct(out next.In.Value, out next.Size); return old.In.Value * 1000 + old.Size * 100 + next.In.Value * 10 + next.Size;")] // 1034: a value inside a value
+    [InlineData("var cells = new Cell[1]; var old = cells[0]; new Point(3, 4).Deconstruct(out cells[0].Value, out _); return old.Value * 10 + cells[0].Value;")] // 3: an array's element
+    [InlineData("var put = new Put(new Cell { Value = 1 }, 5); Cell cell; put.Deconstruct(out cell, out cell.Value); return put.At.Value * 10 + cell.Value;")] // 15: the record's own value, handed over first
+    [InlineData("var put = new Put(new Cell { Value = 1 }, 5); put.Deconstruct(out Cell cell, out cell.Value); return put.At.Value * 10 + cell.Value;")] // 15: into a variable the call declares
+    [InlineData("var kept = new Cell { Value = 1 }; Point Make(out Cell c) { c = kept; return new Point(3, 4); } Make(out Cell cell).Deconstruct(out cell.Value, out _); return kept.Value * 10 + cell.Value;")] // 13: one its receiver declares
+    [InlineData("var put = new Put(new Cell { Value = 1 }, 5); var cells = new Cell[1]; put.Deconstruct(out cells[0], out cells[0].Value); return put.At.Value * 10 + cells[0].Value;")] // 15
+    [InlineData("var put = new Paired((1, 2), 5); var at = (A: 0, B: 0); put.Deconstruct(out at, out at.B); return put.At.B * 100 + at.A * 10 + at.B;")] // 215: a tuple's
+    [InlineData("var put = new Packed(new Box { In = new Cell { Value = 1 } }, 5); var box = new Box(); put.Deconstruct(out box, out box.In.Value); return put.Whole.In.Value * 10 + box.In.Value;")] // 15: a value inside the one handed over
+    [InlineData("var turn = new Turn(1, 2); var old = turn; turn.Deconstruct(Y: out turn.X, X: out turn.Y); return old.X * 1000 + old.Y * 100 + turn.X * 10 + turn.Y;")] // 1211: into the record struct it reads
+    [InlineData("Point? pair = new Point(3, 4); var old = new Turn(1, 2); var next = old; pair?.Deconstruct(out next.X, out next.Y); return old.X * 1000 + old.Y * 100 + next.X * 10 + next.Y;")] // 1234
+    public void APartWrittenIntoAMemberOfAValue_ChangesNoOtherNameThatHoldsIt(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
         ConformanceRunner.AssertStatementsSameAsDotNet(statements, Called);

@@ -62,15 +62,18 @@ internal static class OutArgument
     /// the object — each handed to <paramref name="hole"/>, which gives it a part of the template
     /// and answers the hole that names it, in the order it is handed over. So the template's
     /// writer evaluates each part ONCE, however many branches assign the place, and a named
-    /// argument that puts the out first still has its effects run first.
+    /// argument that puts the out first still has its effects run first. The mutable values the
+    /// place is a member of go into <paramref name="holders"/>, outermost first, by the same parts.
     /// </summary>
-    public static string Place(ArgumentSyntax argument, ConversionContext context, Func<JsExpr, string> hole)
+    public static string Place(ArgumentSyntax argument, ConversionContext context, Func<JsExpr, string> hole,
+        List<ValueCopies.Holder>? holders = null)
     {
         var target = Target(argument, context);
-        return IsBareName(target) ? target : Place(argument.Expression, context, hole);
+        return IsBareName(target) ? target : Place(argument.Expression, context, hole, holders);
     }
 
-    private static string Place(ExpressionSyntax target, ConversionContext context, Func<JsExpr, string> hole)
+    private static string Place(ExpressionSyntax target, ConversionContext context, Func<JsExpr, string> hole,
+        List<ValueCopies.Holder>? holders)
     {
         while (target is ParenthesizedExpressionSyntax parenthesized) target = parenthesized.Expression;
 
@@ -87,8 +90,13 @@ internal static class OutArgument
             && context.SemanticHelper.GetType(variable) is { IsValueType: true } type)
         {
             var element = type.TupleElementIndex(field.Name.Identifier.ValueText);
-            if (element >= 0) return $"{Place(variable, context, hole)}[{element}]";
-            if (place is JsMember { Name: var name }) return $"{Place(variable, context, hole)}.{name}";
+            if (element >= 0 || place is JsMember)
+            {
+                var holder = Place(variable, context, hole, holders);
+                if (variable is not ThisExpressionSyntax && ValueCopies.IsMutableValue(type))
+                    holders?.Add(new ValueCopies.Holder(type, JsExpr.Opaque(holder)));
+                return element >= 0 ? $"{holder}[{element}]" : $"{holder}.{((JsMember)place).Name}";
+            }
         }
         return place switch
         {

@@ -8,8 +8,8 @@ A call of a positional record's own `Deconstruct`, written with its outs, SHALL 
 each out the record's member of that part's name, reading a discarded part too, whether the record is the build's or the
 SDK's. The record SHALL be taken first, then the place each out names, in the order they are written, and only then SHALL
 the parts be read and assigned, in the order the record declares them, whatever order names them. A field of a struct or
-of a tuple SHALL be written in the variable that holds the value when it is assigned. A `Deconstruct` the app wrote SHALL
-be called. A method group of a record's own `Deconstruct` SHALL fail the build with EQ2004.
+of a tuple SHALL be written in the variable that holds the value when it is assigned, and SHALL change no other name that
+holds the value, the record included. A `Deconstruct` the app wrote SHALL be called. A method group of a record's own `Deconstruct` SHALL fail the build with EQ2004.
 
 #### Scenario: A record's own Deconstruct
 
@@ -40,6 +40,22 @@ be called. A method group of a record's own `Deconstruct` SHALL fail the build w
 
 - **WHEN** a page calls `token.Deconstruct(out var light, out var dark)` over a `ColorToken`
 - **THEN** both colours are assigned
+
+### Requirement: An out or a ref into a member of a value writes that variable's value alone
+
+A call that takes an `out` or a `ref` naming a member of a mutable struct or of a tuple SHALL change the value of the
+variable, field or array element it names, and SHALL leave every other name that holds the value as it was, as an
+assignment to that member does.
+
+#### Scenario: A value two variables hold
+
+- **WHEN** `var b = a; Read(out a.X, out a.Y);` runs over a mutable struct
+- **THEN** `b.X` and `b.Y` keep what they held, as in .NET, where the browser changed them too
+
+#### Scenario: A value an earlier out of the call hands over
+
+- **WHEN** `put.Deconstruct(out cell, out cell.Value)` runs over `record Put(Cell At, int Value)`
+- **THEN** `cell.Value` is the record's `Value`, and `put.At.Value` keeps what it held
 
 ### Requirement: A method of the SDK's hands its outs back to an app
 

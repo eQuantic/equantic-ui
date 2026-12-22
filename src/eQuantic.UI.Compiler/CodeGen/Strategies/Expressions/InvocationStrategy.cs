@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Operations;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.Services;
 using eQuantic.UI.Compiler.CodeGen.Ir;
@@ -78,13 +79,17 @@ public class InvocationStrategy : IExpressionIrStrategy
         // An `out` target counted from the end is held before the call, as C# evaluates it: what it reads
         // is a template no value can be assigned to, and the receiver would run again after the call.
         var parts = new List<JsExpr>();
+        // The value an out writes a member of is given its copy here where an earlier out of the call replaces it.
+        string Copied(ArgumentSyntax argument) => context.SemanticHelper.GetOperation(argument) is IArgumentOperation handed
+            ? ValueCopies.CopiedAtTheWrite(handed, ValueCopies.HoldersOf(handed, context))
+            : "";
         var assignments = byReference
             .Where(entry => entry.Target.Length > 0)
             .Select(entry =>
             {
                 if (throughTemporary.TryGetValue(entry.Argument, out var held))
                     return $"{Place.ThroughHeld(held.Name)} = $o.{entry.Field}, ";
-                if (entry.Held is null) return $"{entry.Target} = $o.{entry.Field}, ";
+                if (entry.Held is null) return $"{Copied(entry.Argument)}{entry.Target} = $o.{entry.Field}, ";
                 parts.Add(entry.Held);
                 return $"{Place.ThroughHeld("{" + (parts.Count - 1) + "}")} = $o.{entry.Field}, ";
             })
@@ -124,15 +129,24 @@ public class InvocationStrategy : IExpressionIrStrategy
             taken.Add(part);
             return $"$p{taken.Count - 1}";
         }
-        var places = new string[deconstruct.Parameters.Length];
+        var places = new (ArgumentSyntax Argument, string Target, List<ValueCopies.Holder> Holders)[deconstruct.Parameters.Length];
         foreach (var argument in invocation.ArgumentList.Arguments)
-            places[PartOf(deconstruct, argument).Ordinal] = OutArgument.IsDiscard(argument, context)
+        {
+            var holders = new List<ValueCopies.Holder>();
+            places[PartOf(deconstruct, argument).Ordinal] = (argument, OutArgument.IsDiscard(argument, context)
                 ? ""
-                : OutArgument.Place(argument, context, Taken) + " = ";
+                : OutArgument.Place(argument, context, Taken, holders) + " = ", holders);
+        }
+        // The value a part is written into is given its copy here, by the places taken, where an earlier part replaces it.
+        string Copied(IParameterSymbol part) =>
+            context.SemanticHelper.GetOperation(places[part.Ordinal].Argument) is IArgumentOperation handed
+            && ValueCopies.HoldersOf(handed, context).Count > 0
+                ? ValueCopies.CopiedAtTheWrite(handed, places[part.Ordinal].Holders)
+                : "";
         var assigned = deconstruct.Parameters.Select(part =>
         {
             DeconstructionPattern.PartMember(deconstruct, part)?.ReportIfHostOnly(invocation, context);
-            return $"{places[part.Ordinal]}$o.{DeconstructionPattern.PartName(deconstruct, part)}";
+            return $"{Copied(part)}{places[part.Ordinal].Target}$o.{DeconstructionPattern.PartName(deconstruct, part)}";
         });
         var names = string.Join(", ", taken.Select((_, at) => at == 0 ? "$o" : $"$p{at}"));
         return JsExpr.Template($"({(taken.Count == 1 ? names : $"({names})")} => ({string.Join(", ", assigned)}))"
