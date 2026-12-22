@@ -100,10 +100,12 @@ public sealed class Avatar : StatelessComponent
             _ => IconSize.Lg,
         };
         // The child's look is stated on the box around it, for whatever the developer handed: a string or a bare
-        // Text is drawn as the initials always were, in one line.
+        // Text is drawn as the initials always were, in one line. The box is never wider than the circle, so the line's
+        // ellipsis cuts a longer text there on the web too, where the box would otherwise keep the text's width (#2596).
         VisualNode face = drawn is { } child
             ? new Box(new BoxStyle
             {
+                MaxWidth = side,
                 Foreground = tint.OnSubtle,
                 Content = new ContentStyle
                 {

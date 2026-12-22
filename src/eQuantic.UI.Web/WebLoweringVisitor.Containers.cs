@@ -653,6 +653,24 @@ internal sealed partial class WebLoweringVisitor
     }
 
     /// <summary>
+    /// Whether a lowered element takes the width its parent gives it, as a block with no width of its own does: a
+    /// <c>div</c>, or a text, which is a block whatever its tag. A button, a link, a picture and a drawing are as wide
+    /// as what they hold. Read through every element that draws no box, as <see cref="AsksForAll"/> reads it. The
+    /// TypeScript twin is <c>takesTheWidthItIsGiven</c>.
+    /// </summary>
+    private static bool TakesTheWidthItIsGiven(HtmlElement element)
+    {
+        if (DrawsNoBox(element))
+        {
+            var inner = element.Children.OfType<HtmlElement>().ToList();
+            return inner.Count > 0 && inner.All(TakesTheWidthItIsGiven);
+        }
+        return element.Style?.Width is null
+            && (element is RealizedElement { Tag: "div" }
+                || element.Style?.Display is Display.Block or Display.WebkitBox);
+    }
+
+    /// <summary>
     /// The stacking PLANES, because CSS gives you one number and a page needs three.
     /// <para>
     /// CONTENT is elevation 1–5 — the design system's own scale, and the only one an author names.
@@ -1393,10 +1411,12 @@ internal sealed partial class WebLoweringVisitor
                 // lines stack on (rows stack vertically for a Row, horizontally for a Column).
                 FlexWrap = flex.Wrap ? FlexWrap.Wrap : null,
                 Gap = GapValue(flex, horizontal),
+                // Safe, because CSS's own center and flex-end push the start of what overflows out of any scroller's
+                // reach (#2596), where Photon starts it at the line's start.
                 JustifyContent = flex.Main switch
                 {
-                    MainAlign.Center => JustifyContent.Center,
-                    MainAlign.End => JustifyContent.FlexEnd,
+                    MainAlign.Center => JustifyContent.SafeCenter,
+                    MainAlign.End => JustifyContent.SafeFlexEnd,
                     MainAlign.SpaceBetween => JustifyContent.SpaceBetween,
                     _ => JustifyContent.FlexStart,
                 },
