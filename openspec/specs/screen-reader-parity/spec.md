@@ -545,7 +545,10 @@ The pair SHALL hold the keyboard at its one stop: a pointer that presses the con
 wrapper with no press of its own around a control that has one SHALL be a stop, which runs the control's. A pair whose
 control may not take the keyboard (`CanRequestFocus = false`) SHALL be no stop, whatever presses the wrappers have, and a
 pointer that presses it SHALL NOT bring the keyboard to it. The control that decides SHALL be the innermost one: a wrapper
-in between that may not take the keyboard SHALL NOT take the pair out of the Tab order when the control it holds may.
+that may not take the keyboard itself, the outermost one or one in between, SHALL be read as the control all the same and
+SHALL NOT take the pair out of the Tab order when the control may take it (#2646). A pointer that presses the control SHALL
+then leave the focus on the pair, and one that presses what such a wrapper shows around it SHALL leave the focus where it
+was.
 Where a wrapper stands around another, every press SHALL run from the control out, and the outermost one's label, state
 and id SHALL stand, an inner one filling only what those around it left unsaid (#2492).
 
@@ -580,6 +583,14 @@ and id SHALL stand, an inner one filling only what those around it left unsaid (
 
 - **WHEN** a pressable with a press of its own stands around a pressable whose `CanRequestFocus` is false
 - **THEN** Tab passes the pair by on both targets, and a tap on the control runs its press and then the wrapper's
+
+#### Scenario: A pressable that may not take the keyboard around a button that may
+
+- **WHEN** a card whose `CanRequestFocus` is false, with a press of its own and padding, stands around a button between two
+  other buttons
+- **THEN** Tab stops at the pair, Enter and a press on the button run the button's press and then the card's, the press
+  leaves the focus on the pair, and a press on the padding runs the card's alone and leaves the focus where it was, on both
+  targets
 
 #### Scenario: Two pressables around one button
 
