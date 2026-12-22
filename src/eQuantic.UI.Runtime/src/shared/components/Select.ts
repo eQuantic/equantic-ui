@@ -9,8 +9,6 @@ export class Select extends StatefulComponent {
     _open: boolean = false;
     _highlight: number = 0;
     _choices: string[];
-    _titleHidden: boolean = false;
-    _disabled: boolean = false;
     declare options: string[];
     declare groups: OptionGroup[];
     declare selectedIndex: number;
@@ -18,27 +16,12 @@ export class Select extends StatefulComponent {
     declare hint: any;
     declare title: any;
     declare semanticLabel: any;
-
-    get titleHidden() {
-        return this._titleHidden;
-    }
-
-    set titleHidden(value) {
-        this._titleHidden = value;
-    }
-
+    declare titleHidden: boolean;
     declare style: any;
     declare optionBuilder: ((value: number) => VisualNode) | null;
+    declare disabled: boolean;
 
-    get disabled() {
-        return this._disabled;
-    }
-
-    set disabled(value) {
-        this._disabled = value;
-    }
-
-    constructor(options: any = null, selectedIndex: any = -1, onChanged: any = null, hint: any = null, groups: any = null, style: any = null, optionBuilder: any = null, title: any = null, semanticLabel: any = null, props?: any) {
+    constructor(options: any = null, selectedIndex: any = -1, onChanged: any = null, hint: any = null, groups: any = null, style: any = null, optionBuilder: any = null, title: any = null, semanticLabel: any = null, titleHidden: any = false, disabled: any = false, props?: any) {
         super();
         if (options !== undefined) this.options = options;
         if (selectedIndex !== undefined) this.selectedIndex = selectedIndex;
@@ -49,10 +32,16 @@ export class Select extends StatefulComponent {
         if (optionBuilder !== undefined) this.optionBuilder = optionBuilder;
         if (title !== undefined) this.title = title;
         if (semanticLabel !== undefined) this.semanticLabel = semanticLabel;
+        if (titleHidden !== undefined) this.titleHidden = titleHidden;
+        if (disabled !== undefined) this.disabled = disabled;
         if (this.selectedIndex === undefined) this.selectedIndex = 0;
+        if (this.titleHidden === undefined) this.titleHidden = false;
+        if (this.disabled === undefined) this.disabled = false;
         this.options = options ?? [];
         this.title = title;
         this.semanticLabel = semanticLabel;
+        this.titleHidden = titleHidden;
+        this.disabled = disabled;
         this.selectedIndex = selectedIndex;
         this.onChanged = onChanged;
         this.hint = hint;
@@ -121,13 +110,13 @@ export class Select extends StatefulComponent {
         this.hint = fresh.hint;
         this.title = fresh.title;
         this.semanticLabel = fresh.semanticLabel;
-        this._titleHidden = fresh.titleHidden;
+        this.titleHidden = fresh.titleHidden;
         this.groups = fresh.groups;
         this.style = fresh.style;
         this.optionBuilder = fresh.optionBuilder;
         this._choices = fresh._choices;
         this._highlight = Math.max(0, Math.min(this._highlight, $eq.collections.count(this._choices) - 1 | 0));
-        this._disabled = fresh.disabled;
+        this.disabled = fresh.disabled;
     }
 
     static flatten(options: string[], groups: OptionGroup[]) {
