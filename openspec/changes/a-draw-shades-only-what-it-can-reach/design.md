@@ -52,8 +52,11 @@ one differs, so a run of draws of one rectangle costs nothing extra.
 ## Proof
 
 - `ADrawShadesOnlyWhatItCanReachTests` records what the renderer hands a device. A fake cannot show that the bound is
-  right, so a theory renders each of fifteen kinds of command on the Reference backend and asserts that every pixel it
+  right, so a theory renders each of sixteen kinds of command on the Reference backend and asserts that every pixel it
   changes lies inside the scissor the renderer drew the command in.
+- `AGpuPassDrawsInsideItsScissorTests` draws the whole target in one real pass of Metal and one of Vulkan, each draw with
+  a scissor of its own, and asserts that nothing lands outside it. The bound moves no pixel of a frame, so a backend that
+  ignored it would pass every golden and every parity test and cost the whole surface again.
 - The goldens are the proof that the bound moves no pixel: the Metal and Vulkan scenes are hashed before and after.
   Vulkan runs through MoltenVK on a Mac; CI runs no Vulkan, so this arm is proved on a developer machine only.
 

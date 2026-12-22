@@ -192,7 +192,7 @@ public class ADrawShadesOnlyWhatItCanReachTests
     public static TheoryData<string> Commands => new()
     {
         "a rounded fill", "a fill on a half pixel", "a stroke", "a thick stroke", "a shadow", "a shadow offset and spread",
-        "a rotated fill", "a scaled fill", "a skewed fill", "a clipped fill", "a ring", "a glyph run", "a rotated glyph run",
+        "a rotated fill", "a scaled fill", "a fill stretched along one axis", "a skewed fill", "a clipped fill", "a ring", "a glyph run", "a rotated glyph run",
         "a radial gradient", "a circle",
     };
 
@@ -213,6 +213,10 @@ public class ADrawShadesOnlyWhatItCanReachTests
                 b.FillRRect(new RRect(new Rect(-30, -10, 60, 20), new CornerRadii(4)), Ink); b.Pop(); b.Pop(); break;
             case "a scaled fill":
                 b.PushTransform(Matrix2D.Scale(2.5f, 1.5f)); b.FillRRect(new RRect(new Rect(10, 10, 20, 12), new CornerRadii(3)), Ink); b.Pop(); break;
+            // The anti-aliasing ramps at the transform's average scale, 2 here, so along the axis stretched by 8 it paints
+            // two device pixels past the edge: further than the one pixel every reach is widened by.
+            case "a fill stretched along one axis":
+                b.PushTransform(Matrix2D.Scale(8, 0.5f)); b.FillRRect(new RRect(new Rect(5, 40, 8, 60)), Ink); b.Pop(); break;
             case "a skewed fill":
                 b.PushTransform(Matrix2D.Translation(40, 20)); b.PushTransform(Matrix2D.SkewX(0.5f));
                 b.FillRRect(new RRect(new Rect(0, 0, 40, 30)), Ink); b.Pop(); b.Pop(); break;

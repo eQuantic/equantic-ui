@@ -16,7 +16,7 @@
 - [x] 2.1 `ADrawShadesOnlyWhatItCanReachTests`: a recording device reads the scissor of each draw (a small fill, a
       thousand fills on two surfaces, a command off the surface, a command that reaches everything, one whose reach is
       not a number, a shadow's blur, a layer's composite), and a theory that every pixel the Reference backend paints for
-      fifteen kinds of command lies inside the scissor the renderer draws it in.
+      sixteen kinds of command lies inside the scissor the renderer draws it in.
 - [x] 2.2 Check: A/B. With the renderer handing the whole surface, the bounded cases fail; with a reach that leaves out
       a shadow's blur, the theory fails on the shadow.
 

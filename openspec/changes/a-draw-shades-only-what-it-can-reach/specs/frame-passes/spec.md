@@ -23,7 +23,7 @@ no pixel: the goldens SHALL be byte for byte what they were.
 
 #### Scenario: A command that reaches everything stays whole
 
-- **WHEN** a fill of the whole surface, and a fill whose transform is not a number, are drawn
+- **WHEN** a fill of the whole surface, and a fill whose clip has an edge that is not a number, are drawn
 - **THEN** each draw carries a scissor that is the whole surface
 
 #### Scenario: A shadow's blur is inside its scissor
