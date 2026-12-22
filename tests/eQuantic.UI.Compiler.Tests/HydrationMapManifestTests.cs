@@ -384,7 +384,70 @@ public class HydrationMapManifestTests
         Assert.Equal(["_symbol"], Handed(TakesThroughAMethod + LoadedAt + LoadsTheTime));
         Assert.Equal(["_symbol"], Handed(TakesThroughAMethod,
             "public abstract class Row : StatelessComponent { " + LoadedAt + LoadsTheTime + " }", "Row"));
+        // A field nobody else sets, and a property that keeps its value in one.
+        Assert.Equal(["_symbol"], Handed(TakesThroughAMethod + "private DateTime LoadedAt = DateTime.UtcNow; " + LoadsTheTime));
+        Assert.Empty(Handed("private DateTime _at = DateTime.UtcNow; public DateTime LoadedAt { get => _at; set => _at = value; } " + LoadsTheTime));
     }
+
+    [Theory]
+    [InlineData("public string Symbol { get; set; } = symbol.ToUpperInvariant();")]
+    [InlineData("public string Symbol { get; set; } = Trimmed(symbol); private static string Trimmed(string text) => text.Trim();")]
+    public void AMemberACallMakesFromAnArgument_IsHanded_ThoughTheServerWritesItToo(string members)
+    {
+        var twin = GeneratedTwin($$"""
+            using System;
+            using System.Threading;
+            using System.Threading.Tasks;
+            using eQuantic.UI.Primitives;
+
+            namespace Shop;
+
+            public sealed class Quote(string symbol) : StatelessComponent, IServerPrefetch
+            {
+                {{members}}
+
+                {{SpellsTheSymbol}}
+
+                public override VisualNode Build(ComponentContext context) => new Text(Symbol, TypeRole.BodyM);
+            }
+            """, "Quote");
+
+        Assert.Contains("symbol", NamesOf(twin, "$handed"));
+        Assert.Contains("symbol", NamesOf(twin, "$loads"));
+    }
+
+    [Fact]
+    public void AMemberAConstructorGivesAnArgument_OverAStartOfItsOwn_IsHanded_ThoughTheServerWritesItToo() =>
+        Assert.Equal(["_name", "symbol"], Handed("""
+            public string Symbol { get; set; } = Guid.NewGuid().ToString();
+            private readonly string _name;
+            public Quote(string symbol) { _name = symbol; Symbol = _name.Trim(); }
+            """ + SpellsTheSymbol));
+
+    private const string SpellsTheSymbol = "[ServerOnly] public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken) { Symbol = Symbol.ToUpperInvariant(); return Task.CompletedTask; }";
+
+    [Fact]
+    public void AnIndexAConstructorReads_IsNotWhatItIsHanded() =>
+        Assert.Equal(["_counts"], Handed(
+            "private int _at; private readonly int[] _counts = new int[3]; public Quote(int count) { _counts[_at] = count; }" + LoadsNothing));
+
+    [Fact]
+    public void WhatADerivedTypeLoads_ThroughTheMethodItsBaseCalls_IsNamed() =>
+        Assert.Equal(["count", "price"], Named("$loads", """
+            public decimal Price { get; set; }
+            public string Symbol { get; set; } = "";
+            private int _own;
+            protected override void Load() { Price = 10; _own = 1; }
+            protected override int Total { set => Count = value; }
+            public int Count { get; set; }
+            """, """
+            public abstract class Row : StatelessComponent
+            {
+                protected abstract void Load();
+                protected abstract int Total { set; }
+                [ServerOnly] public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken) { Load(); Total = 3; return Task.CompletedTask; }
+            }
+            """, "Row"));
 
     [Theory]
     [InlineData("Price = 10; Count++;", "count,price")]

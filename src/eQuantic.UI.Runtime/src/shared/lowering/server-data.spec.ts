@@ -568,13 +568,40 @@ describe('what the server loaded stays with its component', () => {
     ['it did not', Listed],
   ])('follows its row where the server spells the argument its own way, and %s', async (_, Row) => {
     served = listed(['ACME', 10], ['BETA', 20]);
-    const shifted = listed(['ZETA', 5], ['ACME', 11], ['BETA', 21]);
+    const shifted = listed(['ZETA', 5], ['ACME', 12], ['BETA', 22]);
 
     expect(await framed(listing(Row), ['beta', 'acme'], listed(['ACME', 11], ['BETA', 21]), shifted)).toEqual([
       'ACME=10;BETA=20;',
       'BETA=20;ACME=10;',
       'BETA=21;ACME=11;',
-      'BETA=21;ACME=11;',
+      'BETA=22;ACME=12;',
+    ]);
+  });
+
+  it('is told by an argument that holds a number no JSON number can say, inside a list too', async () => {
+    class Levels extends StatelessComponent {
+      static $typeId = 'App.Levels';
+      static $hydration = { levels: 'declared', title: 'declared' } as const;
+      static $handed = ['levels'];
+      title = 'untitled';
+
+      constructor(public levels: number[]) {
+        super();
+      }
+
+      build(): VisualNodeValue {
+        return node(new Text(`${this.title};`));
+      }
+    }
+    const byName: Record<string, number[]> = { acme: [1], beta: [2], none: [NaN], all: [Infinity] };
+    const entry = (levels: unknown[], title: string, at: number) => [`r0/App.Levels@0.0.${at}`, { levels, title }];
+    served = Object.fromEntries([entry([1], 'one', 0), entry([2], 'two', 1)]);
+    const more = Object.fromEntries([entry([1], 'one', 0), entry([2], 'two', 1), entry(['NaN'], 'none', 2), entry(['Infinity'], 'all', 3)]);
+
+    expect(await framed((names) => names.map((name) => keyed(new Levels(byName[name]), name)), more, ['acme', 'beta', 'none', 'all'])).toEqual([
+      'one;two;',
+      'one;two;',
+      'one;two;none;all;',
     ]);
   });
 

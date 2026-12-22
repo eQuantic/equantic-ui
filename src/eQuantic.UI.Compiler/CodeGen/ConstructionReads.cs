@@ -27,6 +27,7 @@ internal sealed class ConstructionReads
     private readonly ComponentChain _chain;
     private readonly Compilation _compilation;
     private readonly HashSet<ISymbol> _fed = new(SymbolEqualityComparer.Default);
+    private readonly HashSet<ISymbol> _set = new(SymbolEqualityComparer.Default);
     private readonly HashSet<ISymbol> _startsAnew = new(SymbolEqualityComparer.Default);
     private int _unreadFrom;
 
@@ -37,24 +38,27 @@ internal sealed class ConstructionReads
         _chain = chain;
         _compilation = compilation;
         _unreadFrom = chain.Types.Count;
-        (int Fed, int UnreadFrom) known;
+        (int Fed, int Set, int UnreadFrom) known;
         do
         {
-            known = (_fed.Count, _unreadFrom);
+            known = (_fed.Count, _set.Count, _unreadFrom);
             for (var at = 0; at < chain.Types.Count; at++)
                 if (!Read(chain.Types[at])) _unreadFrom = Math.Min(_unreadFrom, at);
         }
-        while (known != (_fed.Count, _unreadFrom));
+        while (known != (_fed.Count, _set.Count, _unreadFrom));
     }
 
     /// <summary>Whether construction gives <paramref name="member"/> a value made from an argument, or may.</summary>
-    public bool IsFed(ISymbol member) => IsUnread(member) || _fed.Contains(member.OriginalDefinition);
+    public bool IsFed(ISymbol member) =>
+        IsUnread(member) || _fed.Contains(member.OriginalDefinition) || _set.Contains(member.OriginalDefinition);
 
     /// <summary>
     /// Whether <paramref name="member"/> starts from a value made on each build (<c>DateTime.UtcNow</c>,
-    /// <c>Guid.NewGuid()</c>), so two instances handed the same differ in it.
+    /// <c>Guid.NewGuid()</c>), so two instances handed the same differ in it. One that a constructor or its
+    /// own initializer makes from an argument (<c>symbol.ToUpper()</c>) does not: it starts from the argument.
     /// </summary>
-    public bool StartsAnew(ISymbol member) => _startsAnew.Contains(member.OriginalDefinition);
+    public bool StartsAnew(ISymbol member) =>
+        _startsAnew.Contains(member.OriginalDefinition) && !_fed.Contains(member.OriginalDefinition);
 
     private bool IsUnread(ISymbol member) => _chain.IndexOf(member.ContainingType) >= _unreadFrom;
 
@@ -87,11 +91,11 @@ internal sealed class ConstructionReads
                     accessor.Kind() is SyntaxKind.SetAccessorDeclaration or SyntaxKind.InitAccessorDeclaration);
                 return Body(setter?.Body, setter?.ExpressionBody) is not { } sets
                     || !(HandedMembers.IsSetFromOutside(declared) || _fed.Contains(declared))
-                    || Follow(sets, model, conditional: true);
+                    || Follow(sets, model, conditional: true, _set);
             case ConstructorDeclarationSyntax { ParameterList.Parameters.Count: > 0 } constructor
                 when !constructor.Modifiers.Any(SyntaxKind.StaticKeyword):
                 return Body(constructor.Body, constructor.ExpressionBody) is not { } builds
-                    || Follow(builds, model, conditional: false);
+                    || Follow(builds, model, conditional: false, _fed);
             default:
                 return true;
         }
@@ -110,12 +114,12 @@ internal sealed class ConstructionReads
     }
 
     /// <summary>
-    /// Adds the members <paramref name="body"/> gives a value made from what it was handed, and answers
+    /// Adds to <paramref name="fed"/> the members <paramref name="body"/> gives a value made from what it was handed, and answers
     /// false when it hands its work to code that is not read here. In a statement of its own a value made
     /// from nothing handed is the component's own; under a condition, or once the body can return early, it
     /// may depend on an argument.
     /// </summary>
-    private bool Follow(SyntaxNode body, SemanticModel model, bool conditional)
+    private bool Follow(SyntaxNode body, SemanticModel model, bool conditional, HashSet<ISymbol> fed)
     {
         conditional |= body.DescendantNodes(node => node is not (AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax))
             .OfType<ReturnStatementSyntax>().Any();
@@ -130,14 +134,14 @@ internal sealed class ConstructionReads
                     // `_tags?.Add(tag)`: the receiver stands outside the call.
                     var whole = call.Ancestors().TakeWhile(outer => outer is ExpressionSyntax)
                         .OfType<ConditionalAccessExpressionSyntax>().LastOrDefault() ?? (SyntaxNode)call;
-                    if (ReadsWhatWasHanded(whole, model)) _fed.UnionWith(_chain.MembersIn(whole, model).Where(ComponentChain.CanBeFilled));
+                    if (ReadsWhatWasHanded(whole, model)) fed.UnionWith(_chain.MembersIn(whole, model).Where(ComponentChain.CanBeFilled));
                     break;
                 case ArgumentSyntax argument when argument.RefKindKeyword.Kind() is SyntaxKind.OutKeyword or SyntaxKind.RefKeyword:
-                    _fed.UnionWith(_chain.MembersIn(argument.Expression, model));
+                    fed.UnionWith(_chain.MembersReachedBy(argument.Expression, model));
                     break;
                 case AssignmentExpressionSyntax assignment:
                     if (conditional || !IsAStatementOf(body, assignment) || ReadsWhatWasHanded(assignment.Right, model))
-                        _fed.UnionWith(_chain.MembersIn(assignment.Left, model));
+                        fed.UnionWith(_chain.MembersReachedBy(assignment.Left, model));
                     break;
             }
         }

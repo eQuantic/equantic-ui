@@ -235,13 +235,16 @@ function handedTo(component: object): Handed {
  * told by itself.
  */
 function witnessOf(value: unknown): unknown {
-  // JSON writes a NaN and both infinities as null, and the server writes them by their names.
-  if (typeof value === 'number' && !Number.isFinite(value)) return JSON.stringify(String(value));
   try {
-    return JSON.stringify(value ?? null) ?? value;
+    return JSON.stringify(value ?? null, named) ?? value;
   } catch {
     return value;
   }
+}
+
+/** JSON writes a NaN and both infinities as null, and the server writes them by their names. */
+function named(_: string, value: unknown): unknown {
+  return typeof value === 'number' && !Number.isFinite(value) ? String(value) : value;
 }
 
 function has(target: object, member: string): boolean {

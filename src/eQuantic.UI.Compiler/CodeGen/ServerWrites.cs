@@ -11,7 +11,7 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// loaded, and not what the component's parent handed it.
 /// <para>
 /// That code is its prefetch, any other <c>[ServerOnly]</c> method, and the methods of the component they
-/// call. A member is written by an assignment, by <c>++</c>, through <c>out</c> or <c>ref</c>, by the setter
+/// call, a derived type's override of one included. A member is written by an assignment, by <c>++</c>, through <c>out</c> or <c>ref</c>, by the setter
 /// of another property, and by a call made on it for its effect alone (<c>_rows.AddRange(loaded);</c>).
 /// </para>
 /// <para>
@@ -56,6 +56,10 @@ internal sealed class ServerWrites
     private void Read(IMethodSymbol method)
     {
         if (!_read.Add(method.OriginalDefinition)) return;
+        // A base's prefetch that calls `LoadAsync()` runs the one the component overrides it with.
+        foreach (var other in _chain.Types.SelectMany(type => type.GetMembers()).OfType<IMethodSymbol>())
+            if (SymbolEqualityComparer.Default.Equals(other.OverriddenMethod?.OriginalDefinition, method.OriginalDefinition)) Read(other);
+
         foreach (var reference in method.OriginalDefinition.ReadDeclarations())
         {
             var declaration = reference.GetSyntax();

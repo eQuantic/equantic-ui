@@ -12,7 +12,8 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// construction gives a value made from an argument (<see cref="ConstructionReads"/>). Every other member
 /// is the component's own, and a fresh instance's value for it says nothing about who the component is: a
 /// field that starts from <c>DateTime.UtcNow</c> differs on every build, and nobody handed it another value.
-/// A settable property the server loads over such a start is its own too.
+/// A member the server loads over such a start is its own too, one other code can set included, and one of a
+/// type whose construction cannot be followed.
 /// </para>
 /// <para>
 /// One the server's code writes besides (<see cref="ServerWrites"/>) is handed and loaded: the parent's new
@@ -66,9 +67,9 @@ internal static class HandedMembers
 
         void Add(string name, ISymbol member) => handed.Add(new HandedMember(name, server.MayWrite(member)));
 
-        bool IsHanded(ISymbol member, ITypeSymbol type, bool settable) => settable
-            ? !(construction.StartsAnew(member) && server.Writes(member))
-            : !CapabilityRule.IsDependency(type) && construction.IsFed(member);
+        bool IsHanded(ISymbol member, ITypeSymbol type, bool settable) =>
+            !(construction.StartsAnew(member) && server.Writes(member))
+            && (settable || (!CapabilityRule.IsDependency(type) && construction.IsFed(member)));
     }
 
     /// <summary>
