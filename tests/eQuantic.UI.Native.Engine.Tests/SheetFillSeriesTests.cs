@@ -70,6 +70,19 @@ public class SheetFillSeriesTests
         sheet.Document.GetValue(Cell("B6")).Should().Be(SheetValue.FromNumber(9));
     }
 
+    /// <summary>No day stands past either end of Excel's calendar, and the series goes on there as the number it is.</summary>
+    [Fact]
+    public void ADate_CountsPastTheCalendarsEnds_AsANumber()
+    {
+        var sheet = Sheet("en-US", ("A1", "12/30/9999"), ("B4", "1/2/1900"));
+        InCulture("en-US", () => Drag(sheet, "A1", "A3")).Should().BeTrue();
+        InCulture("en-US", () => Drag(sheet, "B4", "B1")).Should().BeTrue();
+
+        Column(sheet, "A2", 2).Should().Equal("12/31/9999", "2958466");
+        sheet.Document.GetValue(Cell("A3")).Should().Be(SheetValue.FromNumber(2958466));
+        Column(sheet, "B1", 3).Should().Equal("-1", "0", "1/1/1900");
+    }
+
     [Fact]
     public void ManyNumbers_FollowTheirBestFit_AsExcelsTrend()
     {
