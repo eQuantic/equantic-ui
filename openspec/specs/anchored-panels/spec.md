@@ -200,3 +200,44 @@ is a layer over the page, as Flutter's overlay child is outside the hit path of 
 - **WHEN** a listener wraps an `Anchored` whose panel is open, and the pointer goes down on the panel's padding, then on
   what the listener wraps outside the panel
 - **THEN** the listener hears nothing on the panel and hears the press outside it, on the web and on Photon alike
+
+### Requirement: A box that cuts its content cuts no panel opened inside it
+
+A panel opened inside a box with `Clip` SHALL be drawn whole, at the place its placement gives it against its anchor, on the web as on Photon: a menu, a listbox, a calendar and a tooltip alike. It SHALL follow its anchor whatever moves it, a scroll or a change of the page's layout that renders nothing, SHALL be placed again when it changes size by itself, SHALL be cut with its anchor when a scroller hides the anchor, a scroller outside the dialog the panel is in not being one, and SHALL be as wide as its anchor where `MatchAnchorWidth` says so. On the web, where what such a panel holds past the window's bottom edge nothing scrolls to, one placed under its anchor that would end past `ViewportInset` above that edge SHALL stand above the anchor, at the same distance from it, where it fits there, and otherwise it SHALL come up to end at that inset, or where its anchor ends when that is lower, and SHALL be no taller than the window less that inset at both ends, scrolling inside. A panel that no such box cuts SHALL keep the place the stylesheet gives it, with nothing written on it. A closed panel that stays mounted SHALL stay in its box, and inside the viewport's edges as an open one does. A scroller that holds a panel's anchor with no box that cuts between them SHALL cut the panel as it cuts the rest of its content.
+
+#### Scenario: A list opened in the last row of a table
+
+- **WHEN** a `Select` in a `DataTable`'s cell is opened in the last row
+- **THEN** its list is drawn whole under its field, as wide as the field, past the cell and past the table's bottom edge
+
+#### Scenario: The view around the table scrolls
+
+- **WHEN** that list is open and the view the table stands in scrolls by 20
+- **THEN** the list stands under its field still, and scrolled until the field leaves the view, the list leaves it too
+
+#### Scenario: The page moves the table
+
+- **WHEN** that list is open and something above the table grows by 37, with no scroll and no render
+- **THEN** the list stands under its field still
+
+#### Scenario: A list opened near the bottom of the window
+
+- **WHEN** the field of that list ends 40 above the window's bottom edge
+- **THEN** the list is drawn whole above its field, 4 from it
+- **AND WHEN** the field stands near the top of the window as well, with no room above it
+- **THEN** the list is drawn whole, and ends 8 above the window's bottom edge
+
+#### Scenario: A list in a table of a dialog
+
+- **WHEN** a row of a scroller 200 wide shows a layer over the page, and a `Select` in a table of that layer, which stands outside the scroller, is opened
+- **THEN** the list is drawn whole at its field
+
+#### Scenario: A tooltip that grows
+
+- **WHEN** a tooltip shown in a cell, whose end is at its anchor's end, gets wider with no render
+- **THEN** its end is at its anchor's end still
+
+#### Scenario: A list no box cuts
+
+- **WHEN** a `Select` outside any box with `Clip` is opened
+- **THEN** its panel has no inline style, and stands where the stylesheet puts it
