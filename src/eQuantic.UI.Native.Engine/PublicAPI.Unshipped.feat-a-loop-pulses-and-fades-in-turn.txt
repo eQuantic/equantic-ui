@@ -1,0 +1,3 @@
+#nullable enable
+[EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.OnDevicePixels(eQuantic.UI.Primitives.Rect rect) -> eQuantic.UI.Primitives.Rect
+[EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.PushPaintTransform(in eQuantic.UI.Primitives.Matrix2D transform) -> void
