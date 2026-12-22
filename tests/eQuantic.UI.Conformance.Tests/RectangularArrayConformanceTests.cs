@@ -39,6 +39,18 @@ public class RectangularArrayConformanceTests
             public int this[int row, int column] { get => Cells[row, column]; set => Cells[row, column] = value; }
         }
 
+        public class Pen
+        {
+            public int Row;
+            public int[,] Cells = new int[3, 1];
+            public void Fill(out int value) => value = 5;
+            public void Add(ref int value) => value += 5;
+            public void AddOf(int by, ref int value) => value += by;
+            public void Two(out int first, ref int second) { first = 1; second += 2; }
+            public void Step(ref int value) { Row++; Cells = new int[3, 1]; value += 5; }
+            public string Stepped() { var held = Cells; Step(ref Cells[Row + 1, 0]); return held[1, 0] + "|" + Cells[2, 0] + "|" + Row; }
+        }
+
         public static class Take
         {
             public static int Sum(int[,] grid) { var sum = 0; foreach (var value in grid) sum += value; return sum; }
@@ -143,6 +155,21 @@ public class RectangularArrayConformanceTests
         ("a TryParse that misses", "var g = new[,] { { 1, 2 } }; var ok = int.TryParse(\"x\", out g[0, 1]); return ok + \"|\" + g[0, 1];"),
         ("TryGetValue", "var g = new int[1, 2]; var d = new Dictionary<string, int> { [\"a\"] = 5 }; d.TryGetValue(\"a\", out g[0, 1]); return g[0, 1];"),
         ("out of range", "var g = new int[1, 2]; try { Take.Twice(ref g[0, 2]); return \"\"; } catch (IndexOutOfRangeException e) { return e.Message; }"));
+
+    /// <summary>The element is taken before the call, once what is written before it is taken: the variable the call is
+    /// made on, an argument, another element. Its indexes may be sums and steps of what those do not read.</summary>
+    [SkippableTheory, InlineData(true), InlineData(false)]
+    public void AnElementHandedAfterWhatOnlyReads_IsTakenInItsTurn(bool annotate) => Same(annotate,
+        ("a sum", "var p = new Pen(); var g = new int[2, 2]; var i = 0; p.Fill(out g[i + 1, 0]); p.Add(ref g[i + 1, -i]); return g[1, 0];"),
+        ("a length", "var p = new Pen(); var g = new int[2, 2]; var a = new int[2]; p.Add(ref g[a.Length - 1, 0]); return g[1, 0];"),
+        ("the array's own lengths", "var p = new Pen(); var g = new int[2, 3]; p.Add(ref g[g.GetLength(0) - 1, g.GetUpperBound(1)]); return g[1, 2];"),
+        ("a cast", "var p = new Pen(); var g = new int[2, 2]; var d = 1.5; p.Add(ref g[(int)d, 0]); return g[1, 0];"),
+        ("an out that steps", "var p = new Pen(); var g = new int[2, 2]; var i = 0; p.Fill(out g[i++, 0]); return g[0, 0] * 10 + i;"),
+        ("a ref that steps", "var p = new Pen(); var g = new int[2, 2]; var i = 1; p.Add(ref g[--i, 0]); return g[0, 0] * 10 + i;"),
+        ("two that step", "var p = new Pen(); var g = new int[2, 2]; var i = 0; p.Two(out g[0, i++], ref g[0, i++]); return g[0, 0] * 100 + g[0, 1] * 10 + i;"),
+        ("after an argument it does not step", "var p = new Pen(); var g = new int[2, 2]; var by = 3; var i = 1; p.AddOf(by, ref g[0, i--]); return g[0, 1] * 10 + i;"),
+        ("after a variable the call declares", "var p = new Pen(); var g = new int[2, 2]; var i = 0; p.Two(out var first, ref g[0, i++]); return g[0, 0] * 100 + first * 10 + i;"),
+        ("a call that moves what names it", "return new Pen().Stepped();"));
 
     [SkippableTheory, InlineData(true), InlineData(false)]
     public void TheWholeArray_CountsAndWalksEveryElement(bool annotate) => Same(annotate,

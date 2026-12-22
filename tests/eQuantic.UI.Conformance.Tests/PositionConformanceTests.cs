@@ -60,6 +60,10 @@ public class PositionConformanceTests
     // Counted from the start too, where the receiver or the position runs code.
     [InlineData("var calls = 0; int[] arr = { 1, 2 }; int[] Get() { calls++; return arr; } void Twice(ref int v) { v *= 2; } Twice(ref Get()[0]); return string.Join(\",\", arr) + \"|\" + calls;")] // 2,2|1
     [InlineData("var i = 0; int[] arr = { 1, 2, 3 }; void Twice(ref int v) { v *= 2; } Twice(ref arr[i++]); return string.Join(\",\", arr) + \"|\" + i;")] // 2,2,3|1
+    // After an argument that only reads, which the element's own step does not change.
+    [InlineData("var by = 5; var i = 0; int[] arr = { 1, 2, 3 }; void Add(int n, ref int v) { v += n; } Add(by, ref arr[i++]); return string.Join(\",\", arr) + \"|\" + i;")] // 6,2,3|1
+    [InlineData("var by = 5; var i = 1; int[] arr = { 1, 2, 3 }; void Add(int n, ref int v) { v += n; } Add(by, ref arr[^i++]); return string.Join(\",\", arr) + \"|\" + i;")] // 1,2,8|2
+    [InlineData("var by = 5; var i = 1; int[] arr = { 1, 2, 3 }; void Add(int n, ref int v) { v += n; } Add(by, ref arr[^(i + 1)]); return string.Join(\",\", arr);")] // 1,7,3
     [InlineData("var calls = 0; int[] arr = { 1, 2 }; int[] Get() { calls++; return arr; } void Set(out int v) { v = 9; } Set(out Get()[1]); return string.Join(\",\", arr) + \"|\" + calls;")] // 1,9|1
     // An await stays in the async function around the access, never in an arrow of the writer's.
     [InlineData("int[] arr = { 1, 2, 3 }; int[] Get() => arr; async Task<int> Offset() { await Task.Yield(); return 2; } return Get()[^(await Offset())].ToString();")] // 2

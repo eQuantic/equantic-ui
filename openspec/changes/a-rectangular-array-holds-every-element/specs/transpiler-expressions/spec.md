@@ -31,6 +31,17 @@ size `OverflowException`, in .NET's words.
 - **WHEN** `int.TryParse("12", out g[0, 1])` and `Swap(ref g[0, 0], ref g[0, 1])`
 - **THEN** each writes the element it names
 
+#### Scenario: An element handed by reference, after what only reads
+
+- **WHEN** `pen.Add(ref g[i++, 0])` over a variable `pen`, and `pen.AddOf(by, ref g[i + 1, 0])` over a variable `by`
+- **THEN** each writes the element its indexes named before the call, and `i` stepped once
+
+#### Scenario: An element handed by reference out of its turn
+
+- **WHEN** `Take(i, ref g[0, i--])` or `Take(Next(), ref g[0, i])`
+- **THEN** the build fails with EQ1004, since the element is taken before the call, and what is written before it reads what
+  its index steps, or runs code
+
 #### Scenario: A column past its row
 
 - **WHEN** `g[0, 3]` of a `new int[2, 3]`

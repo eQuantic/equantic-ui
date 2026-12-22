@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Operations;
 using eQuantic.UI.Compiler.CodeGen.Extensions;
 using eQuantic.UI.Compiler.Services;
 using eQuantic.UI.Compiler.CodeGen.Ir;
@@ -130,8 +131,9 @@ public class InvocationStrategy : IExpressionIrStrategy
             var held = Place.HeldFor(argument.Expression, context);
             if (held is not null && !HeldInItsPlace(invocation, index, heldBefore, context))
             {
-                context.Unhandled(argument, "out or ref argument counted from the end, or of a rectangular array, after an argument or a receiver that "
-                    + "runs code: its element is taken before the call. Assign the element after the call");
+                context.Unhandled(argument, "out or ref argument counted from the end, or of a rectangular array, whose element, taken before "
+                    + "the call, would be taken out of its turn: what is written before it runs code, or its own index changes what that reads. "
+                    + "Take the index in a variable first, or assign the element after the call");
             }
             // An array's element counted from the start whose receiver or position runs code is held the same
             // way where holding it keeps C#'s order: read again for the write-back, `ref Get()[0]` ran `Get`
@@ -147,41 +149,110 @@ public class InvocationStrategy : IExpressionIrStrategy
     /// Whether holding the element of the argument at <paramref name="index"/> before the call takes it
     /// where C# takes it, after the call's receiver and the arguments written before it. It does when
     /// those run no code, or are held before the call themselves (<paramref name="heldBefore"/>), and when
-    /// the element's own receiver and offset run none either or nothing they run can reach them: a name
-    /// read ahead of a call could be changed by it. A property runs code.
+    /// nothing the element's own receiver and offset run can reach them: a name read ahead of a call could
+    /// be changed by it, and one read ahead of <c>i++</c> is changed by it where it is <c>i</c>.
     /// </summary>
     private static bool HeldInItsPlace(InvocationExpressionSyntax invocation, int index, IReadOnlySet<int> heldBefore,
         ConversionContext context)
     {
-        bool Reads(ExpressionSyntax expression) => InvocationStrategy.Reads(expression, context);
-        static bool Fixed(ExpressionSyntax expression) => expression is ThisExpressionSyntax or BaseExpressionSyntax or LiteralExpressionSyntax;
+        bool Fixed(ExpressionSyntax expression) => expression is ThisExpressionSyntax or BaseExpressionSyntax or LiteralExpressionSyntax
+            || context.SemanticHelper.GetSymbol(expression) is INamedTypeSymbol;
+        bool Names(ExpressionSyntax expression, IReadOnlySet<ISymbol> stepped) => expression.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>()
+            .Any(name => context.SemanticHelper.GetSymbol(name) is { } symbol && stepped.Contains(symbol));
 
-        // An argument held before the call is taken there, before this one, as C# takes it: it reorders nothing.
+        // An argument held before the call is taken there, before this one, as C# takes it: it reorders nothing. Neither
+        // does a variable an out declares.
         var before = invocation.ArgumentList.Arguments.Take(index)
-            .Where((_, position) => !heldBefore.Contains(position))
+            .Where((argument, position) => !heldBefore.Contains(position) && argument.Expression is not DeclarationExpressionSyntax)
             .Select(argument => argument.Expression).ToList();
         if (invocation.Expression is MemberAccessExpressionSyntax call) before.Insert(0, call.Expression);
-        return before.All(Reads) && (Reads(invocation.ArgumentList.Arguments[index].Expression) || before.All(Fixed));
+        if (!before.All(expression => Reads(expression, context))) return false;
+        var element = invocation.ArgumentList.Arguments[index].Expression;
+        return Stepped(element, context) is { } stepped ? !before.Any(expression => Names(expression, stepped)) : before.All(Fixed);
     }
 
-    /// <summary>Whether reading <paramref name="expression"/> runs no code: a local, a field, <c>this</c>, a
-    /// literal, and an element or a position made of those. A property runs code.</summary>
-    private static bool Reads(ExpressionSyntax expression, ConversionContext context) => expression switch
+    /// <summary>Whether evaluating <paramref name="expression"/> only reads: it runs no code and steps nothing.</summary>
+    private static bool Reads(ExpressionSyntax expression, ConversionContext context) => Stepped(expression, context) is { Count: 0 };
+
+    /// <summary>Whether <paramref name="expression"/> is written of names, <c>this</c> and literals alone, and of an element
+    /// or a position made of those: nothing is computed, so reading it again costs what reading it once does.</summary>
+    private static bool IsNames(ExpressionSyntax expression, ConversionContext context) => expression switch
     {
         ThisExpressionSyntax or BaseExpressionSyntax or LiteralExpressionSyntax => true,
         IdentifierNameSyntax name => context.SemanticHelper.GetSymbol(name) is not IPropertySymbol,
-        MemberAccessExpressionSyntax member => context.SemanticHelper.GetSymbol(member) is not IPropertySymbol && Reads(member.Expression, context),
-        PrefixUnaryExpressionSyntax hat when hat.IsKind(SyntaxKind.IndexExpression) => Reads(hat.Operand, context),
-        ElementAccessExpressionSyntax access => Reads(access.Expression, context)
-            && access.ArgumentList.Arguments.All(key => Reads(key.Expression, context)),
-        ParenthesizedExpressionSyntax parenthesized => Reads(parenthesized.Expression, context),
+        MemberAccessExpressionSyntax member => context.SemanticHelper.GetSymbol(member) is not IPropertySymbol && IsNames(member.Expression, context),
+        PrefixUnaryExpressionSyntax hat when hat.IsKind(SyntaxKind.IndexExpression) => IsNames(hat.Operand, context),
+        ElementAccessExpressionSyntax access => IsNames(access.Expression, context)
+            && access.ArgumentList.Arguments.All(key => IsNames(key.Expression, context)),
+        ParenthesizedExpressionSyntax parenthesized => IsNames(parenthesized.Expression, context),
         _ => false,
     };
+
+    private static readonly IReadOnlySet<ISymbol> NoStep = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
+
+    /// <summary>The locals and the parameters evaluating <paramref name="expression"/> steps (<c>i++</c>), where that is all it
+    /// changes, none where it only reads, and null where it runs code of its own, which can change anything.</summary>
+    private static IReadOnlySet<ISymbol>? Stepped(ExpressionSyntax expression, ConversionContext context)
+    {
+        IReadOnlySet<ISymbol>? All(params IEnumerable<ExpressionSyntax> parts)
+        {
+            var stepped = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
+            foreach (var part in parts)
+            {
+                if (Stepped(part, context) is not { } own) return null;
+                stepped.UnionWith(own);
+            }
+            return stepped;
+        }
+        // C#'s own operator over numbers, never one a type declares, nor a text's, which writes its operands.
+        bool IsArithmetic(ExpressionSyntax operation) => context.SemanticHelper.GetOperation(operation) is
+            IBinaryOperation { OperatorMethod: null, Type.IsValueType: true } or IUnaryOperation { OperatorMethod: null }
+            or IIncrementOrDecrementOperation { OperatorMethod: null } or IConversionOperation { Conversion: { IsNumeric: true, IsUserDefined: false } };
+
+        switch (expression)
+        {
+            case ThisExpressionSyntax or BaseExpressionSyntax or LiteralExpressionSyntax:
+                return NoStep;
+            case IdentifierNameSyntax name:
+                return context.SemanticHelper.GetSymbol(name) is IPropertySymbol ? null : NoStep;
+            case MemberAccessExpressionSyntax member:
+                return context.SemanticHelper.GetSymbol(member) is IPropertySymbol property && !IsALength(property) ? null : All(member.Expression);
+            case InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax asked } bound
+                when context.SemanticHelper.GetSymbol(bound) is IMethodSymbol { Name: "GetLength" or "GetLowerBound" or "GetUpperBound", ContainingType.SpecialType: SpecialType.System_Array }:
+                return All([asked.Expression, .. bound.ArgumentList.Arguments.Select(dimension => dimension.Expression)]);
+            case ParenthesizedExpressionSyntax parenthesized:
+                return All(parenthesized.Expression);
+            case ElementAccessExpressionSyntax access:
+                return All([access.Expression, .. access.ArgumentList.Arguments.Select(key => key.Expression)]);
+            case PrefixUnaryExpressionSyntax hat when hat.IsKind(SyntaxKind.IndexExpression):
+                return All(hat.Operand);
+            case PostfixUnaryExpressionSyntax { Operand: IdentifierNameSyntax variable } when IsArithmetic(expression):
+                return Step(variable);
+            case PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.PreIncrementExpression or (int)SyntaxKind.PreDecrementExpression } step:
+                return step.Operand is IdentifierNameSyntax stepping && IsArithmetic(step) ? Step(stepping) : null;
+            case PrefixUnaryExpressionSyntax unary when IsArithmetic(unary):
+                return All(unary.Operand);
+            case BinaryExpressionSyntax binary when IsArithmetic(binary):
+                return All(binary.Left, binary.Right);
+            case CastExpressionSyntax cast when IsArithmetic(cast):
+                return All(cast.Expression);
+            default:
+                return null;
+        }
+
+        IReadOnlySet<ISymbol>? Step(IdentifierNameSyntax variable) =>
+            context.SemanticHelper.GetSymbol(variable) is { } symbol
+            && symbol is ILocalSymbol { RefKind: RefKind.None } or IParameterSymbol { RefKind: RefKind.None }
+                ? new HashSet<ISymbol>(SymbolEqualityComparer.Default) { symbol }
+                : null;
+        static bool IsALength(IPropertySymbol property) =>
+            property is { Name: "Length" or "Rank", ContainingType.SpecialType: SpecialType.System_Array or SpecialType.System_String };
+    }
 
     /// <summary>
     /// The receiver and the position of an array's element counted from the start, as one value taken before
     /// the call (<c>[receiver, position]</c>, which <see cref="Place.ThroughHeld"/> reads and writes through),
-    /// where either runs code; null where both are plain reads, which read again name the same element.
+    /// where either is computed; null where both are names (<see cref="IsNames"/>), which are read again.
     /// </summary>
     private static JsExpr? HeldElement(ExpressionSyntax target, ConversionContext context)
     {
@@ -190,7 +261,7 @@ public class InvocationStrategy : IExpressionIrStrategy
             || key.Expression is PrefixUnaryExpressionSyntax hat && hat.IsKind(SyntaxKind.IndexExpression)
             || context.SemanticHelper.GetType(access.Expression) is not IArrayTypeSymbol { Rank: 1 }
             || context.SemanticHelper.GetType(key.Expression)?.SpecialType != SpecialType.System_Int32
-            || Reads(access.Expression, context) && Reads(key.Expression, context))
+            || IsNames(access.Expression, context) && IsNames(key.Expression, context))
             return null;
         return JsExpr.Array([context.Converter.ConvertIr(access.Expression), context.Converter.ConvertIr(key.Expression)]);
     }
