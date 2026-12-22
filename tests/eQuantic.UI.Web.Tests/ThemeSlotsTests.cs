@@ -674,7 +674,8 @@ public class ThemeSlotsTests
         public FontFamily? TextFamily => new("Inter");
         public SheetTheme? Sheet => new() { Gridline = new ColorToken(Color.Black) };
         public ControlsTheme? Controls => inner.Controls;
-        public ButtonTheme? Button => inner.Button;
+        // Photon's Button slot IS its record's default, which the bridge does not write; this theme states one of its own.
+        public ButtonTheme? Button => inner.Button is { } button ? button with { MinWidth = 70 } : null;
         public IconButtonTheme? IconButton => inner.IconButton;
         public InputTheme? Input => inner.Input;
         public SelectionControlsTheme? SelectionControls => inner.SelectionControls;
