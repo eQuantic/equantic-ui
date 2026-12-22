@@ -549,8 +549,8 @@ public static class PatternConverter
 
     /// <summary>
     /// The test for a type the browser holds as a value of its own: a string (a char is one too), a
-    /// bool, a long as a BigInt, an integer as a whole number, a real as any number, and a decimal and
-    /// the dates as the runtime's classes. Null for every other type. A boxed double holding a whole
+    /// bool, a long as a BigInt, an integer as a whole number, a real as any number, and a decimal, the
+    /// dates and .NET's regular expressions as the runtime's classes. Null for every other type. A boxed double holding a whole
     /// number still tests as an int, since both are one JavaScript number.
     /// </summary>
     private static string? ScalarCheck(INamedTypeSymbol type, string access, ConversionContext context)
@@ -580,6 +580,11 @@ public static class PatternConverter
         {
             context.UsedRuntimeTypes.Add(type.Name);
             return $"{access} instanceof {type.Name}";
+        }
+        if (Strategies.Types.RegexStrategy.TwinOf(type) is { } twin)
+        {
+            context.UsedRuntimeTypes.Add(twin);
+            return $"{access} instanceof {twin}";
         }
         return null;
     }

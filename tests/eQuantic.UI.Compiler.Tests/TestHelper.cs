@@ -17,7 +17,8 @@ public static class TestHelper
     /// emitter an app build uses. What a method's signature and body become — as opposed to one
     /// expression in isolation — is only visible here.
     /// </summary>
-    public static string ConvertClass(string members, string className = "Sample", string? baseList = null)
+    public static string ConvertClass(string members, string className = "Sample", string? baseList = null,
+        IEnumerable<MetadataReference>? references = null)
     {
         var source = "using System;\nusing System.Collections.Generic;\nusing System.Linq;\n\n"
             + "public class " + className + (baseList is null ? "" : " : " + baseList) + "\n{\n" + members + "\n}\n";
@@ -26,7 +27,8 @@ public static class TestHelper
             ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
                 .Split(Path.PathSeparator)
                 .Where(path => path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
-                .Select(path => (MetadataReference)TestReferences.Of(path)),
+                .Select(path => (MetadataReference)TestReferences.Of(path))
+                .Concat(references ?? []),
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
         var declaration = tree.GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>().First();
@@ -126,7 +128,9 @@ public static class TestHelper
                 TestReferences.Of(Assembly.Load("System.Runtime").Location), // Core Runtime
                 // Where System.Linq's metadata says Dictionary<,> lives: without it, no ToDictionary
                 // binds here, and a test of one met EQ2006 before any strategy saw the call.
-                TestReferences.Of(Assembly.Load("System.Collections").Location)
+                TestReferences.Of(Assembly.Load("System.Collections").Location),
+                // The same for a regular expression, whose refusals are asked of the strategy (#1131).
+                TestReferences.Of(typeof(System.Text.RegularExpressions.Regex).Assembly.Location)
             });
             
         var semanticModel = compilation.GetSemanticModel(tree);
