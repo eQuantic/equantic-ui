@@ -18,11 +18,13 @@ rebuild moved, inserted or removed. Every other keyed child SHALL keep its eleme
 - **WHEN** a parent of spans keyed A, C and E is rebuilt as a `b` keyed N, a `section` keyed C and an `i` keyed M
 - **THEN** it holds the `b`, the `section` and the `i`, in that order
 
-### Requirement: Siblings that repeat a key are matched in order
+### Requirement: Siblings that repeat a key are matched one to one
 
-When siblings of the web share a key, a rebuild SHALL match the first old one to the first new one, the second to the
-second, and so on, SHALL remove each old one left without a new one, and SHALL insert each new one left without an old
-one. The parent SHALL hold exactly the new list's children, in the new list's order.
+When siblings of the web share a key, a rebuild SHALL match each old one to one new one at most, SHALL remove each old
+one left without a new one, and SHALL insert each new one left without an old one, so the parent SHALL hold exactly the
+new list's children, in the new list's order. The children the two lists begin with alike, and then those they end with
+alike, SHALL be matched by place. Of the rest, those that share a key SHALL be matched in order: the first old one to the
+first new one, the second to the second, and so on.
 
 #### Scenario: Two siblings of one key move together
 
@@ -33,6 +35,11 @@ one. The parent SHALL hold exactly the new list's children, in the new list's or
 
 - **WHEN** a parent of children keyed T, T and A is rebuilt as B, T, C
 - **THEN** it holds three children, and the T is the first of the two it had
+
+#### Scenario: One of two siblings of one key goes, before what both lists end with
+
+- **WHEN** a parent of children keyed T, T and A is rebuilt as B, T, A
+- **THEN** it holds three children, the A it had and before it the T that stood before it
 
 ### Requirement: A keyed child of a container that wraps it keeps its element across a reorder
 

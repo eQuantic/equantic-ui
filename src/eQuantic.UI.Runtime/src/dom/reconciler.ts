@@ -684,9 +684,10 @@ export class Reconciler {
       // s1 (old length) unused
       const s2 = newEndIdx - newStartIdx + 1;
 
-      // The new child each key names, and for one whose key repeats further on, where it repeats. Siblings that share
-      // a key are matched first to first and second to second, as the element engine matches them (C#
-      // `NodeElement.NextUnclaimed`): matched all to one new child, the others stayed in the parent, drawn by nothing.
+      // The new child each key names, and for one whose key repeats further on, where it repeats. Of the children the
+      // head and the tail left, those that share a key are matched first to first and second to second, as the element
+      // engine does (C# `NodeElement.NextUnclaimed`): matched all to one new child, the others stayed in the parent,
+      // drawn by nothing.
       const keyMap = new Map<string | number, number>();
       const repeatsAt = new Int32Array(s2);
       for (let i = newEndIdx; i >= newStartIdx; i--) {

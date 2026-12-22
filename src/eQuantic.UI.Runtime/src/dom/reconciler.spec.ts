@@ -186,6 +186,8 @@ describe('Reconciler Keyed Diffing', () => {
     ['ATB', 'TCT', { 0: 1 }],
     ['TUTU', 'UTUT', { 0: 1, 1: 0, 2: 3, 3: 2 }],
     ['TTTA', 'BTTC', { 1: 0, 2: 1 }],
+    // What both lists end with is matched first, from the end, so the one T left is the T that stood before the A.
+    ['TTA', 'BTA', { 1: 1, 2: 2 }],
   ] as [string, string, Record<number, number>][]) {
     it(`matches the children that repeat a key in order, from ${from} to ${to}`, () => {
       const list = (keys: string) => h('div', 'root', [...keys].map((key) => h(key.toLowerCase(), key)));

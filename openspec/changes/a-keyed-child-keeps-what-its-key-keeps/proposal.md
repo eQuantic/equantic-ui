@@ -22,9 +22,9 @@ the web two cases broke that promise.
 
 - **The reconciler reads the element of a matched key after it patched it**, so what it moves, and what it inserts
   before, is the element the parent holds.
-- **Siblings that repeat a key are matched in order**, the first to the first and the second to the second, as the element
-  engine matches them. The keyed diff matched every one of them to the last new child of that key, so the parent kept the
-  others, drawn by nothing.
+- **Siblings that repeat a key are matched one to one.** The children both lists begin or end with are matched by place, as
+  before, and of the rest, those that share a key are matched in order, as the element engine matches them. The keyed diff
+  matched every one of them to the last new child of that key, so the parent kept the others, drawn by nothing.
 - **The element a container lowers a child inside carries the child's key**, in the server's lowering and in the
   browser's: a grid's row, a stack's cell, and a custom layout's wrapper, which is the `LayoutId`'s element and so carries
   its bookmark and its origin too. It is the key of the child the container was handed. A key that a component's build
@@ -38,6 +38,6 @@ Photon matches the nodes themselves by their keys, so it had neither defect.
 ### Modified Capabilities
 
 - `element-tree`: a key that comes back with another element is replaced once, at its place in the new order, siblings that
-  repeat a key are matched in order, and a keyed layer of a stack and a keyed child of a custom layout keep their elements
+  repeat a key are matched one to one, and a keyed layer of a stack and a keyed child of a custom layout keep their elements
   across a reorder.
 - `navigable-composites`: a keyed row keeps its cells across a reorder.

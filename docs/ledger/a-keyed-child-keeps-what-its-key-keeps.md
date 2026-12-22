@@ -6,5 +6,5 @@
   state in it. A stack's layers and a custom layout's children had the same defect, in the elements those containers
   lower them inside, and both producers write the child's key on that element now
   ([#2566](https://github.com/eQuantic/equantic-ui/issues/2566)). The review of the pull request found that the keyed
-  diff matched every sibling of a repeated key to the last new one and left the others in the parent: they are matched in
-  order now, as the element engine matches them.
+  diff matched every sibling of a repeated key to the last new one and left the others in the parent: each is
+  matched to one now, in order.
