@@ -52220,6 +52220,478 @@
       ]
     }
   ],
+  "merge-a-heading-with-nothing-to-say": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-18plna0 eq-1jixn86"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "span",
+          "attrs": {
+            "class": "eq-16x7aca eq-7gvrt4 eq-type-title"
+          },
+          "events": [],
+          "children": []
+        }
+      ]
+    }
+  ],
+  "merge-a-heading-of-controls-alone": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-18plna0 eq-1jixn86"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1uhnwvg eq-box eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "button",
+              "attrs": {
+                "class": "eq-press eq-pressable"
+              },
+              "events": [
+                "click"
+              ],
+              "children": [
+                {
+                  "tag": "span",
+                  "attrs": {
+                    "class": "eq-16x7aca eq-7gvrt4 eq-type-bodym"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "#text",
+                      "text": "Choose an account",
+                      "attrs": {},
+                      "events": [],
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "merge-a-heading-that-is-a-link": [
+    {
+      "tag": "h1",
+      "attrs": {
+        "aria-labelledby": "eq-merge-ztntfp-0",
+        "class": "eq-18plna0 eq-1jixn86"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "span",
+          "attrs": {
+            "class": "eq-16x7aca eq-7gvrt4 eq-type-title",
+            "id": "eq-merge-ztntfp-0"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "a",
+              "attrs": {
+                "data-prefetch": "",
+                "href": "/home"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "#text",
+                  "text": "Acme",
+                  "attrs": {},
+                  "events": [],
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "merge-a-heading-of-a-group-over-a-picture": [
+    {
+      "tag": "div",
+      "attrs": {
+        "aria-labelledby": "eq-merge-ztntfp-0",
+        "aria-level": "1",
+        "class": "eq-18plna0 eq-1jixn86",
+        "role": "heading"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "aria-hidden": "true",
+            "aria-label": "Acme",
+            "class": "eq-1jixn86",
+            "id": "eq-merge-ztntfp-0",
+            "role": "group"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "img",
+              "attrs": {
+                "alt": "",
+                "class": "eq-1cnz5gh eq-1yxcnfo eq-rwnvja",
+                "src": "/logo.png"
+              },
+              "events": [],
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "merge-a-heading-around-a-merged-group": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-18plna0 eq-1jixn86"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1jixn86"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "aria-label": "Acme",
+                "class": "eq-1jixn86",
+                "role": "group"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "button",
+                  "attrs": {
+                    "class": "eq-press eq-pressable",
+                    "id": "eq-merge-18ceyi2-c"
+                  },
+                  "events": [
+                    "click"
+                  ],
+                  "children": [
+                    {
+                      "tag": "span",
+                      "attrs": {
+                        "class": "eq-16x7aca eq-7gvrt4 eq-type-bodym"
+                      },
+                      "events": [],
+                      "children": [
+                        {
+                          "tag": "#text",
+                          "text": "Choose",
+                          "attrs": {},
+                          "events": [],
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "merge-a-heading-around-a-merged-named-link": [
+    {
+      "tag": "div",
+      "attrs": {
+        "aria-labelledby": "eq-merge-ztntfp-0",
+        "aria-level": "1",
+        "class": "eq-18plna0 eq-1jixn86",
+        "role": "heading"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1jixn86"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "aria-label": "Acme",
+                "class": "eq-1jixn86",
+                "id": "eq-merge-ztntfp-0",
+                "role": "img"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "a",
+                  "attrs": {
+                    "class": "eq-g7fowl eq-link",
+                    "data-prefetch": "",
+                    "href": "/",
+                    "id": "eq-merge-18ceyi2-c"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "img",
+                      "attrs": {
+                        "alt": "",
+                        "class": "eq-1cnz5gh eq-1yxcnfo eq-rwnvja",
+                        "src": "/logo.png"
+                      },
+                      "events": [],
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "merge-a-heading-over-a-picture-named-with-spaces": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-18plna0 eq-1jixn86"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "img",
+          "attrs": {
+            "alt": "  ",
+            "aria-hidden": "true",
+            "class": "eq-1cnz5gh eq-1yxcnfo eq-rwnvja",
+            "src": "/logo.png"
+          },
+          "events": [],
+          "children": []
+        }
+      ]
+    }
+  ],
+  "merge-a-heading-named-over-a-link": [
+    {
+      "tag": "div",
+      "attrs": {
+        "aria-labelledby": "eq-merge-ztntfp-0",
+        "aria-level": "1",
+        "class": "eq-18plna0 eq-1jixn86",
+        "role": "heading"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "aria-label": "Acme",
+            "class": "eq-1jixn86",
+            "id": "eq-merge-ztntfp-0",
+            "role": "img"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "a",
+              "attrs": {
+                "class": "eq-g7fowl eq-link",
+                "data-prefetch": "",
+                "href": "/"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "img",
+                  "attrs": {
+                    "alt": "",
+                    "class": "eq-1cnz5gh eq-1yxcnfo eq-rwnvja",
+                    "src": "/logo.png"
+                  },
+                  "events": [],
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "merge-a-heading-of-a-named-group": [
+    {
+      "tag": "div",
+      "attrs": {
+        "aria-labelledby": "eq-merge-ztntfp-0 eq-merge-ztntfp-1",
+        "aria-level": "1",
+        "class": "eq-18plna0 eq-1jixn86",
+        "role": "heading"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "aria-label": "Acme",
+            "class": "eq-1jixn86",
+            "id": "eq-merge-ztntfp-0",
+            "role": "group"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "div",
+              "attrs": {
+                "class": "eq-1uhnwvg eq-box eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "span",
+                  "attrs": {
+                    "aria-hidden": "true",
+                    "class": "eq-16x7aca eq-7gvrt4 eq-type-caption",
+                    "id": "eq-merge-ztntfp-1"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "#text",
+                      "text": "beta",
+                      "attrs": {},
+                      "events": [],
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "tag": "button",
+                  "attrs": {
+                    "class": "eq-press eq-pressable"
+                  },
+                  "events": [
+                    "click"
+                  ],
+                  "children": [
+                    {
+                      "tag": "span",
+                      "attrs": {
+                        "class": "eq-16x7aca eq-7gvrt4 eq-type-bodym"
+                      },
+                      "events": [],
+                      "children": [
+                        {
+                          "tag": "#text",
+                          "text": "Choose",
+                          "attrs": {},
+                          "events": [],
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "merge-a-heading-around-a-merged-link": [
+    {
+      "tag": "div",
+      "attrs": {
+        "class": "eq-18plna0 eq-1jixn86"
+      },
+      "events": [],
+      "children": [
+        {
+          "tag": "div",
+          "attrs": {
+            "class": "eq-1jixn86"
+          },
+          "events": [],
+          "children": [
+            {
+              "tag": "span",
+              "attrs": {
+                "class": "eq-16x7aca eq-7gvrt4 eq-type-title"
+              },
+              "events": [],
+              "children": [
+                {
+                  "tag": "span",
+                  "attrs": {
+                    "aria-hidden": "true",
+                    "id": "eq-merge-18ceyi2-0"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "#text",
+                      "text": "Welcome to ",
+                      "attrs": {},
+                      "events": [],
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "tag": "a",
+                  "attrs": {
+                    "aria-labelledby": "eq-merge-18ceyi2-0 eq-merge-18ceyi2-c",
+                    "data-prefetch": "",
+                    "href": "/home",
+                    "id": "eq-merge-18ceyi2-c"
+                  },
+                  "events": [],
+                  "children": [
+                    {
+                      "tag": "#text",
+                      "text": "Acme",
+                      "attrs": {},
+                      "events": [],
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "app-bar-row-title": [
     {
       "tag": "div",
