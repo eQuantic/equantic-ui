@@ -1365,7 +1365,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  ThemeStylesheet.cs  css.AppendLine(":where(.eq-pressable > :first-child) { transition: background-color var(--eq-motion-fast) ease-out; }");   with ThemeStylesheet.cs  --eq-motion-fast: {Motion.FastMs}ms;
+  ThemeStylesheet.cs  css.AppendLine(":where(.eq-pressable > :first-child) { transition: background-color var(--eq-motion-fast) ease-out; }");   with ThemeStylesheet.cs  --eq-motion-fast: {TokenCss.MotionTime(Motion.FastMs)};
   ```
 
 ### A12 Button · missing-feature · **unverified**
@@ -3280,8 +3280,8 @@ the pill's 40 down.
 
   ```
   Switch.cs:12 — `/// Fence: the slide/crossfade motion between the two ends joins the animation system.`
-  WebLoweringVisitor.Interaction.cs  var glide = $"translate {Motion.BaseMs}ms";
-  src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  const glide = `translate ${Motion.baseMs}ms`;
+  WebLoweringVisitor.Interaction.cs  var glide = $"translate {TokenCss.MotionTime(Motion.BaseMs)}";
+  src/eQuantic.UI.Runtime/src/shared/lowering/interaction.ts  const glide = `translate ${motionTime(Motion.baseMs)}`;
   draggable.ts  function handBack(surface: HTMLElement): void {
   ```
 
@@ -3597,7 +3597,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  ThemeStylesheet.cs  css.AppendLine(".eq-hoverreveal > .eq-anchor-panel { opacity: 0; pointer-events: none; transition: opacity 120ms ease-out, visibility 120ms ease-out; }");
+  ThemeStylesheet.cs  css.AppendLine($".eq-hoverreveal > .eq-anchor-panel {{ opacity: 0; pointer-events: none; transition: opacity {TokenCss.MotionTime(120)} ease-out, visibility {TokenCss.MotionTime(120)} ease-out; }}");
   Tokens.cs  public const int FastMs = 100;
   ```
 
