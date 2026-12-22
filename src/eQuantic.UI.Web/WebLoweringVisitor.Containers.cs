@@ -281,9 +281,10 @@ internal sealed partial class WebLoweringVisitor
     /// <summary>
     /// Wave 3 anchored overlay: a position:relative host wrapping the anchor; while Open, an
     /// invisible fixed scrim (a real Pressable — tap-outside dismisses through the ordinary event
-    /// pipeline) and the absolute panel, positioned ENTIRELY by the generated placement classes
-    /// (no JS). The gap rides the margin on the placement axis as an atomic declaration. Keep
-    /// anchors out of overflow-hidden scrollers and transformed subtrees (the documented fences).
+    /// pipeline) and the absolute panel, positioned by the generated placement classes. The gap rides
+    /// the margin on the placement axis as an atomic declaration. The runtime moves a panel only where
+    /// the classes cannot know the page: past the viewport's edge (#1933) or inside a box that cuts it
+    /// (#2681), in <c>dom/anchor-panels.ts</c>.
     /// </summary>
     private HtmlElement LowerAnchored(Anchored anchored)
     {
@@ -1387,10 +1388,12 @@ internal sealed partial class WebLoweringVisitor
                 // lines stack on (rows stack vertically for a Row, horizontally for a Column).
                 FlexWrap = flex.Wrap ? FlexWrap.Wrap : null,
                 Gap = GapValue(flex, horizontal),
+                // Safe, because CSS's own center and flex-end push the start of what overflows out of any scroller's
+                // reach (#2596), where Photon starts it at the line's start.
                 JustifyContent = flex.Main switch
                 {
-                    MainAlign.Center => JustifyContent.Center,
-                    MainAlign.End => JustifyContent.FlexEnd,
+                    MainAlign.Center => JustifyContent.SafeCenter,
+                    MainAlign.End => JustifyContent.SafeFlexEnd,
                     MainAlign.SpaceBetween => JustifyContent.SpaceBetween,
                     _ => JustifyContent.FlexStart,
                 },

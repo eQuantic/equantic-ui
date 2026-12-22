@@ -66,6 +66,14 @@ The keyboard stays in the anchor and names its option (`aria-activedescendant`, 
 scrolls to it. The option is brought into view when it is another one than the list last showed. A person who scrolls the
 list with the wheel is therefore not taken back by the next render.
 
+### A panel in a box that cuts it leaves the box in the same pass
+
+#2681 takes a panel out of a box that only cuts, a table's cell, and fixes it to the window. The two moves are one
+placing: the side and the height are settled first, from where the placement puts the panel, and the panel is then fixed
+where that left it when a box would cut it there. What fixes it is written as the rest is, so the next placing puts it
+back before it measures. A panel out of its box no longer moves with its anchor, so it is placed again on each scroll that
+moves the anchor, by the listener that already followed the open ones.
+
 ## Limits
 
 - A phone's on-screen keyboard shrinks the visual viewport and not the window, and the rule reads the window.

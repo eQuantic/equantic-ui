@@ -782,12 +782,14 @@ export function placeChild(
   }
 }
 
+/** The line's `justify-content`. Safe, because CSS's own center and flex-end push the start of what overflows
+ * out of any scroller's reach (#2596; C# twin: `LowerFlex`). */
 function mainAlign(value: FlexNodeValue['main']): string {
   switch (value) {
     case 'center':
-      return 'center';
+      return 'safe center';
     case 'end':
-      return 'flex-end';
+      return 'safe flex-end';
     case 'spaceBetween':
       return 'space-between';
     default:

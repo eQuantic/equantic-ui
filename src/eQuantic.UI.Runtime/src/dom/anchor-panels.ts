@@ -11,6 +11,11 @@
  * glide already write, so neither is undone by it. The height is the box's that draws the panel, which scrolls what it
  * holds and keeps its border, its corners and its shadow. Everything written is put back before the panel is measured
  * again: a panel is placed from where its placement puts it and never from where it was moved to.
+ *
+ * A box that cuts what it holds (`BoxStyle.Clip`) cuts an absolute panel opened inside it as well, and on Photon a panel
+ * is a layer of its own that no box cuts: a menu in a table's cell showed the cell's width of itself (#2681). So a panel
+ * such a box would cut leaves it, FIXED at the place it was given, and is placed again when a scroll moves its anchor. A
+ * scroller is another matter: it cuts and scrolls its panels as it does the rest of its content.
  */
 import { PanelPlacement$across } from '../shared/components/PanelPlacement$across';
 import { PanelPlacement$down } from '../shared/components/PanelPlacement$down';
@@ -35,6 +40,9 @@ const written = new WeakMap<HTMLElement, Written[]>();
 
 /** The box a panel was cut at, which scrolls what it holds. */
 const cut = new WeakMap<HTMLElement, HTMLElement>();
+
+/** The panels a box around them would cut, which stand out of it for as long as their anchor shows. */
+const boxed = new Set<HTMLElement>();
 
 /** The option each open list last showed, by its id. */
 const shown = new WeakMap<HTMLElement, string>();
@@ -121,8 +129,56 @@ function barOf(box: HTMLElement): number {
   return box.offsetWidth - box.clientWidth - borders;
 }
 
+/** The boxes around an element that do not show what overflows them, from the nearest out, and whether each scrolls. */
+function* cuttersOf(element: HTMLElement): Generator<{ edge: DOMRect; scrolls: boolean }> {
+  for (let box = element.parentElement; box && box !== document.body; box = box.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(box);
+    const scrolls = /auto|scroll/.test(overflowX + overflowY);
+    if (scrolls || /hidden|clip/.test(overflowX + overflowY))
+      yield { edge: box.getBoundingClientRect(), scrolls };
+  }
+}
+
+/** Whether a box that only cuts, inside the nearest scroller, cuts a part of a panel that stands at `at`. */
+function isCut(panel: HTMLElement, at: DOMRect): boolean {
+  for (const { edge, scrolls } of cuttersOf(panel)) {
+    if (scrolls) return false;
+    if (at.left < edge.left || at.right > edge.right) return true;
+    if (at.top < edge.top || at.bottom > edge.bottom) return true;
+  }
+  return false;
+}
+
+/** Whether every scroller around a panel shows a part of its host. */
+function hostShows(panel: HTMLElement, host: DOMRect): boolean {
+  for (const { edge, scrolls } of cuttersOf(panel)) {
+    if (!scrolls) continue;
+    if (host.right <= edge.left || host.left >= edge.right) return false;
+    if (host.bottom <= edge.top || host.top >= edge.bottom) return false;
+  }
+  return true;
+}
+
+/** Takes a panel out of the boxes that cut it, to where it stands. */
+function lift(panel: HTMLElement, host: HTMLElement, at: DOMRect): void {
+  // A panel as wide as its anchor says so in per cent of its host, which a fixed box would read of the window.
+  if (panel.classList.contains('eq-anchor-match')) {
+    const width = Math.max(host.offsetWidth, pixels(panel.style.minWidth));
+    write(panel, panel, 'min-width', `${width}px`);
+  }
+  write(panel, panel, 'position', 'fixed');
+  for (const edge of ['top', 'left']) write(panel, panel, edge, '0px');
+  for (const edge of ['right', 'bottom']) write(panel, panel, edge, 'auto');
+  // Measured rather than assumed: a margin, a move, a centred placement or a glide takes it from there, and a transformed
+  // ancestor is what a fixed box is placed against.
+  const from = panel.getBoundingClientRect();
+  write(panel, panel, 'left', `${at.left - from.left}px`);
+  write(panel, panel, 'top', `${at.top - from.top}px`);
+}
+
 /** Puts one panel where it has room, measured from where its placement puts it. */
 export function placePanel(panel: HTMLElement): void {
+  boxed.delete(panel);
   const host = panel.parentElement;
   if (!host) return;
   const scrolled = cut.get(panel);
@@ -184,6 +240,27 @@ export function placePanel(panel: HTMLElement): void {
     const y = Math.abs(down) > 0.5 ? down : 0;
     write(panel, panel, 'translate', `${x}px ${y}px`);
   }
+  const at = panel.getBoundingClientRect();
+  if (!isCut(panel, at)) return;
+  boxed.add(panel);
+  // Lifted while a scroller hides its host, it would stand over whatever is around that scroller.
+  if (hostShows(panel, anchor)) lift(panel, host, at);
+}
+
+/** Whether a panel is hidden and staying so: one that glides is hidden still in the pass that opens it. */
+function isClosed(panel: HTMLElement): boolean {
+  return getComputedStyle(panel).visibility === 'hidden' && !panel.getAnimations?.().length;
+}
+
+/** Places the panels that show, and takes back what it wrote on one that has closed or left the page. */
+function place(panels: Iterable<HTMLElement>): void {
+  for (const panel of panels) {
+    if (panel.isConnected && !isClosed(panel)) placePanel(panel);
+    else {
+      putBack(panel);
+      boxed.delete(panel);
+    }
+  }
 }
 
 /**
@@ -227,6 +304,12 @@ function openPanels(): HTMLElement[] {
   );
 }
 
+/** The panels a pass or a scroll may leave behind: the open ones, and the ones out of their box, a hover-revealed one
+ * included, which no longer move with their host. */
+function followers(): HTMLElement[] {
+  return [...new Set([...openPanels(), ...boxed])];
+}
+
 function placeReachedPanel(event: Event): void {
   const host = (event.target as Element | null)?.closest?.(HOVER_HOST);
   const panel = host?.querySelector<HTMLElement>(`:scope > ${PANEL}`);
@@ -236,7 +319,7 @@ function placeReachedPanel(event: Event): void {
 /** What scrolled moved the anchors inside it, so their panels are placed again. A panel's own scroll moves none. */
 function placeScrolledPanels(event: Event): void {
   const scrolled = event.target as Node | null;
-  for (const panel of openPanels()) if (scrolled?.contains(panel.parentElement)) placePanel(panel);
+  place(followers().filter((panel) => scrolled?.contains(panel.parentElement)));
 }
 
 let installed = false;
@@ -246,15 +329,11 @@ let installed = false;
  * once. */
 export function commitAnchoredPanels(): void {
   if (typeof document === 'undefined') return;
-  for (const panel of openPanels()) {
-    placePanel(panel);
-    showActiveOption(panel);
-  }
+  place(followers());
+  for (const panel of openPanels()) showActiveOption(panel);
   if (installed) return;
   installed = true;
-  window.addEventListener('resize', () => {
-    for (const panel of document.querySelectorAll<HTMLElement>(PANEL)) placePanel(panel);
-  });
+  window.addEventListener('resize', () => place(document.querySelectorAll<HTMLElement>(PANEL)));
   document.addEventListener('scroll', placeScrolledPanels, { capture: true, passive: true });
   document.addEventListener('pointerover', placeReachedPanel, true);
   document.addEventListener('focusin', placeReachedPanel, true);

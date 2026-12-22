@@ -6,7 +6,8 @@ namespace eQuantic.UI.Primitives;
 /// layout (the node is layout-transparent); the panel exists only while <see cref="Open"/> and
 /// paints ABOVE the page. When <see cref="OnDismiss"/> is set, an invisible viewport scrim behind
 /// the panel consumes the outside tap and fires it (tap-outside-closes). Web realizes as a
-/// position:relative host with an absolute panel, which CSS puts where its placement names, SSR-exact; native
+/// position:relative host with an absolute panel, which CSS puts where its placement names, SSR-exact, and the
+/// runtime moves only where CSS cannot know the page (the rules below); native
 /// queues a synthetic overlay layer with the panel <c>Positioned</c> from the anchor's absolute
 /// bounds. A dismissible OPEN panel declares Escape through the shortcut pipeline (close = the
 /// same <see cref="OnDismiss"/> the scrim fires), and a hover-revealed one is Esc-SUPPRESSED by
@@ -16,9 +17,10 @@ namespace eQuantic.UI.Primitives;
 /// opens on the side its placement names when it fits there, and on the other side of the anchor when it fits only
 /// there. One that fits on neither takes the side with more room, is as tall as that room, scrolls what it holds and
 /// shows the row the keyboard is on (#2696). One past the start or the end edge is moved back inside,
-/// <see cref="ViewportInset"/> from it (#1933).
+/// <see cref="ViewportInset"/> from it (#1933). A box that cuts what it holds (<see cref="BoxStyle.Clip"/>) cuts no panel
+/// opened inside it (#2681).
 /// </para>
-/// v1 fence: escape from clipping ancestors on web (keep anchors out of overflow-hidden scrollers).
+/// v1 fence: on the web, a scroller cuts the panels opened straight inside it.
 /// </summary>
 public sealed class Anchored : VisualNode
 {

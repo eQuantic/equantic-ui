@@ -72,13 +72,19 @@ function hang(options: Hung = {}): {
   const boxHeight = (): number => Math.min(height, cutOf(box));
   const panelHeight = (): number => Math.min(boxHeight() + bridge, cutOf(panel));
   const margin = hover ? 0 : gap;
+  // Out of its host, a panel stands at its own top and left, plus the margin it hangs by.
+  const fixed = (): boolean => panel.style.position === 'fixed';
+  const named = (): number =>
+    over ? anchor.top - margin - panelHeight() : anchor.top + (at ?? anchor.height) + margin;
   const topOf = (): number =>
-    (over ? anchor.top - margin - panelHeight() : anchor.top + (at ?? anchor.height) + margin) +
+    (fixed() ? Number.parseFloat(panel.style.top) + (over ? 0 : margin) : named()) +
     moved(panel, 1);
+  const leftOf = (): number =>
+    (fixed() ? Number.parseFloat(panel.style.left) : left) + moved(panel, 0);
   host.getBoundingClientRect = () => rect(left, anchor.top, width, anchor.height);
-  panel.getBoundingClientRect = () => rect(left + moved(panel, 0), topOf(), width, panelHeight());
-  box.getBoundingClientRect = () =>
-    rect(left + moved(panel, 0), topOf() + pad(panel), width, boxHeight());
+  Object.defineProperty(host, 'offsetWidth', { configurable: true, value: width });
+  panel.getBoundingClientRect = () => rect(leftOf(), topOf(), width, panelHeight());
+  box.getBoundingClientRect = () => rect(leftOf(), topOf() + pad(panel), width, boxHeight());
   return { panel, box, host, anchorAt: (top) => (anchor.top = top) };
 }
 
@@ -371,6 +377,138 @@ describe('when a panel is placed', () => {
     sizeWindow(360, 300);
     window.dispatchEvent(new Event('resize'));
     expect(spanOf(panel)[0]).toBe(76);
+  });
+});
+
+describe('a panel leaves a box that cuts it (#2681)', () => {
+  /** A box at a place of its own that does not show what overflows it, or scrolls it, around what it is given. */
+  function around(
+    held: HTMLElement,
+    overflow: string,
+    at: () => [left: number, top: number, width: number, height: number],
+  ): HTMLElement {
+    const box = document.createElement('div');
+    box.style.overflowX = box.style.overflowY = overflow;
+    box.getBoundingClientRect = () => rect(...at());
+    held.before(box);
+    box.appendChild(held);
+    return box;
+  }
+
+  const where = (panel: HTMLElement): [string, number, number] => {
+    const at = panel.getBoundingClientRect();
+    return [panel.style.position, at.left, at.top];
+  };
+
+  // Nothing of one case is left out of its box for the next.
+  afterEach(() => {
+    document.body.innerHTML = '';
+    commitAnchoredPanels();
+  });
+
+  it.each(['hidden', 'clip'])(
+    'stands fixed where it was, over a box of overflow %s',
+    (overflow) => {
+      const { panel, host } = hang();
+      around(host, overflow, () => [0, 90, 360, 60]);
+      commitAnchoredPanels();
+      expect(where(panel)).toEqual(['fixed', 10, 144]);
+      // A second pass finds it out of the box, and measures it from its placement again.
+      commitAnchoredPanels();
+      expect(where(panel)).toEqual(['fixed', 10, 144]);
+    },
+  );
+
+  it('opens on the side with room, and is cut to it, out of the box as inside it', () => {
+    // The last row of a table at the foot of the window: over its field, where the cell would show nothing of it.
+    const low = hang({ anchor: { top: 300, height: 40 } });
+    around(low.host, 'hidden', () => [0, 290, 360, 60]);
+    const long = hang({ anchor: { top: 120, height: 40 }, height: 480 });
+    around(long.host, 'hidden', () => [0, 110, 360, 60]);
+    commitAnchoredPanels();
+    expect([low.panel.style.position, ...spanOf(low.panel)]).toEqual(['fixed', 176, 296]);
+    expect([long.panel.style.position, ...spanOf(long.panel)]).toEqual(['fixed', 164, 392]);
+    expect(long.box.style.maxHeight).toBe('228px');
+  });
+
+  it('writes nothing on a panel that no box cuts, inside a box that cuts or outside any', () => {
+    const [inside, outside] = [hang(), hang()];
+    around(inside.host, 'hidden', () => [0, 0, 360, 400]);
+    const own = outside.panel.style.cssText;
+    commitAnchoredPanels();
+    expect([inside.panel.style.cssText, outside.panel.style.cssText]).toEqual([own, own]);
+  });
+
+  it('is as wide as its field where the vocabulary says so, which a fixed box would read of the window', () => {
+    const { panel, host } = hang();
+    panel.classList.add('eq-anchor-match');
+    around(host, 'hidden', () => [0, 90, 360, 60]);
+    commitAnchoredPanels();
+    expect(panel.style.minWidth).toBe('200px');
+  });
+
+  it('leaves the panels of a scroller to the scroller, even with a box that cuts around it', () => {
+    const { panel, host } = hang();
+    const own = panel.style.cssText;
+    const view = around(host, 'auto', () => [0, 90, 360, 60]);
+    around(view, 'hidden', () => [0, 90, 360, 60]);
+    commitAnchoredPanels();
+    expect(panel.style.cssText).toBe(own);
+  });
+
+  it('comes back inside the window from where it stands, and stays in a box that holds it there', () => {
+    const cut = hang({ left: 300 });
+    around(cut.host, 'hidden', () => [290, 90, 70, 60]);
+    const held = hang({ left: 300 });
+    around(held.host, 'hidden', () => [0, 0, 360, 400]);
+    commitAnchoredPanels();
+    expect(where(cut.panel)).toEqual(['fixed', 360 - 8 - 200, 144]);
+    expect(where(held.panel)).toEqual(['', 360 - 8 - 200, 144]);
+  });
+
+  it('follows its anchor in a scroll, goes back with it out of the scroller, and leaves it again when it returns', () => {
+    const { panel, host, anchorAt } = hang();
+    const cell = around(host, 'hidden', () => {
+      const { top } = host.getBoundingClientRect();
+      return [0, top - 10, 360, 60];
+    });
+    const view = around(cell, 'auto', () => [0, 80, 360, 300]);
+    commitAnchoredPanels();
+    const scrollTo = (top: number): [string, number, number] => {
+      anchorAt(top);
+      view.dispatchEvent(new Event('scroll'));
+      return where(panel);
+    };
+    expect(scrollTo(90)).toEqual(['fixed', 10, 134]);
+    expect(scrollTo(30)[0]).toBe('');
+    expect(scrollTo(100)).toEqual(['fixed', 10, 144]);
+  });
+
+  it('is left alone while it is closed, and goes back to its host when it closes', () => {
+    const { panel, host } = hang();
+    around(host, 'hidden', () => [0, 90, 360, 60]);
+    panel.style.visibility = 'hidden';
+    const own = panel.style.cssText;
+    commitAnchoredPanels();
+    expect(panel.style.cssText).toBe(own);
+    panel.style.visibility = 'visible';
+    commitAnchoredPanels();
+    expect(panel.style.position).toBe('fixed');
+    panel.style.visibility = 'hidden';
+    commitAnchoredPanels();
+    expect(panel.style.cssText).toBe(own);
+  });
+
+  it('leaves the cell when the pointer reaches it, as a tooltip does, and follows the passes from then on', () => {
+    const { panel, host, anchorAt } = hang({ hover: true });
+    around(host, 'hidden', () => [0, 90, 360, 60]);
+    commitAnchoredPanels();
+    expect(panel.style.position).toBe('');
+    host.dispatchEvent(new Event('pointerover', { bubbles: true }));
+    expect(where(panel)).toEqual(['fixed', 10, 140]);
+    anchorAt(110);
+    commitAnchoredPanels();
+    expect(where(panel)).toEqual(['fixed', 10, 150]);
   });
 });
 

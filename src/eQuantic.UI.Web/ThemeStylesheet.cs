@@ -319,8 +319,8 @@ public static class ThemeStylesheet
         css.AppendLine(".eq-overlay-passthrough { pointer-events: none; }");
         css.AppendLine(".eq-overlay-passthrough .eq-pressable { pointer-events: auto; }");
         // Wave 3 anchored overlays: relative host, absolute panel, invisible fixed scrim for tap-outside. The placement
-        // classes put the panel at the side it names; the runtime then measures it and puts it where the window has room
-        // (`dom/anchor-panels.ts`, #2696).
+        // classes put the panel at the side it names; the runtime then measures it, puts it where the window has room and
+        // takes it out of a box that cuts it (`dom/anchor-panels.ts`, #2696, #2681).
         css.AppendLine(".eq-anchorhost { position: relative; display: flex; flex-direction: column; }");
         css.AppendLine(".eq-anchor-scrim { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1040; background: transparent; border: none; padding: 0; margin: 0; appearance: none; }");
         // `max-content`, and it is not a nicety: an absolutely positioned panel sizes shrink-to-fit

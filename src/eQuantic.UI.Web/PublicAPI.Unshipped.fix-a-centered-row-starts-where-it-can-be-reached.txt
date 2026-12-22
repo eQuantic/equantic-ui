@@ -1,0 +1,3 @@
+#nullable enable
+eQuantic.UI.Web.JustifyContent.SafeCenter = 10 -> eQuantic.UI.Web.JustifyContent
+eQuantic.UI.Web.JustifyContent.SafeFlexEnd = 11 -> eQuantic.UI.Web.JustifyContent
