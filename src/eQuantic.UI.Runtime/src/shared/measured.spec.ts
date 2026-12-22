@@ -249,6 +249,9 @@ describe('Measured reports the size its child was laid out at', () => {
       [200, 100],
       [260, 100],
     ]);
+    // Observed inside the observer's own callback, an element as deep as the one it heard is an error on the page:
+    // `ResizeObserver loop completed with undelivered notifications` (seen in Chromium and in Firefox).
+    expect(observers[0].targets).toEqual([element]);
     await nextFrame();
     expect(observers[0].targets).toEqual([element, next]);
   });

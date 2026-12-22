@@ -309,19 +309,26 @@ test.describe('the trail log, measured in the browser', () => {
 
 /**
  * What a `Measured` reports of a child, mounted from the page's own runtime in a column 590 wide that stretches what it
- * holds, by the import map the page has, before and after `then`. An element observed inside an observer's own callback
- * leaves sizes undelivered, which a browser tells the page's handler alone and no `pageerror`: it is read as a problem.
+ * holds, by the import map the page has, before and after `then`. The component inside it draws itself again on `next`,
+ * from 200 wide to 320 on the same element, and then to 260 on another.
  */
-async function reportsOf(page: Page, child: 'box' | 'arms' | 'words' | 'scroller', then: (page: Page) => Promise<unknown>) {
+async function reportsOf(page: Page, child: 'itself' | 'words' | 'scroller', then: (page: Page) => Promise<unknown>) {
   await page.evaluate(async (kind) => {
-    addEventListener('error', (event) => console.error(`window: ${event.message}`));
     const runtime = (await import('@equantic/runtime' as string)) as Record<string, any>;
-    const { StatefulComponent, Measured, AdaptiveNode, Column, ScrollView, Box, BoxStyle, Text, SizeValue } = runtime;
+    const { StatefulComponent, Measured, Column, ScrollView, Box, BoxStyle, Text, SizeValue } = runtime;
     const box = (width: number, height: number) => new Box(new BoxStyle({ width, height }));
+    const steps: [string, number][] = [['one', 200], ['one', 320], ['other', 260]];
+    class Itself extends StatefulComponent {
+      step = 0;
+      build() {
+        const [key, width] = steps[this.step];
+        return Object.assign(box(width, 100), { key });
+      }
+    }
+    const itself = new Itself();
+    (window as any).next = () => itself.setState(() => itself.step++);
     const children: Record<string, () => unknown> = {
-      box: () => box(200, 100),
-      // As tall as each other, so the element around them hears nothing when one takes the other's place.
-      arms: () => new AdaptiveNode(box(320, 100), null, box(200, 100)),
+      itself: () => itself,
       words: () => new Text('Offer', 'bodyM'),
       scroller: () => new ScrollView(box(100, 900), 'vertical', { width: SizeValue.fixed(300), height: SizeValue.fixed(120) }),
     };
@@ -339,13 +346,15 @@ async function reportsOf(page: Page, child: 'box' | 'arms' | 'words' | 'scroller
     document.body.appendChild(host);
     new Probe().mount(host);
   }, child);
-  const frames = () =>
-    page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 50)))));
-  await frames();
+  await frames(page);
   await then(page);
-  await frames();
+  await frames(page);
   return page.evaluate(() => (window as any).reports as number[][]);
 }
+
+/** Two frames and what they leave behind them, so an observer has answered. */
+const frames = (page: Page) =>
+  page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 50)))));
 
 const narrow = (page: Page) =>
   page.locator('#measured-probe').evaluate((host) => {
@@ -356,17 +365,27 @@ test.describe('a Measured in a column wider than its child', () => {
   test('it reports the child, once, and nothing when only the column gets narrower', async ({ page }) => {
     const problems = watch(page);
     await visit(page);
-    expect(await reportsOf(page, 'box', narrow)).toEqual([[200, 100]]);
+    expect(await reportsOf(page, 'itself', narrow)).toEqual([[200, 100]]);
     expect(problems).toEqual([]);
   });
 
-  test('it reports the arm of an adaptive child that is shown, and the other when the window gets to it', async ({ page }) => {
+  test('it reports a child that draws itself again, on its element and on another', async ({ page }) => {
     const problems = watch(page);
     await visit(page);
-    const reports = await reportsOf(page, 'arms', () => page.setViewportSize({ width: 500, height: 900 }));
+    const element = page.locator('#measured-probe [data-eq-measured] > *');
+    // The column is as wide and as tall as it was, so only the child's own element can tell.
+    const reports = await reportsOf(page, 'itself', async () => {
+      const first = await element.elementHandle();
+      await page.evaluate(() => (window as any).next());
+      await frames(page);
+      expect(await element.evaluate((now, was) => now === was, first), 'the first change keeps the element').toBe(true);
+      await page.evaluate(() => (window as any).next());
+      expect(await element.evaluate((now, was) => now === was, first), 'and the second takes another').toBe(false);
+    });
     expect(reports).toEqual([
       [200, 100],
       [320, 100],
+      [260, 100],
     ]);
     expect(problems).toEqual([]);
   });
