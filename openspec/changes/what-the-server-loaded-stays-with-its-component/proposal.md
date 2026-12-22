@@ -42,7 +42,9 @@ a changed argument never showed.
 - **What a component is handed is what the build says its parent hands it.** eqc writes it on the twin (`$handed`): a
   captured parameter, a member other code can set, and one made from a constructor's parameter. Any other member is the
   component's own and always the server's, so a field that starts from `DateTime.UtcNow` keeps the time that was loaded.
-  A member that never crosses is told apart by its instance.
+  A member that never crosses is told apart by its instance. Of the members a parent hands, eqc also names the ones the
+  server's code writes (`$loads`): the document says what was loaded for one, so another value in it is no sign of
+  another component.
 - **A navigation** brings a new answer for a tree the layout keeps. Each element takes the data loaded for what it is
   handed, wherever the page had moved it, and one the answer says nothing of keeps what it held.
 

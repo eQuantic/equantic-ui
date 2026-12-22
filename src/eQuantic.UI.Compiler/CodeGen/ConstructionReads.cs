@@ -8,7 +8,7 @@ namespace eQuantic.UI.Compiler.CodeGen;
 
 /// <summary>
 /// What the construction of a component puts in its members: which ones hold a value made from what its
-/// parent handed it, and which ones start from another value on every build until the server loads theirs.
+/// parent handed it, and which ones start from another value on every build.
 /// <para>
 /// The component and its app-declared bases are read together, and again until nothing new is found: a
 /// derived constructor assigns a member of its base, and a member made from another one that holds an
@@ -19,31 +19,30 @@ namespace eQuantic.UI.Compiler.CodeGen;
 /// <para>
 /// One that calls a method of the component, or hands the component itself away, is not followed: from its
 /// type down the bases, every member counts as handed (<see cref="IsUnread"/>), as in a source the
-/// compilation does not hold.
+/// compilation does not hold. What its members start from is read all the same.
 /// </para>
 /// </summary>
 internal sealed class ConstructionReads
 {
-    private readonly IReadOnlyList<INamedTypeSymbol> _chain;
+    private readonly ComponentChain _chain;
     private readonly Compilation _compilation;
     private readonly HashSet<ISymbol> _fed = new(SymbolEqualityComparer.Default);
     private readonly HashSet<ISymbol> _startsAnew = new(SymbolEqualityComparer.Default);
-    private readonly HashSet<ISymbol> _loaded = new(SymbolEqualityComparer.Default);
     private int _unreadFrom;
 
-    /// <param name="chain">The component's definition first, and each app-declared base after it.</param>
+    /// <param name="chain">The component and its app-declared bases.</param>
     /// <param name="compilation">The compilation the component is declared in.</param>
-    public ConstructionReads(IReadOnlyList<INamedTypeSymbol> chain, Compilation compilation)
+    public ConstructionReads(ComponentChain chain, Compilation compilation)
     {
         _chain = chain;
         _compilation = compilation;
-        _unreadFrom = chain.Count;
+        _unreadFrom = chain.Types.Count;
         (int Fed, int UnreadFrom) known;
         do
         {
             known = (_fed.Count, _unreadFrom);
-            for (var at = 0; at < _unreadFrom; at++)
-                if (!Read(chain[at])) _unreadFrom = at;
+            for (var at = 0; at < chain.Types.Count; at++)
+                if (!Read(chain.Types[at])) _unreadFrom = Math.Min(_unreadFrom, at);
         }
         while (known != (_fed.Count, _unreadFrom));
     }
@@ -52,34 +51,26 @@ internal sealed class ConstructionReads
     public bool IsFed(ISymbol member) => IsUnread(member) || _fed.Contains(member.OriginalDefinition);
 
     /// <summary>
-    /// Whether a member other code can set is the component's own all the same: it starts from a value made
-    /// on each build (<c>DateTime.UtcNow</c>, <c>Guid.NewGuid()</c>), and the server's code assigns it. A
-    /// fresh instance's value for it would be taken for a new argument, and refuse what the server loaded.
+    /// Whether <paramref name="member"/> starts from a value made on each build (<c>DateTime.UtcNow</c>,
+    /// <c>Guid.NewGuid()</c>), so two instances handed the same differ in it.
     /// </summary>
-    public bool IsLoadedOverAStart(ISymbol member) =>
-        _startsAnew.Contains(member.OriginalDefinition) && _loaded.Contains(member.OriginalDefinition);
+    public bool StartsAnew(ISymbol member) => _startsAnew.Contains(member.OriginalDefinition);
 
-    private bool IsUnread(ISymbol member) => IndexOf(member.ContainingType) >= _unreadFrom;
+    private bool IsUnread(ISymbol member) => _chain.IndexOf(member.ContainingType) >= _unreadFrom;
 
-    private int IndexOf(INamedTypeSymbol? type)
-    {
-        for (var at = 0; type is not null && at < _chain.Count; at++)
-            if (SymbolEqualityComparer.Default.Equals(_chain[at], type.OriginalDefinition)) return at;
-        return -1;
-    }
-
-    /// <summary>Reads one type's declarations, and answers false for one that cannot be followed.</summary>
+    /// <summary>Reads every declaration of one type, and answers false where one of them cannot be followed.</summary>
     private bool Read(INamedTypeSymbol type)
     {
+        var isFollowed = true;
         foreach (var reference in type.ReadDeclarations())
         {
             if (reference.GetSyntax() is not TypeDeclarationSyntax declaration) continue;
             if (!_compilation.ContainsSyntaxTree(declaration.SyntaxTree)) return false;
             var model = _compilation.GetSemanticModel(declaration.SyntaxTree);
             foreach (var member in declaration.Members)
-                if (!Read(member, model)) return false;
+                isFollowed &= Read(member, model);
         }
-        return true;
+        return isFollowed;
     }
 
     private bool Read(MemberDeclarationSyntax member, SemanticModel model)
@@ -101,20 +92,12 @@ internal sealed class ConstructionReads
                 when !constructor.Modifiers.Any(SyntaxKind.StaticKeyword):
                 return Body(constructor.Body, constructor.ExpressionBody) is not { } builds
                     || Follow(builds, model, conditional: false);
-            case MethodDeclarationSyntax method when RunsOnTheServer(method, model):
-                foreach (var assignment in method.DescendantNodes().OfType<AssignmentExpressionSyntax>())
-                    _loaded.UnionWith(MembersIn(assignment.Left, model));
-                return true;
             default:
                 return true;
         }
     }
 
     private static SyntaxNode? Body(BlockSyntax? block, ArrowExpressionClauseSyntax? arrow) => (SyntaxNode?)block ?? arrow;
-
-    private static bool RunsOnTheServer(MethodDeclarationSyntax method, SemanticModel model) =>
-        method.Identifier.ValueText == "PrefetchAsync"
-        || model.GetDeclaredSymbol(method)?.GetAttributes().Any(attribute => attribute.AttributeClass?.Name == "ServerOnlyAttribute") == true;
 
     /// <summary>What a member's initializer says of it.</summary>
     private void Starts(ISymbol? member, ExpressionSyntax? initial, SemanticModel model)
@@ -147,14 +130,14 @@ internal sealed class ConstructionReads
                     // `_tags?.Add(tag)`: the receiver stands outside the call.
                     var whole = call.Ancestors().TakeWhile(outer => outer is ExpressionSyntax)
                         .OfType<ConditionalAccessExpressionSyntax>().LastOrDefault() ?? (SyntaxNode)call;
-                    if (ReadsWhatWasHanded(whole, model)) _fed.UnionWith(MembersIn(whole, model).Where(CanBeFilled));
+                    if (ReadsWhatWasHanded(whole, model)) _fed.UnionWith(_chain.MembersIn(whole, model).Where(ComponentChain.CanBeFilled));
                     break;
                 case ArgumentSyntax argument when argument.RefKindKeyword.Kind() is SyntaxKind.OutKeyword or SyntaxKind.RefKeyword:
-                    _fed.UnionWith(MembersIn(argument.Expression, model));
+                    _fed.UnionWith(_chain.MembersIn(argument.Expression, model));
                     break;
                 case AssignmentExpressionSyntax assignment:
                     if (conditional || !IsAStatementOf(body, assignment) || ReadsWhatWasHanded(assignment.Right, model))
-                        _fed.UnionWith(MembersIn(assignment.Left, model));
+                        _fed.UnionWith(_chain.MembersIn(assignment.Left, model));
                     break;
             }
         }
@@ -164,19 +147,6 @@ internal sealed class ConstructionReads
     private static bool IsAStatementOf(SyntaxNode body, ExpressionSyntax expression) =>
         expression.Parent == body || (expression.Parent is ExpressionStatementSyntax statement && statement.Parent == body);
 
-    /// <summary>Whether a call can change what the member holds, which it cannot of a value or a string.</summary>
-    private static bool CanBeFilled(ISymbol member) =>
-        (member as IFieldSymbol)?.Type is { IsReferenceType: true, SpecialType: not SpecialType.System_String }
-        || (member as IPropertySymbol)?.Type is { IsReferenceType: true, SpecialType: not SpecialType.System_String };
-
-    /// <summary>The instance members of the component's chain that <paramref name="node"/> names.</summary>
-    private IEnumerable<ISymbol> MembersIn(SyntaxNode node, SemanticModel model) =>
-        node.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>()
-            .Select(name => model.GetSymbolInfo(name).Symbol)
-            .Where(symbol => symbol is IFieldSymbol { IsStatic: false } or IPropertySymbol { IsStatic: false }
-                && IndexOf(symbol.ContainingType) >= 0)
-            .Select(symbol => symbol!.OriginalDefinition);
-
     /// <summary>
     /// Whether <paramref name="value"/> is made from a parameter of a constructor or a setter, from a local,
     /// which may be, or from a member that holds an argument. A property that computes may read one.
@@ -185,5 +155,5 @@ internal sealed class ConstructionReads
         value.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>()
             .Any(name => model.GetSymbolInfo(name).Symbol is ILocalSymbol
                 or IParameterSymbol { ContainingSymbol: IMethodSymbol { MethodKind: MethodKind.Constructor or MethodKind.PropertySet } })
-        || MembersIn(value, model).Any(member => IsFed(member) || member is IPropertySymbol property && HandedMembers.StoreOf(property) is null);
+        || _chain.MembersIn(value, model).Any(member => IsFed(member) || member is IPropertySymbol property && HandedMembers.StoreOf(property) is null);
 }

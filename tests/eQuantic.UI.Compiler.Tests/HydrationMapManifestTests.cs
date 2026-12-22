@@ -299,7 +299,11 @@ public class HydrationMapManifestTests
     }
 
     /// <summary>The members the twin of a loading component, written as <paramref name="members"/>, says its parent hands it.</summary>
-    private static string[] Handed(string members, string bases = "", string above = "StatelessComponent")
+    private static string[] Handed(string members, string bases = "", string above = "StatelessComponent") =>
+        Named("$handed", members, bases, above);
+
+    /// <summary>The names <paramref name="getter"/> of that twin answers, in order.</summary>
+    private static string[] Named(string getter, string members, string bases = "", string above = "StatelessComponent")
     {
         var twin = GeneratedTwin($$"""
             using System;
@@ -319,8 +323,14 @@ public class HydrationMapManifestTests
                 public override VisualNode Build(ComponentContext context) => new Text("", TypeRole.BodyM);
             }
             """, "Quote");
-        var line = twin.Split('\n').SingleOrDefault(text => text.Contains("return ['")) ?? "";
-        return [.. System.Text.RegularExpressions.Regex.Matches(line, "'([^']+)'").Select(match => match.Groups[1].Value).Order(StringComparer.Ordinal)];
+        return NamesOf(twin, getter);
+    }
+
+    private static string[] NamesOf(string twin, string getter)
+    {
+        var body = System.Text.RegularExpressions.Regex.Match(
+            twin, $@"static get {System.Text.RegularExpressions.Regex.Escape(getter)}\(\)\s*\{{\s*return \[([^\]]*)\]").Groups[1].Value;
+        return [.. System.Text.RegularExpressions.Regex.Matches(body, "'([^']+)'").Select(match => match.Groups[1].Value).Order(StringComparer.Ordinal)];
     }
 
     private const string LoadsNothing = "[ServerOnly] public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken) => Task.CompletedTask;";
@@ -360,6 +370,79 @@ public class HydrationMapManifestTests
                 return Task.CompletedTask;
             }
             """));
+
+    private const string LoadsTheTime = "[ServerOnly] public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken) { LoadedAt = DateTime.UtcNow; return Task.CompletedTask; }";
+    private const string LoadedAt = "public DateTime LoadedAt { get; set; } = DateTime.UtcNow; ";
+    private const string TakesThroughAMethod = "private string _symbol = \"\"; public Quote(string symbol) { Take(symbol); } private void Take(string symbol) => _symbol = symbol; ";
+
+    [Fact]
+    public void ItIsTheComponentsOwn_WhereAConstructorCannotBeFollowed_AndTheServersCodeStandsAfterIt()
+    {
+        // The constructor ended the reading, so the prefetch below it was never seen: the time of each build was taken
+        // for a new argument, and refused what the server loaded.
+        Assert.Equal(["_symbol"], Handed(LoadedAt + TakesThroughAMethod + LoadsTheTime));
+        Assert.Equal(["_symbol"], Handed(TakesThroughAMethod + LoadedAt + LoadsTheTime));
+        Assert.Equal(["_symbol"], Handed(TakesThroughAMethod,
+            "public abstract class Row : StatelessComponent { " + LoadedAt + LoadsTheTime + " }", "Row"));
+    }
+
+    [Theory]
+    [InlineData("Price = 10; Count++;", "count,price")]
+    // A call for its effect fills, and one whose answer is read does not.
+    [InlineData("Rows.AddRange(new[] { Symbol });", "rows")]
+    [InlineData("Price = Rows.Count + Symbol.Length;", "price")]
+    // An index is read, and what it indexes is written.
+    [InlineData("Counts[Symbol.Length] = 3;", "counts")]
+    [InlineData("int.TryParse(Symbol, out Number);", "number")]
+    // Through a method of the component, and through the setter of another property.
+    [InlineData("Load();", "price")]
+    [InlineData("Spelled = Symbol;", "symbol")]
+    // The component handed on, whole: any of them may be written.
+    [InlineData("Filler.Fill(this);", "chosen,count,counts,number,price,rows,symbol")]
+    [InlineData("this.Fill();", "chosen,count,counts,number,price,rows,symbol")]
+    [InlineData("", "")]
+    public void WhatTheServersCodeWrites_OfWhatAParentHands_IsNamed(string body, string loads) =>
+        Assert.Equal(loads.Split(',', StringSplitOptions.RemoveEmptyEntries), Named("$loads", $$"""
+            public int Number;
+            public decimal Price { get; set; }
+            public int Count { get; set; }
+            public string Symbol { get; set; } = "";
+            public bool Chosen { get; set; }
+            public List<string> Rows { get; set; } = new();
+            public List<int> Counts { get; set; } = new();
+            private string Spelled { get => Symbol; set => Symbol = value.ToUpperInvariant(); }
+            private int _own;
+            private void Load() => Price = 10;
+            [ServerOnly] public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken) { _own = 1; {{body}} return Task.CompletedTask; }
+            """, "public static class Filler { [ServerOnly] public static void Fill(this Quote quote) { } }"));
+
+    [Fact]
+    public void ACapturedParameterTheServersCodeWrites_IsNamed()
+    {
+        var twin = GeneratedTwin("""
+            using System;
+            using System.Threading;
+            using System.Threading.Tasks;
+            using eQuantic.UI.Primitives;
+
+            namespace Shop;
+
+            public sealed class Quote(string symbol, bool chosen) : StatelessComponent, IServerPrefetch
+            {
+                [ServerOnly]
+                public Task PrefetchAsync(IServiceProvider services, CancellationToken cancellationToken)
+                {
+                    symbol = symbol.ToUpperInvariant();
+                    return Task.CompletedTask;
+                }
+
+                public override VisualNode Build(ComponentContext context) => new Text($"{symbol} {chosen}", TypeRole.BodyM);
+            }
+            """, "Quote");
+
+        Assert.Equal(["chosen", "symbol"], NamesOf(twin, "$handed"));
+        Assert.Equal(["symbol"], NamesOf(twin, "$loads"));
+    }
 
     [Fact]
     public void ACapturedParameter_IsHanded_AndAComponentHandedNothing_SaysNothing()

@@ -26,7 +26,9 @@
  * data came by, then the data loaded for what it was handed when its own landed, and keeps what it held
  * where the answer has neither. An entry does not say everything its component was handed (a key and an
  * argument that never crosses are not in it), so one that still answers for the component its name was
- * last loaded for is that one's, and no other row takes it by looking like it.
+ * last loaded for is that one's, and no other row takes it by looking like it. Nor does it always say an
+ * argument as the parent handed it: a member the server's own code writes (`static $loads`) carries what
+ * was loaded, so it tells two rows apart where nothing else does, and never refuses an answer by itself.
  */
 
 import { componentIdentity, serverData, serverFieldsOf, serverNamesOf, takeServerFields, wasServed } from '../../core/component';
@@ -39,6 +41,8 @@ type Fields = Record<string, unknown>;
 interface Handed {
   readonly key: string | null;
   readonly members: ReadonlyMap<string, unknown>;
+  /** Those of them the server's own code writes, whatever the parent handed. */
+  readonly loads: readonly string[];
 }
 
 /** One component's data, and the component it was loaded for. */
@@ -58,7 +62,7 @@ const claimOfElement = new WeakMap<Element, Claim>();
 const claimOfEntry = new WeakMap<Fields, Claim>();
 
 /** Whom each name of a tree was last loaded for, whichever document its data came with. */
-const loadedForOf = new WeakMap<BuildOwner, Map<string, Handed>>();
+const lastClaims = new WeakMap<BuildOwner, Map<string, Claim>>();
 
 /** The elements that have asked for their data: one asks by its place the first time alone. */
 const asked = new WeakSet<Element>();
@@ -78,7 +82,7 @@ export function takeServerData(component: object, element: Element, name: string
   const byPlace = isArriving(owner) && !asked.has(element);
   asked.add(element);
   const handed = handedTo(component);
-  const claim = claimFor(component, element, name, handed, byPlace, loadedForIn(owner));
+  const claim = claimFor(component, element, name, handed, byPlace, lastClaimsOf(owner));
   if (claim === undefined) {
     unanswered.set(component, serverData());
     return;
@@ -114,31 +118,42 @@ function claimFor(
   name: string,
   handed: Handed,
   byPlace: boolean,
-  loadedFor: Map<string, Handed>,
+  last: Map<string, Claim>,
 ): Claim | undefined {
   const held = claimOfElement.get(element);
   if (held !== undefined && serverFieldsOf(held.name) === held.loaded) {
     return isSame(held.handed, handed) ? held : (loadedWith(component, handed) ?? held);
   }
   // Where the server drew it, the entry is its own, though a row of the layout that looks like it built first.
-  if (held === undefined && byPlace && (isFree(name) || wasLoadedFor(name, handed))) return claimEntry(name, handed, loadedFor);
+  if (held === undefined && byPlace && (isFree(name) || missedBy(name, handed) < Infinity)) return claimEntry(name, handed, last);
   const names = serverNamesOf(componentIdentity(component));
-  const entryFor = (wanted: Handed, among: readonly string[], then = wanted): Claim | undefined => {
-    const own = among.find(
-      (at) => isFree(at) && wasLoadedFor(at, wanted) && saysWhatChanged(at, wanted, then) && !isAnothers(at, wanted, loadedFor),
-    );
-    return own === undefined ? undefined : claimEntry(own, wanted, loadedFor);
+  const entryFor = (wanted: Handed, among: readonly string[]): Claim | undefined => {
+    let own: string | undefined;
+    let least = Infinity;
+    for (const at of among) {
+      if (!isFree(at)) continue;
+      const before = last.get(at);
+      const isItsOwn = before !== undefined && isSame(before.handed, wanted);
+      const missed = missedBy(at, wanted, isItsOwn ? before : held);
+      // One that answers as well for the component its name was last loaded for is that one's.
+      const isAnothers = before !== undefined && !isItsOwn && missedBy(at, before.handed, before) <= missed;
+      if (missed < least && !isAnothers) {
+        own = at;
+        least = missed;
+      }
+    }
+    return own === undefined ? undefined : claimEntry(own, wanted, last);
   };
   // An element that holds nothing asks under its place, and under a name it was loaded by before it left.
   if (held === undefined) {
-    const before = names.filter((at) => isLoadedFor(at, handed, loadedFor));
+    const before = names.filter((at) => last.has(at) && isSame(last.get(at)!.handed, handed));
     return entryFor(handed, [name, ...before]) ?? loadedWith(component, handed);
   }
   // Its data came with an earlier document: a navigation has brought another answer, for what it is
   // handed now, or else for what it was handed then, beside which the parent's new argument stays.
   const all = [held.name, name, ...names];
   return (
-    entryFor(handed, all, held.handed) ??
+    entryFor(handed, all) ??
     loadedWith(component, handed) ??
     entryFor(held.handed, all) ??
     loadedWith(component, held.handed) ??
@@ -146,30 +161,18 @@ function claimFor(
   );
 }
 
-function loadedForIn(owner: BuildOwner): Map<string, Handed> {
-  let loadedFor = loadedForOf.get(owner);
-  if (loadedFor === undefined) loadedForOf.set(owner, (loadedFor = new Map()));
-  return loadedFor;
-}
-
-/** Whether what `name` last carried was loaded for a component handed `handed`. */
-function isLoadedFor(name: string, handed: Handed, loadedFor: Map<string, Handed>): boolean {
-  const last = loadedFor.get(name);
-  return last !== undefined && isSame(last, handed);
-}
-
-/** Whether the entry under `name` still answers for the component that name was last loaded for, and `handed` is not it. */
-function isAnothers(name: string, handed: Handed, loadedFor: Map<string, Handed>): boolean {
-  const last = loadedFor.get(name);
-  return last !== undefined && !isSame(last, handed) && wasLoadedFor(name, last);
+function lastClaimsOf(owner: BuildOwner): Map<string, Claim> {
+  let last = lastClaims.get(owner);
+  if (last === undefined) lastClaims.set(owner, (last = new Map()));
+  return last;
 }
 
 /** Takes the document's entry under `name`, which it carries, for a component handed `handed`. */
-function claimEntry(name: string, handed: Handed, loadedFor: Map<string, Handed>): Claim {
+function claimEntry(name: string, handed: Handed, last: Map<string, Claim>): Claim {
   const loaded = serverFieldsOf(name)!;
   const claim: Claim = { loaded, name, handed };
   claimOfEntry.set(loaded, claim);
-  loadedFor.set(name, handed);
+  last.set(name, claim);
   return claim;
 }
 
@@ -191,32 +194,38 @@ function isSame(a: Handed, b: Handed): boolean {
   return a.key === b.key && [...a.members].every(([member, witness]) => Object.is(b.members.get(member), witness));
 }
 
-/** Whether the entry under `name`, which nobody has taken, carries the arguments in `handed`, as the server wrote them. */
-function wasLoadedFor(name: string, handed: Handed): boolean {
+/**
+ * How many of the arguments in `handed` the entry under `name` says otherwise, each one the server's code
+ * writes itself, and Infinity where it was not loaded for a component handed them. An argument is said as the
+ * parent hands it, or as the server last wrote it in `known`, the data of a component handed the same. One the
+ * parent has changed since `known` has to be in the entry as it is now: nothing else tells whose the entry is.
+ */
+function missedBy(name: string, handed: Handed, known?: Claim): number {
   const entry = serverFieldsOf(name);
-  return (
-    entry !== null &&
-    [...handed.members].every(([member, witness]) => !has(entry, member) || witnessOf(entry[member]) === witness)
-  );
-}
-
-/** Whether the entry under `name` carries every argument that is not what it was `then`: one it cannot say tells nothing of whose it is. */
-function saysWhatChanged(name: string, handed: Handed, then: Handed): boolean {
-  const entry = serverFieldsOf(name)!;
-  return [...handed.members].every(([member, witness]) => has(entry, member) || Object.is(then.members.get(member), witness));
+  if (entry === null) return Infinity;
+  let missed = 0;
+  for (const [member, witness] of handed.members) {
+    const isKept = known === undefined || Object.is(known.handed.members.get(member), witness);
+    const said = has(entry, member) ? witnessOf(entry[member]) : undefined;
+    if (said === undefined ? isKept : said === witness || (isKept && known !== undefined && said === witnessOf(known.loaded[member]))) continue;
+    if (!isKept || !handed.loads.includes(member)) return Infinity;
+    missed++;
+  }
+  return missed;
 }
 
 /** What `component` holds before anything lands on it, for each member the build says its parent hands it. */
 function handedTo(component: object): Handed {
-  const { $handed: names = [], $hydration: crossing = {} } = component.constructor as {
+  const { $handed: names = [], $loads: loads = [], $hydration: crossing = {} } = component.constructor as {
     $handed?: readonly string[];
+    $loads?: readonly string[];
     $hydration?: object;
   };
   const held = component as Fields;
   const members = new Map(
     names.map((name) => [name, has(crossing, name) ? witnessOf(held[name]) : held[name]] as const),
   );
-  return { key: (component as { readonly key?: string | null }).key ?? null, members };
+  return { key: (component as { readonly key?: string | null }).key ?? null, members, loads };
 }
 
 /**

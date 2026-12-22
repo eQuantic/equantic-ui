@@ -99,6 +99,28 @@ class Priced extends StatelessComponent {
   }
 }
 
+/** A row whose price its page could set and the server loads, over a symbol the server may spell its own way. */
+class Listed extends StatelessComponent {
+  static $typeId = 'App.Listed';
+  static $hydration = { symbol: 'declared', price: 'declared' } as const;
+  static $handed = ['symbol', 'price'];
+  static $loads = ['price'];
+  price = 0;
+
+  constructor(public symbol: string) {
+    super();
+  }
+
+  build(): VisualNodeValue {
+    return node(new Text(`${this.symbol}=${this.price};`));
+  }
+}
+
+/** The same row, where the build saw the server's code write the symbol too. */
+class Spelled extends Listed {
+  static $loads = ['symbol', 'price'];
+}
+
 /** A page of one button and what `body` builds from what the page holds now. */
 class Page<T> extends StatefulComponent {
   static $typeId = 'App.Page';
@@ -144,6 +166,7 @@ describe('what the server loaded stays with its component', () => {
     document.body.innerHTML = '';
     resetComponentKeys();
     drawn = () => node(new Text(''));
+    served = answer(10, 20);
     win.__INITIAL_STATE__ = { ...rows('App.Quote'), ...rows('App.HeldQuote') };
   });
 
@@ -337,6 +360,9 @@ describe('what the server loaded stays with its component', () => {
   /** What the page under the layout draws. */
   let drawn: () => VisualNodeValue;
 
+  /** What the document of the first load carries. */
+  let served: Record<string, Record<string, unknown>>;
+
   /** A layout over a list it keeps, which each step changes or navigates under. */
   async function framed(make: (symbols: string[]) => UiComponent[], ...steps: (string[] | Record<string, Record<string, unknown>>)[]) {
     let symbols = ['acme', 'beta'];
@@ -362,7 +388,7 @@ describe('what the server loaded stays with its component', () => {
     }
     const container = document.createElement('div');
     document.body.appendChild(container);
-    win.__INITIAL_STATE__ = answer(10, 20);
+    win.__INITIAL_STATE__ = served;
     const host = new LayoutHost(Shell as never, new Home());
     host.mount(container);
     const seen = [container.textContent];
@@ -501,6 +527,69 @@ describe('what the server loaded stays with its component', () => {
       'acme=11;beta=21;',
       'zeta=5;acme=11;beta=21;',
     ]);
+  });
+
+  const listed = (...entries: [string, number][]) =>
+    Object.fromEntries(entries.map(([symbol, price], at) => [`r0/App.Listed@0.0.${at}`, { symbol, price }]));
+
+  /** The rows as `named` reads them, of a type whose server code writes what its page could. */
+  const listing = (Row: typeof Listed) => (rows: string[]) =>
+    rows.map((row) => {
+      const [key, symbol = key] = row.split(':');
+      return keyed(new Row(symbol), key);
+    });
+
+  it('is replaced by a navigation where the page could set what the server loads, from nothing too', async () => {
+    served = listed(['acme', 0], ['beta', 20]);
+
+    expect(await framed(listing(Listed), listed(['acme', 11], ['beta', 0]), listed(['acme', 12], ['beta', 22]))).toEqual([
+      'acme=0;beta=20;',
+      'acme=11;beta=0;',
+      'acme=12;beta=22;',
+    ]);
+  });
+
+  it('is told from the row beside it and from a new one, where the page could set what the server loads', async () => {
+    served = listed(['acme', 10], ['beta', 20]);
+    const more = listed(['acme', 11], ['beta', 21], ['zeta', 31]);
+
+    expect(await framed(listing(Listed), ['twin:acme', 'acme', 'beta'], more, ['acme', 'beta', 'zeta'])).toEqual([
+      'acme=10;beta=20;',
+      'acme=0;acme=10;beta=20;',
+      'acme=0;acme=11;beta=21;',
+      'acme=11;beta=21;zeta=31;',
+    ]);
+    served = listed(['acme', 10], ['beta', 20]);
+    expect(await framed(listing(Listed), listed(['zeta', 5], ['beta', 21]))).toEqual(['acme=10;beta=20;', 'acme=10;beta=21;']);
+  });
+
+  it.each([
+    ['the build saw it', Spelled],
+    ['it did not', Listed],
+  ])('follows its row where the server spells the argument its own way, and %s', async (_, Row) => {
+    served = listed(['ACME', 10], ['BETA', 20]);
+    const shifted = listed(['ZETA', 5], ['ACME', 11], ['BETA', 21]);
+
+    expect(await framed(listing(Row), ['beta', 'acme'], listed(['ACME', 11], ['BETA', 21]), shifted)).toEqual([
+      'ACME=10;BETA=20;',
+      'BETA=20;ACME=10;',
+      'BETA=21;ACME=11;',
+      'BETA=21;ACME=11;',
+    ]);
+  });
+
+  it('gives way to an argument the layout changed, where the server spells it its own way', async () => {
+    served = listed(['ACME', 10], ['BETA', 20]);
+
+    expect(await framed(listing(Spelled), ['acme:gamma', 'beta'], listed(['ACME', 11], ['BETA', 21]))).toEqual([
+      'ACME=10;BETA=20;',
+      'gamma=10;BETA=20;',
+      'gamma=11;BETA=21;',
+    ]);
+    // One the navigation drew at a place of its own says neither argument, and is not the row's.
+    served = listed(['ACME', 10], ['BETA', 20]);
+    const shifted = listed(['ZETA', 5], ['ACME', 11], ['BETA', 21]);
+    expect((await framed(listing(Spelled), ['acme:gamma', 'beta'], shifted))[2]).toBe('gamma=11;BETA=21;');
   });
 
   it('is replaced by what a navigation loads for the same place, and kept where it loads nothing', async () => {

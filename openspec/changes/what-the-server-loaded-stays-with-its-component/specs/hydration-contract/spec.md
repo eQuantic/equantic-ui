@@ -38,7 +38,9 @@ construction makes from an argument, but for a delegate and a dependency a const
 initializer, a constructor of the component or of its bases, and a setter other code can reach, followed through the
 calls that hand an argument to a member and through a member made from another one. Any other member SHALL hold the
 server's value on every build, and so SHALL a settable one that starts from a value made on each build and that the
-prefetch assigns. An argument that never crosses SHALL be told by its instance.
+prefetch assigns. An argument that never crosses SHALL be told by its instance. The build SHALL say too which of the
+members a parent hands the component's code on the server writes: its prefetch, a server-only method, or a method of the
+component one of them calls. Where that code hands the component itself on, any of them SHALL count as written.
 
 A component with state that found no data on its first build SHALL keep its own state when its arguments change.
 
@@ -46,7 +48,9 @@ A client navigation that keeps an element SHALL hand it the new payload's entry 
 the page had moved it, or else the one loaded for what it was handed when its data landed, beside which an argument its
 parent changed since SHALL stay. An element the payload has neither for SHALL keep its own. An entry SHALL go to no
 other component while it still answers for the one its name was last loaded for, since it carries neither a key nor an
-argument that never crosses, and a component of the page SHALL take the entry of the place the server drew it at.
+argument that never crosses, and a component of the page SHALL take the entry of the place the server drew it at. A
+member the server's code writes carries what was loaded, so it SHALL NOT refuse an entry by itself: among the entries that
+may answer, the one that says the most arguments as they were handed, or as the server last wrote them, SHALL be taken.
 
 #### Scenario: A keyed list reorders
 
@@ -100,6 +104,12 @@ argument that never crosses, and a component of the page SHALL take the entry of
 - **WHEN** a component's field starts from `DateTime.UtcNow`, its prefetch sets it, and its page builds again
 - **THEN** it shows the time that was loaded
 
+#### Scenario: A property starts from the time of the build, beside a constructor that is not followed
+
+- **WHEN** a component's prefetch sets a public property that starts from `DateTime.UtcNow`, and its constructor hands
+  its argument to a method of the component
+- **THEN** the property shows the time that was loaded on every build
+
 #### Scenario: An argument fills a member through a call
 
 - **WHEN** a constructor writes `_tags.AddRange(tags)`, and the page hands the component other tags
@@ -132,6 +142,17 @@ argument that never crosses, and a component of the page SHALL take the entry of
   that never crosses, and a link brings `acme=11` and `beta=21`
 - **THEN** the new row shows nothing loaded, `acme` shows 11 and `beta` shows 21, where the place alone handed the new
   row the 11 and `acme` the 21 of `beta`
+
+#### Scenario: The page could set what the server loads
+
+- **WHEN** a layout's row loads its price into a property other code can set, and a link brings another price
+- **THEN** the row shows the price the link brought, from 0 to 11 as from 10 to 11
+
+#### Scenario: The server spells an argument its own way
+
+- **WHEN** a row's prefetch writes `Symbol = Symbol.ToUpperInvariant()`, and a link draws another row at its place and
+  moves its own to the next one
+- **THEN** the row shows what was loaded for it at its new place
 
 #### Scenario: A row is away while a navigation loads it again
 

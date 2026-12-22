@@ -199,12 +199,19 @@ public class TypeScriptEmitter
     /// Which members the parent hands a component the server carries values to:
     /// <c>static get $handed() { return ['symbol']; }</c>. The runtime knows the component by them once
     /// its tree changes, and a member it does not name is always the server's (<see cref="HandedMembers"/>).
+    /// <c>$loads</c> names the ones among them the server's own code writes, or may.
     /// </summary>
-    private static void EmitHandedMembers(TypeScriptCodeBuilder.ClassBuilder c, IReadOnlyList<string> handed)
+    private static void EmitHandedMembers(TypeScriptCodeBuilder.ClassBuilder c, IReadOnlyList<HandedMember> handed)
     {
-        if (handed.Count == 0) return;
-        c.Member(JsClassMember.Getter("static ", "$handed", "",
-            JsStatement.Raw($"return [{string.Join(", ", handed.Select(name => $"'{name}'"))}];")));
+        Names("$handed", handed);
+        Names("$loads", handed.Where(member => member.IsLoaded));
+
+        void Names(string getter, IEnumerable<HandedMember> members)
+        {
+            var names = string.Join(", ", members.Select(member => $"'{member.Name}'"));
+            if (names.Length > 0)
+                c.Member(JsClassMember.Getter("static ", getter, "", JsStatement.Raw($"return [{names}];")));
+        }
     }
 
     /// <summary>
