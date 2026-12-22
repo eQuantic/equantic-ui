@@ -239,14 +239,15 @@ internal sealed partial class EmitVisitor
         };
         float? opacity = value is { } o && loop.Effect == LoopEffect.Fade && o < 1 ? MathF.Max(o, 0) : null;
         var input = s.Input;
-        var moved = s.UnderTransform;
+        // A loop that slides or scales is a transform for as long as it runs, the instant it leaves the child in place
+        // included, as an animated `scale(1)` is one in CSS: read off the matrix, a window's pattern jumped for that frame.
+        var moved = s.UnderTransform || (value is not null && loop.Effect != LoopEffect.Fade);
         if (matrix is { } m)
         {
             // A slide is a place, and a scale is of the paint: a dot that pulses keeps its shape and its centre.
             if (loop.Effect == LoopEffect.Scale) s.Builder.PushPaintTransform(m);
             else s.Builder.PushTransform(m);
             input = input.Under(m);
-            moved = true;
         }
         if (opacity is { } alpha) s.Builder.PushLayer(alpha);
         foreach (var child in s.Node)

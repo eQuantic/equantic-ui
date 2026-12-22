@@ -19,6 +19,12 @@ SHALL be the effect's own unit. Each period SHALL move on the loop's `curve`, li
   Photon
 - **THEN** the ring is drawn at a scale of 1.5 and an opacity of 0.3
 
+#### Scenario: A window's pattern in a box that pulses
+
+- **WHEN** a box with a pattern attached to the window sits in a `Scale` loop from 1 to 2, drawn at 0 ms on Photon, where
+  the scale is 1
+- **THEN** the pattern is placed in its own box, as in every other frame of the loop
+
 ### Requirement: A loop has its child's bounds
 
 A loop SHALL take its child's bounds on both targets: the width of a child that has one of its own, the whole width of one
