@@ -56,15 +56,28 @@ internal sealed class FormulaVertex
     /// <summary>Whether the walk that last reached the vertex has given it its value.</summary>
     public bool Settled { get; set; }
 
-    /// <summary>The formulas that found, in this walk, that they read this cell through a reference they compute, once for
-    /// each time they read it: edges of one walk, which it takes away as it releases the cell. Null when there are none.</summary>
+    /// <summary>The walk that let the formula go before the cells it names, since those cells wait for it: it is evaluated
+    /// as one whose references are computed is, and waits only for what it reads.</summary>
+    public int Loosened { get; set; }
+
+    /// <summary>The formulas that found, in this walk, that they read this cell, once for each time they
+    /// read it: edges of one walk, which it takes away as it releases the cell. Null when there are none.</summary>
     public List<FormulaVertex>? Waiting { get; set; }
 
-    /// <summary>The order cycles are found in (a vertex not yet visited is below zero), and the lowest order its
-    /// walk reaches.</summary>
+    /// <summary>Which of the walk's evaluations was the formula's last, counted from 1, and 0 before the first.</summary>
+    public int Evaluated { get; set; }
+
+    /// <summary>The round of the walk in which a cell that still waits was found before this one, which is left for the
+    /// next (<see cref="FormulaWalk"/>).</summary>
+    public int Held { get; set; }
+
+    /// <summary>The group the last search for cycles put the cell in (<see cref="FormulaCycles"/>), or that search while it
+    /// runs.</summary>
+    public int Group { get; set; }
+
+    /// <summary>The order the search comes to the cells in (below zero before it does), and the lowest order it reaches from
+    /// this one.</summary>
     public int Visit { get; set; }
 
     public int Low { get; set; }
-
-    public bool OnStack { get; set; }
 }

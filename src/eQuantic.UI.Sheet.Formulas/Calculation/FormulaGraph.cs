@@ -15,6 +15,9 @@ internal sealed class FormulaGraph
     private List<FormulaVertex> _cyclic = new();
     private int _walk;
 
+    /// <summary>The last walk that loosened a formula.</summary>
+    private int _loosened;
+
     public FormulaGraph() => _cycles = new FormulaCycles(this);
 
     /// <summary>The vertex of the cell with this key, null when no formula is there and none reads it.</summary>
@@ -120,12 +123,23 @@ internal sealed class FormulaGraph
         return alive;
     }
 
-    /// <summary>Adds to <paramref name="into"/> the formulas that read the cell of <paramref name="vertex"/>: those that
-    /// name it, those that name a rectangle it lies in, and those this walk found waiting for it.</summary>
-    public void Followers(FormulaVertex vertex, List<FormulaVertex> into)
+    /// <summary>Adds to <paramref name="into"/> the formulas that wait for the cell of <paramref name="vertex"/>: those that
+    /// name it, those that name a rectangle it lies in, and those this walk found reading it. One the walk loosened waits
+    /// only for what it reads, so of those that name the cell it is among them only where <paramref name="named"/>.</summary>
+    public void Followers(FormulaVertex vertex, bool named, List<FormulaVertex> into)
     {
+        var from = into.Count;
         foreach (var dependent in vertex.Dependents) into.Add(dependent);
         _areas.Readers(vertex.Cell, into);
+        if (!named && _loosened == _walk)
+        {
+            for (var i = into.Count - 1; i >= from; i--)
+            {
+                if (!IsLoose(into[i])) continue;
+                into[i] = into[into.Count - 1];
+                into.RemoveAt(into.Count - 1);
+            }
+        }
         if (vertex.Waiting is not { } waiting) return;
         foreach (var reader in waiting) into.Add(reader);
     }
@@ -180,7 +194,7 @@ internal sealed class FormulaGraph
         for (var at = 0; at < cone.Count; at++)
         {
             followers.Clear();
-            Followers(cone[at], followers);
+            Followers(cone[at], true, followers);
             foreach (var follower in followers)
             {
                 Reach(follower, cone);
@@ -191,9 +205,21 @@ internal sealed class FormulaGraph
         return cone;
     }
 
-    /// <summary>The cells of <paramref name="cone"/> that are on a cycle, among those no ordering reached, but for the cycles
-    /// a cell still to be evaluated may make larger (<see cref="FormulaCycles"/>).</summary>
-    public List<FormulaVertex> CyclesOf(List<FormulaVertex> cone) => _cycles.Find(cone);
+    /// <summary>Whether this walk let the formula go before the cells it names.</summary>
+    public bool IsLoose(FormulaVertex vertex) => vertex.Loosened == _walk;
+
+    /// <summary>Lets the formula go before the cells it names, which wait for it: from here on it waits only for the cells an
+    /// evaluation of it reads.</summary>
+    public void Loosen(FormulaVertex vertex)
+    {
+        vertex.Loosened = _walk;
+        vertex.Pending = 0;
+        _loosened = _walk;
+    }
+
+    /// <summary>The cells of <paramref name="cells"/> no ordering reached, grouped with those that name or read each other
+    /// (<see cref="FormulaCycles.Groups"/>).</summary>
+    public List<FormulaCycleGroup> Groups(List<FormulaVertex> cells, int evaluated) => _cycles.Groups(cells, evaluated);
 
     /// <summary>Keeps which cells are on a cycle after a walk that found <paramref name="found"/>: those of earlier walks
     /// that this one did not reach are still on theirs, and those it reached are on one only when it found them again,
@@ -214,6 +240,8 @@ internal sealed class FormulaGraph
         vertex.Mark = _walk;
         vertex.Pending = 0;
         vertex.Settled = false;
+        vertex.Evaluated = 0;
+        vertex.Held = 0;
         cone.Add(vertex);
     }
 }
