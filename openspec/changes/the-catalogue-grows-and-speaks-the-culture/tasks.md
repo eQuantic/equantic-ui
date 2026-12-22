@@ -10,7 +10,7 @@ The work is split between two engineers, **A** and **B**: two groups that run at
 - [ ] 1.1 The rows of tiers 2 to 4 in `formulas.fixture.tsv`, those the design asks Excel for included, the source
       workbook written (`FormulaFixtureSourceTests`), and handed to Edgar for Excel for the web. The saved file is committed with the
       group that makes its rows pass, never with a line of differences per function not written yet
-- [ ] 1.2 `FormulaNames.resx`, `.pt-BR`, `.es`, `.fr`, `.de` and `FormulaNames.Designer.cs` at the package's root, from
+- [x] 1.2 `FormulaNames.resx`, `.pt-BR`, `.es`, `.fr`, `.de` and `FormulaNames.Designer.cs` at the package's root, from
       `pr4-function-names.tsv`, keyed by the English name; a test holds the five files and the Designer to the same 113
       keys, every name to one the grammar can call, unique in its language and never another function's English name
 - [ ] 1.3 Check: the built package answers `SOMA`, `SUMA`, `SOMME` and `SUMME` for `SUM` in .NET, and `SUM` in `pt-PT`
