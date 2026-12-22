@@ -111,6 +111,14 @@ The files are what is stated here. Compose's own code departs from them in three
 disabled label reads `OnSurface` where the token says `OnSurfaceVariant`; and the outlined button's disabled outline is
 the outline at 0.1 where the token names `DisabledOutlineColor`.
 
-Three things differ from before for an app on this theme: a `Secondary` button is the filled tonal one, a hover is a
-state layer where it was a midpoint, and an outline button's label and outline are `OnSurfaceVariant` and
-`OutlineVariant`.
+What differs on screen for an app on this theme, from the buttons it drew before these recipes:
+
+- A `Secondary` button is the filled tonal one.
+- A hover, a focus and a press are a layer of the label's colour over the button, and a filled or tonal button also rises
+  to elevation 1 on hover.
+- An outline button's label and outline are `OnSurfaceVariant` and `OutlineVariant`.
+- A `Ghost` button is Material's text button: a primary label and 12dp of padding at each side.
+- A `Link` button gains the state layer on hover, focus and press.
+- A disabled filled or tonal button has a container of `OnSurface` at 0.1 and a label of `OnSurfaceVariant` at 0.38. A
+  disabled outlined or text button dims its label and draws no container, and an outlined one keeps its outline.
+- A button is never narrower than 58dp, where it was 64.

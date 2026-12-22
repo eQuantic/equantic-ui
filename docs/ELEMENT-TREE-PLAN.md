@@ -364,7 +364,10 @@ of the theme (`ColorRole`) or states a token, and is resolved where the componen
 role names it, where a single colour member of a slot is left null for the component to read. A component lays the
 look over the box it built with `PartStyle.ApplyTo`. A slot record's fallback is a static `Default` of the record,
 stated in roles, and never literals in the component. `ButtonTheme` is the first to take this shape: `Container` is a
-look per `Variant` (`VariantStyles`), and `Button` decides nothing by the variant.
+look per `Variant` (`VariantStyles`), and `Button` decides nothing by the variant. A nearer layer wins over a farther
+one, its `All` included: the button's own style (its variant's member, then its `All`), then the theme's slot (the
+same two), then `ButtonTheme.Default` (the same two). A recipe that names a `Role` and no `Type` takes the role's
+weight and tracking and the size of the button's ladder, and `BorderColor = ThemeColor.None` erases the outline.
 
 **The order.** A component resolves each value, and the first that answers wins:
 
