@@ -1,4 +1,4 @@
-import { $eq, $SheetEntryProblemValue, $TypeRoleValue, Anchored, Box, BoxStyle, BuildContext, Column, EdgeInsets, Point, Rect, Size, SizeValue, StatefulComponent, Text, TypeStyle, UiComponent, VisualNode } from "../runtime-exports";
+import { $eq, $SheetEntryProblemValue, $TypeRoleValue, Anchored, Box, BoxStyle, BuildContext, Column, EdgeInsets, Point, Rect, Size, SizeValue, Text, TypeStyle, VisualNode } from "../runtime-exports";
 import { CodeBlock } from "./CodeBlock";
 import { CodeDocument } from "./CodeDocument";
 import { CodeGrid } from "./CodeGrid";
@@ -6,16 +6,13 @@ import { CodeOffers } from "./CodeOffers";
 import { EntryDecorator } from "./EntryDecorator";
 import { EntryLines } from "./EntryLines";
 import { SdkStrings } from "./SdkStrings";
-import { SheetController } from "./SheetController";
 import { SheetPalette } from "./SheetPalette";
-import { SheetSubscription } from "./SheetSubscription";
+import { SheetView } from "./SheetView";
 
-export class FormulaBar extends StatefulComponent {
+export class FormulaBar extends SheetView {
     static $typeId = 'eQuantic.UI.Spreadsheets.FormulaBar';
     static barType: $TypeRoleValue = 'bodyM';
     _config: FormulaBar;
-    _rebuild: () => void;
-    _subscription: SheetSubscription;
     _decorator: EntryDecorator;
     _offers: CodeOffers = new CodeOffers();
 
@@ -23,7 +20,6 @@ export class FormulaBar extends StatefulComponent {
         return EdgeInsets.symmetric(8, 5);
     }
 
-    declare controller: SheetController;
     declare width: SizeValue;
 
     get offering() {
@@ -31,14 +27,10 @@ export class FormulaBar extends StatefulComponent {
     }
 
     constructor(controller?: any, props?: any) {
-        super();
-        if (controller !== undefined) this.controller = controller;
+        super(controller);
         if (this.width === undefined) this.width = SizeValue.fill;
-        this.controller = controller;
         this._config = this;
-        this._rebuild = () => this.setState(() => {});
-        this._subscription = new SheetSubscription(this._rebuild);
-        this._decorator = new EntryDecorator(this._rebuild, () => this.offering);
+        this._decorator = new EntryDecorator(this.rebuild, () => this.offering);
         if (props && typeof props === 'object') Object.assign(this, props);
     }
 
@@ -60,20 +52,11 @@ export class FormulaBar extends StatefulComponent {
         return this.offered(context, field, Math.fround(height + 2));
     }
 
-    adoptConfig(next: UiComponent) {
-        let fresh: any; 
-        if (!((next instanceof FormulaBar && (fresh = next, true)))) return;
-        this._subscription.follow(fresh.controller);
-        this.controller = fresh.controller;
-        this._config = fresh;
-    }
-
-    onMount() {
-        return this._subscription.listen(this.controller);
-    }
-
-    onUnmount() {
-        return this._subscription.listen(null);
+    adopts(fresh: SheetView) {
+        let bar: any; 
+        if (!((fresh instanceof FormulaBar && (bar = fresh, true)))) return false;
+        this._config = bar;
+        return true;
     }
 
     offered(context: BuildContext, field: VisualNode, fieldHeight: number) {
@@ -100,8 +83,8 @@ export class FormulaBar extends StatefulComponent {
                 hintAt = new Point(Math.max(0, note.start ?? 0), note.top ?? fieldHeight);
             }
         } else this._offers.forget();
-        let hinted = new Anchored(field, hint ?? new Box(), { open: !(hint == null), at: hintAt, gap: 0 });
-        return new Anchored(hinted, list ?? new Box(), { open: !(list == null), panelRole: 'listbox', activeIndex: highlighted, at: listAt, gap: 0 });
+        let hinted = new Anchored(field, hint ?? new Box(), 'bottomStart', hintAt, 0, !(hint == null));
+        return new Anchored(hinted, list ?? new Box(), 'bottomStart', listAt, 0, !(list == null), null, false, false, 'listbox', highlighted);
     }
 
     static words(problem: $SheetEntryProblemValue) {

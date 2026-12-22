@@ -3,7 +3,7 @@ using eQuantic.UI.Primitives;
 using eQuantic.Studio;
 
 /// <summary>
-/// eQUANTIC STUDIO — the component gallery. `--Photon:MaxFrames 120` presents that many frames and
+/// eQUANTIC STUDIO — the component gallery. `--Eq:Photon:MaxFrames 120` presents that many frames and
 /// exits, which is what the self-test runs; every other setting reaches the app from appsettings.json
 /// or the command line the way a .NET developer already expects.
 /// </summary>
@@ -26,7 +26,9 @@ public partial class Program
                .Category(AppCategory.DeveloperTools)
                .UrlScheme("equantic-studio");
 
-        builder.UseTheme(PhotonTheme.Instance);
+        // Photon's theme, carrying the samples' brand: a record of the app's own that the layout section reads with
+        // context.Theme.Value<BrandInks>(), as the web dashboard's /colors does (#2464).
+        builder.UseTheme(PhotonTheme.Instance.With(values: [new eQuantic.Samples.BrandInks()]));
 
         builder.Configure(photon =>
         {

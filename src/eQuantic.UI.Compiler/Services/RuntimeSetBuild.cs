@@ -14,8 +14,9 @@ namespace eQuantic.UI.Compiler.Services;
 /// serves it under and the core's closure.
 /// <para>
 /// The entries are <c>runtime</c> and <c>runtime.dev</c> (the boot, and the boot with the dev loop installed), one for
-/// each entry the library's modules file names (an engine's assembly, a component type), and one for each module that
-/// owns a deferred lowering. The library has no barrel: what the core carries of it is what a hand-written module of the
+/// each entry the library's modules file names (an engine's assembly, a component type), one for each module that
+/// owns a deferred lowering, and one for each hand-written module the runtime keeps out of the core
+/// (<c>standalone-modules.ts</c>, the regex translator among them). The library has no barrel: what the core carries of it is what a hand-written module of the
 /// core imports from its file, and the bundler places the rest by what the entries share. The modules file is written by
 /// the test that writes the twins, so it says what the library holds and cannot drift from it.
 /// </para>
@@ -46,23 +47,56 @@ public sealed class RuntimeSetBuild
     public RuntimeModules Run()
     {
         var plan = Plan.Read(_options.ModulesFile);
-        var output = Path.GetFullPath(_options.OutputDirectory);
+        var served = Path.GetFullPath(_options.OutputDirectory);
         var scratch = Path.GetFullPath(_options.Scratch);
-        if (Directory.Exists(output)) Directory.Delete(output, recursive: true);
+        // Each folder is held by this build alone while it writes it (#2473), and the two are taken in one order, the
+        // lock files', so two builds never each hold one and wait for the other.
+        var held = new List<RuntimeSetLock>();
+        try
+        {
+            // By the lock file, never the path: one folder named two ways, through a link, is one lock, taken once.
+            foreach (var folder in new[] { served, scratch }.DistinctBy(RuntimeSetLock.FileFor, StringComparer.Ordinal)
+                         .OrderBy(RuntimeSetLock.FileFor, StringComparer.Ordinal))
+                held.Add(RuntimeSetLock.Take(folder, _log, Patience));
+            return Write(plan, served, scratch);
+        }
+        finally
+        {
+            foreach (var folder in held) folder.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// How long a build waits for another one writing the same set before it gives up (#2473). Measured on a Mac, a run of
+    /// the set takes 2 to 6 seconds, and the slowest step seen beside it, eqc compiling cold in a merge queue's run at a load
+    /// average of 286, took 85 seconds. Ten minutes is seven times that, so a slow but healthy holder never fails the other
+    /// build, while a holder that hangs fails it with a message naming the folder and its holder, never a frozen build.
+    /// </summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromMinutes(10);
+
+    /// <summary>Writes the set and its manifest, the two folders held.</summary>
+    private RuntimeModules Write(Plan plan, string served, string scratch)
+    {
         if (Directory.Exists(scratch)) Directory.Delete(scratch, recursive: true);
-        Directory.CreateDirectory(output);
         Directory.CreateDirectory(scratch);
+        // The set is built whole in the scratch folder, and written into the served one file by file (Mirror): a build
+        // that changed nothing changes no file there (#2416).
+        var output = Path.Combine(scratch, StagingFolder);
+        Directory.CreateDirectory(output);
 
         var entries = WriteEntries(plan, scratch);
         var metafile = Path.Combine(scratch, MetafileName);
         Bundle(entries, output, metafile);
-        File.Copy(metafile, Path.Combine(output, MetafileName), overwrite: true);
+        File.WriteAllText(Path.Combine(output, MetafileName), Canonical(File.ReadAllText(metafile)));
 
-        // Each map leads to the TypeScript the bundler read, and a twin's to the C# it was written from (#1108).
+        // Each map leads to the TypeScript the bundler read, and a twin's to the C# it was written from (#1108), through the
+        // twin's map the runtime's project wrote (#2164).
         foreach (var map in Directory.GetFiles(output, "*.js.map", SearchOption.AllDirectories))
         {
             NamedFromItsOwnFolder(map, output);
-            SourceMapComposer.ComposeFile(map, _options.NamesFrom);
+            SourceMapComposer.ComposeFile(map, _options.NamesFrom, _options.TwinMaps is { } twinMaps
+                ? (Path.Combine(_options.RuntimeSource, "shared", "components"), twinMaps)
+                : null);
         }
 
         var graph = Graph.Read(metafile);
@@ -95,8 +129,74 @@ public sealed class RuntimeSetBuild
                     importsJson.Strings(file, graph.ImportsOf(file));
             });
         }));
-        _log.WriteLine($"eqc: the runtime's set {set}: {entries.Count} entries, {Directory.GetFiles(output, "*.js", SearchOption.AllDirectories).Length} modules, the core's closure {closure.Count} files");
-        return RuntimeModules.Read(Path.Combine(output, ManifestFile));
+        var modules = Directory.GetFiles(output, "*.js", SearchOption.AllDirectories).Length;
+        var (written, removed) = Mirror(output, served);
+        _log.WriteLine($"eqc: the runtime's set {set}: {entries.Count} entries, {modules} modules, the core's closure {closure.Count} files, {written} files written, {removed} removed");
+        return RuntimeModules.Read(Path.Combine(served, ManifestFile));
+    }
+
+    /// <summary>The folder of the scratch one the set is built whole in, before it is written into the served folder.</summary>
+    private const string StagingFolder = "set";
+
+    /// <summary>
+    /// The set built in <paramref name="built"/> written into <paramref name="served"/>, the folder the Server embeds and
+    /// serves, file by file: a file of the same bytes is left as it was, a new or a changed one is written, and only then is
+    /// a file the set no longer holds removed, with a folder left empty, so the served manifest never names a chunk that is
+    /// already gone. Returns how many files it wrote and how many it removed (#2416).
+    /// <para>
+    /// The served folder was emptied and written again on every build of the Server, which hot reload's start runs, since its
+    /// compiler asks MSBuild for eqc's arguments. Every file was deleted and created again, and dotnet watch, which watches
+    /// the Server's project in the source tree, read a build that changed nothing as files deleted and added, and reloaded the
+    /// projects: hot reload degraded after it, and before #2403 dotnet watch crashed there.
+    /// </para>
+    /// <para>
+    /// A scratch folder inside the served one is removed with the rest of what the set does not hold, after its files have
+    /// been written, as it was when the served folder was emptied first.
+    /// </para>
+    /// </summary>
+    private static (int Written, int Removed) Mirror(string built, string served)
+    {
+        Directory.CreateDirectory(served);
+        var files = Directory.GetFiles(built, "*", SearchOption.AllDirectories)
+            .Select(file => Path.GetRelativePath(built, file))
+            .ToHashSet(StringComparer.Ordinal);
+        var written = 0;
+        foreach (var file in files.Order(StringComparer.Ordinal))
+        {
+            var from = Path.Combine(built, file);
+            var to = Path.Combine(served, file);
+            if (File.Exists(to) && File.ReadAllBytes(to).AsSpan().SequenceEqual(File.ReadAllBytes(from))) continue;
+            Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+            File.Copy(from, to, overwrite: true);
+            written++;
+        }
+        var removed = 0;
+        foreach (var stale in Directory.GetFiles(served, "*", SearchOption.AllDirectories)
+                     .Where(file => !files.Contains(Path.GetRelativePath(served, file))))
+        {
+            File.Delete(stale);
+            removed++;
+        }
+        foreach (var folder in Directory.GetDirectories(served, "*", SearchOption.AllDirectories).OrderByDescending(folder => folder.Length))
+            if (!Directory.EnumerateFileSystemEntries(folder).Any()) Directory.Delete(folder);
+        return (written, removed);
+    }
+
+    /// <summary>
+    /// The bundler's metafile with every object's members in order of their names: bun writes its inputs in the order it
+    /// read them, which moves from one build to the next, so the same set wrote another metafile each time (#2416).
+    /// </summary>
+    private static string Canonical(string json)
+    {
+        static System.Text.Json.Nodes.JsonNode? Sorted(System.Text.Json.Nodes.JsonNode? node) => node switch
+        {
+            System.Text.Json.Nodes.JsonObject members => new System.Text.Json.Nodes.JsonObject(members
+                .OrderBy(member => member.Key, StringComparer.Ordinal)
+                .Select(member => KeyValuePair.Create(member.Key, Sorted(member.Value)))),
+            System.Text.Json.Nodes.JsonArray items => new System.Text.Json.Nodes.JsonArray(items.Select(Sorted).ToArray()),
+            _ => node?.DeepClone(),
+        };
+        return Sorted(System.Text.Json.Nodes.JsonNode.Parse(json))!.ToJsonString();
     }
 
     /// <summary>Writes each entry's module into the scratch folder, and returns their names.</summary>
@@ -121,6 +221,12 @@ public sealed class RuntimeSetBuild
         foreach (var name in plan.EntryOf.Keys.Where(name => !plan.TypeOnly.Contains(name) && !plan.Owners.Any(owner => owner.Exports.Contains(name))).Order(StringComparer.Ordinal))
             WriterOf(plan.EntryOf[name]).ReExport(name, Path.Combine(twins, name));
         foreach (var owner in plan.Owners) WriterOf(owner.Entry).ReExportAll(Path.Combine(source, owner.Module));
+        // A hand-written module of its own (standalone-modules.ts, #1131): its entry is the module, whole. It reaches the
+        // aggregator besides, as every twin does: the bundler puts together what the same entries reach, so an entry that
+        // reached two or three modules of the core alone took them out of the core's chunk into one of their own, and every
+        // page of every app made one request more. A page has the core before it asks for an entry, so it fetches nothing new.
+        var aggregator = Path.Combine(source, "shared", "runtime-exports");
+        foreach (var module in plan.Standalone) WriterOf(module.Entry).Reach(aggregator).ReExportAll(Path.Combine(source, module.Module));
         foreach (var (entry, writer) in writers) Write(entry, writer);
         return names;
     }
@@ -194,6 +300,7 @@ public sealed class RuntimeSetBuild
         public required IReadOnlyDictionary<string, string> EntryOf { get; init; }
         public required IReadOnlySet<string> TypeOnly { get; init; }
         public required IReadOnlyList<Owner> Owners { get; init; }
+        public required IReadOnlyList<Owner> Standalone { get; init; }
 
         public static Plan Read(string path)
         {
@@ -205,12 +312,15 @@ public sealed class RuntimeSetBuild
                     .ToDictionary(entry => entry.Name, entry => entry.Value.GetString()!, StringComparer.Ordinal),
                 TypeOnly = root.GetProperty("typeOnly").EnumerateArray().Select(name => name.GetString()!)
                     .ToHashSet(StringComparer.Ordinal),
-                Owners = root.GetProperty("owners").EnumerateArray()
-                    .Select(owner => new Owner(owner.GetProperty("module").GetString()!, owner.GetProperty("entry").GetString()!,
-                        owner.GetProperty("exports").EnumerateArray().Select(name => name.GetString()!).ToList()))
-                    .ToList(),
+                Owners = Modules(root.GetProperty("owners")),
+                Standalone = Modules(root.GetProperty("standalone")),
             };
         }
+
+        private static List<Owner> Modules(JsonElement list) => list.EnumerateArray()
+            .Select(owner => new Owner(owner.GetProperty("module").GetString()!, owner.GetProperty("entry").GetString()!,
+                owner.GetProperty("exports").EnumerateArray().Select(name => name.GetString()!).ToList()))
+            .ToList();
 
         public sealed record Owner(string Module, string Entry, IReadOnlyList<string> Exports);
     }

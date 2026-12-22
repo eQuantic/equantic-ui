@@ -92,7 +92,7 @@ public class MergeAndExcludeSemanticsTests
     {
         VisualNode Build() => new MergeSemantics(Line(
             new ExcludeSemantics(new Text("JD", TypeRole.BodyM)),
-            new Text("Initials", TypeRole.BodyM) { ExcludeFromSemantics = true },
+            new Text("Initials", TypeRole.BodyM, excludeFromSemantics: true),
             new Text("Jane Doe", TypeRole.BodyM)));
 
         Photon(Build()).Semantics().Select(stop => (stop.Role, stop.Label)).Should().Equal((SemanticRole.Group, "Jane Doe"));
@@ -135,7 +135,7 @@ public class MergeAndExcludeSemanticsTests
 
     private static PhotonHost Photon(VisualNode root)
     {
-        var host = new PhotonHost(root, Theme, ThemeMode.Light, Width, Height);
+        var host = new PhotonHost(root, Theme, TestSettings.Light, Width, Height);
         host.RenderFrame(new DisplayListBuilder());
         return host;
     }

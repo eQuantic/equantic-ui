@@ -163,7 +163,7 @@ rejected.)
    pinned in CI and EXECUTED in vitest — mount to DOM, click the lowered button, `setState` → rAF →
    re-render (`Count: 0` → `3`), mirroring the native tap → SetState → rebuild golden. SDK wiring:
    `Components.Shared` ships sources at `tools/source`; the SDK adds them to the eqc scan behind the
-   OPT-IN `<EnableEQuanticSharedComponents>true</…>` — the shared library intentionally reuses names
+   OPT-IN gate (a property of its own then, removed with the unification: no property of the SDK carries the company's name now) — the shared library intentionally reuses names
    (Button, Card…), so a default-on scan would collide with the standard web components until the
    unification swaps them in. Default builds are byte-identical (sample-verified).
    Unification slice 1 ✅ (2026-07-04): the Core⇄Shared SSR bridge. `eQuantic.UI.Web.VisualNodeComponent`
@@ -329,7 +329,7 @@ rejected.)
    to the rrect; chrome never clips — engine PushClip / CSS overflow:hidden). NATIVE: frames are a
    PURE function of the injected clock — `PhotonHost.RenderFrame(builder, timeMs)` samples the
    offset (baked command transform), `RealizeResult.HasActiveMotion` keeps `NeedsRender` hot while
-   a loop runs, and `PhotonHost.ReducedMotion` renders at rest AND stops requesting frames;
+   a loop runs, and `PhotonHost.Settings.ReducedMotion` renders at rest AND stops requesting frames;
    deterministic goldens pin t=600ms. WEB: generated `@keyframes eq-slide-x` reads per-element
    endpoints from `--eq-loop-from/to` custom properties at the style tail; duration rides the
    animation shorthand on the `.eq-loop` div; `prefers-reduced-motion` statically disables it in

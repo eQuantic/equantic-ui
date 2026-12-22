@@ -80,26 +80,66 @@ public static class UIExtensions
     }
 
     /// <summary>
-    /// Adds UI services to the DI container.
+    /// Adds UI services to the DI container, and is safe to call again, as ASP.NET Core's own <c>Add…</c> are (#2366): an
+    /// app, and each library it uses, may call it with a lambda of its own.
+    /// <para>
+    /// A call finds the <see cref="UIOptions"/> an earlier call made and runs its lambda on that one object, as
+    /// <c>AddMvcCore</c> finds the <c>ApplicationPartManager</c> its predecessor left, and makes one only when there is none.
+    /// So the app's pages, a library's pages and every call's topics, origins and settings are one configuration, and
+    /// the services registered once read it when they are first resolved, never when the call that registered them ran.
+    /// The registrations a lambda adds (<see cref="UIOptions.RegisterServices"/>) run once, in the call that follows it.
+    /// </para>
+    /// <para>
+    /// Every service an app may provide itself is registered with <c>TryAdd…</c>: one it registers before
+    /// <c>AddUI</c> stands, and one it registers after replaces the SDK's. The authorization result handler is the
+    /// exception that wraps, in every call: see <see cref="Authorization.NavigationAuthorizationResultHandler"/>.
+    /// </para>
     /// </summary>
     public static IServiceCollection AddUI(this IServiceCollection services, Action<UIOptions>? configure = null)
     {
-        var options = new UIOptions();
-        configure?.Invoke(options);
-
-        // Execute package service registrations
-        foreach (var registration in options.ServiceRegistrations)
+        // The marker an earlier call left, which is how it is told: the options an app registered itself are no call.
+        var options = services.LastOrDefault(descriptor =>
+            descriptor.ServiceType == typeof(AddUIRegistration) && !descriptor.IsKeyedService)
+            ?.ImplementationInstance is AddUIRegistration earlier ? earlier.Options : null;
+        var first = options is null;
+        if (first)
         {
-            registration(services);
+            options = new UIOptions();
+            services.AddSingleton(new AddUIRegistration(options));
+            services.AddSingleton(options);
         }
 
+        configure?.Invoke(options!);
+
+        // Execute package service registrations: the ones this call's lambda added, and none an earlier call ran.
+        options!.RunServiceRegistrations(services);
+
+        // What is registered once, by the call that made the options: the registrations that cannot be TryAdd, a chain
+        // of options, and the services that read the options only when they are resolved.
+        if (first) RegisterServer(services, options);
+
+        // A refused CLIENT NAVIGATION into a page that requires authorization is answered 401 or 403, which the router
+        // acts on, instead of a challenge a fetch cannot follow (#673). The handler that answers it WRAPS the handler the
+        // app registered before this call, so the app's own answers stand for every request
+        // that is not a navigation; the framework's when there is none. Every call does it, and it leaves the handler
+        // alone while the SDK's is the last one registered, so a handler the app registered between a library's call
+        // and its own is wrapped too, and the refused navigation is answered 401 or 403 as ever (#673, #2383).
+        NavigationAuthorizationResultHandler.Decorate(services);
+
+        // What a call's lambda may have added, whichever call it is: the providers of the assemblies it scanned.
+        RegisterAssetProviders(services, options);
+
+        return services;
+    }
+
+    /// <summary>The registrations of the first <c>AddUI</c> call: see <see cref="AddUI"/>.</summary>
+    private static void RegisterServer(IServiceCollection services, UIOptions options)
+    {
         // Provenance on every response — a startup filter, so no Program.cs has to remember a
         // middleware call and even the static bundles carry it. See PoweredByHeader for why the
-        // value is the name alone.
-        if (!options.DisablePoweredByHeader)
-            services.AddTransient<Microsoft.AspNetCore.Hosting.IStartupFilter, PoweredByHeader>();
+        // value is the name alone. It reads DisablePoweredByHeader when the app starts.
+        services.TryAddEnumerable(ServiceDescriptor.Transient<IStartupFilter, PoweredByHeader>());
 
-        services.AddSingleton(options);
         // The faces the app serves (#1055, #1056), one set the render and the font routes share: read at
         // the first request from the theme the app chose and the catalogs of the assemblies it scans, and
         // added to as pages name other families.
@@ -108,6 +148,11 @@ public static class UIExtensions
         // What every page links and no request changes (#2283): the stylesheet a page is drawn from, and the data of a
         // theme the runtime does not carry, answered from /_equantic/shell by the hash of their text.
         services.TryAddSingleton(provider => new ShellResources(options, provider.GetRequiredService<ServedFonts>()));
+        // The root the sections lived under before #2375, refused at start by name, so an app that kept it is told
+        // where its settings went instead of losing them in silence.
+        services.AddOptions<RetiredConfigurationRootOptions>().ValidateOnStart();
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<RetiredConfigurationRootOptions>, RetiredConfigurationRootValidator>());
         // The origins whose pages may call the app's actions besides its own host (#678): read from
         // configuration, added to in Program.cs, and checked at start, so a malformed one stops the app
         // instead of refusing the page it was written for.
@@ -146,7 +191,8 @@ public static class UIExtensions
                 foreach (var origin in hosts.Value.AllowedOrigins)
                     policy.FrameAncestors.Add(ServerActionOrigins.Normalize(origin) ?? origin);
             });
-        services.AddSingleton<IServerActionRegistry>(sp =>
+        // The assemblies are read when the registry is first resolved, after every call's ScanAssembly.
+        services.TryAddSingleton<IServerActionRegistry>(_ =>
         {
             var registry = new ServerActionRegistry();
 
@@ -167,11 +213,6 @@ public static class UIExtensions
         // and its action would be refused for want of them. It adds what is missing and changes nothing
         // the app registered (#1320).
         services.AddAuthorization();
-        // A refused CLIENT NAVIGATION into a page that requires authorization is answered 401 or 403,
-        // which the router acts on, instead of a challenge a fetch cannot follow (#673).
-        // It WRAPS the handler the app registered before AddUI, so the app's own answers stand for
-        // every request that is not a navigation; the framework's when there is none.
-        NavigationAuthorizationResultHandler.Decorate(services);
 
         // Add SSR rendering service
         services.TryAddSingleton<IServerRenderingService, ServerRenderingService>();
@@ -214,6 +255,7 @@ public static class UIExtensions
         services.TryAddSingleton<eQuantic.UI.Primitives.IMotionSensor, AbsentCapabilities.MotionSensor>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IBiometrics, AbsentCapabilities.Biometrics>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IPasskeys, AbsentCapabilities.Passkeys>();
+        services.TryAddSingleton<eQuantic.UI.Primitives.IMaps, AbsentCapabilities.Maps>();
         services.TryAddSingleton<eQuantic.UI.Primitives.INetworkStatus, AbsentCapabilities.NetworkStatus>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IAppLifecycle, AbsentCapabilities.AppLifecycle>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IServerEvents, AbsentCapabilities.ServerEvents>();
@@ -224,37 +266,61 @@ public static class UIExtensions
         services.TryAddSingleton<HotReload.HotReloadLifetime>();
         services.TryAddSingleton<eQuantic.UI.Primitives.IFrameTicker, AbsentCapabilities.FrameTicker>();
 
-        // Response compression for what every user receives alike: the runtime, the modules, the styles and
-        // the pictures. A page's HTML and an action's JSON answer one user, and may hold a secret beside text
-        // that user's request put there, which compressed over HTTPS is the shape BREACH reads through the
-        // response's length. They are left as they are, and an app that wants them compressed says so.
+        // Response compression (#1002, #2333). What every visitor receives alike (the runtime, the modules, the styles,
+        // the pictures) is always compressed. What answers one visitor (a page's HTML, an action's JSON) is compressed
+        // only when its request is anonymous: a page's answer may hold a secret beside text another site chose, and
+        // compressed, its length gives the secret away (BREACH), but only to a request that carries the visitor's
+        // credentials, since any other is one the other site could send itself. AnonymousAnswerCompression decides it
+        // per response, over ASP.NET's own provider. The options list the assets alone: the answers are admitted by
+        // that provider, so one that is not it decides by the list and never compresses an answer.
         services.AddResponseCompression(opts =>
         {
             opts.EnableForHttps = true;
-            opts.MimeTypes =
-            [
-                "application/javascript",
-                "text/javascript",
-                "text/css",
-                "image/svg+xml",
-                "application/wasm",
-            ];
+            opts.MimeTypes = AnonymousAnswerCompression.SharedAssets;
         });
+        services.TryAddSingleton(provider => new AmbientCredentials(
+            provider.GetRequiredService<UIOptions>(), provider.GetService<IOptions<CookiePolicyOptions>>()?.Value));
+        // ASP.NET's provider decides by media type alone, so it gives way to ours wherever it was registered, before
+        // AddUI or by the call above; a provider of the app's own type is the app's decision, and stays.
+        for (var i = services.Count - 1; i >= 0; i--)
+        {
+            if (services[i] is { IsKeyedService: false } descriptor
+                && descriptor.ServiceType == typeof(IResponseCompressionProvider)
+                && descriptor.ImplementationType == typeof(ResponseCompressionProvider))
+                services.RemoveAt(i);
+        }
+        services.TryAddSingleton<IResponseCompressionProvider, AnonymousAnswerCompression>();
         // The compression has to be applied as well as registered, and the developer writes nothing for it:
         // it stands in front of the pipeline, so what the runtime's endpoint, the static files and a page
-        // answer all pass through it (#1002). Once, however many times AddUI is called.
+        // answer all pass through it (#1002). TryAddEnumerable, so a second AddUI adds nothing.
         services.TryAddEnumerable(ServiceDescriptor.Transient<IStartupFilter, ResponseCompressionFirst>());
-        services.Configure<BrotliCompressionProviderOptions>(opts => opts.Level = CompressionLevel.Fastest);
+        // Brotli at Optimal, its quality 4, never Fastest, its quality 1 (#2333): ASP.NET writes a response to its compression
+        // in pieces of about 4 KB, and Brotli's fastest quality compresses each piece nearly afresh. On the benchmark's
+        // documents, `/` left in 21,147 bytes at Fastest, 10,864 at Optimal and 15,759 in gzip, and `/grid` in 209,987 in
+        // 4.8 ms at Fastest and 57,444 in 2.5 ms at Optimal. Gzip, which the pieces do not hurt, stays at its fastest: it
+        // is the encoding of a browser that does not take Brotli. DocumentCompressionTests holds it.
+        services.Configure<BrotliCompressionProviderOptions>(opts => opts.Level = CompressionLevel.Optimal);
         services.Configure<GzipCompressionProviderOptions>(opts => opts.Level = CompressionLevel.Fastest);
+    }
 
-        // Register explicit asset providers first (WithAssetProvider<T> takes priority)
+    /// <summary>
+    /// The asset providers the options name and the ones the scanned assemblies hold, on every call: a call's lambda may
+    /// name more of either, and <c>TryAdd</c> leaves what an app or an earlier call registered.
+    /// </summary>
+    private static void RegisterAssetProviders(IServiceCollection services, UIOptions options)
+    {
+        // Explicit asset providers (WithAssetProvider<T>) take priority, whichever call named them: one replaces the
+        // provider an earlier call's scan registered for the same service, and leaves one the app registered itself.
         foreach (var (serviceType, implType) in options.AssetProviders)
         {
-            services.TryAddSingleton(serviceType, implType);
+            if (options.ScannedAssetProviders.Remove(serviceType))
+                services.Replace(ServiceDescriptor.Singleton(serviceType, implType));
+            else
+                services.TryAddSingleton(serviceType, implType);
         }
 
-        // Auto-register IComponentAssetProvider<T> implementations from scanned assemblies
-        // TryAdd ensures explicit registrations above are not overridden
+        // Auto-register IComponentAssetProvider<T> implementations from scanned assemblies, where nothing is
+        // registered for the service: not an explicit provider, not the app's own.
         var providerInterfaceBase = typeof(IComponentAssetProvider<>);
         foreach (var assembly in options.AssembliesToScan)
         {
@@ -264,9 +330,11 @@ public static class UIExtensions
                 {
                     foreach (var iface in type.GetInterfaces())
                     {
-                        if (iface.IsGenericType && iface.GetGenericTypeDefinition() == providerInterfaceBase)
+                        if (iface.IsGenericType && iface.GetGenericTypeDefinition() == providerInterfaceBase
+                            && !services.Any(registered => registered.ServiceType == iface))
                         {
-                            services.TryAddSingleton(iface, type);
+                            services.AddSingleton(iface, type);
+                            options.ScannedAssetProviders.Add(iface);
                         }
                     }
                 }
@@ -276,21 +344,8 @@ public static class UIExtensions
                 // Skip assemblies that fail to load types
             }
         }
-
-        return services;
     }
 
-    /// <summary>
-    /// Adds the Server Actions middleware to the pipeline.
-    /// </summary>
-    public static IApplicationBuilder UseServerActions(this IApplicationBuilder app)
-    {
-        return app.UseMiddleware<ServerActionsMiddleware>();
-    }
-
-    /// <summary>
-    /// Maps page routes based on [Page] attributes found in scanned assemblies.
-    /// </summary>
     /// <summary>
     /// Declares a page's route HERE, beside every other endpoint, instead of on the page itself:
     /// <c>app.MapPage&lt;HomePage&gt;("/")</c>.
@@ -389,7 +444,12 @@ public static class UIExtensions
             yield return route == "/" ? $"/{prefix}" : $"/{prefix}{route}";
     }
 
-    public static IEndpointRouteBuilder MapPages(this IEndpointRouteBuilder endpoints)
+    /// <summary>
+    /// Maps the route of every page the scanned assemblies declare with <c>[Page]</c>. <see cref="MapUI"/> calls it, and
+    /// it is no call of the app's own: an app that called both mapped every page twice, which made every request to a
+    /// route ambiguous.
+    /// </summary>
+    internal static IEndpointRouteBuilder MapPages(this IEndpointRouteBuilder endpoints)
     {
         var options = endpoints.ServiceProvider.GetRequiredService<UIOptions>();
         var registry = endpoints.ServiceProvider.GetRequiredService<IServerActionRegistry>();
@@ -424,14 +484,20 @@ public static class UIExtensions
         // policy is drawn from the same sheet.
         endpoints.MapGetAndHead(ShellResources.Route + "/{file}", async context =>
         {
-            if (context.RequestServices.GetRequiredService<ShellResources>().Find((string?)context.GetRouteValue("file") ?? "")
-                is not { } resource)
+            var resources = context.RequestServices.GetRequiredService<ShellResources>();
+            var file = (string?)context.GetRouteValue("file") ?? "";
+            // A culture's address another instance wrote from other ICU data is answered with this instance's file for that
+            // culture, which is not the address's text and so is never kept (#2292).
+            var (resource, cacheControl) = resources.Find(file) is { } found
+                ? (found, "public, max-age=31536000, immutable")
+                : (resources.CultureStandIn(file), "no-cache");
+            if (resource is null)
             {
                 context.Response.StatusCode = 404;
                 return;
             }
             context.Response.ContentType = resource.ContentType;
-            context.Response.Headers["Cache-Control"] = "public, max-age=31536000, immutable";
+            context.Response.Headers["Cache-Control"] = cacheControl;
             await context.Response.WriteAsync(resource.Text);
         }).AllowAnonymous();
 
@@ -616,10 +682,14 @@ public static class UIExtensions
 
     /// <summary>
     /// Maps the UI fallback route to serve the SPA HTML shell.
-    /// </summary>
-    /// <summary>
-    /// Maps the UI fallback route to serve the SPA HTML shell.
-    /// Includes mapping of pages and runtime assets.
+    /// Includes mapping of pages, runtime assets, and the endpoints the browser calls: the Server Actions, and the
+    /// uploads' and the server events' when the app configured them. The app writes no other call for them to be
+    /// answered, and they run after every middleware it wrote.
+    /// <para>
+    /// The Server Actions are posted to <c>/api/_equantic/actions</c>, a path the SDK reserves: a route of the app's own
+    /// at the same path makes every request to it ambiguous, and <c>MapUI</c> on a route group takes the group's prefix,
+    /// while the browser still posts to the fixed path.
+    /// </para>
     /// </summary>
     public static IEndpointRouteBuilder MapUI(this IEndpointRouteBuilder endpoints)
     {
@@ -672,6 +742,22 @@ public static class UIExtensions
                 await context.Response.SendFileAsync(path);
             }).AllowAnonymous();
         }
+
+        // The Server Actions' endpoint, beside the uploads' and the events' that the package configurations below map.
+        // An endpoint and not a middleware, so it runs after every middleware the app wrote, wherever it put
+        // UseAuthentication, UseAuthorization and UseRequestLocalization, and the app writes no call of its own for it.
+        // It is anonymous to ASP.NET Core's authorization middleware ON PURPOSE, as theirs are: each action is decided
+        // by the SDK's rule (IServerActionAuthorizationService, the app's fallback policy standing for an action that names
+        // no requirement), where a method's [Authorize] closes its component's [AllowAnonymous] and the middleware would
+        // open the endpoint. The endpoint is one for every action, so no metadata on it can say which one a body names.
+        // It carries no antiforgery metadata either: it takes a JSON body and refuses another content type and another
+        // site before reading it (#678, #1291), which is the defence a form token gives a form, and the app's
+        // UseAntiforgery passes it.
+        // The authorization service is built per request, by the endpoint, and never here: one that reads the request in
+        // its constructor, or holds what only an asynchronous scope can dispose, is built only inside a request. One that
+        // cannot be built answers the action a JSON 500, and in Development builder.Build() has already refused it.
+        var actions = ActivatorUtilities.CreateInstance<ServerActionsEndpoint>(endpoints.ServiceProvider);
+        endpoints.MapPost(ServerActionsEndpoint.Path, actions.HandleAsync).AllowAnonymous();
 
         // Apply package endpoint configurations
         foreach (var configuration in options.EndpointConfigurations)
@@ -988,10 +1074,11 @@ public static class UIExtensions
         // rendered. Photon's, chosen or not, the runtime already carries, so nothing crosses for it.
 
         // Track L D4/D5: the request's culture rides the shell — <html lang> for assistive tech
-        // (pronunciation follows it), and window.__EQ_CULTURE__ with the format culture's data and
-        // the ACTIVE catalog inlined, so the client writes every number and date as the server wrote
-        // them and resolves exactly the strings it rendered, before hydration. The format culture
-        // travels on every page, catalog or not (#471). The culture itself is ASP.NET's answer
+        // (pronunciation follows it), and window.__EQ_CULTURE__ with the ACTIVE catalog inlined, so the
+        // client writes every number and date as the server wrote them and resolves exactly the strings
+        // it rendered, before hydration. The format culture travels on every page, catalog or not
+        // (#471): a named culture's data as the file the shell links for it, and the data of a culture
+        // the app changed written into __EQ_CULTURE__ (#2292). The culture itself is ASP.NET's answer
         // (RequestLocalization when the app wired it, the process default otherwise) — the SDK
         // only reads the statics, per the plan.
         var uiCulture = System.Globalization.CultureInfo.CurrentUICulture;
@@ -1238,6 +1325,8 @@ public static class UIExtensions
 
         var hasServerActions = surface.HasServerActions;
 
+        // A named format culture's data is a file the shell links, unless the request's culture is not .NET's own (#2292).
+        var cultureFormat = resources.FormatOf(formatCulture);
         var template = HtmlTemplateEngine.FromResource("eQuantic.UI.Server.Templates.app-shell.html");
         var html = template.Render(ctx =>
         {
@@ -1269,7 +1358,8 @@ public static class UIExtensions
                .Set("ConfigJson", configJson)
                .SetOrEmpty("InitialState", serializedState != null ? $"window.__INITIAL_STATE__ = {serializedState};" : null)
                .SetOrEmpty("ThemeData", resources.ThemeDataUrl)
-               .SetOrEmpty("CultureData", $"window.__EQ_CULTURE__ = {CultureBridge.BuildCultureData(context, uiCulture, formatCulture, ModulesOf(page, options))};");
+               .SetOrEmpty("CultureFormatData", cultureFormat.Url)
+               .SetOrEmpty("CultureData", $"window.__EQ_CULTURE__ = {CultureBridge.BuildCultureData(context, uiCulture, formatCulture, cultureFormat.Written, ModulesOf(page, options))};");
 
             // Conditions
             ctx.When("IsDevelopment", isDevelopment)

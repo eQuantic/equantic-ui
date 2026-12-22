@@ -2,20 +2,49 @@
 // library holds (AppBuild), so a test runs the same build the SDK does.
 using eQuantic.UI.Compiler.Services;
 
-// The Server's bundle of the runtime holds modules eqc transpiled from the SDK's own C#, each with its
-// map beside it: this composes the bundle's map with theirs, so the overlay names an SDK frame by its
-// C# (#1108). Named from the source tree and carrying no text, since the map ships in the Server.
-if (args is ["compose-map", var bundleMap, "--names-from", var namesFrom])
+// The maps of the runtime's twins (#2164): the modules are committed, and their maps are written here, by the build
+// that composes the served runtime's map with them, from the same sources and through the same compiler the pinned
+// modules were made with (RuntimeTwins). Each map goes into <out> under its module's name, its paths read as if it
+// lay beside its module; a map of the folder that no module carries any more is removed.
+if (args is ["twin-maps", "--src", var srcRoot, "--refs", var refsFile, "--out", var mapsOut])
 {
     try
     {
-        SourceMapComposer.ComposeFile(bundleMap, namesFrom);
+        var references = File.ReadAllLines(refsFile)
+            .Where(line => line.Length > 0)
+            .Select(path => (Microsoft.CodeAnalysis.MetadataReference)Microsoft.CodeAnalysis.MetadataReference.CreateFromFile(path))
+            .ToList();
+        var compilation = RuntimeTwins.Compilation([.. RuntimeTwins.Trees(srcRoot), RuntimeTwins.ImplicitUsingsTree()], references);
+        var compiler = RuntimeTwins.Compiler(compilation, srcRoot);
+        var maps = new Dictionary<string, string>(StringComparer.Ordinal);
+        var failed = false;
+        foreach (var source in RuntimeTwins.Sources(srcRoot))
+            foreach (var result in compiler.CompileFile(source))
+            {
+                if (!result.Success)
+                {
+                    failed = true;
+                    foreach (var error in result.Errors) Console.Error.WriteLine($"eqc: {source}: {error.Message}");
+                    continue;
+                }
+                if (result.SourceMap is not null) maps[result.ComponentName] = result.SourceMap;
+            }
+        if (failed) return 1;
+        Directory.CreateDirectory(mapsOut);
+        foreach (var stale in Directory.GetFiles(mapsOut, "*.ts.map")
+            .Where(path => !maps.ContainsKey(Path.GetFileName(path)[..^".ts.map".Length])))
+            File.Delete(stale);
+        foreach (var (name, map) in maps)
+        {
+            var path = Path.Combine(mapsOut, $"{name}.ts.map");
+            if (!File.Exists(path) || File.ReadAllText(path) != map) File.WriteAllText(path, map);
+        }
         return 0;
     }
-    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException
-        or System.Text.Json.JsonException)
+    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException
+        or BadImageFormatException or InvalidOperationException)
     {
-        Console.Error.WriteLine($"eqc: {bundleMap} could not be composed: {ex.Message}");
+        Console.Error.WriteLine($"eqc: the twins' maps could not be written into {mapsOut}: {ex.Message}");
         return 1;
     }
 }
@@ -51,8 +80,8 @@ catch (Exception ex) when (ex is ArgumentException or IOException or Unauthorize
     Console.Error.WriteLine($"eqc: {ex.Message}");
     Console.Error.WriteLine("Usage: eqc <source-dir>[;<source-dir>...] <output-dir> [--refs <file>] [--projects <file> --project-assets <file>] [--assembly-name <name>] [--ref-sources <file>] [--generated <dir>] [--bun <path>] [--source-maps full|external|none] [--serve]");
     Console.Error.WriteLine("       eqc @<file>, the same arguments one a line");
-    Console.Error.WriteLine("       eqc compose-map <map> --names-from <dir>");
-    Console.Error.WriteLine("       eqc runtime-set --bun <path> --runtime-source <dir> --boot <file> --boot-dev <file> --modules <file> --output <dir> --scratch <dir> --names-from <dir>");
+    Console.Error.WriteLine("       eqc twin-maps --src <dir> --refs <file> --out <dir>");
+    Console.Error.WriteLine("       eqc runtime-set --bun <path> --runtime-source <dir> --boot <file> --boot-dev <file> --modules <file> --output <dir> --scratch <dir> --names-from <dir> [--twin-maps <dir>]");
     return 1;
 }
 

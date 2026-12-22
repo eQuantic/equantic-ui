@@ -16,7 +16,7 @@ public sealed class InspectTests : IDisposable
 {
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "eq-inspect-" + Guid.NewGuid().ToString("N"));
     private readonly string _probe;
-    private readonly DesignSession _session = new();
+    private readonly DesignSession _session = Sessions.AnyPath();
 
     private const string Source = """
         using eQuantic.UI.Primitives;
@@ -48,24 +48,7 @@ public sealed class InspectTests : IDisposable
         File.WriteAllText(_probe, Source);
         File.WriteAllText(Path.Combine(_directory, "Probe.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\" />");
 
-        // The reference set the SDK would have written. Seeded by TYPE, not by whatever the host has
-        // touched: the CLR loads lazily, so GetAssemblies() alone is complete only by luck.
-        var references = new[]
-            {
-                typeof(eQuantic.UI.Primitives.VisualNode).Assembly,
-                typeof(eQuantic.UI.Components.UI).Assembly,
-                typeof(eQuantic.UI.Primitives.PageAttribute).Assembly,
-                typeof(object).Assembly,
-            }
-            .Concat(AppDomain.CurrentDomain.GetAssemblies())
-            .Where(assembly => !assembly.IsDynamic && !string.IsNullOrEmpty(assembly.Location))
-            .Select(assembly => assembly.Location)
-            .Distinct(StringComparer.OrdinalIgnoreCase);
-
-        var refsFile = Path.Combine(_directory, "equantic.refs.txt");
-        File.WriteAllLines(refsFile, references);
-
-        _session.Initialize(_directory, refsFile, generatedDir: null);
+        _session.Initialize(_directory, AppReferences.WriteTo(_directory), generatedDir: null);
     }
 
     public void Dispose()
@@ -157,14 +140,32 @@ public sealed class InspectTests : IDisposable
         properties.Should().NotContain(p => p.Name == "Width", "covered by the parameter, so not listed twice");
     }
 
-    /// <summary>Inherited members count: a Row's Width lives on FlexNode and its Key on VisualNode,
-    /// and asking only the type itself listed none of the properties an author reaches for most.</summary>
+    /// <summary>Inherited members count: a Row's CornerRadius lives on FlexNode and its Bookmark on VisualNode, and
+    /// asking only the type itself listed neither. Each is one no parameter of the factory covers, so it is here for being
+    /// inherited and for nothing else: a covered one, as Width and Key are, is listed as the argument.</summary>
     [Fact]
     public void InheritedMembers_AreListedToo()
     {
-        var names = Inspect("Row(gap:").Properties.Select(p => p.Name);
+        var names = Inspect("Row(gap:").Properties.Select(p => p.Name).ToList();
 
-        names.Should().Contain("Key").And.Contain("AlignSelf");
+        names.Should().Contain("CornerRadius").And.Contain("Background", "FlexNode declares them");
+        names.Should().Contain("Bookmark").And.Contain("GlobalKey").And.Contain("AlignSelf", "VisualNode declares them");
+    }
+
+    /// <summary>
+    /// A node's key went from unreachable to editable (#2500). Before every factory took one, a factory call listed `Key`
+    /// as an init-only member it could not set, since it has no initializer to set it in. It is the factory's `key`
+    /// argument now, which the panel writes, and the `Key` it covers is not listed twice: the rule `width` and `Width`
+    /// follow above. `Bookmark`, which no parameter covers, is still what `Key` was.
+    /// </summary>
+    [Fact]
+    public void TheKey_IsTheFactorysEditableArgument_AndNotListedTwice()
+    {
+        var properties = Inspect("Row(gap:").Properties;
+
+        properties.Single(p => p.Name == "key").Editable.Should().BeTrue("the factory takes it");
+        properties.Should().NotContain(p => p.Name == "Key", "covered by the parameter, so not listed twice");
+        properties.Single(p => p.Name == "Bookmark").Editable.Should().BeFalse("a factory call has no initializer to set it in");
     }
 
     /// <summary>

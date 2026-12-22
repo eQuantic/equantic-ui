@@ -1,4 +1,5 @@
 import { effectiveStyle } from './style-atomizer';
+import { ColorToken } from './value-types';
 import { describe, expect, it } from 'vitest';
 import type { ColorTokenValue, VisualNodeValue } from './nodes';
 import { num } from './css-values';
@@ -17,10 +18,7 @@ const rgb = (r: number, g: number, b: number, a = 255) => ({ r, g, b, a });
 const token = (
   light: [number, number, number],
   dark: [number, number, number],
-): ColorTokenValue => ({
-  light: rgb(...light),
-  dark: rgb(...dark),
-});
+): ColorTokenValue => (new ColorToken(rgb(...light), rgb(...dark)));
 
 // PhotonTheme values (pinned by the C# DesignTokenTests).
 const primaryBase = token([0x00, 0x50, 0xa0], [0x76, 0xba, 0xff]);
@@ -41,7 +39,7 @@ describe('token → CSS formatting (mirrors C# TokenCss)', () => {
 
   it('carries alpha as 8-digit hex', () => {
     // The scrim token: 40% light / 56% dark (0x66 / 0x8f) — pinned by the C# CSS generator tests too.
-    expect(tokenValue({ light: rgb(0x0b, 0x0e, 0x12, 102), dark: rgb(0, 0, 0, 143) })).toBe(
+    expect(tokenValue(new ColorToken(rgb(0x0b, 0x0e, 0x12, 102), rgb(0, 0, 0, 143)))).toBe(
       'light-dark(#0b0e1266, #0000008f)',
     );
   });
@@ -148,6 +146,24 @@ describe('lowering — cross-pinned with the C# WebRealizer', () => {
     expect(effectiveStyle(node)).toContain('justify-content: space-between');
     expect(effectiveStyle(node)).toContain('align-items: center');
     expect(effectiveStyle(node)).toContain('gap: 8px');
+  });
+
+  it.each([
+    ['start', 'flex-start'],
+    ['center', 'safe center'],
+    ['end', 'safe flex-end'],
+    ['spaceBetween', 'space-between'],
+  ] as const)('a line whose main axis is %s never pushes its start out of reach (#2596)', (main, css) => {
+    for (const nodeKind of ['row', 'column'] as const) {
+      const line = {
+        nodeKind,
+        gap: 0,
+        main,
+        cross: 'center',
+        children: [box({ width: { kind: 'fixed', value: 20 }, height: { kind: 'fixed', value: 20 } })],
+      } as VisualNodeValue;
+      expect(effectiveStyle(lowerVisualNode(line, ctx)).split('; ')).toContain(`justify-content: ${css}`);
+    }
   });
 
   it('Column defaults to stretch', () => {

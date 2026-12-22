@@ -30,6 +30,8 @@ public enum GallerySection
     Device = 14,
     Culture = 15,
     Layout = 16,
+    FieldGuide = 17,
+    SpecimenWall = 18,
 }
 
 /// <summary>
@@ -67,6 +69,8 @@ public static partial class Gallery
         GallerySection.Week => "Week",
         GallerySection.Culture => "Language",
         GallerySection.Layout => "Custom layout",
+        GallerySection.FieldGuide => "Field guide",
+        GallerySection.SpecimenWall => "Specimen wall",
         _ => "Device",
     };
 
@@ -80,7 +84,7 @@ public static partial class Gallery
             or GallerySection.Board or GallerySection.Week => "Data display",
         GallerySection.Navigation => "Navigation",
         GallerySection.Feedback or GallerySection.Overlays => "Feedback",
-        GallerySection.Layout => "Layout",
+        GallerySection.Layout or GallerySection.FieldGuide or GallerySection.SpecimenWall => "Layout",
         _ => "Device",   // Language belongs here too: what the MACHINE says, taken as a service.
     };
 
@@ -126,6 +130,10 @@ public static partial class Gallery
             "Two cultures in one window: resx strings and .NET formats, switched without a reload.",
         GallerySection.Layout =>
             "Children laid out by a delegate written in C#: a masonry grid and a radial menu, the web's own layout too.",
+        GallerySection.FieldGuide =>
+            "A bar that collapses into a pinned toolbar and sections whose headers pin under it: one file, the web's /field-guide too.",
+        GallerySection.SpecimenWall =>
+            "A list and then a wall of six hundred plates that builds only the rows in view, its columns counted from a maximum width: one file, the web's /specimen-wall too.",
         _ => "What the DEVICE can do, taken through a constructor like any other dependency.",
     };
 
@@ -147,6 +155,8 @@ public static partial class Gallery
         GallerySection.Week => Icons.Table,
         GallerySection.Culture => Icons.Mail,
         GallerySection.Layout => Icons.Table,
+        GallerySection.FieldGuide => Icons.Menu,
+        GallerySection.SpecimenWall => Icons.Table,
         _ => Icons.Person,
     };
 
@@ -169,6 +179,8 @@ public static partial class Gallery
         GallerySection.Week => 2,
         GallerySection.Culture => 2,
         GallerySection.Layout => 2,
+        GallerySection.FieldGuide => 2,
+        GallerySection.SpecimenWall => 2,
         _ => 6,
     };
 
@@ -192,6 +204,8 @@ public static partial class Gallery
         GallerySection.Week => Week(theme, state, mutate),
         GallerySection.Culture => Culture(theme, state),
         GallerySection.Layout => CustomLayouts(theme),
+        GallerySection.FieldGuide => FieldGuideSection(theme),
+        GallerySection.SpecimenWall => SpecimenWallSection(theme),
         _ => Device(theme, state, mutate),
     };
 
@@ -347,12 +361,7 @@ public static partial class Gallery
         // Stepper and Slider share the last cell, as they do in the handoff.
         var bounded = new Row(gap: Space.S4) { Width = SizeValue.Fill, Cross = CrossAlign.End };
         bounded.Add(Labelled(theme,
-            new Stepper(state.Quantity, v => mutate(() => state.Quantity = v))
-            {
-                Min = 1,
-                Max = 9,
-                Label = "Quantity",
-            },
+            new Stepper(state.Quantity, v => mutate(() => state.Quantity = v), min: 1, max: 9, label: "Quantity"),
             "Stepper"));
         bounded.Add(new Flexible(Labelled(theme,
             new Slider(state.Budget, v => mutate(() => state.Budget = v))
@@ -417,10 +426,7 @@ public static partial class Gallery
         var people = new Row(gap: Space.S2) { Cross = CrossAlign.Center };
         people.Add(new Avatar("AB", SizeVariant.Small, "Ana Beatriz"));
         people.Add(new Avatar("AB", SizeVariant.Medium, "Ana Beatriz"));
-        people.Add(new Avatar("AB", SizeVariant.Large, "Ana Beatriz")
-        {
-            Status = PresenceStatus.Online,
-        });
+        people.Add(new Avatar("AB", SizeVariant.Large, "Ana Beatriz", status: PresenceStatus.Online));
         people.Add(new Avatar("AB", SizeVariant.XLarge, "Ana Beatriz"));
         var identity = Labelled(theme, people,
             $"Avatar {Sizing.Avatar(SizeVariant.Small):0}/{Sizing.Avatar(SizeVariant.Medium):0}"
@@ -432,7 +438,7 @@ public static partial class Gallery
         badges.Add(new Chip("Pending", ChipKind.Tag) { Variant = Variant.Warning });
         badges.Add(new Chip("Failed", ChipKind.Tag) { Variant = Variant.Destructive });
         badges.Add(new Badge(12));
-        badges.Add(new Badge { Dot = true });
+        badges.Add(new Badge(dot: true));
         var status = Labelled(theme, badges, "Tag · tonal status · Badge count · Badge dot");
 
         var chips = new Row(gap: Space.S2) { Cross = CrossAlign.Center, Wrap = true };
@@ -609,20 +615,16 @@ public static partial class Gallery
         // compared at a glance (each is background + on-background from the SAME variant).
         var banners = Column(Space.S3);
         banners.Add(new Banner(Variant.Info, "Statement ready",
-            "Your April statement is available for download.")
-        {
-            OnDismiss = () => { },
-        });
+            "Your April statement is available for download.",
+            onDismiss: () => { }));
         banners.Add(new Banner(Variant.Success, "Transfer completed",
             "R$ 1.200,00 sent to Marcos Ribeiro."));
         banners.Add(new Banner(Variant.Warning, "Limit almost reached",
-            "You have used 92% of this month's transfer limit.")
-        {
-            PrimaryAction = new Button("Raise limit", Variant.Link, SizeVariant.Small)
+            "You have used 92% of this month's transfer limit.",
+            primaryAction: new Button("Raise limit", Variant.Link, SizeVariant.Small)
             {
                 OnPressed = () => { },
-            },
-        });
+            }));
         banners.Add(new Banner(Variant.Destructive, "Payment failed",
             "The card issuer declined this charge. Try another card."));
 
@@ -637,13 +639,11 @@ public static partial class Gallery
             "Toast · inverse surface, docks bottom-trailing, leaves on its own", 240);
 
         var empty = new EmptyState(new Icon(Icons.Search), "No transactions yet",
-            "They will appear here once you transfer.")
-        {
-            Action = new Button("New transfer", Variant.Primary, SizeVariant.Small)
+            "They will appear here once you transfer.",
+            action: new Button("New transfer", Variant.Primary, SizeVariant.Small)
             {
                 OnPressed = () => { },
-            },
-        };
+            });
 
         var bottom = new Row(gap: Space.S5)
         {
@@ -1051,10 +1051,8 @@ public static partial class Gallery
         {
             // The bytes as a data URI: no temporary file, no path to clean up, and the same node
             // shows it on every target.
-            pick.Add(new Image(picked.ToDataUri(), 240, 160, ImageFit.Contain, picked.Name ?? "picked")
-            {
-                CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Medium)),
-            });
+            pick.Add(new Image(picked.ToDataUri(), 240, 160, ImageFit.Contain, picked.Name ?? "picked",
+                cornerRadius: new CornerRadii(theme.Shape(ShapeScale.Medium))));
             pick.Add(Label(theme, $"{picked.Name} · {picked.Width}×{picked.Height} · "
                 + $"{picked.ByteCount / 1024} KB · {picked.MimeType}"));
         }
@@ -1170,10 +1168,8 @@ public static partial class Gallery
         });
         if (state.Captured is { } still)
         {
-            filming.Add(new Image(still.ToDataUri(), 160, 120, ImageFit.Cover, "captured still")
-            {
-                CornerRadius = new CornerRadii(theme.Shape(ShapeScale.Small)),
-            });
+            filming.Add(new Image(still.ToDataUri(), 160, 120, ImageFit.Cover, "captured still",
+                cornerRadius: new CornerRadii(theme.Shape(ShapeScale.Small))));
             filming.Add(Label(theme, $"{still.Width}×{still.Height} · {still.ByteCount / 1024} KB · {still.MimeType}"));
         }
         column.Add(Card(theme, "Camera",

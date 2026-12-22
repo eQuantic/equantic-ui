@@ -75,8 +75,16 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
         new(Icons.Table, "Layout", "/layout"),
         // Cards a hold lifts and a drag carries, a gesture of the dashboard's own beside the list's scroll.
         new(Icons.Heart, "Gestures", "/gestures"),
+        // A search whose results the keyboard walks from code, through the focus nodes the screen holds.
+        new(Icons.ChevronDown, "Focus", "/focus"),
         // A page that frames this app under another origin, and talks to it both ways.
         new(Icons.Copy, "Frames", "/frames"),
+        // An app bar that collapses into a pinned toolbar over a cover, and sections whose headers pin under it: slivers
+        // in a scroll view, written once for this page and the Studio's gallery (#1558).
+        new(Icons.Menu, "Field guide", "/field-guide"),
+        // A list and then a wall of plates in one scroll view, the wall building only the rows in view and counting its
+        // columns from the width it has: written once for this page and the Studio's gallery (#2066).
+        new(Icons.Table, "Specimen wall", "/specimen-wall"),
     ];
 
     /// <summary>Whether the compact drawer is up. The layout's, so a navigation keeps it.</summary>
@@ -168,10 +176,7 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
     /// </summary>
     private VisualNode Navigation(IAppTheme theme, string lit) =>
         AdaptiveNode(
-            new Drawer(SidebarContent(theme, lit), _navOpen, () => SetState(() => _navOpen = !_navOpen))
-            {
-                Width = 264,
-            },
+            new Drawer(SidebarContent(theme, lit), _navOpen, () => SetState(() => _navOpen = !_navOpen), width: 264),
             expanded: Sidebar(theme, lit));
 
     // ---- Toolbar ---------------------------------------------------------------------------

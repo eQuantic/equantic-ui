@@ -12,8 +12,8 @@ namespace eQuantic.UI.Web;
 /// identical declarations are the same declaration, hashed to the same class name. The 100th card
 /// adds zero bytes of CSS and a handful of short class names, instead of a full inline style string.
 /// Custom properties (<c>--*</c>) are tier 3 — per-element inputs that stay inline by design — but for the
-/// theme's two face variables (<see cref="ThemeFaceVariables"/>), which a section's face scope redeclares and
-/// which are atomized like any declaration (#2300).
+/// theme's face and spacing variables (<see cref="ThemeScopeVariables"/>), which a section's scope redeclares and
+/// which are atomized like any declaration (#2300, #2448).
 /// The TypeScript runtime carries a byte-identical twin (<c>style-atomizer.ts</c>): both sides hash
 /// the same declaration text to the same class, so SSR markup and client lowering agree by CLASS
 /// IDENTITY and hydration never repaints. The twin pair is cross-pinned by a shared fixture.
@@ -37,7 +37,7 @@ public static class StyleAtomizer
         }
         if (style.CustomProperties is { } custom)
         {
-            foreach (var name in ThemeFaceVariables)
+            foreach (var name in ThemeScopeVariables)
                 if (custom.TryGetValue(name, out var face)) AddOnce(classes, sink.ClassFor(name, vars.Rewrite(face)));
         }
         classes.Sort(StringComparer.Ordinal);
@@ -45,30 +45,34 @@ public static class StyleAtomizer
     }
 
     /// <summary>
-    /// The custom properties that are declarations like any other: the theme's text and code face variables,
-    /// which a section's face scope redeclares on its child's own element (#2300). They are no per-element
-    /// input: a theme has two, a page a handful, and none carries a value of one instance. And they cannot stay
-    /// inline: the runtime lowers a component again alone and replays what its parents did to its root as an
-    /// attribute difference, and a <c>style</c> attribute is replayed whole, so a parent's inline tail wrote
-    /// back the old value of the child's own variables. A class is replayed by its place in the set. Every
-    /// other custom property stays inline. The TypeScript twin is <c>THEME_FACE_VARIABLES</c>.
+    /// The custom properties that are declarations like any other: the theme's text and code face variables and its ten
+    /// spacing variables, which a section's scope redeclares on its child's own element (#2300, #2448). They are no
+    /// per-element input: a theme has a dozen, a page a handful, and none carries a value of one instance. And they
+    /// cannot stay inline: the runtime lowers a component again alone and replays what its parents did to its root as an
+    /// attribute difference, and a <c>style</c> attribute is replayed whole, so a parent's inline tail wrote back the old
+    /// value of the child's own variables. A class is replayed by its place in the set. Every other custom property
+    /// stays inline. The TypeScript twin is <c>THEME_SCOPE_VARIABLES</c>.
     /// </summary>
-    internal static readonly IReadOnlyList<string> ThemeFaceVariables = [TokenCss.FontFamilyVariable, TokenCss.FontMonoVariable];
+    internal static readonly IReadOnlyList<string> ThemeScopeVariables =
+    [
+        TokenCss.FontFamilyVariable, TokenCss.FontMonoVariable,
+        .. Enum.GetValues<SpaceStep>().Where(step => step != SpaceStep.None).Select(TokenCss.SpaceVariable),
+    ];
 
     /// <summary>The custom properties of <paramref name="custom"/> that stay inline: all of them but the
-    /// theme's face variables, which <see cref="Atomize"/> made classes of.</summary>
+    /// theme's scope variables, which <see cref="Atomize"/> made classes of.</summary>
     private static Dictionary<string, string>? InlineTail(Dictionary<string, string>? custom)
     {
-        if (custom is null || !ThemeFaceVariables.Any(custom.ContainsKey)) return custom;
+        if (custom is null || !ThemeScopeVariables.Any(custom.ContainsKey)) return custom;
         var tail = new Dictionary<string, string>(custom, custom.Comparer);
-        foreach (var name in ThemeFaceVariables) tail.Remove(name);
+        foreach (var name in ThemeScopeVariables) tail.Remove(name);
         return tail;
     }
 
     /// <summary>
     /// Post-pass over a realized tree: converts every element's style object into atomic classes
     /// (collected into <paramref name="sink"/>), leaving inline ONLY the custom-property tail, the theme's
-    /// face variables taken out of it (<see cref="ThemeFaceVariables"/>).
+    /// scope variables taken out of it (<see cref="ThemeScopeVariables"/>).
     /// This is the single choke point — the 39 per-node style computations upstream stay untouched.
     /// </summary>
     public static void AtomizeTree(HtmlElement element, ThemeVarMap vars, StyleSink sink)
@@ -278,6 +282,11 @@ public sealed class StyleSink
     /// past <see cref="Primitives.Pinned.ScrolledThreshold"/> (markers.ts' <c>SCROLLED_MARKER</c>).</summary>
     internal const string ScrolledMarker = "data-eq-scrolled";
 
+    /// <summary>The attribute a pinned header carries while it collapses, with how far in dp (markers.ts'
+    /// <c>COLLAPSE_MARKER</c>, #1558): the runtime publishes <c>--eq-collapse</c> on it, and a box's collapsed rule
+    /// reads it to apply under a collapsing header and nowhere else.</summary>
+    internal const string CollapseMarker = "data-eq-collapse";
+
     /// <summary>The attribute every pinned header carries (markers.ts' <c>PINNED_MARKER</c>), which a
     /// box's scrolled rule reads to stop at a nested header that is not scrolled (#1769).</summary>
     internal const string PinnedMarker = "data-eq-pinned";
@@ -315,6 +324,13 @@ public sealed class StyleSink
     /// hash (<see cref="ClassForScrolled"/>): one class names one rule.
     /// </summary>
     internal const string HeaderScrolled = "header-scrolled";
+
+    /// <summary>
+    /// The family of a HEADER's collapse: the <see cref="Primitives.BoxStyle.Collapsed"/> diff of a box, each member
+    /// written as a declaration that interpolates on the <c>--eq-collapse</c> its collapsing header publishes
+    /// (<see cref="CollapsedLook"/>), applying under a header that carries <see cref="CollapseMarker"/> (#1558).
+    /// </summary>
+    internal const string HeaderCollapsed = "header-collapsed";
 
     /// <summary>
     /// The selector a state family's rule takes for a class. A hover is the box's OWN state, so it
@@ -360,6 +376,11 @@ public sealed class StyleSink
         HeaderScrolled =>
             $"html :where([{ScrolledMarker}]) .{className}"
             + $":not(:where([{ScrolledMarker}] [{PinnedMarker}]:not([{ScrolledMarker}]) .{className}))",
+        // (0,1,2): over the header's scroll (0,1,1) and under every state of the box and its control. The marker rides
+        // in a :where(), which weighs nothing, so the two types, html and body, are the second weight: a box under
+        // no collapsing header keeps what its scroll and its resting class say. Ordinary rules, not an animation,
+        // because an animation sits above every rule and a hover could not win (#1558).
+        HeaderCollapsed => $"html body :where([{CollapseMarker}]) .{className}",
         _ => $".{className}{family}",
     };
 

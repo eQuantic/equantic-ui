@@ -147,9 +147,9 @@ export class CodeEditor extends StatefulComponent {
         this.reportView(editor, windowed);
         let offers = this._offers.build(context, editor, metrics, viewTop, viewBottom, this._scrollX, this._viewportWidth, true, false, null, null, (index: number) => this.pick(editor, index));
         let surface: VisualNode = new CodeSurface(block, editor, { autofocus: this.autofocus, label: this.caption ?? SdkStrings.codeEditor, caretColor: CodeBlock.inkFor(this.inverse, context.theme), onChanged: () => this.setState(() => this.notify(editor)), options: offers[0], optionsOrigin: offers[1], highlightedOption: offers[2], notes: offers[3] });
-        let viewport: VisualNode = new ScrollView(surface, 'horizontal', { width: SizeValue.fill, fillViewport: true, onViewportChanged: (width: number) => {
-            if (Math.abs(Math.fround(width - this._viewportWidth)) < 1) return;
-            this.setState(() => this._viewportWidth = width);
+        let viewport: VisualNode = new ScrollView(surface, 'horizontal', { width: SizeValue.fill, fillViewport: true, onViewportChanged: (viewport) => {
+            if (Math.abs(Math.fround(viewport.width - this._viewportWidth)) < 1) return;
+            this.setState(() => this._viewportWidth = viewport.width);
         }, onScrolled: (offset: number) => {
             if (Math.abs(Math.fround(offset - this._scrollX)) < 1) return;
             if (editor.completion.isOpen || editor.hover.isOpen || editor.signatureHelp.isOpen) this.setState(() => this._scrollX = offset); else this._scrollX = offset;
@@ -164,9 +164,9 @@ export class CodeEditor extends StatefulComponent {
                 if (Math.abs(Math.fround(offset - this._offset)) < 1) return;
                 this.setState(() => this._offset = offset);
                 this.reportView(editor, windowed);
-            }, request: editor.verticalScroll, onViewportChanged: (height: number) => {
-                if (Math.abs(Math.fround(height - this._viewport)) < 1) return;
-                this.setState(() => this._viewport = height);
+            }, request: editor.verticalScroll, onViewportChanged: (viewport) => {
+                if (Math.abs(Math.fround(viewport.height - this._viewport)) < 1) return;
+                this.setState(() => this._viewport = viewport.height);
             } }));
         }
         surface = new Box(new BoxStyle({ width: SizeValue.fill, height: bounded ? SizeValue.fill : SizeValue.hug, background: CodeBlock.surfaceFor(this.inverse, context.theme), cornerRadius: new CornerRadii(context.theme.shape('medium')), clip: true }), viewport);
@@ -564,8 +564,8 @@ export class CodeEditor extends StatefulComponent {
         }
         if (low < $eq.collections.count(matches) && $eq.equals($eq.collections.item(matches, low).start, current)) index = low + 1 | 0;
         let row = new Row(8, 'start', 'center', false, null, null, { cross: 'center' });
-        row.add(new Box(new BoxStyle({ width: 168 }), new TextEntry(this._findText, (value: string) => this.setState(() => this._findText = value), { placeholder: SdkStrings.find, label: SdkStrings.find, autofocus: true, onSubmit: () => step(true) })));
-        row.add(new Text($eq.collections.count(matches) === 0 ? this._findText.length === 0 ? '' : '0' : `${$eq.text.format(index, null, undefined, undefined, 'int32')}/${$eq.text.format($eq.collections.count(matches), null, undefined, undefined, 'int32')}`, 'labelSmall', theme.textMuted, 1, null, false, false, null, 0, { tabular: true }));
+        row.add(new Box(new BoxStyle({ width: 168 }), new TextEntry(this._findText, (value: string) => this.setState(() => this._findText = value), SdkStrings.find, SdkStrings.find, false, false, null, false, () => step(true), null, 'text', null, 'bodyL', true)));
+        row.add(new Text($eq.collections.count(matches) === 0 ? this._findText.length === 0 ? '' : '0' : `${$eq.text.format(index, null, undefined, undefined, 'int32')}/${$eq.text.format($eq.collections.count(matches), null, undefined, undefined, 'int32')}`, 'labelSmall', theme.textMuted, 1, null, false, false, null, 0, false, false, null, null, null, { tabular: true }));
         row.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronUp')), SdkStrings.previousMatch, 'standard', 'medium', null, null, null, { size: 'small', onPressed: () => step(false) }));
         row.add(new IconButton(new Icon(IconGlyph.fromIcons('chevronDown')), SdkStrings.nextMatch, 'standard', 'medium', null, null, null, { size: 'small', onPressed: () => step(true) }));
         row.add(new IconButton(new Icon(IconGlyph.fromIcons('close')), SdkStrings.closeFind, 'standard', 'medium', null, null, null, { size: 'small', onPressed: () => this.closeFind(editor) }));

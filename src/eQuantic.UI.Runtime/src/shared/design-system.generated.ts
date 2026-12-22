@@ -4,9 +4,9 @@
  * (DesignSystemTsGeneratorTests pins this file byte-for-byte against the generator).
  */
 
-import { ColorToken, TypeStyle, VariantColors, codeTokenColor } from './value-types';
+import { ColorToken, SpaceScale, ThemeValues, TypeStyle, VariantColors, codeTokenColor } from './value-types';
 import type { AppTheme, ShadowSpec } from './value-types';
-import type { ColorValue } from './nodes';
+import type { ColorValue, CurveValue } from './nodes';
 import { DataPalette, DivergingScale, StatusScale } from './data-palette';
 import { MotionSpec } from './primitive-values';
 import { badgeTheme, buttonTheme, calendarTheme, cardTheme, chipTheme, controlsTheme, iconButtonTheme, inputTheme, listTheme, markdownTheme, menuTheme, modalTheme, navigationTheme, noticeTheme, progressTheme, segmentedTheme, selectionControlsTheme, tableTheme } from './theme-slots';
@@ -56,6 +56,7 @@ export const Curve = {
   decelerate: { x1: 0, y1: 0, x2: 0, y2: 1 },
   accelerate: { x1: 0.30000001192092896, y1: 0, x2: 1, y2: 1 },
 } as const;
+export type Curve = CurveValue;
 
 export const Motion = {
   fastMs: 100,
@@ -353,7 +354,9 @@ export const photonTheme: AppTheme = {
   scrollbarThumb: t(c(95, 107, 122, 140), c(172, 183, 197, 140)).withMore(c(71, 82, 97, 140), c(197, 209, 223, 140)),
   scrollbarTrack: t(c(239, 241, 244, 255), c(28, 35, 43, 255)),
   data: defaultData,
+  values: ThemeValues.none,
   disabledOpacity: 0.38,
+  spacing: SpaceScale.default,
   controls: controlsTheme({"height":{"comfortable":{"small":32,"medium":40,"large":48,"xLarge":56},"compact":{"small":26,"medium":32,"large":40,"xLarge":48}},"paddingX":{"comfortable":{"small":12,"medium":16,"large":20,"xLarge":24},"compact":{"small":8,"medium":12,"large":16,"xLarge":20}},"labelSize":{"comfortable":{"small":13,"medium":15,"large":16,"xLarge":17},"compact":{"small":11.5,"medium":13,"large":14.5,"xLarge":15.5}},"gap":{"small":6,"medium":8,"large":8,"xLarge":10},"icon":{"small":16,"medium":20,"large":20,"xLarge":24},"radius":{"small":10,"medium":10,"large":10,"xLarge":14}}),
   button: buttonTheme({"minWidth":64,"labelWeight":"semiBold","labelTracking":0.1,"outlineWidth":1,"linkPaddingX":6}),
   modal: modalTheme({"dialogMaxWidth":480,"dialogShape":"extraLarge","dialogElevation":5,"dialogPadding":[20,20,20,20],"dialogGap":20,"dialogTextGap":8,"dialogActionGap":8,"dialogGutter":24,"bottomSheetShape":"extraLarge","bottomSheetElevation":4,"bottomSheetPadding":[20,12,20,24],"bottomSheetGap":12,"handleWidth":32,"handleHeight":4,"drawerElevation":3,"drawerPadding":[16,16,16,16]}),

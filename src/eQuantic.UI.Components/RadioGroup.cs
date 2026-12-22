@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Components;
@@ -127,12 +129,10 @@ public sealed class RadioGroup : StatelessComponent
         {
             isGroup = true;
             var count = Options.Count;
+            // No label: the heading beside the group names it, through its part, on both targets (#1607).
             group = new Adjustable(options,
-                direction => changed((Selected + direction + count) % count))
-            {
-                Role = AdjustableRole.Radiogroup,
-                // No Label: the heading beside the group names it, through its part, on both targets (#1607).
-            };
+                direction => changed((Selected + direction + count) % count),
+                role: AdjustableRole.Radiogroup);
         }
 
         var column = new Column(gap: Space.S1) { Width = SizeValue.Fill };

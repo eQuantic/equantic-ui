@@ -291,6 +291,30 @@ function relowerRecord(record: LoweredRecord, frame: ElementFrame): HtmlNode | n
   }
 }
 
+/** What a node was lowered with, kept by a node that lowers something of its own again between renders. */
+export type LoweringStand = LoweringInputs;
+
+/** The stand the walk is at now, for `lowerAgain`: the context (without its frame), the axis, the path and the ambients. */
+export function standAt(context: LoweringContext, horizontalAxis: boolean | null, path: string): LoweringStand {
+  return inputsOf(context, horizontalAxis, path);
+}
+
+/**
+ * Lowers `node` again where `stand` was, in `frame`, outside any render: a node that moves a subtree of its own on a
+ * frame of the browser's, without a build of the component above it, lowers what it built so, and the caller
+ * reconciles the result (the C# twin has no such door: the server draws once).
+ */
+export function lowerAgain(stand: LoweringStand, frame: ElementFrame, node: VisualNodeValue, path: string): HtmlNode | null {
+  const outer = walkAmbients();
+  setWalkAmbients(stand.ambients);
+  try {
+    const context: LoweringContext = { ...stand.context, frame };
+    return runLoweringWalk(() => inPartsWalk(() => lowerNode(node, context, stand.horizontalAxis, path)));
+  } finally {
+    setWalkAmbients(outer);
+  }
+}
+
 // Registered here rather than imported by the page bases: see `setRootLowering`.
 setRootLowering((node) => lowerVisualNode(node, ambientLoweringContext()));
 
@@ -412,11 +436,12 @@ function setWalkAmbients(ambients: WalkAmbients): void {
  * (`placeChild`), whose wrapper is still that node's element and carries its key, bookmark, origin.
  */
 export function decorate(node: VisualNodeValue, lowered: HtmlNode | null): HtmlNode | null {
-  // A node's Key is its identity among siblings — the same one property Photon reads into a
-  // keyed path segment — and here it becomes the reconciler's key, so a keyed row that moved
-  // from the third position to the first is a MOVED row, not a rewritten one, and the focus,
-  // the hover and the scroll state on its element move with it. The C# twin
-  // (WebRealizer.LowerNode) writes the same field; SSR emits no attribute for it.
+  // A node's Key is its identity among siblings — the same one property the element engine both
+  // targets share matches a list's children by (NodeElement.updateKeyed) — and here it becomes the
+  // reconciler's key, so a keyed row that moved from the third position to the first is a MOVED
+  // row, not a rewritten one, and the focus, the hover and the scroll state on its element move
+  // with it (the reconciler's moveKept, #2500). The C# twin (WebLoweringVisitor.Decorate) writes
+  // the same field; SSR emits no attribute for it.
   const keyed = node as { key?: string | null };
   if (lowered && keyed.key) lowered.key = keyed.key;
 

@@ -19,6 +19,7 @@ import { TableView } from './components/TableView';
 import fixture from './component-parity.fixture.json';
 import type { HtmlNode } from '../core/types';
 import { rendersOfOnePage } from './test-positions';
+import { settledUnder, type StubbedMotionQuery } from '../utils/test-reduced-motion';
 
 const context = { textPrimary: photonTheme.textPrimary } as LoweringContext;
 
@@ -105,7 +106,7 @@ describe('TableViewport on the web', () => {
     document.body.innerHTML = '';
     // Reduced motion, so a wheel's notch lands at once instead of gliding over frames the spec does
     // not run: the glide itself is the model's, pinned in table-scroll.spec.ts.
-    window.matchMedia = ((query: string) => ({ matches: query.includes('reduce'), media: query })) as never;
+    settledUnder(true);
   });
 
   /** A grid of 28-point rows and 96-point columns, one of each pinned, scrolled to (`across`, `down`), with a
@@ -788,13 +789,12 @@ describe('A gliding mark on the web, glided by the after-pass (#984)', () => {
   const prototype = HTMLElement.prototype as { animate?: unknown };
   const original = prototype.animate;
   let motions: FakeMotion[];
-  let reduce: boolean;
+  let motion: StubbedMotionQuery;
 
   beforeEach(() => {
     document.body.innerHTML = '';
     motions = [];
-    reduce = false;
-    window.matchMedia = ((query: string) => ({ matches: reduce && query.includes('reduce'), media: query })) as never;
+    motion = settledUnder(false);
     prototype.animate = function (keyframes: Keyframe[], options: KeyframeAnimationOptions) {
       const motion: FakeMotion = {
         keyframes,
@@ -874,9 +874,11 @@ describe('A gliding mark on the web, glided by the after-pass (#984)', () => {
   it('stands a mark where it is at once under reduced motion', () => {
     const { pass } = grid();
     pass(2, 2);
-    reduce = true;
+    motion.report(true);
     pass(2, 3);
     expect(motions).toHaveLength(0);
+    // The frame's answer, asked of the browser when the page settled and never again (#499).
+    expect(motion.asked).toBe(1);
   });
 
   it('stops a glide turned off, and turned on again starts it where the mark stands', () => {

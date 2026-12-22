@@ -9,8 +9,6 @@ export class Select extends StatefulComponent {
     _open: boolean = false;
     _highlight: number = 0;
     _choices: string[];
-    _titleHidden: boolean = false;
-    _disabled: boolean = false;
     declare options: string[];
     declare groups: OptionGroup[];
     declare selectedIndex: number;
@@ -18,27 +16,12 @@ export class Select extends StatefulComponent {
     declare hint: any;
     declare title: any;
     declare semanticLabel: any;
-
-    get titleHidden() {
-        return this._titleHidden;
-    }
-
-    set titleHidden(value) {
-        this._titleHidden = value;
-    }
-
+    declare titleHidden: boolean;
     declare style: any;
     declare optionBuilder: ((value: number) => VisualNode) | null;
+    declare disabled: boolean;
 
-    get disabled() {
-        return this._disabled;
-    }
-
-    set disabled(value) {
-        this._disabled = value;
-    }
-
-    constructor(options: any = null, selectedIndex: any = -1, onChanged: any = null, hint: any = null, groups: any = null, style: any = null, optionBuilder: any = null, title: any = null, semanticLabel: any = null, props?: any) {
+    constructor(options: any = null, selectedIndex: any = -1, onChanged: any = null, hint: any = null, groups: any = null, style: any = null, optionBuilder: any = null, title: any = null, semanticLabel: any = null, titleHidden: any = false, disabled: any = false, props?: any) {
         super();
         if (options !== undefined) this.options = options;
         if (selectedIndex !== undefined) this.selectedIndex = selectedIndex;
@@ -49,10 +32,16 @@ export class Select extends StatefulComponent {
         if (optionBuilder !== undefined) this.optionBuilder = optionBuilder;
         if (title !== undefined) this.title = title;
         if (semanticLabel !== undefined) this.semanticLabel = semanticLabel;
+        if (titleHidden !== undefined) this.titleHidden = titleHidden;
+        if (disabled !== undefined) this.disabled = disabled;
         if (this.selectedIndex === undefined) this.selectedIndex = 0;
+        if (this.titleHidden === undefined) this.titleHidden = false;
+        if (this.disabled === undefined) this.disabled = false;
         this.options = options ?? [];
         this.title = title;
         this.semanticLabel = semanticLabel;
+        this.titleHidden = titleHidden;
+        this.disabled = disabled;
         this.selectedIndex = selectedIndex;
         this.onChanged = onChanged;
         this.hint = hint;
@@ -90,14 +79,14 @@ export class Select extends StatefulComponent {
             if ($eq.collections.count(group.options) === 0) continue;
             if (!(!$eq.text.hasNonWhiteSpace(group.label))) {
                 rows = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
-                rows.add(new Box(new BoxStyle({ padding: EdgeInsets.symmetric(paddingX, 4), width: SizeValue.fill }), new Text(group.label, 'caption', theme.textMuted, 1, null, false, false, null, 0, { excludeFromSemantics: true })));
+                rows.add(new Box(new BoxStyle({ padding: EdgeInsets.symmetric(paddingX, 4), width: SizeValue.fill }), new Text(group.label, 'caption', theme.textMuted, 1, null, false, false, null, 0, false, true)));
                 list.add(new Group(rows, { label: group.label }));
             }
             for (const option of $eq.collections.sequenceWalk(group.options)) rows.add(this.optionRow(theme, option, (($old) => (index = $old + 1 | 0, $old))(index), gap, paddingX, rowHeight));
         }
         let panel = new Box(new BoxStyle({ background: theme.surface, cornerRadius: new CornerRadii(radius), borderWidth: borderWidth, borderColor: slot?.panelBorderColor ?? theme.border, elevation: slot?.panelElevation ?? 2, padding: EdgeInsets.symmetric(0, 4), clip: true }), list);
         let trigger = new Pressable(field, this.disabled ? null : $eq.delegates.bound(this, this.toggle), { disabled: this.disabled, expanded: this._open && !this.disabled, label: named ? this.semanticLabel : null });
-        let select: VisualNode = new Anchored(trigger, panel, { open: this._open && !this.disabled, onDismiss: () => this.setState(() => this._open = false), matchAnchorWidth: true, panelRole: 'listbox', activeIndex: this._open && $eq.collections.count(this._choices) > 0 ? this._highlight : -1 });
+        let select: VisualNode = new Anchored(trigger, panel, 'bottomStart', null, 4, this._open && !this.disabled, () => this.setState(() => this._open = false), true, false, 'listbox', this._open && $eq.collections.count(this._choices) > 0 ? this._highlight : -1);
         if (!(title == null) && !this.titleHidden) {
             let titled = new Column(0, 'start', 'stretch', false, null, null, { width: SizeValue.fill });
             let drawn = new Box(new BoxStyle({ foreground: theme.textSecondary, content: new ContentStyle({ role: slot?.labelRole ?? 'label' }), padding: new EdgeInsets(0, 0, 0, slot?.labelGap ?? 6) }), title);
@@ -121,13 +110,13 @@ export class Select extends StatefulComponent {
         this.hint = fresh.hint;
         this.title = fresh.title;
         this.semanticLabel = fresh.semanticLabel;
-        this._titleHidden = fresh.titleHidden;
+        this.titleHidden = fresh.titleHidden;
         this.groups = fresh.groups;
         this.style = fresh.style;
         this.optionBuilder = fresh.optionBuilder;
         this._choices = fresh._choices;
         this._highlight = Math.max(0, Math.min(this._highlight, $eq.collections.count(this._choices) - 1 | 0));
-        this._disabled = fresh.disabled;
+        this.disabled = fresh.disabled;
     }
 
     static flatten(options: string[], groups: OptionGroup[]) {

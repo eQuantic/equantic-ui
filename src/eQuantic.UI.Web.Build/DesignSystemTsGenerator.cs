@@ -36,9 +36,9 @@ public static class DesignSystemTsGenerator
             .Where(face => face is { Name.Length: > 0 } && FaceName.IsWellFormed(face.Name)).ToList();
         var named = written.Count > 0;
         var shipped = written.Any(face => face!.Files.Count > 0);
-        ts.AppendLine($"import {{ ColorToken, {(named ? "FontFamily, " : "")}{(shipped ? "FontFile, " : "")}TypeStyle, VariantColors, codeTokenColor }} from './value-types';");
+        ts.AppendLine($"import {{ ColorToken, {(named ? "FontFamily, " : "")}{(shipped ? "FontFile, " : "")}SpaceScale, ThemeValues, TypeStyle, VariantColors, codeTokenColor }} from './value-types';");
         ts.AppendLine("import type { AppTheme, ShadowSpec } from './value-types';");
-        ts.AppendLine("import type { ColorValue } from './nodes';");
+        ts.AppendLine("import type { ColorValue, CurveValue } from './nodes';");
         ts.AppendLine("import { DataPalette, DivergingScale, StatusScale } from './data-palette';");
         ts.AppendLine("import { MotionSpec } from './primitive-values';");
         // Each slot the theme fills is built by its family's builder, named for its record
@@ -92,6 +92,9 @@ public static class DesignSystemTsGenerator
                 + $"x2: {Single(curve.X2)}, y2: {Single(curve.Y2)} }},");
         }
         ts.AppendLine("} as const;");
+        // The record's own name is also its TYPE in a twin the transpiler writes (`CurveEvaluator.Ease(Curve curve, …)`),
+        // so the name carries both meanings, as a class does: the presets above and the shape a curve is.
+        ts.AppendLine("export type Curve = CurveValue;");
     }
 
     /// <summary>A static token class of numeric consts (Space, Radius, …) → a const object of camelCase members.</summary>
@@ -275,7 +278,20 @@ public static class DesignSystemTsGenerator
             ts.AppendLine($"  {Camel(property.Name)}: {Token(token)},");
         }
         ts.AppendLine("  data: defaultData,");
+        // The theme's own records (IAppTheme.Values). The runtime's default theme carries none, and a record is
+        // revived from the JSON the server writes with a twin only a read names, which a module of constants has
+        // not: a theme with records reaches the browser through the bridge.
+        if (theme.Values.All.Count > 0)
+            throw new NotSupportedException(
+                $"The runtime's default theme carries no record of its own, and {theme.GetType().Name} carries "
+                + $"{theme.Values.All.Count}: its records reach the browser through the theme bridge.");
+        ts.AppendLine("  values: ThemeValues.none,");
         ts.AppendLine($"  disabledOpacity: {Num(theme.DisabledOpacity)},");
+        // The spacing scale, always: transpiled `context.Theme.Spacing` reads `theme.spacing`, so a theme that names no other
+        // grid than the default one carries the default (the bridge's wire omits it, and the browser's theme fills it in).
+        ts.AppendLine(theme.Spacing == SpaceScale.Default
+            ? "  spacing: SpaceScale.default,"
+            : $"  spacing: new SpaceScale({{ {string.Join(", ", Enum.GetValues<SpaceStep>().Where(step => step != SpaceStep.None).Select(step => $"{Camel(step.ToString())}: {Num(theme.Spacing.Of(step))}"))} }}),");
         // The code face, when the theme names one. `IsWellFormed` rather than `Usable` on purpose:
         // this runs at CODEGEN time, where there is no frame and no run tally to record a miss into.
         // The predicate is also what makes the single quotes below safe — it admits letters, digits,
@@ -343,12 +359,18 @@ public static class DesignSystemTsGenerator
         ts.AppendLine("  ],");
     }
 
-    // A token that steps up at ContrastLevel.More carries its More legs too, as the C# token does: a
-    // tile's contrast variants read them (#1937), where every other colour reaches More through its
-    // theme variable.
-    private static string Token(ColorToken token) => token.DiffersAtMore
-        ? $"t({Color(token.Light)}, {Color(token.Dark)}).withMore({Color(token.MoreLight)}, {Color(token.MoreDark)})"
-        : $"t({Color(token.Light)}, {Color(token.Dark)})";
+    // A token that differs from Standard at More or at Medium carries its More pair too, as the C# token does: a
+    // tile's contrast variants read it (#1937), where every other colour reaches More through its theme
+    // variable. Its Medium pair follows when that is not its More pair.
+    private static string Token(ColorToken token)
+    {
+        var text = $"t({Color(token.Light)}, {Color(token.Dark)})";
+        if (token.DiffersAtMore || token.DiffersAtMedium)
+            text += $".withMore({Color(token.MoreLight)}, {Color(token.MoreDark)})";
+        if (token.DiffersAtMedium)
+            text += $".withMedium({Color(token.MediumLight)}, {Color(token.MediumDark)})";
+        return text;
+    }
 
     private static string Color(Color color) => $"c({color.R}, {color.G}, {color.B}, {color.A})";
 

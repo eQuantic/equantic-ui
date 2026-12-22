@@ -8,10 +8,11 @@ import type { HtmlNode } from '../../core/types';
 import { floatText, hex, num, tokenValue } from '../css-values';
 import { cssUrl, drawingInherits, svgDataUrl, tileArtwork } from '../tile-artwork';
 import { getPhotonTheme } from '../photon-context';
-import { StyleChannels } from '../value-types';
+import { ColorToken, Space, StyleChannels } from '../value-types';
 import { atomizeEntries, atomizePseudo } from '../style-atomizer';
 import type { BoxStyleValue, ColorTokenValue, ColorValue, CornerRadiiValue, CurveValue, DrawingPatternValue, EdgeInsetsValue, ImagePatternValue, KeyChordValue, LinearGradientValue, PatternValue, RadialGradientValue, ShadowSpecValue, SizeValueValue, StyleDiffValue, TileLengthValue, TransformValue, TransitionSpecValue } from '../nodes';
 import type { BoxAreaValue, TileRepeatValue } from '../enums.generated';
+import { spaceVariable } from '../space-steps';
 import { Curve, Motion } from '../design-system.generated';
 
 // ---- token → CSS value formatting (mirrors C# TokenCss) ------------------------------------------
@@ -70,6 +71,26 @@ export function borderWidthEntries(width: number, sides: number): Record<string,
 export function px(dp: number): string {
   if (dp === 0) return '0';
   return `${floatText(Math.fround(dp), 2)}px`;
+}
+
+/**
+ * What a rung of a scale is declared as (C# `TokenCss.SpaceRung`): its px, a zero rung too. A step is written
+ * `calc(var(--eq-space-s4) * 2)`, where a unitless `0` is a number and the declaration is invalid.
+ */
+export function rungValue(dp: number): string {
+  return `${floatText(Math.fround(dp), 2)}px`;
+}
+
+/**
+ * A distance as the CSS length that reaches the page (C# `TokenCss.Space`): a literal its px, a step the variable the
+ * nearest scale declares, `var(--eq-space-s4)`, with `calc(… * factor)` where it is repeated or negated, and `0` where it
+ * is no distance. Character for character the C# writer's: the atomic class of a declaration is a hash of this text.
+ */
+export function spaceValue(distance: Space | number): string {
+  const space = Space.from(distance);
+  if (space.isLiteral || space.value === 0) return px(space.value);
+  const step = `var(${spaceVariable(space.step)})`;
+  return space.value === 1 ? step : `calc(${step} * ${num(space.value)})`;
 }
 
 /** Mirrors C# TokenCss.Transform: translate → rotate → scale, only non-neutral parts. */
@@ -220,7 +241,7 @@ export function gradientValue(gradient: LinearGradientValue): string {
 }
 
 /** Mirror of C# TokenCss.Bezier: the curve's own data, its four points in the record's order. */
-function bezier(easing: CurveValue | undefined): string {
+export function bezier(easing: CurveValue | undefined): string {
   const c = easing ?? Curve.standard;
   return `cubic-bezier(${num(c.x1)}, ${num(c.y1)}, ${num(c.x2)}, ${num(c.y2)})`;
 }
@@ -231,7 +252,7 @@ function bezier(easing: CurveValue | undefined): string {
  * to the C# side: SSR emits these declarations and hydration re-derives them, so class identity
  * (and therefore a repaint-free handover) depends on the exact string.
  */
-export function transitionValue(spec: TransitionSpecValue): string {
+export function transitionValue(spec: TransitionSpecValue, left?: ReadonlySet<string>): string {
   const timing =
     `${num(spec.durationMs ?? Motion.baseMs)}ms ${bezier(spec.easing)}` +
     (spec.delayMs && spec.delayMs > 0 ? ` ${num(spec.delayMs)}ms` : '');
@@ -251,7 +272,12 @@ export function transitionValue(spec: TransitionSpecValue): string {
   if (channels & StyleChannels.shadow) properties.push('box-shadow');
   if (channels & StyleChannels.filters) properties.push('filter', 'backdrop-filter');
   if (channels & StyleChannels.size) properties.push('width', 'height', 'max-width', 'max-height');
-  return properties.map((property) => `${property} ${timing}`).join(', ');
+  // Without `left`'s properties (C# `TransitionExcept`): the members a box's collapsed look writes follow the scroll
+  // exactly, so they stay out of its transition or each frame's value would glide behind the finger (#1558).
+  return properties
+    .filter((property) => !left?.has(property))
+    .map((property) => `${property} ${timing}`)
+    .join(', ');
 }
 
 /** The C# MotionTransition twin: the Anchored open/close list. `visibility` always rides along —
@@ -323,7 +349,7 @@ export function appendAtomic(node: HtmlNode, entries: StyleEntries): void {
 }
 
 /** The focus ring's place in a shadow list: the C# `TokenCss.RingSlot` (#508). */
-const RING_SLOT = 'var(--eq-ring, 0 0 #0000)';
+export const RING_SLOT = 'var(--eq-ring, 0 0 #0000)';
 
 /** One shadow in the C# `TokenCss.Shadow` spelling. */
 function shadowValue(spec: ShadowSpecValue): string {
@@ -394,7 +420,12 @@ export function laidOver(under: StyleDiffValue, over: StyleDiffValue): StyleDiff
 
 /** Spec S5 mirror of the C# AppendDiff — identical declaration strings, pseudo-hashed classes. */
 export function appendDiff(node: HtmlNode, pseudo: string, diff: StyleDiffValue, style: BoxStyleValue): void {
-  const classes = atomizePseudo(pseudo, diffEntries(diff, style));
+  appendEntries(node, pseudo, diffEntries(diff, style));
+}
+
+/** The declarations of a family, as the classes it hashes them to, after the element's own. */
+export function appendEntries(node: HtmlNode, pseudo: string, entries: Record<string, string | undefined>): void {
+  const classes = atomizePseudo(pseudo, entries);
   if (classes) {
     const existing = node.attributes['class'];
     node.attributes['class'] = existing ? `${existing} ${classes}` : classes;
@@ -402,10 +433,7 @@ export function appendDiff(node: HtmlNode, pseudo: string, diff: StyleDiffValue,
 }
 
 /** C# `default(ColorToken)`: transparent black in both modes. */
-const NO_COLOR: ColorTokenValue = {
-  light: { r: 0, g: 0, b: 0, a: 0 },
-  dark: { r: 0, g: 0, b: 0, a: 0 },
-} as ColorTokenValue;
+const NO_COLOR: ColorTokenValue = new ColorToken({ r: 0, g: 0, b: 0, a: 0 });
 
 /** The C# `DiffDeclarations`: the declarations a state's diff carries over the base it changes, in
  * the same order — one builder, so the pseudo path and the simulated path cannot drift apart. */
@@ -476,9 +504,9 @@ const LEGS: readonly (readonly [dark: boolean, more: boolean])[] = [
   [true, true],
 ];
 
-/** A token's leg, as the C# `ColorToken.Resolve` picks it: More falls back to the Standard leg. */
+/** A token's leg, as the C# `ColorToken.Resolve` picks it. */
 function tokenLeg(token: ColorTokenValue, dark: boolean, more: boolean): ColorValue {
-  return dark ? (more ? token.moreDark ?? token.dark : token.dark) : more ? token.moreLight ?? token.light : token.light;
+  return dark ? (more ? token.moreDark : token.dark) : more ? token.moreLight : token.light;
 }
 
 /** A fraction as the C# `TokenCss.Percent` writes it from a float: `(fraction * 100).ToString("0.##")`. */
@@ -690,6 +718,56 @@ export function textControlOf(node: HtmlNode): HtmlNode | null {
     if (found) return found;
   }
   return null;
+}
+
+/** The class every pressable carries, enabled or not, whose rule in the theme's stylesheet neutralizes the
+ * user agent's button (#2283); the C# twin is `WebLoweringVisitor.PressableReset`. */
+export const PRESSABLE_RESET = 'eq-press';
+
+/**
+ * The one control a pressable's content IS (C# twin: `ControlAtRoot`, #2319): the element another pressable lowers to at
+ * the content's root, through boxes that only hold it, which Photon reads as that pressable. A `<button>`, or the span
+ * of a pressable that yielded to a control of its own, whatever role it states beside the class every pressable
+ * carries; never a tree item, nor a link or a drawing's input shape, which are no pressable: a link would navigate as
+ * well, and a shape's keyboard runs its own press alone. Only an enabled one: a disabled span swallows no click, so a
+ * control a reader hears as disabled would still run the press around it. Null when the content says anything besides
+ * that control, text of its own or a name, or holds more than one thing.
+ */
+export function controlAtRoot(node: HtmlNode): HtmlNode | null {
+  let at: HtmlNode | undefined = node;
+  while (at) {
+    if (at.tag === 'button' || yieldedPressable(at)) return enabled(at) ? at : null;
+    if (at.tag === 'a' || at.textContent || at.attributes['role'] || at.attributes['aria-label'] || at.attributes['aria-labelledby'])
+      return null;
+    if (at.children.length !== 1) return null;
+    at = at.children[0];
+  }
+  return null;
+}
+
+/** The span a pressable lowers to when it yields to a control inside it, whatever role it states but a tree item's
+ * (C# twin: `YieldedPressable`, #2319). */
+function yieldedPressable(node: HtmlNode): boolean {
+  const role = node.attributes['role'];
+  return (
+    node.tag === 'span' &&
+    role !== undefined &&
+    role !== 'treeitem' &&
+    (node.attributes['class'] ?? '').split(' ').includes(PRESSABLE_RESET)
+  );
+}
+
+/** Whether a control takes a press: neither a disabled button nor a span that says it is disabled (C# twin). */
+function enabled(node: HtmlNode): boolean {
+  return !('disabled' in node.attributes) && node.attributes['aria-disabled'] !== 'true';
+}
+
+/** The control a pressable around it lent its name and its state to (#2319): the anchor's own control when the anchor
+ * is a pressable that wraps one and took no role, the element the keyboard is in and a reader hears. */
+export function lentControlOf(anchor: HtmlNode): HtmlNode | null {
+  if (anchor.tag !== 'span' || anchor.attributes['role'] || anchor.children.length !== 1) return null;
+  if (!(anchor.attributes['class'] ?? '').split(' ').includes('eq-pressable')) return null;
+  return controlAtRoot(anchor.children[0]);
 }
 
 /** The element an anchored node's lowering made the combobox, its trigger's (C# twin: `ComboboxIn`, #2061). */

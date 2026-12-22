@@ -48,10 +48,9 @@ public class TableViewportTests
 
     private static PhotonHost Host(VisualNode root, float width, float height, Tally tally)
     {
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, width, height)
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light with { ReducedMotion = true }, width, height)
         {
             SmoothScroll = false,
-            ReducedMotion = true,
             Log = tally.Logged.Add,
         };
         Settle(host, 0);
@@ -340,7 +339,7 @@ public class TableViewportTests
     {
         var tally = new Tally();
         var host = Host(Table(tally), 900, 600, tally);
-        host.ReducedMotion = false;
+        host.Settings = host.Settings with { ReducedMotion = false };
         host.SmoothScroll = true;
 
         host.PressDown(450, 500, kind: PointerKind.Touch);
@@ -464,8 +463,8 @@ public class TableViewportTests
         var moved = new List<float>();
         var table = new TableView(new UniformTableSpans(20, 28), new UniformTableSpans(6, 96), (row, column) =>
             row == 2 && column == 2
-                ? new Draggable(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }))
-                    { OnMoved = moved.Add }
+                ? new Draggable(new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill }),
+                    onMoved: moved.Add)
                 : new Text($"{row}:{column}", TypeRole.BodyM))
         {
             PinnedRows = 1,

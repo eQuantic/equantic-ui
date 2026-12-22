@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using eQuantic.UI.Code;
 using eQuantic.UI.Components;
 using eQuantic.UI.Primitives;
@@ -24,7 +26,7 @@ namespace eQuantic.UI.Spreadsheets;
 /// Excel's keyboard, TSV clipboard, in-cell editing), the surface's model.
 /// </para>
 /// </summary>
-public sealed class Spreadsheet : StatefulComponent
+public sealed class Spreadsheet : SheetView
 {
     /// <summary>What the row-number column is laid out for before the table has said how tall its window
     /// is.</summary>
@@ -42,17 +44,7 @@ public sealed class Spreadsheet : StatefulComponent
     /// its init-only settings are read from it.</summary>
     private Spreadsheet _config;
 
-    /// <summary>Listens to the controller while the grid is mounted, and builds again at every refresh.</summary>
-    private readonly SheetSubscription _subscription;
-
-    public Spreadsheet(SheetController controller)
-    {
-        Controller = controller;
-        _config = this;
-        _subscription = new SheetSubscription(() => SetState(() => { }));
-    }
-
-    public SheetController Controller { get; private set; }
+    public Spreadsheet(SheetController controller) : base(controller) => _config = this;
 
     public SizeValue Width { get; init; }
     public SizeValue Height { get; init; }
@@ -92,17 +84,12 @@ public sealed class Spreadsheet : StatefulComponent
     /// list and hint, with the list's state across builds.</summary>
     private readonly CodeOffers _offers = new CodeOffers();
 
-    public override void AdoptConfig(UiComponent next)
+    protected override bool Adopts(SheetView fresh)
     {
-        if (next is not Spreadsheet fresh) return;
-        _subscription.Follow(fresh.Controller);
-        Controller = fresh.Controller;
-        _config = fresh;
+        if (fresh is not Spreadsheet sheet) return false;
+        _config = sheet;
+        return true;
     }
-
-    protected override void OnMount() => _subscription.Listen(Controller);
-
-    protected override void OnUnmount() => _subscription.Listen(null);
 
     public override VisualNode Build(ComponentContext context)
     {
@@ -235,11 +222,12 @@ public sealed class Spreadsheet : StatefulComponent
             });
     }
 
-    /// <summary>What a cell of the table is to a reader: the headers' row heads the columns, the corner
-    /// with them as the empty header of the row numbers, which keeps its place in the row (TableCellRole
-    /// says why), and the headers' column heads the rows.</summary>
+    /// <summary>What a cell of the table is to a reader: the headers' row heads the columns, and the headers' column
+    /// heads the rows. The corner between them keeps its place in the row (TableCellRole says why) as a cell, which it
+    /// is: a header with no words heads nothing, and a reader heard an empty header there (#2319).</summary>
     private static TableCellRole CellRoleAt(int row, int column) =>
-        row == 0 ? TableCellRole.ColumnHeader
+        row == 0 && column == 0 ? TableCellRole.Cell
+        : row == 0 ? TableCellRole.ColumnHeader
         : column == 0 ? TableCellRole.RowHeader
         : TableCellRole.Cell;
 
@@ -345,15 +333,13 @@ public sealed class Spreadsheet : StatefulComponent
             Width = SizeValue.Fixed(Grip),
             Height = SizeValue.Fixed(HeaderHeight),
             Cursor = PointerCursor.ColResize,
-        }))
-        {
-            Axis = DragAxis.Horizontal,
-            Min = -4000,
-            Max = 4000,
-            Follows = false,
-            OnMoved = delta => PreviewResize(SheetAxis.Cols, col, delta),
-            OnReleased = delta => CommitResize(SheetAxis.Cols, col, delta),
-        }, top: 0, end: 0) { Layer = 1 });
+        }),
+            onReleased: delta => CommitResize(SheetAxis.Cols, col, delta),
+            axis: DragAxis.Horizontal,
+            min: -4000,
+            max: 4000,
+            onMoved: delta => PreviewResize(SheetAxis.Cols, col, delta),
+            follows: false), top: 0, end: 0) { Layer = 1 });
         return stack;
     }
 
@@ -368,15 +354,13 @@ public sealed class Spreadsheet : StatefulComponent
             Width = SizeValue.Fixed(width),
             Height = SizeValue.Fixed(Grip),
             Cursor = PointerCursor.RowResize,
-        }))
-        {
-            Axis = DragAxis.Vertical,
-            Min = -4000,
-            Max = 4000,
-            Follows = false,
-            OnMoved = delta => PreviewResize(SheetAxis.Rows, row, delta),
-            OnReleased = delta => CommitResize(SheetAxis.Rows, row, delta),
-        }, bottom: 0, start: 0) { Layer = 1 });
+        }),
+            onReleased: delta => CommitResize(SheetAxis.Rows, row, delta),
+            axis: DragAxis.Vertical,
+            min: -4000,
+            max: 4000,
+            onMoved: delta => PreviewResize(SheetAxis.Rows, row, delta),
+            follows: false), bottom: 0, start: 0) { Layer = 1 });
         return stack;
     }
 

@@ -5,7 +5,8 @@ namespace eQuantic.Studio;
 
 /// <summary>
 /// Children laid out by delegates written in C# (#1556): a masonry grid whose height follows its tiles and a radial
-/// menu, the same two the web dashboard's <c>/layout</c> page lays out, run here in Photon's layout pass.
+/// menu, the same two the web dashboard's <c>/layout</c> page lays out, run here in Photon's layout pass. And two
+/// components of the app's own, each written once for both samples: a progress ring, and the brand its theme carries.
 /// </summary>
 public static partial class Gallery
 {
@@ -22,6 +23,18 @@ public static partial class Gallery
             children: [.. TileHeights.Select((height, i) => LayoutId(i, Tile(theme, $"tile {i + 1}", height)))])));
         column.Add(Box(new BoxStyle { Width = 240, Height = 240 }, CustomMultiChildLayout(new RadialLayout(radius: 88),
             children: [.. RadialActions.Select((action, i) => LayoutId(i, Tile(theme, action, 48)))])));
+        column.Add(Caption(theme,
+            "A ring of the app's own moves its sweep to its progress: an AnimatedBuilder hands a Canvas the value on "
+            + "its way, frame by frame, from the same C# file the web dashboard draws."));
+        column.Add(new eQuantic.Samples.SweepRing());
+        column.Add(Caption(theme,
+            "A live dot pulses and a typing line's dots fade in turn: LoopMotion scales and fades on a curve, back and "
+            + "forth and a phase apart, from the same C# file the web dashboard draws."));
+        column.Add(new eQuantic.Samples.LiveIndicators());
+        column.Add(Caption(theme,
+            "And colours of the app's own: the brand its theme carries, read with context.Theme.Value<BrandInks>(), "
+            + "each colour following the mode and the system's contrast, from the same C# file the web's /colors draws."));
+        column.Add(new eQuantic.Samples.BrandSpecimen());
         return Section(theme, "Custom layout", column);
     }
 

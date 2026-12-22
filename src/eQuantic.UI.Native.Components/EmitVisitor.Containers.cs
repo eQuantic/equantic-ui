@@ -17,15 +17,16 @@ internal sealed partial class EmitVisitor
         // Where the content actually is: layout clamps the offset to what the content can scroll.
         // The view's position keeps its offset, so a region with none would scroll nothing.
         var offset = 0f;
+        ScrollRegion? region = null;
         if (s.Node.Element is { } at)
         {
             var range = s.Node.ScrollRange;
-            s.Input.Add(new ScrollRegion(s.Node.Bounds, at, range, scrollView.Axis, scrollView.Offset));
-            // The out channel: a component that windows its content needs both numbers, and
-            // neither is knowable before layout. Reported from the realized frame, which is the
-            // first moment either is true.
-            scrollView.OnViewportChanged?.Invoke(
-                scrollView.Axis == ScrollAxis.Horizontal ? s.Node.Bounds.Width : s.Node.Bounds.Height);
+            region = new ScrollRegion(s.Node.Bounds, at, range, scrollView.Axis, scrollView.Offset);
+            s.Input.Add(region.Value);
+            // The out channel: a component that windows its content needs the offset and the viewport's
+            // size, both extents of it, and none is knowable before layout. Reported from the realized
+            // frame, which is the first moment each is true.
+            scrollView.OnViewportChanged?.Invoke(new Size(s.Node.Bounds.Width, s.Node.Bounds.Height));
             // Reported where the view IS: an offset asked past the end stands at the end, and settles there now
             // that the layout is the one the frame keeps.
             offset = Math.Clamp(ScrollClock.OffsetOf(at) ?? scrollView.Offset, 0, range);
@@ -47,7 +48,14 @@ internal sealed partial class EmitVisitor
         // in a third channel, after paint and input.
         var outerSurface = s.Press.Surface;
         s.Press.Surface = Intersect(outerSurface, s.Node.Bounds);
+        var stops = s.Input.StopCount;
         EmitChildren(s with { Input = scrolled });
+        // A scroll view nothing inside of which takes the keyboard is a Tab stop itself, as it is on the web, so a person
+        // without a pointer can scroll it with the keys a focused scroller takes (#2433; the host's ScrollByKey). It is
+        // decided from the tree and not from the range, as the web decides it before anything is measured, so a view whose
+        // content fits is a stop on both targets alike.
+        if (region is { } own && s.Node.Children.Count > 0 && s.Input.StopCount == stops)
+            s.Input.Add(new FocusStop(own.Element.Id, own.Element, null, null, s.Node.Bounds, Scroller: own));
         s.Press.Surface = outerSurface;
         s.Press.SurfaceScrolled = outerScrolled;
         s.Builder.PopClip();
@@ -93,7 +101,8 @@ internal sealed partial class EmitVisitor
     // built there, in the overlay's own deferred slot, and only when the layer is shown.
     private void EmitOverlay(Overlay overlay, EmitState s)
     {
-        s.Overlays.Add(new QueuedLayer(overlay, s.Node.Element as NodeElement, s.Press.InScrolledHeader, s.Content));
+        s.Overlays.Add(new QueuedLayer(overlay, s.Node.Element as NodeElement, s.Press.InScrolledHeader,
+            s.Press.CollapseFraction, s.Content, FocusChain: s.Input.FocusChain));
     }
 
     // Wave 3 anchored overlay: the anchor renders in flow; while Open, a SYNTHETIC overlay
@@ -179,33 +188,74 @@ internal sealed partial class EmitVisitor
         // The layer is the anchored node's DEFERRED slot: built when it is shown, as the panel inside it
         // always was, so a component in an open menu keeps its state from frame to frame and one in a
         // closed menu leaves the tree.
-        s.Overlays.Add(new QueuedLayer(new Overlay(layer) { Modal = anchored.PanelRole == AnchorPanelRole.Dialog },
-            s.Node.Element as NodeElement, s.Press.InScrolledHeader, s.Content,
+        s.Overlays.Add(new QueuedLayer(new Overlay(layer, modal: anchored.PanelRole == AnchorPanelRole.Dialog),
+            s.Node.Element as NodeElement, s.Press.InScrolledHeader, s.Press.CollapseFraction, s.Content,
             comboField is null ? null : new ComboAnnouncement(PositionOf(s.Node), comboField, s.Node, anchored.ActiveIndex),
-            KeptInside: panel));
+            KeptInside: panel, FocusChain: s.Input.FocusChain));
     }
 
 
     // Loop motion: translate the subtree by the frame-clock offset (spec §06 transform-only).
-    // Offsets are fractions of the node's OWN laid-out width — parity with CSS translateX(%).
+    /// <summary>
+    /// A value that moves (#1559) draws the child its run built, and keeps the frames coming while the run moves, as a
+    /// transition does. The end of a run is told here, in the frame that drew the resting value, and only in a tree
+    /// that is drawn again, as an <see cref="InView"/> reports: a tree laid out once would tell it to nobody.
+    /// </summary>
+    private void EmitAnimated(AnimatedBuilder node, EmitState s)
+    {
+        if (NodeStates.Find<ValueAnimation>(s.Node.Element) is { } animation)
+        {
+            double now = s.Motion.TimeMs;
+            if (animation.IsMoving(now)) s.Motion.Active = true;
+            if (s.Press.ReportsInView && animation.TakeEnd(now)) node.OnEnd?.Invoke();
+        }
+
+        Descend(s);
+    }
+
+    /// <summary>
+    /// A loop (#713) reads its value from the <see cref="CurveSimulation"/> an <see cref="AnimatedBuilder"/> would hand
+    /// its builder for the same motion, at the frame's time plus its phase, and applies it by its effect: a translate
+    /// by a fraction of the node's own width (CSS <c>translateX(%)</c> has the same base), a scale about the node's
+    /// centre (CSS centres <c>transform-origin</c>), or a group-opacity layer over the subtree (CSS <c>opacity</c> on
+    /// the wrapper, so overlapping children never blend twice). Reduce Motion draws the child as it is, or nothing where
+    /// the loop hides at rest, and asks for no frame.
+    /// </summary>
     private void EmitLoopMotion(LoopMotion loop, EmitState s)
     {
-        // Decorative loops (Skeleton shimmer) disappear under Reduce Motion — the spec's
-        // static-placeholder behavior; positional loops render a still frame instead.
         if (s.Motion.Reduced && loop.HideAtRest) return;
-        var offset = ResolveLoopOffset(loop, s.Node.Bounds.Width, s.Motion);
-        var input = s.Input;
-        var moved = s.UnderTransform;
-        if (offset != 0)
+        var bounds = s.Node.Bounds;
+        var value = LoopValue(loop, bounds.Width, s.Motion);
+        // A scale of 0 draws nothing, and its matrix has no inverse for the input under it to hit-test through.
+        if (value == 0 && loop.Effect == LoopEffect.Scale) return;
+        // The centre a scale keeps is the one the box has where it lands on its pixels, as Chrome keeps it: about the
+        // centre it was laid out with, a ring left the still dot inside it by half a pixel times its growth.
+        var centre = loop.Effect == LoopEffect.Scale ? s.Builder.OnDevicePixels(bounds).Center : default;
+        Matrix2D? matrix = value is not { } v ? null : loop.Effect switch
         {
-            var matrix = Matrix2D.Translation(offset, 0);
-            s.Builder.PushTransform(matrix);
-            input = input.Under(matrix);
-            moved = true;
+            LoopEffect.SlideX when v != 0 => Matrix2D.Translation(v * bounds.Width, 0),
+            LoopEffect.Scale when v != 1 => Matrix2D.Translation(-centre.X, -centre.Y)
+                * Matrix2D.Scale(v, v)
+                * Matrix2D.Translation(centre.X, centre.Y),
+            _ => null,
+        };
+        float? opacity = value is { } o && loop.Effect == LoopEffect.Fade && o < 1 ? MathF.Max(o, 0) : null;
+        var input = s.Input;
+        // A loop that slides or scales is a transform for as long as it runs, the instant it leaves the child in place
+        // included, as an animated `scale(1)` is one in CSS: read off the matrix, a window's pattern jumped for that frame.
+        var moved = s.UnderTransform || (value is not null && loop.Effect != LoopEffect.Fade);
+        if (matrix is { } m)
+        {
+            // A slide is a place, and a scale is of the paint: a dot that pulses keeps its shape and its centre.
+            if (loop.Effect == LoopEffect.Scale) s.Builder.PushPaintTransform(m);
+            else s.Builder.PushTransform(m);
+            input = input.Under(m);
         }
+        if (opacity is { } alpha) s.Builder.PushLayer(alpha);
         foreach (var child in s.Node)
             Emit(s with { Node = child, Input = input, UnderTransform = moved });
-        if (offset != 0) s.Builder.Pop();
+        if (opacity is not null) s.Builder.PopLayer();
+        if (matrix is not null) s.Builder.Pop();
     }
 
     private void EmitPresence(Presence presence, EmitState s)
@@ -261,15 +311,22 @@ internal sealed partial class EmitVisitor
         return right <= x || bottom <= y ? new Rect(x, y, 0, 0) : new Rect(x, y, right - x, bottom - y);
     }
 
-    /// <summary>The loop offset at the scope's clock: linear phase over the period, lerped between
-    /// the fractional endpoints, scaled by the node's own width. Reduce Motion → at-rest (0) and the
-    /// frame does not report active motion.</summary>
-    private static float ResolveLoopOffset(LoopMotion loop, float width, MotionScope motion)
+    /// <summary>The curve of a loop made with none: the identity, which <see cref="CurveEvaluator.Ease"/> answers
+    /// without solving.</summary>
+    private static readonly Curve LinearLoop = new(0, 0, 1, 1);
+
+    /// <summary>
+    /// The loop's value at the scope's clock, in its effect's unit: what a <see cref="CurveSimulation"/> with the loop's
+    /// endpoints, period, curve and repeat answers at the frame's time plus <see cref="LoopMotion.Phase"/> of the
+    /// period. Null when the loop stands still, under Reduce Motion, with no period, or as a slide with no width to
+    /// slide by; a value that moves keeps the frame active.
+    /// </summary>
+    private static float? LoopValue(LoopMotion loop, float width, MotionScope motion)
     {
-        if (motion.Reduced || loop.DurationMs <= 0 || width <= 0) return 0;
+        if (motion.Reduced || loop.DurationMs <= 0) return null;
+        if (loop.Effect == LoopEffect.SlideX && width <= 0) return null;
         motion.Active = true;
-        var phase = motion.TimeMs % loop.DurationMs / loop.DurationMs;
-        if (phase < 0) phase += 1;
-        return (loop.FromX + (loop.ToX - loop.FromX) * phase) * width;
+        var simulation = new CurveSimulation(loop.From, loop.To, loop.DurationMs, loop.Curve ?? LinearLoop, loop.Repeat);
+        return (float)simulation.X((motion.TimeMs + (loop.Phase * loop.DurationMs)) / 1000.0);
     }
 }

@@ -74,6 +74,23 @@ The sample's `/uploads` page sends files through `FileUpload` to the real upload
    nothing reaches the endpoint.
 3. **The server's own refusal reaches the row in its words**: a creation answered 413 shows its body.
 
+### `space-scope.spec.ts`
+
+The spacing scale a theme states (#2448), read on the hydration site's `/spacing` page, which holds a section under
+a theme on a 6dp grid, a section nested in it that goes back to the default grid, and text outside both. It runs
+with its own config, `npm run test:space` (`playwright.space.config.ts`, `E2E_SPACE_PORT` for another port), since
+the dashboard config's server does not hold the page. Each case reads COMPUTED values, once on the markup the server
+drew (scripts off) and once after the runtime has adopted the page:
+
+1. **A step resolves against the nearest scale**: `--eq-space-s4` is 16px at `:root`, 24px inside the section,
+   16px in the nested default section and 16px in the text outside, with the other nine rungs alongside it, and a
+   probe padded by `var(--eq-space-s4)` at each label measures that scale's pixels.
+2. **The scopes are the sections' own elements**: two elements carry the `eq-space-scope` marker, the text outside
+   neither.
+
+CI does not run Playwright (no job serves a site to it); `HydrationAssertTests` in `eQuantic.UI.Testing.Tests` serves
+the same page in-process and holds its hydration and its two scopes.
+
 ### `contrast.spec.ts`
 
 Contrast levels (#340): the browser reads the system's setting as `prefers-contrast: more`, emulated
@@ -146,11 +163,31 @@ strip and a folded code block, with no test of the direction anywhere in its sou
 Served with `?culture=en`, the same screen reads as it always did: nothing turns, a rightward drag turns the
 switch on, ArrowRight is the next tab, and a `scrollLeft` of 120 reads as 120.
 
+### `focus.spec.ts`
+
+The keyboard focus moved from code, and one walk for Tab (#1897):
+
+1. **Enter opens the results, the arrows walk them and on past the last, Escape goes back**: on the `/focus`
+   screen, Enter in the search field gives the first result the search shows the keyboard, ArrowDown and ArrowUp
+   call the focused result's `NextFocus()` and `PreviousFocus()`, the last result's ArrowDown goes on to "Start
+   over" because the results' scope hands the walk back to the page, and Escape gives the field the keyboard
+   back. The line under the heading follows each `Focus`'s `onFocusChange`. Photon drives the same screen,
+   compiled from the same file, with the same keys (`FocusNodeHostTests`).
+2. **An arrow past the last result lands where Tab lands.**
+3. **The manager's Tab order is the browser's, on every screen, forward and back**: the driver's Tab is switched
+   off by stopping the key at the document, before the window where the driver listens, without preventing it,
+   so the browser's own Tab walks; the same walk with the driver on is the order `Traverse` answers. Every
+   route the home page links is reached by a click from `/focus`, whose focus nodes installed the driver, and
+   any difference fails.
+4. **The same over content the manager does not own**: raw markup with an input and a link, a frame with
+   controls of its own, a native `select`, an editable region and a `summary`, written into the page around
+   the app. The frame's controls are walked by the browser, and the walk takes the focus back past them.
+
 ### `frame-messages.spec.ts`
 
 The sample's `/frames` page, at `localhost`, frames the same app at `127.0.0.1`, which the browser treats as
 another site (#2078). The framed page talks through `IFrameHost` to the origins the app allows
-(`EQuantic:FrameHost:AllowedOrigins`, set by the config to the server's own port at `localhost`), and the
+(`Eq:FrameHost:AllowedOrigins`, set by the config to the server's own port at `localhost`), and the
 frame hears only the origin it framed:
 
 1. **The framed page posts select, the frame hears it with its origin, and refresh goes back**: a press in
@@ -159,25 +196,82 @@ frame hears only the origin it framed:
 2. **A message from any other window or origin is dropped on both sides**: what each page posts to its own
    window is heard by neither, while a real message each way still is.
 3. **A framing page of an origin the app does not allow is neither heard nor heard from**: served at
-   `127.0.0.1`, which may frame the pages (`EQuantic:ContentSecurityPolicy:FrameAncestors`) and is no frame
+   `127.0.0.1`, which may frame the pages (`Eq:ContentSecurityPolicy:FrameAncestors`) and is no frame
    host, the page hears nothing, and the framed page hears nothing from it.
 4. **Outside a frame the framed page says so, and its post goes nowhere**: the server renders it unframed,
    and a press sends nothing.
 
 `E2E_PORT` runs the server on another port, beside another checkout's.
 
+### `loop-motion.spec.ts`
+
+The `/layout` screen's last section (#713) has a live dot whose ring pulses and a typing line whose three dots fade in
+turn. The browser's compositor runs them, so each test asks it: the animations are paused at a time, and the computed
+style is read:
+
+1. **A ring pulses about the centre of its dot, on the curve Photon draws it on**: at five moments of the period the
+   scale and the opacity are the ones `CurveSimulation` gives, and the ring's centre has not moved.
+2. **Three dots fade in turn, a third of a period apart, and come back.**
+3. **Reduce Motion stills every loop the moment it is asked for, and hides the ring**, and gives them back when it is
+   turned off. The rule that stills a loop has to beat the atomic class that declares its animation, which only a
+   cascade can say.
+
+### `accessibility.spec.ts`
+
+Every route of the dashboard sample, read by axe (`@axe-core/playwright`) as the first document of a fresh context
+(#2319). Each route is held to exactly the rules `known` names for it, each with its reason and the issue whose fix
+removes it: a new violation fails, and so does one that is gone, whose line the fix removes. No CI job runs it: like the
+rest of this suite it runs by hand, so a change to what the SDK lowers runs it before its pull request opens.
+
+A route has 15 seconds to load and 15 to hydrate. One that does not, or whose page says it did not load, is a route axe did
+not read: the pass goes on to the routes after it, and fails at its end naming the route and what went wrong (#2495). A second
+case takes the runtime away from one route and the page's module from another, and holds the pass to naming both.
+
+### `sliver-grid.spec.ts`
+
+The sample's `/specimen-wall` page, a list and then a grid of six hundred plates in one scroll view, laid out by the
+maximum-extent delegate and building only the rows in view (#2066). It runs in chromium and in firefox, and reads
+`fixtures/sliver-grid.json`, written once: Photon reads the same file over the same screen
+(`TheSliverGridTableTests`), so the two targets are held to one set of numbers. The test sizes the scroller as a resized
+window would, and each case waits for the plates the table names to be built:
+
+1. **The grid counts its columns from the width it has**: at a scroller 590 wide the wall holds 4 columns of 140 by 105
+   points, and at 680, the other side of the threshold at 630, 5 columns of 128 by 96, the last column ending where the
+   scroller does.
+2. **The window of rows built and the content's extent are the table's**: at each width, at the offsets the table names
+   (the top, inside the list, in the middle of the wall and at its end), the first and last plate built, whole rows
+   only, and the content's extent (`scrollHeight`).
+3. **A scroller of a fractional width holds the last plate inside its edge, and cannot be scrolled across**: at a
+   device pixel ratio of 1 and of 2, a scroller laid out 801.5 CSS pixels wide, which the browser reports as 802, has
+   no plate ending past its edge at the top or at the end of the wall, and `scrollLeft` set to 50 reads 0. The
+   instrument is where a plate ends: `scrollWidth` is not one, since it and `clientWidth`
+   are both rounded and an overflow of half a pixel reads equal.
+4. **A wall made wider at its end is never empty, not for a frame**: at every frame after the resize the view holds plates.
+5. **A wall whose scrollbar comes and goes with its width settles** (chromium, with a scrollbar that takes space): in the
+   second after, the page writes nothing.
+6. **A plate holding a child wider than its column keeps the layout's width, and so does every other**: a child of 300
+   put in the first plate moves no column, at each width.
+
 ## Estrutura
 
 ```
 tests/e2e/
 ├── playwright.config.ts    # Configuração do Playwright
+├── playwright.space.config.ts # The spacing case, served by tests/HydrationSite
+├── support/
+│   └── pages.ts               # The sample's routes, and the bounded waits for a page to load and hydrate
 ├── tests/
+│   ├── accessibility.spec.ts  # Every route read by axe (#2319)
 │   ├── app-layout.spec.ts     # The app's layout stays mounted (#1129)
 │   ├── contrast.spec.ts       # Contrast levels in a real browser (#340)
+│   ├── sliver-grid.spec.ts    # A grid is a sliver of a scroll view (#2066)
 │   ├── frame-messages.spec.ts # A page and the page it frames talk (#2078)
 │   ├── listener.spec.ts       # A listener in a real browser (#1562)
+│   ├── loop-motion.spec.ts    # Loops, and Reduce Motion, in a real browser (#713)
+│   ├── focus.spec.ts          # The focus moved from code, and one Tab walk (#1897)
 │   ├── content-security.spec.ts # The strict policy in a real browser (#1270)
 │   ├── passkeys.spec.ts       # Passkeys through IPasskeys (#1017)
+│   ├── space-scope.spec.ts    # A theme's spacing scale, nearest wins (#2448; playwright.space.config.ts)
 │   ├── uploads.spec.ts        # Uploads through FileUpload (#1215)
 │   └── ssr-hydration.spec.ts  # Testes de SSR/hidratação
 └── package.json

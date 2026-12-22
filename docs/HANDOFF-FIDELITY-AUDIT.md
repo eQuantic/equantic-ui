@@ -20,7 +20,8 @@ limit. So:
 when their citations were repointed (#207): A8 Text, A10 Icon and A11 Image are REFUTED
 because the code they describe was changed; A9 Heading now names a much smaller gap than it
 was filed with; and B3 AppBar's heading half was FIXED in that pass, leaving the focus anchor
-as what the row holds. A row is re-judged only with the measurement that settles it — never
+as what the row holds. B3 AppBar's owner-set `Scrolled` row was spent later (#1558), when the flag
+went and the bar's box began to declare its scrolled look. A row is re-judged only with the measurement that settles it — never
 because it reads stale.
 
 **A citation names the file and the code, never the line** (#1489). In an evidence block,
@@ -175,7 +176,7 @@ the pill's 40 down.
   src/eQuantic.UI.Native.Components/SemanticsVisitor.Text.cs:16-20 —
       public bool Visit(Text node, LayoutNode laidOut) =>
           node.PlainContent.Length > 0
-  src/eQuantic.UI.Native.Components/SemanticsVisitor.Interaction.cs  if (node.Source is Text { PlainContent.Length: > 0 } text) parts.Add(text.PlainContent);
+  src/eQuantic.UI.Native.Components/SemanticsVisitor.Interaction.cs  case Text { PlainContent.Length: > 0 } text when !HiddenFromReaders(text):
   src/eQuantic.UI.Components/Markdown.cs  return new Text("", body, style.BodyColor ?? theme.TextSecondary, maxLines: 0) { Spans = spans };
   ```
 
@@ -316,7 +317,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  AppBar.cs  row.Add(new Flexible(titlePad));
+  NavigationToolbar.cs  row.Add(new Flexible(titlePad));
   ```
 
 ### B3 AppBar · documented-deviation · **unverified**
@@ -374,7 +375,7 @@ the pill's 40 down.
   Avatar.cs  public sealed class Avatar : StatelessComponent
   Avatar.cs  public Avatar(VisualNode? child = null, SizeVariant size = SizeVariant.Medium, string? name = null,
   UI.cs  public static Avatar Avatar(VisualNode? child = null, SizeVariant size = SizeVariant.Medium,
-  UI.cs      new Avatar(child, size, name, style);
+  UI.cs      new Avatar(child, size, name, style, imageSource, status);
   ```
 
 ### B8 Chip · semantics · **CONFIRMED**
@@ -389,7 +390,7 @@ the pill's 40 down.
   Chip.cs    {
   Chip.cs                // No Label: the chip is named by the words of its child, as both targets name a control that
   Chip.cs  Pressed = pressedFill is null ? null : new StyleDiff { Background = pressedFill },   // the pressed fill is the box's own Pressed diff since #616
-  WebLoweringVisitor.Interaction.cs  AriaPressed = pressable.Selected is { } selected ? (selected ? "true" : "false") : null,
+  WebLoweringVisitor.Interaction.cs  AriaPressed = lent is null && pressable.Selected is { } selected ? (selected ? "true" : "false") : null,
   ```
 
 ### B8 Chip · behaviour · **CONFIRMED**
@@ -554,7 +555,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Toast.cs`
 - **Handoff**: A11y: polite live announcement ... Semantics: Polite live region (role=status)
-- **Code**: Reproduced: the toast was never announced. It lowers to `new Overlay(anchor) { Modal = false }` (Toast.cs:81) and BOTH realizers gate every semantic attribute on the layer being modal — WebLoweringVisitor.Containers.cs LowerOverlay `if (overlay.Modal && overlay.Open)` and the TS twin src/eQuantic.UI.Runtime/src/shared/lowering/ — so a non-modal layer emitted a bare `<div class="eq-overlay eq-overlay-passthrough">`. FIXED by the same node as B18 rather than by loosening that gate, which would have made every toast layer a dialog: the pill is wrapped in a `LiveRegion` at its Polite default (Toast.cs Toast.Build). It wraps the PILL and not the layer on purpose — the layer fills the viewport, and a live region that size hands a reader the whole screen as the announcement. Overlay still carries no live-region property, and does not need one.
+- **Code**: Reproduced: the toast was never announced. It lowers to `new Overlay(anchor, modal: false)` (Toast.cs:81) and BOTH realizers gate every semantic attribute on the layer being modal — WebLoweringVisitor.Containers.cs LowerOverlay `if (overlay.Modal && overlay.Open)` and the TS twin src/eQuantic.UI.Runtime/src/shared/lowering/ — so a non-modal layer emitted a bare `<div class="eq-overlay eq-overlay-passthrough">`. FIXED by the same node as B18 rather than by loosening that gate, which would have made every toast layer a dialog: the pill is wrapped in a `LiveRegion` at its Polite default (Toast.cs Toast.Build). It wraps the PILL and not the layer on purpose — the layer fills the viewport, and a live region that size hands a reader the whole screen as the announcement. Overlay still carries no live-region property, and does not need one.
 - **Evidence**:
 
   ```
@@ -607,7 +608,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Drawer.cs  public float Width { get; init; } = 320;
+  Drawer.cs  DrawerEdge edge = DrawerEdge.Start, float width = 320)
   Drawer.cs  Width = Width,
   ```
 
@@ -942,7 +943,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Accordion.cs`
 - **Handoff**: content padding 0/16/16
-- **Code**: EdgeInsets is (Start, Top, End, Bottom) (src/eQuantic.UI.Primitives/Layout/LayoutTypes.cs:8), so the content pads 12 / 0 / 12 / 12 with Space.S3 = 12 (Tokens.cs:12). The top of 0 matches; the sides and bottom are 12 where the handoff says 16 (Space.S4).
+- **Code**: EdgeInsets is (Start, Top, End, Bottom) (src/eQuantic.UI.Primitives/Layout/LayoutTypes.cs:8), so the content pads 12 / 0 / 12 / 12 with Space.S3 = 12 (`Space.cs`). The top of 0 matches; the sides and bottom are 12 where the handoff says 16 (Space.S4).
 - **Evidence**:
 
   ```
@@ -1012,7 +1013,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/PageIndicator.cs`
 - **Handoff**: gap S2 8
-- **Code**: The dot row is built with Space.S1 = 4 (src/eQuantic.UI.Primitives/Theme/Tokens.cs:10), half the spec'd S2 = 8 (Tokens.cs:11). The tap-target wrapper also pads with Space.S1 (line 88), so the visual gap between two tappable dots is 4+4+4 rather than 8.
+- **Code**: The dot row is built with Space.S1 = 4 (`src/eQuantic.UI.Primitives/Theme/Space.cs`), half the spec'd S2 = 8. The tap-target wrapper also pads with Space.S1 (line 88), so the visual gap between two tappable dots is 4+4+4 rather than 8.
 - **Evidence**:
 
   ```
@@ -1043,7 +1044,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Tooltip.cs  OpenOnHover = true,
+  Tooltip.cs  return new Anchored(Child, pill, placement: Placement, openOnHover: true, describesAnchor: true);
   src/eQuantic.UI.Primitives/Nodes/Anchored.cs  leaves = closed); never fires on touch. Composes with <see cref="Open"/> (either shows
       /// the panel).
   ```
@@ -1435,7 +1436,7 @@ the pill's 40 down.
 
   ```
   ListItem.cs  // No Label: the row is named by the words of its title and its subtitle, as both targets name a
-  WebLoweringVisitor.Interaction.cs  AriaLabel = pressable.Label,
+  WebLoweringVisitor.Interaction.cs  AriaLabel = lent is null ? pressable.Label : null,
   ```
 
 ### B2 List · ListItem · semantics · **CONFIRMED**
@@ -1477,27 +1478,27 @@ the pill's 40 down.
   src/eQuantic.UI.Components/SwipeableRow.cs  public SwipeableRow(VisualNode child, VisualNode actionTitle, Icons actionIcon,  — no context-menu hook on this or any node type
   ```
 
-### B3 AppBar · documented-deviation · **unverified**
+### B3 AppBar · documented-deviation · **REFUTED**
 
 - **Component**: `src/eQuantic.UI.Components/AppBar.cs`
 - **Handoff**: Elevation reacts to scroll offset > 0: Background → Surface fill + E2.
-- **Code**: The swap itself is right (rendered Scrolled root: background-color Surface + box-shadow 0 2px 8px), but nothing observes scroll — Scrolled is an owner-set bool the caller must flip. Stated reason (AppBar.cs:9-10): "the scrolled Surface+E2 elevation swap joins the scroll-linking system".
+- **Code**: Spent by #1558. The flag this row named, an owner-set `Scrolled` the caller had to flip, is gone: the bar's box declares its own scrolled look, the Surface fill and the slot's scrolled elevation, as `BoxStyle.Scrolled`, so a bar inside a `Pinned` or a `SliverAppBar` follows that header's scroll by itself (#1770). The handoff's claim is met whenever the bar sits in a header.
 - **Evidence**:
 
   ```
-  AppBar.cs  public bool Scrolled { get; init; }
+  AppBar.cs  Scrolled = new StyleDiff
   ```
 
 ### B3 AppBar · behaviour · **unverified**
 
 - **Component**: `src/eQuantic.UI.Components/AppBar.cs`
 - **Handoff**: Background → Surface fill + E2, animated Base 200ms standard.
-- **Code**: The root BoxStyle carries no TransitionSpec, so flipping Scrolled SNAPS — the rendered scrolled root has no `transition` declaration at all. The facility exists and is used elsewhere (SegmentedControl.cs:80 `TransitionSpec.Of(StyleChannels.Colors | StyleChannels.Shadow, Motion.Press)`), and the doc fence covers the scroll LINKING, not the animation.
+- **Code**: The root BoxStyle carries no TransitionSpec, so the scrolled diff SNAPS in — the rendered scrolled root has no `transition` declaration at all. The facility exists and is used elsewhere (SegmentedControl.cs:80 `TransitionSpec.Of(StyleChannels.Colors | StyleChannels.Shadow, Motion.Press)`), and the doc fence covers the scroll LINKING, not the animation.
 - **Evidence**:
 
   ```
-  AppBar.cs  Background = Scrolled ? slot?.Background ?? theme.Surface : null,
-              Elevation = Scrolled ? 2 : 0,
+  AppBar.cs  Background = slot?.Background ?? theme.Surface,
+              Elevation = slot?.ScrolledElevation ?? 2,
   ```
 
 ### B3 AppBar · semantics · **unverified**
@@ -1519,7 +1520,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  AppBar.cs  }, new MergeSemantics(Title, headingLevel: 1));
+  NavigationToolbar.cs  public MergeSemantics Heading(VisualNode title) => new(title, headingLevel: 1);
   ```
 
 ### B4 BottomNavigation · documented-deviation · **unverified**
@@ -1689,8 +1690,8 @@ the pill's 40 down.
 
   ```
   Avatar.cs  public Avatar(VisualNode? child = null, SizeVariant size = SizeVariant.Medium, string? name = null,
-  Avatar.cs  public string? ImageSource { get; init; }
-  Avatar.cs  public PresenceStatus Status { get; init; }
+  Avatar.cs  public string? ImageSource { get; }
+  Avatar.cs  public PresenceStatus Status { get; }
   UI.cs  public static Avatar Avatar(VisualNode? child = null, SizeVariant size = SizeVariant.Medium,
   ```
 
@@ -1715,7 +1716,7 @@ the pill's 40 down.
   ```
   BottomNavigation.cs  var iconNode = item.BadgeCount > 0 ? Badge.Over(icon, item.BadgeCount) : (VisualNode)icon;
   BottomNavigation.cs  Label = item.Label,
-  WebLoweringVisitor.Interaction.cs  AriaLabel = pressable.Label,
+  WebLoweringVisitor.Interaction.cs  AriaLabel = lent is null ? pressable.Label : null,
   ```
 
 ### B8 Chip · semantics · **CONFIRMED**
@@ -1968,11 +1969,11 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/EmptyState.cs`
 - **Handoff**: All shapes share one 1.4s phase (single global clock — no sparkle chaos).
-- **Code**: Native does share a global clock (EmitVisitor.Containers.cs:242, `motion.TimeMs % loop.DurationMs / loop.DurationMs`). Web does not: LowerLoopMotion emits a plain CSS animation with no animation-delay, so each element's phase starts at its own mount time. Skeletons for a region that begins loading later shimmer out of phase with the ones already on screen — the sparkle chaos the rule forbids — and web disagrees with native.
+- **Code**: Native does share a global clock (`LoopValue` in EmitVisitor.Containers.cs reads every loop at the frame's `motion.TimeMs`). Web does not: LowerLoopMotion emits a CSS animation whose only delay is the loop's own phase, 0 for a skeleton, so each element's period starts at its own mount time. Skeletons for a region that begins loading later shimmer out of phase with the ones already on screen — the sparkle chaos the rule forbids — and web disagrees with native.
 - **Evidence**:
 
   ```
-  WebLoweringVisitor.Interaction.cs  Animation = $"eq-slide-x {motion.DurationMs}ms linear infinite",
+  WebLoweringVisitor.Interaction.cs  return $"{keyframes} {motion.DurationMs}ms {timing}{delay} infinite{direction}";
   ```
 
 ### B16 Skeleton · missing-feature · **CONFIRMED**
@@ -2111,7 +2112,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  BottomSheet.cs        var layer = new Overlay(layers) { Label = Label };
+  BottomSheet.cs        var layer = new Overlay(layers, label: Label);
   ```
 
 ### C1 BottomSheet · missing-feature · **unverified**
@@ -2297,7 +2298,7 @@ the pill's 40 down.
   ```
   SegmentedControl.cs  return new Adjustable(track,
   SegmentedControl.cs      direction => OnChanged.Invoke((SelectedIndex + direction + count) % count))
-  SegmentedControl.cs      Role = AdjustableRole.Radiogroup,
+  SegmentedControl.cs      role: AdjustableRole.Radiogroup);
   ```
 
 ### C6 SegmentedControl · missing-feature · **unverified**
@@ -2580,7 +2581,7 @@ the pill's 40 down.
   ```
   Tooltip.cs  Padding = slot?.TooltipPadding ?? EdgeInsets.Symmetric(Space.S2, Space.S1),
   LayoutTypes.cs  public static EdgeInsets Symmetric(float horizontal, float vertical) =>
-  Tokens.cs  public const float S1 = 4;
+  Space.cs  public const float S1 = 4;
       public const float S2 = 8;
   ```
 
@@ -2604,12 +2605,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Tooltip.cs  return new Anchored(Child, pill)
-          {
-              Placement = Placement,
-              OpenOnHover = true,
-              DescribesAnchor = true,
-          };
+  Tooltip.cs  return new Anchored(Child, pill, placement: Placement, openOnHover: true, describesAnchor: true);
   ```
 
 ### C14 Select · behaviour · **unverified**
@@ -2867,7 +2863,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Native.Framework/NodeState/ScrollClock.cs`
 - **Handoff**: Platform-native curves. iOS: exponential decay (normal rate 0.998) + rubber-band overscroll. Android: fling friction + stretch overscroll (scale transform — inside the fence; no glow arc).
-- **Code**: One platform-agnostic curve, no overscroll of either kind: the glide is a fixed 0.022-per-ms chase of a target with a flat FlingReach of 90, clamped hard to [0, maxOffset] (ScrollClock.cs ScrollTo, ScrollClock.cs:82 Fling) so there is nothing to rubber-band or stretch. The ScrollView node names the fence and the reason — the platform physics wait for the native interaction system. Worth reviewing because the same fence still claims "today the scroll position is the programmatic Offset", which the ScrollStore compositor has since overtaken.
+- **Code**: One platform-agnostic curve, no overscroll of either kind: the glide is a fixed 0.022-per-ms chase of a target with a flat FlingReach of 90, clamped hard to [0, maxOffset] (ScrollClock.cs ScrollTo, ScrollClock.cs Fling) so there is nothing to rubber-band or stretch. The ScrollView node names the fence and the reason — the platform physics wait for the native interaction system. Worth reviewing because the same fence still claims "today the scroll position is the programmatic Offset", which the ScrollStore compositor has since overtaken.
 - **Evidence**:
 
   ```
@@ -3098,7 +3094,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  AppBar.cs  if (Leading is { } leading) row.Add(leading);
+  NavigationToolbar.cs  if (_leading is { } leading) row.Add(leading);
   ```
 
 ### B4 BottomNavigation · semantics · **unverified**
@@ -3399,7 +3395,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Dialog.cs            Alert = Actions.Any(action => action.Variant == Variant.Destructive),
+  Dialog.cs            alert: Actions.Any(action => action.Variant == Variant.Destructive));
   ```
 
 ### C2 Modal · metric · **unverified**
@@ -3490,7 +3486,7 @@ the pill's 40 down.
 - **Evidence**:
 
   ```
-  Slider.cs  OnMoved = f => OnChanged?.Invoke(Quantize(Min + f * span, step)),
+  Slider.cs  onMoved: f => OnChanged?.Invoke(Quantize(Min + f * span, step)),
   ```
 
 ### C8 Stepper · behaviour · **unverified**

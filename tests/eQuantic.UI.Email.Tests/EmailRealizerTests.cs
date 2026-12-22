@@ -294,10 +294,8 @@ public class EmailMediaTests
     public void TheDarkArtworkIsResolvedTheSameWayColorsAre()
     {
         // One mode, decided once: colors take the light leg, artwork takes the light source.
-        var html = Html(new Image("https://cdn.example.com/logo.png", 132, 26)
-        {
-            DarkSource = "https://cdn.example.com/logo-white.png",
-        });
+        var html = Html(new Image("https://cdn.example.com/logo.png", 132, 26,
+            darkSource: "https://cdn.example.com/logo-white.png"));
 
         html.Should().Contain("logo.png").And.NotContain("logo-white.png");
     }
@@ -386,16 +384,13 @@ public class EmailReviewFindingsTests
     [Fact]
     public void RunsKeepTheirEmphasisColorAndLink()
     {
-        var text = new Text("")
-        {
-            Spans =
-            [
+        var text = new Text("",
+            spans: [
                 new TextRun("plain "),
                 new TextRun("bold") { Weight = FontWeight.Bold },
                 new TextRun(" and "),
                 new TextRun("a link") { Destination = "https://example.com/x" },
-            ],
-        };
+            ]);
 
         var html = Html(text);
 
@@ -415,6 +410,19 @@ public class EmailReviewFindingsTests
         // there, not dimmed. Flattened over the theme's surface instead: a mid-gray, six digits.
         html.Should().NotContainAny("#00000080", "rgba(");
         html.Should().MatchRegex("color: #[0-9a-f]{6}[\";]");
+    }
+
+    [Fact]
+    public void ATokenWithAPairAtEachLevel_IsWrittenInItsStandardLightLeg()
+    {
+        var token = new ColorToken(Color.FromRgb(0x12, 0x34, 0x56), Color.FromRgb(0xAB, 0xCD, 0xEF))
+            .WithMedium(Color.FromRgb(0x21, 0x43, 0x65), Color.FromRgb(0xBA, 0xDC, 0xFE))
+            .WithMore(Color.FromRgb(0x31, 0x41, 0x59), Color.FromRgb(0x27, 0x18, 0x28));
+
+        var html = Html(new Text("x", color: token));
+
+        html.Should().Contain("color: #123456", "a mail has one palette, the Standard light one (#2480)")
+            .And.NotContainAny("#214365", "#314159", "#abcdef", "#badcfe", "#271828");
     }
 
     [Fact]
@@ -497,15 +505,13 @@ public class EmailSecondWaveTests
 
     [Fact]
     public void TheNodeLevelItalicFlagSlants()
-        => Html(new Text("x", TypeRole.BodyM) { Italic = true }).Should().Contain("font-style: italic");
+        => Html(new Text("x", TypeRole.BodyM, italic: true)).Should().Contain("font-style: italic");
 
     [Fact]
     public void ARunsSizeOverrideIsItsOwn()
     {
-        var text = new Text("")
-        {
-            Spans = [new TextRun("code") { Mono = true, StyleOverride = new TypeStyle(13.5f, 20, FontWeight.Regular, 0, 1f) }],
-        };
+        var text = new Text("",
+            spans: [new TextRun("code") { Mono = true, StyleOverride = new TypeStyle(13.5f, 20, FontWeight.Regular, 0, 1f) }]);
 
         Html(text).Should().Contain("font-size: 13.5px");
     }
@@ -569,7 +575,7 @@ public class EmailSecondWaveTests
     [Fact]
     public void ALinkAroundLinkedRunsRefusesToNestAnchors()
     {
-        var text = new Text("") { Spans = [new TextRun("inner") { Destination = "https://example.com/a" }] };
+        var text = new Text("", spans: [new TextRun("inner") { Destination = "https://example.com/a" }]);
         var act = () => Html(new Link("https://example.com/b", text));
 
         act.Should().Throw<NotSupportedException>().WithMessage("*nest*");
@@ -603,10 +609,8 @@ public class EmailSecondWaveTests
     [Fact]
     public void ALinkedRunKeepsItsAddressInPlainText()
     {
-        var text = new Text("")
-        {
-            Spans = [new TextRun("Reset your password") { Destination = "https://example.com/reset" }],
-        };
+        var text = new Text("",
+            spans: [new TextRun("Reset your password") { Destination = "https://example.com/reset" }]);
 
         EmailRenderer.Render(text, Theme).PlainText
             .Should().Contain("Reset your password (https://example.com/reset)");
@@ -624,10 +628,8 @@ public class EmailThirdWaveTests
     [Fact]
     public void GradientInkIsFencedNotApproximated()
     {
-        var act = () => Html(new Text("Hero", TypeRole.Heading)
-        {
-            Gradient = new LinearGradient(Theme.Colors(Variant.Primary).Base, Theme.Colors(Variant.Info).Base),
-        });
+        var act = () => Html(new Text("Hero", TypeRole.Heading,
+            gradient: new LinearGradient(Theme.Colors(Variant.Primary).Base, Theme.Colors(Variant.Info).Base)));
 
         // A solid stand-in would be a different ink nobody chose.
         act.Should().Throw<NotSupportedException>().WithMessage("*Gradient*");

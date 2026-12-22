@@ -18,7 +18,7 @@ public class CodeBlockRowsTests
 {
     private static RealizeResult Settle(VisualNode root)
     {
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, 600, 800)
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, 600, 800)
         {
             TextRasterizer = new FixedWidthRasterizer(),
         };

@@ -60,9 +60,10 @@ public class PhoneLinkQueriesTests
     }
 
     /// <summary>
-    /// Android: one VIEW intent per scheme under <c>queries</c>, the web's two first, because every
-    /// app's policy hands those over and resolving them answers "nothing" too when they are not
-    /// listed. The app's own schemes are not there: an app always sees itself.
+    /// Android: one VIEW intent per scheme under <c>queries</c>, the web's two and the map's first,
+    /// because every app's policy hands the web's over, the shell opens a place in the map with
+    /// <c>geo</c> (#916), and resolving them answers "nothing" too when they are not listed. The app's
+    /// own schemes are not there: an app always sees itself.
     /// </summary>
     [Fact]
     public void AnAndroidAppMayAskAboutTheWeb_AndWhatItOpens()
@@ -74,7 +75,7 @@ public class PhoneLinkQueriesTests
 
             AndroidQueries.Write(Declaring, manifest);
 
-            Queried(manifest).Should().Equal("http", "https", "mailto", "tel");
+            Queried(manifest).Should().Equal("http", "https", "geo", "mailto", "tel");
         }
         finally
         {
@@ -83,7 +84,7 @@ public class PhoneLinkQueriesTests
     }
 
     [Fact]
-    public void AnAndroidAppThatOpensNothingMore_StillAsksAboutTheWeb()
+    public void AnAndroidAppThatOpensNothingMore_StillAsksAboutTheWebAndTheMap()
     {
         var directory = Scratch();
         try
@@ -92,7 +93,7 @@ public class PhoneLinkQueriesTests
 
             AndroidQueries.Write(DeclaringNothing, manifest);
 
-            Queried(manifest).Should().Equal("http", "https");
+            Queried(manifest).Should().Equal("http", "https", "geo");
         }
         finally
         {

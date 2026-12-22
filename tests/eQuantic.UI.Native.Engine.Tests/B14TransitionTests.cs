@@ -34,8 +34,8 @@ public class B14TransitionTests
         public TransitionClock Clock { get; } = new();
 
         public RealizeResult Draw(VisualNode root, float timeMs, bool reducedMotion = false) =>
-            PhotonRealizer.Realize(root, 1000, 100, PhotonTheme.Instance, ThemeMode.Light, ContrastLevel.Standard,
-                new DisplayListBuilder(), timeMs: timeMs, reducedMotion: reducedMotion, owner: Owner,
+            PhotonRealizer.Realize(root, 1000, 100, PhotonTheme.Instance, TestSettings.Light with { ReducedMotion = reducedMotion },
+                new DisplayListBuilder(), timeMs: timeMs, owner: Owner,
                 transitions: Clock);
     }
 

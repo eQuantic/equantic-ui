@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ColorToken } from './value-types';
 import { Text } from './vocabulary';
 import { lowerVisualNode } from './lowering';
 import type { ColorTokenValue, VisualNodeValue } from './nodes';
@@ -10,10 +11,7 @@ import type { ColorTokenValue, VisualNodeValue } from './nodes';
  * so a span on one side and an h2 on the other is a replaced subtree at best and a silently
  * different document at worst.
  */
-const textPrimary: ColorTokenValue = {
-  light: { r: 0x17, g: 0x1b, b: 0x21, a: 255 },
-  dark: { r: 0xf2, g: 0xf4, b: 0xf7, a: 255 },
-};
+const textPrimary: ColorTokenValue = new ColorToken({ r: 0x17, g: 0x1b, b: 0x21, a: 255 }, { r: 0xf2, g: 0xf4, b: 0xf7, a: 255 });
 const ctx = { textPrimary };
 
 const tagOf = (node: unknown): string => (node as { tag: string }).tag;
@@ -57,7 +55,7 @@ describe('heading outline', () => {
     expect(viaAlignSlot).toThrow(RangeError);
 
     const viaTrailingConfig = () =>
-      new Text('Nope', 'bodyL', null, 0, 'start', false, false, null, 0, { headingLevel: 7 });
+      new Text('Nope', 'bodyL', null, 0, 'start', false, false, null, 0, false, false, null, null, null, { headingLevel: 7 });
     expect(viaTrailingConfig).toThrow(RangeError);
   });
 

@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Components;
@@ -110,9 +112,7 @@ public sealed class Tabs : StatelessComponent
         // tablist pattern, same family as the SegmentedControl's radio-group twin.
         if (OnSelect is null || Labels.Count == 0) return row;
         var count = Labels.Count;
-        return new Adjustable(row, direction => OnSelect((Selected + direction + count) % count))
-        {
-            Role = AdjustableRole.Tablist,
-        };
+        return new Adjustable(row, direction => OnSelect((Selected + direction + count) % count),
+            role: AdjustableRole.Tablist);
     }
 }

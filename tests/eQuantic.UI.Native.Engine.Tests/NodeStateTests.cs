@@ -72,7 +72,7 @@ public class NodeStateTests
 
     private static PhotonHost Open(UiComponent root)
     {
-        var host = new PhotonHost(root, PhotonTheme.Instance, ThemeMode.Light, Width, Height) { SmoothScroll = false };
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.Light, Width, Height) { SmoothScroll = false };
         host.RenderFrame(new DisplayListBuilder());
         return host;
     }
@@ -164,17 +164,47 @@ public class NodeStateTests
         clock.Advance(48).Should().BeFalse();
     }
 
+    /// <summary>A fling carries on what a finger began, and only the finger's move says where the view stands: a view
+    /// nothing moved took 0 for it, whatever offset its node gives it (#2631).</summary>
+    [Fact]
+    public void AViewNothingMoved_HasNoFlingToCarryOn()
+    {
+        var view = new ComponentBoundary().StructuralOwner()
+            .Build(new Box(new BoxStyle(), List()), new ComponentContext(PhotonTheme.Instance), 400f, rebuildAll: true)
+            .ChildAt(0)!;
+        var clock = new ScrollClock();
+
+        clock.Fling(view, 2, 600).Should().BeFalse();
+        ScrollClock.OffsetOf(view).Should().BeNull("nothing moved it");
+    }
+
+    /// <summary>A notch against the end a view already stands at sends it nowhere: it writes nothing on the view and
+    /// lists no glide, so no frame is asked for.</summary>
+    [Fact]
+    public void ANotchThatMovesNothing_WritesNothing()
+    {
+        var view = new ComponentBoundary().StructuralOwner()
+            .Build(new Box(new BoxStyle(), List()), new ComponentContext(PhotonTheme.Instance), 400f, rebuildAll: true)
+            .ChildAt(0)!;
+        var clock = new ScrollClock();
+
+        clock.ScrollBy(view, 100, 600, fallback: 600).Should().BeFalse();
+        ScrollClock.OffsetOf(view).Should().BeNull("nothing moved it");
+        clock.Advance(0);
+        clock.Advance(16).Should().BeFalse();
+    }
+
     // ---- a drag ----------------------------------------------------------------------------------
 
     [Fact]
     public void ADraggableReplacedWhileItGlidesBack_IsDrawnAtItsRest()
     {
         var keyed = new Keyed(key => new Box(new BoxStyle { Width = SizeValue.Fill, Height = SizeValue.Fill },
-            new Draggable(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 60 }))
+            new Draggable(new Box(new BoxStyle { Width = SizeValue.Fill, Height = 60 }),
+                axis: DragAxis.Horizontal,
+                min: -96,
+                max: 96)
             {
-                Axis = DragAxis.Horizontal,
-                Min = -96,
-                Max = 96,
                 Key = key,
             }));
         var host = Open(keyed);
@@ -266,12 +296,10 @@ public class NodeStateTests
     [Fact]
     public void AnOverlayThatCloses_ShowsItsPresencesExitInTheFrameItClosed()
     {
-        var open = new Overlay(Shown(FirstColor)) { Motion = TransitionSpec.Of(StyleChannels.Opacity, Motion.State) };
-        var closed = new Overlay(Shown(FirstColor))
-        {
-            Motion = TransitionSpec.Of(StyleChannels.Opacity, Motion.State),
-            Open = false,
-        };
+        var open = new Overlay(Shown(FirstColor), motion: TransitionSpec.Of(StyleChannels.Opacity, Motion.State));
+        var closed = new Overlay(Shown(FirstColor),
+            motion: TransitionSpec.Of(StyleChannels.Opacity, Motion.State),
+            open: false);
         var keyed = new Keyed(key => key == "a" ? open : closed);
         var host = Open(keyed);
         host.RenderFrame(new DisplayListBuilder(), 1000);
@@ -335,8 +363,8 @@ public class NodeStateTests
         var keyed = new Keyed(key =>
         {
             var page = new Stack();
-            page.Add(new Overlay(Shown(FirstColor)) { Motion = motion, Open = key == "a" });
-            page.Add(new Overlay(Shown(SecondColor)) { Motion = motion, Open = key == "a" });
+            page.Add(new Overlay(Shown(FirstColor), motion: motion, open: key == "a"));
+            page.Add(new Overlay(Shown(SecondColor), motion: motion, open: key == "a"));
             return page;
         });
         var host = Open(keyed);

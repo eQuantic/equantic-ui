@@ -60,4 +60,16 @@ public static class AppleAppearance
             ? ContrastLevel.More
             : ContrastLevel.Standard;
     }
+
+    /// <summary>
+    /// Whether the person asked macOS for less motion: Reduce Motion, under Accessibility, Display,
+    /// which <c>NSWorkspace</c> reports as <c>accessibilityDisplayShouldReduceMotion</c> (#499). A
+    /// platform fact like the contrast, never stated by the app. False where there is no workspace to
+    /// ask, which is iOS, where the view controller asks <c>UIAccessibility</c> instead.
+    /// </summary>
+    public static bool ReducedMotion()
+    {
+        var workspace = Send(objc_getClass("NSWorkspace"), Sel("sharedWorkspace"));
+        return workspace != IntPtr.Zero && SendBool(workspace, Sel("accessibilityDisplayShouldReduceMotion"));
+    }
 }

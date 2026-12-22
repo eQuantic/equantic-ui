@@ -35,7 +35,7 @@ export class Switch extends StatelessComponent {
         let travel = Math.fround(Math.fround(width - knob) - Math.fround(inset * 2));
         let track = new Box(new BoxStyle({ width: width, height: height, background: trackFill, cornerRadius: new CornerRadii(theme.shape('full')) }));
         let thumb = new Box(new BoxStyle({ width: knob, height: knob, background: slot?.thumbFill ?? theme.surface, cornerRadius: new CornerRadii(theme.shape('full')), elevation: slot?.switchThumbElevation ?? 1 }));
-        let draggableThumb = this.disabled ? thumb : new Draggable(thumb, (offset: number) => this.release(offset, travel), { axis: 'horizontal', min: this.on ? -travel : 0, max: this.on ? 0 : travel });
+        let draggableThumb = this.disabled ? thumb : new Draggable(thumb, (offset: number) => this.release(offset, travel), 'horizontal', this.on ? -travel : 0, this.on ? 0 : travel);
         let stack = new Stack();
         stack.add(track);
         stack.add(this.on ? new Positioned(draggableThumb, inset, inset) : new Positioned(draggableThumb, inset, null, null, inset));

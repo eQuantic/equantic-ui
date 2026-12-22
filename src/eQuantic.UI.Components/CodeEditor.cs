@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using eQuantic.UI.Code;
 using eQuantic.UI.Primitives;
 
@@ -855,10 +858,10 @@ public sealed class CodeEditor : StatefulComponent
             FillViewport = true,
             // How wide it turned out to be, handed back to the block so the code is never narrower
             // than the space you can click in.
-            OnViewportChanged = width =>
+            OnViewportChanged = viewport =>
             {
-                if (MathF.Abs(width - _viewportWidth) < 1) return;
-                SetState(() => _viewportWidth = width);
+                if (MathF.Abs(viewport.Width - _viewportWidth) < 1) return;
+                SetState(() => _viewportWidth = viewport.Width);
             },
             // How far it slid, which only the completion list and the card read: a rebuild while either
             // shows, and otherwise a number kept for when one opens.
@@ -913,10 +916,10 @@ public sealed class CodeEditor : StatefulComponent
                 },
                 // Where the editor asks the code to scroll to: a line centred, the view given back (#1083).
                 Request = editor.VerticalScroll,
-                OnViewportChanged = height =>
+                OnViewportChanged = viewport =>
                 {
-                    if (MathF.Abs(height - _viewport) < 1) return;
-                    SetState(() => _viewport = height);
+                    if (MathF.Abs(viewport.Height - _viewport) < 1) return;
+                    SetState(() => _viewport = viewport.Height);
                 },
             });
         }
@@ -1087,13 +1090,11 @@ public sealed class CodeEditor : StatefulComponent
 
         var row = new Row(gap: Space.S2) { Cross = CrossAlign.Center };
         row.Add(new Box(new BoxStyle { Width = 168 }, new TextEntry(_findText,
-            value => SetState(() => _findText = value))
-        {
-            Placeholder = SdkStrings.Find,
-            Label = SdkStrings.Find,
-            Autofocus = true,
-            OnSubmit = () => Step(true),
-        }));
+            value => SetState(() => _findText = value),
+            label: SdkStrings.Find,
+            placeholder: SdkStrings.Find,
+            onSubmit: () => Step(true),
+            autofocus: true)));
         row.Add(new Text(matches.Count == 0 ? (_findText.Length == 0 ? "" : "0") : $"{index}/{matches.Count}",
             TypeRole.LabelSmall, theme.TextMuted, maxLines: 1)
         {

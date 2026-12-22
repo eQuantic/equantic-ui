@@ -34,7 +34,7 @@ public class DragItemDescriptionTests
             zone.Add(new DropZone(off, "closed", _ => { }, words) { Enabled = false });
             zone.Add(new DragItem(Block("a"), "a"));
             zone.Add(new DragItem(Block("b"), "b") { Enabled = false });
-            zone.Add(new DragItem(new TextEntry("", _ => { }) { Label = "Note" }, "note"));
+            zone.Add(new DragItem(new TextEntry("", _ => { }, label: "Note"), "note"));
 
             var page = new Column(gap: 8);
             page.Add(new DragItem(Block("loose"), "loose"));
@@ -47,7 +47,7 @@ public class DragItemDescriptionTests
 
     private static Dictionary<string, SemanticNode> Read(ZoneAnnouncements? words)
     {
-        var host = new PhotonHost(new Page(words), PhotonTheme.Instance, ThemeMode.Light, 400, 600);
+        var host = new PhotonHost(new Page(words), PhotonTheme.Instance, TestSettings.Light, 400, 600);
         host.RenderFrame(new DisplayListBuilder(), 0);
         return host.Semantics().Where(node => node.Label.Length > 0).GroupBy(node => node.Label)
             .ToDictionary(group => group.Key, group => group.First());

@@ -35,7 +35,7 @@ public class BlockStretchTests
     }
 
     private static LayoutNode Realize(VisualNode root, float width = 400, float height = 200) =>
-        PhotonRealizer.Realize(root, width, height, PhotonTheme.Instance, ThemeMode.Light, ContrastLevel.Standard,
+        PhotonRealizer.Realize(root, width, height, PhotonTheme.Instance, TestSettings.Light,
             new DisplayListBuilder()).Root;
 
     [Fact]
@@ -85,7 +85,7 @@ public class BlockStretchTests
     public void AStepperReading_CentresInsideItsMinWidthCell()
     {
         var hugging = new Row(gap: 0) { Cross = CrossAlign.Start };
-        hugging.Add(new Stepper(3, _ => { }) { Min = 1, Max = 9, Label = "Quantity" });
+        hugging.Add(new Stepper(3, _ => { }, min: 1, max: 9, label: "Quantity"));
 
         var root = Realize(hugging);
         var cell = Find(root, n => n.Source is Box { Style.MinWidth: > 0 } box && box.Child is Row);

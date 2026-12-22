@@ -15,7 +15,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// </summary>
 public class SheetSurfaceOffersTests
 {
-    private static PhotonHost Host(VisualNode root) => new(root, PhotonTheme.Instance, ThemeMode.Light, 600, 400);
+    private static PhotonHost Host(VisualNode root) => new(root, PhotonTheme.Instance, TestSettings.Light, 600, 400);
 
     /// <summary>A sheet editing B2, its surface offering two options over its grid at (100, 60) and a note under
     /// them, a press on an option recorded.</summary>
@@ -165,12 +165,10 @@ public class SheetSurfaceOffersTests
             {
                 Label = "Formula bar",
             };
-            return new Anchored(new Box(new BoxStyle { Width = SizeValue.Fixed(240) }, field), list)
-            {
-                Open = true,
-                PanelRole = AnchorPanelRole.Listbox,
-                ActiveIndex = _active,
-            };
+            return new Anchored(new Box(new BoxStyle { Width = SizeValue.Fixed(240) }, field), list,
+                open: true,
+                panelRole: AnchorPanelRole.Listbox,
+                activeIndex: _active);
         }
     }
 

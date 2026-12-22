@@ -25,17 +25,18 @@ internal sealed class UiaSettingsPage : StatefulComponent
         page.Add(new Text("Settings", TypeRole.BodyM) { HeadingLevel = 1 });
         page.Add(new Pressable(new Text("Agree", TypeRole.Label), () => SetState(() => _agreed = !_agreed))
             { Label = "Agree", Role = PressableRole.Checkbox, Selected = _agreed });
-        page.Add(new TextEntry("Ada", _ => { }) { Label = "Name" });
+        page.Add(new TextEntry("Ada", _ => { }, label: "Name"));
         page.Add(new Adjustable(new Text("Volume", TypeRole.Label),
-                step => SetState(() => _volume = Math.Clamp(_volume + step, 0, 10)))
-            { Label = "Volume", Value = new RangeValue(_volume, 0, 10) });
+                step => SetState(() => _volume = Math.Clamp(_volume + step, 0, 10)),
+            value: new RangeValue(_volume, 0, 10),
+            label: "Volume"));
         page.Add(new Pressable(new Text("More", TypeRole.Label), () => SetState(() => _open = !_open))
             { Label = "More", Expanded = _open });
         page.Add(_saved
             ? new Pressable(new Text("Saved", TypeRole.Label), () => { }) { Label = "Saved", Expanded = false }
             : new Pressable(new Text("Save", TypeRole.Label), () => { }) { Label = "Save" });
         // A password's field, last so the stops before it keep their order (#2256).
-        page.Add(new TextEntry("1234", _ => { }) { Label = "PIN", Obscure = true });
+        page.Add(new TextEntry("1234", _ => { }, label: "PIN", obscure: true));
         return page;
     }
 }

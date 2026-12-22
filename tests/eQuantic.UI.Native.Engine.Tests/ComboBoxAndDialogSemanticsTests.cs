@@ -28,7 +28,7 @@ public class ComboBoxAndDialogSemanticsTests
 
     private static PhotonHost Render(VisualNode root)
     {
-        var host = new PhotonHost(root, Theme, ThemeMode.Light, 400, 600);
+        var host = new PhotonHost(root, Theme, TestSettings.Light, 400, 600);
         host.RenderFrame(new DisplayListBuilder());
         return host;
     }
@@ -81,10 +81,8 @@ public class ComboBoxAndDialogSemanticsTests
     public void ASelect_IsAComboBoxNamedByItsTitle_WithItsChoiceAsItsValue(string title, string? semanticLabel, bool hidden,
         string named, bool drawn)
     {
-        var host = Render(new Select(["Lisbon", "Porto"], 0, _ => { }, title: title, semanticLabel: semanticLabel)
-        {
-            TitleHidden = hidden,
-        });
+        var host = Render(new Select(["Lisbon", "Porto"], 0, _ => { }, title: title, semanticLabel: semanticLabel,
+            titleHidden: hidden));
 
         var stops = host.Semantics();
         stops.Where(stop => stop.Role == SemanticRole.StaticText).Select(stop => stop.Label).Should()
@@ -100,7 +98,8 @@ public class ComboBoxAndDialogSemanticsTests
 
         // The web draws the same: the text the realized page holds, beside the name the parity suite compares.
         using var web = new ComponentTester(Theme, width: 400);
-        web.Pump(new Select(["Lisbon", "Porto"], 0, _ => { }, title: title, semanticLabel: semanticLabel) { TitleHidden = hidden });
+        web.Pump(new Select(["Lisbon", "Porto"], 0, _ => { }, title: title, semanticLabel: semanticLabel,
+            titleHidden: hidden));
         var drawnOnTheWeb = System.Text.RegularExpressions.Regex.Matches(web.Html, ">([^<]+)<").Select(match => match.Groups[1].Value)
             .Where(text => text != "Lisbon").ToList();
         if (drawn) drawnOnTheWeb.Should().Equal([title], "the web draws the title above the field too");
@@ -179,16 +178,12 @@ public class ComboBoxAndDialogSemanticsTests
     [Fact]
     public void AnExcludedParagraphIsReadOnlyWhenARunLinks()
     {
-        var linked = new Text("", TypeRole.BodyM)
-        {
-            ExcludeFromSemantics = true,
-            Spans = [new TextRun("See "), new TextRun("terms") { Destination = "/terms" }],
-        };
-        var unlinked = new Text("", TypeRole.BodyM)
-        {
-            ExcludeFromSemantics = true,
-            Spans = [new TextRun("See "), new TextRun("terms")],
-        };
+        var linked = new Text("", TypeRole.BodyM,
+            excludeFromSemantics: true,
+            spans: [new TextRun("See "), new TextRun("terms") { Destination = "/terms" }]);
+        var unlinked = new Text("", TypeRole.BodyM,
+            excludeFromSemantics: true,
+            spans: [new TextRun("See "), new TextRun("terms")]);
 
         Render(linked).Semantics().Should().Contain(node => node.Role == SemanticRole.StaticText)
             .And.Contain(node => node.Role == SemanticRole.Link);
@@ -226,7 +221,7 @@ public class ComboBoxAndDialogSemanticsTests
         static VisualNode Control()
         {
             var row = new Row(gap: 4);
-            row.Add(new Text("Shipping", TypeRole.Caption) { ExcludeFromSemantics = true });
+            row.Add(new Text("Shipping", TypeRole.Caption, excludeFromSemantics: true));
             row.Add(new Text("Free", TypeRole.BodyM));
             return new Pressable(row, () => { });
         }
@@ -293,7 +288,7 @@ public class ComboBoxAndDialogSemanticsTests
     {
         var page = new Column(gap: Space.S2) { Width = SizeValue.Fill };
         page.Add(new Text("Cards", TypeRole.Title));
-        page.Add(new Overlay(new Text("Are you sure?", TypeRole.BodyM)) { Label = "Confirm" });
+        page.Add(new Overlay(new Text("Are you sure?", TypeRole.BodyM), label: "Confirm"));
 
         var semantics = Render(page).Semantics();
 
@@ -347,13 +342,13 @@ public class ComboBoxAndDialogSemanticsTests
     {
         var list = new Text("the list", TypeRole.BodyM);
 
-        var asComponent = Render(new Anchored(new Button("Pick"), list) { PanelRole = AnchorPanelRole.Listbox });
+        var asComponent = Render(new Anchored(new Button("Pick"), list, panelRole: AnchorPanelRole.Listbox));
         asComponent.Semantics().Should().ContainSingle(node => node.Role == SemanticRole.ComboBox)
             .Which.Value.Should().Be("Pick");
 
         var sized = new Box(new BoxStyle { Width = 200 },
             new Pressable(new Text("Size", TypeRole.Label), () => { }) { Expanded = false });
-        var wrapped = Render(new Anchored(sized, list) { PanelRole = AnchorPanelRole.Listbox });
+        var wrapped = Render(new Anchored(sized, list, panelRole: AnchorPanelRole.Listbox));
         wrapped.Semantics().Should().ContainSingle()
             .Which.Should().Match<SemanticNode>(field => field.Role == SemanticRole.ComboBox && field.Value == "Size",
                 "a box that only sizes the trigger is not what a reader meets in its place");
@@ -361,16 +356,18 @@ public class ComboBoxAndDialogSemanticsTests
         var row = new Row(gap: Space.S2);
         row.Add(new Pressable(new Text("A", TypeRole.Label), () => { }));
         row.Add(new Pressable(new Text("B", TypeRole.Label), () => { }));
-        var inside = Render(new Anchored(row, list) { PanelRole = AnchorPanelRole.Listbox });
+        var inside = Render(new Anchored(row, list, panelRole: AnchorPanelRole.Listbox));
         inside.Semantics().Select(node => node.Role).Should().Equal([SemanticRole.Button, SemanticRole.Button]);
 
         var menu = Render(new Anchored(new Pressable(new Text("Menu", TypeRole.Label), () => { }) { Expanded = false },
-            list) { PanelRole = AnchorPanelRole.Menu });
+            list,
+            panelRole: AnchorPanelRole.Menu));
         menu.Semantics().Should().ContainSingle().Which.Role.Should().Be(SemanticRole.Button);
 
         var tipped = Render(new Anchored(
             new Tooltip(new Pressable(new Text("Size", TypeRole.Label), () => { }) { Expanded = false }, "Choose a size"),
-            list) { PanelRole = AnchorPanelRole.Listbox });
+            list,
+            panelRole: AnchorPanelRole.Listbox));
         tipped.Semantics().Should().ContainSingle(node => node.Role == SemanticRole.ComboBox,
             "a tooltip's own Anchored hangs no panel a reader walks into, so it wraps the trigger like a box");
     }
@@ -380,10 +377,10 @@ public class ComboBoxAndDialogSemanticsTests
     [Fact]
     public void ADisabledSelectAndTimePickerStayComboBoxesThatSayTheyAreDisabled()
     {
-        Render(new Select(["Lisbon", "Porto"], 0, _ => { }) { Disabled = true }).Semantics().Should().ContainSingle()
+        Render(new Select(["Lisbon", "Porto"], 0, _ => { }, disabled: true)).Semantics().Should().ContainSingle()
             .Which.Should().Match<SemanticNode>(field => field.Role == SemanticRole.ComboBox
                 && field.Disabled && field.Expanded == false && field.Label == "" && field.Value == "Lisbon");
-        Render(new TimePicker(new TimeOnly(9, 30), _ => { }, semanticLabel: "Arrival") { Disabled = true }).Semantics()
+        Render(new TimePicker(new TimeOnly(9, 30), _ => { }, semanticLabel: "Arrival", disabled: true)).Semantics()
             .Should().ContainSingle(node => node.Role == SemanticRole.ComboBox)
             .Which.Should().Match<SemanticNode>(field => field.Disabled && field.Label == "Arrival");
     }
@@ -399,7 +396,8 @@ public class ComboBoxAndDialogSemanticsTests
         var list = new Text("the list", TypeRole.BodyM);
         var host = Render(new Anchored(
             new Pressable(new Text("Brazil", TypeRole.Label), () => { }) { Label = "Country", Expanded = false },
-            list) { PanelRole = AnchorPanelRole.Listbox });
+            list,
+            panelRole: AnchorPanelRole.Listbox));
 
         host.Semantics().Should().ContainSingle()
             .Which.Should().Match<SemanticNode>(field => field.Role == SemanticRole.ComboBox

@@ -72,9 +72,10 @@ internal static class Boxing
     }
 
     /// <summary>
-    /// The unboxing to <paramref name="type"/>: an enum asks the box for its member, and a primitive value type
-    /// (a number, a bool, a char) for what a box of its type holds, a box of any other type refused. Null where
-    /// the target is neither, which a box never reaches.
+    /// The unboxing to <paramref name="type"/>: an enum asks the box for its member, a primitive value type (a
+    /// number, a bool, a char) for what a box of its type holds, a box of any other type and a value that cannot be
+    /// one refused, and a struct or a record struct of the app's, whose twin is a class, for an instance of it
+    /// (#2488). Null where the target is none of them, which the value passes through as it is.
     /// </summary>
     internal static JsExpr? Unbox(ITypeSymbol? type, JsExpr value, ConversionContext context)
     {
@@ -89,6 +90,16 @@ internal static class Boxing
             return nullable
                 ? JsExpr.Call(JsExpr.Identifier(Eq.EnumUnbox), value, shape, name, JsExpr.Literal("true"))
                 : JsExpr.Call(JsExpr.Identifier(Eq.EnumUnbox), value, shape, name);
+        }
+        // A struct of the app's is an instance of its twin's class, which `instanceof` reads, as a type pattern reads it.
+        if (underlying is INamedTypeSymbol { TypeKind: TypeKind.Struct } structType && PatternConverter.IsAJsClass(structType))
+        {
+            context.UsedHelpers.Add(Eq.Import);
+            var twin = JsExpr.Identifier(structType.IntroduceTwin(context));
+            var structName = JsExpr.Literal(JsStringLiteral.Quote(NameOf(structType)));
+            return nullable
+                ? JsExpr.Call(JsExpr.Identifier(Eq.UnboxTo), value, twin, structName, JsExpr.Literal("true"))
+                : JsExpr.Call(JsExpr.Identifier(Eq.UnboxTo), value, twin, structName);
         }
         if (underlying?.SpecialType is not (SpecialType.System_Boolean or SpecialType.System_Char or SpecialType.System_SByte
             or SpecialType.System_Byte or SpecialType.System_Int16 or SpecialType.System_UInt16 or SpecialType.System_Int32

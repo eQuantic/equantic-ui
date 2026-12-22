@@ -17,13 +17,17 @@ import { SortPlacement$pickUpTravel } from '../shared/components/SortPlacement$p
 import { SortPlacement$tilt } from '../shared/components/SortPlacement$tilt';
 import { SortPlacement$tiltMax } from '../shared/components/SortPlacement$tiltMax';
 import { SortPlacement$tiltRestMs } from '../shared/components/SortPlacement$tiltRestMs';
+import { renderPending, scheduleRenderFlush } from '../core/render-scheduler';
+import { afterWrite } from '../shared/after-write';
 import { num, tokenValue } from '../shared/css-values';
 import { FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE } from '../shared/face-stacks';
+import { SPACE_STEPS, spaceVariable } from '../shared/space-steps';
 import { getPhotonTheme } from '../shared/photon-context';
 import type { SortableTheme } from '../shared/theme-slots';
 import type { ClickGuards } from './click-guard';
 import { followPointer, pointerDownDelegate } from './pointer-gesture';
 import { holdShortcuts } from './shortcuts';
+import { reducedMotion } from '../utils/reduced-motion';
 
 /** What can hold a field the item's own pointer belongs to. */
 export const FIELD = 'input, textarea, select, [contenteditable="true"], [contenteditable=""]';
@@ -70,8 +74,9 @@ export function lift(item: HTMLElement, look: SortableTheme, marks: readonly str
     transition: 'rotate 0.1s ease-out',
   });
   // The face variables too, which the mono text and the named faces inside read where they are used: a section's
-  // scope declares them on an element above the item (#2300), and outside it they would read the document's.
-  for (const variable of [FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE]) {
+  // scope declares them on an element above the item (#2300), and outside it they would read the document's. The
+  // spacing variables the same (#2448): a step the item's gap and padding are written with is the section's rung.
+  for (const variable of [FONT_FAMILY_VARIABLE, FONT_MONO_VARIABLE, ...SPACE_STEPS.map(spaceVariable)]) {
     const value = inherited.getPropertyValue(variable).trim();
     if (value) copy.style.setProperty(variable, value);
   }
@@ -143,11 +148,6 @@ export function holdSpaceRelease(host: Document): { pressed(): void; end(): void
       if (!held) host.removeEventListener('keyup', keyup, true);
     },
   };
-}
-
-/** Whether the person asked for less motion, in which case nothing leans. */
-export function prefersReducedMotion(): boolean {
-  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 /** The nearest element at or above a list that scrolls. */
@@ -325,7 +325,8 @@ export function carryByPointer<Drop>(
   let pointer: Pointer = { x: down.clientX, y: down.clientY };
   let frame = 0;
   let movedAt = performance.now();
-  const leans = !prefersReducedMotion();
+  // Nothing leans where the person asked for less motion: the frame's answer (#499).
+  const leans = !reducedMotion();
   const scrollers = new Map<HTMLElement, HTMLElement | null>();
 
   /** Where the item would land under the pointer, and reported when it moves. */
@@ -503,18 +504,34 @@ export class KeyboardCarry {
 
 /**
  * The app builds the item where it went, perhaps as a new element: the keyboard follows it there. The item is the one
- * marked `mark` with its id, and the first control inside it, or itself, takes the focus.
+ * marked `mark` with its id, and the first control inside it, or itself, takes the focus. It does so after the write
+ * the move asked for, as a focus node's request is applied after the write that follows it (#1829, #2392): read
+ * before it, the document still held the element the write replaces.
+ *
+ * `kept` is a carry the app builds again while the item is carried, or after it is put back (#2123): at every place
+ * a zone reports, an app may build the item anew, as a week that draws where the item would land does, and the
+ * focus fell to the page with the element that held it. Kept, the item takes the focus back only when the focus is
+ * on nothing, and the view stays where it is: a key that ends the carry and moves on (Tab) moves from the item, and
+ * a press that ends it keeps what it pressed.
  */
-export function followItem(mark: string, id: string): void {
-  requestAnimationFrame(() =>
-    requestAnimationFrame(() => {
+export function followItem(mark: string, id: string, kept = false): void {
+  const follow = (): void => {
+    // A render asked for and not yet written: the item is followed once it is.
+    if (renderPending()) {
+      scheduleRenderFlush(follow);
+      return;
+    }
+    afterWrite(() => {
+      const active = document.activeElement;
+      if (kept && active !== null && active !== document.body && active !== document.documentElement) return;
       const moved = Array.from(document.querySelectorAll<HTMLElement>(`[${mark}]`)).find(
         (element) => element.getAttribute(mark) === id,
       );
       const focusable = moved?.matches('[tabindex], button, a, input, select, textarea')
         ? moved
         : moved?.querySelector<HTMLElement>('[tabindex], button, a, input, select, textarea');
-      focusable?.focus({ preventScroll: false });
-    }),
-  );
+      focusable?.focus({ preventScroll: kept });
+    });
+  };
+  queueMicrotask(follow);
 }

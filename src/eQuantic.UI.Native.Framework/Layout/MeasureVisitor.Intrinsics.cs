@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using eQuantic.UI.Native.Engine;
 using eQuantic.UI.Primitives;
 
@@ -62,6 +63,8 @@ internal sealed partial class MeasureVisitor
             wrapper.IsLayoutTransparent() ? MinContentWidth(wrapper.Child, element?.ChildAt(0), ctx) : 0,
         // What the component's element BUILT, as measure reads it: intrinsic sizing used to build
         // a third time without reconciling, so a stateful child's floor was a fresh instance's.
+        // A value that moves floors at the child it last built, as a component floors at what it built (#1559).
+        AnimatedBuilder => element?.ChildAt(0) is { } shown ? MinContentWidth(shown.Configuration, shown, ctx) : 0,
         UiComponent component => element is ComponentElement { } built && built.ChildAt(0) is { } subtree
             ? MinContentWidth(subtree.Configuration, subtree, ctx)
             : throw new InvalidOperationException(
@@ -166,7 +169,7 @@ internal sealed partial class MeasureVisitor
     private static (float Floor, float Insets)? ColumnFloor(LayoutNode item)
     {
         var node = item;
-        while (node.Source is UiComponent or InView or InFlow or Presence or Shortcut or Simulated
+        while (node.Source is UiComponent or AnimatedBuilder or InView or InFlow or Presence or Shortcut or Simulated
                && node.Children.Count > 0)
             node = node.Children[0];
         return node.Source switch
@@ -204,36 +207,47 @@ internal sealed partial class MeasureVisitor
     };
 
     /// <summary>
-    /// The <see cref="Positioned"/> a Stack child resolves to, THROUGH any components in between.
+    /// What stands at a position, through the components and the moving values that built it and the arm the
+    /// window resolves an AdaptiveNode to (spec S6), with its own element, and nothing of it measured: the
+    /// element tree holds what a component built, and a moving value shows its child here for the frame.
     /// <para>
-    /// `Positioned` is a contract with the parent — like a flex weight, it means nothing anywhere
-    /// else — and asking `child is Positioned` missed the moment one came out of a component. The
-    /// child then took the ordinary aligned path: a corner button laid out at the stack's origin
-    /// instead of its corner, silently, on both targets.
-    /// </para>
-    /// <para>
-    /// Read from the MEASURED tree rather than by rebuilding: the build already happened, through
-    /// the instance store, and building a second time would hand back a different instance.
-    /// </para>
-    /// <para>
-    /// The measured node is asked FIRST, because it can already be the Positioned when the child is
-    /// not one: an AdaptiveNode measures as the arm its window resolves (spec S6). Walking only
-    /// through components, a Positioned arm was laid out at the stack's alignment (#671).
+    /// A <see cref="Positioned"/> is a contract with the parent, like a flex weight, and means nothing
+    /// anywhere else: asked of the child as it was written, one that came out of a component took the ordinary
+    /// aligned path, and a corner button was laid out at the stack's origin instead of its corner, on both
+    /// targets.
     /// </para>
     /// </summary>
-    private Positioned? PositionedOf(VisualNode child, LayoutNode measured)
+    private static (VisualNode Node, Element? At) BuiltAt(VisualNode node, Element? at, LayoutContext ctx)
     {
-        if (child is Positioned direct) return direct;
-
-        var node = measured;
-        // Bounded: a component wrapping a component wrapping one is ordinary; a cycle is not.
-        for (var hops = 0; hops <= 8; hops++)
+        while (true)
         {
-            if (node.Source is Positioned found) return found;
-            if (node.Source is not UiComponent || node.Children.Count != 1) return null;
-            node = node.Children[0];
+            switch (node)
+            {
+                case AdaptiveNode adaptive:
+                    (node, at) = (ctx.ArmOf(adaptive), at?.ChildAt(ctx.ArmSlotOf(adaptive)));
+                    break;
+                case AnimatedBuilder animated:
+                    (node, at) = (ShowAnimated(animated, ctx, at), at?.ChildAt(0));
+                    break;
+                case UiComponent when at?.ChildAt(0) is { } built:
+                    (node, at) = (built.Configuration, built);
+                    break;
+                default:
+                    return (node, at);
+            }
         }
-        return null;
+    }
+
+    /// <summary>The node <see cref="SizedBy"/> will answer for what stands at a position, before it is measured:
+    /// what a parent asks when the room it hands down depends on what the child is.</summary>
+    private static VisualNode SizedAs(VisualNode node, Element? at, LayoutContext ctx)
+    {
+        while (true)
+        {
+            (node, at) = BuiltAt(node, at, ctx);
+            if (!IsSizedByAWrittenChild(node, out var inside)) return node;
+            (node, at) = (inside, at?.ChildAt(0));
+        }
     }
 
     private (float X, float Y) AlignOffset(Alignment align, float slackW, float slackH)
@@ -291,7 +305,8 @@ internal sealed partial class MeasureVisitor
     /// <summary>
     /// The node whose declared size a measured child IS: the child, or, through a node that takes
     /// its child's size (a transparent wrapper, an <see cref="Anchored"/>, a component, which is what
-    /// it builds), the node inside it. That is the FIRST one: a <see cref="CodeSurface"/> holds its
+    /// it builds, a value for a subtree, such as a <see cref="Theme"/>, which the web writes on its child's
+    /// own element), the node inside it. That is the FIRST one: a <see cref="CodeSurface"/> holds its
     /// options and its notes after the child that sizes it, and they take no part in its size.
     /// <para>
     /// It walks the MEASURED tree, so the size classifier is asked of what was laid out rather than
@@ -306,11 +321,34 @@ internal sealed partial class MeasureVisitor
     internal static LayoutNode SizedBy(LayoutNode measured)
     {
         var node = measured;
-        while (node.Children.Count > 0
-               && (node.Source is Anchored or UiComponent
-                   || node.Source is SingleChildNode wrapper && wrapper.IsLayoutTransparent()))
-            node = node.Children[0];
+        while (node.Children.Count > 0 && IsSizedByItsChild(node.Source)) node = node.Children[0];
         return node;
+    }
+
+    /// <summary>Whether a measured node is the size of its first child, which is what <see cref="SizedBy"/>
+    /// walks: one that was written with that child, or one that built it.</summary>
+    private static bool IsSizedByItsChild(VisualNode node) =>
+        node is UiComponent or AnimatedBuilder || IsSizedByAWrittenChild(node, out _);
+
+    /// <summary>Whether a node is the size of a child it was written with, and which child that is. The node's KIND
+    /// answers the first, never what it holds.</summary>
+    private static bool IsSizedByAWrittenChild(VisualNode node, [NotNullWhen(true)] out VisualNode? child)
+    {
+        switch (node)
+        {
+            case Anchored anchored:
+                child = anchored.Anchor;
+                return true;
+            case InheritedComponent inherited:
+                child = inherited.Child;
+                return true;
+            case SingleChildNode wrapper when wrapper.IsLayoutTransparent():
+                child = wrapper.Child;
+                return true;
+            default:
+                child = null;
+                return false;
+        }
     }
 
     /// <summary>

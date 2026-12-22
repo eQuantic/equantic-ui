@@ -35,10 +35,19 @@
 //                     beside the PNG), at the same bound, so a list that stands a few pixels off fails in both its pixels
 //                     and its box, named.
 //
+// What the machine would decide for the browser is stated to it instead (Conditions, below): the pointer, which sets how
+// dense the page is, and the rasterizer. The run asks Chrome whether it took both and fails naming the one it did not (#2412).
+//
+// Every wait on the browser and on the dashboard is bounded and named (#2402): Chrome opening DevTools, its socket, each
+// command's answer (a navigation, a capture, a script), a page loading or settling. A wait that runs out fails the run
+// naming it and the time it was given, and so does the run's own limit, which a run slow at every wait reaches before
+// the CI step's. Each picture is written the moment it is taken, so a run cut short leaves what the browser had drawn.
+//
 // usage: dotnet run scripts/check-cross-target-goldens.cs [-- --out <dir>] [--url <base>]
 //   --url    compare a dashboard already served there instead of starting one
-//   --out    where the pictures go on a failure (default obj/cross-target-goldens)
-//   --self-check   only try the comparison on a picture it must refuse, which every run does first; no browser
+//   --out    where every picture the browser draws goes, with the diff of each that fails (default obj/cross-target-goldens)
+//   --self-check   only try the comparison on a picture it must refuse, and a wait on one that never ends, which every
+//                  run does first; no browser
 // Needs Google Chrome (EQ_CHROME names another one) and the dashboard built (dotnet build samples/DefaultUIDashboard).
 #:property PublishAot=false
 using System.Buffers.Binary;
@@ -96,6 +105,26 @@ const int ViewportWidth = 1600;
 const int ViewportHeight = 4000;
 // The slabs, each held as the hero is, with its own edge bound.
 string[] Slabs = ["azulejo-quote", "azulejo-pre-registration", "azulejo-get-started"];
+// The run's own limit, which a run slow at every wait reaches before the CI step's 10 minutes (#2402): the step measured
+// 17 to 29 seconds whole on the macOS runner it had until #2412, building this program included, and the longest single
+// wait is the dashboard's first answer, 3 minutes.
+var RunLimit = TimeSpan.FromMinutes(5);
+
+// What the machine would otherwise decide, stated to Chrome, so the scenes are drawn alike on a Mac with a display and a
+// GPU and on a CI runner with neither (#2412). Both were measured on the first Linux run, where six scenes of eleven failed:
+//   the pointer      the page is as dense as its pointer asks (a mouse: compact), and a machine with no mouse reports none,
+//                    so the lists were set at 13 where the goldens, and a Mac, set them at 11.5;
+//   the rasterizer   Chrome rasterizes on the GPU where it has one and in software where it has none, and the software
+//                    one covers the arc of a rounded corner up to 58/255 away from the goldens, five times a slab's bound.
+//                    SwiftShader is Chrome's own GPU in software, so both machines take the GPU's path. Every scene is then
+//                    within its bound on both, the slabs at 7/255 on the Mac, which draws with Skia's Graphite, and at 10/255
+//                    on the runner, which draws with its Ganesh.
+string[] Conditions =
+[
+    // A fine pointer that hovers: Blink's PointerType 4 and HoverType 2.
+    "--blink-settings=primaryPointerType=4,availablePointerTypes=4,primaryHoverType=2,availableHoverTypes=2",
+    "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--enable-gpu-rasterization",
+];
 
 string? url = null;
 string? outDir = null;
@@ -128,8 +157,9 @@ var failures = new List<string>();
 
 // The comparison is tried on the picture it must refuse before it judges the browser's, since an instrument that was
 // only ever run on pictures it passes is right in every condition anyone tried and wrong in the one it exists for
-// (docs/PROVING.md, 4).
+// (docs/PROVING.md, 4). The same holds for the waits: one on work that never ends must fail, by name, at its bound.
 CheckTheComparisonRefusesAScenePassedByMasking();
+await CheckAWaitThatNeverEndsFailsNamed();
 if (failures.Count > 0)
 {
     foreach (var failure in failures) Console.WriteLine($"::error::{failure}");
@@ -137,12 +167,20 @@ if (failures.Count > 0)
 }
 if (selfCheckOnly)
 {
-    Console.WriteLine("The comparison refuses a scene whose every pixel is masked, and passes a picture identical to its golden.");
+    Console.WriteLine("The comparison refuses a scene whose every pixel is masked, and passes a picture identical to its golden. "
+        + "A wait on work that never ends fails at its bound, and at the run's, naming the wait.");
     return 0;
 }
 
+var waits = new Waits(RunLimit);
 try
 {
+    // A picture left by an earlier run would pass for one this run took.
+    if (Directory.Exists(outDir))
+        foreach (var stale in Directory.EnumerateFiles(outDir, "*.png")
+            .Where(file => file.EndsWith(".browser.png", StringComparison.Ordinal) || file.EndsWith(".diff.png", StringComparison.Ordinal)))
+            File.Delete(stale);
+
     if (url is null)
     {
         var port = FreePort();
@@ -150,18 +188,29 @@ try
         server = Serve(port);
     }
     await WaitForAnswer($"{url}/azulejo", TimeSpan.FromMinutes(3));
+    Say($"the dashboard answers at {url}");
 
-    (chrome, page) = await OpenBrowser();
+    (chrome, page, var devtools) = await OpenBrowser();
     // The viewport's size; its device scale is the one the browser was started with (0 leaves it).
-    await page.Send("Emulation.setDeviceMetricsOverride", new { width = ViewportWidth, height = ViewportHeight, deviceScaleFactor = 0, mobile = false });
-    await page.Send("Page.enable");
-    await page.Send("Page.navigate", new { url = $"{url}/azulejo" });
+    await page.Send("Emulation.setDeviceMetricsOverride", new { width = ViewportWidth, height = ViewportHeight, deviceScaleFactor = 0, mobile = false },
+        "the viewport's size");
+    await page.Send("Page.enable", null, "the page's events");
+    await page.Send("Page.navigate", new { url = $"{url}/azulejo" }, "the navigation to /azulejo");
     var scenes = string.Join(" && ", new[] { "fade-probe", "azulejo-hero" }.Concat(Slabs)
         .Select(scene => $"!!document.getElementById('{scene}')"));
-    await Until(async () => await page.Evaluate($"document.readyState === 'complete' && {scenes}")
-        is JsonValue loaded && loaded.GetValue<bool>(), TimeSpan.FromMinutes(1), "/azulejo did not load");
+    await Until(async () => await page.Evaluate($"document.readyState === 'complete' && {scenes}", "whether /azulejo has loaded")
+        is JsonValue loaded && loaded.GetValue<bool>(), TimeSpan.FromMinutes(1), "/azulejo to load with every scene");
     // Two frames after the load, so what the page drew is on the surface the capture reads.
-    await page.Evaluate("new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))", awaitPromise: true);
+    await page.Evaluate("new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))",
+        "two frames after /azulejo loaded", awaitPromise: true);
+    // The page's density follows the pointer (see Conditions), so a browser that lost the setting fails here and not as
+    // lists set in a larger face.
+    if (await page.Evaluate("matchMedia('(pointer: fine)').matches", "whether it has a fine pointer")
+        is not JsonValue fine || !fine.GetValue<bool>())
+        throw new InvalidOperationException("Chrome reports no fine pointer, so the page is at a finger's density and the goldens "
+            + "at a mouse's: --blink-settings no longer sets it");
+    await RequireGpuPath(devtools);
+    Say("/azulejo loaded");
 
     var probe = await Photograph(page, "fade-probe");
     Compare("fade-probe", probe, Golden("fade-probe"), alpha: true, edge: ProbeTolerance);
@@ -199,10 +248,13 @@ Image Golden(string scene)
 }
 
 // The scene's element, photographed at its own rectangle. A scene placed on a fraction of a pixel would be compared
-// half a pixel off, which says nothing about the mask, so that is a failure of its own.
-async Task<Image> Photograph(Cdp cdp, string scene)
+// half a pixel off, which says nothing about the mask, so that is a failure of its own. The picture is written as
+// <name>.browser.png the moment it is taken, so a run that a later wait cuts short still leaves it.
+async Task<Image> Photograph(Cdp cdp, string scene, string? name = null)
 {
-    var box = (await cdp.Evaluate($"(() => {{ const r = document.getElementById('{scene}').getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }})()"))!
+    name ??= scene;
+    var box = (await cdp.Evaluate($"(() => {{ const r = document.getElementById('{scene}').getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }})()",
+            $"the box of {scene}"))!
         .AsArray().Select(v => v!.GetValue<double>()).ToArray();
     if (box.Any(v => Math.Abs(v - Math.Round(v)) > 1e-6))
         throw new InvalidOperationException($"{scene}: the page placed it at ({string.Join(", ", box)}), not on whole pixels");
@@ -214,9 +266,18 @@ async Task<Image> Photograph(Cdp cdp, string scene)
         format = "png",
         fromSurface = true,
         clip = new { x = box[0], y = box[1], width = box[2], height = box[3], scale = 1 },
-    });
-    return Png.Decode(Convert.FromBase64String(shot["data"]!.GetValue<string>()));
+    }, $"the capture of {name}");
+    var png = Convert.FromBase64String(shot["data"]!.GetValue<string>());
+    Directory.CreateDirectory(outDir);
+    var path = Path.Combine(outDir, name + ".browser.png");
+    File.WriteAllBytes(path, png);
+    Say($"photographed {name}: {path}");
+    return Png.Decode(png);
 }
+
+// A line of the run's progress, timed from its start, so a log cut short says how far the run got.
+void Say(string what) =>
+    Console.WriteLine($"[{waits.Elapsed.TotalSeconds.ToString("F1", CultureInfo.InvariantCulture),6}s] {what}");
 
 void Compare(string scene, Image web, Image golden, bool alpha, int edge, bool[]? ignored = null,
     int tolerance = HeroTolerance, double share = HeroShare, int big = 0, double bigShare = 0)
@@ -315,6 +376,34 @@ void CheckTheComparisonRefusesAScenePassedByMasking()
     if (!passed) failures.Add("The comparison refused a picture identical to its golden.");
 }
 
+// A wait on work that never ends fails at its own bound, naming the wait and the time it was given, and at the run's
+// limit when that comes first, naming the wait and the limit: one that held instead is the hang this run must never be
+// (#2402). The bounds are a tenth of a second here, and the check itself is held to five seconds, so a wait that does
+// hang fails this check rather than hanging it.
+async Task CheckAWaitThatNeverEndsFailsNamed()
+{
+    // Work that ends neither by itself nor when its token is cancelled, as a browser that stopped answering.
+    var never = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously).Task;
+    var tenth = TimeSpan.FromMilliseconds(100);
+
+    async Task<string> FailureOf(Waits bounds, TimeSpan limit)
+    {
+        var waited = Task.Run(async () =>
+        {
+            try { await bounds.For("a wait that never ends", limit, _ => never); return "it ended"; }
+            catch (TimeoutException ex) { return ex.Message; }
+        });
+        return await Task.WhenAny(waited, Task.Delay(TimeSpan.FromSeconds(5))) == waited ? await waited : "it held 5s";
+    }
+
+    var own = await FailureOf(new Waits(TimeSpan.FromMinutes(1)), tenth);
+    if (own != "Gave up waiting 0.1s for a wait that never ends")
+        failures.Add($"A wait on work that never ends did not fail at its 0.1s naming it: {own}.");
+    var run = await FailureOf(new Waits(tenth), TimeSpan.FromMinutes(1));
+    if (run != "Gave up waiting for a wait that never ends: the run's 0.1s ran out")
+        failures.Add($"A wait on work that never ends did not fail at the run's 0.1s naming it: {run}.");
+}
+
 // ---- the sheet's formula scenes -----------------------------------------------------------------
 
 // Opens /sheet-goldens in the colour scheme asked for and waits until the page has settled: the face loaded, every scene
@@ -322,8 +411,10 @@ void CheckTheComparisonRefusesAScenePassedByMasking()
 // that answer a list and a hint do it a few frames after the page is built.
 async Task OpenSheetGoldens(bool dark)
 {
-    await page!.Send("Emulation.setEmulatedMedia", new { features = new[] { new { name = "prefers-color-scheme", value = dark ? "dark" : "light" } } });
-    await page.Send("Page.navigate", new { url = $"{url}/sheet-goldens" });
+    var scheme = dark ? "dark" : "light";
+    await page!.Send("Emulation.setEmulatedMedia", new { features = new[] { new { name = "prefers-color-scheme", value = scheme } } },
+        $"the {scheme} colour scheme");
+    await page.Send("Page.navigate", new { url = $"{url}/sheet-goldens" }, "the navigation to /sheet-goldens");
     var ids = string.Join(",", SheetScenes.Select(scene => $"'{scene}'"));
     var snapshot = $$"""
         (() => {
@@ -338,21 +429,24 @@ async Task OpenSheetGoldens(bool dark)
         })()
         """;
     string? before = null;
-    var stable = 0;
-    var clock = Stopwatch.StartNew();
-    while (stable < 5)
+    await waits.For($"/sheet-goldens to settle in the {scheme}", TimeSpan.FromSeconds(60), async token =>
     {
-        if (clock.Elapsed > TimeSpan.FromSeconds(60))
-            throw new TimeoutException($"/sheet-goldens did not settle in 60s (last: {before})");
-        await Task.Delay(200);
-        var now = (await page.Evaluate(snapshot))?.GetValue<string>() ?? "";
-        var state = JsonNode.Parse(now)!;
-        if (!state["there"]!.GetValue<bool>() || state["face"]!.GetValue<string>() != "loaded") { stable = 0; before = now; continue; }
-        stable = now == before ? stable + 1 : 0;
-        before = now;
-    }
+        var stable = 0;
+        while (stable < 5)
+        {
+            await Task.Delay(200, token);
+            var now = (await page.Evaluate(snapshot, "the state of /sheet-goldens"))?.GetValue<string>() ?? "";
+            var state = JsonNode.Parse(now)!;
+            if (!state["there"]!.GetValue<bool>() || state["face"]!.GetValue<string>() != "loaded") { stable = 0; before = now; continue; }
+            stable = now == before ? stable + 1 : 0;
+            before = now;
+        }
+        return true;
+    }, said: () => before ?? "nothing read yet");
     // Two frames more, so what the page drew is on the surface the capture reads.
-    await page.Evaluate("new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))", awaitPromise: true);
+    await page.Evaluate("new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))",
+        $"two frames after /sheet-goldens settled in the {scheme}", awaitPromise: true);
+    Say($"/sheet-goldens settled in the {scheme}");
 }
 
 async Task CheckSheetScenes()
@@ -367,7 +461,7 @@ async Task CheckSheetScenes()
 // One scene against its golden: the pixels outside the text boxes, and then the text boxes.
 async Task CompareSheetScene(string id, string golden, bool dark)
 {
-    var web = await Photograph(page!, id);
+    var web = await Photograph(page!, id, golden);
     var picture = Golden(golden);
     var boxes = ReadTextBoxes(golden);
     var runs = await TextRunsOf(id);
@@ -439,7 +533,7 @@ async Task<TextBox[]> TextRunsOf(string id)
             return [r.x - origin.x, r.y - origin.y, r.width, r.height, run.textContent, run.getClientRects().length > 0 && r.width > 0];
           });
         })()
-        """);
+        """, $"the text runs of {id}");
     return runs!.AsArray().Select(run => run!.AsArray()).Select(r => new TextBox(r[0]!.GetValue<double>(), r[1]!.GetValue<double>(),
         r[2]!.GetValue<double>(), r[3]!.GetValue<double>(), r[4]!.GetValue<string>(), r[5]!.GetValue<bool>())).ToArray();
 }
@@ -528,10 +622,10 @@ async Task WaitForAnswer(string address, TimeSpan limit)
             throw new InvalidOperationException($"the dashboard exited with code {server.ExitCode} before it answered");
         try { return (await http.GetAsync(address)).StatusCode == HttpStatusCode.OK; }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { return false; }
-    }, limit, $"{address} did not answer");
+    }, limit, $"{address} to answer");
 }
 
-async Task<(Process, Cdp)> OpenBrowser()
+async Task<(Process, Cdp, int)> OpenBrowser()
 {
     var executable = Environment.GetEnvironmentVariable("EQ_CHROME")
         ?? (OperatingSystem.IsMacOS() ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" : "google-chrome");
@@ -543,7 +637,7 @@ async Task<(Process, Cdp)> OpenBrowser()
         // The device scale is the browser's own, so a border of half a pixel is one device pixel as on a screen of that
         // density: the emulated scale of DevTools lays the page out at 1 and rounds such a border up to a whole one.
         $"--force-device-scale-factor={DeviceScale}",
-        $"--window-size={ViewportWidth},{ViewportHeight}", "about:blank" })
+        $"--window-size={ViewportWidth},{ViewportHeight}" }.Concat(Conditions).Append("about:blank"))
         start.ArgumentList.Add(argument);
     var process = Process.Start(start) ?? throw new InvalidOperationException($"{executable} did not start");
     // Until it is handed back, the browser is this method's to stop: a failure on the way (DevTools never listening,
@@ -557,13 +651,26 @@ async Task<(Process, Cdp)> OpenBrowser()
         process.BeginOutputReadLine();
         // Chrome writes the port it took to its profile once DevTools listens.
         var portFile = Path.Combine(profile, "DevToolsActivePort");
-        await Until(() => Task.FromResult(File.Exists(portFile) && File.ReadAllLines(portFile).Length > 0),
-            TimeSpan.FromSeconds(30), "Chrome did not open DevTools");
+        await Until(() => process.HasExited
+                ? throw new InvalidOperationException($"Chrome exited with code {process.ExitCode} before it opened DevTools")
+                : Task.FromResult(File.Exists(portFile) && File.ReadAllLines(portFile).Length > 0),
+            TimeSpan.FromSeconds(30), "Chrome to open DevTools");
         var devtools = int.Parse(File.ReadAllLines(portFile)[0], CultureInfo.InvariantCulture);
-        using var http = new HttpClient();
-        var targets = JsonNode.Parse(await http.GetStringAsync($"http://127.0.0.1:{devtools}/json/list"))!.AsArray();
-        var socket = targets.First(t => t!["type"]!.GetValue<string>() == "page")!["webSocketDebuggerUrl"]!.GetValue<string>();
-        return (process, await Cdp.Connect(new Uri(socket)));
+        Say($"Chrome opened DevTools on port {devtools}");
+        // The page to drive, once DevTools lists it: each ask is bounded too, since a listening port is not an answer.
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+        string? socket = null;
+        await Until(async () =>
+        {
+            try
+            {
+                var targets = JsonNode.Parse(await http.GetStringAsync($"http://127.0.0.1:{devtools}/json/list"))!.AsArray();
+                socket = targets.FirstOrDefault(t => t!["type"]!.GetValue<string>() == "page")?["webSocketDebuggerUrl"]?.GetValue<string>();
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { }
+            return socket is not null;
+        }, TimeSpan.FromSeconds(30), "Chrome to list a page to drive");
+        return (process, await Cdp.Connect(new Uri(socket!), waits), devtools);
     }
     catch
     {
@@ -572,15 +679,34 @@ async Task<(Process, Cdp)> OpenBrowser()
     }
 }
 
-static async Task Until(Func<Task<bool>> condition, TimeSpan limit, string failure)
+// Asks Chrome itself how it rasterizes, and fails naming it when it is not on the GPU's path, where the bounds were measured:
+// a flag Chrome stopped reading, or a machine it refuses the GPU path on, would otherwise be read as a scene that moved.
+// Asked once a page has been drawn, when the process that draws it is up.
+async Task RequireGpuPath(int devtools)
 {
-    var clock = Stopwatch.StartNew();
-    while (!await condition())
-    {
-        if (clock.Elapsed > limit) throw new TimeoutException($"{failure} in {limit.TotalSeconds:F0}s");
-        await Task.Delay(100);
-    }
+    using var http = new HttpClient();
+    var version = await waits.For("Chrome to name its browser's socket", TimeSpan.FromSeconds(30),
+        token => http.GetStringAsync($"http://127.0.0.1:{devtools}/json/version", token));
+    var browser = JsonNode.Parse(version)!["webSocketDebuggerUrl"]!;
+    await using var cdp = await Cdp.Connect(new Uri(browser.GetValue<string>()), waits);
+    var gpu = (await cdp.Send("SystemInfo.getInfo", null, "which rasterizer it draws with"))["gpu"]!;
+    string State(string feature) => gpu["featureStatus"]?[feature]?.GetValue<string>() ?? "not said";
+    var drawsWith = $"rasterization {State("rasterization")}, compositing {State("gpu_compositing")}, Graphite {State("skia_graphite")}, "
+        + $"on {gpu["auxAttributes"]?["glRenderer"]?.GetValue<string>() ?? "no renderer"}";
+    // Both: with the compositor in software the page is drawn in software too, whatever the first one says.
+    if (!State("rasterization").StartsWith("enabled", StringComparison.Ordinal)
+        || !State("gpu_compositing").StartsWith("enabled", StringComparison.Ordinal))
+        throw new InvalidOperationException($"Chrome draws with {drawsWith}: the bounds are measured on its GPU path, and in "
+            + "software it covers the arc of a rounded corner up to 58/255 away from the goldens");
+    Say($"Chrome draws with {drawsWith}");
 }
+
+// Asks again every tenth of a second until the condition holds, as one of the run's waits: bounded, and named when it runs out.
+Task Until(Func<Task<bool>> condition, TimeSpan limit, string what) => waits.For(what, limit, async token =>
+{
+    while (!await condition()) await Task.Delay(100, token);
+    return true;
+});
 
 static int FreePort()
 {
@@ -723,40 +849,123 @@ static class Png
 }
 
 /// <summary>
-/// Enough of the DevTools Protocol to drive one page: a command and its answer. The same client
-/// <c>measure-edit-to-view.cs</c> carries: a file-based program on the SDK <c>global.json</c> allows reads one file.
+/// Every wait the run makes on the browser and on the dashboard, each bounded and named (#2402). A wait that runs out
+/// fails saying which it was and how long it was given, and the run's own limit bounds them all together, so a run slow
+/// at every wait, each just inside its own bound, still ends, naming the wait it was in. The CI step's limit bounds what
+/// the run cannot, building this program included.
+/// </summary>
+sealed class Waits(TimeSpan runLimit)
+{
+    private readonly Stopwatch _clock = Stopwatch.StartNew();
+
+    /// <summary>How long the run has taken so far.</summary>
+    public TimeSpan Elapsed => _clock.Elapsed;
+
+    /// <summary>
+    /// The work's result, or a <see cref="TimeoutException"/> naming <paramref name="what"/> once its bound runs out:
+    /// <paramref name="limit"/>, or what is left of the run's limit when that is less. The work is handed a token that
+    /// is cancelled then, and the wait ends at the bound whether or not the work heeds it. <paramref name="said"/>, when
+    /// given, adds what the work last saw.
+    /// </summary>
+    public async Task<T> For<T>(string what, TimeSpan limit, Func<CancellationToken, Task<T>> work, Func<string>? said = null)
+    {
+        var left = runLimit - _clock.Elapsed;
+        var ranOut = left < limit
+            ? $"Gave up waiting for {what}: the run's {Seconds(runLimit)} ran out"
+            : $"Gave up waiting {Seconds(limit)} for {what}";
+        if (left <= TimeSpan.Zero) throw new TimeoutException(ranOut);
+        using var bound = new CancellationTokenSource(left < limit ? left : limit);
+        try
+        {
+            return await work(bound.Token).WaitAsync(bound.Token);
+        }
+        catch (OperationCanceledException) when (bound.IsCancellationRequested)
+        {
+            throw new TimeoutException(said is null ? ranOut : $"{ranOut} (last: {said()})");
+        }
+    }
+
+    private static string Seconds(TimeSpan time) => time.TotalSeconds.ToString("0.#", CultureInfo.InvariantCulture) + "s";
+}
+
+/// <summary>
+/// Enough of the DevTools Protocol to drive one page: a command and its answer, each a wait of the run's, bounded and named
+/// (<see cref="Waits"/>). A socket that closes fails every command still waiting, by name, rather than leaving it to its
+/// bound. <c>measure-edit-to-view.cs</c> carries the client this one came from: a file-based program on the SDK
+/// <c>global.json</c> allows reads one file.
 /// </summary>
 sealed class Cdp : IAsyncDisposable
 {
+    // How long Chrome has to accept the socket, and to answer a command: the whole run takes 17 to 29 seconds on the
+    // macOS runner, so an answer a minute late is one that is not coming.
+    private static readonly TimeSpan Connecting = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan Answer = TimeSpan.FromSeconds(60);
+
     private readonly ClientWebSocket _socket = new();
-    private readonly ConcurrentDictionary<int, TaskCompletionSource<JsonNode>> _pending = new();
+    private readonly ConcurrentDictionary<int, (TaskCompletionSource<JsonNode> Answer, string What)> _pending = new();
     private readonly CancellationTokenSource _closing = new();
+    private readonly Waits _waits;
     private Task? _reading;
     private int _next;
 
-    public static async Task<Cdp> Connect(Uri endpoint)
+    private Cdp(Waits waits) => _waits = waits;
+
+    public static async Task<Cdp> Connect(Uri endpoint, Waits waits)
     {
-        var cdp = new Cdp();
-        await cdp._socket.ConnectAsync(endpoint, CancellationToken.None);
+        var cdp = new Cdp(waits);
+        try
+        {
+            await waits.For("Chrome's DevTools socket to connect", Connecting, async token =>
+            {
+                await cdp._socket.ConnectAsync(endpoint, token);
+                return true;
+            });
+        }
+        catch (Exception ex)
+        {
+            cdp._socket.Abort();
+            cdp._socket.Dispose();
+            if (ex is WebSocketException refused)
+                throw new InvalidOperationException($"Chrome's DevTools socket did not connect: {refused.Message}");
+            throw;
+        }
         cdp._reading = cdp.Read();
         return cdp;
     }
 
-    public async Task<JsonNode> Send(string method, object? parameters = null)
+    /// <summary>The answer to a command, <paramref name="what"/> saying what it asks for, in the failure when none comes.</summary>
+    public async Task<JsonNode> Send(string method, object? parameters, string what)
     {
         var id = Interlocked.Increment(ref _next);
+        var asked = $"{what} ({method})";
         var answer = new TaskCompletionSource<JsonNode>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _pending[id] = answer;
-        var message = JsonSerializer.SerializeToUtf8Bytes(new { id, method, @params = parameters ?? new { } });
-        await _socket.SendAsync(message, WebSocketMessageType.Text, true, CancellationToken.None);
-        var result = await answer.Task.WaitAsync(TimeSpan.FromSeconds(60));
-        if (result["error"] is { } error) throw new InvalidOperationException($"{method}: {error.ToJsonString()}");
-        return result["result"]!;
+        _pending[id] = (answer, asked);
+        try
+        {
+            if (_reading is { IsCompleted: true })
+                throw new InvalidOperationException($"Chrome's DevTools socket had closed before the run asked for {asked}");
+            var message = JsonSerializer.SerializeToUtf8Bytes(new { id, method, @params = parameters ?? new { } });
+            var result = await _waits.For($"Chrome to answer {asked}", Answer, async token =>
+            {
+                await _socket.SendAsync(message, WebSocketMessageType.Text, true, token);
+                return await answer.Task;
+            });
+            if (result["error"] is { } error) throw new InvalidOperationException($"{method}: {error.ToJsonString()}");
+            return result["result"]!;
+        }
+        catch (WebSocketException ex)
+        {
+            throw new InvalidOperationException($"Chrome's DevTools socket failed when the run asked for {asked}: {ex.Message}");
+        }
+        finally
+        {
+            _pending.TryRemove(id, out _);
+        }
     }
 
     /// <summary>The value an expression evaluates to in the page's current document, its promise awaited when asked.</summary>
-    public async Task<JsonNode?> Evaluate(string expression, bool awaitPromise = false) =>
-        (await Send("Runtime.evaluate", new { expression, returnByValue = true, awaitPromise }))["result"]?["value"];
+    public async Task<JsonNode?> Evaluate(string expression, string what, bool awaitPromise = false) =>
+        (await Send("Runtime.evaluate", new { expression, returnByValue = true, awaitPromise }, what))["result"]?["value"];
 
     private async Task Read()
     {
@@ -772,19 +981,34 @@ sealed class Cdp : IAsyncDisposable
                 if (!received.EndOfMessage) continue;
                 var node = JsonNode.Parse(message.ToArray());
                 message.SetLength(0);
-                if (node?["id"] is JsonValue id && _pending.TryRemove(id.GetValue<int>(), out var answer)) answer.SetResult(node);
+                if (node?["id"] is JsonValue id && _pending.TryGetValue(id.GetValue<int>(), out var pending)) pending.Answer.TrySetResult(node);
             }
         }
         catch (Exception ex) when (ex is OperationCanceledException or WebSocketException)
         {
             // The page went away with the browser.
         }
+        finally
+        {
+            // Nothing answers a command once the socket is gone: each one still waiting fails now, naming what it asked for.
+            foreach (var (answer, asked) in _pending.Values)
+                answer.TrySetException(new InvalidOperationException($"Chrome's DevTools socket closed before it answered {asked}"));
+        }
     }
 
     public async ValueTask DisposeAsync()
     {
         _closing.Cancel();
-        if (_reading is not null) await _reading;
+        // Aborting ends a receive at once, whatever the browser is doing; the reader then stops on its own.
+        _socket.Abort();
+        if (_reading is not null)
+        {
+            try { await _reading.WaitAsync(TimeSpan.FromSeconds(5)); }
+            catch (Exception ex) when (ex is TimeoutException or JsonException)
+            {
+                // The run is ending, and what failed it was already reported.
+            }
+        }
         _socket.Dispose();
     }
 }
