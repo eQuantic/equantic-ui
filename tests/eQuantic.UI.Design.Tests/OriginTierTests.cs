@@ -54,7 +54,7 @@ public class OriginTierTests
     private static string OriginAt(int line, int column, string path = Path) =>
         $"{path}|{line}:{column}|{line}:{column + 1}";
 
-    private static OriginTier Classify(string origin) => new DesignSession().Classify(Path, Source, origin);
+    private static OriginTier Classify(string origin) => Sessions.AnyPath().Classify(Path, Source, origin);
 
     /// <summary>The line, zero-based, whose text contains <paramref name="fragment"/>.</summary>
     private static int LineOf(string fragment)

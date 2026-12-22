@@ -207,36 +207,47 @@ internal sealed partial class MeasureVisitor
     };
 
     /// <summary>
-    /// The <see cref="Positioned"/> a Stack child resolves to, THROUGH any components in between.
+    /// What stands at a position, through the components and the moving values that built it and the arm the
+    /// window resolves an AdaptiveNode to (spec S6), with its own element, and nothing of it measured: the
+    /// element tree holds what a component built, and a moving value shows its child here for the frame.
     /// <para>
-    /// `Positioned` is a contract with the parent — like a flex weight, it means nothing anywhere
-    /// else — and asking `child is Positioned` missed the moment one came out of a component. The
-    /// child then took the ordinary aligned path: a corner button laid out at the stack's origin
-    /// instead of its corner, silently, on both targets.
-    /// </para>
-    /// <para>
-    /// Read from the MEASURED tree rather than by rebuilding: the build already happened, through
-    /// the instance store, and building a second time would hand back a different instance.
-    /// </para>
-    /// <para>
-    /// The measured node is asked FIRST, because it can already be the Positioned when the child is
-    /// not one: an AdaptiveNode measures as the arm its window resolves (spec S6). Walking only
-    /// through components, a Positioned arm was laid out at the stack's alignment (#671).
+    /// A <see cref="Positioned"/> is a contract with the parent, like a flex weight, and means nothing
+    /// anywhere else: asked of the child as it was written, one that came out of a component took the ordinary
+    /// aligned path, and a corner button was laid out at the stack's origin instead of its corner, on both
+    /// targets.
     /// </para>
     /// </summary>
-    private Positioned? PositionedOf(VisualNode child, LayoutNode measured)
+    private static (VisualNode Node, Element? At) BuiltAt(VisualNode node, Element? at, LayoutContext ctx)
     {
-        if (child is Positioned direct) return direct;
-
-        var node = measured;
-        // Bounded: a component wrapping a component wrapping one is ordinary; a cycle is not.
-        for (var hops = 0; hops <= 8; hops++)
+        while (true)
         {
-            if (node.Source is Positioned found) return found;
-            if (node.Source is not (UiComponent or AnimatedBuilder) || node.Children.Count != 1) return null;
-            node = node.Children[0];
+            switch (node)
+            {
+                case AdaptiveNode adaptive:
+                    (node, at) = (ctx.ArmOf(adaptive), at?.ChildAt(ctx.ArmSlotOf(adaptive)));
+                    break;
+                case AnimatedBuilder animated:
+                    (node, at) = (ShowAnimated(animated, ctx, at), at?.ChildAt(0));
+                    break;
+                case UiComponent when at?.ChildAt(0) is { } built:
+                    (node, at) = (built.Configuration, built);
+                    break;
+                default:
+                    return (node, at);
+            }
         }
-        return null;
+    }
+
+    /// <summary>The node <see cref="SizedBy"/> will answer for what stands at a position, before it is measured:
+    /// what a parent asks when the room it hands down depends on what the child is.</summary>
+    private static VisualNode SizedAs(VisualNode node, Element? at, LayoutContext ctx)
+    {
+        while (true)
+        {
+            (node, at) = BuiltAt(node, at, ctx);
+            if (!IsSizedByAWrittenChild(node, out var inside)) return node;
+            (node, at) = (inside, at?.ChildAt(0));
+        }
     }
 
     private (float X, float Y) AlignOffset(Alignment align, float slackW, float slackH)

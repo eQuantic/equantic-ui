@@ -9,11 +9,17 @@
              user's compiled page, and a Build() that loops forever must take this process down,
              never the host that owns the preview. -->
         <IsPackable>false</IsPackable>
+        <!-- Packed whole under tools/eqphoton/ in eQuantic.UI.Design's package, so its class is written here,
+             as eqc's and eqicon's are. -->
+        <_EqSurface>tool</_EqSurface>
         <OutputType>Exe</OutputType>
         <TargetFramework>net10.0</TargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <AssemblyName>eqphoton</AssemblyName>
+        <!-- The engine runs `dotnet eqphoton.dll`. An apphost is the packing machine's own native program, which the
+             package would carry to every other system. -->
+        <UseAppHost>false</UseAppHost>
         <InvariantGlobalization>true</InvariantGlobalization>
     </PropertyGroup>
 

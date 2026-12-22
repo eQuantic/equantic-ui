@@ -129,6 +129,19 @@ public class ScrollViewTests
         node.Children[0].Children[0].Bounds.Height.Should().Be(80, "and so is the text whose size it takes");
     }
 
+    /// <summary>And through a value for its subtree, which is an attribute of the text's own element on the web.</summary>
+    [Fact]
+    public void ATextUnderAThemeInASidewaysViewportThatFills_IsAsTallAsTheViewport()
+    {
+        var node = Layout(new ScrollView(new Theme(PhotonTheme.Instance, new Primitives.Text("row", TypeRole.BodyM)), ScrollAxis.Horizontal)
+        {
+            Width = SizeValue.Fixed(120), Height = SizeValue.Fixed(80), FillViewport = true,
+        });
+
+        node.Children[0].Bounds.Height.Should().Be(80);
+        node.Children[0].Children[0].Bounds.Height.Should().Be(80, "the text is as tall as the theme around it");
+    }
+
     [Fact]
     public void ASidewaysViewportFilledByItsChild_StretchesItBothWays()
     {
