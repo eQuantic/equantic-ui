@@ -1,7 +1,7 @@
 # eqc BCL surface audit — the coverage DENOMINATOR, one verdict per probed member.
 # native = a strategy mapped it to plain JS · eq = routed through a $eq compat helper
 # fenced:EQxxxx = refused with that diagnostic · invalid-probe = the probe itself doesn't compile
-# totals: eq=386 · fenced=106 · invalid-probe=6 · native=535
+# totals: eq=386 · fenced=122 · invalid-probe=6 · native=577
 fenced:EQ2004  Array.MaxLength
 native         Boolean.CompareTo(Boolean)
 native         Boolean.CompareTo(Object)
@@ -501,6 +501,19 @@ eq             Enumerable.UnionBy/2
 eq             Enumerable.Where/1
 eq             Enumerable.Zip/1
 eq             Enumerable.Zip/2
+fenced:EQ2006  Group.Captures
+fenced:EQ2006  Group.Index
+fenced:EQ2006  Group.Length
+fenced:EQ2006  Group.Name
+fenced:EQ2006  Group.Success
+fenced:EQ2006  Group.Value
+native         GroupCollection.ContainsKey(String)
+native         GroupCollection.Count
+fenced:EQ1004  GroupCollection.IsReadOnly
+fenced:EQ1004  GroupCollection.IsSynchronized
+native         GroupCollection.Keys
+fenced:EQ1004  GroupCollection.SyncRoot
+native         GroupCollection.Values
 fenced:EQ1004  Guid.AllBitsSet
 fenced:EQ2004  Guid.CompareTo(Guid)
 fenced:EQ2004  Guid.CompareTo(Object)
@@ -626,6 +639,19 @@ native         List<Int32>.Slice(Int32,Int32)
 eq             List<Int32>.Sort()
 native         List<Int32>.ToArray()
 native         List<Int32>.TrimExcess()
+fenced:EQ1004  Match.Captures
+native         Match.Groups
+native         Match.Index
+native         Match.Length
+native         Match.Name
+native         Match.NextMatch()
+native         Match.Result(String)
+native         Match.Success
+native         Match.Value
+native         MatchCollection.Count
+fenced:EQ1004  MatchCollection.IsReadOnly
+fenced:EQ1004  MatchCollection.IsSynchronized
+fenced:EQ1004  MatchCollection.SyncRoot
 eq             Math.Abs(Int16)
 native         Math.Acos(Double)
 native         Math.Acosh(Double)
@@ -738,6 +764,38 @@ native         Queue<Int32>.Peek()
 native         Queue<Int32>.ToArray()
 native         Queue<Int32>.TrimExcess()
 native         Queue<Int32>.TrimExcess(Int32)
+fenced:EQ1004  Regex.CacheSize
+native         Regex.Count(String)
+native         Regex.Count(String,String)
+native         Regex.Escape(String)
+native         Regex.GetGroupNames()
+native         Regex.GetGroupNumbers()
+native         Regex.GroupNameFromNumber(Int32)
+native         Regex.GroupNumberFromName(String)
+fenced:EQ1004  Regex.InfiniteMatchTimeout
+native         Regex.IsMatch(String)
+native         Regex.IsMatch(String,Int32)
+native         Regex.IsMatch(String,String)
+native         Regex.Match(String)
+native         Regex.Match(String,Int32)
+native         Regex.Match(String,Int32,Int32)
+native         Regex.Match(String,String)
+fenced:EQ1004  Regex.MatchTimeout
+native         Regex.Matches(String)
+native         Regex.Matches(String,Int32)
+native         Regex.Matches(String,String)
+native         Regex.Options
+native         Regex.Replace(String,String)
+native         Regex.Replace(String,String,Int32)
+native         Regex.Replace(String,String,Int32,Int32)
+native         Regex.Replace(String,String,String)
+native         Regex.RightToLeft
+native         Regex.Split(String)
+native         Regex.Split(String,Int32)
+native         Regex.Split(String,Int32,Int32)
+native         Regex.Split(String,String)
+native         Regex.ToString()
+native         Regex.Unescape(String)
 native         SortedDictionary<String,Int32>.Add(String,Int32)
 native         SortedDictionary<String,Int32>.Clear()
 fenced:EQ2004  SortedDictionary<String,Int32>.Comparer

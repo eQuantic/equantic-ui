@@ -80,7 +80,8 @@ internal static class Indexer
         return declaring.Locations.Any(location => location.IsInSource)
             || declaring.IsTranspiledRuntime()
             || declaring.TwinIsTranspiled()
-            || Types.StringBuilderStrategy.CarriesIndexer(indexer);
+            || Types.StringBuilderStrategy.CarriesIndexer(indexer)
+            || Types.RegexStrategy.CarriesIndexer(indexer);
     }
 
     /// <summary>

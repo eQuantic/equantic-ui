@@ -1,0 +1,15 @@
+#nullable enable
+*REMOVED*eQuantic.UI.Server.ScriptEndpointExtensions
+*REMOVED*static eQuantic.UI.Server.ScriptEndpointExtensions.MapScriptJs(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! path, System.Func<Microsoft.AspNetCore.Http.HttpContext!, string!>! scriptGenerator) -> Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!
+*REMOVED*static eQuantic.UI.Server.ScriptEndpointExtensions.MapScriptJs(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! path, System.Func<string!>! scriptGenerator) -> Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!
+*REMOVED*static eQuantic.UI.Server.UIExtensions.MapPages(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!
+*REMOVED*eQuantic.UI.Server.ServerActionsMiddleware
+*REMOVED*eQuantic.UI.Server.ServerActionsMiddleware.InvokeAsync(Microsoft.AspNetCore.Http.HttpContext! context) -> System.Threading.Tasks.Task!
+*REMOVED*eQuantic.UI.Server.ServerActionsMiddleware.ServerActionsMiddleware(Microsoft.AspNetCore.Http.RequestDelegate! next, eQuantic.UI.Server.IServerActionRegistry! registry, System.IServiceProvider! serviceProvider, eQuantic.UI.Server.Authorization.IServerActionAuthorizationService! authorizationService, eQuantic.UI.Server.UIOptions! options, Microsoft.Extensions.Options.IOptionsMonitor<eQuantic.UI.Server.ServerActionsOptions!>! actions, Microsoft.Extensions.Logging.ILogger<eQuantic.UI.Server.ServerActionsMiddleware!>! logger) -> void
+*REMOVED*static eQuantic.UI.Server.UIExtensions.UseServerActions(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
+*REMOVED*eQuantic.UI.Server.ServerActionRequest
+*REMOVED*eQuantic.UI.Server.ServerActionRequest.ActionId.get -> string!
+*REMOVED*eQuantic.UI.Server.ServerActionRequest.ActionId.set -> void
+*REMOVED*eQuantic.UI.Server.ServerActionRequest.Arguments.get -> System.Text.Json.JsonElement[]?
+*REMOVED*eQuantic.UI.Server.ServerActionRequest.Arguments.set -> void
+*REMOVED*eQuantic.UI.Server.ServerActionRequest.ServerActionRequest() -> void

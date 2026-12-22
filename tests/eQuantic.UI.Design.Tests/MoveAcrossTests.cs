@@ -15,7 +15,7 @@ public sealed class MoveAcrossTests : IDisposable
 {
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "eq-across-" + Guid.NewGuid().ToString("N"));
     private readonly string _probe;
-    private readonly DesignSession _session = new();
+    private readonly DesignSession _session = Sessions.AnyPath();
 
     private const string Source = """
         using eQuantic.UI.Primitives;
