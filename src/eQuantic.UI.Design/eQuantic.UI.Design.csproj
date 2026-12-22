@@ -30,7 +30,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <Content Include="buildTransitive\eQuantic.UI.Design.targets" PackagePath="buildTransitive" />
+        <None Include="buildTransitive\eQuantic.UI.Design.targets" Pack="true" PackagePath="buildTransitive" />
     </ItemGroup>
 
     <PropertyGroup>
