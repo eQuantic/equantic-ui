@@ -301,7 +301,7 @@ internal sealed partial class WebLoweringVisitor
         RealizedElement? hoverPanel = null;
         if (anchored is { DescribesAnchor: true, OpenOnHover: true })
         {
-            hoverPanel = BuildAnchorPanel(anchored);
+            hoverPanel = OutsideTheSlot(() => BuildAnchorPanel(anchored));
             var words = WordsOf(hoverPanel);
             describedBy = words.Length > 0
                 ? $"eq-tip-{StyleAtomizer.Hash(words)}"
@@ -381,7 +381,7 @@ internal sealed partial class WebLoweringVisitor
 
         if (anchored.OpenOnHover)
         {
-            hoverPanel ??= BuildAnchorPanel(anchored);
+            hoverPanel ??= OutsideTheSlot(() => BuildAnchorPanel(anchored));
             if (describedBy is not null)
             {
                 hoverPanel.Role = "tooltip";
@@ -401,7 +401,8 @@ internal sealed partial class WebLoweringVisitor
         // both the dismissal and the page veil.
         var scrimBox = new Box((anchored.ScrimStyle ?? default) with { Width = SizeValue.Fill, Height = SizeValue.Fill });
         if (anchored.OnDismiss is { } dismiss
-            && Lower(new Pressable(scrimBox, dismiss) { Label = "Dismiss" }, horizontalAxis: null, LoweringPath.Scrim) is { } scrim)
+            && OutsideTheSlot(() => Lower(
+                new Pressable(scrimBox, dismiss) { Label = "Dismiss" }, horizontalAxis: null, LoweringPath.Scrim)) is { } scrim)
         {
             scrim.ClassName = string.IsNullOrEmpty(scrim.ClassName)
                 ? "eq-anchor-scrim" : $"{scrim.ClassName} eq-anchor-scrim";
@@ -422,7 +423,7 @@ internal sealed partial class WebLoweringVisitor
             host.Children.Add(scrim);
         }
 
-        var openPanel = BuildAnchorPanel(anchored);
+        var openPanel = OutsideTheSlot(() => BuildAnchorPanel(anchored));
         if (panelId is not null)
         {
             openPanel.Role = anchored.PanelRole switch
@@ -698,6 +699,9 @@ internal sealed partial class WebLoweringVisitor
                 Top = TokenCss.Px(collapses ? pinned.Offset - pinned.CollapseExtent : pinned.Offset),
                 Left = pinned.Float ? "0" : null,
                 Right = pinned.Float ? "0" : null,
+                // As tall as its content, whatever holds it: a sticky box travels inside its parent, and one stretched to
+                // its parent's height, by a Flexible's slot or a row that stretches, has nowhere to go (#2590).
+                Height = pinned.Float ? null : "fit-content",
                 // CHROME, above anything the CONTENT can reach. Plain pinned used to sit at 1, one
                 // step above nothing, which is a number competing with other numbers: a raised card
                 // (elevation carries 1–5 now) or a deep enough stack cell would out-stack the pinned
@@ -1613,6 +1617,11 @@ internal sealed partial class WebLoweringVisitor
         // A ZERO weight takes no share (#680): it keeps its basis, and without one it starts from
         // its content, `auto`. `0%` would size an item that never grows at nothing, where Photon
         // measures the child, as Flutter lets an inflexible child determine its own size.
+        //
+        // The item is a grid of ONE cell, the slot (#2590): a child without a size of its own is stretched to the cell on
+        // both axes and a fixed one keeps its size, as Photon's slot lays them. A block gave its child the width and left
+        // it as tall as its content, and a button or a text hugged on both axes. WebLoweringVisitor.Slot.cs carries the
+        // slot through the wrappers around the child.
         var basis = flexible.Basis > 0 ? TokenCss.Px(flexible.Basis)
             : flexible.Flex == 0 ? "auto"
             : "0%";
@@ -1630,7 +1639,8 @@ internal sealed partial class WebLoweringVisitor
                 MinHeight = horizontalAxis is false ? "0" : null,
             },
         };
-        if (Lower(flexible.Child, horizontalAxis, LoweringPath.Child) is { } child)
+        MakeCell(element.Style);
+        if (LowerSlotted(flexible.Child, horizontalAxis) is { } child)
             element.Children.Add(child);
         return element;
     }

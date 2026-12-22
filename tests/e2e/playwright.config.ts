@@ -30,7 +30,7 @@ export default defineConfig({
     // numbers it reads are Firefox's as well (#1558).
     {
       name: 'firefox',
-      testMatch: /(azulejo|field-guide-collapse)\.spec\.ts/,
+      testMatch: /(azulejo|field-guide-collapse|flexible-shares)\.spec\.ts/,
       use: { ...devices['Desktop Firefox'] },
     },
   ],

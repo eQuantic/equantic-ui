@@ -22,6 +22,8 @@ describe('S7 scroll semantics (C# cross-pin)', () => {
       ),
     );
     expect(style).toContain('position: sticky');
+    // One stretched to its parent's height has nowhere to travel (#2590).
+    expect(style).toContain('height: fit-content');
     expect(style).toContain('top: 8px');
     // Chrome sits on its own plane, above anything the CONTENT can reach (the C# twin pins
     // the same literal). It was 1, which a merely raised card now out-stacks.
