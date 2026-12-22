@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { hydration, open, routesOf } from '../support/pages';
 
 /**
  * Every route of the dashboard sample, loaded first and reached by navigation (#2196).
@@ -14,8 +15,6 @@ import { test, expect, type Page } from '@playwright/test';
  * The suite runs the sample in Production. The same file runs against a Development server by pointing `E2E_PORT` at one.
  */
 
-type Hydration = { hydrated: boolean; routed: string; drewOver: string[]; differences: unknown[] };
-
 /**
  * What three pages do with the server's markup today, each measured the same on `main` before #2196 (147d61f9a) and so not this
  * case's to judge: the count of differences between what the server sent and what the client built (`azulejo`, `recovery-codes`),
@@ -27,21 +26,6 @@ const known: Record<string, { differences?: number; drawsOver?: boolean }> = {
   '/passkeys': { drawsOver: true },
   '/recovery-codes': { differences: 3 },
 };
-
-/** The routes the sample's route table names without a parameter, read the way the browser reads them. */
-async function routesOf(page: Page): Promise<string[]> {
-  await page.goto('/');
-  const routes = await page.evaluate(
-    () => (window as unknown as { __EQ_CONFIG: { routes: { pattern: string }[] } }).__EQ_CONFIG.routes.map((route) => route.pattern),
-  );
-  return routes.filter((pattern) => !pattern.includes('{'));
-}
-
-/** What the page says about what it did with the server's markup, once it has said it. */
-async function hydration(page: Page): Promise<Hydration> {
-  await page.waitForFunction(() => '__EQ_HYDRATION__' in window);
-  return page.evaluate(() => (window as unknown as { __EQ_HYDRATION__: Hydration }).__EQ_HYDRATION__);
-}
 
 /** Everything the page reports as wrong while it loads: errors thrown, console errors, requests that failed or were refused. */
 function watch(page: Page): string[] {
@@ -82,7 +66,7 @@ test.describe('every route of the dashboard', () => {
       const fresh = await page.context().newPage();
       const problems = watch(fresh);
       try {
-        const answer = await fresh.goto(route);
+        const answer = await open(fresh, route);
         const record = await hydration(fresh);
         // The page's own requests after it hydrated (a deferred module, a font) are given a moment to fail.
         await fresh.waitForTimeout(500);
@@ -104,7 +88,7 @@ test.describe('every route of the dashboard', () => {
   test('is reached from the home page by a link, without a reload', async ({ page }) => {
     const routes = await routesOf(page);
     const problems = watch(page);
-    await page.goto('/');
+    await open(page, '/');
     expect((await hydration(page)).hydrated).toBe(true);
     await page.evaluate(() => {
       (window as unknown as { __eqNavProbe: number }).__eqNavProbe = 42;
