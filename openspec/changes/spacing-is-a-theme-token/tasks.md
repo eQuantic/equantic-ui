@@ -100,9 +100,10 @@ list of design.md §4) and with the check against the real thing.
       constructor) green
 - [ ] 2.3 Web lowering, C# and TypeScript twin, of every member in 2.1 and 2.2 through 1.5's writer; every
       `.Horizontal` / `.Vertical` read in the lowering replaced by a `calc()` of the two sides where a step
-      is in it, or the px where both are literals. Verify: the transpiled pins (`EQ_UPDATE_TRANSPILED`) and the
-      served-markup pins move BY NOTHING (every value is still a literal), and the conformance suite executes
-      both sides green
+      is in it, or the px where both are literals. Verify: the served-markup pins move BY NOTHING (every value is
+      still a literal), the transpiled pins (`EQ_UPDATE_TRANSPILED`) move only where a number crosses a call, which
+      writes `Space.fromFloat(16)` for the 16 it was (a conversion passes through only into a twin's construction,
+      #2425), and the conformance suite executes both sides green
 - [ ] 2.4 Photon: every read in `MeasureVisitor.*` (28 measured `.Horizontal`/`.Vertical` sites, the gaps,
       `InsetsOf`) resolves through 1.7; `PatternPlacement`, `EmitVisitor.Chrome`/`.Containers` and
       `PhotonHost` read the resolved geometry the measure recorded, never an unresolved `Space`. Verify: the
@@ -149,7 +150,8 @@ list of design.md §4) and with the check against the real thing.
 ## 5. The flip: a step resolves through the theme [8]
 
 - [ ] 5.1 `Space.S1 … S16` and `Gutter` become `static readonly Space` steps (`Gutter` = `S4`); the
-      design-system generator writes them as steps of the twin. Verify: the build's errors are EXACTLY the sites
+      design-system generator writes them as steps of the twin, and a default a hand-written twin repeats as a number
+      (`Anchored`'s gap, 4) becomes the step too. Verify: the build's errors are EXACTLY the sites
       that meant a number (CS0029 and CS0019, as measured), each fixed by resolving with `context.Theme.Spacing`
       (or the theme the code editor's metrics are measured in), never by writing the old number back; the review
       also greps `== Space.` and `Space.S[0-9]+ ==`, which compile and compare a step with a literal
