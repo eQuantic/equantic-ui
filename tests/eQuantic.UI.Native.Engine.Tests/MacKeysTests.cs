@@ -3,7 +3,6 @@ using eQuantic.UI.Native.Shell.MacOS;
 using eQuantic.UI.Primitives;
 using FluentAssertions;
 using Xunit;
-using static eQuantic.UI.Primitives.KeyModifiers;
 
 namespace eQuantic.UI.Native.Engine.Tests;
 
@@ -62,17 +61,17 @@ public class MacKeysTests
     /// one (#2629): the character it types, the letter where ⌃ made that a control character, and beside it the key
     /// ⌥ changed the character of.</summary>
     [MacTheory]
-    [InlineData((ushort)8, Alt | Command, "ç", "c", "c", "ç", "c")]
-    [InlineData((ushort)33, Alt | Command, "“", "[", "[", "“", "[")]
-    [InlineData((ushort)33, Alt | Shift | Command, "”", "{", "[", "”", "[")]
-    [InlineData((ushort)23, Alt | Command, "[", "5", "5", "[", "5")]
-    [InlineData((ushort)5, Control, "\u0007", "g", "g", "g", null)]
-    [InlineData((ushort)27, Control | Shift, "\u001F", "_", "-", "_", null)]
-    [InlineData((ushort)8, Alt | Control, "\u0003", "c", "c", "c", null)]
-    [InlineData((ushort)40, Command, "k", "k", "k", "k", null)]
-    [InlineData((ushort)28, Shift, "*", "*", "8", "*", null)]
-    [InlineData((ushort)123, Alt, "\uF702", "\uF702", "\u001C", "ArrowLeft", null)]
-    [InlineData((ushort)98, Alt, "\uF70A", "\uF70A", "\u0010", "F7", null)]
+    [InlineData((ushort)8, KeyModifiers.Alt | KeyModifiers.Command, "ç", "c", "c", "ç", "c")]
+    [InlineData((ushort)33, KeyModifiers.Alt | KeyModifiers.Command, "“", "[", "[", "“", "[")]
+    [InlineData((ushort)33, KeyModifiers.Alt | KeyModifiers.Shift | KeyModifiers.Command, "”", "{", "[", "”", "[")]
+    [InlineData((ushort)23, KeyModifiers.Alt | KeyModifiers.Command, "[", "5", "5", "[", "5")]
+    [InlineData((ushort)5, KeyModifiers.Control, "\u0007", "g", "g", "g", null)]
+    [InlineData((ushort)27, KeyModifiers.Control | KeyModifiers.Shift, "\u001F", "_", "-", "_", null)]
+    [InlineData((ushort)8, KeyModifiers.Alt | KeyModifiers.Control, "\u0003", "c", "c", "c", null)]
+    [InlineData((ushort)40, KeyModifiers.Command, "k", "k", "k", "k", null)]
+    [InlineData((ushort)28, KeyModifiers.Shift, "*", "*", "8", "*", null)]
+    [InlineData((ushort)123, KeyModifiers.Alt, "\uF702", "\uF702", "\u001C", "ArrowLeft", null)]
+    [InlineData((ushort)98, KeyModifiers.Alt, "\uF70A", "\uF70A", "\u0010", "F7", null)]
     public void APressIsNamedByWhatItTypes_AndByTheKeyOptionChanged(ushort keyCode, KeyModifiers modifiers,
         string characters, string ignoringModifiers, string unmodified, string name, string? key)
     {
