@@ -1,0 +1,210 @@
+import { expect, test, type Page } from '@playwright/test';
+import { hydration, nextFrames, open } from '../support/pages';
+
+/**
+ * What a table's cell draws stays inside its column (#2681). A flexible column holds its share of the table whatever its cells
+ * ask for (#2554), down to nothing, and a cell drew all of its content all the same: in a table 624 wide the customers' names
+ * covered the payment methods beside them.
+ *
+ * jsdom lays nothing out, so this is the browser's own answer. The first case reads the dashboard's payments table as the server
+ * wrote it, with no script (the C# lowering), and hydrated. The others mount a table of the runtime's own modules in the page,
+ * as an app's page does, because no table of the sample holds a control that opens a panel.
+ */
+interface Drawn { text: string; column: number; past: number; hidden: number }
+
+/** Every text of the payments table: how far what shows of it runs past its column, and how much of it does not show. */
+async function textsOfThePaymentsTable(page: Page): Promise<{ width: number; rows: number; texts: Drawn[] }> {
+  return page.evaluate(() => {
+    const rows = [...document.querySelectorAll<HTMLElement>('div')].filter(
+      (row) => getComputedStyle(row).display === 'grid' && row.childElementCount === 6 && row.checkVisibility(),
+    );
+    const texts = rows.flatMap((row) =>
+      [...row.children].flatMap((cell, column) => {
+        const own = cell.getBoundingClientRect();
+        return [...cell.querySelectorAll('*')].filter((leaf) => !leaf.childElementCount && leaf.textContent!.trim()).map((leaf) => {
+          const range = document.createRange();
+          range.selectNodeContents(leaf);
+          const text = range.getBoundingClientRect();
+          let { left, right } = text;
+          for (let box: Element | null = leaf; box && box !== row; box = box.parentElement) {
+            if (getComputedStyle(box).overflowX === 'visible') continue;
+            left = Math.max(left, box.getBoundingClientRect().left);
+            right = Math.min(right, box.getBoundingClientRect().right);
+          }
+          const shown = Math.max(0, right - left);
+          return {
+            text: leaf.textContent!,
+            column,
+            past: shown === 0 ? 0 : Math.round(Math.max(right - own.right, own.left - left)),
+            hidden: Math.round(text.width - shown),
+          };
+        });
+      }),
+    );
+    return { width: Math.round(rows[0].getBoundingClientRect().width), rows: rows.length, texts };
+  });
+}
+
+test('no text of the payments table is drawn over another column, at any width (#2681)', async ({ browser, baseURL }) => {
+  test.setTimeout(120_000);
+  for (const javaScriptEnabled of [false, true]) {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled });
+    const page = await context.newPage();
+    // The window and the table it leaves room for: the two widths the issue measured are 624 and 980.
+    for (const [window, table] of [[390, 314], [500, 424], [700, 624], [900, 600], [1280, 980]]) {
+      await page.setViewportSize({ width: window, height: 1000 });
+      await open(page, '/');
+      if (javaScriptEnabled) await hydration(page);
+
+      const { width, rows, texts } = await textsOfThePaymentsTable(page);
+      const where = `${javaScriptEnabled ? 'hydrated' : 'as the server wrote it'}, a table ${table} wide`;
+      expect(width, where).toBe(table);
+      expect(rows, `${where}: the header and the page's rows`).toBeGreaterThan(5);
+      expect(texts.filter((text) => text.past > 0), `${where}: what is drawn past its column`).toEqual([]);
+      // Where every column holds its content nothing is cut, and no fixed column is ever cut at these widths.
+      expect(texts.filter((text) => text.hidden > 0 && (table === 980 || text.column !== 1)), `${where}: what is cut`).toEqual([]);
+    }
+    await context.close();
+  }
+});
+
+/**
+ * A table 420 wide of three rows, each with a `Select`, a button, and in the last column a tooltip or, in the last row, a menu.
+ * Under it stands a `Select` that no box cuts, and all of it is in a view 420 tall that scrolls.
+ */
+async function mountTable(page: Page): Promise<void> {
+  await open(page, '/');
+  await hydration(page);
+  await page.evaluate(async () => {
+    const load = (name: string) => import(`@equantic/runtime/${name}.js`);
+    const { StatefulComponent, Text, SizeValue, GridTrack, Column, Box, BoxStyle, ScrollView } =
+      (await import('@equantic/runtime')) as Record<string, any>;
+    const [{ DataTable }, { DataColumn }, { DataRow }, { Select }, { Menu }, { MenuItem }, { Tooltip }, { Button }] = await Promise.all(
+      ['DataTable', 'DataColumn', 'DataRow', 'Select', 'Menu', 'MenuItem', 'Tooltip', 'Button'].map(load));
+
+    class Probe extends StatefulComponent {
+      build() {
+        const plans = ['Free', 'Team', 'Enterprise'];
+        const last = (row: number) => row === 2
+          ? new Menu(new Text('More'), ['Duplicate this row', 'Move to the archive', 'Remove it'].map((item) => new MenuItem(item)), () => {})
+          : new Tooltip(new Button(new Text('?'), 'secondary', 'small', () => {}), new Text('A sentence much wider than its column'), null, 'bottomEnd');
+        const rows = [0, 1, 2].map((row) => new DataRow(`${row}`, [
+          new Text(`Customer ${row}`), new Box(new BoxStyle({ width: SizeValue.fill }), new Select(plans, row, () => {})),
+          new Button(new Text('Pay'), 'primary', 'small', () => {}), last(row),
+        ]));
+        const table = new DataTable(
+          [new DataColumn('Customer', GridTrack.flex()), new DataColumn('Plan', GridTrack.fixed(180)),
+            new DataColumn('Pay', GridTrack.fixed(90)), new DataColumn('More', GridTrack.fixed(80), 'end')],
+          rows, null, null, { onColumnResized: () => {}, onColumnsReordered: () => {} });
+        const column = new Column(0, 'start', 'start', false, null, null, { width: SizeValue.fill });
+        column.add(table);
+        column.add(new Box(new BoxStyle({ width: SizeValue.fixed(156), height: SizeValue.fixed(600) }), new Select(plans, 0, () => {})));
+        return new ScrollView(column, 'vertical', { width: SizeValue.fill, height: SizeValue.fixed(420) });
+      }
+    }
+    const host = document.createElement('div');
+    host.id = 'table-probe';
+    host.style.cssText = 'position: fixed; left: 20px; top: 80px; width: 420px; z-index: 9; background: white;';
+    document.body.appendChild(host);
+    new Probe().mount(host);
+  });
+  await nextFrames(page);
+}
+
+/** Where the panel that shows `name` stands against its host, and how many of its corners something else covers or a box cuts. */
+async function panelOf(page: Page, name: string) {
+  await nextFrames(page);
+  return page.evaluate((name) => {
+    const panel = [...document.querySelectorAll<HTMLElement>('#table-probe .eq-anchor-panel')]
+      .find((candidate) => candidate.textContent!.includes(name) && getComputedStyle(candidate).visibility === 'visible');
+    if (!panel) return null;
+    const box = panel.firstElementChild!.getBoundingClientRect();
+    const host = panel.parentElement!.getBoundingClientRect();
+    const [left, right, top, bottom] = [box.left + 12, box.right - 12, box.top + 12, box.bottom - 12];
+    const corners = [[left, top], [right, top], [left, bottom], [right, bottom]];
+    return {
+      covered: corners.filter(([x, y]) => !panel.contains(document.elementFromPoint(x, y))).length,
+      start: Math.round(box.left - host.left),
+      end: Math.round(box.right - host.right),
+      under: Math.round(box.top - host.bottom),
+      style: panel.getAttribute('style') ?? '',
+    };
+  }, name);
+}
+
+test('a list, a menu and a tooltip opened in a cell are drawn whole, past the cell and the table (#2681)', async ({ page }) => {
+  await mountTable(page);
+  const probe = page.locator('#table-probe');
+  const lists = probe.getByRole('combobox');
+
+  // Outside the table no box cuts the list, and nothing is written on it: it stands where the stylesheet puts it.
+  await lists.nth(3).click();
+  const place = { covered: 0, start: 0, end: 0, under: 4 };
+  expect(await panelOf(page, 'Enterprise'), 'the list outside the table').toEqual({ ...place, style: '' });
+  await page.keyboard.press('Escape');
+
+  // In a cell it stands at the same place against its field, as wide as the field, past the table's bottom edge in the last row.
+  for (const row of [0, 2]) {
+    await lists.nth(row).click();
+    expect(await panelOf(page, 'Enterprise'), `the list of row ${row}`).toMatchObject(place);
+    await page.keyboard.press('Escape');
+  }
+
+  // The last cell's menu goes past the table's right edge and its bottom one, and the tooltip past the cell's start.
+  await probe.getByText('More', { exact: true }).last().click();
+  expect(await panelOf(page, 'archive'), 'the menu in the last cell').toMatchObject({ covered: 0, start: 0, under: 4 });
+  await page.keyboard.press('Escape');
+
+  await probe.getByRole('button', { name: '?' }).first().hover();
+  await expect.poll(() => panelOf(page, 'A sentence'), { message: 'the tooltip in the last column' })
+    .toMatchObject({ covered: 0, end: 0 });
+});
+
+test('a list opened in a cell follows its field in a scroll, and leaves the screen with it (#2681)', async ({ page }) => {
+  await mountTable(page);
+  const list = page.locator('#table-probe .eq-anchor-panel', { hasText: 'Enterprise' });
+  const scrollTo = async (top: number) => {
+    await page.locator('#table-probe').evaluate((host, top) => {
+      const view = [...host.querySelectorAll('*')].find((box) => /auto|scroll/.test(getComputedStyle(box).overflowY));
+      view!.scrollTop = top;
+    }, top);
+    return panelOf(page, 'Enterprise');
+  };
+
+  await page.locator('#table-probe').getByRole('combobox').first().click();
+  expect(await scrollTo(20), 'scrolled a little').toMatchObject({ covered: 0, start: 0, under: 4 });
+
+  // The row is gone from the view, and its list with it: the view cuts the list as it did before a cell cut anything.
+  expect(await scrollTo(300), 'scrolled past the row').toMatchObject({ covered: 4, start: 0, under: 4 });
+  await expect(list).toHaveCSS('position', 'absolute');
+
+  expect(await scrollTo(0), 'scrolled back').toMatchObject({ covered: 0, start: 0, under: 4 });
+});
+
+test('the ring of a focused button and the handle of a column are drawn whole in a cell (#2681)', async ({ page }) => {
+  await mountTable(page);
+  await page.locator('#table-probe').getByRole('combobox').first().focus();
+  await page.keyboard.press('Tab');
+  const { focused, ring, room } = await page.evaluate(() => {
+    const button = document.activeElement as HTMLElement;
+    // The ring is in the shadows of the control's own box, each a spread around it.
+    const spreads = [...getComputedStyle(button.firstElementChild!).boxShadow.matchAll(/0px 0px 0px (\d+)px/g)];
+    let cut = button.parentElement!;
+    while (cut.id !== 'table-probe' && getComputedStyle(cut).overflowX !== 'hidden') cut = cut.parentElement!;
+    const [own, edge] = [button.getBoundingClientRect(), cut.getBoundingClientRect()];
+    return {
+      focused: button.textContent,
+      ring: Math.max(0, ...spreads.map(([, spread]) => Number(spread))),
+      room: Math.min(own.left - edge.left, edge.right - own.right, own.top - edge.top, edge.bottom - own.bottom),
+    };
+  });
+  expect(focused).toBe('Pay');
+  expect(ring, 'the button draws a ring').toBeGreaterThan(0);
+  expect(room, 'the room between the button and where its cell cuts').toBeGreaterThanOrEqual(ring);
+
+  const reached = await page.locator('#table-probe [role="separator"]').evaluateAll((handles) => handles.map((handle) => {
+    const box = handle.getBoundingClientRect();
+    return [box.left + 0.5, box.right - 0.5].every((x) => handle.contains(document.elementFromPoint(x, box.top + box.height / 2)));
+  }));
+  expect(reached, 'both edges of every handle take a press').toEqual([true, true, true]);
+});
