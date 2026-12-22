@@ -21,9 +21,11 @@ public class PowerConformanceTests
     public void AWholePower_IsTheDoubleNearestIt()
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
-        var runs = Enumerable.Range(2, 39).Select(x => (X: (double)x, From: 2, To: 60))
-            .Append((10, 0, 308)).Append((-Math.PI, 3, 60)).Append((1.0043, 3, 1000)).Append((0.51, 3, 1000))
-            .ToList();
+        List<(double X, int From, int To)> runs =
+        [
+            .. Enumerable.Range(2, 39).Select(x => ((double)x, 2, 60)),
+            (10, 0, 308), (-Math.PI, 3, 60), (1.0043, 3, 1000), (0.51, 3, 1000),
+        ];
         var (browser, dotNet) = ConformanceRunner.AnswersOf("var powers = new List<double>();\n"
             + string.Concat(runs.Select(run => FormattableString.Invariant(
                 $"for (var y = {run.From}; y <= {run.To}; y++) powers.Add(Math.Pow({run.X:R}, y));\n")))
