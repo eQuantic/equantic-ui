@@ -8,12 +8,12 @@
 
 ## 2. Proof
 
-- [ ] 2.1 `AFrameTimeKeepsItsPrecisionTests` passes, and each reader fails with its own clock narrowed again
+- [x] 2.1 `AFrameTimeKeepsItsPrecisionTests` passes, and each reader fails with its own clock narrowed again
 - [ ] 2.2 The native suite passes, with no golden moved
 - [ ] 2.3 The iOS and Android shells compile
 
 ## 3. Documentation
 
-- [ ] 3.1 The wiki's Upgrading in five languages, on this branch's name
+- [x] 3.1 The wiki's Upgrading in five languages, on this branch's name
 - [x] 3.2 The ledger
-- [ ] 3.3 The public API's file of this change
+- [x] 3.3 The public API's file of this change
