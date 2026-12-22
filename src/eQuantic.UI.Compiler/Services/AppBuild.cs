@@ -461,7 +461,9 @@ public sealed class AppBuild
     /// Every file the project's compilation is built from: what the C# compiler compiled where the SDK
     /// handed it (#1401), the project's own sources, global usings and source generators' output
     /// otherwise, and the reference-only sources. Each build reads them again, so a file a save added or
-    /// removed is seen.
+    /// removed is seen. Each is named by its full path, as the walk that compiles them names it
+    /// (<see cref="ProjectCompilationHelper.GetCompilationUnits"/>), so a file has one name in a build and
+    /// its module is compiled with the tree the compilation holds (#2729).
     /// </summary>
     private List<string> CollectSourceFiles(TextWriter narration)
     {
@@ -536,7 +538,7 @@ public sealed class AppBuild
             if (refSourceCount > 0)
                 narration.WriteLine($"   Including {refSourceCount} reference-source file(s) for constant inlining");
         }
-        return allSourceFiles;
+        return allSourceFiles.ConvertAll(Path.GetFullPath);
     }
 
     /// <summary>
@@ -612,6 +614,11 @@ public sealed class AppBuild
     /// <summary>How many TypeScript modules the last compile wrote, leaving out the ones whose text was
     /// already on disk (#1279). The edit-to-view measurement holds a save to it (#1909).</summary>
     public int ModulesWritten { get; private set; }
+
+    /// <summary>How many compilations this build made beside the project's own, to bind a file the project's
+    /// does not hold as it is: none, since a build compiles the files its compilation was read from. One a
+    /// module, as it was, has each module bind again every body the others bound (#2729).</summary>
+    public int CompilationsMade => _compiler.CompilationsMade;
 
     /// <summary>How many files the last bundle wrote, and their bytes (<see cref="ModuleBundler.Written"/>).</summary>
     public int BundleWritten { get; private set; }

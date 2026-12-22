@@ -1,0 +1,29 @@
+# Proposal
+
+Closes #2729, a Bug under the hunt's eighth part.
+
+## Why
+
+A cold build of an app that reaches 310 types of a package took ten seconds, six of them spent asking whether a function
+reaches itself. The question is kept by compilation, and every module had a compilation of its own: the parser read each
+file again, and its new tree took the place of the one the build's compilation held, which makes another compilation. So
+every answer a build keeps by compilation or by symbol was found again for every module: the calls of each function,
+whether a method writes its value, the fields of each struct, what an explicit implementation hands off.
+
+Nothing it wrote was wrong, so no test saw it. The time grows with the modules times what each of them reaches.
+
+## What Changes
+
+- **A module is written from the tree the build's compilation holds**, where the text and the path are the ones the
+  build read. No compilation is made for it, and what one module settled the next one takes.
+- **A text the build does not hold is bound as it was.** An editor's buffer in the design engine and a file outside the
+  build keep a tree of their own, which takes the place of the project's file.
+- **A file has one name in a build.** What the build lists and what it compiles are both named by the full path, so a
+  folder handed as `./app` or with a `..` in it finds its trees.
+- **A build says how many compilations it made beside its own** (`AppBuild.CompilationsMade`): none, and the tests that
+  hold a package's cost read it, since a count is the same on every machine and a time is not.
+
+## Left out, and why
+
+- **Compiling modules side by side.** One compilation is safe to read from several threads, and the writers that turn a
+  module into text are not. It is a change of its own, worth measuring once this one is in.

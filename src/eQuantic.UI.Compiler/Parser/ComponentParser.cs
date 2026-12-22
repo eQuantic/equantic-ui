@@ -71,11 +71,12 @@ public class ComponentParser
     /// </summary>
     public IEnumerable<ComponentDefinition> ParseSource(string sourceCode, string sourcePath = "")
     {
-        // The provider knows which language version the surrounding compilation speaks — a tree
-        // that will JOIN it must speak the same one (mixed versions are an ArgumentException) — and
-        // which symbols the project the file belongs to defined (#828).
-        var options = _semanticModelProvider?.OptionsFor(sourcePath) ?? Services.ParseDefaults.Options;
-        var tree = CSharpSyntaxTree.ParseText(sourceCode, options, path: sourcePath);
+        // The provider holds the build's own tree of the file, which every module of the build is bound with
+        // (#2729). Where it has to parse one, it knows which language version the surrounding compilation
+        // speaks, since a tree that joins it must speak the same one (mixed versions are an
+        // ArgumentException), and which symbols the project the file belongs to defined (#828).
+        var tree = _semanticModelProvider?.TreeOf(sourcePath, sourceCode)
+            ?? CSharpSyntaxTree.ParseText(sourceCode, Services.ParseDefaults.Options, path: sourcePath);
         var root = tree.GetCompilationUnitRoot();
         var results = new List<ComponentDefinition>();
         

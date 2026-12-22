@@ -1,0 +1,32 @@
+## ADDED Requirements
+
+### Requirement: Every module of a build is bound in the build's own compilation
+
+A build SHALL write each module from the tree its compilation holds for the file, the app's compilation or the one of the
+referenced project the file belongs to, and SHALL make no compilation for a file whose text and path are the ones it
+read. A text the build does not hold, an editor's buffer among them, SHALL be bound against the project in the place of
+the file it is a text of. A save SHALL compile every file whose module was written from an answer another file's compile
+found, when what that answer read has changed.
+
+#### Scenario: A cold build and a save
+
+- **WHEN** an app that reaches types of two projects it references is built, one of its pages is saved, and it is built
+  again
+- **THEN** neither build makes a compilation beside the project's own, and the second writes the page as saved
+
+#### Scenario: A folder handed by another spelling
+
+- **WHEN** the build is handed the app's folder with a `./` in it and reads the folder itself
+- **THEN** each file is compiled with the tree the compilation holds, and no compilation is made
+
+#### Scenario: An editor's buffer
+
+- **WHEN** the design engine compiles a page with a method the saved file does not have
+- **THEN** the page is bound with that method, beside the project's other files, and the project's own compilation is as
+  it was
+
+#### Scenario: A body two pages were written from
+
+- **WHEN** two pages call a struct's method that writes its value through a method of another file, and that method's body
+  stops writing it
+- **THEN** both pages are compiled again, and each is written as a cold build writes it

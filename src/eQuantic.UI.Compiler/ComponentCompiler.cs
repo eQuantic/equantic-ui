@@ -193,6 +193,10 @@ public class ComponentCompiler
         _semanticModelProvider.SetProjectCompilation(projectCompilation);
     }
 
+    /// <summary>How many compilations this compiler had to make for a file the project's does not hold as it
+    /// is: see <see cref="Services.SemanticModelProvider.CompilationsMade"/>.</summary>
+    internal int CompilationsMade => _semanticModelProvider.CompilationsMade;
+
     /// <summary>
     /// Overrides the symbol regime the project compilation implies (see
     /// <see cref="ConversionContext.SymbolsAreAuthoritative"/>). By default a project compilation
@@ -533,8 +537,7 @@ public class ComponentCompiler
     /// </summary>
     public IReadOnlyList<CompilationError> GetLanguageErrors(string sourceCode, string sourcePath = "")
     {
-        var tree = CSharpSyntaxTree.ParseText(sourceCode, _semanticModelProvider.OptionsFor(sourcePath), path: sourcePath);
-        return _semanticModelProvider.GetLanguageDiagnostics(tree)
+        return _semanticModelProvider.GetLanguageDiagnostics(_semanticModelProvider.TreeOf(sourcePath, sourceCode))
             .Select(diagnostic =>
             {
                 var position = diagnostic.Location.GetLineSpan().StartLinePosition;
@@ -671,8 +674,8 @@ public class ComponentCompiler
         if (component.SyntaxTree is null || DeclarationOf(component) is not { } declaration) return [];
         var model = _semanticModelProvider.GetSemanticModel(component.SyntaxTree);
         // Asked of the project's compilation, which lives as long as the build: the model's own is made
-        // for this file alone (SemanticModelProvider replaces its tree), and a cache keyed on it would
-        // answer the question again for every module.
+        // for this file alone where the build does not hold its text (an editor's buffer), and one made
+        // for a file of a referenced project sees nothing of the app.
         if (!(_semanticModelProvider.ProjectCompilation ?? model.Compilation).DeclaresATypeNamedLikeTheRuntimes()) return [];
 
         var line = declaration.Identifier.GetLocation().GetLineSpan().StartLinePosition;
