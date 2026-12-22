@@ -450,6 +450,111 @@ public class FocusNodeHostTests
         Offset().Should().BeGreaterThan(0, $"the {kind} shows a caret, which a request brings into view as the web's does");
     }
 
+    /// <summary>Empty boxes <paramref name="count"/> long, enough of them to push what follows below the fold.</summary>
+    private static void Fill(Column column, int count)
+    {
+        for (var i = 0; i < count; i++) column.Add(new Box(new BoxStyle { Width = SizeValue.Fixed(80), Height = SizeValue.Fixed(40) }));
+    }
+
+    [Theory]
+    [InlineData("code", false)]
+    [InlineData("code", true)]
+    [InlineData("sheet", false)]
+    [InlineData("sheet", true)]
+    public void ASurfaceTallerThanItsView_IsShownWhereItTypes(string kind, bool byTab)
+    {
+        // The surface is 1600 tall in a view of 400, below the fold, and it types halfway down: brought into view whole, it
+        // showed one of its ends, 600 from the caret (#2400). The browser scrolls to the textarea that stands at the caret,
+        // or at the active cell.
+        var far = new FocusNode();
+        var code = new CodeEditorController(string.Join("\n", Enumerable.Range(0, 90).Select(line => $"line {line}")));
+        code.Selection = new CodeRange(new CodePosition(45, 0));
+        var sheet = new SheetController(rows: 60, cols: 3);
+        sheet.Selection = new SheetRange(new CellRef(30, 1));
+        var box = new Box(new BoxStyle { Width = 200, Height = 1600 });
+        VisualNode surface = kind == "code" ? new CodeSurface(box, code) : new SheetSurface(box, sheet);
+        var column = Controls(Button("A"));
+        Fill(column, 20);
+        column.Add(new Focus(surface, focusNode: far));
+        Fill(column, 20);
+        var host = Settle(Host(new ScrollView(column)));
+
+        if (byTab) Tab(host, 2);
+        else far.RequestFocus();
+        Frame(host);
+        Frame(host);
+
+        far.HasPrimaryFocus.Should().BeTrue($"the {kind} has the keyboard");
+        var view = host.LastFrame!.ScrollRegions.Single(r => r.MaxOffset > 0).Bounds;
+        var stop = host.LastFrame.FocusStops.Single(one => one.Code is not null || one.Sheet is not null).Bounds;
+        var input = kind == "code" ? code.Carets[0] : sheet.InputBounds;
+        input.Y.Should().BeInRange(view.Height, stop.Height - view.Height, "neither end of the surface shows where it types");
+        (stop.Y + input.Y).Should().BeInRange(view.Y, view.Bottom - input.Height, $"where the {kind} types is on screen");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnEditorThatScrollsItself_InAPageThatScrolls_IsShownWhereItTypes(bool thenTheCaretMoves)
+    {
+        // Two scroll views hold the caret: the editor's, which nothing of is on screen, and the page's. The page was scrolled
+        // to where the caret stood before the editor's own scroll brought it up, over a thousand past the editor.
+        var far = new FocusNode();
+        var editor = new CodeEditor(string.Join("\n", Enumerable.Range(0, 90).Select(line => $"line {line}")), "csharp")
+        {
+            ShowLineNumbers = false,
+            MaxHeight = 120,
+        };
+        editor.Editor.Selection = new CodeRange(new CodePosition(70, 0));
+        var column = Controls(Button("A"));
+        Fill(column, 20);
+        column.Add(new Focus(editor, focusNode: far));
+        Fill(column, 60);
+        var host = Settle(Host(new ScrollView(column)));
+
+        far.RequestFocus();
+        Frame(host);
+        Frame(host);
+        if (thenTheCaretMoves)
+        {
+            // Seventy lines before the next frame, as a jump to a definition moves it, which the caret's own reveal follows.
+            for (var i = 0; i < 70; i++) host.KeyDown("ArrowUp");
+            Frame(host);
+            Frame(host);
+            editor.Editor.Caret.Line.Should().Be(0);
+        }
+
+        far.HasPrimaryFocus.Should().BeTrue("the editor has the keyboard");
+        var code = host.LastFrame!.CodeRegions.Single();
+        var caret = code.Bounds.Y + code.Surface.Model.Carets[0].Y;
+        var views = host.LastFrame.ScrollRegions.Where(r => r.Axis == ScrollAxis.Vertical && r.MaxOffset > 0
+            && Positions.IsUnder(code.Element, r.Element)).ToList();
+        views.Should().HaveCount(2, "the page's view and the editor's own are both on screen");
+        foreach (var view in views)
+            caret.Should().BeInRange(view.Bounds.Y, view.Bounds.Bottom - code.Surface.Model.Carets[0].Height, "each of them shows the caret");
+    }
+
+    [Fact]
+    public void AControlInAStripBelowTheFold_IsBroughtIntoView_AcrossAndDown()
+    {
+        // The strip scrolls across and the page down: only the strip was scrolled to its button, and the page left the
+        // strip, and the ring on the button, below the fold. The browser scrolls every view around what takes the focus.
+        var strip = new Row(gap: 8);
+        for (var i = 0; i < 12; i++) strip.Add(Button($"S{i}"));
+        var column = Controls(Button("A"));
+        Fill(column, 20);
+        column.Add(new ScrollView(strip) { Axis = ScrollAxis.Horizontal });
+        Fill(column, 20);
+        var host = Settle(Host(new ScrollView(column)));
+
+        Tab(host, 1, KeyModifiers.Shift).Should().Equal(["S11"], "the last control, from nowhere, backwards");
+        Frame(host);
+
+        var button = host.LastFrame!.FocusStops.Single(stop => stop.Pressable?.Label == "S11").Bounds.Center;
+        button.X.Should().BeInRange(0, 600, "the strip shows the button");
+        button.Y.Should().BeInRange(0, 400, "and the page shows the strip");
+    }
+
     [Fact]
     public void AStopEdge_PastAPressedButton_ShowsItsRing_AndMovesNothing()
     {

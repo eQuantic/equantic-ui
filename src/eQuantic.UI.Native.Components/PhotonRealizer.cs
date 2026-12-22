@@ -327,6 +327,10 @@ public sealed class RealizeResult
     /// <summary>Scrollable viewports, in paint order (topmost last).</summary>
     public IReadOnlyList<ScrollRegion> ScrollRegions { get; }
 
+    /// <summary>The scroll views with somewhere to move that nothing of is on screen: what the focus is brought into
+    /// view through, and no pointer reaches (<see cref="FrameRegions.ScrollsOffScreen"/>).</summary>
+    internal IReadOnlyList<ScrollRegion> ScrollRegionsOffScreen { get; init; } = Array.Empty<ScrollRegion>();
+
     /// <summary>Drag-to-dismiss surfaces, in paint order (topmost last).</summary>
     public IReadOnlyList<DragRegion> DragRegions { get; }
 
@@ -587,6 +591,7 @@ public static class PhotonRealizer
             // unchanged, which is also what every existing caller wants.
             LiveRegions = regions.LivesOrEmpty,
             TransformedRegions = regions.TransformedOrEmpty,
+            ScrollRegionsOffScreen = regions.ScrollsOffScreenOrEmpty,
             NoteLayers = regions.NotesOrEmpty,
             PanelLayers = regions.PanelsOrEmpty,
             ContextRegions = regions.ContextsOrEmpty,

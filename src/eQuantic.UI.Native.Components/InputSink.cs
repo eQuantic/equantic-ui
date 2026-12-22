@@ -243,9 +243,11 @@ internal readonly struct InputSink(FrameRegions regions, Rect? clip = null, bool
     {
         regions.Pointer?.Answers();
         var placed = region with { Bounds = Place(region.Bounds) };
-        if (!Visible(placed.Bounds)) return;
-        Note(regions.Scrolls, regions.Scrolls.Count, region.Bounds, region.Bounds);
-        regions.Scrolls.Add(placed);
+        var visible = Visible(placed.Bounds);
+        if (!visible && region.MaxOffset <= 0) return;
+        var scrolls = visible ? regions.Scrolls : regions.ScrollsOffScreen;
+        Note(scrolls, scrolls.Count, region.Bounds, region.Bounds);
+        scrolls.Add(placed);
     }
 
     /// <summary>
