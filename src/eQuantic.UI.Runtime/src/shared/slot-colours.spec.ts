@@ -10,9 +10,14 @@ import fixture from './slot-colours.fixture.json';
 type Members = Record<string, readonly string[]>;
 
 const legs = (token: ColorToken): string[] =>
-  [token.light, token.dark, token.moreLight, token.moreDark, token.mediumLight, token.mediumDark].map(
-    (leg: ColorValue) => `${leg.r} ${leg.g} ${leg.b} ${leg.a}`,
-  );
+  [
+    token.light,
+    token.dark,
+    token.moreLight,
+    token.moreDark,
+    token.mediumLight,
+    token.mediumDark,
+  ].map((leg: ColorValue) => `${leg.r} ${leg.g} ${leg.b} ${leg.a}`);
 
 /** The theme the server would write whose every slot colour, and whose border, is `wire`. */
 function themeOf(wire: unknown): Record<string, Record<string, unknown>> {
@@ -24,7 +29,11 @@ function themeOf(wire: unknown): Record<string, Record<string, unknown>> {
     for (const member of members) (slots[slot] ??= {})[member] = [wire, wire];
   }
   const data = photonData as unknown as ThemeData;
-  const theme = materializeTheme({ ...data, ...slots, surfaces: { ...data.surfaces, border: wire } } as ThemeData);
+  const theme = materializeTheme({
+    ...data,
+    ...slots,
+    surfaces: { ...data.surfaces, border: wire },
+  } as ThemeData);
   return theme as unknown as Record<string, Record<string, unknown>>;
 }
 
@@ -34,7 +43,9 @@ describe('a colour a theme states in a slot keeps every pair it was written with
   it.each(fixture.shapes)('$name', (shape) => {
     const theme = themeOf(JSON.parse(shape.wire));
 
-    expect(legs(theme.border as unknown as ColorToken), 'a colour of the theme itself').toEqual(shape.legs);
+    expect(legs(theme.border as unknown as ColorToken), 'a colour of the theme itself').toEqual(
+      shape.legs,
+    );
     const read: Record<string, string[]> = {};
     const written: Record<string, string[]> = {};
     for (const [slot, members] of Object.entries(fixture.colours as Members)) {
