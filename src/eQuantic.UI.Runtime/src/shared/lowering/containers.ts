@@ -714,6 +714,7 @@ export function lowerFlex(flex: FlexNodeValue, context: LoweringContext, path: s
     // draws or not, which is why a transparent full-width band swallowed clicks meant for what
     // was behind it. Verified in a browser, not only in a fixture: the same empty point in the
     // same row hits the row before this and passes through after.
+    ...backgroundEntries(flex.background),
     'pointer-events': flex.background ? undefined : 'none',
     'border-radius':
       flex.cornerRadius && !isZeroRadii(flex.cornerRadius)
