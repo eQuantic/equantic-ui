@@ -55,6 +55,7 @@ public class AStaticReadonlyReadKeepsItsPlaceTests
             public static string Hold(int a, object b) => a + ":" + b;
             public static string PayBoth(int a, (Money, int)? b) => a + ":" + b.HasValue;
             public static string Both(int a, (int, int) b) => a + ":" + b.Item1;
+            public static string MaybeBoth(int a, (int, int)? b) => a + ":" + b.HasValue;
         }
         """;
 
@@ -147,6 +148,15 @@ public class AStaticReadonlyReadKeepsItsPlaceTests
             .Should().Contain(Held, "an element of the tuple is converted by a call, which the conversion to a nullable tuple does not say");
     }
 
+    [Fact]
+    public void ANullableTupleWhoseElementsConvertAtTheParameter_KeepsItsTemporary()
+    {
+        EmitAgainstTheLibrary("Pairs.MaybeBoth(b: LibPair.Maybe, a: Pairs.Log(1))")
+            .Should().NotContain(Held, "the field itself needs no temporary, so what follows is about the conversion");
+        EmitAgainstTheLibrary("Pairs.PayBoth(b: LibPair.Maybe, a: Pairs.Log(1))")
+            .Should().Contain(Held, "from a nullable tuple to another, an element is still converted by a call");
+    }
+
     private const string LibrarySource = """
         public static class Probe
         {
@@ -175,6 +185,7 @@ public class AStaticReadonlyReadKeepsItsPlaceTests
         public static class LibPair
         {
             public static readonly (int, int) Both;
+            public static readonly (int, int)? Maybe;
         }
 
         public static class LibGuarded

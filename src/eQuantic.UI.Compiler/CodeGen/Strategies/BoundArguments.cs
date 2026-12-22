@@ -326,10 +326,10 @@ internal sealed class BoundArguments
     /// compile-time constant, or a read of a field whose read runs nothing
     /// (<see cref="FieldSymbolExtensions.RunsNothingWhenRead"/>), through the conversions the bound tree wraps it in
     /// that cannot run code. Those are the implicit identity, numeric, reference, boxing and nullable ones: a
-    /// user-defined conversion is a method call, a tuple's runs its elements' conversions (one to a nullable tuple says
-    /// it is a nullable conversion, and nothing of its elements), and an explicit one can throw where it stands (a
-    /// checked narrowing, an unboxing, a downcast), so each keeps the argument in its place. Without a bound tree, a
-    /// constant the syntax says is one.
+    /// user-defined conversion is a method call, a tuple's runs its elements' conversions (one to a nullable tuple, from
+    /// a tuple or from another nullable one, says it is a nullable conversion, and nothing of its elements), and an
+    /// explicit one can throw where it stands (a checked narrowing, an unboxing, a downcast), so each keeps the argument
+    /// in its place. Without a bound tree, a constant the syntax says is one.
     /// </summary>
     private static bool RunsNothing(ArgumentSyntax argument, ConversionContext context)
     {
@@ -344,7 +344,7 @@ internal sealed class BoundArguments
         while (value is IConversionOperation wrapped && wrapped.GetConversion() is
                { IsImplicit: true, IsUserDefined: false } conversion
                && (conversion.IsIdentity || conversion.IsNumeric || conversion.IsReference || conversion.IsBoxing
-                   || conversion.IsNullable && wrapped.Operand.Type is { IsTupleType: false }))
+                   || conversion.IsNullable && wrapped.Operand.Type.UnwrapNullable() is { IsTupleType: false }))
             value = wrapped.Operand;
         return value.ConstantValue.HasValue
             || value is IFieldReferenceOperation { Field: var field } && context.SemanticModel is { } model
