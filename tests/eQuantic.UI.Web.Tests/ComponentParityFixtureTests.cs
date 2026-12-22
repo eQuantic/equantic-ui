@@ -100,6 +100,9 @@ public class ComponentParityFixtureTests
         // inner control's boxes keep their real focus and press rules, as a real press stops there.
         ("nested-control-simulated",
             new Simulated(SimulatedState.Pressed | SimulatedState.Focused, NestedControlStates()), NoPresses),
+        // A pressable that lent itself to the one button it holds, pictured focused (#2493): the button is marked.
+        ("lent-pressable-focused-simulated", new Simulated(SimulatedState.Focused,
+            new Pressable(new IconButton(new Icon(Icons.Info), "Help"), () => { })), NoPresses),
         // A draggable resting OPEN over a box with its own transform, a colour fade and a hover that
         // lifts it (#511): the offset rides `translate` on both producers, beside the box's
         // `transform`, and its glide joins the box's transition list instead of replacing it.
