@@ -75,6 +75,62 @@ public class PhonePartialManifestTests
     }
 
     /// <summary>
+    /// A name the app states is written, though Apple's packaging has one of its own, and the three keys the
+    /// project's file settles before the manifest is merged are left out and named with the property that
+    /// says them: the app is compiled, signed and launched by those (found by the review of #878).
+    /// </summary>
+    [Fact]
+    public void AFactTheProjectSettles_IsLeftOut_NamingTheProperty()
+    {
+        var directory = Scratch();
+        try
+        {
+            var assembly = Declares(directory, """
+                [assembly: PhotonBundleKey("CFBundleDisplayName", "Acme Pro", PhotonBundleValueKind.Text)]
+                [assembly: PhotonBundleKey("CFBundleIdentifier", "com.acme.other", PhotonBundleValueKind.Text)]
+                [assembly: PhotonBundleKey("MinimumOSVersion", "18.0", PhotonBundleValueKind.Text)]
+                [assembly: PhotonBundleKey("CFBundleExecutable", "Other", PhotonBundleValueKind.Text)]
+                """);
+            var plist = Path.Combine(directory, "Capabilities.plist");
+            var said = new List<string>();
+
+            CapabilityManifest.Write(assembly, plist, say: said.Add).Should().BeTrue();
+
+            System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(plist), "<key>([^<]+)</key>")
+                .Select(match => match.Groups[1].Value).Should().Equal("CFBundleDisplayName");
+            said.Should().HaveCount(3);
+            said.Should().ContainSingle(line => line.Contains("CFBundleIdentifier") && line.Contains("ApplicationId"));
+            said.Should().ContainSingle(line => line.Contains("MinimumOSVersion") && line.Contains("SupportedOSPlatformVersion"));
+            said.Should().ContainSingle(line => line.Contains("CFBundleExecutable") && line.Contains("AssemblyName"));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    /// <summary>An app's assembly holding <paramref name="declarations"/>, compiled into <paramref name="directory"/>.</summary>
+    private static string Declares(string directory, string declarations)
+    {
+        Directory.CreateDirectory(directory);
+        var assembly = Path.Combine(directory, "App.dll");
+        var compilation = Microsoft.CodeAnalysis.CSharp.CSharpCompilation.Create("App",
+            [Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText($"""
+                #pragma warning disable EQX0001
+                using eQuantic.UI.Native.Hosting;
+                {declarations}
+                """)],
+            ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
+                .Where(path => path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+                .Select(path => (Microsoft.CodeAnalysis.MetadataReference)TestReferences.Of(path))
+                .Append(TestReferences.Of(typeof(eQuantic.UI.Native.Hosting.PhotonBundleKeyAttribute).Assembly.Location)),
+            new Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions(Microsoft.CodeAnalysis.OutputKind.DynamicallyLinkedLibrary));
+        using var output = File.Create(assembly);
+        compilation.Emit(output).Success.Should().BeTrue();
+        return assembly;
+    }
+
+    /// <summary>
     /// A fact stated under a key this file writes from what the app declared is not written a second time:
     /// a plist with a key twice is an error nowhere, and the reader takes whichever it reaches last (found by
     /// the review of #878). The Mac's Info.plist keeps the same rule.
@@ -85,23 +141,12 @@ public class PhonePartialManifestTests
         var directory = Scratch();
         try
         {
-            Directory.CreateDirectory(directory);
-            var assembly = Path.Combine(directory, "App.dll");
-            var compilation = Microsoft.CodeAnalysis.CSharp.CSharpCompilation.Create("App",
-                [Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText("""
-                    #pragma warning disable EQX0001
-                    using eQuantic.UI.Native.Hosting;
-                    [assembly: PhotonBundleKey("", "acme", PhotonBundleValueKind.UrlScheme)]
-                    [assembly: PhotonBundleKey("LSApplicationQueriesSchemes", "stated", PhotonBundleValueKind.Text)]
-                    [assembly: PhotonBundleKey("CFBundleURLTypes", "stated", PhotonBundleValueKind.Text)]
-                    [assembly: PhotonBundleKey("NSHumanReadableCopyright", "Acme", PhotonBundleValueKind.Text)]
-                    """)],
-                ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
-                    .Where(path => path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
-                    .Select(path => (Microsoft.CodeAnalysis.MetadataReference)TestReferences.Of(path))
-                    .Append(TestReferences.Of(typeof(eQuantic.UI.Native.Hosting.PhotonBundleKeyAttribute).Assembly.Location)),
-                new Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions(Microsoft.CodeAnalysis.OutputKind.DynamicallyLinkedLibrary));
-            using (var output = File.Create(assembly)) compilation.Emit(output).Success.Should().BeTrue();
+            var assembly = Declares(directory, """
+                [assembly: PhotonBundleKey("", "acme", PhotonBundleValueKind.UrlScheme)]
+                [assembly: PhotonBundleKey("LSApplicationQueriesSchemes", "stated", PhotonBundleValueKind.Text)]
+                [assembly: PhotonBundleKey("CFBundleURLTypes", "stated", PhotonBundleValueKind.Text)]
+                [assembly: PhotonBundleKey("NSHumanReadableCopyright", "Acme", PhotonBundleValueKind.Text)]
+                """);
             var plist = Path.Combine(directory, "Capabilities.plist");
 
             CapabilityManifest.Write(assembly, plist).Should().BeTrue();

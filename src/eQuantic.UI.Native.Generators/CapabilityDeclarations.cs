@@ -43,7 +43,9 @@ internal static class CapabilityDeclarations
     internal static readonly DiagnosticDescriptor NoApiUsesIt = new(
         "EQ3008", "No API uses this capability",
         "No API of the SDK uses {0} yet, and App Review and Google Play both reject an app that asks for a "
-        + "permission it does not use. Remove the declaration until the API lands.",
+        + "permission it does not use. Remove the declaration until the API lands. An app whose own platform "
+        + "code uses it states Apple's sentence with builder.Bundle.Key and Android's permission with .NET for "
+        + "Android's UsesPermission attribute.",
         "eQuantic.UI", DiagnosticSeverity.Error, isEnabledByDefault: true);
 
     /// <summary>

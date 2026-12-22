@@ -5,10 +5,12 @@
 ## 2. A fact reaches the phone
 
 - [x] 2.1 `CapabilityManifest.Write` writes what an iPhone reads, and names what only a Mac reads. Verify: `AFactAnIPhoneReads_ReachesTheManifest_AndOneOnlyAMacReadsIsNamed`, and `PhonePartialManifestTests` still removes an empty manifest
+- [x] 2.2 What the app states wins over Apple's compiled manifest. Verify: `ItIsMergedAfterTheManifestAppleCompiled_SoWhatTheAppStatesWins` fails with the old order and with the compiled manifest's place never given back
+- [x] 2.3 A fact left out is heard: the three methods carry the platform mark, and `eqicon`'s line is in an ordinary build. Verify: `TheMethodsOnlyAMacReads_AreMarkedForAPhone_AndNoOtherIs` and `AFactLeftOut_IsNamedByAnOrdinaryBuild`
 
 ## 3. Against the real thing
 
-- [x] 3.1 `samples/WalletMobile` declares `ITSAppUsesNonExemptEncryption`, and `scripts/check-ios-launch.sh` in CI's `samples` job compares every key of the partial manifest with the built bundle
+- [x] 3.1 `samples/WalletMobile` declares `ITSAppUsesNonExemptEncryption` and `CFBundleName`, and `scripts/check-ios-launch.sh` in CI's `samples` job compares every key of the partial manifest with the built bundle
 
 ## 4. Documentation
 

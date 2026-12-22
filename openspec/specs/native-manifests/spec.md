@@ -10,12 +10,13 @@ capabilities it asks the device for, only where an API of the SDK uses them, and
 ### Requirement: A capability is declared only when an API uses it
 
 The builder SHALL offer no method for a capability no API of the SDK uses, and the generator SHALL refuse
-`Use(DeviceCapability.X, …)` for one with `EQ3008` naming it. No such capability SHALL reach a manifest.
+`Use(DeviceCapability.X, …)` for one with `EQ3008` naming it. No such capability SHALL reach a manifest. The refusal
+SHALL say where an app whose own platform code uses the capability states the permission of each platform.
 
 #### Scenario: The general form
 
 - **WHEN** an app writes `builder.Capabilities.Use(DeviceCapability.Contacts, "…")`
-- **THEN** the build fails with one `EQ3008` naming `Contacts`
+- **THEN** the build fails with one `EQ3008` naming `Contacts`, `builder.Bundle.Key` and `UsesPermission`
 
 #### Scenario: A capability an API uses
 
@@ -24,8 +25,12 @@ The builder SHALL offer no method for a capability no API of the SDK uses, and t
 
 ### Requirement: A fact stated on the builder reaches the phone that reads it
 
-A fact stated on `builder.Bundle` SHALL be in the iPhone's manifest, through the partial manifest the URL schemes use.
-A fact only a Mac reads SHALL NOT be written there, and the build SHALL say so once, by name.
+A fact stated on `builder.Bundle` SHALL be in the iPhone's manifest, through the partial manifest the URL schemes use,
+and SHALL win over the value Apple's packaging writes under the same key by itself. A fact only a Mac reads, and a key
+the project's file settles before the manifest is merged (`CFBundleIdentifier`, `MinimumOSVersion`,
+`CFBundleExecutable`), SHALL NOT be written there, and the build SHALL say so once, by name, in its ordinary output. A
+builder method whose fact only a Mac reads SHALL carry .NET's platform mark for a phone, so the compiler names the line
+that states one in a phone app.
 
 #### Scenario: A key an iPhone reads
 
@@ -35,4 +40,19 @@ A fact only a Mac reads SHALL NOT be written there, and the build SHALL say so o
 #### Scenario: A fact only a Mac reads
 
 - **WHEN** an app states `Agent()` or `MinimumSystemVersion("13.0")` and is built for iOS
-- **THEN** neither key is in the manifest, and the build names each once
+- **THEN** neither key is in the manifest, the build names each once, and the compiler reports `CA1416` at the call
+
+#### Scenario: One Program.cs for a Mac and a phone
+
+- **WHEN** an app states `Agent()` under `if (OperatingSystem.IsMacOS())` and is built for iOS and for a Mac
+- **THEN** the compiler reports nothing, and the Mac's manifest has the key
+
+#### Scenario: A key Apple's packaging writes by itself
+
+- **WHEN** an app states `builder.Bundle.Key("CFBundleName", "Wallet")` and is built for iOS
+- **THEN** the built `Info.plist` says `Wallet`, and not the assembly's name
+
+#### Scenario: A key the project settles
+
+- **WHEN** an app states `CFBundleIdentifier` on `builder.Bundle` and is built for iOS
+- **THEN** the bundle keeps the project's `ApplicationId`, and the build names the key and the property

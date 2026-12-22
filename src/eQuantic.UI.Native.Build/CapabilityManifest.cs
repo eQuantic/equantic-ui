@@ -36,7 +36,8 @@ public static class CapabilityManifest
     /// </para>
     /// <para>
     /// And the rest of what the app stated on <c>builder.Bundle</c>, an iPhone's keys and whatever Apple
-    /// adds next, but for the facts only a Mac reads (<see cref="BundleManifest.OnlyAMacReads"/>), which
+    /// adds next, but for the facts only a Mac reads (<see cref="BundleManifest.OnlyAMacReads"/>) and the
+    /// ones the project's file settles (<see cref="BundleManifest.SettledByTheProject"/>), which
     /// <paramref name="say"/> is told by name.
     /// </para>
     /// <para>
@@ -67,16 +68,20 @@ public static class CapabilityManifest
         var written = new HashSet<string>(keys.Select(key => key.Key!), StringComparer.Ordinal);
         if (schemes.Length > 0) written.Add("CFBundleURLTypes");
         if (asked.Length > 0) written.Add("LSApplicationQueriesSchemes");
-        // What the app stated on builder.Bundle, but for what only a Mac reads, which the build names
-        // rather than dropping it without a word (#878).
-        var stated = facts
-            .Where(fact => fact.Kind != BundleManifest.ValueKind.UrlScheme && !BundleManifest.OnlyAMacReads(fact.Key))
-            .Where(fact => !written.Contains(fact.Key))
-            .ToArray();
-        foreach (var fact in facts.Where(fact => BundleManifest.OnlyAMacReads(fact.Key)))
-            say?.Invoke($"eqicon: {fact.Key} is a fact a Mac reads, and is left out of this phone's manifest");
+        // What the app stated on builder.Bundle, but for what a phone's manifest leaves out, which the
+        // build names rather than dropping it without a word (#878).
+        var stated = new List<BundleManifest.Fact>();
+        foreach (var fact in facts.Where(fact => fact.Kind != BundleManifest.ValueKind.UrlScheme))
+        {
+            if (BundleManifest.OnlyAMacReads(fact.Key))
+                say?.Invoke($"eqicon: {fact.Key} is a fact a Mac reads, and is left out of this phone's manifest");
+            else if (BundleManifest.SettledByTheProject(fact.Key) is { } property)
+                say?.Invoke($"eqicon: {fact.Key} comes from the project's {property} on a phone, and is left out of its manifest");
+            else if (!written.Contains(fact.Key))
+                stated.Add(fact);
+        }
 
-        if (keys.Length == 0 && asked.Length == 0 && stated.Length == 0)
+        if (keys.Length == 0 && asked.Length == 0 && stated.Count == 0)
         {
             // Asked of the file: Delete answers a missing DIRECTORY with an exception, and a
             // first build has not made it yet.

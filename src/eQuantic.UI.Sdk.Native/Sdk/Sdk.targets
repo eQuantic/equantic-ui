@@ -1055,6 +1055,14 @@
         are the iOS SDK's own and carry its underscore. scripts/check-ios-launch.sh compares the
         built Info.plist with this file, so a release of that SDK that renames them fails there
         instead of shipping an app without its keys.
+
+        And handed over LAST, because the last manifest merged wins a key two of them hold. Apple's
+        packaging merges the late list first and the manifest it compiled early after it, and that one
+        always holds a name and a version of its own: a fact the app stated about either was in this
+        file and not in the app. So the compiled manifest closes the late list, and this file takes its
+        place at the end, which is the order the Mac's Info.plist keeps: what the app states wins. The
+        place is given back once the bundle's Info.plist is written, because Apple's other steps read
+        the app's identifier and its minimum from the compiled manifest, under that same name.
     -->
     <Target Name="EQuanticCapabilityManifest" AfterTargets="Compile"
             Condition="'$(_EqPlatform)' == 'ios'">
@@ -1074,9 +1082,20 @@
          still has to hand it over. -->
     <Target Name="EQuanticContributeCapabilityManifest" BeforeTargets="_WriteAppManifest"
             Condition="'$(_EqPlatform)' == 'ios'">
-        <ItemGroup Condition="Exists('$(_EqCapabilityPlist)')">
-            <_PostCompilePartialAppManifest Include="$(_EqCapabilityPlist)" />
+        <PropertyGroup Condition="Exists('$(_EqCapabilityPlist)')">
+            <_EqCompiledAppManifest>$(_TemporaryAppManifest)</_EqCompiledAppManifest>
+            <_TemporaryAppManifest>$(_EqCapabilityPlist)</_TemporaryAppManifest>
+        </PropertyGroup>
+        <ItemGroup Condition="'$(_EqCompiledAppManifest)' != ''">
+            <_PostCompilePartialAppManifest Include="$(_EqCompiledAppManifest)" />
         </ItemGroup>
+    </Target>
+
+    <Target Name="EQuanticRestoreCompiledManifest" AfterTargets="_WriteAppManifest"
+            Condition="'$(_EqCompiledAppManifest)' != ''">
+        <PropertyGroup>
+            <_TemporaryAppManifest>$(_EqCompiledAppManifest)</_TemporaryAppManifest>
+        </PropertyGroup>
     </Target>
 
     <!--

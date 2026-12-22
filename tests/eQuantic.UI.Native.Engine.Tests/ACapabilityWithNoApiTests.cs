@@ -55,7 +55,9 @@ public class ACapabilityWithNoApiTests
         var refused = diagnostics.Should().ContainSingle().Which;
         refused.Id.Should().Be("EQ3008");
         refused.Severity.Should().Be(DiagnosticSeverity.Error);
-        refused.GetMessage().Should().Contain(capability);
+        refused.GetMessage().Should().Contain(capability)
+            .And.Contain("builder.Bundle.Key").And.Contain("UsesPermission",
+                "an app whose own platform code uses it has to learn where the permission is stated");
     }
 
     [Theory]

@@ -13,8 +13,10 @@ built green and the key was not in the app.
 
 - The four builder methods go, and `builder.Capabilities.Use(DeviceCapability.X, …)` for those four fails the build
   with `EQ3008`, naming the capability. The enum members stay, since an enum is append-only.
-- A fact on `builder.Bundle` reaches the iPhone's manifest through the partial manifest the schemes use.
-  `Category`, `MinimumSystemVersion` and `Agent`, which only a Mac reads, stay out, and the build names each.
+- A fact on `builder.Bundle` reaches the iPhone's manifest through the partial manifest the schemes use, and wins over
+  the value Apple's packaging writes under the same key. `Category`, `MinimumSystemVersion` and `Agent`, which only a
+  Mac reads, stay out, and so do the three keys the project's file settles. The build names each, and the compiler
+  reports `CA1416` where a phone app calls one of the three methods.
 - Migration: remove the line that declared one of the four. The declaration comes back with its API.
 
 ## Capabilities

@@ -60,7 +60,9 @@ if (args.Length > 0 && args[0] == "capabilities")
     }
 
     if (!File.Exists(appAssembly)) return 0;      // nothing built yet; the build will come back
-    var wrote = CapabilityManifest.Write(appAssembly, plist, Arg("--id"), Console.WriteLine);
+    // What the phone's manifest leaves out is said on the error stream, which the build logs at high
+    // importance: a line on the other one is a detail of the log that an ordinary build does not show.
+    var wrote = CapabilityManifest.Write(appAssembly, plist, Arg("--id"), Console.Error.WriteLine);
     Console.WriteLine(wrote
         ? $"eqicon: wrote {plist}"
         : "eqicon: no device capabilities or URL schemes declared");
