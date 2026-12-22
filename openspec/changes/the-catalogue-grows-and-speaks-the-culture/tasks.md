@@ -7,7 +7,7 @@ The work is split between two engineers, **A** and **B**: two groups that run at
 
 ## 1. The fixture and the names (first, alone)
 
-- [ ] 1.1 The rows of tiers 2 to 4 in `formulas.fixture.tsv`, those the design asks Excel for included, the source
+- [x] 1.1 The rows of tiers 2 to 4 in `formulas.fixture.tsv`, those the design asks Excel for included, the source
       workbook written (`FormulaFixtureSourceTests`), and handed to Edgar for Excel for the web. The saved file is committed with the
       group that makes its rows pass, never with a line of differences per function not written yet
 - [x] 1.2 `FormulaNames.resx`, `.pt-BR`, `.es`, `.fr`, `.de` and `FormulaNames.Designer.cs` at the package's root, from
@@ -53,9 +53,9 @@ Files: `Evaluation/`, `Catalog/*.cs`, `Catalog/Functions/` (the 42 of tier 1), `
 Files: new `Evaluation/FormulaPattern.cs`, `FormulaCriterion.cs`, `FormulaCells.cs`; `Catalog/Functions/` for the
 conditional sums, the statistics, `SUMPRODUCT` and the thirteen of tier 4; `FormulaTierTwo.cs`, `FormulaTierFour.cs`
 
-- [ ] 4.1 The pattern, the criteria and a range's cells, each with its own tests, then the conditional functions
-- [ ] 4.2 The statistics and `SUMPRODUCT`
-- [ ] 4.3 The lookup functions; `OFFSET` and `INDIRECT` volatile, `INDIRECT` reading its text with the parser
+- [x] 4.1 The pattern, the criteria and a range's cells, each with its own tests, then the conditional functions
+- [x] 4.2 The statistics and `SUMPRODUCT`
+- [x] 4.3 The lookup functions; `OFFSET` and `INDIRECT` volatile, `INDIRECT` reading its text with the parser
 - [ ] 4.4 Check: their rows agree with Excel's save or are listed with a reason, and with the twin; 5 000 lookups and 5 000
       conditional sums over 5 000 rows recorded in the bench
 
@@ -64,9 +64,9 @@ conditional sums, the statistics, `SUMPRODUCT` and the thirteen of tier 4; `Form
 Files: `Evaluation/FormulaCoercion.cs`, new `Evaluation/FormulaCalendar.cs`; `Catalog/Functions/` for the rest of tier 2
 and the twenty of tier 3; `FormulaTierThree.cs` and `FormulaTierTwoText.cs`
 
-- [ ] 5.1 `IFS`, `SWITCH`, `XOR`, the text functions (`SEARCH` waits for 4.1's pattern), `VALUE` and what arithmetic reads
+- [x] 5.1 `IFS`, `SWITCH`, `XOR`, the text functions (`SEARCH` waits for 4.1's pattern), `VALUE` and what arithmetic reads
       from a text, the numbers, `RAND` and `RANDBETWEEN` through the calculator's source
-- [ ] 5.2 The calendar, then the date functions; `TODAY` and `NOW` through the step's clock
+- [x] 5.2 The calendar, then the date functions; `TODAY` and `NOW` through the step's clock
 - [ ] 5.3 Check: their rows agree with Excel's save or are listed with a reason, and with the twin in the four cultures
 
 ## 6. The names in the culture (one engineer, after 3; `FormulaCatalog.Standard` complete after 4 and 5)
