@@ -412,7 +412,7 @@ export class Space {
 }
 
 /** The rungs a `SpaceScale` states, keyed as the wire and the config bag key them. */
-export type SpaceScaleRungs = { [Rung in Exclude<SpaceStepValue, 'none'>]?: number };
+type SpaceScaleConfig = Partial<Omit<SpaceScale, 'of' | 'resolve' | 'equals'>>;
 
 /**
  * Mirror of the C# `SpaceScale`: what a theme says its spacing rungs are, in dp, `s1` to `s16`. The default is the 4dp
@@ -433,7 +433,7 @@ export class SpaceScale {
   readonly s12: number;
   readonly s16: number;
 
-  constructor(config?: SpaceScaleRungs) {
+  constructor(config?: SpaceScaleConfig) {
     this.s1 = f(config?.s1 ?? 4);
     this.s2 = f(config?.s2 ?? 8);
     this.s3 = f(config?.s3 ?? 12);

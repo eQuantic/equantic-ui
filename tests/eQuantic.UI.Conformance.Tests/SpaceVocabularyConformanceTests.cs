@@ -136,6 +136,7 @@ public class SpaceVocabularyConformanceTests
     public void AStepThatIsNoRung_ThrowsWhatDotNetThrows(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
-        ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(statements);
+        ConformanceRunner.AssertVocabularyStatementsSameAsDotNetExceptTheHostsNewline(
+            statements, "an ArgumentOutOfRangeException writes its actual value after Environment.NewLine");
     }
 }

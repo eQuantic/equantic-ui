@@ -943,7 +943,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/Accordion.cs`
 - **Handoff**: content padding 0/16/16
-- **Code**: EdgeInsets is (Start, Top, End, Bottom) (src/eQuantic.UI.Primitives/Layout/LayoutTypes.cs:8), so the content pads 12 / 0 / 12 / 12 with Space.S3 = 12 (Space.cs:30). The top of 0 matches; the sides and bottom are 12 where the handoff says 16 (Space.S4).
+- **Code**: EdgeInsets is (Start, Top, End, Bottom) (src/eQuantic.UI.Primitives/Layout/LayoutTypes.cs:8), so the content pads 12 / 0 / 12 / 12 with Space.S3 = 12 (`Space.cs`). The top of 0 matches; the sides and bottom are 12 where the handoff says 16 (Space.S4).
 - **Evidence**:
 
   ```
@@ -1013,7 +1013,7 @@ the pill's 40 down.
 
 - **Component**: `src/eQuantic.UI.Components/PageIndicator.cs`
 - **Handoff**: gap S2 8
-- **Code**: The dot row is built with Space.S1 = 4 (src/eQuantic.UI.Primitives/Theme/Space.cs:28), half the spec'd S2 = 8 (Space.cs:29). The tap-target wrapper also pads with Space.S1 (line 88), so the visual gap between two tappable dots is 4+4+4 rather than 8.
+- **Code**: The dot row is built with Space.S1 = 4 (`src/eQuantic.UI.Primitives/Theme/Space.cs`), half the spec'd S2 = 8. The tap-target wrapper also pads with Space.S1 (line 88), so the visual gap between two tappable dots is 4+4+4 rather than 8.
 - **Evidence**:
 
   ```

@@ -55,7 +55,8 @@ public class VocabularyConversionTests
     /// <summary>
     /// The same for the OPERATORS a vocabulary type declares (#2448): eqc calls the static its twin carries
     /// (<c>Space.opMultiply</c>), as it does for a conversion, where JavaScript's own <c>*</c> on an object is NaN and builds.
-    /// One a type does not mean for the client is <c>[ServerOnly]</c> (<c>Point</c>'s), which the fence refuses instead.
+    /// One a type does not mean for the client is <c>[ServerOnly]</c> (<c>Point</c>'s), itself or with its whole type
+    /// (<c>Matrix2D</c>), which the fence refuses instead.
     /// </summary>
     [Fact]
     public void EveryVocabularyOperator_IsCalledAsAStaticOfItsTwin_OrIsFencedFromTheClient()
@@ -67,7 +68,7 @@ public class VocabularyConversionTests
         var failures = new List<string>();
         foreach (var (type, method) in operators)
         {
-            var fenced = method.GetAttributes().Any(a => a.AttributeClass?.Name == "ServerOnlyAttribute");
+            var fenced = method.GetAttributes().Concat(type.GetAttributes()).Any(a => a.AttributeClass?.Name == "ServerOnlyAttribute");
             if (fenced) continue;
             var name = method.Name switch
             {
