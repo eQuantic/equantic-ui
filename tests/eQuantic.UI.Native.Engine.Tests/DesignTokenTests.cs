@@ -41,7 +41,7 @@ public class DesignTokenTests
     /// </summary>
     public static IEnumerable<object[]> Appearances() =>
         from mode in new[] { ThemeMode.Light, ThemeMode.Dark }
-        from level in new[] { ContrastLevel.Standard, ContrastLevel.More }
+        from level in Enum.GetValues<ContrastLevel>()
         select new object[] { mode, level };
 
     public static IEnumerable<object[]> FilledVariants() =>
@@ -49,8 +49,14 @@ public class DesignTokenTests
         from appearance in Appearances()
         select new object[] { variant, appearance[0], appearance[1] };
 
-    /// <summary>What a label on a fill or a Subtle has to clear at each level.</summary>
-    private static double PairTarget(ContrastLevel level) => level == ContrastLevel.More ? 7.0 : 4.5;
+    /// <summary>What a label on a fill or a Subtle has to clear at each level. Medium has the floors of More:
+    /// the handoff defines two levels, so Photon's palette answers at Medium what it answers at More.</summary>
+    private static double PairTarget(ContrastLevel level) => level switch
+    {
+        ContrastLevel.Standard => 4.5,
+        ContrastLevel.Medium or ContrastLevel.More => 7.0,
+        _ => throw new ArgumentOutOfRangeException(nameof(level), level, "a level this test names no floor for"),
+    };
 
     [Theory]
     [MemberData(nameof(FilledVariants))]
@@ -85,15 +91,17 @@ public class DesignTokenTests
     }
 
     /// <summary>
-    /// At More, each text tier on the strictest of Background, Surface and SurfaceSubtle, and each
-    /// border on the strictest of the two grounds a border sits on, Background and Surface.
+    /// At More, and at Medium, which answers what More answers: each text tier on the strictest of
+    /// Background, Surface and SurfaceSubtle, and each border on the strictest of the two grounds a
+    /// border sits on, Background and Surface.
     /// </summary>
     [Theory]
-    [InlineData(ThemeMode.Light)]
-    [InlineData(ThemeMode.Dark)]
-    public void AtMore_TextAndBorders_MeetTheTargetsOnTheStrictestGround(ThemeMode mode)
+    [InlineData(ThemeMode.Light, ContrastLevel.More)]
+    [InlineData(ThemeMode.Dark, ContrastLevel.More)]
+    [InlineData(ThemeMode.Light, ContrastLevel.Medium)]
+    [InlineData(ThemeMode.Dark, ContrastLevel.Medium)]
+    public void AtMoreAndMedium_TextAndBorders_MeetTheTargetsOnTheStrictestGround(ThemeMode mode, ContrastLevel more)
     {
-        const ContrastLevel more = ContrastLevel.More;
         var page = new[] { Theme.Background, Theme.Surface, Theme.SurfaceSubtle }.Select(t => t.Resolve(mode, more)).ToArray();
         var chrome = new[] { Theme.Background, Theme.Surface }.Select(t => t.Resolve(mode, more)).ToArray();
         double Lowest(ColorToken token, Color[] grounds) => grounds.Min(ground => Contrast(token.Resolve(mode, more), ground));

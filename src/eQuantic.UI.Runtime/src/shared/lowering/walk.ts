@@ -440,11 +440,12 @@ function setWalkAmbients(ambients: WalkAmbients): void {
  * (`placeChild`), whose wrapper is still that node's element and carries its key, bookmark, origin.
  */
 export function decorate(node: VisualNodeValue, lowered: HtmlNode | null): HtmlNode | null {
-  // A node's Key is its identity among siblings — the same one property Photon reads into a
-  // keyed path segment — and here it becomes the reconciler's key, so a keyed row that moved
-  // from the third position to the first is a MOVED row, not a rewritten one, and the focus,
-  // the hover and the scroll state on its element move with it. The C# twin
-  // (WebRealizer.LowerNode) writes the same field; SSR emits no attribute for it.
+  // A node's Key is its identity among siblings — the same one property the element engine both
+  // targets share matches a list's children by (NodeElement.updateKeyed) — and here it becomes the
+  // reconciler's key, so a keyed row that moved from the third position to the first is a MOVED
+  // row, not a rewritten one, and the focus, the hover and the scroll state on its element move
+  // with it (the reconciler's moveKept, #2500). The C# twin (WebLoweringVisitor.Decorate) writes
+  // the same field; SSR emits no attribute for it.
   const keyed = node as { key?: string | null };
   if (lowered && keyed.key) lowered.key = keyed.key;
 
