@@ -1,10 +1,12 @@
 # Proposal
 
-Closes #2734, a sub-issue of #2736 (the bug sweep's part eight), and #2735, a sub-issue of #307. Both change the native calls the Windows shell makes, in the same files.
+Closes #2734 and #2742, sub-issues of #2736 (the bug sweep's part eight), and #2735, a sub-issue of #307. All three change the native calls the Windows shell makes, in the same files.
 
 ## Why
 
 On Windows a link opened while the app runs starts a second process, which hands the link to the running window and ends. It handed it over with `SendMessageW`, which returns only when the other window's procedure has answered. When the running app was stuck, the new process waited for good: no window, no error, and a click that did nothing a person could see.
+
+When the running app did take the link, nothing brought its window to the front. With the app minimized, or behind the browser the link was clicked in, it went to the right screen where nobody was looking.
 
 The shell also declared its native calls in two ways: most with `[LibraryImport]`, whose marshalling is written at build time, and twelve in six files with `[DllImport]`, whose marshalling is written when the app runs.
 
@@ -13,6 +15,7 @@ The shell also declared its native calls in two ways: most with `[LibraryImport]
 - **The link is handed over with a limit.** `SendMessageTimeoutW` waits five seconds, the time after which Windows itself calls a window that takes no messages hung, and gives up at once on a window Windows already calls that. The limit is one constant, `WindowsDeepLinks.HandOverLimit`, with its reason beside it.
 - **When nobody took the link, the new process opens a window with it**, as its launch URL, and the log says why. The URL is not logged, since a link may carry what a sign-in answered.
 - **The running window answers when it has the link, before its app handles it.** With a limit, an app that needs longer than that for a link it took would otherwise be given up on, and opened a second time with the same link.
+- **A window that takes a link comes to the front**, out of the taskbar if it was minimized, before its app hears the link. The process that brings the link allows it to: Windows gives that right to the process a person's click started, and only that one can hand it on.
 - **Every native call of the Windows shell is a `[LibraryImport]`**, with the entry point and the encoding it had, and none of the twelve set the last error. .NET's own analyzer for this, SYSLIB1054, only suggests by default. It is an error in this project, so a `[DllImport]` that comes back fails the build. `SendMessageW` is gone from the shell's bindings.
 
 What an app's developer writes: nothing. What its person sees: a link always opens something.
@@ -21,6 +24,7 @@ What an app's developer writes: nothing. What its person sees: a link always ope
 
 - **Flutter** has no deep link of its own on Windows. The plugin its apps use, `app_links`, hands the link to the running window with `SendMessageTimeout` and `SMTO_ABORTIFHUNG`, and starts a new instance when that fails (`app_links/windows/app_links_plugin_c_api.cpp`).
 - **Chromium** does the same for its own window, with twenty seconds (`chrome/browser/win/chrome_process_finder.cc`). It then asks the person whether to end the instance that does not answer. It notes that a window that did not answer is reported as `ERROR_TIMEOUT` or as 0, and this reads both.
+- **Both bring the window to the front.** `app_links` restores a minimized window and calls `SetForegroundWindow` from the process that brought the link. Chromium calls `AllowSetForegroundWindow` for the running process before it hands over, and that process raises its own window. This follows Chromium: the window knows how it was placed, and does it before its app draws an answer.
 - **.NET MAUI** leaves it to the app: `AppInstance.RedirectActivationToAsync`, which its Controls sample calls, redirects to an instance the app chose and states no limit.
 - **Blazor** has no process to start.
 
@@ -36,7 +40,7 @@ None.
 
 ### Modified Capabilities
 
-- `deep-links`: what a second start on Windows does with a running window that does not answer.
+- `deep-links`: what a second start on Windows does with a running window that does not answer, and what that window does when it takes the link.
 
 ## Impact
 

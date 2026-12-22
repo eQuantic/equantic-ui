@@ -369,6 +369,17 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
 
     private float Now() => (float)_clock.Elapsed.TotalMilliseconds;
 
+    /// <summary>
+    /// Shows the window to the person who has just opened a link into the app: out of the taskbar if it was minimized, as
+    /// large as it was, and in front of the browser the link was clicked in (#2742). Windows lets it take the front because
+    /// the process that brought the link, which the click started, handed that right over.
+    /// </summary>
+    private void ComeForward()
+    {
+        if (IsIconic(_hwnd)) ShowWindow(_hwnd, SW_RESTORE);
+        SetForegroundWindow(_hwnd);
+    }
+
     // ---- Geometry -----------------------------------------------------------------------------
 
     /// <summary>
@@ -1133,6 +1144,7 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
                     // Answered before the app hears it. The process that sent it waits for this answer, for a while: an app
                     // that is slow with a link it took would be opened a second time, with the same link (#2734).
                     ReplyMessage(1);
+                    ComeForward();
                     OnCopyData?.Invoke(text.TrimEnd('\0'));
                 }
                 return 1;

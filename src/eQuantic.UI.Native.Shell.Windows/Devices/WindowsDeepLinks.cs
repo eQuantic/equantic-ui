@@ -113,6 +113,10 @@ public static class WindowsDeepLinks
     {
         var target = FindWindowW(className, null);
         if (target == IntPtr.Zero) return false;
+        // Windows lets a process bring its window to the front only when it has the front already, or is allowed to by one
+        // that may. The person's click started this process, so it may, and it says so before the window has the link (#2742).
+        GetWindowThreadProcessId(target, out var owner);
+        AllowSetForegroundWindow(owner);
         var text = url.OriginalString;
         fixed (char* characters = text)
         {
