@@ -46,7 +46,7 @@ Files: `Evaluation/`, `Catalog/*.cs`, `Catalog/Functions/` (the 42 of tier 1), `
       `FormulaCatalog.Standard`, so groups 4 and 5 never edit it
 - [x] 3.3 The range operator between two references, in the parser, the writer and the references a formula names
 - [x] 3.4 Arrays: operators, lifted functions, shapes, the compressed axis
-- [ ] 3.5 Check: the fixture's tier 1 rows still agree with Excel, and with the twin in the four cultures
+- [x] 3.5 Check: the fixture's tier 1 rows still agree with Excel, and with the twin in the four cultures
 
 ## 4. Statistics, conditions and lookup (A, after 2 and 3)
 
