@@ -52,6 +52,7 @@ internal sealed partial class EmitVisitor
         var at = PositionOf(s.Node);
         var node = NodeStates.For<FocusNodeState>(at)?.ScopeFor(scope) ?? scope.Node ?? new FocusScopeNode();
         if (scope.TraversalEdgeBehavior is { } edge) node.TraversalEdgeBehavior = edge;
+        if (scope.DirectionalTraversalEdgeBehavior is { } directional) node.DirectionalTraversalEdgeBehavior = directional;
 
         var inside = s.Input.UnderFocus(new FocusAttachment(node, scope.OnFocusChange, scope.Autofocus));
         foreach (var child in s.Node)
