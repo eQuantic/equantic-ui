@@ -69,12 +69,30 @@ A generic record or struct SHALL carry its closed type where generic code builds
 
 ## ADDED Requirements
 
+### Requirement: An indexer of a value writes the variable's own
+
+A write through an indexer a mutable struct declares, plain, compound, a step or a target of a tuple assignment, SHALL write
+the variable that holds the value and no other name that does. Its keys and the value written SHALL be evaluated once, before
+the variable is given its copy.
+
+#### Scenario: One element
+
+- **WHEN** `var b = a; a[0] = 5;` runs over a struct whose indexer writes its state
+- **THEN** `a[0]` is 5 and `b[0]` is what it was, where the browser changed both
+
+#### Scenario: A key that stores the value
+
+- **WHEN** `a[Next()]++` runs, `Next` storing `a`
+- **THEN** the value `Next` stored keeps its state, and `Next` has run once
+
 ### Requirement: A ref parameter is the caller's variable
 
 A `ref` parameter that holds a mutable struct or a tuple SHALL be the variable its caller handed over: every write of it, a
 member or the whole value, SHALL show in that variable when it is made, and in no other name that holds the value. A value
-the method takes from it for a variable, an argument, a return or a boxing SHALL be a copy. The receiver of an extension
-declared over `this ref` SHALL be one too.
+the method takes from it for a variable, an argument, a return, a boxing, a pattern's variable, an operator's operand or the
+other side of a `??` SHALL be a copy, and so SHALL what an assignment to it answers. The receiver of an extension declared
+over `this ref` or in an `extension(ref …)` block, a constructor's `ref` parameter, and a `ref T` whose argument is a mutable
+struct or a tuple SHALL be one too.
 
 #### Scenario: A member written
 
@@ -95,6 +113,22 @@ declared over `this ref` SHALL be one too.
 
 - **WHEN** a lambda that reads `a.Value` is called inside `Step(ref a)`, after `Step` wrote it
 - **THEN** it reads the new value
+
+#### Scenario: What an assignment to it answers
+
+- **WHEN** `var kept = c = to; c.Value = 5;` runs over a `ref Cell c`
+- **THEN** `kept` holds what `to` held
+
+#### Scenario: A constructor
+
+- **WHEN** `var b = a; new Tally(ref a);` runs, the constructor writing its parameter's `Value`, itself, through `: this(…)` or
+  through `: base(…)`
+- **THEN** `a` holds what it wrote and `b` is what it was, where the browser changed both
+
+#### Scenario: A generic method
+
+- **WHEN** `Set(ref c, to)` runs over `void Set<T>(ref T slot, T value) => slot = value`, and `c` is written afterwards
+- **THEN** `to` is what it was, and a lambda that reads the caller's variable reads the new value
 
 #### Scenario: An extension over this ref
 

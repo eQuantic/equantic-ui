@@ -25,6 +25,18 @@ with `Object.assign(c, value)`, as `this = value` already was. Three things foll
 - the receiver of an extension over `this ref`, which no call hands back, is written too;
 - what leaves the method, `var was = c`, an argument, a return, is a copy, as `this` is where it leaves its struct.
 
+The rule is about the variable, so it holds wherever C# hands one over. A step (`c++`) and a compound assignment write the
+object too, with the value they answer copied where it is kept. A value's own indexer, `a[0] = 5`, is a method that writes
+`a`, so `a` is given its copy once the keys and the value are evaluated. A method over `T` cannot know that `T` is a struct:
+its caller does, so it hands over a copy and writes back into its own variable what the method leaves there.
+
+**Where nothing can travel back.** A method with an `out` answers a record of its value and its outs. A JavaScript
+constructor answers the object it builds, and a member of an extension block is called as a plain function by every one of
+its callers, a property included. A struct needs no way back, since it is written in place. A number does, and it is refused
+where it is lost: at the argument for a constructor, which may be called with a variable or with `out _`, and at the member
+for a block. Answering a record from a constructor (`new` keeps an object its constructor returns) was the alternative. It
+would hand every `new`, every derived class and every reviver another object than the one built.
+
 **Alternative.** Giving the parameter a copy inside the method and handing it back is what an `out` does. It is wrong for the
 first two, and it is what a reader would write first, so a row fails for it.
 
@@ -39,4 +51,6 @@ through the parentheses, touches every strategy that reads a call and leaves the
 
 The switch already opened a block for what its sections' expressions declare. The locals more than one section names, and
 every local function of a section, are declared there. The block is entered once for each run of the switch, so a lambda in a
-loop keeps the variable of its own turn. Hoisting them to the method would share one across the turns.
+loop keeps the variable of its own turn. Hoisting them to the method would share one across the turns. What the switch reads
+stands inside the block it opens, so a name the block declares would hide the outer one: `switch (this.kind)` is untouched, and
+where the governing expression names one of them it is read into a constant in front of the block.

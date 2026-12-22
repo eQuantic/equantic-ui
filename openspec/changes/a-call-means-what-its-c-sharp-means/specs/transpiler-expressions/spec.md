@@ -90,15 +90,53 @@ state of copied first. A callee the parentheses hold together, `(first ?? second
 - **WHEN** `("b".ToUpperInvariant)()` is compiled
 - **THEN** it answers `B`, where the build failed with EQ2004
 
-### Requirement: An out named with an underscore is a discard only where nothing has that name
+### Requirement: An underscore is a discard only where nothing has that name
 
-An `out _` SHALL be discarded where C# binds it to no variable, and SHALL assign the variable, the parameter or the field
-named `_` where one is in scope.
+An `out _`, a target `_` of an assignment and one of a tuple's SHALL be discarded where C# binds it to no variable, its
+value evaluated all the same, and SHALL assign the variable, the parameter or the field named `_` where one is in scope.
 
 #### Scenario: A local of that name
 
 - **WHEN** `int _ = 1; Set(out _); return _;` runs, `Set` assigning 9
 - **THEN** it answers 9, where the browser answered 1
+
+#### Scenario: One among a tuple's targets
+
+- **WHEN** `int a; (a, _) = (1, Next()); return a;` runs with nothing named `_`
+- **THEN** it answers 1 and `Next` has run, where the browser threw
+
+### Requirement: What nothing can carry back fails the build
+
+An argument of a constructor of the build, in a `new`, a `: this(…)` or a `: base(…)`, SHALL fail the build with EQ2004,
+at the argument, where the constructor would have to assign the caller's variable and cannot write it in place: every
+`out` but a discarded one, and a `ref` the constructor assigns whose type is no struct or tuple the twin copies. A member
+of an `extension(ref …)` block that assigns such a receiver SHALL fail with EQ2008, at the member. One that is only read
+SHALL build.
+
+#### Scenario: A number a constructor assigns
+
+- **WHEN** `new Counter(ref n)` is compiled over a constructor that runs `n++`
+- **THEN** the build fails with EQ2004 naming the type and the parameter, where the browser left `n` as it was
+
+#### Scenario: A number a constructor reads
+
+- **WHEN** `new Peek(ref n)` is compiled over a constructor that only reads `n`
+- **THEN** it builds and reads it
+
+#### Scenario: A block over a number
+
+- **WHEN** `extension(ref int n) { public void Raise() { n++; } }` is compiled
+- **THEN** the build fails with EQ2008, and the same member over `extension(ref Cell c)` builds
+
+### Requirement: An error in a call whose method is in parentheses names its place
+
+A diagnostic raised on any part of a call whose method is written in parentheses SHALL name the line and the column that part
+has in the source, and a statement of a lambda handed to one SHALL map to its own line in the source map.
+
+#### Scenario: An argument
+
+- **WHEN** `((Twice))(1..3)` is refused
+- **THEN** the error names the column of `1..3`
 
 ### Requirement: A member read or written through base is this object's
 

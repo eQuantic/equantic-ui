@@ -11,4 +11,6 @@
   ([#2687](https://github.com/eQuantic/equantic-ui/issues/2687)), and a glyph named alone under a `using static` named a
   module nobody writes ([#2688](https://github.com/eQuantic/equantic-ui/issues/2688)). A `ref` parameter is the caller's
   variable now: the first repair, a copy inside the method handed back at the end, was wrong for a lambda that reads the
-  variable meanwhile and for an extension over `this ref`, which hands nothing back.
+  variable meanwhile and for an extension over `this ref`, which hands nothing back. The review of the change found the same
+  variable shared where a constructor, an extension block, a generic method or the value's own indexer takes it. Those write
+  it in place too, and what cannot travel back, a number a constructor or a block assigns, fails the build (EQ2004, EQ2008).
