@@ -41,6 +41,15 @@ shrink, each with its reason, and a knob not on it SHALL fail the factory contra
   `Badge(dot: true)` and `EmptyState(icon, title, action: retry)`, and so for every knob of `Text`, `Image`, `Avatar`,
   `Badge`, `EmptyState`, `Markdown` and `PageIndicator`, and an initializer that sets one does not compile
 
+#### Scenario: A draggable, an adjustable, a stepper and the pickers
+
+- **WHEN** a screen drags a sheet sideways within limits, announces a separator a reader can move, counts from one to
+  nine, or shows a date picker that cannot be changed
+- **THEN** it writes `Draggable(sheet, axis: DragAxis.Horizontal, min: -96, max: 0)`,
+  `Adjustable(handle, Resize, role: AdjustableRole.Separator, label: "Panel width")`, `Stepper(count, Set, min: 1, max: 9)`
+  and `DatePicker(day, disabled: true)`, and so for every knob of `Draggable`, `Adjustable`, `Stepper`, `Calendar`,
+  `DatePicker`, `DateTimePicker`, `TimePicker` and `Select`, and an initializer that sets one does not compile
+
 #### Scenario: A list's row, a list-detail, a table's cell and a tree
 
 - **WHEN** a screen puts an avatar before a row's title and marks it as the one open, keeps five rows built beyond each
