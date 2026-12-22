@@ -28,7 +28,7 @@ public class CodeLongLineTests
     {
         public const float Advance = 8;
 
-        public TextMeasurement Measure(string content, TypeStyle style, float typeScale, float maxWidth, int maxLines)
+        public TextMeasurement Measure(string content, TypeStyle style, TypeScale typeScale, float maxWidth, int maxLines)
         {
             var natural = content.Length * Advance;
             var cut = natural > maxWidth;
