@@ -588,6 +588,9 @@ async function loadAndMountPage(
   // new code paints, with the fields the replay handed the page above (replayPageState). When the
   // server took the edit, which dotnet watch makes the ordinary case, the markup agrees and is
   // hydrated (#1275). The method is asked again only so the compiler sees it is there.
+  // The page the document shows from HERE, before it mounts: what its components ask for as they mount (a mode, a
+  // culture) is told to this page, and it was told to none (#2613).
+  currentComponent = component;
   if (hydrates && component.getVirtualNode) {
     if (isDev()) {
       console.log(`Hydrating: ${pageName}`);
@@ -608,14 +611,12 @@ async function loadAndMountPage(
       warnings: result?.warnings ?? [],
       differences: result?.differences ?? [],
     });
-    currentComponent = component;
     replay?.();
     return;
   }
 
   mountComponent(root, component, pageName);
   recordHydration({ page: pageName, hydrated: false, drewOver: why, warnings: [], differences: [] });
-  currentComponent = component;
   replay?.();
 }
 
@@ -683,6 +684,9 @@ async function navigateToPage(
       previous.show(instance);
     } else {
       const next = documentFor(instance, Layout);
+      // The page the document shows from here, as on a first load: a mode or a culture its components ask for as they
+      // mount is this page's to draw, and it was told to the one that leaves (#2613).
+      currentComponent = next;
       if (typeof next.mountReconcile === 'function') {
         // Diff the new page against the outgoing tree (captured now, so it reflects any state the outgoing
         // page rendered while the bundle loaded). A shared shell is preserved; only changed content patches.
@@ -693,7 +697,6 @@ async function navigateToPage(
         // Fallback for component shapes without reconcile support: clean remount.
         mountComponent(root, next, pageName);
       }
-      currentComponent = next;
     }
 
     if (isDev()) {

@@ -17,7 +17,9 @@ import { getCurrentRoute } from '../router/current-route';
 import { activeTextDirection } from '../utils/culture';
 import { appMode } from '../utils/app-mode';
 import { reducedMotion } from '../utils/reduced-motion';
-import { ElementRoots, enterPass, exitPass, lowerRoot, relowerRoot, type Relowered } from '../shared/element-roots';
+import {
+  ElementRoots, enterPass, exitPass, getActivePass, lowerRoot, relowerRoot, type Relowered,
+} from '../shared/element-roots';
 import { partialCommitIsExact } from '../dom/shortcuts';
 import {
   getPhotonDensity,
@@ -310,8 +312,10 @@ function pageContext(serviceProvider: ServiceProvider, roots: ElementRoots): Ren
     // The frame's answer: motion as the server wrote the page until the page settles (#499).
     reducedMotion: reducedMotion(),
     // Read, and noted as read: a page has no position to register, and builds again when the mode moves (#2613).
+    // Noted on the roots of the pass in flight, which are the PAGE's: a component a Core tree composes builds with
+    // this context too, and the page is what the boot tells.
     get appMode() {
-      roots.notePageReadsAppMode();
+      (getActivePass()?.roots ?? roots).notePageReadsAppMode();
       return appMode();
     },
     // No `Theme` stands above a page, so its faces are the active theme's (#2300).

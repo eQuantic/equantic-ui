@@ -4,9 +4,9 @@
  * and nothing else does.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { StatefulComponent } from '../core/component';
+import { EscapeHatchPage, StatefulComponent, StatelessComponent } from '../core/component';
 import { LayoutHost } from '../core/layout-host';
-import type { RenderContext } from '../core/types';
+import { Component, type HtmlNode, type RenderContext } from '../core/types';
 import { componentLowerings } from '../shared/lowered-records';
 import type { VisualNodeValue } from '../shared/nodes';
 import { setPhotonDensity, type ComponentContext } from '../shared/photon-context';
@@ -105,6 +105,17 @@ describe("the frame's answer for the mode", () => {
     expect(appMode()).toBe('dark');
     expect(root.getAttribute('data-theme')).toBe('dark');
     expect(changed).toHaveBeenCalledTimes(2);
+  });
+
+  it('tells the page, once it settles, of a mode the app applied while the page mounted', () => {
+    pageServed('light dark', false);
+    expect(appMode()).toBe('light');
+    chooseAppMode('dark');
+    const changed = vi.fn();
+
+    expect(settleAppMode(changed)).toBe(true);
+    expect(changed).toHaveBeenCalledTimes(1);
+    expect(settleAppMode(changed), 'told once').toBe(false);
   });
 
   it('leaves the root of a page nobody touched as it was served', () => {
@@ -243,6 +254,34 @@ describe('what builds when the mode moves', () => {
 
     expect(dom.textContent).toBe('bystanderpage dark');
     expect(builds.page).toBe(2);
+  });
+
+  it('is the page, when it is an element that composes what shows the mode', async () => {
+    const system = pageServed('light dark', false);
+    /** Shows the mode with no position: a tree of elements renders it, and it joins the page's pass. */
+    class ComposedSwitch extends StatelessComponent {
+      build(context: RenderContext): VisualNodeValue {
+        built('switch');
+        return text(`switch ${context.appMode}`);
+      }
+    }
+    class ElementPage extends Component {
+      private readonly shown = new ComposedSwitch();
+
+      render(): HtmlNode {
+        return { tag: 'main', attributes: {}, events: {}, children: [this.shown.render()] } as unknown as HtmlNode;
+      }
+    }
+    const page = new EscapeHatchPage(new ElementPage());
+    const dom = mount(page);
+    settleAppMode(told(page));
+    expect(dom.textContent).toBe('switch light');
+
+    system.report(true);
+    await nextFrame();
+
+    expect(dom.textContent).toBe('switch dark');
+    expect(builds).toEqual({ switch: 2 });
   });
 
   it('is the switch alone under a layout, where the page and the layout stand at positions', async () => {

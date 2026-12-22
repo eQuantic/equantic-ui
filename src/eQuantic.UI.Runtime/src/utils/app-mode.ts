@@ -31,6 +31,8 @@ let systemIsDark = false;
 let settled = false;
 /** What tells the page the mode changed: the boot's, handed when the page settles. */
 let tellPage: (() => void) | null = null;
+/** Whether the mode moved while there was no page to tell: one the app applies as its page mounts. */
+let untold = false;
 
 /** The answer the frame hands every build. */
 export function appMode(): ThemeModeValue {
@@ -47,8 +49,8 @@ function statedByThePage(): ThemeModeValue | null {
 
 /**
  * The page has mounted: from now on a page that follows the system answers the browser. `changed` is told when that
- * is not what the page was built with, and whenever the mode moves after it, whoever moved it. Answers whether it
- * was told now.
+ * is not what the page was built with, or when the app applied a mode while the page mounted, and whenever the mode
+ * moves after it, whoever moved it. Answers whether it was told now.
  */
 export function settleAppMode(changed: () => void): boolean {
   tellPage = changed;
@@ -56,7 +58,8 @@ export function settleAppMode(changed: () => void): boolean {
   const before = appMode();
   ask();
   settled = true;
-  if (appMode() === before) return false;
+  if (appMode() === before && !untold) return false;
+  untold = false;
   changed();
   return true;
 }
@@ -74,7 +77,9 @@ export function chooseAppMode(mode: ThemeModeValue | null): void {
   const root = document.documentElement;
   root.style.colorScheme = mode ?? 'light dark';
   root.setAttribute('data-theme', mode ?? systemMode());
-  if (appMode() !== before) tellPage?.();
+  if (appMode() === before) return;
+  if (tellPage) tellPage();
+  else untold = true;
 }
 
 function systemMode(): ThemeModeValue {
@@ -107,4 +112,5 @@ export function forgetAppMode(): void {
   systemIsDark = false;
   settled = false;
   tellPage = null;
+  untold = false;
 }
