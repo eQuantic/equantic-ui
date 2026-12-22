@@ -190,6 +190,16 @@ conversion is (`UserDefinedOperators.OperatorCrosses`), where a type that does n
 config bag an initializer and a `with` lower to, and the theme the browser holds always carries its scale
 (`theme.spacing`), the wire omitting only the default one. `SpaceVocabularyConformanceTests` executes each on both sides.
 
+2.3c **Where eqc writes the conversion of a literal.** `[ConversionPassesThrough]` hands the number itself to the
+CONSTRUCTION of a hand-written twin and to nothing else (#2425, after this design was first written): `new Row(gap: 12)`
+crosses as `new Row(12)`, while `EdgeInsets.All(12)`, `Spacer.Fixed(12)` and a factory's `Row(gap: 12)` hand their method
+a `Space` and cross as `EdgeInsets.all(Space.fromFloat(12))`. Measured on the shared components' twins before slice 2: 241
+constructions, which do not move, and about 90 calls of a static or a factory, which gain the call. The rule stays as it
+is: the parameter of those methods is a `Space`, and a number in it would be a signature that lies about its argument.
+Teaching eqc that some statics normalize would save those bytes only until slice 5, where most of the sites become a step
+(`EdgeInsets.all(Space.s4)`); 22 of the 220 calls of an `EdgeInsets` static in the samples and the components hold a
+literal of their own.
+
 2.4 **Density.** The scale is NOT density-aware. Density stays what Flutter's `VisualDensity` is: a property of the
 controls, which pick a different STEP per density (`Sizing.PaddingX(Small, Compact)` is `S2`, `Comfortable` is `S3`);
 the theme's scale gives the step its dp. A 6-grid compact control is then 12dp, a comfortable one 18dp. A theme that

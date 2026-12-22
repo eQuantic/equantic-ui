@@ -100,9 +100,9 @@ list of design.md §4) and with the check against the real thing.
       constructor) green
 - [ ] 2.3 Web lowering, C# and TypeScript twin, of every member in 2.1 and 2.2 through 1.5's writer; every
       `.Horizontal` / `.Vertical` read in the lowering replaced by a `calc()` of the two sides where a step
-      is in it, or the px where both are literals. Verify: the transpiled pins (`EQ_UPDATE_TRANSPILED`) and the
-      served-markup pins move BY NOTHING (every value is still a literal), and the conformance suite executes
-      both sides green
+      is in it, or the px where both are literals. Verify: the served-markup pins move BY NOTHING (every value is
+      still a literal), the transpiled pins (`EQ_UPDATE_TRANSPILED`) move only by the conversion design.md §2.3c names
+      and by the types their signatures declare, and the conformance suite executes both sides green
 - [ ] 2.4 Photon: every read in `MeasureVisitor.*` (28 measured `.Horizontal`/`.Vertical` sites, the gaps,
       `InsetsOf`) resolves through 1.7; `PatternPlacement`, `EmitVisitor.Chrome`/`.Containers` and
       `PhotonHost` read the resolved geometry the measure recorded, never an unresolved `Space`. Verify: the
