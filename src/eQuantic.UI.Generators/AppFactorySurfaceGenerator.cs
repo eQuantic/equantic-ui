@@ -182,9 +182,14 @@ public sealed class AppFactorySurfaceGenerator : IIncrementalGenerator
             // asks the same scope the SSR pipeline arms, so both targets construct alike.
             // The values a parameter allows travel with it (EQ3106): a screen calls the factory, and the
             // analyzer reads the parameter the CALL binds.
-            var parameters = string.Join(", ", component.Parameters
+            var declared = component.Parameters
                 .Where(p => !p.IsDependency)
-                .Select(p => p.Allowed + (p.Default is null ? $"{p.Type} {p.Name}" : $"{p.Type} {p.Name} = {p.Default}")));
+                .Select(p => p.Allowed + (p.Default is null ? $"{p.Type} {p.Name}" : $"{p.Type} {p.Name} = {p.Default}"))
+                .ToList();
+            // The node's key, every factory's last tail (#2500), as the SDK's own factories take it: the identity a
+            // list's children are matched by on both targets, which a tree could set only with `new` before.
+            if (component.KeyAt >= 0) declared.Insert(component.KeyAt, "string? key = null");
+            var parameters = string.Join(", ", declared);
             // A capability the component declared it CANNOT work without is required by name: a
             // target that does not have it gets a sentence saying which one and where, instead of a
             // null that travels into the component and fails somewhere inside it. One the component
@@ -199,7 +204,7 @@ public sealed class AppFactorySurfaceGenerator : IIncrementalGenerator
             // this class, so `new Panel(…)` here would bind to the method and not compile.
             source.AppendLine(
                 $"    public static {component.FullName} {component.Name}({parameters}) => "
-                + $"new {component.FullName}({arguments});");
+                + $"new {component.FullName}({arguments})" + (component.KeyAt >= 0 ? " { Key = key };" : ";"));
         }
         source.AppendLine("}");
 
@@ -233,12 +238,16 @@ public sealed class AppFactorySurfaceGenerator : IIncrementalGenerator
     {
         public Component(string ns, string name, string fullName, int electedCount,
             List<(string Type, string Name, string? Default, bool IsDependency, bool IsRequired, string Allowed)> parameters, Location location,
-            bool hasStatics, bool isReferenced)
+            bool hasStatics, bool isReferenced, int keyAt)
         {
             Namespace = ns; Name = name; FullName = fullName;
             ElectedCount = electedCount; Parameters = parameters; Location = location; HasStatics = hasStatics;
-            IsReferenced = isReferenced;
+            IsReferenced = isReferenced; KeyAt = keyAt;
         }
+
+        /// <summary>Where the factory's <c>key</c> tail sits among its own parameters, or -1 where the constructor
+        /// takes a <c>key</c> of its own (<see cref="FactorySurface.KeyAt"/>).</summary>
+        public int KeyAt { get; }
 
         /// <summary>Whether it is declared in a referenced project rather than in the app (#818).</summary>
         public bool IsReferenced { get; }
@@ -288,7 +297,8 @@ public sealed class AppFactorySurfaceGenerator : IIncrementalGenerator
                 (member.IsStatic || member is INamedTypeSymbol) && !member.IsImplicitlyDeclared
                 && member is not IMethodSymbol { MethodKind: not MethodKind.Ordinary }
                 && member.DeclaredAccessibility is Accessibility.Public or Accessibility.Internal),
-            symbol.Locations.All(location => !location.IsInSource));
+            symbol.Locations.All(location => !location.IsInSource),
+            FactorySurface.KeyAt(chosen));
     }
 
     /// <summary>
