@@ -244,7 +244,9 @@ side: five inside the layout engine (`MinContentWidth`, `Shrinkable`, `WidthKind
 
 **Where those ten stand now**, on the same rule as the line above — the count is the finding and this
 sentence is the status. Nine are still switches and have MOVED with their dispatch: the five are in
-`MeasureVisitor.Intrinsics.cs` (S5) and the four in the `WebLoweringVisitor` partials (S4). The tenth
+`MeasureVisitor.Intrinsics.cs` (S5), where `PositionedOf` is `BuiltAt` since
+[#2595](https://github.com/eQuantic/equantic-ui/issues/2595) and asks the element tree before anything is
+measured, and the four in the `WebLoweringVisitor` partials (S4). The tenth
 is gone rather than moved — `EmailRenderer.WalkText` became `EmailTextVisitor` in S3, so its switch
 is forty methods the compiler demands. Hoisting the five onto the vocabulary is a separate question
 that #162 answered for two of them and section 3 carries.
