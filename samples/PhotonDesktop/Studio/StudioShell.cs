@@ -405,19 +405,22 @@ public sealed class StudioShell : StatefulComponent
     }
 
     /// <summary>The section list — grouped exactly as the handoff groups it, with the ⌘K search
-    /// pill on top and the maintainer at the bottom.</summary>
+    /// pill on top and the maintainer at the bottom. The list itself scrolls: the gallery grew a section
+    /// at a time until the last one sat below the window's own height (the default window is 824 tall and
+    /// the least it may be 600), and a list that clips is a section nobody can open.</summary>
     private VisualNode Sidebar(IAppTheme theme)
     {
         var column = new Column(gap: 2) { Width = SizeValue.Fill, Height = SizeValue.Fill };
         column.Add(SearchPill(theme));
 
+        var sections = new Column(gap: 2) { Width = SizeValue.Fill };
         string? group = null;
         foreach (var section in Gallery.Sections)
         {
             if (Gallery.GroupOf(section) != group)
             {
                 group = Gallery.GroupOf(section);
-                column.Add(new Box(new BoxStyle
+                sections.Add(new Box(new BoxStyle
                 {
                     Width = SizeValue.Fill,
                     Padding = new EdgeInsets(Space.S2, Space.S3, Space.S2, Space.S1),
@@ -443,14 +446,14 @@ public sealed class StudioShell : StatefulComponent
             }, row);
 
             var captured = section;
-            column.Add(new Pressable(item, () => Navigate(captured))
+            sections.Add(new Pressable(item, () => Navigate(captured))
             {
                 Label = Gallery.NameOf(section),
                 Selected = current,
             });
         }
 
-        column.Add(new Spacer(1));
+        column.Add(new Flexible(new ScrollView(sections), 1));
         column.Add(new Divider());
         column.Add(new Box(new BoxStyle
         {
