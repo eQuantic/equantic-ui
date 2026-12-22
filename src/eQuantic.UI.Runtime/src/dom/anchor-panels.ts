@@ -47,9 +47,10 @@ function write(panel: HTMLElement, element: HTMLElement, property: string, value
   written.set(panel, all);
 }
 
-/** Puts back what the last placing wrote. A property a render has written since is the app's, and it stays. */
+/** Puts back what the last placing wrote, the last write first, since one property may be written twice. A property a
+ * render has written since is the app's, and it stays. */
 function putBack(panel: HTMLElement): void {
-  for (const { element, property, before, now } of written.get(panel) ?? [])
+  for (const { element, property, before, now } of (written.get(panel) ?? []).reverse())
     if (element.style.getPropertyValue(property) === now)
       element.style.setProperty(property, before);
   written.delete(panel);

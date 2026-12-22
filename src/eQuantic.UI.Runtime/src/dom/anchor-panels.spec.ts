@@ -277,6 +277,21 @@ describe('an anchored panel opens where it has room (#2696)', () => {
     expect(box.style.maxHeight).toBe('100px');
   });
 
+  it('leaves nothing on one it lifted from the stylesheet bound and then cut itself', () => {
+    const { panel, box, anchorAt } = hang({ anchor: { top: 120, height: 40 }, height: 300 });
+    box.style.backgroundColor = '';
+    // Taller than the bound the stylesheet holds it to, as long as it is not lifted from it.
+    Object.defineProperty(panel, 'scrollHeight', { configurable: true, value: 300 });
+    Object.defineProperty(panel, 'clientHeight', { configurable: true, value: 280 });
+    const own = panel.style.cssText;
+    placePanel(panel);
+    expect(panel.style.maxHeight).toBe('228px');
+    anchorAt(0);
+    Object.defineProperty(panel, 'clientHeight', { configurable: true, value: 300 });
+    placePanel(panel);
+    expect(panel.style.cssText).toBe(own);
+  });
+
   it('a list placed again keeps how far it was scrolled', () => {
     const { panel, box } = hang({ anchor: { top: 120, height: 40 }, height: 480 });
     placePanel(panel);
