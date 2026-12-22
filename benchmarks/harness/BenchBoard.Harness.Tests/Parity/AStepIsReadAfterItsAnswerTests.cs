@@ -1,3 +1,5 @@
+using BenchBoard.Harness.Parity;
+
 namespace BenchBoard.Harness.Tests.Parity;
 
 /// <summary>
