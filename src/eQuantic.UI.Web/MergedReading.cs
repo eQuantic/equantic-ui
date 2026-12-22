@@ -115,8 +115,8 @@ internal static class MergedReading
         Set(element, "aria-hidden", "true");
     }
 
-    /// <summary>Whether an element is a <see cref="Text"/> with a run that links: runs and nothing else, one of them an
-    /// <c>a</c>. A <see cref="Link"/> is a control of its own, never a run, and it holds what it wraps.</summary>
+    /// <summary>Whether an element is a <see cref="Primitives.Text"/> with a run that links: runs and nothing else, one of them an
+    /// <c>a</c>. A <see cref="Primitives.Link"/> is a control of its own, never a run, and it holds what it wraps.</summary>
     private static bool IsLinkedText(RealizedElement element) =>
         element.Children.Count > 0
         && element.Children.All(child => child is RealizedElement { Tag: "span" or "a", Children.Count: 0 })
