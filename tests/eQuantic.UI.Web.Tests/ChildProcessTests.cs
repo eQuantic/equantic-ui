@@ -32,6 +32,30 @@ public class ChildProcessTests
             .Which.Message.Should().Contain("/bin/sh -c sleep 30 & echo done", "the failure names the command");
     }
 
+    /// <summary>A program that ends before it reads its input is reported by its own exit code and words, and not by the
+    /// write that found nobody reading.</summary>
+    [UnixFact]
+    public void AProgramThatEndsWithoutReadingItsInput_IsReportedByWhatItSaid()
+    {
+        var (exitCode, _, error) = ChildProcess.Run("/bin/sh", ["-c", "echo broken >&2; exit 3"], TimeSpan.FromMinutes(1),
+            input: new string('x', 1 << 20));
+
+        exitCode.Should().Be(3);
+        error.Trim().Should().Be("broken");
+    }
+
+    /// <summary>A program that never reads its input is stopped at its deadline: a pipe holds less than the input, so a
+    /// write the run waited for would last as long as the program.</summary>
+    [UnixFact]
+    public void AProgramThatNeverReadsItsInput_IsStoppedAtItsDeadline()
+    {
+        var run = Task.Run(() => ChildProcess.Run("/bin/sh", ["-c", "sleep 30"], TimeSpan.FromSeconds(2),
+            input: new string('x', 1 << 20)));
+
+        Task.WaitAny([run], TimeSpan.FromSeconds(20)).Should().Be(0, "the deadline is two seconds, and the program sleeps for thirty");
+        (run.Exception?.InnerException).Should().BeOfType<TimeoutException>();
+    }
+
     /// <summary>
     /// A deadline on WORK (#1850): a program that waits three seconds doing nothing, as one waiting for a
     /// processor on a loaded machine does, finishes under a work budget of one second, which a deadline on

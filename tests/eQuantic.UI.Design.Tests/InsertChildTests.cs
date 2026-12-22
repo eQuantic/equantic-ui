@@ -16,7 +16,7 @@ public sealed class InsertChildTests : IDisposable
 {
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "eq-insert-" + Guid.NewGuid().ToString("N"));
     private readonly string _probe;
-    private readonly DesignSession _session = new();
+    private readonly DesignSession _session = Sessions.AnyPath();
 
     private const string Source = """
         // What the generator writes beside the app's own surface, and what makes its factories

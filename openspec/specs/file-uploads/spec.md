@@ -21,7 +21,7 @@ An app SHALL accept uploads by calling `UseUploads` on `AddUI` with the `UploadP
 
 ### Requirement: The server refuses what a policy does not accept
 
-A creation SHALL name its policy, its file and its type in its metadata (`policy`, `filename`, `filetype`) and state its size. The server SHALL refuse it, with a short reason as the body, and keep nothing of it: 400 for a policy it does not accept or none named and for a file not named, 401 for a visitor under a policy that requires a signed-in person, 415 for a file whose name ends in none of the policy's extensions (compared without case; a policy without filters accepts any file), 413 for a size past the policy's largest, and 429 when the owner already has the unfinished uploads `EQuantic:Uploads:MaxUnfinished` allows, with `Retry-After: 5`, since that limit frees itself as the owner's uploads finish. The body of a 415 and of a 413 for the policy's size SHALL be `SdkStrings.UploadRefused(policy, refusal)` under the request's culture, the words the page's row says, for every policy, the largest of the app's included; the others SHALL be in English. A deferred length and a concatenation SHALL NOT be accepted.
+A creation SHALL name its policy, its file and its type in its metadata (`policy`, `filename`, `filetype`) and state its size. The server SHALL refuse it, with a short reason as the body, and keep nothing of it: 400 for a policy it does not accept or none named and for a file not named, 401 for a visitor under a policy that requires a signed-in person, 415 for a file whose name ends in none of the policy's extensions (compared without case; a policy without filters accepts any file), 413 for a size past the policy's largest, and 429 when the owner already has the unfinished uploads `Eq:Uploads:MaxUnfinished` allows, with `Retry-After: 5`, since that limit frees itself as the owner's uploads finish. The body of a 415 and of a 413 for the policy's size SHALL be `SdkStrings.UploadRefused(policy, refusal)` under the request's culture, the words the page's row says, for every policy, the largest of the app's included; the others SHALL be in English. A deferred length and a concatenation SHALL NOT be accepted.
 
 #### Scenario: Too large
 
@@ -83,7 +83,7 @@ A Server Action parameter of type `UploadedFile` SHALL be bound from the upload'
 
 ### Requirement: The upload folder is a staging area
 
-The uploads SHALL be kept by the app's `IUploadStorage`, by default one that keeps them in the folder `EQuantic:Uploads:Folder` names (a relative one under the content root; by default one of the app's own under the system's temporary folder, logged at start). `EQuantic:Uploads:Expiry` SHALL say how long an upload is kept from the moment it starts, and the server SHALL remove every upload past its expiry, finished or not, its bytes and its record, from whatever storage keeps it, when it starts and every ten minutes after.
+The uploads SHALL be kept by the app's `IUploadStorage`, by default one that keeps them in the folder `Eq:Uploads:Folder` names (a relative one under the content root; by default one of the app's own under the system's temporary folder, logged at start). `Eq:Uploads:Expiry` SHALL say how long an upload is kept from the moment it starts, and the server SHALL remove every upload past its expiry, finished or not, its bytes and its record, from whatever storage keeps it, when it starts and every ten minutes after.
 
 #### Scenario: Expired, finished or not
 
@@ -92,7 +92,7 @@ The uploads SHALL be kept by the app's `IUploadStorage`, by default one that kee
 
 ### Requirement: Another site's page cannot upload
 
-The upload endpoint SHALL refuse with 403 a request whose `Origin`, or whose `Sec-Fetch-Site` when it sends no `Origin`, names another site, by the rule and the allowed origins of the Server Actions (`EQuantic:ServerActions:AllowedOrigins`).
+The upload endpoint SHALL refuse with 403 a request whose `Origin`, or whose `Sec-Fetch-Site` when it sends no `Origin`, names another site, by the rule and the allowed origins of the Server Actions (`Eq:ServerActions:AllowedOrigins`).
 
 #### Scenario: A creation from another site
 
@@ -197,7 +197,7 @@ The browser SHALL remember an unfinished upload's address under the policy and t
 
 The server SHALL bound the uploads it keeps, finished or not, until they expire: per owner by
 `MaxUploadsPerOwner` and `MaxBytesPerOwner`, and for the whole store by `MaxTotalUploads` and
-`MaxTotalBytes`, all read from `EQuantic:Uploads`. A creation past a limit on uploads SHALL be refused with
+`MaxTotalBytes`, all read from `Eq:Uploads`. A creation past a limit on uploads SHALL be refused with
 429, and one past a limit on bytes with 413, each naming the limit. A limit below 1 SHALL stop the app at
 start, and so SHALL a policy that accepts a file larger than a byte limit.
 
