@@ -504,7 +504,8 @@ async Task<(Process, Cdp)> OpenBrowser()
         TimeSpan.FromSeconds(30), "Chrome did not open DevTools");
     var devtools = int.Parse(File.ReadAllLines(portFile)[0], CultureInfo.InvariantCulture);
     using var http = new HttpClient();
-    var targets = JsonNode.Parse(await http.GetStringAsync($"http://127.0.0.1:{devtools}/json/list"))!.AsArray();
+    var targets = JsonNode.Parse(await Cdp.Within("Chrome did not list its pages",
+        token => http.GetStringAsync($"http://127.0.0.1:{devtools}/json/list", token)))!.AsArray();
     var socket = targets.First(t => t!["type"]!.GetValue<string>() == "page")!["webSocketDebuggerUrl"]!.GetValue<string>();
     return (process, await Cdp.Connect(new Uri(socket)));
 }
@@ -817,9 +818,15 @@ partial class Program
         """;
 }
 
-/// <summary>Enough of the DevTools Protocol to drive one page: a command and its answer.</summary>
+/// <summary>
+/// Enough of the DevTools Protocol to drive one page: a command and its answer, each wait bounded and named (#2412). The
+/// goldens check carries its own (<c>check-cross-target-goldens.cs</c>), since a file-based program reads one file.
+/// </summary>
 sealed class Cdp : IAsyncDisposable
 {
+    // How long Chrome has for any one of them: to list its pages, to accept the socket, to take a command and answer it.
+    private static readonly TimeSpan Limit = TimeSpan.FromSeconds(30);
+
     private readonly ClientWebSocket _socket = new();
     private readonly ConcurrentDictionary<int, TaskCompletionSource<JsonNode>> _pending = new();
     private readonly CancellationTokenSource _closing = new();
@@ -829,7 +836,11 @@ sealed class Cdp : IAsyncDisposable
     public static async Task<Cdp> Connect(Uri endpoint)
     {
         var cdp = new Cdp();
-        await cdp._socket.ConnectAsync(endpoint, CancellationToken.None);
+        await Within("Chrome did not accept the DevTools socket", async token =>
+        {
+            await cdp._socket.ConnectAsync(endpoint, token);
+            return true;
+        });
         cdp._reading = cdp.Read();
         return cdp;
     }
@@ -840,10 +851,28 @@ sealed class Cdp : IAsyncDisposable
         var answer = new TaskCompletionSource<JsonNode>(TaskCreationOptions.RunContinuationsAsynchronously);
         _pending[id] = answer;
         var message = JsonSerializer.SerializeToUtf8Bytes(new { id, method, @params = parameters ?? new { } });
-        await _socket.SendAsync(message, WebSocketMessageType.Text, true, CancellationToken.None);
-        var result = await answer.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        var result = await Within($"Chrome did not answer {method}", async token =>
+        {
+            await _socket.SendAsync(message, WebSocketMessageType.Text, true, token);
+            return await answer.Task;
+        });
         if (result["error"] is { } error) throw new InvalidOperationException($"{method}: {error.ToJsonString()}");
         return result["result"]!;
+    }
+
+    /// <summary>The work's result, or a <see cref="TimeoutException"/> that says what did not happen in time.</summary>
+    public static async Task<T> Within<T>(string failure, Func<CancellationToken, Task<T>> work)
+    {
+        using var bound = new CancellationTokenSource(Limit);
+        try
+        {
+            // The wait ends at the bound whether or not the work heeds the token.
+            return await work(bound.Token).WaitAsync(bound.Token);
+        }
+        catch (OperationCanceledException) when (bound.IsCancellationRequested)
+        {
+            throw new TimeoutException($"{failure} in {Limit.TotalSeconds:F0}s");
+        }
     }
 
     /// <summary>The value an expression evaluates to in the page's current document.</summary>
