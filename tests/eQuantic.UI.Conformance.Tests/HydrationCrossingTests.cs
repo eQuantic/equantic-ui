@@ -183,6 +183,19 @@ public class HydrationCrossingTests(CrossingTwins twins) : IClassFixture<Crossin
     }
 
     [Fact]
+    public async Task ARectangularArray_CrossesWithItsLengths()
+    {
+        // System.Text.Json refuses the type, so the document left the field out and the first build read the
+        // initializer's array (#2651).
+        var (html, drawn) = await CrossAsync("/crossing-grid", nameof(CrossingGridPage));
+
+        var expected = "cells ,1,2,3,4,5,6 4 6 3 | wide 9007199254740994 3 | point True | none True".Split(" | ");
+        foreach (var line in expected) html.Should().Contain(line);
+        drawn[0].Split(" | ").Should().Equal(expected);
+        drawn[1].Should().Be(drawn[0]);
+    }
+
+    [Fact]
     public async Task AnUnnamedValueOfAnEnum_CrossesAsTheBrowserHoldsIt()
     {
         // A value no member names, of an enum that is not a flags one, as a field, a dictionary's key and a

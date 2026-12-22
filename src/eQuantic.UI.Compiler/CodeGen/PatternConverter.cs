@@ -431,6 +431,17 @@ public static class PatternConverter
                 return $"{access} instanceof {named.IntroduceTwin(context)}";
         }
 
+        // An ARRAY of any rank: what the browser holds for one says neither its elements' type nor, for a list and an
+        // array of one dimension, which of the two it is.
+        if (context.SemanticHelper.GetSymbol(typeSyntax) is IArrayTypeSymbol)
+        {
+            context.Report(typeSyntax, ConversionSeverity.Error, "EQ2004",
+                $"A type test of '{typeSyntax}' has no JavaScript translation: the array the browser holds says nothing of its "
+                + "elements' type, so the test could not tell it from an array of another type. Keep the value in a member of "
+                + "its own type, or in a type of your own, and test that.");
+            return "false";
+        }
+
         // A package's type has no module and no twin, so nothing in the browser can say a value is one:
         // the test below answered true for any value, and `as` handed the value back (#951).
         if (context.SemanticHelper.GetSymbol(typeSyntax) is ITypeSymbol package && package.IsPackages())

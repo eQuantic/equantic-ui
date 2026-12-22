@@ -130,7 +130,7 @@ public class InvocationStrategy : IExpressionIrStrategy
             var held = Place.HeldFor(argument.Expression, context);
             if (held is not null && !HeldInItsPlace(invocation, index, heldBefore, context))
             {
-                context.Unhandled(argument, "out or ref argument counted from the end, after an argument or a receiver that "
+                context.Unhandled(argument, "out or ref argument counted from the end, or of a rectangular array, after an argument or a receiver that "
                     + "runs code: its element is taken before the call. Assign the element after the call");
             }
             // An array's element counted from the start whose receiver or position runs code is held the same
@@ -172,7 +172,8 @@ public class InvocationStrategy : IExpressionIrStrategy
         IdentifierNameSyntax name => context.SemanticHelper.GetSymbol(name) is not IPropertySymbol,
         MemberAccessExpressionSyntax member => context.SemanticHelper.GetSymbol(member) is not IPropertySymbol && Reads(member.Expression, context),
         PrefixUnaryExpressionSyntax hat when hat.IsKind(SyntaxKind.IndexExpression) => Reads(hat.Operand, context),
-        ElementAccessExpressionSyntax { ArgumentList.Arguments: [var key] } access => Reads(access.Expression, context) && Reads(key.Expression, context),
+        ElementAccessExpressionSyntax access => Reads(access.Expression, context)
+            && access.ArgumentList.Arguments.All(key => Reads(key.Expression, context)),
         ParenthesizedExpressionSyntax parenthesized => Reads(parenthesized.Expression, context),
         _ => false,
     };

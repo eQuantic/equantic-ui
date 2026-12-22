@@ -707,6 +707,14 @@ public static class Eq
     /// dictionary yields, which destructures as <c>[key, value]</c> and reads <c>.key</c> and <c>.value</c>.</summary>
     public const string Pair = "$eq.collections.pair";
 
+    /// <summary><c>new T[a, b]</c>: a rectangular array of the sizes it is handed, each element built by the
+    /// function beside them.</summary>
+    public const string Rectangular = "$eq.collections.rectangular";
+
+    /// <summary><c>new T[,] { … }</c>: a rectangular array of the lengths it is handed over its elements, row
+    /// after row.</summary>
+    public const string RectangularOf = "$eq.collections.rectangularOf";
+
     /// <summary>Factory for a value-sorted set (<c>SortedSet&lt;T&gt;</c>).</summary>
     public const string SortedSet = "$eq.collections.sortedSet";
     /// <summary>Factory for a key-sorted dictionary (<c>SortedDictionary&lt;K, V&gt;</c>).</summary>

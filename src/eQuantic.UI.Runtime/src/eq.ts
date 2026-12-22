@@ -187,6 +187,7 @@ import {
   zip,
 } from './utils/collections';
 import { dictionary, pair } from './utils/dictionary';
+import { rectangular, rectangularOf } from './utils/rectangular-array';
 import { hashSet, hashSetOf } from './utils/hash-set';
 import {
   equalsOwn,
@@ -607,6 +608,9 @@ export const $eq = {
     dictionary,
     linkedList,
     linkedListNode,
+    /** `new T[a, b]`, and the form with its values: .NET's rectangular array (#2651). */
+    rectangular,
+    rectangularOf,
     sortedSet,
     sortedDictionary,
     sortedList,

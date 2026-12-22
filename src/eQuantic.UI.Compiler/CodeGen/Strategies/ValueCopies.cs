@@ -187,7 +187,10 @@ internal static class ValueCopies
         }
         if (storage.Syntax is not ExpressionSyntax syntax) return false;
         var path = context.Converter.ConvertIr(syntax);
-        copies.Add(JsExpr.Binary(path, "=", Copy(storage.Type!, path)));
+        // An element of a rectangular array is written through the class that holds it (#2651).
+        copies.Add(storage is IArrayElementReferenceOperation { Indices.Length: > 1 } && Place.Of(syntax, context) is { } cell
+            ? cell.Write(Copy(storage.Type!, path))
+            : JsExpr.Binary(path, "=", Copy(storage.Type!, path)));
         return true;
     }
 

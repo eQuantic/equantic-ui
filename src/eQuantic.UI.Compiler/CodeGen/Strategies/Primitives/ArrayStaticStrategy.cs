@@ -44,6 +44,21 @@ public class ArrayStaticStrategy : IConversionStrategy
 
         if (args.Count == 0) return context.Unhandled(node, "static Array");
 
+        // A rectangular array (#2651): emptied whole, each element its type's default again. .NET itself sorts,
+        // reverses and searches no array of more than one dimension (RankException), so the rest is refused here.
+        foreach (var argument in args)
+        {
+            var array = Held(argument.Expression);
+            if (context.SemanticHelper.GetType(array) is not IArrayTypeSymbol { Rank: > 1 } rectangular) continue;
+            if (methodName == "Clear" && args.Count == 1)
+                return Ir.JsExprWriter.Write(Ir.JsExpr.Call(Ir.JsExpr.Member(context.Converter.ConvertIr(array), "clear"),
+                    Types.RectangularArrayStrategy.Zero(DefaultValue.Of(rectangular.ElementType, context))));
+            context.Report(node, ConversionSeverity.Error, "EQ2004",
+                $"'Array.{methodName}' over '{array}', an array of more than one dimension, has no JavaScript translation: "
+                + "only 'Array.Clear' of the whole array crosses. Read its elements with 'foreach' or by their indexes.");
+            return "undefined";
+        }
+
         // Bound: the searches, the sorts and the finds as .NET answers them, each argument in its
         // parameter's place (#488, #425).
         if (context.SemanticHelper.GetSymbol(invocation) is IMethodSymbol method
@@ -229,4 +244,12 @@ public class ArrayStaticStrategy : IConversionStrategy
     }
 
     public int Priority => 20; // Higher than StringStaticStrategy to handle static array methods
+
+    /// <summary>The value an argument hands, under the cast to <c>Array</c> a call may spell.</summary>
+    private static ExpressionSyntax Held(ExpressionSyntax argument) => argument switch
+    {
+        ParenthesizedExpressionSyntax parenthesized => Held(parenthesized.Expression),
+        CastExpressionSyntax cast => Held(cast.Expression),
+        _ => argument,
+    };
 }
