@@ -1,0 +1,4 @@
+{
+  "deltaBytes": 1081,
+  "bought": "A box that cuts what it holds cuts no panel opened inside it (#2681): the runtime measures the boxes around an open panel, gives one that would be cut a fixed place at its anchor and inside the window, above the anchor where there is no room under it, moves it in the frame its anchor moves or its own size changes and puts it back when it closes, so a menu or a list in a table's cell is whole now that the cell is cut at its column's edge, and a box the browser scrolled for a focused control or a selection goes back to its start"
+}

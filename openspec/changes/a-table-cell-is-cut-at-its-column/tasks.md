@@ -3,7 +3,7 @@
 ## 1. The cell
 
 - [x] 1.1 `DataTable.Cell` cuts at its box and puts the inset on the row inside it, and the selection column's cells are not cut. Verify: `ATablesCellIsCutAtItsColumnTests` and `table-cells.spec.ts` fail without the cut, and with the inset on the box that cuts
-- [ ] 1.2 The records the cell's tree moves are written again and read: the twin, the parity fixture, the variant matrix and the runtime's budget. Verify: no other component's cell moved
+- [x] 1.2 The records the cell's tree moves are written again and read: the twin, the parity fixture, the variant matrix and the runtime's budget. Verify: no other component's cell moved
 
 ## 2. The panel
 
