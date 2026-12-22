@@ -1996,6 +1996,14 @@ public sealed partial class PhotonHost
         return null;
     }
 
+    /// <summary>The region whose stop the control at <paramref name="region"/> takes the keyboard through: the outermost
+    /// pressable that lent itself to it, or its own.</summary>
+    private static HitRegion StopOf(HitRegion region, IReadOnlyList<HitRegion> regions)
+    {
+        while (WrapperOf(region, regions) is { } around) region = around;
+        return region;
+    }
+
     /// <summary>Runs the focused control, the way Enter and Space do everywhere else. Answers false
     /// when nothing holds focus, so the shell can let the key travel on.</summary>
     public bool ActivateFocused()
@@ -3014,8 +3022,11 @@ public sealed partial class PhotonHost
             {
                 EndEditing();
                 // Focused, but not RINGED: pressing Enter after clicking a button goes on working,
-                // and the click leaves no ring behind it.
-                Focus(region.Node, region.Element, visible: false, id: region.Id);
+                // and the click leaves no ring behind it. On the control a pressable around it lent
+                // itself to, that pressable's stop: it is the one Tab goes on from, the one a closed
+                // dialog gives the keyboard back to, and the node a reader was told about (#2494).
+                var stop = StopOf(region, regions);
+                Focus(stop.Node, stop.Element, visible: false, id: stop.Id);
             }
             NeedsRender = true;
             return true;

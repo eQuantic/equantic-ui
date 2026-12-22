@@ -22,6 +22,9 @@ press were the outer one's. The web writes the outer one's name over the inner's
   control, so its press runs and then the wrapper's. A tap and a pointer's release run what they land on and go out: both
   presses on the control, and the wrapper's alone on what it shows around the control, a card's padding. Pressables nested
   around one control all run, from there out, and a wrapper is found by where the control stands, not by its object.
+- **The pair holds the keyboard at its one stop.** A click on the control leaves the focus on the wrapper's stop, the node
+  the semantics name, where it used to stay on the control, which is no stop: Tab then began at the first one again. And a
+  wrapper with no press of its own around a control that has one is a stop, where the pair had none.
 - **The outermost pressable's label, state and id stand** in the semantics walk, an inner one filling what is unsaid.
 
 ## Capabilities

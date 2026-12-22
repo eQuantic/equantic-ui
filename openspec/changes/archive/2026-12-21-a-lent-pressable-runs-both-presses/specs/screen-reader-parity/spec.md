@@ -13,10 +13,11 @@ nothing, since it is no pressable and its keyboard does not reach the wrapper's 
 the wrapper's id, whose press it is. A key on the focused stop or a reader's activation SHALL run the control's press and
 then the wrapper's, as the web clicks the control and the click reaches the wrapper (#2494). A tap or a pointer's release
 SHALL run the presses from what it lands on out: both on the control, and the wrapper's alone on what the wrapper shows
-around it. The wrapper SHALL be the one around the place that was pressed,
-since one pressable object may stand in two. Where a wrapper stands around another, every press SHALL run from the
-control out, and the outermost one's label, state and id SHALL stand, an inner one filling only what those around it
-left unsaid (#2492).
+around it. The wrapper SHALL be the one around the place that was pressed, since one pressable object may stand in two.
+The pair SHALL hold the keyboard at its one stop: a pointer that presses the control SHALL leave the focus there, and a
+wrapper with no press of its own around a control that has one SHALL be a stop, which runs the control's. Where a wrapper
+stands around another, every press SHALL run from the control out, and the outermost one's label, state and id SHALL
+stand, an inner one filling only what those around it left unsaid (#2492).
 
 #### Scenario: A menu's icon button
 
@@ -34,6 +35,16 @@ left unsaid (#2492).
 
 - **WHEN** a pressable card holds one control inside its padding, and is tapped in its corner and then on the control
 - **THEN** the corner runs the card's press alone, and the control runs its own and then the card's, on both targets
+
+#### Scenario: Tab after a click on a menu's icon button
+
+- **WHEN** a menu's icon button that stands between two buttons is clicked on Photon, and Tab is pressed
+- **THEN** the click leaves the focus on the node the semantics name, and Tab goes on to the button after it
+
+#### Scenario: A pressable with no press of its own
+
+- **WHEN** a pressable labelled `Help` with no press stands around an icon button that has one, and Tab and Enter are pressed
+- **THEN** Tab reaches the one stop, and Enter runs the icon button's press, on both targets
 
 #### Scenario: Two pressables around one button
 

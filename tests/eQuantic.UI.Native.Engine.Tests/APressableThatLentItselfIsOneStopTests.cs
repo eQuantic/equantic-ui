@@ -113,6 +113,51 @@ public class APressableThatLentItselfIsOneStopTests
         pressed.Should().Equal(["control", "card", "outer"], "a key clicks the control");
     }
 
+    /// <summary>A click leaves the keyboard on the pair's one stop, the node the semantics name, so Tab goes on from it.
+    /// On the control inside, which is no stop, Tab began at the page's first one again.</summary>
+    [Fact]
+    public void AClickOnIt_LeavesTheKeyboardOnTheNodeTheSemanticsName_AndTabGoesOnFromIt()
+    {
+        var pressed = new List<string>();
+        var row = new Row(gap: 20);
+        row.Add(new Button("Before", onPressed: () => { }));
+        row.Add(new Pressable(new IconButton(new Icon(Icons.Info), "Help", onPressed: () => pressed.Add("button")),
+            () => pressed.Add("wrapper")));
+        row.Add(new Button("After", onPressed: () => { }));
+        var host = new PhotonHost(row, Theme, TestSettings.Light, 800, 600);
+        host.RenderFrame(new DisplayListBuilder());
+        var node = Trigger(host);
+
+        host.PressDown(node.Bounds.X + node.Bounds.Width / 2, node.Bounds.Y + node.Bounds.Height / 2);
+        host.PressUp(node.Bounds.X + node.Bounds.Width / 2, node.Bounds.Y + node.Bounds.Height / 2);
+        host.RenderFrame(new DisplayListBuilder());
+        pressed.Should().Equal(["button", "wrapper"]);
+        host.FocusedId.Should().Be(node.Id, "the click focused the control a reader was told about");
+
+        host.FocusNext().Should().BeTrue();
+        host.FocusedId.Should().Be(host.Semantics().Single(each => each.Label == "After").Id, "Tab goes on to the next control");
+    }
+
+    /// <summary>A pressable with no press of its own, around a button that has one, is that button: the keyboard reaches it
+    /// and runs the button's press, as on the web, where the button is the stop. It was no stop, and nor was the button.</summary>
+    [Fact]
+    public void APressableWithNoPressOfItsOwn_IsTheStopOfTheButtonItHolds()
+    {
+        var pressed = new List<string>();
+        var named = new Pressable(new IconButton(new Icon(Icons.Info), "Info", onPressed: () => pressed.Add("button")), null)
+        {
+            Label = "Help",
+        };
+        var host = new PhotonHost(named, Theme, TestSettings.Light, 800, 600);
+        host.RenderFrame(new DisplayListBuilder());
+
+        host.LastFrame!.FocusStops.Should().ContainSingle("the button is one control, and the keyboard reaches it");
+        host.FocusNext().Should().BeTrue();
+        host.FocusedId.Should().Be(Trigger(host).Id);
+        host.KeyDown("Enter").Should().BeTrue();
+        pressed.Should().Equal(["button"]);
+    }
+
     /// <summary>One pressable object under two wrappers is two controls: a tap on the second runs the second's wrapper,
     /// found by where the control stands and not by the object, which both share.</summary>
     [Fact]
