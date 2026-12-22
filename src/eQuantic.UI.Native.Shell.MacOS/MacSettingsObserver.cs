@@ -27,12 +27,24 @@ internal sealed class MacSettingsObserver : IDisposable
 
     private readonly MacNotificationObservers _workspace;
 
+    /// <summary>The workspace, the object the display options' notification is posted with.</summary>
+    private static IntPtr SharedWorkspace => Send(AppKit.Class("NSWorkspace"), Sel("sharedWorkspace"));
+
     /// <summary>Observes both, and runs <paramref name="changed"/> with what announced the change.</summary>
     internal MacSettingsObserver(Action<string> changed)
+        : this(changed, Send(SharedWorkspace, Sel("notificationCenter")))
     {
-        var workspace = Send(AppKit.Class("NSWorkspace"), Sel("sharedWorkspace"));
-        _workspace = new MacNotificationObservers(Send(workspace, Sel("notificationCenter")), "the person's settings");
-        _workspace.Observe("NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification", workspace,
+    }
+
+    /// <summary>
+    /// The same over <paramref name="center"/>, a notification center where nothing else observes. On the workspace's,
+    /// AppKit's own observer lays the menu bar out again on the thread that posts, and ends the process on any but
+    /// the main one, so a post from another thread can be told apart from the reaction's only on a centre apart.
+    /// </summary>
+    internal MacSettingsObserver(Action<string> changed, IntPtr center)
+    {
+        _workspace = new MacNotificationObservers(center, "the person's settings");
+        _workspace.Observe("NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification", SharedWorkspace,
             () => changed(DisplayOptions),
             Send(AppKit.Class("NSOperationQueue"), Sel("mainQueue")));
         PhotonContentView.OnAppearanceChanged = () => changed(Appearance);

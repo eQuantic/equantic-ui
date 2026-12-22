@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Runtime.Versioning;
 using eQuantic.UI.Native.Hosting;
 using eQuantic.UI.Native.Shell.Apple;
@@ -20,9 +21,11 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// <item><see cref="Workspace"/> and <see cref="DefaultCentre"/> replace the window's read to answer less motion, since
 /// no process can switch Reduce Motion, and post <c>NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification</c>
 /// with the shared workspace as its object, on the workspace's notification center, where the system posts it, or on
-/// the default one. They post from a thread that is not the main one, so a read on the main thread is the observer's
-/// doing and not the post's.</item>
+/// the default one. They post on the main thread, as the system does: AppKit's own observer lays the menu bar out
+/// again on the thread that posts, and ends the process on another one.</item>
 /// </list>
+/// <see cref="AnotherThread"/> opens no window: the observer alone, on a notification center of its own, where the
+/// same notification can be posted from a thread that is not the main one.
 /// </summary>
 [SupportedOSPlatform("macos")]
 public static class MacSettingsWindowHost
@@ -41,6 +44,9 @@ public static class MacSettingsWindowHost
 
     /// <summary>The read answers less motion, and the notification is posted on the default centre.</summary>
     public const string DefaultCentre = "default-centre";
+
+    /// <summary>The observer with no window, on a centre of its own, and the notification posted from another thread.</summary>
+    public const string AnotherThread = "another-thread";
 
     /// <summary>A screen that reads the person's request for less motion, and records each build's answer.</summary>
     private sealed class MotionReader : StatelessComponent
@@ -68,9 +74,45 @@ public static class MacSettingsWindowHost
     private static IntPtr Appearance(string name) =>
         Send(objc_getClass("NSAppearance"), Sel("appearanceNamed:"), AppKitNotifications.Symbol(name));
 
+    private static IntPtr SharedWorkspace() => Send(objc_getClass("NSWorkspace"), Sel("sharedWorkspace"));
+
+    private static bool OnTheMainThread() => SendBool(objc_getClass("NSThread"), Sel("isMainThread"));
+
+    private static void PostDisplayOptions(IntPtr center) =>
+        SendVoid(center, Sel("postNotificationName:object:"),
+            AppKitNotifications.Symbol("NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification"), SharedWorkspace());
+
+    /// <summary>
+    /// Posts the display options' notification from a thread that is not the main one, and writes which thread the
+    /// post and the reaction ran on. This thread, the main one, runs its loop until the reaction is heard, five
+    /// seconds at most.
+    /// </summary>
+    private static int HearFromAnotherThread()
+    {
+        var center = Send(Send(objc_getClass("NSNotificationCenter"), Sel("alloc")), Sel("init"));
+        var heard = new ConcurrentQueue<string>();
+        using var observer = new MacSettingsObserver(what => heard.Enqueue($"heard {what}, on the main thread: {OnTheMainThread()}"), center);
+        _ = Task.Run(() =>
+        {
+            using var pool = AutoreleasePool.Push();
+            System.Console.WriteLine($"posted on the main thread: {OnTheMainThread()}");
+            PostDisplayOptions(center);
+        });
+        for (var turn = 0; turn < 250 && heard.IsEmpty; turn++)
+        {
+            SendVoid(Send(objc_getClass("NSRunLoop"), Sel("currentRunLoop")), Sel("runUntilDate:"),
+                Send(objc_getClass("NSDate"), Sel("dateWithTimeIntervalSinceNow:"), 0.01));
+            Thread.Sleep(10);
+        }
+        foreach (var line in heard) System.Console.WriteLine(line);
+        System.Console.WriteLine("done");
+        return 0;
+    }
+
     public static int Run(string[] args)
     {
         if (args is not [Flag, var title, var scenario]) return 0;
+        if (scenario == AnotherThread) return HearFromAnotherThread();
 
         // The mode the window opens in, which is the Mac's: the change turns the app's own appearance to the other.
         var start = MacSystemSettings.Read().Mode;
@@ -81,11 +123,9 @@ public static class MacSettingsWindowHost
         var window = new PhotonWindow(title, 320, 240);
         var lessMotion = false;
         var reads = 0;
-        var readsOffMain = 0;
         window.ReadSettings = () =>
         {
             Interlocked.Increment(ref reads);
-            if (!SendBool(objc_getClass("NSThread"), Sel("isMainThread"))) Interlocked.Increment(ref readsOffMain);
             var system = MacSystemSettings.Read();
             return scenario is Workspace or DefaultCentre ? system with { ReducedMotion = Volatile.Read(ref lessMotion) } : system;
         };
@@ -102,16 +142,9 @@ public static class MacSettingsWindowHost
                     break;
                 case Workspace or DefaultCentre:
                     Volatile.Write(ref lessMotion, true);
-                    var workspace = Send(objc_getClass("NSWorkspace"), Sel("sharedWorkspace"));
-                    var center = scenario == Workspace
-                        ? Send(workspace, Sel("notificationCenter"))
-                        : Send(objc_getClass("NSNotificationCenter"), Sel("defaultCenter"));
-                    _ = Task.Run(() =>
-                    {
-                        using var pool = AutoreleasePool.Push();
-                        SendVoid(center, Sel("postNotificationName:object:"),
-                            AppKitNotifications.Symbol("NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification"), workspace);
-                    });
+                    PostDisplayOptions(scenario == Workspace
+                        ? Send(SharedWorkspace(), Sel("notificationCenter"))
+                        : Send(objc_getClass("NSNotificationCenter"), Sel("defaultCenter")));
                     break;
                 default:
                     throw new ArgumentException($"No scenario named {scenario}.");
@@ -139,7 +172,6 @@ public static class MacSettingsWindowHost
             MacLifecycleWindowHost.Next(() =>
             {
                 Write("after");
-                System.Console.WriteLine($"reads off the main thread: {Volatile.Read(ref readsOffMain)}");
                 SendVoid(MacLifecycleWindowHost.WindowTitled(title), Sel("close"));
             });
         });

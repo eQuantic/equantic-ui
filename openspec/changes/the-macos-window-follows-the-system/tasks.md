@@ -24,7 +24,8 @@ Every build and test runs through the host's lock, exactly as `python3 scripts/o
   - the window follows the mode; the child assigns `NSApp.appearance` to the other of aqua and dark aqua: the host's settings read that mode, the host asked for a frame, and the reader did not build again (the real read, no seam);
   - the app fixed `ThemeMode.Light`, the child assigns dark aqua: the host's settings still read light;
   - the read is replaced to answer less motion, and the child posts the notification on the workspace's centre: the reader builds again and reads true, and the line of 3.4 names `display options`;
-  - the same post on the DEFAULT centre: the reader did not build again and no line was written.
+  - the same post on the DEFAULT centre: the reader did not build again and no line was written;
+  - with no window, the observer on a centre of its own and the post from another thread: the reaction runs on the main thread (D2 says why a centre apart).
 - [x] 3.8 Prove it as `docs/PROVING.md` says: each case fails with the observer removed, and the workspace cases fail with the most plausible wrong observer, one registered on the default centre (where `MacLifecycleObserver` observes). Write both results here.
   - Measured on 2026-12-20, macOS 27.2.1 (26B131), the system in dark mode. The appearance cases switch the app's appearance to the other of aqua and dark aqua than the one it opened in, and the fixed case fixes the mode it opened in, so neither depends on the Mac's mode (the first version assigned aqua before the window opened, and on a dark Mac the window still opened dark).
   - With the observer removed (`MacSettingsObserver` registering nothing): 3 of the 4 fail, the mode case (the host stays `Dark`), the fixed case (no read after the change) and the workspace case (no build after the post). The default-centre case passes, as it must: it asserts that nothing happens, and it exists for the wrong observer.

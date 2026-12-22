@@ -30,13 +30,21 @@ public class MacSettingsWindowTests
         moment.Settings.Contains("Mode = Dark", StringComparison.Ordinal) ? "Dark"
         : moment.Settings.Contains("Mode = Light", StringComparison.Ordinal) ? "Light" : moment.Settings;
 
-    private static (Moment Before, Moment After, string Output, string Said) Drive(string scenario)
+    private static (string Output, string Said) Start(string scenario)
     {
         var title = "eQuantic settings test " + Guid.NewGuid().ToString("N");
         var (exitCode, output, error) = ChildProcess.Run("dotnet",
             [typeof(MacSettingsWindowHost).Assembly.Location, MacSettingsWindowHost.Flag, title, scenario],
             TimeSpan.FromSeconds(60));
         var said = $"exit code {exitCode}; output: {output}; stderr: {error}";
+        exitCode.Should().Be(0, said);
+        output.Should().Contain("done", "the program ran to its end; " + said);
+        return (output, said);
+    }
+
+    private static (Moment Before, Moment After, string Output, string Said) Drive(string scenario)
+    {
+        var (output, said) = Start(scenario);
         var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
         Moment Read(string when)
@@ -48,8 +56,6 @@ public class MacSettingsWindowTests
                 parts["builds"].Length == 0 ? [] : [.. parts["builds"].Split(',').Select(bool.Parse)], int.Parse(parts["reads"]));
         }
 
-        exitCode.Should().Be(0, said);
-        output.Should().Contain("done", "the window closed and its run returned; " + said);
         return (Read("before"), Read("after"), output, said);
     }
 
@@ -86,7 +92,16 @@ public class MacSettingsWindowTests
         after.Builds[^1].Should().BeTrue(said);
         after.Settings.Should().Contain("ReducedMotion = True", said);
         output.Should().Contain("[photon] the system's settings reached the host (display options):", said);
-        output.Should().Contain("reads off the main thread: 0", "the post came from another thread, and the observer brings it to the main queue; " + said);
+    }
+
+    [MacFact]
+    public void TheOptionsChange_PostedFromAnotherThread_IsHeardOnTheMainOne()
+    {
+        var (output, said) = Start(MacSettingsWindowHost.AnotherThread);
+
+        output.Should().Contain("posted on the main thread: False", said);
+        output.Should().Contain("heard display options, on the main thread: True",
+            "the reaction assigns the host's settings, on the thread that draws whichever thread posts; " + said);
     }
 
     [MacFact]
