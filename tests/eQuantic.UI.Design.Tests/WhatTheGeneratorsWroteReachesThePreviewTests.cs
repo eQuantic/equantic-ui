@@ -7,7 +7,8 @@ namespace eQuantic.UI.Design.Tests;
 /// The preview compiles the files a build's generators wrote beside the app's own (#2744). A Photon app's build wrote
 /// none until its components got factories. A screen that calls one is drawn here because the file is on disk, and with it
 /// comes everything else a build of that app generates: the interceptors .NET's configuration binder writes, which
-/// the native SDK turns on for every app, and the unsafe code of <c>[LibraryImport]</c>.
+/// the native SDK turns on for every app, and the unsafe code of <c>[LibraryImport]</c>. The project's own settings do
+/// not: its build has answered for the experimental APIs it uses, and the frame asks for nothing again.
 /// </summary>
 public sealed class WhatTheGeneratorsWroteReachesThePreviewTests : IDisposable
 {
@@ -132,6 +133,49 @@ public sealed class WhatTheGeneratorsWroteReachesThePreviewTests : IDisposable
         var frame = Draw();
 
         frame.Success.Should().BeTrue(frame.Reason);
+    }
+
+    /// <summary>
+    /// Every Photon app's <c>Program.cs</c> uses the track's own API, which is marked experimental, and its SDK silences the
+    /// warning in the build: the preview read the file without that and refused the whole app.
+    /// </summary>
+    [Fact]
+    public void AnExperimentalApiTheProjectUses_StopsNoFrame()
+    {
+        Generated("eQuantic.UI.Native.Generators/AppUI.g.cs", Surface);
+        Write("Track.cs", """
+            using System.Diagnostics.CodeAnalysis;
+
+            namespace Shop;
+
+            [Experimental("EQX0001")]
+            public static class Track
+            {
+                public static string Name => "photon";
+            }
+
+            public static class Program
+            {
+                public static string Runs => Track.Name;
+            }
+            """);
+
+        var frame = Draw();
+
+        frame.Success.Should().BeTrue(frame.Reason);
+    }
+
+    /// <summary>What the C# compiler refuses is still said, and with its own words.</summary>
+    [Fact]
+    public void AnErrorInAnotherFile_IsStillTheReason()
+    {
+        Generated("eQuantic.UI.Native.Generators/AppUI.g.cs", Surface);
+        Write("Broken.cs", "namespace Shop; public static class Broken { public static int Count => \"two\"; }");
+
+        var frame = Draw();
+
+        frame.Success.Should().BeFalse();
+        frame.Reason.Should().Contain("CS0029");
     }
 
     private NativeFrameResult Draw()

@@ -873,9 +873,12 @@ public sealed class DesignSession
                     && unit.Members.Any(member => member is GlobalStatementSyntax)))
                 compilation = compilation.WithOptions(compilation.Options.WithOutputKind(OutputKind.ConsoleApplication));
 
-            // What the project's generators write may be unsafe code, [LibraryImport]'s above all, and the C# compiler
-            // has already said whether this project may hold it.
-            compilation = compilation.WithOptions(((CSharpCompilationOptions)compilation.Options).WithAllowUnsafe(true));
+            // What a project allows itself is its build's to say, and the build has said it: the unsafe code a generator
+            // writes, [LibraryImport]'s above all, and the warnings it silences. An [Experimental] API is one of those, a
+            // warning that stops a compilation until the project says it means to, and every Photon app's Program.cs uses
+            // one, which its SDK says for it. No warning stops a frame, so none is asked for.
+            compilation = compilation.WithOptions(
+                ((CSharpCompilationOptions)compilation.Options).WithAllowUnsafe(true).WithWarningLevel(0));
 
             var assemblyPath = Path.Combine(work, "page.dll");
             var emitted = compilation.Emit(assemblyPath);

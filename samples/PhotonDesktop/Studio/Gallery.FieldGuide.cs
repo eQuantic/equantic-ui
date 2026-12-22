@@ -16,7 +16,7 @@ public static partial class Gallery
         column.Add(Caption(theme,
             "Scroll the guide: the cover fades and the title shrinks into the toolbar, which stays at the top, and each "
             + "family's header stays under it until the next family pushes it off. Slivers in a scroll view, written once."));
-        column.Add(FieldGuide());
+        column.Add(new FieldGuide());
         return Section(theme, "Field guide", column);
     }
 }
