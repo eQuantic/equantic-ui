@@ -10,8 +10,8 @@
 
 - [x] 2.1 Each target and each value runs as .NET runs it, with and without annotations (`NullTextAppendedConformanceTests`)
 - [x] 2.2 A target known to hold a text keeps its output (`TextAppendedToANullTargetTests`)
-- [ ] 2.3 The tests fail on main's compiler, and on one that believes an array's element and an object's annotation
-- [ ] 2.4 The whole suites, and the emission pins
+- [x] 2.3 The tests fail on main's compiler, and on one that believes an array's element and an object's annotation
+- [x] 2.4 The whole suites, and the emission pins
 
 ## 3. Documentation
 
