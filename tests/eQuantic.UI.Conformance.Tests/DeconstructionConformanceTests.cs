@@ -195,7 +195,7 @@ public class DeconstructionConformanceTests
         }
         public record struct Spot(int X);
         public record Holder(Spot At);
-        public class Node { public int Value; }
+        public record Node { public int Value; }
         public struct Cell { public int Value; }
         public record Link(Link? Next, int Value);
         public record Swap(Node First, int Second);
@@ -203,7 +203,7 @@ public class DeconstructionConformanceTests
         public struct Box { public Cell In; public int Size; }
         public record Packed(Box Whole, int Value);
         public record Paired((int A, int B) At, int Value);
-        public record struct Turn(int X, int Y);
+        public record struct Turn(int X, int Y) { public int X = X; public int Y = Y; }
         """;
 
     /// <summary>
@@ -233,7 +233,7 @@ public class DeconstructionConformanceTests
     [InlineData("var p = new Point(3, 4); var xs = new int[5]; var i = 0; p.Deconstruct(Y: out xs[i], X: out i); return xs[0] * 100 + xs[3] * 10 + i;")]        // 403: the index another out assigns
     [InlineData("var p = new Point(3, 4); var xs = new int[5]; var i = 0; p.Deconstruct(out i, out xs[i]); return xs[0] * 100 + xs[3] * 10 + i;")]              // 403: written in the record's order
     [InlineData("var made = new List<Node>(); Func<Node> next = () => { made.Add(new Node()); return made[made.Count - 1]; }; new Point(3, 4).Deconstruct(Y: out next().Value, X: out next().Value); return made[0].Value * 10 + made[1].Value;")] // 43: a member of a call's answer
-    [InlineData("var p = new Point(3, 4); var grid = new int[2, 2]; var i = 0; p.Deconstruct(Y: out grid[i++, 0], X: out grid[i++, 1]); return grid[0, 0] * 100 + grid[1, 1] * 10 + i;")] // 432: two dimensions
+    [InlineData("var p = new Point(3, 4); int[,] grid = { { 0, 0, 0 }, { 0, 0, 0 } }; var i = 0; p.Deconstruct(Y: out grid[i++, 0], X: out grid[i++, 1]); return grid[0, 0] * 100 + grid[1, 1] * 10 + i;")] // 432: two dimensions
     [InlineData("var xs = new int[2]; Func<Point> make = () => { xs = new[] { 7, 7, 7 }; return new Point(3, 4); }; make().Deconstruct(out xs[^1], out xs[^3]); return xs[0] * 100 + xs[1] * 10 + xs[2];")] // 473: counted from the end, after the record
     [InlineData("Link? at = new Link(new Link(null, 2), 1); at.Deconstruct(out at, out var value); return value * 10 + at!.Value;")]                               // 12: into the variable the record is read from
     [InlineData("var node = new Node(); var first = node; new Swap(new Node(), 5).Deconstruct(out node, out node.Value); return first.Value * 10 + node.Value;")] // 50: a member of the object the variable held

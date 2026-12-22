@@ -47,7 +47,7 @@ public class MethodGroupConformanceTests
         public class Cache<T>
         {
             public static string Hold<U>(U value) => "held " + value;
-            public static System.Func<int, string> Bare() => Hold<int>;
+            public System.Func<int, string> Bare() => Hold<int>;
         }
         """;
 
@@ -60,7 +60,7 @@ public class MethodGroupConformanceTests
         ("a static generic group written bare", "return new Picker().OfTheClass()(3) + new Picker().Each(new[] { 1, 2 }).Count;"),
         ("an instance's generic group written bare", "var p = new Picker(); var mine = p.OfTheInstance(); return mine(\"a\") + mine(\"b\") + p.Step;"),
         ("a generic group of a class that crosses as functions", "return Home.Bare()(4);"),
-        ("a generic group of a generic class", "return Cache<string>.Bare()(5);"),
+        ("a generic group of a generic class", "return new Cache<string>().Bare()(5);"),
     ];
 
     [SkippableTheory]
