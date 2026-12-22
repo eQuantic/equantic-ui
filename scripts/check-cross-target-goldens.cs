@@ -103,8 +103,8 @@ const int ViewportHeight = 4000;
 // The slabs, each held as the hero is, with its own edge bound.
 string[] Slabs = ["azulejo-quote", "azulejo-pre-registration", "azulejo-get-started"];
 // The run's own limit, which a run slow at every wait reaches before the CI step's 10 minutes (#2402): the step measured
-// 17 to 29 seconds whole on the macOS runner, building this program included, and the longest single wait is the
-// dashboard's first answer, 3 minutes.
+// 17 to 29 seconds whole on the macOS runner it had until #2412, building this program included, and the longest single
+// wait is the dashboard's first answer, 3 minutes.
 var RunLimit = TimeSpan.FromMinutes(5);
 
 string? url = null;
