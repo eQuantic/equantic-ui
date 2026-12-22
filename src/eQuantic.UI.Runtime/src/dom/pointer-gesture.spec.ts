@@ -109,3 +109,46 @@ describe('a pointer gesture and the text selection', () => {
     expect(document.documentElement.style.userSelect).toBe('text');
   });
 });
+
+describe("a pointer gesture and the browser's own drag", () => {
+  const guards = clickGuards();
+  afterEach(() => {
+    guards.release();
+    document.body.innerHTML = '';
+  });
+
+  /** What the browser fires where a mouse that holds a picture or a link travels: whether the page kept it from starting. */
+  const dragStarted = (on: Element): boolean => {
+    const event = new Event('dragstart', { bubbles: true, cancelable: true });
+    on.dispatchEvent(event);
+    return !event.defaultPrevented;
+  };
+
+  it('keeps a picture from being dragged by the browser from the press, before the gesture arms, until it ends', () => {
+    const picture = document.body.appendChild(document.createElement('img'));
+    expect(dragStarted(picture)).toBe(true);
+
+    followPointer(pointer(picture, 'pointerdown', 10, 10), travelling(), guards);
+    pointer(document, 'pointermove', 14, 10);
+    expect(dragStarted(picture)).toBe(false);
+    pointer(document, 'pointermove', 40, 10);
+    expect(dragStarted(picture)).toBe(false);
+
+    pointer(document, 'pointerup', 40, 10);
+    expect(dragStarted(picture)).toBe(true);
+  });
+
+  it('gives the browser its drag back when the gesture is cancelled, and leaves it to what the page made draggable', () => {
+    const own = document.body.appendChild(document.createElement('div'));
+    own.setAttribute('draggable', 'true');
+    const picture = own.appendChild(document.createElement('img'));
+    const link = document.body.appendChild(document.createElement('a'));
+
+    const followed = followPointer(pointer(link, 'pointerdown', 10, 10), travelling(), guards);
+    expect(dragStarted(link)).toBe(false);
+    expect(dragStarted(picture)).toBe(true);
+
+    followed.cancel();
+    expect(dragStarted(link)).toBe(true);
+  });
+});

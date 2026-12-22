@@ -123,6 +123,7 @@ export function followPointer(
     host.removeEventListener('pointercancel', cancelled);
     host.removeEventListener('touchmove', holdTouch);
     host.removeEventListener('contextmenu', holdMenu);
+    host.removeEventListener('dragstart', holdNativeDrag, true);
   };
 
   // A finger's drag must not scroll the page under it, and only a touch listener that is not passive can
@@ -182,6 +183,8 @@ export function followPointer(
   host.addEventListener('pointercancel', cancelled);
   host.addEventListener('touchmove', holdTouch, { passive: false });
   host.addEventListener('contextmenu', holdMenu);
+  // From the press, since the browser's own drag starts before this gesture's slop.
+  host.addEventListener('dragstart', holdNativeDrag, true);
 
   return {
     cancel(): void {
@@ -189,6 +192,18 @@ export function followPointer(
       cancelled();
     },
   };
+}
+
+/**
+ * Keeps the browser's own drag and drop from taking the pointer of a press a gesture follows (#2757). A picture, a link
+ * and selected text are draggable by default: Chrome starts that drag about 4 px from the press, before any slop of the
+ * SDK's, and sends the page a `pointercancel`, so a card grabbed by its picture was never carried. The gesture arena
+ * holds it too while an app's recognizer may take the pointer. An element whose markup says `draggable="true"` asked for
+ * that drag, and keeps it.
+ */
+export function holdNativeDrag(e: Event): void {
+  if (e.target instanceof Element && e.target.closest('[draggable="true"]')) return;
+  e.preventDefault();
 }
 
 // A mouse press on text starts the browser's selection, and the browser extends it on its own mouse moves,
