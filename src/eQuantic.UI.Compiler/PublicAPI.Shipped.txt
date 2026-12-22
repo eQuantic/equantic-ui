@@ -261,9 +261,11 @@ const eQuantic.UI.Compiler.CodeGen.Eq.TypesNamed = "$eq.types.named" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.TypesOf = "$eq.types.of" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.TypesSame = "$eq.types.same" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.Unbox = "$eq.unbox" -> string!
+const eQuantic.UI.Compiler.CodeGen.Eq.UnboxTo = "$eq.unboxTo" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.UnicodeCategory = "$eq.text.unicodeCategory" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.With = "$eq.withPatch" -> string!
 const eQuantic.UI.Compiler.CodeGen.Eq.Zip = "$eq.zip" -> string!
+const eQuantic.UI.Compiler.Services.RuntimeTwins.ImplicitUsings = "global using System;\nglobal using System.Collections.Generic;\nglobal using System.IO;\nglobal using System.Linq;\nglobal using System.Net.Http;\nglobal using System.Threading;\nglobal using System.Threading.Tasks;" -> string!
 eQuantic.UI.Compiler.CodeGen.CSharpToJsConverter
 eQuantic.UI.Compiler.CodeGen.CSharpToJsConverter.CSharpToJsConverter() -> void
 eQuantic.UI.Compiler.CodeGen.CSharpToJsConverter.ClearDiagnostics() -> void
@@ -1553,9 +1555,6 @@ eQuantic.UI.Compiler.CodeGen.Strategies.Types.ReferenceEqualsStrategy.Convert(Mi
 eQuantic.UI.Compiler.CodeGen.Strategies.Types.ReferenceEqualsStrategy.Priority.get -> int
 eQuantic.UI.Compiler.CodeGen.Strategies.Types.ReferenceEqualsStrategy.ReferenceEqualsStrategy() -> void
 eQuantic.UI.Compiler.CodeGen.Strategies.Types.RegexStrategy
-eQuantic.UI.Compiler.CodeGen.Strategies.Types.RegexStrategy.CanConvert(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> bool
-eQuantic.UI.Compiler.CodeGen.Strategies.Types.RegexStrategy.Convert(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> string!
-eQuantic.UI.Compiler.CodeGen.Strategies.Types.RegexStrategy.Priority.get -> int
 eQuantic.UI.Compiler.CodeGen.Strategies.Types.RegexStrategy.RegexStrategy() -> void
 eQuantic.UI.Compiler.CodeGen.Strategies.Types.StringBuilderStrategy
 eQuantic.UI.Compiler.CodeGen.Strategies.Types.StringBuilderStrategy.StringBuilderStrategy() -> void
@@ -1978,7 +1977,10 @@ eQuantic.UI.Compiler.Services.RuntimeProvidedTypeScanner
 eQuantic.UI.Compiler.Services.RuntimeSetBuild
 eQuantic.UI.Compiler.Services.RuntimeSetBuild.Run() -> eQuantic.UI.Compiler.Services.RuntimeModules!
 eQuantic.UI.Compiler.Services.RuntimeSetBuild.RuntimeSetBuild(eQuantic.UI.Compiler.Services.RuntimeSetOptions! options, System.IO.TextWriter? log = null) -> void
+eQuantic.UI.Compiler.Services.RuntimeSetLock
+eQuantic.UI.Compiler.Services.RuntimeSetLock.Dispose() -> void
 eQuantic.UI.Compiler.Services.RuntimeSetOptions
+eQuantic.UI.Compiler.Services.RuntimeTwins
 eQuantic.UI.Compiler.Services.SemanticHelper
 eQuantic.UI.Compiler.Services.SemanticHelper.ClearSynthetics() -> void
 eQuantic.UI.Compiler.Services.SemanticHelper.ForEachInfo(Microsoft.CodeAnalysis.CSharp.Syntax.CommonForEachStatementSyntax! statement) -> Microsoft.CodeAnalysis.CSharp.ForEachStatementInfo?
@@ -2282,6 +2284,9 @@ override eQuantic.UI.Compiler.CodeGen.Strategies.Types.DateTimeOffsetStrategy.Pr
 override eQuantic.UI.Compiler.CodeGen.Strategies.Types.DateTimeStrategy.CanConvert(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> bool
 override eQuantic.UI.Compiler.CodeGen.Strategies.Types.DateTimeStrategy.Convert(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> string!
 override eQuantic.UI.Compiler.CodeGen.Strategies.Types.DateTimeStrategy.Priority.get -> int
+override eQuantic.UI.Compiler.CodeGen.Strategies.Types.RegexStrategy.CanConvert(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> bool
+override eQuantic.UI.Compiler.CodeGen.Strategies.Types.RegexStrategy.Convert(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> string!
+override eQuantic.UI.Compiler.CodeGen.Strategies.Types.RegexStrategy.Priority.get -> int
 override eQuantic.UI.Compiler.CodeGen.Strategies.Types.StringBuilderStrategy.CanConvert(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> bool
 override eQuantic.UI.Compiler.CodeGen.Strategies.Types.StringBuilderStrategy.Convert(Microsoft.CodeAnalysis.SyntaxNode! node, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> string!
 override eQuantic.UI.Compiler.CodeGen.Strategies.Types.StringBuilderStrategy.Priority.get -> int
@@ -2550,12 +2555,13 @@ static eQuantic.UI.Compiler.CodeGen.Strategies.SinglePrecision.Round(eQuantic.UI
 static eQuantic.UI.Compiler.CodeGen.Strategies.Statements.UsingLowering.Dispose(string! resource, bool isAsync) -> eQuantic.UI.Compiler.CodeGen.Ir.JsStatement!
 static eQuantic.UI.Compiler.CodeGen.Strategies.StringConversion.ToDotNetString(Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax! operand, eQuantic.UI.Compiler.CodeGen.Ir.JsExpr! converted, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> eQuantic.UI.Compiler.CodeGen.Ir.JsExpr!
 static eQuantic.UI.Compiler.CodeGen.Strategies.UserDefinedOperators.Binary(Microsoft.CodeAnalysis.IMethodSymbol! method, string! token, eQuantic.UI.Compiler.CodeGen.Ir.JsExpr! left, eQuantic.UI.Compiler.CodeGen.Ir.JsExpr! right, bool lifted, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> eQuantic.UI.Compiler.CodeGen.Ir.JsExpr?
-static eQuantic.UI.Compiler.CodeGen.Strategies.UserDefinedOperators.Conversion(Microsoft.CodeAnalysis.IMethodSymbol! method, eQuantic.UI.Compiler.CodeGen.Ir.JsExpr! operand, bool lifted, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> eQuantic.UI.Compiler.CodeGen.Ir.JsExpr?
-static eQuantic.UI.Compiler.CodeGen.Strategies.UserDefinedOperators.ConversionCrosses(Microsoft.CodeAnalysis.IMethodSymbol! method) -> bool
+static eQuantic.UI.Compiler.CodeGen.Strategies.UserDefinedOperators.Conversion(Microsoft.CodeAnalysis.IMethodSymbol! method, eQuantic.UI.Compiler.CodeGen.Ir.JsExpr! operand, bool lifted, eQuantic.UI.Compiler.CodeGen.ConversionContext! context, Microsoft.CodeAnalysis.IOperation? at = null) -> eQuantic.UI.Compiler.CodeGen.Ir.JsExpr?
+static eQuantic.UI.Compiler.CodeGen.Strategies.UserDefinedOperators.ConversionCrosses(Microsoft.CodeAnalysis.IMethodSymbol! method, Microsoft.CodeAnalysis.IOperation? at = null) -> bool
 static eQuantic.UI.Compiler.CodeGen.Strategies.UserDefinedOperators.ConversionName(Microsoft.CodeAnalysis.IMethodSymbol! method) -> string!
 static eQuantic.UI.Compiler.CodeGen.Strategies.UserDefinedOperators.IsInSource(Microsoft.CodeAnalysis.IMethodSymbol! method) -> bool
+static eQuantic.UI.Compiler.CodeGen.Strategies.UserDefinedOperators.PassesThrough(Microsoft.CodeAnalysis.IMethodSymbol! method) -> bool
 static eQuantic.UI.Compiler.CodeGen.Strategies.UserDefinedOperators.Unary(Microsoft.CodeAnalysis.IMethodSymbol! method, string! token, eQuantic.UI.Compiler.CodeGen.Ir.JsExpr! operand, bool lifted, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> eQuantic.UI.Compiler.CodeGen.Ir.JsExpr?
-static eQuantic.UI.Compiler.CodeGen.Strategies.ValueFlow.Apply(Microsoft.CodeAnalysis.CSharp.Conversion kind, Microsoft.CodeAnalysis.ITypeSymbol? from, Microsoft.CodeAnalysis.ITypeSymbol? to, object? convertedConstant, object? operandConstant, eQuantic.UI.Compiler.CodeGen.Ir.JsExpr! translated, eQuantic.UI.Compiler.CodeGen.ConversionContext! context, bool isChecked = false) -> eQuantic.UI.Compiler.CodeGen.Ir.JsExpr!
+static eQuantic.UI.Compiler.CodeGen.Strategies.ValueFlow.Apply(Microsoft.CodeAnalysis.CSharp.Conversion kind, Microsoft.CodeAnalysis.ITypeSymbol? from, Microsoft.CodeAnalysis.ITypeSymbol? to, object? convertedConstant, object? operandConstant, eQuantic.UI.Compiler.CodeGen.Ir.JsExpr! translated, eQuantic.UI.Compiler.CodeGen.ConversionContext! context, bool isChecked = false, Microsoft.CodeAnalysis.IOperation? at = null) -> eQuantic.UI.Compiler.CodeGen.Ir.JsExpr!
 static eQuantic.UI.Compiler.CodeGen.Strategies.ValueFlow.Settle(Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax! node, eQuantic.UI.Compiler.CodeGen.Ir.JsExpr! translated, eQuantic.UI.Compiler.CodeGen.ConversionContext! context) -> eQuantic.UI.Compiler.CodeGen.Ir.JsExpr!
 static eQuantic.UI.Compiler.CodeGen.StringExtensions.ToCamelCase(this string! name) -> string!
 static eQuantic.UI.Compiler.CodeGen.StringExtensions.ToJsIdentifier(this string! name) -> string!
@@ -2615,11 +2621,23 @@ static eQuantic.UI.Compiler.Services.ResxFiles.Read(string! path) -> System.Coll
 static eQuantic.UI.Compiler.Services.ResxFiles.VariantsFor(string! designerPath) -> System.Collections.Generic.IEnumerable<(string! Culture, string! Path)>!
 static eQuantic.UI.Compiler.Services.RuntimeModules.Read(string! path) -> eQuantic.UI.Compiler.Services.RuntimeModules!
 static eQuantic.UI.Compiler.Services.RuntimeProvidedTypeScanner.Collect(Microsoft.CodeAnalysis.SyntaxNode! root, Microsoft.CodeAnalysis.SemanticModel! model, bool asComponent, System.Collections.Generic.ISet<string!>! runtimeProvided, System.Collections.Generic.ISet<string!>! enumTypes, System.Collections.Generic.ISet<string!>? appTypes = null, System.Collections.Generic.IDictionary<string!, Microsoft.CodeAnalysis.SyntaxNode!>? hostOnly = null) -> void
+static eQuantic.UI.Compiler.Services.RuntimeSetLock.FileFor(string! folder) -> string!
+static eQuantic.UI.Compiler.Services.RuntimeSetLock.NoteFor(string! folder) -> string!
+static eQuantic.UI.Compiler.Services.RuntimeSetLock.Take(string! folder, System.IO.TextWriter! log, System.TimeSpan patience) -> eQuantic.UI.Compiler.Services.RuntimeSetLock!
 static eQuantic.UI.Compiler.Services.RuntimeSetOptions.FromArguments(System.Collections.Generic.IReadOnlyList<string!>! arguments) -> eQuantic.UI.Compiler.Services.RuntimeSetOptions!
+static eQuantic.UI.Compiler.Services.RuntimeTwins.Compilation(System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.SyntaxTree!>! trees, System.Collections.Generic.IEnumerable<Microsoft.CodeAnalysis.MetadataReference!>! references) -> Microsoft.CodeAnalysis.CSharp.CSharpCompilation!
+static eQuantic.UI.Compiler.Services.RuntimeTwins.Compiler(Microsoft.CodeAnalysis.Compilation! compilation, string! srcRoot) -> eQuantic.UI.Compiler.ComponentCompiler!
+static eQuantic.UI.Compiler.Services.RuntimeTwins.EngineSources(string! srcRoot) -> System.Collections.Generic.IEnumerable<string!>!
+static eQuantic.UI.Compiler.Services.RuntimeTwins.ImplicitUsingsTree(Microsoft.CodeAnalysis.CSharp.CSharpParseOptions? options = null) -> Microsoft.CodeAnalysis.SyntaxTree!
+static eQuantic.UI.Compiler.Services.RuntimeTwins.LibrarySources(string! srcRoot) -> System.Collections.Generic.IReadOnlyList<string!>!
+static eQuantic.UI.Compiler.Services.RuntimeTwins.ModelSources(string! srcRoot) -> System.Collections.Generic.IReadOnlyList<string!>!
+static eQuantic.UI.Compiler.Services.RuntimeTwins.ModulesDirectory(string! srcRoot) -> string!
+static eQuantic.UI.Compiler.Services.RuntimeTwins.Sources(string! srcRoot) -> System.Collections.Generic.IReadOnlyList<string!>!
+static eQuantic.UI.Compiler.Services.RuntimeTwins.Trees(string! srcRoot) -> System.Collections.Generic.IReadOnlyList<Microsoft.CodeAnalysis.SyntaxTree!>!
 static eQuantic.UI.Compiler.Services.ShadowedRuntimeMembers.All.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyCollection<string!>!>!
 static eQuantic.UI.Compiler.Services.ShadowedRuntimeMembers.Check(eQuantic.UI.Compiler.Models.ComponentDefinition! component, Microsoft.CodeAnalysis.SemanticModel? model = null) -> System.Collections.Generic.List<eQuantic.UI.Compiler.CompilationError!>!
 static eQuantic.UI.Compiler.Services.SourceMapComposer.Compose(string! outerMap, System.Func<string!, string?>! innerMapOf, System.Func<string!, string!>? nameOf = null, bool carryText = true, bool stayWhenUntraced = false) -> string!
-static eQuantic.UI.Compiler.Services.SourceMapComposer.ComposeFile(string! mapFile, string? namesFrom = null) -> void
+static eQuantic.UI.Compiler.Services.SourceMapComposer.ComposeFile(string! mapFile, string? namesFrom = null, (string! Modules, string! Maps)? mapsOf = null) -> void
 static eQuantic.UI.Compiler.Services.SourceMapSource.operator !=(eQuantic.UI.Compiler.Services.SourceMapSource? left, eQuantic.UI.Compiler.Services.SourceMapSource? right) -> bool
 static eQuantic.UI.Compiler.Services.SourceMapSource.operator ==(eQuantic.UI.Compiler.Services.SourceMapSource? left, eQuantic.UI.Compiler.Services.SourceMapSource? right) -> bool
 static eQuantic.UI.Compiler.Services.TemplateHole.operator !=(eQuantic.UI.Compiler.Services.TemplateHole left, eQuantic.UI.Compiler.Services.TemplateHole right) -> bool
@@ -2632,6 +2650,7 @@ static readonly eQuantic.UI.Compiler.Services.RuntimeProvidedTypeScanner.HandWri
 static readonly eQuantic.UI.Compiler.Services.RuntimeProvidedTypeScanner.RuntimeAssemblies -> System.Collections.Generic.IReadOnlyList<string!>!
 static readonly eQuantic.UI.Compiler.Services.RuntimeProvidedTypeScanner.RuntimeNamespaces -> System.Collections.Generic.IReadOnlyList<string!>!
 static readonly eQuantic.UI.Compiler.Services.RuntimeProvidedTypeScanner.VocabularyNamespaces -> System.Collections.Generic.IReadOnlyList<string!>!
+static readonly eQuantic.UI.Compiler.Services.RuntimeTwins.TranspiledPrimitivesFolders -> System.Collections.Generic.IReadOnlyList<string!>!
 virtual eQuantic.UI.Compiler.CodeGen.Ir.JsClassMember.EqualityContract.get -> System.Type!
 virtual eQuantic.UI.Compiler.CodeGen.Ir.JsClassMember.Equals(eQuantic.UI.Compiler.CodeGen.Ir.JsClassMember? other) -> bool
 virtual eQuantic.UI.Compiler.CodeGen.Ir.JsClassMember.PrintMembers(System.Text.StringBuilder! builder) -> bool
