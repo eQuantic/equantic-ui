@@ -5,8 +5,6 @@
         <RootNamespace>BenchBoard.Harness.Tests</RootNamespace>
         <IsTestProject>true</IsTestProject>
         <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-        <!-- Blazor's script. The SDK brings it by itself only where a project has a .razor file. -->
-        <RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.13.0" />

@@ -1,0 +1,26 @@
+@* The test page's form on a real Blazor Server circuit: its first submit is refused, and the next one is answered by the server. *@
+@page "/form"
+@using Microsoft.AspNetCore.Components.Web
+@inject NavigationManager Navigation
+
+@((MarkupString)TestPages.FirstItem)
+<button id="submit" @onclick="SubmitAsync">Submit</button>
+<p id="error-summary">@_errors</p>
+<p id="confirmation">@_confirmation</p>
+<a id="nav-next" href="/next">Next</a>
+
+@code {
+    private string _errors = "";
+    private string _confirmation = "";
+
+    private async Task SubmitAsync()
+    {
+        if (_errors.Length == 0)
+        {
+            _errors = TestPages.Refusal;
+            return;
+        }
+
+        _confirmation = await HeldAnswer.For(new Uri(Navigation.Uri).Host);
+    }
+}
