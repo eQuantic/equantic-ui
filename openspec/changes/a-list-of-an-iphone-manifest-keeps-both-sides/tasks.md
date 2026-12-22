@@ -1,7 +1,7 @@
 ## 1. The lists are joined
 
 - [ ] 1.1 `ManifestLists` joins the three lists of the compiled manifest and the declared ones. Verify: `ManifestListsTests`, which fails with the app's entries left out, with the declared ones left out, and with an entry written twice
-- [ ] 1.2 `EQuanticJoinManifestLists` runs between Apple's compilation and the hand-over, and the joined file is merged after the compiled manifest. Verify: `IosManifestTargetsTests` and `EveryProgramTheSdksStartTests`
+- [ ] 1.2 `EqJoinManifestLists` runs between Apple's compilation and the hand-over, and the joined file is merged after the compiled manifest. Verify: `IosManifestTargetsTests` and `EveryProgramTheSdksStartTests`
 - [ ] 1.3 The SDK's own lists are in `PhotonDefaults.plist`, which overwrites nothing. Verify: `PhotonAppPlistTests` and `NativeSdkEvaluationTests`
 
 ## 2. Against Apple's own packaging
@@ -9,7 +9,7 @@
 - [ ] 2.1 The Wallet built with an `Info.plist` of its own holds both sides of each list, on the SDK as it was and with the fix, and with the most plausible wrong ones: the declared list merged last, and the SDK's lists still over the app's
 - [ ] 2.2 `scripts/check-ios-launch.sh` builds that app, reads its lists and opens a link on the declared scheme on the simulator. Verify: it fails on the SDK as it was
 - [ ] 2.3 The entry leaves the app's file and the next build has the declared scheme alone, with no clean build between.
-  Verify: the file is edited in place, and the entry stays without `EQuanticWatchAppManifest`
+  Verify: the file is edited in place, and the entry stays without `EqWatchAppManifest`
 - [ ] 2.4 Android and the Mac are measured with an app that has a manifest of its own, and what was found is on #2658
 
 ## 3. A capability nobody is asked about (#2689)

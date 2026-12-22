@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Text.Json;
+using System.Xml.Linq;
 using FluentAssertions;
 using Xunit;
 
@@ -195,8 +196,14 @@ public class NativeSdkEvaluationTests
         // The early list of manifests has a public door, and the SDK stays off it: a target there
         // that reads the compiled assembly drags the compiler in front of the rest of the build,
         // and an app's .resx is then no longer embedded in its assembly (measured, #777).
-        ios.Property("CollectAppManifestsDependsOn").Should().NotContain("EQuantic",
-            "what the app declares is handed over when the final manifest is written, not here");
+        // Derived from the SDK's own targets, never listed: a target added later to that door is caught by
+        // its being the SDK's, where a literal naming the SDK's prefix passes whatever the prefix is.
+        var ownTargets = XDocument.Load(Path.Combine(SdkDir(), "Sdk.targets")).Root!.Elements("Target")
+            .Select(target => (string?)target.Attribute("Name")).OfType<string>().ToList();
+        ownTargets.Should().Contain("EqCapabilityManifest", "the scan must reach the targets it keeps off that door");
+        ios.Property("CollectAppManifestsDependsOn").Split(';', StringSplitOptions.RemoveEmptyEntries)
+            .Intersect(ownTargets).Should().BeEmpty(
+                "what the app declares is handed over when the final manifest is written, not here");
         ios.Identities("PartialAppManifest").Select(Path.GetFileName)
             .Should().Contain("PhotonApp.plist",
                 "without UILaunchScreen iOS runs the app in a compatibility window and every " +

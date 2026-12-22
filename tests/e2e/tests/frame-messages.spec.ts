@@ -10,11 +10,11 @@ import { test, expect, type Frame, type Page } from '@playwright/test';
  * - the framing page posts `refresh` through the frame's `Post`, and the framed page's subscription
  *   hears it.
  *
- * The framed page talks only to `EQuantic:FrameHost:AllowedOrigins` (the server's port at `localhost`,
+ * The framed page talks only to `Eq:FrameHost:AllowedOrigins` (the server's port at `localhost`,
  * set in playwright.config.ts), and the framing page hears only the origin it framed. A message from any
  * other origin is dropped on both sides: one the page posts to itself, one the framed document posts to
  * itself, and, with the framing page served at `127.0.0.1` (allowed to frame by
- * `EQuantic:ContentSecurityPolicy:FrameAncestors`, and NOT a frame host), every message both ways.
+ * `Eq:ContentSecurityPolicy:FrameAncestors`, and NOT a frame host), every message both ways.
  */
 
 const port = process.env.E2E_PORT ?? '5200';

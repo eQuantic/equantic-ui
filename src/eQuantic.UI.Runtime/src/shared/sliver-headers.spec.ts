@@ -18,16 +18,18 @@ import { Box, BoxStyle, Column, Pinned, Spacer, StyleDiff, Text } from './vocabu
 import { SizeValue } from './value-types';
 
 const VIEWPORT = 600;
+/** The view's width, the extent across its axis every sliver is handed. */
+const WIDTH = 600;
 const context = new SliverContext(photonTheme as never);
 const text = (value: string) => new Text(value, 'bodyM') as never;
 
 /** The constraints of a sliver that starts at the viewport's top, scrolled by `offset`, with `paint` left to paint. */
 const at = (offset: number, overlap = 0, cache = 250, paint = VIEWPORT) =>
-  new SliverConstraints(offset, overlap, paint, VIEWPORT + cache, VIEWPORT, cache);
+  new SliverConstraints(offset, overlap, paint, VIEWPORT + cache, VIEWPORT, cache, WIDTH);
 
 /** The constraints of a sliver that starts where no viewport remains to paint and `remainingCache` of the cache does. */
 const below = (remainingCache: number) =>
-  new SliverConstraints(0, 0, 0, remainingCache, VIEWPORT, 250);
+  new SliverConstraints(0, 0, 0, remainingCache, VIEWPORT, 250, WIDTH);
 
 const shape = (geometry: SliverGeometry) => [
   geometry.scrollExtent,
@@ -171,7 +173,7 @@ describe('a group, transpiled', () => {
 
     expect(shape(group.layout(at(2000), context))).toEqual([540, 0, 0, -1, 0]);
     expect(group.layout(at(2000), context).inner ?? null).toBeNull();
-    expect(group.layout(new SliverConstraints(0, 0, 0, 0, VIEWPORT, 250), context).lastBuilt).toBe(
+    expect(group.layout(new SliverConstraints(0, 0, 0, 0, VIEWPORT, 250, WIDTH), context).lastBuilt).toBe(
       -1,
     );
     const column = group.build(at(2000), context) as unknown as Column;

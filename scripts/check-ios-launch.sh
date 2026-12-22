@@ -161,9 +161,9 @@ launch_and_check() {
   start=$(date "+%Y-%m-%d %H:%M:%S")
   local launched
   if [ -n "$screen" ]; then
-    launched=$(SIMCTL_CHILD_screen="$screen" SIMCTL_CHILD_Photon__MaxFrames=$frames xcrun simctl launch "$udid" "$bundle")
+    launched=$(SIMCTL_CHILD_screen="$screen" SIMCTL_CHILD_Eq__Photon__MaxFrames=$frames xcrun simctl launch "$udid" "$bundle")
   else
-    launched=$(SIMCTL_CHILD_Photon__MaxFrames=$frames xcrun simctl launch "$udid" "$bundle")
+    launched=$(SIMCTL_CHILD_Eq__Photon__MaxFrames=$frames xcrun simctl launch "$udid" "$bundle")
   fi
   echo "$launched"
   pid=${launched##*: }

@@ -11,7 +11,7 @@ namespace eQuantic.UI.Web.Tests;
 /// <summary>
 /// A package of write-once C# packs its sources with a marker, <c>EqSourceLibrary.marker</c>, and an app's build reads
 /// it (#2207). What a project's own compiler compiled is what the marker says, and the one question asks it of the
-/// project: <c>Directory.Build.targets</c> reuses the SDK's own (<c>EQuanticProjectSources.targets</c>), so the
+/// project: <c>Directory.Build.targets</c> reuses the SDK's own (<c>EqProjectSources.targets</c>), so the
 /// marker and the sources list an app's build writes for a referenced project cannot come apart.
 /// <para>
 /// These pack a real project with <c>dotnet pack</c>, the marker written by the target every project of the
