@@ -29,7 +29,7 @@ public sealed class MacOSPhotonRunner : IPhotonRunner
             throw new InvalidOperationException(
                 "A Photon window must be created on the MAIN thread — AppKit requires it. Call "
                 + "Run() from Main (the SDK's generated entry point already does), or dispatch to "
-                + "the main queue first. For a headless render use --Photon:ScreenshotPath, which "
+                + "the main queue first. For a headless render use --Eq:Photon:ScreenshotPath, which "
                 + "needs no window at all.");
         }
 

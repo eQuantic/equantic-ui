@@ -48,6 +48,8 @@ internal sealed class Solution : IDisposable
             // The spreadsheet's engine, which a package of the formula engine's kind is written against: the SDK hands every app
             // it, as it hands the vocabulary, and a type of it is the runtime's (RuntimeAssemblies).
             .Append(typeof(eQuantic.UI.Sheet.SheetDocument).Assembly.Location)
+            // An icon pack, which a library references as a package and the SDK hands with its sources (#2594).
+            .Append(typeof(eQuantic.UI.Lucide.LucideIcons).Assembly.Location)
             // The container an app registers its services in, as ASP.NET Core's framework brings it.
             .Append(typeof(Microsoft.Extensions.DependencyInjection.IServiceCollection).Assembly.Location)
             .Append(typeof(Microsoft.Extensions.DependencyInjection.ServiceCollection).Assembly.Location)
@@ -242,11 +244,13 @@ internal sealed class Solution : IDisposable
     /// the build follows the graph and nothing else.</param>
     /// <param name="runtimeModules">The runtime's manifest (<c>--runtime-modules</c>, #2196), which says which module of the
     /// runtime's set each name it provides is imported from; null hands none.</param>
+    /// <param name="iconPacks">The source directories of the icon packs the app reaches, as the SDK lists them
+    /// (<c>--ref-sources</c>, #2594); null hands none.</param>
     /// <param name="handSources">True hands the build what each project compiled, its Compile items and its
     /// symbols, as the SDK does since #828; false lets it walk each directory, as every build before.</param>
     public Built Build(bool handProjects = true, string? bun = null, Func<IDisposable>? whileEqcRuns = null,
         bool handAssemblyName = true, bool handGraph = true, IReadOnlyDictionary<string, string[]>? graph = null,
-        bool handSources = true, string? runtimeModules = null)
+        bool handSources = true, string? runtimeModules = null, IReadOnlyList<string>? iconPacks = null)
     {
         foreach (var project in _projects) Compile(project);
 
@@ -269,6 +273,9 @@ internal sealed class Solution : IDisposable
         WriteAssets(assetsFile, app, graph);
         var sourcesFile = Path.Combine(obj, "equantic.sources.txt");
         File.WriteAllLines(sourcesFile, SourcesList());
+        // The icon packs' source directories, as the SDK lists every pack the app reaches (#2594).
+        var referenceSourcesFile = Path.Combine(obj, "equantic.ref-sources.txt");
+        if (iconPacks is { Count: > 0 }) File.WriteAllLines(referenceSourcesFile, iconPacks);
 
         var output = new StringWriter();
         var errors = new StringWriter();
@@ -284,6 +291,7 @@ internal sealed class Solution : IDisposable
             ProjectAssetsFile = handProjects && handGraph ? assetsFile : null,
             AssemblyName = handAssemblyName ? app.AssemblyName : null,
             SourcesFile = handSources ? sourcesFile : null,
+            ReferenceSourcesFile = iconPacks is { Count: > 0 } ? referenceSourcesFile : null,
             RuntimeModulesFile = runtimeModules,
             BunPath = bun,
             // One reference per assembly for the whole test process (#481).

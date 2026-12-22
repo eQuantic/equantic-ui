@@ -54,7 +54,7 @@ public class TheSharedLibrariesBindWithoutAnAppsUsingsTests
     /// <summary>The icon packs, each by the marker that tells the SDK its source joins an app's compilation.</summary>
     private static List<string> IconPacks() =>
         Directory.EnumerateDirectories(Path.Combine(RepoRoot(), "src"))
-            .Where(project => File.Exists(Path.Combine(project, "EQuanticIconPack.marker")))
+            .Where(project => File.Exists(Path.Combine(project, "EqIconPack.marker")))
             .Select(project => Path.GetFileName(project))
             .ToList();
 

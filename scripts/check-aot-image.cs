@@ -9,7 +9,7 @@
 //
 //   [photon] frames presented: 120 through the Reference backend (no Vulkan driver), 50 ms per frame
 //
-// The app is asked for `--Photon:MaxFrames N` frames, so it presents them and exits by itself. The check fails
+// The app is asked for `--Eq:Photon:MaxFrames N` frames, so it presents them and exits by itself. The check fails
 // on every way of not having drawn:
 //
 //   - there is no executable, or it is not a native image (a managed assembly is not what was published);
@@ -69,7 +69,7 @@ var info = new ProcessStartInfo(executable)
     UseShellExecute = false,
     WorkingDirectory = Path.GetDirectoryName(Path.GetFullPath(executable))!,
 };
-info.ArgumentList.Add("--Photon:MaxFrames");
+info.ArgumentList.Add("--Eq:Photon:MaxFrames");
 info.ArgumentList.Add(frames.ToString());
 
 var output = new StringBuilder();
