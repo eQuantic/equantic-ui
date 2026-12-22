@@ -422,3 +422,4 @@ override eQuantic.UI.Design.PropertyContext.GetHashCode() -> int
 override eQuantic.UI.Design.PropertyContext.ToString() -> string!
 static eQuantic.UI.Design.PropertyContext.operator !=(eQuantic.UI.Design.PropertyContext? left, eQuantic.UI.Design.PropertyContext? right) -> bool
 static eQuantic.UI.Design.PropertyContext.operator ==(eQuantic.UI.Design.PropertyContext? left, eQuantic.UI.Design.PropertyContext? right) -> bool
+eQuantic.UI.Design.DesignSession.Allows(string? path) -> bool

@@ -23,8 +23,31 @@ internal sealed class PathAccess
     }
 
     /// <summary>Whether <paramref name="path"/> may be read. A path that is not given is never read, so it passes.</summary>
-    public bool Allows(string? path) =>
-        string.IsNullOrEmpty(path) || _roots is null || _roots.Any(root => Inside(root, Path.GetFullPath(path)));
+    public bool Allows(string? path)
+    {
+        if (string.IsNullOrEmpty(path) || _roots is null) return true;
+        // Refused by its spelling alone: making a network path absolute can ask that network's server for it.
+        if (OperatingSystem.IsWindows() && IsNetworkOrDevice(path) && !_roots.Any(IsNetworkOrDevice)) return false;
+        return _roots.Any(root => Inside(root, Path.GetFullPath(path)));
+    }
+
+    /// <summary>Whether Windows reads <paramref name="path"/> as a share's or a device's: two separators first, either way
+    /// they are written.</summary>
+    internal static bool IsNetworkOrDevice(string path) =>
+        path.Length > 1 && path[0] is '\\' or '/' && path[1] is '\\' or '/';
+
+    /// <summary>Refuses a request that names a path outside the roots in any field the protocol reads as one, before an
+    /// operation sees it: an operation a host adds is handed no path it would have to check.</summary>
+    public void Require(DesignParams parameters)
+    {
+        foreach (var (name, path) in new[]
+                 {
+                     ("projectDir", parameters.ProjectDir), ("refsFile", parameters.RefsFile),
+                     ("generatedDir", parameters.GeneratedDir), ("runtimeModules", parameters.RuntimeModules),
+                     ("path", parameters.Path), ("origin", FileOf(parameters.Origin)), ("target", FileOf(parameters.Target)),
+                 })
+            if (!Allows(path)) throw Refusal(name, path);
+    }
 
     /// <summary>The refusal of <paramref name="path"/>, naming the parameter it came in.</summary>
     public static InvalidOperationException Refusal(string name, string? path) =>

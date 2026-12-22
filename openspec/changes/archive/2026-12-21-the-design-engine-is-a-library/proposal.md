@@ -31,6 +31,11 @@ depends on, whose surface is `tool` and changes at any version.
 - **`eqphoton` travels in the package.** The Photon renderer the session starts for each native frame
   is packed under `tools/eqphoton/`, and the package's `buildTransitive` targets copy it beside the
   consuming app's output. `DesignEngineOptions.PhotonRenderer` overrides where it is looked for.
+- **A host names the directories a request may reach**, in `DesignEngineOptions.Roots`, or allows any path, which only a
+  host whose caller is the machine's own user does. A request that names a path outside them is refused before anything is
+  read, and a session given neither choice is not built.
+- **A host's operation reads arguments of its own**, in `DesignParams.Arguments`, and `IPropertyOptions` is given the
+  construction a property belongs to, so what it offers can depend on what is in scope there.
 - **Two guards.** A test fails if either SDK brings the engine's package or project into an app, so
   the engine is never an app's runtime dependency. A test runs eqc's own build loop over an app and a
   library it references, and finds no `$eq.origin` in any module: an origin names a source file's

@@ -7,6 +7,7 @@ public sealed class DesignEngineOptions
     /// The Photon renderer's assembly, <c>eqphoton.dll</c>, which the engine starts once per native frame. When it
     /// is not set, the engine looks for <c>eqphoton/eqphoton.dll</c> beside its own assembly, where the package
     /// puts it in a consuming app's output, then for <c>eqphoton.dll</c> beside it, where the stdio host has it.
+    /// In a single-file app the engine's assembly has no place of its own, and the app's directory stands for it.
     /// </summary>
     public string? PhotonRenderer { get; set; }
 
@@ -15,6 +16,11 @@ public sealed class DesignEngineOptions
     /// its generated sources, its runtime manifest, the file being edited, each open buffer, and the file each origin
     /// names) must lie inside one of them, or the engine refuses the request before it reads anything. A server that
     /// hosts the engine names its workspaces here: its callers are not the machine's own user.
+    /// <para>
+    /// They hold the paths a request names, and not the code it carries. A caller who may ask for a native frame sends the
+    /// C# that draws it, which runs in a process of its own with the server's account and reads what that account reads.
+    /// A server lets nobody it does not trust ask for one outside an environment isolated for them.
+    /// </para>
     /// <para>
     /// Paths are compared once made absolute. A link inside a root that leads outside it is followed, so a host that
     /// runs projects it does not trust still isolates each one in an environment of its own.

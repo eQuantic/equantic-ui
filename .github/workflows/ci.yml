@@ -564,6 +564,13 @@ jobs:
         shell: bash
         run: dotnet run scripts/check-package-surface.cs -- nupkgs
 
+      # The design engine starts a program its package carries, which no test inside the repository can see
+      # (#2587): a console app that has only the package draws a native frame through it, from its build, its
+      # publish and a single-file publish.
+      - name: The packed design engine draws a frame
+        shell: bash
+        run: ./scripts/check-design-engine-package.sh nupkgs
+
       - name: Upload All NuGet Packages
         uses: actions/upload-artifact@v4
         with:

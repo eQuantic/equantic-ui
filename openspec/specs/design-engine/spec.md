@@ -29,7 +29,8 @@ result or the message of the exception it threw. A method no operation answers S
 
 A host SHALL add an operation by registering an `IDesignOperation`, and the engine SHALL reach it by its method exactly as
 it reaches a built-in one. Every field of a request's params that the protocol does not declare SHALL reach the operation
-in `DesignParams.Arguments`, as the request wrote it. When two registered operations answer the same method, building the engine SHALL throw an
+in `DesignParams.Arguments`, as the request wrote it. `DesignSession.Open` SHALL answer the buffer an operation works on: its
+tree, its text, the construction the origin names and the project's semantic model. When two registered operations answer the same method, building the engine SHALL throw an
 `InvalidOperationException` naming the method and both operations' types.
 
 #### Scenario: An operation defined outside the engine is reached
@@ -71,7 +72,8 @@ scale the written value names.
 `DesignEngine` SHALL serialize the calls to its session, so concurrent calls never interleave inside it. Each resolve of
 `DesignEngine` SHALL get a session of its own. The engine SHALL find the Photon renderer at
 `DesignEngineOptions.PhotonRenderer` when it is set, else at `eqphoton/eqphoton.dll` beside the library's assembly, else at
-`eqphoton.dll` beside it, and SHALL never read `AppContext.BaseDirectory` for it. A page's `Build()` SHALL run in a child
+`eqphoton.dll` beside it. The app's directory SHALL stand for the assembly's only when the assembly has no location, bundled
+into a single-file app, where the package's targets SHALL keep `eqphoton/` on disk. A page's `Build()` SHALL run in a child
 process per frame.
 
 #### Scenario: A server renders a native frame through the engine
@@ -116,6 +118,35 @@ host SHALL allow any path, since its caller is the machine's own user.
 
 - **WHEN** an ASP.NET Core server whose engine's root is its workspace receives `initialize` for `/`
 - **THEN** the answer is an error, and a project inside the workspace is still initialized and rendered
+
+### Requirement: A request takes nothing from the server, nor from what another one opened
+
+The process that draws a frame SHALL be started with the variables a .NET program needs and none of the others the
+engine's process holds. What it writes SHALL be kept up to a limit, and a frame SHALL be refused outside 1 to 8192
+pixels a side. A project that cannot be opened SHALL leave the session on the one it had, and one that opens SHALL
+forget the unsaved buffers of the last. An operation a host adds SHALL be handed no path outside the roots in a field
+the protocol declares, and SHALL be able to ask `DesignSession.Allows` about one in its own arguments.
+
+#### Scenario: A page reads the environment
+
+- **WHEN** the engine's process holds a variable with a secret and a page asked for as a native frame reads it
+- **THEN** the page finds no such variable
+
+#### Scenario: A project that cannot be opened
+
+- **WHEN** a session with a project open is initialized for a directory with no reference list
+- **THEN** the call fails, and the session still compiles and draws the project it had
+
+### Requirement: A page of an app is drawn whatever its entry point
+
+A project whose `Program.cs` is top-level statements, as the web template writes it, SHALL be compiled into a program for
+its native frame, and one with none into a library. The renderer SHALL run no entry point, and what the entry point's file
+declares SHALL be in the compilation.
+
+#### Scenario: A page of the web template's app
+
+- **WHEN** a project holds the `Program.cs` of `dotnet new equantic-app` and a native frame of one of its pages is asked for
+- **THEN** the frame is drawn, with its hit map
 
 ### Requirement: The stdio host speaks the same protocol through the library
 

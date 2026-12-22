@@ -229,4 +229,31 @@ public sealed class TheEngineAnswersThroughItsOperationsTests : IDisposable
         initialize.Should().Throw<InvalidOperationException>().Which.Message.Should().Contain("'projectDir'");
         session.Initialize(_probe.Directory, _probe.RefsFile, generatedDir: null).AssemblyName.Should().Be("Probe");
     }
+
+    [Fact]
+    public void AnOperationAHostRegisters_ReadsTheBufferAndItsScope()
+    {
+        using var container = Container(services => services.AddSingleton<IDesignOperation, LocalsOperation>());
+        var engine = Initialized(container);
+        var origin = _probe.OriginOf("new Text(\"Photon\", TypeRole.Heading, context.Theme.TextPrimary)");
+
+        engine.Handle(_probe.About(2, "locals", origin)).Result.Should().BeOfType<string[]>()
+            .Which.Should().Contain(["title", "page"]);
+
+        var anotherFile = Path.Combine(_probe.Directory, "Screens", "Other.cs") + "|0:0|0:1";
+        engine.Handle(_probe.About(3, "locals", anotherFile)).Result.Should().Be("no construction there",
+            "an origin that names another file names nothing in this one");
+    }
+
+    [Fact]
+    public void ARequestWithNoMethod_IsAnsweredAsAnUnknownOne()
+    {
+        using var container = Container();
+        var request = System.Text.Json.JsonSerializer.Deserialize<DesignRequest>("""{"id":8}""")!;
+
+        var response = container.GetRequiredService<DesignEngine>().Handle(request);
+
+        response.Id.Should().Be(8);
+        response.Error.Should().Contain("unknown method");
+    }
 }

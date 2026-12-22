@@ -94,7 +94,7 @@ async function hostFor(context: vscode.ExtensionContext, layout: ProjectLayout):
   const dll = resolveSidecar(context);
   if (!fs.existsSync(dll)) {
     throw new ProjectNotReady(
-      `The design host is missing at ${dll}. Build src/eQuantic.UI.Design, or set equanticUI.sidecarPath.`);
+      `The design host is missing at ${dll}. Build src/eQuantic.UI.Design.Host, or set equanticUI.sidecarPath.`);
   }
 
   const sidecar = new Sidecar(dll, (line) => log(line));

@@ -5,7 +5,8 @@ namespace eQuantic.UI.Design;
 /// <para>
 /// The stdio host hands it one line at a time. A server may call it from concurrent requests: the engine holds its
 /// session for the whole of each call, so two calls never interleave inside it. A server that edits several projects
-/// holds one engine per project, and each engine resolved from the container has a session of its own.
+/// holds one engine per project and per person editing it, since a session holds one person's unsaved buffers, and each
+/// engine resolved from the container has a session of its own.
 /// </para>
 /// </summary>
 public sealed class DesignEngine
@@ -45,8 +46,9 @@ public sealed class DesignEngine
             try
             {
                 var parameters = request.Params ?? new DesignParams();
+                _session.Require(parameters);
                 _session.SyncBuffers(parameters.Buffers);
-                if (!_operations.TryGetValue(request.Method, out var operation))
+                if (!_operations.TryGetValue(request.Method ?? "", out var operation))
                     throw new InvalidOperationException($"unknown method '{request.Method}'");
 
                 return new DesignResponse { Id = request.Id, Result = operation.Invoke(_session, parameters) };

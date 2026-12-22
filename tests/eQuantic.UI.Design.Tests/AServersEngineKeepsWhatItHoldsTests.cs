@@ -1,0 +1,127 @@
+using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+
+namespace eQuantic.UI.Design.Tests;
+
+/// <summary>
+/// The engine inside a server's process keeps what it holds (#2587): a request it refuses leaves the project another one
+/// opened, and the page it draws is handed none of the variables of the server's process.
+/// </summary>
+public sealed class AServersEngineKeepsWhatItHoldsTests : IDisposable
+{
+    private readonly ProbeProject _probe = new();
+
+    public void Dispose() => _probe.Dispose();
+
+    private DesignSession Session()
+    {
+        var session = new DesignSession(Options.Create(new DesignEngineOptions { Roots = { _probe.Directory } }));
+        session.Initialize(_probe.Directory, _probe.RefsFile, generatedDir: null);
+        return session;
+    }
+
+    private static string Page(string body) => $$"""
+        using eQuantic.UI.Primitives;
+
+        public sealed class Probe : StatelessComponent
+        {
+            public override VisualNode Build(ComponentContext context)
+            {
+                {{body}}
+            }
+        }
+        """;
+
+    [Fact]
+    public void ThePageAFrameRuns_ReadsNoVariableOfTheEnginesProcess()
+    {
+        var name = "EQ_TEST_SECRET_" + Guid.NewGuid().ToString("N");
+        Environment.SetEnvironmentVariable(name, "a-connection-string");
+        try
+        {
+            var frame = Session().RenderNative(_probe.Page,
+                // From its constructor: a Build that throws is contained, and drawn as the panel that says so.
+                Page("return new Text(\"unread\", TypeRole.BodyM);").Replace("public override",
+                    $"public Probe() => throw new System.Exception(\"read:\" + (System.Environment.GetEnvironmentVariable(\"{name}\") ?? \"nothing\"));\n    public override"),
+                100, 100, density: null);
+
+            frame.Success.Should().BeFalse();
+            frame.Reason.Should().Contain("read:nothing", "the page ran, and was handed none of the server's variables");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(name, null);
+        }
+    }
+
+    [Theory]
+    [InlineData(0, 100)]
+    [InlineData(100, -1)]
+    [InlineData(PhotonRendererProcess.LargestSide + 1, 100)]
+    public void AFrameOfNoSizeOrOfTooMuch_IsRefused(int width, int height) =>
+        Session().RenderNative(_probe.Page, ProbeProject.Source, width, height, density: null)
+            .Reason.Should().Contain($"{width}x{height}");
+
+    [Fact]
+    public void AProjectThatCannotBeOpened_LeavesTheOneThatWas()
+    {
+        var session = Session();
+        var empty = Directory.CreateDirectory(Path.Combine(_probe.Directory, "Empty")).FullName;
+
+        var open = () => session.Initialize(empty, refsFile: null, generatedDir: null);
+
+        open.Should().Throw<InvalidOperationException>().WithMessage("*references*");
+        session.Compile(_probe.Page, ProbeProject.Source).Success.Should().BeTrue();
+        session.RenderNative(_probe.Page, ProbeProject.Source, 100, 100, density: null).Success.Should().BeTrue();
+    }
+
+    [Fact]
+    public void AReferenceListThatIsTheRootItself_IsRefused()
+    {
+        var open = () => Session().Initialize(_probe.Directory, refsFile: _probe.Directory, generatedDir: null);
+
+        open.Should().Throw<InvalidOperationException>().WithMessage("*'refsFile'*outside the directories*",
+            "what is read beside the list would be the folder above the root");
+    }
+
+    [Fact]
+    public void AProjectOpenedAgain_ForgetsTheBuffersOfTheLast()
+    {
+        var session = Session();
+        var unsaved = Path.Combine(_probe.Directory, "Screens", "Unsaved.cs");
+        session.SyncBuffers([new OpenBuffer(unsaved, "public static class OnlyUnsaved { }")]);
+        session.Compilation!.GetTypeByMetadataName("OnlyUnsaved").Should().NotBeNull();
+
+        session.Initialize(_probe.Directory, _probe.RefsFile, generatedDir: null);
+        session.Compilation!.GetTypeByMetadataName("OnlyUnsaved").Should().BeNull();
+
+        session.SyncBuffers([new OpenBuffer(unsaved, "public static class OnlyUnsaved { }")]);
+        session.Compilation!.GetTypeByMetadataName("OnlyUnsaved").Should().NotBeNull("the same buffers, sent again, are read again");
+    }
+
+    [Fact]
+    public void AnOperationAHostAdds_IsHandedNoPathOutsideTheRoots_AndCanAskOfItsOwn()
+    {
+        using var container = new ServiceCollection().AddDesignEngine(options => options.Roots.Add(_probe.Directory))
+            .AddSingleton<IDesignOperation, AllowsOperation>().BuildServiceProvider();
+        var engine = container.GetRequiredService<DesignEngine>();
+        var outside = Path.Combine(Path.GetTempPath(), "eq-elsewhere", "Secret.cs");
+        DesignRequest Asking(string file) => System.Text.Json.JsonSerializer.Deserialize<DesignRequest>(
+            $$$"""{"id":4,"method":"allows","params":{"file":{{{System.Text.Json.JsonSerializer.Serialize(file)}}}}}""")!;
+
+        engine.Handle(new DesignRequest(3, "allows", new DesignParams { Path = outside })).Error.Should().Contain("'path'");
+        engine.Handle(Asking(outside)).Result.Should().Be(false);
+        engine.Handle(Asking(_probe.Page)).Result.Should().Be(true);
+    }
+
+    [Theory]
+    [InlineData(@"\\server\share\Page.cs", true)]
+    [InlineData("//server/share/Page.cs", true)]
+    [InlineData(@"\\?\C:\work\Page.cs", true)]
+    [InlineData(@"C:\work\Page.cs", false)]
+    [InlineData("/work/Page.cs", false)]
+    [InlineData("Page.cs", false)]
+    public void ANetworkOrDevicePath_IsKnownByItsSpelling(string path, bool expected) =>
+        PathAccess.IsNetworkOrDevice(path).Should().Be(expected);
+}

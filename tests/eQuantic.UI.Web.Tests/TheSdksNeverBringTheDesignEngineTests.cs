@@ -12,7 +12,7 @@ namespace eQuantic.UI.Web.Tests;
 public sealed class TheSdksNeverBringTheDesignEngineTests
 {
     // `eQuantic.UI.Design`, `.Design.Host` or `.Design.Photon`, but not a longer name that starts the same way.
-    private static readonly Regex Engine = new(@"eQuantic\.UI\.Design(?![A-Za-z0-9_])", RegexOptions.Compiled);
+    private static readonly Regex Engine = new(@"eQuantic\.UI\.Design(?![A-Za-z0-9_])", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     private static List<string> Files()
     {
@@ -46,6 +46,32 @@ public sealed class TheSdksNeverBringTheDesignEngineTests
 
         Engine.Matches(text).Select(match => match.Value).Should().BeEmpty(
             $"{file} is loaded by an app's build or packs an SDK, and the design engine is never an app's dependency");
+    }
+
+    /// <summary>
+    /// What an SDK brings brings its own references: a package of this repository that referenced the engine would carry
+    /// it into every app, and no file of the SDK would name it. Followed from every project the SDKs name.
+    /// </summary>
+    [Fact]
+    public void NoProjectTheSdksBring_ReachesTheDesignEngine()
+    {
+        var source = Path.Combine(SdkProbe.RepoRoot(), "src");
+        var projects = Directory.EnumerateFiles(source, "*.csproj", SearchOption.AllDirectories)
+            .Where(path => Path.GetDirectoryName(Path.GetDirectoryName(path)) == source)
+            .ToDictionary(path => Path.GetFileNameWithoutExtension(path), File.ReadAllText, StringComparer.OrdinalIgnoreCase);
+        IEnumerable<string> Named(string text) =>
+            Regex.Matches(text, @"(?:Package|Project)Reference\s+Include=""([^""]+)""").Select(match => match.Groups[1].Value)
+                .Select(include => Regex.Replace(include.Replace('\\', '/'), @"^.*/|\.csproj$", "")).Where(projects.ContainsKey);
+
+        var reached = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var waiting = new Queue<string>(Files().SelectMany(file => Named(File.ReadAllText(Path.Combine(SdkProbe.RepoRoot(), file)))));
+        while (waiting.TryDequeue(out var project))
+            if (reached.Add(project))
+                foreach (var next in Named(projects[project])) waiting.Enqueue(next);
+
+        reached.Should().Contain(["eQuantic.UI.Server", "eQuantic.UI.Primitives", "eQuantic.UI.Native.Engine"],
+            "the walk follows what the SDKs name, and what that references");
+        reached.Where(project => Engine.IsMatch(project)).Should().BeEmpty("the design engine is never an app's dependency");
     }
 
     [Fact]

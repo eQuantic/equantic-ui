@@ -16,7 +16,7 @@ namespace eQuantic.UI.Design;
 /// One editor session: the project's Roslyn compilation, built once, and a compiler driven against
 /// the EDITOR'S buffer on every request.
 /// <para>
-/// This is the whole reason the design host is a process and not a build. <c>eqc</c> reads files and
+/// This is the whole reason the design engine holds a session and is not a build. <c>eqc</c> reads files and
 /// the hot-reload service watches the filesystem, so neither can show you the text you are currently
 /// looking at — only the last text you saved. <see cref="ComponentCompiler.CompileSource"/> takes a
 /// string, and <see cref="Compiler.Services.SemanticModelProvider"/> swaps the buffer's tree in for the file's own by
@@ -49,6 +49,15 @@ public sealed class DesignSession
         _paletteSources = paletteSources?.ToArray() ?? [];
         _propertyOptions = propertyOptions?.ToArray() ?? [];
     }
+
+    /// <summary>
+    /// Whether the host lets <paramref name="path"/> be read, for an operation of its own that takes one in
+    /// <see cref="DesignParams.Arguments"/>. The paths the protocol declares were checked before the operation ran.
+    /// </summary>
+    public bool Allows(string? path) => _access.Allows(path);
+
+    /// <summary>Refuses a request that names a path outside the roots, before any operation reads it.</summary>
+    internal void Require(DesignParams parameters) => _access.Require(parameters);
 
     /// <summary>The project's compilation with the unsaved buffers applied, or null before <c>initialize</c>.</summary>
     public Compilation? Compilation => _current;
@@ -105,15 +114,15 @@ public sealed class DesignSession
         if (next.Count == _open.Count && next.All(entry => _open.TryGetValue(entry.Key, out var had) && had == entry.Value))
             return;
 
-        _open.Clear();
-        foreach (var entry in next) _open[entry.Key] = entry.Value;
-
         var current = _compilation;
-        foreach (var entry in _open)
+        foreach (var entry in next)
         {
-            current = Swap(current, CSharpSyntaxTree.ParseText(entry.Value, Compiler.Services.ParseDefaults.Options, path: entry.Key));
+            current = Swap(current, CSharpSyntaxTree.ParseText(entry.Value ?? "", Compiler.Services.ParseDefaults.Options, path: entry.Key));
         }
 
+        // Taken together, once every buffer has been read: one that cannot be leaves the session as it was.
+        _open.Clear();
+        foreach (var entry in next) _open[entry.Key] = entry.Value ?? "";
         _current = current;
         _compiler.SetProjectCompilation(_current);
     }
@@ -137,10 +146,9 @@ public sealed class DesignSession
         if (!_access.Allows(runtimeModules)) throw PathAccess.Refusal(nameof(runtimeModules), runtimeModules);
 
         var watch = Stopwatch.StartNew();
-        _projectDir = projectDir;
         // The runtime the preview mounts with holds the code editor's family in modules of their own: a page that names
         // one imports it from the module that exports it, as a built page does (#2196).
-        _compiler.RuntimeModules = runtimeModules is { Length: > 0 } manifest && File.Exists(manifest)
+        var modules = runtimeModules is { Length: > 0 } manifest && File.Exists(manifest)
             ? RuntimeModules.Read(manifest)
             : null;
 
@@ -155,6 +163,8 @@ public sealed class DesignSession
         // `global using Android.*` — which poisons a net10.0 compilation with a namespace its
         // references do not have, and Emit refuses the whole assembly over a file nobody is editing.
         var pinned = string.IsNullOrEmpty(refsFile) ? null : Path.GetDirectoryName(refsFile);
+        // The list's folder is read too, and it is outside the root when the request named the root itself as the list.
+        if (!_access.Allows(pinned)) throw PathAccess.Refusal(nameof(refsFile), refsFile);
         var globalUsings = pinned is not null
             ? Directory.GetFiles(pinned, "*.GlobalUsings.g.cs", SearchOption.TopDirectoryOnly)
             : [];
@@ -165,7 +175,6 @@ public sealed class DesignSession
             ? ProjectCompilationHelper.GetCompilerGeneratedFiles(projectDir)
             : ProjectCompilationHelper.GetCompilerGeneratedFiles(projectDir, generatedDir));
 
-        _refsFile = refsFile;
         var references = ReadReferences(refsFile);
 
         // A degraded reference set is the one failure that produces WRONG OUTPUT WITH NO ERROR:
@@ -183,8 +192,17 @@ public sealed class DesignSession
             ? Path.GetFileNameWithoutExtension(csproj)
             : "DesignAssembly";
 
-        _compilation = WithDocumentation(ProjectCompilationHelper.CreateCompilationFromSources(
+        var compilation = WithDocumentation(ProjectCompilationHelper.CreateCompilationFromSources(
             sources, references, assemblyName: assemblyName, addStandardReferences: false));
+
+        // Taken together, now that nothing can refuse the project: one that fails to open leaves the session on the one
+        // it had. What belonged to the last project goes, its unsaved buffers among it.
+        _projectDir = projectDir;
+        _refsFile = refsFile;
+        _compiler.RuntimeModules = modules;
+        _open.Clear();
+        _dependencies.Clear();
+        _compilation = compilation;
         _current = _compilation;
         _compiler.SetProjectCompilation(_current);
 
@@ -780,6 +798,9 @@ public sealed class DesignSession
     public NativeFrameResult RenderNative(string path, string text, int width, int height, string? density)
     {
         if (!_access.Allows(path)) throw PathAccess.Refusal(nameof(path), path);
+        if (width is < 1 or > PhotonRendererProcess.LargestSide || height is < 1 or > PhotonRendererProcess.LargestSide)
+            return NativeFrameResult.Refused(
+                $"A frame is between 1 and {PhotonRendererProcess.LargestSide} pixels on each side, not {width}x{height}.");
         if (_current is null) throw new InvalidOperationException("initialize first");
 
         var tree = CSharpSyntaxTree.ParseText(text, Compiler.Services.ParseDefaults.Options, path: path);
@@ -799,8 +820,8 @@ public sealed class DesignSession
             if (page is not null) break;
         }
 
-        var work = Path.Combine(Path.GetTempPath(), "eqphoton-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(work);
+        // The user's own, as .NET makes one: the project compiled into it is nobody else's to read.
+        var work = Directory.CreateTempSubdirectory("eqphoton-").FullName;
         try
         {
             // Emit FIRST, even when no page was found: a buffer with a broken base clause has no
@@ -825,6 +846,12 @@ public sealed class DesignSession
             }
             foreach (var (oldTree, newTree) in rewritten) compilation = compilation.ReplaceSyntaxTree(oldTree, newTree);
 
+            // A Program.cs of top-level statements, which is what the web template writes, compiles into a program and
+            // never into a library. The renderer loads the page out of it and runs no entry point.
+            if (compilation.SyntaxTrees.Any(candidate => candidate.GetRoot() is CompilationUnitSyntax unit
+                    && unit.Members.Any(member => member is GlobalStatementSyntax)))
+                compilation = compilation.WithOptions(compilation.Options.WithOutputKind(OutputKind.ConsoleApplication));
+
             var assemblyPath = Path.Combine(work, "page.dll");
             var emitted = compilation.Emit(assemblyPath);
             if (!emitted.Success)
@@ -838,7 +865,8 @@ public sealed class DesignSession
             if (page is null)
                 return NativeFrameResult.Refused("This file declares no component — nothing here derives from VisualNode.");
 
-            var renderer = PhotonRenderer();
+            var renderer = PhotonRendererLocation.Find(
+                _options.PhotonRenderer, typeof(DesignSession).Assembly.Location, AppContext.BaseDirectory);
             if (!File.Exists(renderer))
                 return NativeFrameResult.Refused($"The Photon renderer is missing at {renderer}.");
 
@@ -847,30 +875,23 @@ public sealed class DesignSession
                 .Replace("global::", "", StringComparison.Ordinal);
 
             var watch = Stopwatch.StartNew();
-            using var child = Process.Start(new ProcessStartInfo("dotnet")
-            {
-                ArgumentList =
-                {
-                    renderer,
-                    "--assembly", assemblyPath,
-                    "--type", fullName,
-                    "--out", pngPath,
-                    "--width", width.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                    "--height", height.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                    "--density", density ?? "comfortable",
-                    "--refs", _refsFile ?? "",
-                },
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-            })!;
+            using var child = Process.Start(PhotonRendererProcess.Start(
+                renderer, assemblyPath, fullName, pngPath, width, height, density, _refsFile))!;
 
             // The whole reason this is a process: the user's Build() may never return, and ten
             // seconds of nothing is an answer — "your page hung", said to the panel, with the host
             // still alive behind it.
-            var run = ChildOutput.Read(child, RendererDeadline);
+            (bool Ended, string Output, string Error) run = default;
+            try
+            {
+                run = ChildOutput.Read(child, RendererDeadline);
+            }
+            finally
+            {
+                if (!run.Ended) child.Kill(entireProcessTree: true);
+            }
             if (!run.Ended)
             {
-                child.Kill(entireProcessTree: true);
                 return NativeFrameResult.Refused(
                     $"`dotnet {Path.GetFileName(renderer)} --type {fullName}` did not finish within {RendererDeadline.TotalSeconds:F0} seconds: its Build() may not be returning.");
             }
@@ -888,6 +909,9 @@ public sealed class DesignSession
             // Written by the child beside the PNG, because the child dies right after — a click later
             // cannot ask it anything, so everything a click needs travels with the frame.
             var nodesPath = Path.Combine(work, "nodes.json");
+            if (new[] { pngPath, nodesPath }.Any(file =>
+                    new FileInfo(file) is { Exists: true, Length: > PhotonRendererProcess.LargestFile }))
+                return NativeFrameResult.Refused("The renderer wrote more than a frame holds.");
             var nodes = File.Exists(nodesPath)
                 ? System.Text.Json.JsonSerializer.Deserialize<NativeNode[]>(File.ReadAllText(nodesPath))
                 : null;
@@ -905,24 +929,6 @@ public sealed class DesignSession
         {
             try { Directory.Delete(work, recursive: true); } catch { /* temp cleanup is best-effort */ }
         }
-    }
-
-    /// <summary>
-    /// Where the Photon renderer is: the host's option, else <c>eqphoton/eqphoton.dll</c> beside this assembly, which
-    /// is where the package puts it in a consuming app's output, else <c>eqphoton.dll</c> beside it, which is where
-    /// the stdio host and the tests have it. <see cref="AppContext.BaseDirectory"/> only when the assembly has no location,
-    /// bundled into a single-file app: otherwise, inside a server, it is the server's directory and not the engine's.
-    /// </summary>
-    private string PhotonRenderer()
-    {
-        if (!string.IsNullOrEmpty(_options.PhotonRenderer)) return _options.PhotonRenderer;
-
-        // An assembly bundled into a single-file app has no location of its own: it is the app's directory then,
-        // which is where the package's buildTransitive targets copy eqphoton/.
-        var location = typeof(DesignSession).Assembly.Location;
-        var beside = string.IsNullOrEmpty(location) ? AppContext.BaseDirectory : Path.GetDirectoryName(location)!;
-        var packaged = Path.Combine(beside, "eqphoton", "eqphoton.dll");
-        return File.Exists(packaged) ? packaged : Path.Combine(beside, "eqphoton.dll");
     }
 
     /// <summary>

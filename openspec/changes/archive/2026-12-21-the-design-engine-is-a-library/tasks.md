@@ -9,10 +9,10 @@ Closes #2587. One pull request, ending with the archive of this change.
 - [x] 1.2 `IDesignOperation`, one class per built-in operation under `Operations/`, `DesignEngine` (dispatch, buffers,
       errors, the lock), `DesignEngineOptions`, `AddDesignEngine()`; a duplicate method throws at construction
 - [x] 1.3 `IPaletteSource` and `IPropertyOptions`, consulted where design decision 5 says
-- [x] 1.4 The Photon renderer found as design decision 6 says; `AppContext.BaseDirectory` no longer read
+- [x] 1.4 The Photon renderer found as design decision 6 says; `AppContext.BaseDirectory` read only when the assembly has no location
 - [x] 1.5 The VS Code extension resolves the host from `src/eQuantic.UI.Design.Host` in a checkout, and `build-host.mjs`
       publishes that project
-- [x] 1.6 Check against the real thing: the existing design tests pass unchanged through the library, the stdio host
+- [x] 1.6 Check against the real thing: the existing design tests pass through the library, their assertions unchanged, the stdio host
       answers over a real process, and the extension's host publish produces `eqdesign.dll`
 
 ## 2. The seams, proved
@@ -21,8 +21,8 @@ Closes #2587. One pull request, ending with the archive of this change.
       naming both; a palette source's entry and a property option's values reached through `palette` and `inspect`
 - [x] 2.2 An ASP.NET Core server built with `AddDesignEngine()` answers `initialize` and `renderNative` for a fixture
       project with a PNG; two engines resolved from one container compile their own projects
-- [x] 2.3 Each test fails without the change it proves (the duplicate check removed, the seam not consulted, the renderer
-      looked for at `AppContext.BaseDirectory`)
+- [x] 2.3 Each test fails without the change it proves (the duplicate check removed, the seam not consulted, a path or
+      the renderer's place not checked)
 
 ## 3. The package
 

@@ -58,7 +58,7 @@ scale the written value names.
 `DesignEngine` SHALL serialize the calls to its session, so concurrent calls never interleave inside it. Each resolve of
 `DesignEngine` SHALL get a session of its own. The engine SHALL find the Photon renderer at
 `DesignEngineOptions.PhotonRenderer` when it is set, else at `eqphoton/eqphoton.dll` beside the library's assembly, else at
-`eqphoton.dll` beside it, and SHALL never read `AppContext.BaseDirectory` for it. A page's `Build()` SHALL run in a child
+`eqphoton.dll` beside it, and SHALL read the app's directory for it only when the assembly has no location, bundled into a single-file app. A page's `Build()` SHALL run in a child
 process per frame.
 
 #### Scenario: A server renders a native frame through the engine

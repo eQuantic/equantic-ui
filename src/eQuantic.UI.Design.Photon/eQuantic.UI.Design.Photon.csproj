@@ -17,6 +17,9 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <AssemblyName>eqphoton</AssemblyName>
+        <!-- The engine runs `dotnet eqphoton.dll`. An apphost is the packing machine's own native program, which the
+             package would carry to every other system. -->
+        <UseAppHost>false</UseAppHost>
         <InvariantGlobalization>true</InvariantGlobalization>
     </PropertyGroup>
 

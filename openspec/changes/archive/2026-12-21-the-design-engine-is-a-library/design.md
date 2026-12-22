@@ -63,12 +63,26 @@ before the first request, never from an answer that came from the wrong one.
 - In order: `DesignEngineOptions.PhotonRenderer`, then `eqphoton/eqphoton.dll` beside the library's
   assembly (a consuming app's output, filled by the package's `buildTransitive` targets), then
   `eqphoton.dll` beside it (the host's output and the tests').
-- `AppContext.BaseDirectory` is never read. In a server it is the server's directory, not the
-  engine's.
+- `AppContext.BaseDirectory` only when the library's assembly has no location, bundled into a single-file app. Otherwise,
+  in a server, it is the server's directory, not the engine's. The package's targets keep `eqphoton/` out of the bundle.
 
 **7. What `eqphoton` carries.** Its build output is packed whole, minus `.pdb`, under
 `tools/eqphoton/`, as the SDK packs `eqc` under `tools/net10.0/`. A program a package runs travels
 complete. Its own surface class is `tool`, which `scripts/check-package-surface.cs` reads.
+
+**8. A host names the directories a request may reach.** Added when CodeQL showed paths from a request reaching the file
+system once the engine sat behind an endpoint.
+- `DesignEngineOptions.Roots` names them, and `AllowAnyPath` is for a host whose caller is the machine's own user, as the
+  stdio host's is. A session given neither is not built: the choice is made, never defaulted.
+- The session checks each path at the top of the method that takes it, and not `DesignEngine` at its door, so a host that
+  calls the session directly is held to it too.
+
+**9. A host's operation has arguments of its own.** `DesignParams.Arguments` holds every field the protocol does not
+declare. An answer with edits in several files is a later change (#2603).
+
+**10. Wiring is options with a scope, and an operation.** The issue asked for a fourth seam, providers of the members that
+fit a parameter. `IPropertyOptions` is given a `PropertyContext`, the construction among it, so a source offers what is in
+scope there. An operation that needs more reads `DesignSession.Open`. A fourth interface would repeat both.
 
 ## Risks
 
