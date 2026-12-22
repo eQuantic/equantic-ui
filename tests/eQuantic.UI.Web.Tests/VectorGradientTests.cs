@@ -412,9 +412,8 @@ public class VectorGradientTests
             ["children"] = node.Children.Select(Node).ToList(),
         };
 
-        var json = System.Text.Json.JsonSerializer.Serialize(
-            new Dictionary<string, object> { ["runs"] = served, ["container"] = Node(sink.Container().Render()) },
-            new System.Text.Json.JsonSerializerOptions { WriteIndented = true }) + "\n";
+        var json = FixtureJson.Write(
+            new Dictionary<string, object> { ["runs"] = served, ["container"] = Node(sink.Container().Render()) });
         var path = ServedFixturePath();
 
         if (Environment.GetEnvironmentVariable("EQ_UPDATE_GRADIENT_FIXTURE") == "1")
