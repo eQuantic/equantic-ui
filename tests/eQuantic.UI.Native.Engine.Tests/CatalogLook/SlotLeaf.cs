@@ -73,10 +73,14 @@ internal sealed class SlotLeaf(ThemeSlot slot, string path, IReadOnlyList<Proper
         return [.. Enumerable.Range(1, values.Count).Select(step => values[(at + step) % values.Count]).Where(value => !Equals(value, stated))];
     }
 
-    private static List<object> Insets(EdgeInsets stated) =>
-    [
-        new EdgeInsets(stated.Start + 3, stated.Top + 5, stated.End + 7, stated.Bottom + 9),
-        new EdgeInsets(2, 4, 6, 8),
-        new EdgeInsets(0, 0, 0, 0),
-    ];
+    private static List<object> Insets(EdgeInsets stated)
+    {
+        var at = stated.Resolve(SpaceScale.Default);
+        return
+        [
+            new EdgeInsets(at.Start + 3, at.Top + 5, at.End + 7, at.Bottom + 9),
+            new EdgeInsets(2, 4, 6, 8),
+            new EdgeInsets(0, 0, 0, 0),
+        ];
+    }
 }

@@ -9,9 +9,9 @@ namespace eQuantic.UI.Native.Engine.Tests;
 /// <summary>
 /// A theme over part of a screen states its own spacing scale, and Photon's measure resolves a step against the NEAREST
 /// one (#2448): the visitor reads the scale of the theme in effect where the node stands, puts the outer one back after a
-/// section, and starts a root measured on its own from the theme where it stands. No member of the vocabulary takes a
-/// <see cref="Space"/> yet, so each case places a custom layout whose delegate asks the visitor, in the pass, what a step
-/// is where it stands: the same question every gap, padding and inset of a later slice asks.
+/// section, and starts a root measured on its own from the theme where it stands. Each case places a
+/// custom layout whose delegate asks the visitor, in the pass, what a step is where it stands: the question every gap,
+/// padding and inset asks (<see cref="LayoutVocabularySpaceNativeTests"/> asks it of each member).
 /// </summary>
 public class SubtreeThemeSpacingTests
 {

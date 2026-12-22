@@ -28,7 +28,7 @@ public class PanelsAndOverlaysTakeEveryKnobTests
 
         anchored.Placement.Should().Be(AnchorPlacement.TopEnd);
         anchored.At.Should().Be(new Point(3, 5));
-        anchored.Gap.Should().Be(9);
+        anchored.Gap.Should().Be((Space)9);
         anchored.Open.Should().BeTrue();
         anchored.OnDismiss.Should().BeSameAs(dismiss);
         anchored.MatchAnchorWidth.Should().BeTrue();
@@ -54,7 +54,7 @@ public class PanelsAndOverlaysTakeEveryKnobTests
 
         anchored.Placement.Should().Be(AnchorPlacement.BottomStart);
         anchored.At.Should().BeNull();
-        anchored.Gap.Should().Be(Anchored.DefaultGap);
+        anchored.Gap.Should().Be((Space)4);
         anchored.Open.Should().BeFalse();
         anchored.OnDismiss.Should().BeNull();
         anchored.PanelRole.Should().Be(AnchorPanelRole.None);

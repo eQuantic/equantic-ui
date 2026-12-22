@@ -55,7 +55,7 @@ public class AnAppBarFollowsItsHeaderTests
         box.Style.Height.Should().Be(SizeValue.Fixed(56));
         box.Style.Padding.Should().Be(EdgeInsets.Symmetric(4, 0));
         var row = box.Child.Should().BeOfType<Row>().Subject;
-        row.Gap.Should().Be(0);
+        row.Gap.Should().Be((Space)0);
         row.Width.Should().Be(SizeValue.Fill);
         row.Height.Should().Be(SizeValue.Fill);
         row.Cross.Should().Be(CrossAlign.Center);

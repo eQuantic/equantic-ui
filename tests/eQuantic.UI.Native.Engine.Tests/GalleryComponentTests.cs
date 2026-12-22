@@ -117,7 +117,7 @@ public class GalleryComponentTests
     public void SegmentedControl_ThumbRadiusSitsInsideTheTrackLip()
     {
         var track = Frame(new SegmentedControl(["A", "B"], 0).Build(Ctx));
-        var inset = track.Style.Padding.Top;
+        var inset = track.Style.Padding.Resolve(SpaceScale.Default).Top;
         var thumb = (Box)((Pressable)((Flexible)((Row)track.Child!).Children[0]).Child).Child;
         thumb.Style.CornerRadius.TopLeft.Should().Be(track.Style.CornerRadius.TopLeft - inset,
             "concentric radii — a thumb rounded like its track leaves a crescent gap");

@@ -33,4 +33,8 @@ public sealed record CrossingInks
     public string Label { get; init; } = "ink";
 
     public CrossingShade Shade { get; init; } = new("leaf", 0.1f);
+
+    /// <summary>Insets of steps and literals (#2468): a step crosses as its rung and how many times over, which the browser
+    /// resolves where it draws, and a literal as the number it is.</summary>
+    public EdgeInsets Room { get; init; } = new(new Space(SpaceStep.S4, 1), 8, 2.5f, 2 * new Space(SpaceStep.S2, 1));
 }

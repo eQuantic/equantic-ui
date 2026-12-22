@@ -115,7 +115,8 @@ public class SpaceVocabularyConformanceTests
     [InlineData("return new Space { Step = SpaceStep.S4, Value = 2 } == new Space(SpaceStep.S4, 2);")]                                 // true
     [InlineData("return SpaceScale.OnGrid(6).Resolve(new Space { Step = SpaceStep.S4, Value = 1 });")]                                // 24
     [InlineData("var insets = new ResolvedInsets { Top = 4, Bottom = 6 }; return insets.Start + insets.Vertical;")]                   // 10
-    [InlineData("var insets = new EdgeInsets { Bottom = 4 }; return insets.Start + insets.Bottom;")]                                  // 4
+    [InlineData("var insets = new EdgeInsets { Bottom = 4 }.Resolve(SpaceScale.Default); return insets.Start + insets.Bottom;")]      // 4
+    [InlineData("return new EdgeInsets { Start = new Space(SpaceStep.S4, 1), Bottom = 4 } == new EdgeInsets(new Space(SpaceStep.S4, 1), 0, 0, 4);")] // true
     // ---- a with keeps what it does not name ----
     [InlineData("return (new Space(SpaceStep.S4, 1) with { Value = 3 }) == new Space(SpaceStep.S4, 3);")]                             // true
     [InlineData("var insets = new ResolvedInsets(1, 2, 3, 4) with { Top = 10 }; return insets.Horizontal + insets.Vertical;")]        // 18
@@ -124,6 +125,55 @@ public class SpaceVocabularyConformanceTests
     [InlineData("return new LayoutMetrics().WindowWidth is null;")]                                                                   // true
     [InlineData("return SpaceScale.Default.Resolve(new Space(SpaceStep.S4, 1), new LayoutMetrics { WindowWidth = 640 });")]          // 16
     public void AStructOfTheVocabulary_IsBuiltFromTheMembersItsInitializerNames(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(statements);
+    }
+
+    [SkippableTheory]
+    // ---- insets resolve on the scale they are handed, each side on its own ----
+    [InlineData("return EdgeInsets.All(Space.S4).Resolve(SpaceScale.OnGrid(6)).Horizontal;")]                                         // 32: the const is a literal
+    [InlineData("return EdgeInsets.All(new Space(SpaceStep.S4, 1)).Resolve(SpaceScale.OnGrid(6)).Vertical;")]                         // 48
+    [InlineData("return EdgeInsets.Symmetric(new Space(SpaceStep.S2, 2), 3).Resolve(SpaceScale.OnGrid(6)).Horizontal;")]             // 48
+    [InlineData("var at = new EdgeInsets(1, new Space(SpaceStep.S1, 1), 2, 4).Resolve(SpaceScale.OnGrid(6)); return at.Start + \"|\" + at.Top + \"|\" + at.End + \"|\" + at.Bottom;")] // 1|6|2|4
+    [InlineData("return EdgeInsets.Zero.Resolve(SpaceScale.OnGrid(6)) == new ResolvedInsets(0, 0, 0, 0);")]                          // true
+    // ---- a side is the Space it was given, whatever way it was given ----
+    [InlineData("return EdgeInsets.All(16) == new EdgeInsets(16, 16, 16, 16);")]                                                     // true
+    [InlineData("return EdgeInsets.All(new Space(SpaceStep.S4, 1)) == EdgeInsets.All(16);")]                                         // false
+    [InlineData("return EdgeInsets.All(16).Start == 16;")]                                                                           // true
+    [InlineData("return EdgeInsets.All(16).Start.Value;")]                                                                           // 16
+    [InlineData("var insets = EdgeInsets.All(16) with { Top = 4 }; return insets.Top == 4 && insets.Top.IsLiteral;")]                // true
+    [InlineData("var insets = EdgeInsets.All(16) with { Top = new Space(SpaceStep.S2, 1) }; return insets.Resolve(SpaceScale.OnGrid(6)).Vertical;")] // 28
+    public void Insets_ResolveOnTheScaleTheyAreHanded(string statements)
+    {
+        Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
+        ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(statements);
+    }
+
+    [SkippableTheory]
+    // ---- a node's distance reads the same on both sides: a Space, whatever it was built from ----
+    [InlineData("return new Row(gap: 8).Gap == 8;")]                                                                                 // true
+    [InlineData("return new Row(gap: Space.S3).Gap.Value;")]                                                                         // 12
+    [InlineData("return new Row(gap: new Space(SpaceStep.S4, 2)).Gap == new Space(SpaceStep.S4, 2);")]                               // true
+    [InlineData("return new Column().Gap == default;")]                                                                              // true
+    [InlineData("return new Column().RunGap is null;")]                                                                              // true
+    [InlineData("return new Column(runGap: 6).RunGap == 6;")]                                                                        // true
+    [InlineData("return new Row(padding: EdgeInsets.All(8)).Padding.Start == 8;")]                                                   // true
+    [InlineData("return new Row(gap: 8) { Gap = 10 }.Gap == 10;")]                                                                   // true
+    [InlineData("return Spacer.Fixed(24).FixedLength == 24;")]                                                                       // true
+    [InlineData("return new Spacer().FixedLength == 0;")]                                                                            // true
+    [InlineData("return new Spacer { FixedLength = 6 }.FixedLength.Value;")]                                                         // 6
+    [InlineData("return new Grid([GridTrack.Flex(1)], gap: 8, rowGap: 4).RowGap == 4;")]                                             // true
+    [InlineData("return new Grid([GridTrack.Flex(1)], gap: 8).RowGap is null;")]                                                     // true
+    [InlineData("return new Positioned(new Column(), top: 4).Top == 4;")]                                                            // true
+    [InlineData("return new Positioned(new Column(), top: 4).Start is null;")]                                                       // true
+    [InlineData("return new Positioned(new Column()) { End = 5 }.End == 5;")]                                                        // true
+    [InlineData("return new Pinned(new Column(), 40).Offset == 40;")]                                                                // true
+    [InlineData("return new Pinned(new Column()).Offset.IsLiteral;")]                                                                // true
+    [InlineData("return new Anchored(new Column(), new Column()).Gap == Space.S1;")]                                                 // true
+    [InlineData("return new Anchored(new Column(), new Column(), gap: 9).Gap == 9;")]                                                // true
+    [InlineData("return new SafeArea(new Column()) { Extra = EdgeInsets.All(6) }.Extra.Top == 6;")]                                  // true
+    public void ADistanceOfANode_IsASpace_WhateverItWasBuiltFrom(string statements)
     {
         Skip.IfNot(JsExecutor.IsAvailable, "No JS engine available.");
         ConformanceRunner.AssertVocabularyStatementsSameAsDotNet(statements);

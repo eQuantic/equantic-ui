@@ -185,7 +185,7 @@ public class SpreadsheetFormulaEditingRenderTests : IDisposable
         var surface = Drawn(frame).Single(node => node.Source is SheetSurface);
         var notes = ((SheetSurface)surface.Source!).Notes;
         notes.Should().ContainSingle();
-        notes[0].Top!.Value.Should().BeGreaterThanOrEqualTo(sheet.EditorBounds.Bottom - 0.5f, "Excel stands its ScreenTip under the cell");
+        notes[0].Top!.Value.Value.Should().BeGreaterThanOrEqualTo(sheet.EditorBounds.Bottom - 0.5f, "Excel stands its ScreenTip under the cell");
         Drawn(frame).Select(node => node.Source).OfType<Text>().Should()
             .Contain(text => text.PlainContent == "SUM(number1, [number2], ...)");
     }

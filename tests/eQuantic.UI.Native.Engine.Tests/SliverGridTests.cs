@@ -376,11 +376,11 @@ public class SliverGridTests
         // Rows 8 to 14: 1280 before them, seven rows of 150 with six spacings of 10 between them, 35 rows after, each a
         // stride of 160, the spacing after the seventh row included.
         built.Children.Should().HaveCount(3);
-        built.Children[0].Should().BeOfType<Spacer>().Which.FixedLength.Should().Be(1280);
+        built.Children[0].Should().BeOfType<Spacer>().Which.FixedLength.Should().Be((Space)1280);
         var tiles = built.Children[1].Should().BeOfType<Grid>().Subject;
-        built.Children[2].Should().BeOfType<Spacer>().Which.FixedLength.Should().Be(35 * 160);
+        built.Children[2].Should().BeOfType<Spacer>().Which.FixedLength.Should().Be((Space)(35 * 160));
         tiles.Columns.Should().Equal(GridTrack.Repeat(4, GridTrack.Flex()), "equal flexible tracks the target divides");
-        (tiles.Gap, tiles.RowGap).Should().Be((10f, (float?)10f));
+        (tiles.Gap, tiles.RowGap).Should().Be(((Space)10, (Space?)10));
         tiles.Children.Should().HaveCount(28);
         tiles.Children.Should().AllSatisfy(tile => tile.Should().BeOfType<Box>().Which.Style.Height.Should().Be(SizeValue.Fixed(150)));
         (1280 + 7 * 150 + 6 * 10 + 35 * 160).Should().Be((int)grid.Layout(Across(630, 1600), Context).ScrollExtent,

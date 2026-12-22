@@ -577,6 +577,8 @@ public class SortableHostTests
         public List<SortDrop> Dropped { get; } = [];
         public Func<SortDrop, bool>? Guard { get; init; }
 
+        public Space Indent { get; init; } = 16;
+
         /// <summary>The id the fourth row goes by, which a test changes while an item is carried over it.</summary>
         private string _docs = "docs";
 
@@ -598,7 +600,7 @@ public class SortableHostTests
             {
                 Group = "outline",
                 Nests = true,
-                Indent = 16,
+                Indent = Indent,
                 Label = "Files",
                 OnHovered = Hovered.Add,
                 Accepts = Guard,
@@ -658,6 +660,37 @@ public class SortableHostTests
         host.PressUp(x + 16, y);
 
         outline.Dropped.Should().ContainSingle().Which.Should().Be(new SortDrop("README.md", "files", "files", 3) { Depth = 1 });
+    }
+
+    /// <summary>
+    /// An indent written as a step (#2468) is the dp the scale where the list stands gives it: on a grid of six a depth is
+    /// 24 across, so 16 keeps the item's own depth and 24 takes the next, and the keyboard's list has depths too.
+    /// </summary>
+    [Fact]
+    public void AnIndentThatIsAStep_IsTravelledOnTheScaleWhereTheListStands()
+    {
+        var outline = new Outline { Indent = new Space(SpaceStep.S4, 1) };
+        var six = PhotonTheme.Instance.With(spacing: SpaceScale.OnGrid(6));
+        var host = new PhotonHost(new Theme(six, outline), PhotonTheme.Instance, TestSettings.Light, 400, 600);
+        host.RenderFrame(new DisplayListBuilder(), 0);
+        host.RenderFrame(new DisplayListBuilder(), 16);
+
+        HoldBeforeDocs(host, outline, 0)!.Depth.Should().Be(0);
+        var y = ItemBox(host, "docs").Y + ItemBox(host, "docs").Height / 8;
+        var x = CardAt(host, "README.md").X;
+        host.PointerMove(x + 11, y);
+        outline.Hovered[^1]!.Depth.Should().Be(0, "less than half of 24, where half of 16 would have been passed");
+        host.PointerMove(x + 24, y);
+        outline.Hovered[^1]!.Depth.Should().Be(1);
+        host.PointerMove(x + 48, y);
+        outline.Hovered[^1]!.Depth.Should().Be(2);
+        host.PointerCancel();
+
+        for (var i = 0; i < 5; i++) host.KeyDown("Tab");
+        host.RenderFrame(new DisplayListBuilder(), 64);
+        host.KeyDown(" ");
+        outline.Hovered[^1]!.Depth.Should().Be(0, "the keyboard's carry names the depth, as a list with depths does");
+        host.KeyDown("Escape");
     }
 
     [Fact]
