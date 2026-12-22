@@ -519,7 +519,9 @@ public class FocusNodeHostTests
         if (thenTheCaretMoves)
         {
             // Seventy lines before the next frame, as a jump to a definition moves it, which the caret's own reveal follows.
-            for (var i = 0; i < 70; i++) host.KeyDown("ArrowUp");
+            // The focus arrives on a surface that owns the keyboard, and activating it enters: its keys are its own then.
+            host.Activate(host.LastFrame!.CodeRegions.Single().Element.Id).Should().BeTrue();
+            for (var i = 0; i < 70; i++) host.KeyDown("ArrowUp").Should().BeTrue("the editor takes the arrow");
             Frame(host);
             Frame(host);
             editor.Editor.Caret.Line.Should().Be(0);
