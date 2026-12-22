@@ -111,7 +111,8 @@ export class SheetSeries {
                         serial -= Math.floor(serial);
                         if (serial >= 1) serial = 0;
                     }
-                    return this._reader.write(SheetValue.fromSerial(serial));
+                    let date = SheetValue.fromSerial(serial);
+                    return this._reader.write(date.isInCalendar ? date : SheetValue.fromNumber(serial));
                 }
             case SheetSeries.nameLine:
                 {
