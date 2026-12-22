@@ -45,6 +45,19 @@ internal sealed class FormulaGrid
         return values;
     }
 
+    /// <summary>The held cells of <paramref name="area"/>, each with its place in it, read once a step.</summary>
+    public FormulaCells Cells(SheetRange area)
+    {
+        if (_step.Owed is not null && _step.Awaits(area)) return new FormulaCells(area, new List<FormulaHeld>());
+        if (_step.Ranges.Find(area) is { } read) return read;
+        var held = new List<FormulaHeld>();
+        foreach (var cell in HeldCells(area))
+            held.Add(new FormulaHeld(cell.Row - area.TopRow, cell.Col - area.LeftCol, _document.GetValue(cell)));
+        var cells = new FormulaCells(area, held);
+        _step.Ranges.Keep(cells);
+        return cells;
+    }
+
     /// <summary>The cells of <paramref name="area"/> that hold something, row by row.</summary>
     public List<CellRef> HeldCells(SheetRange area)
     {

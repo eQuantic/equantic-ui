@@ -136,7 +136,7 @@ internal sealed class FormulaEvaluator
 
     /// <summary>The cells two references share: <c>#NULL!</c> when there are none, <c>#VALUE!</c> when an operand is
     /// not a reference.</summary>
-    private static FormulaOperand Intersect(FormulaOperand left, FormulaOperand right)
+    internal static FormulaOperand Intersect(FormulaOperand left, FormulaOperand right)
     {
         if (!left.IsReference || !right.IsReference) return Error(SheetError.Value);
         var a = left.Area;
@@ -179,7 +179,7 @@ internal sealed class FormulaEvaluator
     }
 
     /// <summary>The operand's values place by place, null when they are more than an array holds.</summary>
-    private FormulaArray? ArrayOf(FormulaOperand operand)
+    internal FormulaArray? ArrayOf(FormulaOperand operand)
     {
         if (operand.Array is { } array) return array;
         var one = new FormulaAxis(1, 1);

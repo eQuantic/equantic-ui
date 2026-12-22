@@ -26,6 +26,9 @@ internal sealed class FormulaOperands
 
     public int Count => _call.Arguments.Count;
 
+    /// <summary>An operand's values place by place, null when they are more than an array holds.</summary>
+    public FormulaArray? ArrayOf(FormulaOperand operand) => _evaluator.ArrayOf(operand);
+
     /// <summary>Whether the call stands where many values are read.</summary>
     public bool Many { get; }
 

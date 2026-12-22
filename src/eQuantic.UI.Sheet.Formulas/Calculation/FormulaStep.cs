@@ -42,6 +42,9 @@ internal sealed class FormulaStep
     /// <summary>The next number of the dice, from 0 up to and without 1.</summary>
     public double NextRandom() => _dice();
 
+    /// <summary>The ranges whose held cells a formula of the step has read, kept for the others.</summary>
+    public FormulaRangeCache Ranges { get; } = new();
+
     /// <summary>The cells the evaluation in hand found the walk still owes, empty when its answer stands.</summary>
     public IReadOnlyList<CellRef> Awaited => _awaited;
 
