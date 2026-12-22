@@ -17,7 +17,8 @@ public static class TestHelper
     /// emitter an app build uses. What a method's signature and body become — as opposed to one
     /// expression in isolation — is only visible here.
     /// </summary>
-    public static string ConvertClass(string members, string className = "Sample", string? baseList = null)
+    public static string ConvertClass(string members, string className = "Sample", string? baseList = null,
+        IEnumerable<MetadataReference>? references = null)
     {
         var source = "using System;\nusing System.Collections.Generic;\nusing System.Linq;\n\n"
             + "public class " + className + (baseList is null ? "" : " : " + baseList) + "\n{\n" + members + "\n}\n";
@@ -26,7 +27,8 @@ public static class TestHelper
             ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
                 .Split(Path.PathSeparator)
                 .Where(path => path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
-                .Select(path => (MetadataReference)TestReferences.Of(path)),
+                .Select(path => (MetadataReference)TestReferences.Of(path))
+                .Concat(references ?? []),
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
         var declaration = tree.GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>().First();
