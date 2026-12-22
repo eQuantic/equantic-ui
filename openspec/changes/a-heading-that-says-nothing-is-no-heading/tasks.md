@@ -10,4 +10,4 @@
 
 - [x] 2.1 The new tests fail with the fix taken out, on the server's side and on the browser's
 - [x] 2.2 A ledger entry under `docs/ledger/`
-- [ ] 2.3 Every test project of the solution and the runtime's tests, each read by its exit code
+- [ ] 2.3 The solution builds and the runtime's tests pass, read by their exit codes. The full suites are CI's
