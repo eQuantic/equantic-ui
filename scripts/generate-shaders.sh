@@ -47,6 +47,9 @@ if xcrun metal --version >/dev/null 2>&1; then
   xcrun metal -c "$OUT/Sdf.metal" -o "$OUT/Sdf.air"
   xcrun metallib "$OUT/Sdf.air" -o "$OUT/Sdf.metallib"
   rm -f "$OUT/Sdf.air"
+  # Which Sdf.metal the metallib was compiled from, written here and nowhere else: the Mac loads the metallib first, so
+  # one left behind by a run without the toolchain draws the old program. GeneratedShaderEntryTests compares the two.
+  shasum -a 256 "$OUT/Sdf.metal" | cut -d' ' -f1 > "$OUT/Sdf.metallib.source"
   echo "Generated: $OUT/Sdf.metallib ($(wc -c < "$OUT/Sdf.metallib") bytes)"
 else
   echo "WARNING: Metal Toolchain missing — Sdf.metallib NOT regenerated (runtime MSL fallback)."
