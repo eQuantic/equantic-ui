@@ -106,7 +106,7 @@ export type ColorRoleValue =
 
 export type ConsentStateValue = 'unknown' | 'granted' | 'denied';
 
-export type ContrastLevelValue = 'standard' | 'more';
+export type ContrastLevelValue = 'standard' | 'more' | 'medium';
 
 export type CrossAlignValue = 'start' | 'center' | 'end' | 'stretch';
 
