@@ -337,6 +337,20 @@ describe('VariantStyles.merge: the nearest layer wins whole (C# VariantStylesTes
     }
     expect(merged.of('link').elevation).toBe(4);
   });
+
+  it('reads one variant through two tables as the two merged read it', () => {
+    const near = new VariantStyles({
+      all: new PartStyle({ background: ThemeColor.fromColorRole('surface'), hover: new PartDiff({ elevation: 2 }) }),
+      primary: new PartStyle({ borderWidth: 3 }),
+      link: new PartStyle({ role: 'caption' }),
+    });
+    const tables = [null, beneath, near, new VariantStyles()];
+    for (const under of tables)
+      for (const over of tables)
+        for (const variant of ['primary', 'secondary', 'outline', 'ghost', 'link'] as const)
+          expect(VariantStyles.lookOf(under, over, variant), `${variant}, ${tables.indexOf(over)} over ${tables.indexOf(under)}`)
+            .toEqual(VariantStyles.merge(under, over)?.of(variant) ?? new PartStyle());
+  });
 });
 
 describe('ButtonTheme.default: the SDK\'s own button, from the C# value', () => {

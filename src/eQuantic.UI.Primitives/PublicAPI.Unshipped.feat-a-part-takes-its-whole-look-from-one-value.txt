@@ -167,5 +167,6 @@ eQuantic.UI.Primitives.VariantStyles.Tertiary.get -> eQuantic.UI.Primitives.Part
 eQuantic.UI.Primitives.VariantStyles.Tertiary.init -> void
 eQuantic.UI.Primitives.VariantStyles.Of(eQuantic.UI.Primitives.Variant variant) -> eQuantic.UI.Primitives.PartStyle!
 static eQuantic.UI.Primitives.VariantStyles.Every(eQuantic.UI.Primitives.PartStyle! look) -> eQuantic.UI.Primitives.VariantStyles!
+static eQuantic.UI.Primitives.VariantStyles.LookOf(eQuantic.UI.Primitives.VariantStyles? under, eQuantic.UI.Primitives.VariantStyles? over, eQuantic.UI.Primitives.Variant variant) -> eQuantic.UI.Primitives.PartStyle!
 static eQuantic.UI.Primitives.VariantStyles.Merge(eQuantic.UI.Primitives.VariantStyles? under, eQuantic.UI.Primitives.VariantStyles? over) -> eQuantic.UI.Primitives.VariantStyles?
 eQuantic.UI.Primitives.ThemeColor.ThemeColor(eQuantic.UI.Primitives.ColorToken? token, eQuantic.UI.Primitives.ColorRole? role, eQuantic.UI.Primitives.Variant? roleVariant, eQuantic.UI.Primitives.ThemeColor? layer, float opacity = 1, eQuantic.UI.Primitives.ThemeColor? under = null) -> void

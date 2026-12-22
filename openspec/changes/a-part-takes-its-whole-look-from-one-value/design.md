@@ -304,9 +304,9 @@ it apart from the label, arrives as `Icon` and reshapes nothing.
 | `Link` | `Padding = EdgeInsets.Symmetric(6, 0)` |
 
 with `MinWidth = Sizing.ButtonMinWidth`. `PhotonTheme.Button` answers it, which is the issue's "PhotonTheme
-states the ten recipes", and a `Button` resolves
-`ButtonTheme.Merge(ButtonTheme.Default, ButtonTheme.Merge(theme.Button, Style))`. So Cura, the site and falei.pt,
-which answer no slot, are drawn by the same ten recipes from their own roles, as today, and the component's
+states the ten recipes", and a `Button` reads each member through three layers, the nearest first: its `Style`,
+`theme.Button` and `ButtonTheme.Default`. So Cura, the site and falei.pt, which answer no slot, are drawn by the
+same ten recipes from their own roles, as today, and the component's
 `?? 1f`, `?? 6` and `?? FontWeight.SemiBold` go with the switch. This is the convention the family slices follow:
 **a slot record's fallback is a static `Default` of the record, stated in roles, never literals in the
 component.** `IAppTheme.Button` keeps answering null by default: the interface does not move.
@@ -315,9 +315,12 @@ component.** `IAppTheme.Button` keeps answering null by default: the interface d
 
 `Button.Build` builds the box it owns (the height, padding, gap, icon size and radius of the ladder, the minimum
 width, `Expand`, one line) and calls `look.ApplyTo(box, theme, Variant, Disabled || Loading)` with
-`look = slot.Container.Of(Variant)`. The spinner takes no colour and is drawn in the box's ink, as a leading
-icon is. `VariantSwitchTests` reads `Button.cs` and fails on any `Variant.` member in it but the constructor's
-default.
+`look` the variant's look through the three layers: `VariantStyles.LookOf(Default.Container, theme.Button?.Container,
+Variant)`, with the style's own laid over it. It reads what the three slots merged would read, and merges no other
+variant's look: a button that merged the whole slots at each build merged ten looks it never drew, and the frame
+after a press allocated 37,216 bytes against a ceiling of 31,744 (`PerfHarnessTests`). The spinner takes no colour and
+is drawn in the box's ink, as a leading icon is. `VariantSwitchTests` reads `Button.cs` and fails on any `Variant.`
+member in it but the constructor's default.
 
 **The label's size, until slice 4.** The ladder states a label's size as a number (`ControlsTheme.LabelSize`),
 and `TypeStyle.OfSize` gives it a line box of 1.25. So the label is set in the look's `Type` at the ladder's
@@ -347,7 +350,9 @@ recipes hold no literal, and `MaterialTheme.FromSeed` and a theme laid over it b
 Disabled, for the three with a container: `Background = TextPrimary.WithOpacity(0.1f)`,
 `Foreground = TextSecondary.WithOpacity(0.38f)`, `Elevation = 0`. For outlined: the label at 0.38 and the outline
 `Border`. For text: the label at 0.38. `All` is `Role = Label` and `TypeStyle.OfSize(14, FontWeight.Medium,
-0.1f)`, and `MinWidth` is 58.
+0.1f)`, and `MinWidth` is 58, Compose's own (`ButtonDefaults.MinWidth` in `Button.kt`, read on 2026-12-22 at
+https://github.com/androidx/androidx/blob/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Button.kt),
+where the SDK's is 64: a text button with a short label is 6dp narrower, which the four Material gallery goldens show.
 
 Three things change for an app on `MaterialTheme`, each towards Google's own: a `Secondary` button becomes the
 tonal one, a hover is the state layer where it was a midpoint, and an outline button's label and outline are

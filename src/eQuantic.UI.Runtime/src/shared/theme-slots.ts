@@ -495,6 +495,19 @@ export class VariantStyles {
     return PartStyle.merge(this.all, (this as unknown as Record<string, PartStyle | null>)[variant]) ?? new PartStyle();
   }
 
+  /**
+   * C# `VariantStyles.LookOf`: one variant read through two tables, `over` the nearer, as `merge(under, over).of(variant)`
+   * reads it and with no other variant's member merged on the way.
+   */
+  static lookOf(
+    under: VariantStyles | null | undefined,
+    over: VariantStyles | null | undefined,
+    variant: VariantValue,
+  ): PartStyle {
+    const near = over?.of(variant) ?? null;
+    return !under || under === over ? (near ?? new PartStyle()) : PartStyle.merge(under.of(variant), near)!;
+  }
+
   /** C# `Every(look)`: a table with the look in every variant's member. */
   static every(look: PartStyle): VariantStyles {
     return new VariantStyles({
