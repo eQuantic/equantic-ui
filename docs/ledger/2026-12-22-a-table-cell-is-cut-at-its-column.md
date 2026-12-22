@@ -6,6 +6,7 @@
   it, a heading included, with its inset inside the cut, since a box as wide as its own inset would still show 24 of a
   column of no width. On Photon a panel is a layer no box cuts. On the web a menu, a list or a tooltip opened in a cell
   was a box inside it, so the runtime takes a panel out of any box with `Clip` that would cut it, keeps it at its anchor
-  in a scroll, and puts it back when it closes. Measured at the five widths of the issue, as the server wrote the page
+  whatever moves that, and puts it back when it closes. A browser also scrolls such a box to show a control the keyboard
+  reaches past its edge, so the runtime puts it back at its start when the focus leaves it. Measured at the five widths of the issue, as the server wrote the page
   and hydrated, and on Photon. The least width of a flexible column goes with #2722. Proposed and archived through
   OpenSpec (`openspec/specs/data-table`, `openspec/specs/anchored-panels`).

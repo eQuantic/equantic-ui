@@ -11,8 +11,9 @@
  *
  * A box that cuts what it holds (`BoxStyle.Clip`) cuts an absolute panel opened inside it as well, and on Photon a panel
  * is a layer of its own that no box cuts: a menu in a table's cell showed the cell's width of itself (#2681). So a panel
- * such a box would cut leaves it, FIXED at the place its placement put it, and is placed again when a scroll moves its
- * anchor. A scroller is another matter: it cuts and scrolls its panels as it does the rest of its content.
+ * such a box would cut leaves it, FIXED at the place its placement put it, and is placed again in the frame its anchor
+ * moves, by a scroll or by anything else. A scroller is another matter: it cuts and scrolls its panels as it does the rest
+ * of its content.
  */
 
 /** The C# `Anchored.ViewportInset` twin: the distance a panel keeps from the viewport's start and end edges. */
@@ -100,11 +101,12 @@ function settle(panel: HTMLElement): void {
     panel.style.removeProperty(property);
 }
 
-/** The panels a box would cut, lifted out of it for as long as their host shows. */
-const cut = new Set<HTMLElement>();
+/** The panels a box would cut, lifted out of it for as long as their host shows, each with where its host stood. */
+const cut = new Map<HTMLElement, DOMRect>();
 
-/** Moves one panel back inside the viewport and out of a box that cuts it, measured from where its placement put it. */
-export function keepInside(panel: HTMLElement): void {
+/** Moves one panel back inside the viewport and, an open one, out of a box that cuts it, measured from where its placement
+ * put it. A closed one that stays mounted counts in what the page scrolls to, so it moves inside the viewport all the same. */
+export function keepInside(panel: HTMLElement, open = true): void {
   settle(panel);
   cut.delete(panel);
   const rect = panel.getBoundingClientRect();
@@ -112,8 +114,9 @@ export function keepInside(panel: HTMLElement): void {
   if (rect.width === 0 && rect.height === 0) return;
   const viewport = document.documentElement.clientWidth || window.innerWidth;
   const shift = insetShift(rect.left, rect.right, viewport);
-  if (isCut(panel, rect, shift)) {
-    cut.add(panel);
+  if (open && isCut(panel, rect, shift)) {
+    cut.set(panel, panel.parentElement!.getBoundingClientRect());
+    watchHosts();
     // Lifted while a scroller hides its host, it would stand over whatever is around that scroller.
     if (hostShows(panel)) lift(panel, rect);
   }
@@ -127,20 +130,20 @@ function isClosed(panel: HTMLElement): boolean {
 
 function place(panels: Iterable<HTMLElement>): void {
   for (const panel of panels) {
-    if (panel.isConnected && !isClosed(panel)) keepInside(panel);
-    else if (cut.delete(panel)) settle(panel);
+    if (panel.isConnected) keepInside(panel, !isClosed(panel));
+    else cut.delete(panel);
   }
 }
 
-/** The panels the page holds open: every anchored panel but a closed one that stays mounted to glide, and a
- * hover-revealed one, which moves when it is reached, and after that with a pass that moves its host while it is lifted.
+/** The panels a pass places: every anchored panel but a hover-revealed one, which moves when it is reached, and after that
+ * for as long as it is lifted.
  * A panel's own host says which it is, never an ancestor: a menu opened inside a tooltip's panel is open all the same
  * (found by the review). */
 function keepOpenPanelsInside(): void {
   const open = [...document.querySelectorAll<HTMLElement>(PANEL)].filter(
     (panel) => !panel.parentElement?.matches(HOVER_HOST),
   );
-  place(new Set([...open, ...cut]));
+  place(new Set([...open, ...cut.keys()]));
 }
 
 function keepReachedPanelInside(event: Event): void {
@@ -149,15 +152,38 @@ function keepReachedPanelInside(event: Event): void {
   if (panel) keepInside(panel);
 }
 
-/** A lifted panel does not move with the scroll that moves its host. A scroll inside the panel moves no host. */
-function followHosts(scroll: Event): void {
-  place([...cut].filter((panel) => !panel.contains(scroll.target as Node)));
+let frame = 0;
+
+/** A lifted panel does not move with its host, so the host is looked at in every frame for as long as one is lifted: a
+ * scroll moves it, and so do an image that arrives above it and a font, with no pass and no scroll. */
+function watchHosts(): void {
+  if (frame === 0 && typeof requestAnimationFrame === 'function')
+    frame = requestAnimationFrame(followHosts);
+}
+
+function followHosts(): void {
+  frame = 0;
+  place(
+    [...cut]
+      .filter(([panel, stood]) => {
+        if (!panel.isConnected || isClosed(panel)) return true;
+        const { left, top, width, height } = panel.parentElement!.getBoundingClientRect();
+        return (
+          left !== stood.left ||
+          top !== stood.top ||
+          width !== stood.width ||
+          height !== stood.height
+        );
+      })
+      .map(([panel]) => panel),
+  );
+  if (cut.size > 0) watchHosts();
 }
 
 let installed = false;
 
 /** Called from the commit path once a pass is written: the open panels move inside, and the page-wide listeners
- * (the viewport's width, a hover-revealed panel reached, a scroll under a lifted one) are installed once. */
+ * (the viewport's width, a hover-revealed panel reached) are installed once. */
 export function commitAnchoredPanels(): void {
   if (typeof document === 'undefined') return;
   keepOpenPanelsInside();
@@ -166,5 +192,4 @@ export function commitAnchoredPanels(): void {
   window.addEventListener('resize', () => place(document.querySelectorAll<HTMLElement>(PANEL)));
   document.addEventListener('pointerover', keepReachedPanelInside, true);
   document.addEventListener('focusin', keepReachedPanelInside, true);
-  document.addEventListener('scroll', followHosts, { capture: true, passive: true });
 }

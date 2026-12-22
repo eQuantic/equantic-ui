@@ -72,8 +72,8 @@ test('no text of the payments table is drawn over another column, at any width (
 
 /**
  * A table 420 wide of three rows, each with a `Select`, a button, and in the last column a tooltip or, in the last row, a menu.
- * Under it stand a `Select` that no box cuts and a table whose amounts, aligned to their column's end, are wider than it. All
- * of it is in a view 420 tall that scrolls.
+ * Under it stand a `Select` that no box cuts, a table whose amounts, aligned to their column's end, are wider than it, and one
+ * whose cell holds more buttons than it has room for. All of it is in a view 420 tall that scrolls.
  */
 const NAME = 'The Constantinople and Trebizond Trading Company of the East';
 
@@ -82,7 +82,7 @@ async function mountTable(page: Page): Promise<void> {
   await hydration(page);
   await page.evaluate(async (name) => {
     const load = (name: string) => import(`@equantic/runtime/${name}.js`);
-    const { StatefulComponent, Text, SizeValue, GridTrack, Column, Box, BoxStyle, ScrollView } =
+    const { StatefulComponent, Text, SizeValue, GridTrack, Column, Row, Box, BoxStyle, ScrollView } =
       (await import('@equantic/runtime')) as Record<string, any>;
     const [{ DataTable }, { DataColumn }, { DataRow }, { Select }, { Menu }, { MenuItem }, { Tooltip }, { Button }] = await Promise.all(
       ['DataTable', 'DataColumn', 'DataRow', 'Select', 'Menu', 'MenuItem', 'Tooltip', 'Button'].map(load));
@@ -107,6 +107,10 @@ async function mountTable(page: Page): Promise<void> {
         column.add(new DataTable(
           [new DataColumn('Customer', GridTrack.flex()), new DataColumn('Total', GridTrack.fixed(48), 'end'), new DataColumn('Due', GridTrack.fixed(90))],
           [new DataRow('total', [new Text(name, null, null, 1), new Text('$12,480.00'), new Text('12 Jul')])]));
+        const actions = new Row(8);
+        for (const action of ['Approve', 'Refund', 'Archive']) actions.add(new Button(new Text(action), 'secondary', 'small', () => {}));
+        column.add(new DataTable([new DataColumn('Actions', GridTrack.fixed(120)), new DataColumn('Note', GridTrack.flex())],
+          [new DataRow('actions', [actions, new Button(new Text('Note'), 'secondary', 'small', () => {})])]));
         return new ScrollView(column, 'vertical', { width: SizeValue.fill, height: SizeValue.fixed(420) });
       }
     }
@@ -192,6 +196,37 @@ test('a list opened in a cell follows its field in a scroll, and leaves the scre
   await expect(list).toHaveCSS('position', 'absolute');
 
   expect(await listAt(0), 'scrolled back').toMatchObject({ covered: 0, start: 0, under: 4 });
+});
+
+test('a list opened in a cell follows its field when the page moves it, with no scroll (#2681)', async ({ page }) => {
+  await mountTable(page);
+  await page.locator('#table-probe').getByRole('combobox').first().click();
+  expect(await panelOf(page, 'Enterprise')).toMatchObject({ covered: 0, start: 0, under: 4 });
+
+  // What an image that arrives above the table does: it moves by the image's height, and nothing renders.
+  await page.locator('#table-probe').evaluate((host) => (host.style.paddingTop = '37px'));
+  expect(await panelOf(page, 'Enterprise'), 'moved down').toMatchObject({ covered: 0, start: 0, under: 4 });
+});
+
+test('a cell the keyboard scrolled to a control past its edge goes back to its start (#2681)', async ({ page }) => {
+  await mountTable(page);
+  const probe = page.locator('#table-probe');
+  const startOf = () => probe.getByRole('button', { name: 'Approve' }).evaluate((button) => {
+    let cell = button.parentElement!;
+    while (getComputedStyle(cell).overflowX !== 'hidden') cell = cell.parentElement!;
+    return Math.round(button.getBoundingClientRect().left - cell.getBoundingClientRect().left);
+  });
+  expect(await startOf()).toBe(12);
+
+  await probe.getByRole('button', { name: 'Approve' }).focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await expect(probe.getByRole('button', { name: 'Archive' })).toBeFocused();
+  expect(await startOf(), 'the browser shows the focused button').toBeLessThan(0);
+
+  await page.keyboard.press('Tab');
+  await expect(probe.getByRole('button', { name: 'Note' })).toBeFocused();
+  expect(await startOf(), 'the keyboard left the cell').toBe(12);
 });
 
 test('the ring of a focused button and the handle of a column are drawn whole in a cell (#2681)', async ({ page }) => {

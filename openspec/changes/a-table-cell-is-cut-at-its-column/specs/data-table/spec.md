@@ -2,7 +2,7 @@
 
 ### Requirement: What a cell draws stays inside its column
 
-A `DataTable` SHALL cut what each cell draws at its column's edges, a heading and a pending row's cells included, at every width of the table, on the web and on Photon. The cell's inset SHALL be inside the cut, so a column narrower than its inset shows nothing past itself. A cell whose content fits SHALL be drawn as it is with no cut. Content wider than its cell SHALL start where the cell's inset ends, whichever `TextAlignment` the column has, so what is cut is its end. The selection column's cells SHALL NOT be cut, and their checkboxes SHALL keep their whole touch target.
+A `DataTable` SHALL cut what each cell draws at its column's edges, a heading and a pending row's cells included, at every width of the table, on the web and on Photon. The cell's inset SHALL be inside the cut, so a column narrower than its inset shows nothing past itself. A cell whose content fits SHALL be drawn as it is with no cut. Content wider than its cell SHALL start where the cell's inset ends, whichever `TextAlignment` the column has, so what is cut is its end. Where a browser scrolls a cell to show a control the keyboard reached past its edge, the cell SHALL go back to its start when the focus leaves it, as SHALL every box with `Clip`. The selection column's cells SHALL NOT be cut, and their checkboxes SHALL keep their whole touch target.
 
 #### Scenario: A flexible column the others leave no room
 
@@ -23,6 +23,11 @@ A `DataTable` SHALL cut what each cell draws at its column's edges, a heading an
 
 - **WHEN** a cell holds a text of one line, wider than the cell
 - **THEN** the text is shortened to the cell and ends in an ellipsis, where the cell's inset starts
+
+#### Scenario: A row of buttons wider than its cell
+
+- **WHEN** the keyboard walks to the last of three buttons in a cell with room for one, in a browser, and then to the next cell
+- **THEN** the last button shows while it has the focus, and the first shows again once the focus has left the cell
 
 #### Scenario: A focused button in a cell
 

@@ -134,6 +134,10 @@ function hung(at: { x: number; y: number }, [width, height]: number[]): HTMLElem
   return panel;
 }
 
+/** Two frames: the hosts of the lifted panels are looked at in each. */
+const frames = () =>
+  new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+
 describe('a panel leaves a box that cuts it (#2681)', () => {
   const where = (panel: HTMLElement) => [
     panel.style.position,
@@ -200,7 +204,7 @@ describe('a panel leaves a box that cuts it (#2681)', () => {
     expect(where(held)).toEqual(['', 390 - 8 - 160, 94]);
   });
 
-  it('follows its host in a scroll, goes back with it out of the scroller, and leaves it again when it returns', () => {
+  it('follows its host in a scroll, goes back with it out of the scroller, and leaves it again when it returns', async () => {
     viewport(1280);
     const at = { x: 40, y: 60 };
     const panel = hung(at, [160, 120]);
@@ -208,25 +212,50 @@ describe('a panel leaves a box that cuts it (#2681)', () => {
     cell.getBoundingClientRect = () => new DOMRect(30, at.y - 10, 120, 50);
     const view = boxAt('auto', [0, 40, 400, 300], cell);
     commitAnchoredPanels();
-    const scrollTo = (y: number) => {
+    const scrollTo = async (y: number) => {
       at.y = y;
-      view.dispatchEvent(new Event('scroll'));
+      await frames();
       return where(panel);
     };
-    expect(scrollTo(45)).toEqual(['fixed', 40, 79]);
-    expect(scrollTo(-200)).toEqual(['', 40, -166]);
-    expect(scrollTo(60)).toEqual(['fixed', 40, 94]);
+    expect(await scrollTo(45)).toEqual(['fixed', 40, 79]);
+    expect(await scrollTo(-200)).toEqual(['', 40, -166]);
+    expect(await scrollTo(60)).toEqual(['fixed', 40, 94]);
+    expect(view.isConnected).toBe(true);
   });
 
-  it('is placed again only by a scroll that moves its host, not by its own', () => {
+  it('follows its host when something else moves it, with no pass and no scroll, and is written nothing while it stands', async () => {
     viewport(1280);
     const at = { x: 40, y: 60 };
     const panel = hung(at, [160, 120]);
     boxAt('hidden', [30, 50, 120, 50], panel.parentElement!);
     commitAnchoredPanels();
-    at.y = 45;
-    panel.dispatchEvent(new Event('scroll'));
-    expect(where(panel)).toEqual(['fixed', 40, 94]);
+    const written = new MutationObserver(() => {});
+    written.observe(panel, { attributes: true });
+    await frames();
+    expect(written.takeRecords()).toHaveLength(0);
+    written.disconnect();
+    at.y = 160;
+    await frames();
+    expect(where(panel)).toEqual(['fixed', 40, 194]);
+  });
+
+  it('goes back to its host in the frame it closes, with no pass', async () => {
+    viewport(1280);
+    const panel = hung({ x: 40, y: 60 }, [160, 120]);
+    boxAt('hidden', [30, 50, 120, 50], panel.parentElement!);
+    commitAnchoredPanels();
+    panel.style.visibility = 'hidden';
+    await frames();
+    expect(panel.style.cssText).toBe('visibility: hidden;');
+  });
+
+  it('comes back inside the viewport while it is closed too, where it stays mounted to glide, and stays in its box', () => {
+    viewport(390);
+    const panel = hung({ x: 306, y: 60 }, [160, 120]);
+    boxAt('hidden', [300, 50, 90, 50], panel.parentElement!);
+    panel.style.visibility = 'hidden';
+    commitAnchoredPanels();
+    expect(where(panel)).toEqual(['', 390 - 8 - 160, 94]);
   });
 
   it('is left alone while it is closed, and goes back to its host when it closes', () => {

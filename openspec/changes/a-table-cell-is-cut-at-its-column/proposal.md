@@ -33,10 +33,12 @@ On the web it was a box inside its anchor's, which the cell would have cut.
   of the content beside it. The selection column's cells are not cut: the table draws their checkbox, which fits, and whose
   touch target is taller than a heading.
 - **On the web a box that cuts its content no longer cuts a panel opened inside it.** The runtime gives a panel such a box
-  would cut a fixed place, where its placement put it, moves it with its anchor when something scrolls, and puts it back when
+  would cut a fixed place, where its placement put it, moves it in the frame its anchor moves, whatever moved it, and puts it back when
   it closes or when a scroller hides the anchor. It holds for every box with `Clip`, not the table's alone, and a panel no box
   cuts is written nothing.
 - A panel opened straight inside a scroller is cut by the scroller, as it was.
+- **On the web a box that cuts goes back to its start when the focus leaves it.** A browser scrolls such a box to show a
+  control the keyboard reaches past its edge, and left it there: the cell showed the end of its content from then on.
 
 What a control inside a cell draws around itself, a focus ring, has the cell's inset for room. Its touch target ends with the
 cell, where it ran into the rows above and below before.

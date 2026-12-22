@@ -3,12 +3,13 @@
 ## 1. The cell
 
 - [x] 1.1 `DataTable.Cell` cuts at its box and puts the inset on the row inside it, and the selection column's cells are not cut. Verify: `ATablesCellIsCutAtItsColumnTests` and `table-cells.spec.ts` fail without the cut, and with the inset on the box that cuts
-- [x] 1.2 The records the cell's tree moves are written again and read: the twin, the parity fixture, the variant matrix and the runtime's budget. Verify: no other component's cell moved
+- [ ] 1.2 The records the cell's tree moves are written again and read: the twin, the parity fixture, the variant matrix and the runtime's budget. Verify: no other component's cell moved
 
 ## 2. The panel
 
-- [x] 2.1 `dom/anchor-inset.ts` takes a panel a box would cut out of it, follows its anchor, and puts it back. Verify: `anchor-inset.spec.ts`, and `table-cells.spec.ts` with a list, a menu and a tooltip in a cell fails with the cut alone
-- [x] 2.2 `Anchored` says what cuts a panel and what does not. Verify: read
+- [x] 2.1 `dom/anchor-inset.ts` takes a panel a box would cut out of it, follows its anchor in every frame, and puts it back. Verify: `anchor-inset.spec.ts`, and `table-cells.spec.ts` with a list, a menu and a tooltip in a cell fails with the cut alone
+- [x] 2.2 `dom/cut-boxes.ts` puts a box the browser scrolled for the keyboard back at its start. Verify: `cut-boxes.spec.ts`, and `table-cells.spec.ts` with three buttons in a cell with room for one
+- [x] 2.3 `Anchored` says what cuts a panel and what does not. Verify: read
 
 ## 3. Proof
 
