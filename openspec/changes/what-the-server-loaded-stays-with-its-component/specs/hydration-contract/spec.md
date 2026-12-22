@@ -61,6 +61,12 @@ the page had moved it, and an element the payload has no entry for SHALL keep it
 - **WHEN** a press inserts `new` before them
 - **THEN** the page shows `new=0`, `acme=10` and `beta=20`, where the new row showed `acme=10`
 
+#### Scenario: A known limit, a new row with no key where a place holds data
+
+- **WHEN** a press inserts `new` before them and the rows carry no `Key`
+- **THEN** `new` shows the 10 loaded for `acme`, since nothing tells it from a row whose argument changed, and `acme`
+  and `beta` show their own
+
 #### Scenario: An argument changes
 
 - **WHEN** a press marks another row as chosen, an argument of the same component

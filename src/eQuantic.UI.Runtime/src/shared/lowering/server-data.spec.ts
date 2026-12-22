@@ -181,6 +181,23 @@ describe('what the server loaded stays with its component', () => {
     expect(await shown(['acme', 'beta'], plain, () => ['acme', 'gamma'])).toEqual(['acme=10;beta=20;', 'acme=10;gamma=20;']);
   });
 
+  it('KNOWN LIMIT: is shown by a new row with no key, inserted where a place holds data', async () => {
+    // Nothing tells this row from one whose argument changed, which keeps what it loaded: `new` shows the 10
+    // loaded for `acme`, where a Key gives it its defaults. The wiki tells an app to give the rows a Key. A
+    // change that answers 0 here improves the rule, and moves this line, the spec's scenario and the wiki.
+    const plain = (symbols: string[]) => symbols.map((symbol) => new Quote(symbol));
+
+    expect(await shown(['acme', 'beta'], plain, (list) => ['new', ...list])).toEqual([
+      'acme=10;beta=20;',
+      'new=10;acme=10;beta=20;',
+    ]);
+    // Past every place the server drew there is no data to show.
+    expect(await shown(['acme', 'beta'], plain, (list) => [...list, 'new'])).toEqual([
+      'acme=10;beta=20;',
+      'acme=10;beta=20;new=0;',
+    ]);
+  });
+
   it('is not taken by a component of the same arguments under another key', async () => {
     const both = (keys: string[]) => keys.map((key) => keyed(new Quote('acme'), key));
     win.__INITIAL_STATE__ = { 'r0/App.Quote@1.0': { symbol: 'acme', price: 10 } };
