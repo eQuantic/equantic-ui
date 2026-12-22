@@ -17,7 +17,7 @@ ListDetail  draws no look  kept: it places the developer's items and writes no l
 ListItem  Box.Background  Colors(Primary).Subtle  #813
 ListItem  Box.Content.Role  BodyM  #813
 ListItem  Box.Content.Role  Caption  #813
-ListItem  Box.Content.Type.MaxScale  1.3  #813
+ListItem  Box.Content.Type.Scaling  Linear(1,1.3)  #813
 ListTheme.SectionPaddingBottom  moves nothing  #813: read by Accordion.cs, in no cell the census draws
 ListTheme.ThreeLineItemHeight  moves nothing  #813: read by ListItem.cs, in no cell the census draws
 ListTheme.TreeDropColor  moves nothing  #813: read by TreeView.cs, in no cell the census draws

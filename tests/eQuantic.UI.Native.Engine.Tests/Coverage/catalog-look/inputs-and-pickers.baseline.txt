@@ -73,7 +73,7 @@ SegmentedControl  Box.Transition.Easing.Y2  1  #814
 SegmentedControl  Text.Color  TextPrimary  #814
 SegmentedControl  Text.Color  TextSecondary  #814
 SegmentedControl  Text.Role  Label  #814
-SegmentedControl  Text.StyleOverride.MaxScale  1.3  #814
+SegmentedControl  Text.StyleOverride.Scaling  Linear(1,1.3)  #814
 SegmentedControl  Text.StyleOverride.Tracking  0.1  #814
 SegmentedControl  Text.StyleOverride.Weight  SemiBold  #814
 SegmentedControl  Text.Transition.Channels  Colors  #814
@@ -115,7 +115,7 @@ Stepper  Icon.Color  TextPrimary  #815
 Stepper  Text.Color  TextMuted  #815
 Stepper  Text.Color  TextPrimary  #815
 Stepper  Text.Role  Label  #815
-Stepper  Text.StyleOverride.MaxScale  1.3  #815
+Stepper  Text.StyleOverride.Scaling  Linear(1,1.3)  #815
 Stepper  Text.StyleOverride.Tracking  0.1  #815
 Stepper  Text.StyleOverride.Weight  SemiBold  #815
 Stepper  Text.Tabular  True  #815

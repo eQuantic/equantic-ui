@@ -129,6 +129,11 @@ internal sealed class LookReader(ProbeColors colors, ReadScope scope = ReadScope
                 into.Add(new Look(path, $"{Number(insets.Start)},{Number(insets.Top)},{Number(insets.End)},{Number(insets.Bottom)}"));
             return;
         }
+        if (value is TypeScaling scaling)
+        {
+            if (scaling != default || says || !Looks) into.Add(new Look(path, Growth(scaling)));
+            return;
+        }
         if (value is IEnumerable and not string && StyleSurface.ElementOf(type) is { } element)
         {
             var index = 0;
@@ -153,7 +158,11 @@ internal sealed class LookReader(ProbeColors colors, ReadScope scope = ReadScope
     private void DescribeValue(string path, object value, Type type, List<Look> into)
     {
         var fresh = Fresh(type);
-        foreach (var member in StyleSurface.MembersOf(type))
+        var members = StyleSurface.MembersOf(type).ToList();
+        // A value built only by its factories has no member a style can set, and would read as no look at all.
+        if (members.Count == 0)
+            throw new InvalidOperationException($"{path}: the look reader finds no member in a {type.FullName}. Give it a form of its own in Describe.");
+        foreach (var member in members)
         {
             if (member.GetValue(value) is not { } held) continue;
             var core = Nullable.GetUnderlyingType(member.PropertyType) ?? member.PropertyType;
@@ -173,6 +182,16 @@ internal sealed class LookReader(ProbeColors colors, ReadScope scope = ReadScope
         }
         into.Add(new Look(path, size.Kind == SizeKind.Fixed ? Number(size.Value) : $"{size.Kind}({Number(size.Value)})"));
     }
+
+    /// <summary>How a type grows with the person's text size, as one look: a scaling is built by its factories and states no
+    /// member a style can set, so it is read whole, a table's stops included.</summary>
+    private static string Growth(TypeScaling scaling) => scaling.Kind switch
+    {
+        TypeScalingKind.Linear when scaling.Ceiling is { } ceiling => $"Linear({Number(scaling.Growth)},{Number(ceiling)})",
+        TypeScalingKind.Linear => $"Linear({Number(scaling.Growth)})",
+        TypeScalingKind.Stops => $"Stops({string.Join(',', scaling.Table.Select(stop => $"{Number(stop.Scale)}:{Number(stop.Size)}/{Number(stop.LineHeight)}"))})",
+        _ => scaling.Kind.ToString(),
+    };
 
     /// <summary>A new value of the type with its own defaults, or null when it cannot be made with none.</summary>
     private static object? Fresh(Type type)
