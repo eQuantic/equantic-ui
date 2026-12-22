@@ -86,7 +86,9 @@ served pages carry about 132,000 hashed class occurrences, 6,314 on `/`, so `/` 
 markup (gzip not measured). The chosen design leaves every name as it is; a prototype of its runtime half (adoption,
 `atomicRuleText`, the probing mint) appended to a copy of `style-atomizer.ts`, minified by the embedded bun with its
 imports external and gzipped at level 9, grows that module from 3,593 to 3,858 bytes: 265 bytes, 0.15 % of the
-served runtime's 180,487. That is an estimate of the prototype, not of the bundle; task 6.1 records the real delta.
+served runtime's 180,487. That is an estimate of the prototype, not of the bundle. Task 6.1 measured the real delta: 278 bytes gzip, 13 above the
+estimate, which is the gradient registry's own part (the ownership of a paint server's id and the comparison of a served
+definition), that the prototype of the atomic registry did not carry.
 
 ## Goals / Non-Goals
 
