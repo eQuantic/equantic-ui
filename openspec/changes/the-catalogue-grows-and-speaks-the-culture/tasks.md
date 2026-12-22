@@ -23,11 +23,11 @@ Files: `src/eQuantic.UI.Sheet/` (`Values/ISheetCalculator.cs`, `Values/SheetValu
 transpiled twins. A and B agree first on the constructor of `FormulaStep`, the object of one recalculation that the
 evaluator is given: what is owed, the clock, the dice and the ranges read
 
-- [ ] 2.1 `Recalculate(SheetRecalculation)` in place of `Dependents` and `Evaluate`; `SummingCalculator` moved to it; the
+- [x] 2.1 `Recalculate(SheetRecalculation)` in place of `Dependents` and `Evaluate`; `SummingCalculator` moved to it; the
       walk evaluates as it orders, with every test of steps, cycles and structure green as they were
-- [ ] 2.2 A volatile cell waits for what it reads and the walk still owes; cycles through a wait; a formula that depends
+- [x] 2.2 A volatile cell waits for what it reads and the walk still owes; cycles through a wait; a formula that depends
       on its place recalculated when it moves. Each scenario of the spec fails without its half
-- [ ] 2.3 `SheetDocument.Now` in place of `SheetController.Now`; Excel's serials before 1 March 1900 in `SheetValue`, and
+- [x] 2.3 `SheetDocument.Now` in place of `SheetController.Now`; Excel's serials before 1 March 1900 in `SheetValue`, and
       an earlier date read as text
 - [ ] 2.4 `Random.Shared` crosses; `docs/DIAGNOSTICS.md` and its conformance
 - [ ] 2.5 Check: the chain, the chain with a volatile cell and the chain with one that waits, on both targets, against the
@@ -74,8 +74,8 @@ and the twenty of tier 3; `FormulaTierThree.cs` and `FormulaTierTwoText.cs`
 Files: `Syntax/FormulaDialect.cs`, `Syntax/FormulaParser.cs` and `Syntax/FormulaWriter.cs` (the call's name),
 `Syntax/FormulaEntry.cs`, `Assist/`, `Calculation/FormulaCalculator.cs`, `Directory.Build.targets`
 
-- [ ] 6.1 The two rules of a name, shown and stored; the completion and the hint through them
-- [ ] 6.2 `EqPackSourceLibrary` packs a source package's `.resx` files at their own paths, held by
+- [x] 6.1 The two rules of a name, shown and stored; the completion and the hint through them
+- [x] 6.2 `EqPackSourceLibrary` packs a source package's `.resx` files at their own paths, held by
       `EverySourceLibraryPacksItsSourcesTests` for each source library of the tree
 - [ ] 6.3 Check: conformance per culture (`=SOMA(1,5;2)`, `=SUMA`, `=SOMME`, `=SUMME`, `=É.NÃO.DISP`, `=E(`, `=Y(`, `=O(`) on
       both sides; and through the REAL consumer path once, the package packed to a local feed, an app of its own opened
