@@ -185,13 +185,13 @@ internal sealed class FormulaEvaluator
         var one = new FormulaAxis(1, 1);
         if (!operand.IsReference) return new FormulaArray(one, one, new List<SheetValue> { operand.Value });
         var area = operand.Area;
-        var cells = _grid!.HeldCells(area);
+        var cells = _grid!.Places(area);
         var lastRow = -1;
         var lastCol = -1;
         foreach (var cell in cells)
         {
-            lastRow = Math.Max(lastRow, cell.Row - area.TopRow);
-            lastCol = Math.Max(lastCol, cell.Col - area.LeftCol);
+            lastRow = Math.Max(lastRow, cell.Row);
+            lastCol = Math.Max(lastCol, cell.Col);
         }
         // The line past the last one held stands for every empty one after it.
         var rows = new FormulaAxis(area.RowCount, Math.Min(area.RowCount, lastRow + 2));
@@ -199,8 +199,7 @@ internal sealed class FormulaEvaluator
         if (!FormulaArray.Fits(rows, cols)) return null;
         var held = new List<SheetValue>();
         for (var i = 0; i < rows.Stored * cols.Stored; i++) held.Add(SheetValue.Empty);
-        foreach (var cell in cells)
-            held[(cell.Row - area.TopRow) * cols.Stored + (cell.Col - area.LeftCol)] = _document.GetValue(cell);
+        foreach (var cell in cells) held[cell.Row * cols.Stored + cell.Col] = cell.Value;
         return new FormulaArray(rows, cols, held);
     }
 

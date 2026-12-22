@@ -3,19 +3,17 @@ using eQuantic.UI.Sheet;
 namespace eQuantic.UI.Sheet.Formulas;
 
 /// <summary>
-/// One recalculation as an evaluation sees it (#989): the clock, read once so two <c>=NOW()</c> of a step agree, the dice,
-/// and which cells the walk still owes a value. A formula whose references are computed (<c>OFFSET</c>, <c>INDIRECT</c>)
-/// reads cells no edge of the graph names, so before it reads any it asks whether the walk is still to compute them
-/// (<see cref="Awaits"/>); where it is, the evaluation's answer is worth nothing, the walk settles those cells
-/// (<see cref="Awaited"/>) and evaluates the formula again.
+/// One recalculation as an evaluation sees it (#989): the clock, which the document's step reads once so two
+/// <c>=NOW()</c> agree (<see cref="SheetRecalculation.Now"/>), the dice, and which cells the walk still owes a value. A
+/// formula whose references are computed (<c>OFFSET</c>, <c>INDIRECT</c>) reads cells no edge of the graph names, so before
+/// it reads any it asks whether the walk is still to compute them (<see cref="Awaits"/>); where it is, the evaluation's
+/// answer is worth nothing, the walk settles those cells (<see cref="Awaited"/>) and evaluates the formula again.
 /// </summary>
 internal sealed class FormulaStep
 {
     private readonly Func<DateTime> _clock;
     private readonly Func<double> _dice;
     private readonly List<CellRef> _awaited = new();
-    private bool _read;
-    private DateTime _now;
 
     public FormulaStep(Func<DateTime> clock, Func<double> dice)
     {
@@ -27,17 +25,8 @@ internal sealed class FormulaStep
     /// computed; null while it evaluates any other, whose cells the graph has already put before it.</summary>
     public Func<SheetRange, IReadOnlyList<CellRef>>? Owed { get; set; }
 
-    /// <summary>The clock, read the first time a formula of the step asks and kept.</summary>
-    public DateTime Now
-    {
-        get
-        {
-            if (_read) return _now;
-            _now = _clock();
-            _read = true;
-            return _now;
-        }
-    }
+    /// <summary>The step's moment.</summary>
+    public DateTime Now => _clock();
 
     /// <summary>The next number of the dice, from 0 up to and without 1.</summary>
     public double NextRandom() => _dice();
