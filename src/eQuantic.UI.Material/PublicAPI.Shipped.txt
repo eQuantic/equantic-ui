@@ -1,4 +1,60 @@
 #nullable enable
+eQuantic.UI.Material.MaterialColorRoles
+eQuantic.UI.Material.MaterialColorRoles.<Clone>$() -> eQuantic.UI.Material.MaterialColorRoles!
+eQuantic.UI.Material.MaterialColorRoles.Equals(eQuantic.UI.Material.MaterialColorRoles? other) -> bool
+eQuantic.UI.Material.MaterialColorRoles.Error.get -> eQuantic.UI.Primitives.ColorToken
+eQuantic.UI.Material.MaterialColorRoles.Error.init -> void
+eQuantic.UI.Material.MaterialColorRoles.ErrorContainer.get -> eQuantic.UI.Primitives.ColorToken
+eQuantic.UI.Material.MaterialColorRoles.ErrorContainer.init -> void
+eQuantic.UI.Material.MaterialColorRoles.InverseOnSurface.get -> eQuantic.UI.Primitives.ColorToken
+eQuantic.UI.Material.MaterialColorRoles.InverseOnSurface.init -> void
+eQuantic.UI.Material.MaterialColorRoles.InverseSurface.get -> eQuantic.UI.Primitives.ColorToken
+eQuantic.UI.Material.MaterialColorRoles.InverseSurface.init -> void
+eQuantic.UI.Material.MaterialColorRoles.MaterialColorRoles() -> void
+eQuantic.UI.Material.MaterialColorRoles.OnError.get -> eQuantic.UI.Primitives.ColorToken
+eQuantic.UI.Material.MaterialColorRoles.OnError.init -> void
+eQuantic.UI.Material.MaterialColorRoles.OnErrorContainer.get -> eQuantic.UI.Primitives.ColorToken
+eQuantic.UI.Material.MaterialColorRoles.OnErrorContainer.init -> void
+eQuantic.UI.Material.MaterialColorRoles.OnPrimary.get -> eQuantic.UI.Primitives.ColorToken
+eQuantic.UI.Material.MaterialColorRoles.OnPrimary.init -> void
+eQuantic.UI.Material.MaterialColorRoles.OnPrimaryContainer.get -> eQuantic.UI.Primitives.ColorToken
+eQuantic.UI.Material.MaterialColorRoles.OnPrimaryContainer.init -> void
+eQuantic.UI.Material.MaterialColorRoles.OnSecondary.get -> eQuantic.UI.Primitives.ColorToken
+eQuantic.UI.Material.MaterialColorRoles.OnSecondary.init -> void
+eQuantic.UI.Material.MaterialColorRoles.OnSecondaryContainer.get -> eQuantic.UI.Primitives.ColorToken
+eQuantic.UI.Material.MaterialColorRoles.OnSecondaryContainer.init -> void
+eQuantic.UI.Material.MaterialColorRoles.OnSurface.get -> eQuantic.UI.Primitives.ColorToken
+eQuantic.UI.Material.MaterialColorRoles.OnSurface.init -> void
+eQuantic.UI.Material.MaterialColorRoles.OnSurfaceVariant.get -> eQuantic.UI.Primitives.ColorToken
+eQuantic.UI.Material.MaterialColorRoles.OnSurfaceVariant.init -> void
+eQuantic.UI.Material.MaterialColorRoles.OnTertiary.get -> eQuantic.UI.Primitives.ColorToken
+eQuantic.UI.Material.MaterialColorRoles.OnTertiary.init -> void
+eQuantic.UI.Material.MaterialColorRoles.OnTertiaryContainer.get -> eQuantic.UI.Primitives.ColorToken
+eQuantic.UI.Material.MaterialColorRoles.OnTertiaryContainer.init -> void
+eQuantic.UI.Material.MaterialColorRoles.Outline.get -> eQuantic.UI.Primitives.ColorToken
+eQuantic.UI.Material.MaterialColorRoles.Outline.init -> void
+eQuantic.UI.Material.MaterialColorRoles.OutlineVariant.get -> eQuantic.UI.Primitives.ColorToken
+eQuantic.UI.Material.MaterialColorRoles.OutlineVariant.init -> void
+eQuantic.UI.Material.MaterialColorRoles.Primary.get -> eQuantic.UI.Primitives.ColorToken
+eQuantic.UI.Material.MaterialColorRoles.Primary.init -> void
+eQuantic.UI.Material.MaterialColorRoles.PrimaryContainer.get -> eQuantic.UI.Primitives.ColorToken
+eQuantic.UI.Material.MaterialColorRoles.PrimaryContainer.init -> void
+eQuantic.UI.Material.MaterialColorRoles.Secondary.get -> eQuantic.UI.Primitives.ColorToken
+eQuantic.UI.Material.MaterialColorRoles.Secondary.init -> void
+eQuantic.UI.Material.MaterialColorRoles.SecondaryContainer.get -> eQuantic.UI.Primitives.ColorToken
+eQuantic.UI.Material.MaterialColorRoles.SecondaryContainer.init -> void
+eQuantic.UI.Material.MaterialColorRoles.Surface.get -> eQuantic.UI.Primitives.ColorToken
+eQuantic.UI.Material.MaterialColorRoles.Surface.init -> void
+eQuantic.UI.Material.MaterialColorRoles.SurfaceContainerHighest.get -> eQuantic.UI.Primitives.ColorToken
+eQuantic.UI.Material.MaterialColorRoles.SurfaceContainerHighest.init -> void
+eQuantic.UI.Material.MaterialColorRoles.SurfaceContainerLow.get -> eQuantic.UI.Primitives.ColorToken
+eQuantic.UI.Material.MaterialColorRoles.SurfaceContainerLow.init -> void
+eQuantic.UI.Material.MaterialColorRoles.SurfaceVariant.get -> eQuantic.UI.Primitives.ColorToken
+eQuantic.UI.Material.MaterialColorRoles.SurfaceVariant.init -> void
+eQuantic.UI.Material.MaterialColorRoles.Tertiary.get -> eQuantic.UI.Primitives.ColorToken
+eQuantic.UI.Material.MaterialColorRoles.Tertiary.init -> void
+eQuantic.UI.Material.MaterialColorRoles.TertiaryContainer.get -> eQuantic.UI.Primitives.ColorToken
+eQuantic.UI.Material.MaterialColorRoles.TertiaryContainer.init -> void
 eQuantic.UI.Material.MaterialTheme
 eQuantic.UI.Material.MaterialTheme.Background.get -> eQuantic.UI.Primitives.ColorToken
 eQuantic.UI.Material.MaterialTheme.Badge.get -> eQuantic.UI.Primitives.BadgeTheme?
@@ -25,6 +81,7 @@ eQuantic.UI.Material.MaterialTheme.Scrim.get -> eQuantic.UI.Primitives.ColorToke
 eQuantic.UI.Material.MaterialTheme.Segmented.get -> eQuantic.UI.Primitives.SegmentedTheme?
 eQuantic.UI.Material.MaterialTheme.SelectionControls.get -> eQuantic.UI.Primitives.SelectionControlsTheme?
 eQuantic.UI.Material.MaterialTheme.Shape(eQuantic.UI.Primitives.ShapeScale scale) -> float
+eQuantic.UI.Material.MaterialTheme.Spacing.get -> eQuantic.UI.Primitives.SpaceScale!
 eQuantic.UI.Material.MaterialTheme.Surface.get -> eQuantic.UI.Primitives.ColorToken
 eQuantic.UI.Material.MaterialTheme.SurfaceHighlight.get -> eQuantic.UI.Primitives.ColorToken
 eQuantic.UI.Material.MaterialTheme.SurfaceSubtle.get -> eQuantic.UI.Primitives.ColorToken
@@ -33,5 +90,11 @@ eQuantic.UI.Material.MaterialTheme.TextMuted.get -> eQuantic.UI.Primitives.Color
 eQuantic.UI.Material.MaterialTheme.TextPrimary.get -> eQuantic.UI.Primitives.ColorToken
 eQuantic.UI.Material.MaterialTheme.TextSecondary.get -> eQuantic.UI.Primitives.ColorToken
 eQuantic.UI.Material.MaterialTheme.Type(eQuantic.UI.Primitives.TypeRole role) -> eQuantic.UI.Primitives.TypeStyle
+eQuantic.UI.Material.MaterialTheme.Values.get -> eQuantic.UI.Primitives.ThemeValues!
+override eQuantic.UI.Material.MaterialColorRoles.Equals(object? obj) -> bool
+override eQuantic.UI.Material.MaterialColorRoles.GetHashCode() -> int
+override eQuantic.UI.Material.MaterialColorRoles.ToString() -> string!
+static eQuantic.UI.Material.MaterialColorRoles.operator !=(eQuantic.UI.Material.MaterialColorRoles? left, eQuantic.UI.Material.MaterialColorRoles? right) -> bool
+static eQuantic.UI.Material.MaterialColorRoles.operator ==(eQuantic.UI.Material.MaterialColorRoles? left, eQuantic.UI.Material.MaterialColorRoles? right) -> bool
 static eQuantic.UI.Material.MaterialTheme.FromSeed(eQuantic.UI.Primitives.Color seed) -> eQuantic.UI.Material.MaterialTheme!
 static readonly eQuantic.UI.Material.MaterialTheme.Instance -> eQuantic.UI.Material.MaterialTheme!

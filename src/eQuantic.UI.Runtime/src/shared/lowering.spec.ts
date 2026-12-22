@@ -148,6 +148,24 @@ describe('lowering — cross-pinned with the C# WebRealizer', () => {
     expect(effectiveStyle(node)).toContain('gap: 8px');
   });
 
+  it.each([
+    ['start', 'flex-start'],
+    ['center', 'safe center'],
+    ['end', 'safe flex-end'],
+    ['spaceBetween', 'space-between'],
+  ] as const)('a line whose main axis is %s never pushes its start out of reach (#2596)', (main, css) => {
+    for (const nodeKind of ['row', 'column'] as const) {
+      const line = {
+        nodeKind,
+        gap: 0,
+        main,
+        cross: 'center',
+        children: [box({ width: { kind: 'fixed', value: 20 }, height: { kind: 'fixed', value: 20 } })],
+      } as VisualNodeValue;
+      expect(effectiveStyle(lowerVisualNode(line, ctx)).split('; ')).toContain(`justify-content: ${css}`);
+    }
+  });
+
   it('Column defaults to stretch', () => {
     const column: VisualNodeValue = {
       nodeKind: 'column',

@@ -1,0 +1,7 @@
+# Curves a loop runs on that the web draws as something other than Photon's (#713), one a line: the curve's name as
+# LoopCurveParityTests names it (`Curve.Standard`, `Motion.Enter`, `linear`), a space, and why it is allowed to differ.
+# The list may ONLY SHRINK: a curve that agrees again fails the test until its line goes, and a new one is added by
+# hand, with its reason, never by a regenerator.
+#
+# IT IS EMPTY, and that is the point: every Curve is a cubic Bézier by its type, so the web's cubic-bezier() is the
+# curve itself.

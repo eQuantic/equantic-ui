@@ -37,19 +37,7 @@ internal sealed class ProbeProject : IDisposable
         Page = Path.Combine(Directory, "Screens", "Probe.cs");
         File.WriteAllText(Page, Source);
         File.WriteAllText(Path.Combine(Directory, "Probe.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\" />");
-
-        var references = new[]
-            {
-                typeof(eQuantic.UI.Primitives.VisualNode).Assembly,
-                typeof(eQuantic.UI.Primitives.PageAttribute).Assembly,
-                typeof(object).Assembly,
-            }
-            .Concat(AppDomain.CurrentDomain.GetAssemblies())
-            .Where(assembly => !assembly.IsDynamic && !string.IsNullOrEmpty(assembly.Location))
-            .Select(assembly => assembly.Location)
-            .Distinct(StringComparer.OrdinalIgnoreCase);
-        RefsFile = Path.Combine(Directory, "equantic.refs.txt");
-        File.WriteAllLines(RefsFile, references);
+        RefsFile = AppReferences.WriteTo(Directory);
     }
 
     public string Directory { get; }

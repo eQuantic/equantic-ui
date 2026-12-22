@@ -31,6 +31,7 @@
 [EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.FillRect(eQuantic.UI.Primitives.Rect rect, in eQuantic.UI.Native.Engine.Paint paint) -> void
 [EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.Glyphs(in eQuantic.UI.Primitives.Rect rect, eQuantic.UI.Primitives.Color tint, eQuantic.UI.Native.Engine.TextureData! texture) -> void
 [EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.Glyphs(in eQuantic.UI.Primitives.Rect rect, in eQuantic.UI.Native.Engine.Paint tint, eQuantic.UI.Native.Engine.TextureData! texture) -> void
+[EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.OnDevicePixels(eQuantic.UI.Primitives.Rect rect) -> eQuantic.UI.Primitives.Rect
 [EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.PictureFrom(int start) -> eQuantic.UI.Native.Engine.Picture!
 [EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.Pop() -> void
 [EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.PopClip() -> void
@@ -38,6 +39,7 @@
 [EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.PushClip(in eQuantic.UI.Primitives.RRect shape) -> void
 [EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.PushLayer(float alpha) -> void
 [EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.PushOpacityMaskLayer(eQuantic.UI.Primitives.Rect local, in eQuantic.UI.Native.Engine.Paint geometry, eQuantic.UI.Native.Engine.TextureData! stops) -> void
+[EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.PushPaintTransform(in eQuantic.UI.Primitives.Matrix2D transform) -> void
 [EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.PushTransform(in eQuantic.UI.Primitives.Matrix2D transform) -> void
 [EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.RegisterTexture(eQuantic.UI.Native.Engine.TextureData! texture) -> int
 [EQX0001]eQuantic.UI.Native.Engine.DisplayListBuilder.Replay(in eQuantic.UI.Native.Engine.DrawCommand command, in eQuantic.UI.Primitives.Matrix2D offset) -> void

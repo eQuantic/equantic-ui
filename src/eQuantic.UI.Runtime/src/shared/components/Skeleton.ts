@@ -33,7 +33,7 @@ export class Skeleton extends StatelessComponent {
         let glint = new Row(0, 'start', 'center', false, null, null, { width: SizeValue.fill, height: height });
         glint.add(new Flexible(new Box(new BoxStyle({ height: height, gradient: new LinearGradient(new ColorToken(Color.transparent), highlight) })), 1));
         glint.add(new Flexible(new Box(new BoxStyle({ height: height, gradient: new LinearGradient(highlight, new ColorToken(Color.transparent)) })), 1));
-        return new Box(new BoxStyle({ width: this.width, height: height, background: slot?.skeletonFill ?? theme.surfaceSubtle, cornerRadius: new CornerRadii(radius), clip: true }), new LoopMotion(glint, 'slideX', -1, 1, Skeleton.shimmerDurationMs, { hideAtRest: true }));
+        return new Box(new BoxStyle({ width: this.width, height: height, background: slot?.skeletonFill ?? theme.surfaceSubtle, cornerRadius: new CornerRadii(radius), clip: true }), new LoopMotion(glint, 'slideX', -1, 1, Skeleton.shimmerDurationMs, null, 'restart', 0, true));
     }
 }
 

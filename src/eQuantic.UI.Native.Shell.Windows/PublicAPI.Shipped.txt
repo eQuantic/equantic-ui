@@ -24,7 +24,7 @@
 [EQX0001]eQuantic.UI.Native.Shell.Windows.PhotonWindow.OnCopyData.set -> void
 [EQX0001]eQuantic.UI.Native.Shell.Windows.PhotonWindow.PhotonWindow(string! className, string! title, float width = 800, float height = 600, eQuantic.UI.Primitives.WindowChrome chrome = eQuantic.UI.Primitives.WindowChrome.Standard, bool resizable = true, float minWidth = 0, float minHeight = 0, bool smoothScroll = true) -> void
 [EQX0001]eQuantic.UI.Native.Shell.Windows.PhotonWindow.PresenterName.get -> string!
-[EQX0001]eQuantic.UI.Native.Shell.Windows.PhotonWindow.Run(eQuantic.UI.Primitives.VisualNode! root, eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Primitives.ThemeMode mode, int maxFrames = 0, eQuantic.UI.Native.Hosting.PhotonThemeController? themeController = null, eQuantic.UI.Native.Hosting.PhotonCultureController? cultureController = null, bool followSystemTheme = false, eQuantic.UI.Primitives.ComponentBoundary? boundary = null) -> void
+[EQX0001]eQuantic.UI.Native.Shell.Windows.PhotonWindow.Run(eQuantic.UI.Primitives.VisualNode! root, eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Primitives.ThemeMode? mode, int maxFrames = 0, eQuantic.UI.Native.Hosting.PhotonThemeController? themeController = null, eQuantic.UI.Native.Hosting.PhotonCultureController? cultureController = null, eQuantic.UI.Primitives.ComponentBoundary? boundary = null) -> void
 [EQX0001]eQuantic.UI.Native.Shell.Windows.WindowsAppStorage
 [EQX0001]eQuantic.UI.Native.Shell.Windows.WindowsAppStorage.Get(string! key) -> string?
 [EQX0001]eQuantic.UI.Native.Shell.Windows.WindowsAppStorage.Remove(string! key) -> void
@@ -62,8 +62,6 @@
 [EQX0001]eQuantic.UI.Native.Shell.Windows.WindowsSecretStore.WindowsSecretStore() -> void
 [EQX0001]eQuantic.UI.Native.Shell.Windows.WindowsSecretStore.WindowsSecretStore(string! directory) -> void
 [EQX0001]eQuantic.UI.Native.Shell.Windows.WindowsTheme
-[EQX0001]eQuantic.UI.Native.Shell.Windows.WindowsUrlLauncher
-[EQX0001]eQuantic.UI.Native.Shell.Windows.WindowsUrlLauncher.WindowsUrlLauncher(eQuantic.UI.Primitives.OpenUrlPolicy! policy, Microsoft.Extensions.Logging.ILogger<eQuantic.UI.Native.Shell.Windows.WindowsUrlLauncher!>! logger) -> void
 [EQX0001]eQuantic.UI.Native.Shell.Windows.WindowsWorkspace
 [EQX0001]eQuantic.UI.Native.Shell.Windows.WindowsWorkspace.OpenFile(string! path) -> bool
 [EQX0001]eQuantic.UI.Native.Shell.Windows.WindowsWorkspace.Reveal(string! path) -> bool
@@ -80,5 +78,3 @@
 [EQX0001]static eQuantic.UI.Native.Shell.Windows.WindowsKeys.WheelTravel(int wheelDelta, uint linesPerNotch) -> float
 [EQX0001]static eQuantic.UI.Native.Shell.Windows.WindowsLocale.Resolve() -> (System.Globalization.CultureInfo! Ui, System.Globalization.CultureInfo! Format)
 [EQX0001]static eQuantic.UI.Native.Shell.Windows.WindowsTheme.ApplyToTitleBar(nint hwnd, eQuantic.UI.Primitives.ThemeMode mode) -> void
-[EQX0001]static eQuantic.UI.Native.Shell.Windows.WindowsTheme.IsColorSetChange(nint lParam) -> bool
-[EQX0001]static eQuantic.UI.Native.Shell.Windows.WindowsTheme.SystemMode() -> eQuantic.UI.Primitives.ThemeMode

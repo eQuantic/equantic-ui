@@ -259,6 +259,8 @@ eQuantic.UI.Code.CodeDecoration.Color.get -> eQuantic.UI.Primitives.ColorToken?
 eQuantic.UI.Code.CodeDecoration.Color.init -> void
 eQuantic.UI.Code.CodeDecoration.Deconstruct(out eQuantic.UI.Code.CodeRange Range, out eQuantic.UI.Code.CodeDecorationKind Kind) -> void
 eQuantic.UI.Code.CodeDecoration.Equals(eQuantic.UI.Code.CodeDecoration? other) -> bool
+eQuantic.UI.Code.CodeDecoration.Ink.get -> eQuantic.UI.Primitives.ColorToken?
+eQuantic.UI.Code.CodeDecoration.Ink.init -> void
 eQuantic.UI.Code.CodeDecoration.Kind.get -> eQuantic.UI.Code.CodeDecorationKind
 eQuantic.UI.Code.CodeDecoration.Kind.init -> void
 eQuantic.UI.Code.CodeDecoration.Range.get -> eQuantic.UI.Code.CodeRange

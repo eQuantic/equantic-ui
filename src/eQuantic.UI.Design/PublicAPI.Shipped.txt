@@ -1,1 +1,425 @@
 #nullable enable
+eQuantic.UI.Design.CompileResult
+eQuantic.UI.Design.CompileResult.<Clone>$() -> eQuantic.UI.Design.CompileResult!
+eQuantic.UI.Design.CompileResult.ClassName.get -> string!
+eQuantic.UI.Design.CompileResult.ClassName.init -> void
+eQuantic.UI.Design.CompileResult.CompileResult(bool Success, string! Js, string! ClassName, eQuantic.UI.Design.DesignMark![]! Marks, int ElapsedMs) -> void
+eQuantic.UI.Design.CompileResult.Deconstruct(out bool Success, out string! Js, out string! ClassName, out eQuantic.UI.Design.DesignMark![]! Marks, out int ElapsedMs) -> void
+eQuantic.UI.Design.CompileResult.ElapsedMs.get -> int
+eQuantic.UI.Design.CompileResult.ElapsedMs.init -> void
+eQuantic.UI.Design.CompileResult.Equals(eQuantic.UI.Design.CompileResult? other) -> bool
+eQuantic.UI.Design.CompileResult.Js.get -> string!
+eQuantic.UI.Design.CompileResult.Js.init -> void
+eQuantic.UI.Design.CompileResult.Marks.get -> eQuantic.UI.Design.DesignMark![]!
+eQuantic.UI.Design.CompileResult.Marks.init -> void
+eQuantic.UI.Design.CompileResult.Success.get -> bool
+eQuantic.UI.Design.CompileResult.Success.init -> void
+eQuantic.UI.Design.DesignDocument
+eQuantic.UI.Design.DesignDocument.<Clone>$() -> eQuantic.UI.Design.DesignDocument!
+eQuantic.UI.Design.DesignDocument.Construction.get -> Microsoft.CodeAnalysis.SyntaxNode?
+eQuantic.UI.Design.DesignDocument.Construction.init -> void
+eQuantic.UI.Design.DesignDocument.Deconstruct(out Microsoft.CodeAnalysis.SyntaxTree! Tree, out Microsoft.CodeAnalysis.Text.SourceText! Source, out Microsoft.CodeAnalysis.SyntaxNode? Construction, out Microsoft.CodeAnalysis.SemanticModel! Model) -> void
+eQuantic.UI.Design.DesignDocument.DesignDocument(Microsoft.CodeAnalysis.SyntaxTree! Tree, Microsoft.CodeAnalysis.Text.SourceText! Source, Microsoft.CodeAnalysis.SyntaxNode? Construction, Microsoft.CodeAnalysis.SemanticModel! Model) -> void
+eQuantic.UI.Design.DesignDocument.Equals(eQuantic.UI.Design.DesignDocument? other) -> bool
+eQuantic.UI.Design.DesignDocument.Model.get -> Microsoft.CodeAnalysis.SemanticModel!
+eQuantic.UI.Design.DesignDocument.Model.init -> void
+eQuantic.UI.Design.DesignDocument.Source.get -> Microsoft.CodeAnalysis.Text.SourceText!
+eQuantic.UI.Design.DesignDocument.Source.init -> void
+eQuantic.UI.Design.DesignDocument.Tree.get -> Microsoft.CodeAnalysis.SyntaxTree!
+eQuantic.UI.Design.DesignDocument.Tree.init -> void
+eQuantic.UI.Design.DesignEngine
+eQuantic.UI.Design.DesignEngine.DesignEngine(eQuantic.UI.Design.DesignSession! session, System.Collections.Generic.IEnumerable<eQuantic.UI.Design.IDesignOperation!>! operations) -> void
+eQuantic.UI.Design.DesignEngine.Handle(eQuantic.UI.Design.DesignRequest! request) -> eQuantic.UI.Design.DesignResponse!
+eQuantic.UI.Design.DesignEngineExtensions
+eQuantic.UI.Design.DesignEngineOptions
+eQuantic.UI.Design.DesignEngineOptions.AllowAnyPath.get -> bool
+eQuantic.UI.Design.DesignEngineOptions.AllowAnyPath.set -> void
+eQuantic.UI.Design.DesignEngineOptions.DesignEngineOptions() -> void
+eQuantic.UI.Design.DesignEngineOptions.PhotonRenderer.get -> string?
+eQuantic.UI.Design.DesignEngineOptions.PhotonRenderer.set -> void
+eQuantic.UI.Design.DesignEngineOptions.Roots.get -> System.Collections.Generic.IList<string!>!
+eQuantic.UI.Design.DesignMark
+eQuantic.UI.Design.DesignMark.<Clone>$() -> eQuantic.UI.Design.DesignMark!
+eQuantic.UI.Design.DesignMark.Code.get -> string!
+eQuantic.UI.Design.DesignMark.Code.init -> void
+eQuantic.UI.Design.DesignMark.Deconstruct(out int StartLine, out int StartColumn, out int EndLine, out int EndColumn, out string! Message, out string! Code, out bool IsError) -> void
+eQuantic.UI.Design.DesignMark.DesignMark(int StartLine, int StartColumn, int EndLine, int EndColumn, string! Message, string! Code, bool IsError) -> void
+eQuantic.UI.Design.DesignMark.EndColumn.get -> int
+eQuantic.UI.Design.DesignMark.EndColumn.init -> void
+eQuantic.UI.Design.DesignMark.EndLine.get -> int
+eQuantic.UI.Design.DesignMark.EndLine.init -> void
+eQuantic.UI.Design.DesignMark.Equals(eQuantic.UI.Design.DesignMark? other) -> bool
+eQuantic.UI.Design.DesignMark.IsError.get -> bool
+eQuantic.UI.Design.DesignMark.IsError.init -> void
+eQuantic.UI.Design.DesignMark.Message.get -> string!
+eQuantic.UI.Design.DesignMark.Message.init -> void
+eQuantic.UI.Design.DesignMark.StartColumn.get -> int
+eQuantic.UI.Design.DesignMark.StartColumn.init -> void
+eQuantic.UI.Design.DesignMark.StartLine.get -> int
+eQuantic.UI.Design.DesignMark.StartLine.init -> void
+eQuantic.UI.Design.DesignParams
+eQuantic.UI.Design.DesignParams.<Clone>$() -> eQuantic.UI.Design.DesignParams!
+eQuantic.UI.Design.DesignParams.Arguments.get -> System.Collections.Generic.Dictionary<string!, System.Text.Json.JsonElement>?
+eQuantic.UI.Design.DesignParams.Arguments.init -> void
+eQuantic.UI.Design.DesignParams.Buffers.get -> eQuantic.UI.Design.OpenBuffer![]?
+eQuantic.UI.Design.DesignParams.Buffers.init -> void
+eQuantic.UI.Design.DesignParams.Delta.get -> int?
+eQuantic.UI.Design.DesignParams.Delta.init -> void
+eQuantic.UI.Design.DesignParams.Density.get -> string?
+eQuantic.UI.Design.DesignParams.Density.init -> void
+eQuantic.UI.Design.DesignParams.DesignParams() -> void
+eQuantic.UI.Design.DesignParams.Equals(eQuantic.UI.Design.DesignParams? other) -> bool
+eQuantic.UI.Design.DesignParams.GeneratedDir.get -> string?
+eQuantic.UI.Design.DesignParams.GeneratedDir.init -> void
+eQuantic.UI.Design.DesignParams.Height.get -> int?
+eQuantic.UI.Design.DesignParams.Height.init -> void
+eQuantic.UI.Design.DesignParams.Index.get -> int?
+eQuantic.UI.Design.DesignParams.Index.init -> void
+eQuantic.UI.Design.DesignParams.List.get -> string?
+eQuantic.UI.Design.DesignParams.List.init -> void
+eQuantic.UI.Design.DesignParams.Origin.get -> string?
+eQuantic.UI.Design.DesignParams.Origin.init -> void
+eQuantic.UI.Design.DesignParams.Path.get -> string?
+eQuantic.UI.Design.DesignParams.Path.init -> void
+eQuantic.UI.Design.DesignParams.ProjectDir.get -> string?
+eQuantic.UI.Design.DesignParams.ProjectDir.init -> void
+eQuantic.UI.Design.DesignParams.Property.get -> string?
+eQuantic.UI.Design.DesignParams.Property.init -> void
+eQuantic.UI.Design.DesignParams.RefsFile.get -> string?
+eQuantic.UI.Design.DesignParams.RefsFile.init -> void
+eQuantic.UI.Design.DesignParams.RuntimeModules.get -> string?
+eQuantic.UI.Design.DesignParams.RuntimeModules.init -> void
+eQuantic.UI.Design.DesignParams.Snippet.get -> string?
+eQuantic.UI.Design.DesignParams.Snippet.init -> void
+eQuantic.UI.Design.DesignParams.Target.get -> string?
+eQuantic.UI.Design.DesignParams.Target.init -> void
+eQuantic.UI.Design.DesignParams.Text.get -> string?
+eQuantic.UI.Design.DesignParams.Text.init -> void
+eQuantic.UI.Design.DesignParams.Value.get -> string?
+eQuantic.UI.Design.DesignParams.Value.init -> void
+eQuantic.UI.Design.DesignParams.Width.get -> int?
+eQuantic.UI.Design.DesignParams.Width.init -> void
+eQuantic.UI.Design.DesignRequest
+eQuantic.UI.Design.DesignRequest.<Clone>$() -> eQuantic.UI.Design.DesignRequest!
+eQuantic.UI.Design.DesignRequest.Deconstruct(out int Id, out string! Method, out eQuantic.UI.Design.DesignParams? Params) -> void
+eQuantic.UI.Design.DesignRequest.DesignRequest(int Id, string! Method, eQuantic.UI.Design.DesignParams? Params) -> void
+eQuantic.UI.Design.DesignRequest.Equals(eQuantic.UI.Design.DesignRequest? other) -> bool
+eQuantic.UI.Design.DesignRequest.Id.get -> int
+eQuantic.UI.Design.DesignRequest.Id.init -> void
+eQuantic.UI.Design.DesignRequest.Method.get -> string!
+eQuantic.UI.Design.DesignRequest.Method.init -> void
+eQuantic.UI.Design.DesignRequest.Params.get -> eQuantic.UI.Design.DesignParams?
+eQuantic.UI.Design.DesignRequest.Params.init -> void
+eQuantic.UI.Design.DesignResponse
+eQuantic.UI.Design.DesignResponse.<Clone>$() -> eQuantic.UI.Design.DesignResponse!
+eQuantic.UI.Design.DesignResponse.DesignResponse() -> void
+eQuantic.UI.Design.DesignResponse.Equals(eQuantic.UI.Design.DesignResponse? other) -> bool
+eQuantic.UI.Design.DesignResponse.Error.get -> string?
+eQuantic.UI.Design.DesignResponse.Error.init -> void
+eQuantic.UI.Design.DesignResponse.Id.get -> int
+eQuantic.UI.Design.DesignResponse.Id.init -> void
+eQuantic.UI.Design.DesignResponse.Result.get -> object?
+eQuantic.UI.Design.DesignResponse.Result.init -> void
+eQuantic.UI.Design.DesignSession
+eQuantic.UI.Design.DesignSession.Allows(string? path) -> bool
+eQuantic.UI.Design.DesignSession.Classify(string! path, string! text, string! origin) -> eQuantic.UI.Design.OriginTier!
+eQuantic.UI.Design.DesignSession.Compilation.get -> Microsoft.CodeAnalysis.Compilation?
+eQuantic.UI.Design.DesignSession.Compile(string! path, string! text) -> eQuantic.UI.Design.CompileResult!
+eQuantic.UI.Design.DesignSession.DesignSession(Microsoft.Extensions.Options.IOptions<eQuantic.UI.Design.DesignEngineOptions!>! options, System.Collections.Generic.IEnumerable<eQuantic.UI.Design.IPaletteSource!>? paletteSources = null, System.Collections.Generic.IEnumerable<eQuantic.UI.Design.IPropertyOptions!>? propertyOptions = null) -> void
+eQuantic.UI.Design.DesignSession.Diagnose(string! path, string! text) -> eQuantic.UI.Design.DesignMark![]!
+eQuantic.UI.Design.DesignSession.DuplicateChild(string! path, string! text, string! origin) -> eQuantic.UI.Design.EditResult!
+eQuantic.UI.Design.DesignSession.Initialize(string! projectDir, string? refsFile, string? generatedDir, string? runtimeModules = null) -> eQuantic.UI.Design.InitializeResult!
+eQuantic.UI.Design.DesignSession.InsertChild(string! path, string! text, string! origin, int index, string! snippet, string? list = null) -> eQuantic.UI.Design.EditResult!
+eQuantic.UI.Design.DesignSession.Inspect(string! path, string! text, string! origin) -> eQuantic.UI.Design.InspectResult?
+eQuantic.UI.Design.DesignSession.MoveAcross(string! path, string! text, string! origin, string! target, int index) -> eQuantic.UI.Design.EditResult!
+eQuantic.UI.Design.DesignSession.MoveChild(string! path, string! text, string! origin, int delta) -> eQuantic.UI.Design.EditResult!
+eQuantic.UI.Design.DesignSession.Open(string! path, string! text, string! origin) -> eQuantic.UI.Design.DesignDocument?
+eQuantic.UI.Design.DesignSession.Palette(string? path = null, string? text = null, string? origin = null, string? list = null) -> eQuantic.UI.Design.PaletteEntry![]!
+eQuantic.UI.Design.DesignSession.RemoveAt(string! path, string! text, string! origin, string! list, int index) -> eQuantic.UI.Design.EditResult!
+eQuantic.UI.Design.DesignSession.RemoveChild(string! path, string! text, string! origin) -> eQuantic.UI.Design.EditResult!
+eQuantic.UI.Design.DesignSession.RenderNative(string! path, string! text, int width, int height, string? density) -> eQuantic.UI.Design.NativeFrameResult!
+eQuantic.UI.Design.DesignSession.ReorderChild(string! path, string! text, string! origin, int index) -> eQuantic.UI.Design.EditResult!
+eQuantic.UI.Design.DesignSession.SetProperty(string! path, string! text, string! origin, string! property, string! value) -> eQuantic.UI.Design.EditResult!
+eQuantic.UI.Design.DesignSession.SyncBuffers(System.Collections.Generic.IEnumerable<eQuantic.UI.Design.OpenBuffer!>? buffers) -> void
+eQuantic.UI.Design.DesignSession.Theme() -> string!
+eQuantic.UI.Design.DesignSession.UnsetProperty(string! path, string! text, string! origin, string! property) -> eQuantic.UI.Design.EditResult!
+eQuantic.UI.Design.EditResult
+eQuantic.UI.Design.EditResult.<Clone>$() -> eQuantic.UI.Design.EditResult!
+eQuantic.UI.Design.EditResult.Applied.get -> bool
+eQuantic.UI.Design.EditResult.Applied.init -> void
+eQuantic.UI.Design.EditResult.Deconstruct(out bool Applied, out string? Reason, out int StartLine, out int StartColumn, out int EndLine, out int EndColumn, out string! NewText, out string? Origin) -> void
+eQuantic.UI.Design.EditResult.EditResult(bool Applied, string? Reason, int StartLine, int StartColumn, int EndLine, int EndColumn, string! NewText, string? Origin = null) -> void
+eQuantic.UI.Design.EditResult.EndColumn.get -> int
+eQuantic.UI.Design.EditResult.EndColumn.init -> void
+eQuantic.UI.Design.EditResult.EndLine.get -> int
+eQuantic.UI.Design.EditResult.EndLine.init -> void
+eQuantic.UI.Design.EditResult.Equals(eQuantic.UI.Design.EditResult? other) -> bool
+eQuantic.UI.Design.EditResult.NewText.get -> string!
+eQuantic.UI.Design.EditResult.NewText.init -> void
+eQuantic.UI.Design.EditResult.Origin.get -> string?
+eQuantic.UI.Design.EditResult.Origin.init -> void
+eQuantic.UI.Design.EditResult.Reason.get -> string?
+eQuantic.UI.Design.EditResult.Reason.init -> void
+eQuantic.UI.Design.EditResult.StartColumn.get -> int
+eQuantic.UI.Design.EditResult.StartColumn.init -> void
+eQuantic.UI.Design.EditResult.StartLine.get -> int
+eQuantic.UI.Design.EditResult.StartLine.init -> void
+eQuantic.UI.Design.IDesignOperation
+eQuantic.UI.Design.IDesignOperation.Invoke(eQuantic.UI.Design.DesignSession! session, eQuantic.UI.Design.DesignParams! parameters) -> object!
+eQuantic.UI.Design.IDesignOperation.Method.get -> string!
+eQuantic.UI.Design.IPaletteSource
+eQuantic.UI.Design.IPaletteSource.Entries(Microsoft.CodeAnalysis.Compilation! compilation) -> System.Collections.Generic.IEnumerable<eQuantic.UI.Design.PaletteEntry!>!
+eQuantic.UI.Design.IPropertyOptions
+eQuantic.UI.Design.IPropertyOptions.For(eQuantic.UI.Design.PropertyContext! context) -> string![]?
+eQuantic.UI.Design.InitializeResult
+eQuantic.UI.Design.InitializeResult.<Clone>$() -> eQuantic.UI.Design.InitializeResult!
+eQuantic.UI.Design.InitializeResult.AssemblyName.get -> string!
+eQuantic.UI.Design.InitializeResult.AssemblyName.init -> void
+eQuantic.UI.Design.InitializeResult.Deconstruct(out string! AssemblyName, out int SourceFiles, out int References, out int ElapsedMs) -> void
+eQuantic.UI.Design.InitializeResult.ElapsedMs.get -> int
+eQuantic.UI.Design.InitializeResult.ElapsedMs.init -> void
+eQuantic.UI.Design.InitializeResult.Equals(eQuantic.UI.Design.InitializeResult? other) -> bool
+eQuantic.UI.Design.InitializeResult.InitializeResult(string! AssemblyName, int SourceFiles, int References, int ElapsedMs) -> void
+eQuantic.UI.Design.InitializeResult.References.get -> int
+eQuantic.UI.Design.InitializeResult.References.init -> void
+eQuantic.UI.Design.InitializeResult.SourceFiles.get -> int
+eQuantic.UI.Design.InitializeResult.SourceFiles.init -> void
+eQuantic.UI.Design.InspectResult
+eQuantic.UI.Design.InspectResult.<Clone>$() -> eQuantic.UI.Design.InspectResult!
+eQuantic.UI.Design.InspectResult.ChildCount.get -> int
+eQuantic.UI.Design.InspectResult.ChildCount.init -> void
+eQuantic.UI.Design.InspectResult.Component.get -> string!
+eQuantic.UI.Design.InspectResult.Component.init -> void
+eQuantic.UI.Design.InspectResult.Deconstruct(out string! Component, out string! Form, out string? Summary, out eQuantic.UI.Design.NodeProperty![]! Properties, out int ChildCount, out string? InsertReason, out int SiblingIndex, out int SiblingCount, out eQuantic.UI.Design.NodeList![]? Lists, out bool InLayer) -> void
+eQuantic.UI.Design.InspectResult.Equals(eQuantic.UI.Design.InspectResult? other) -> bool
+eQuantic.UI.Design.InspectResult.Form.get -> string!
+eQuantic.UI.Design.InspectResult.Form.init -> void
+eQuantic.UI.Design.InspectResult.InLayer.get -> bool
+eQuantic.UI.Design.InspectResult.InLayer.init -> void
+eQuantic.UI.Design.InspectResult.InsertReason.get -> string?
+eQuantic.UI.Design.InspectResult.InsertReason.init -> void
+eQuantic.UI.Design.InspectResult.InspectResult(string! Component, string! Form, string? Summary, eQuantic.UI.Design.NodeProperty![]! Properties, int ChildCount, string? InsertReason, int SiblingIndex, int SiblingCount, eQuantic.UI.Design.NodeList![]? Lists = null, bool InLayer = false) -> void
+eQuantic.UI.Design.InspectResult.Lists.get -> eQuantic.UI.Design.NodeList![]?
+eQuantic.UI.Design.InspectResult.Lists.init -> void
+eQuantic.UI.Design.InspectResult.Properties.get -> eQuantic.UI.Design.NodeProperty![]!
+eQuantic.UI.Design.InspectResult.Properties.init -> void
+eQuantic.UI.Design.InspectResult.SiblingCount.get -> int
+eQuantic.UI.Design.InspectResult.SiblingCount.init -> void
+eQuantic.UI.Design.InspectResult.SiblingIndex.get -> int
+eQuantic.UI.Design.InspectResult.SiblingIndex.init -> void
+eQuantic.UI.Design.InspectResult.Summary.get -> string?
+eQuantic.UI.Design.InspectResult.Summary.init -> void
+eQuantic.UI.Design.NativeFrameResult
+eQuantic.UI.Design.NativeFrameResult.<Clone>$() -> eQuantic.UI.Design.NativeFrameResult!
+eQuantic.UI.Design.NativeFrameResult.Deconstruct(out bool Success, out string? Png, out int Width, out int Height, out bool TextService, out string? Reason, out int ElapsedMs, out eQuantic.UI.Design.NativeNode![]? Nodes) -> void
+eQuantic.UI.Design.NativeFrameResult.ElapsedMs.get -> int
+eQuantic.UI.Design.NativeFrameResult.ElapsedMs.init -> void
+eQuantic.UI.Design.NativeFrameResult.Equals(eQuantic.UI.Design.NativeFrameResult? other) -> bool
+eQuantic.UI.Design.NativeFrameResult.Height.get -> int
+eQuantic.UI.Design.NativeFrameResult.Height.init -> void
+eQuantic.UI.Design.NativeFrameResult.NativeFrameResult(bool Success, string? Png, int Width, int Height, bool TextService, string? Reason, int ElapsedMs, eQuantic.UI.Design.NativeNode![]? Nodes = null) -> void
+eQuantic.UI.Design.NativeFrameResult.Nodes.get -> eQuantic.UI.Design.NativeNode![]?
+eQuantic.UI.Design.NativeFrameResult.Nodes.init -> void
+eQuantic.UI.Design.NativeFrameResult.Png.get -> string?
+eQuantic.UI.Design.NativeFrameResult.Png.init -> void
+eQuantic.UI.Design.NativeFrameResult.Reason.get -> string?
+eQuantic.UI.Design.NativeFrameResult.Reason.init -> void
+eQuantic.UI.Design.NativeFrameResult.Success.get -> bool
+eQuantic.UI.Design.NativeFrameResult.Success.init -> void
+eQuantic.UI.Design.NativeFrameResult.TextService.get -> bool
+eQuantic.UI.Design.NativeFrameResult.TextService.init -> void
+eQuantic.UI.Design.NativeFrameResult.Width.get -> int
+eQuantic.UI.Design.NativeFrameResult.Width.init -> void
+eQuantic.UI.Design.NativeNode
+eQuantic.UI.Design.NativeNode.<Clone>$() -> eQuantic.UI.Design.NativeNode!
+eQuantic.UI.Design.NativeNode.Deconstruct(out string! Origin, out string! Name, out float X, out float Y, out float Width, out float Height) -> void
+eQuantic.UI.Design.NativeNode.Equals(eQuantic.UI.Design.NativeNode? other) -> bool
+eQuantic.UI.Design.NativeNode.Height.get -> float
+eQuantic.UI.Design.NativeNode.Height.init -> void
+eQuantic.UI.Design.NativeNode.Name.get -> string!
+eQuantic.UI.Design.NativeNode.Name.init -> void
+eQuantic.UI.Design.NativeNode.NativeNode(string! Origin, string! Name, float X, float Y, float Width, float Height) -> void
+eQuantic.UI.Design.NativeNode.Origin.get -> string!
+eQuantic.UI.Design.NativeNode.Origin.init -> void
+eQuantic.UI.Design.NativeNode.Width.get -> float
+eQuantic.UI.Design.NativeNode.Width.init -> void
+eQuantic.UI.Design.NativeNode.X.get -> float
+eQuantic.UI.Design.NativeNode.X.init -> void
+eQuantic.UI.Design.NativeNode.Y.get -> float
+eQuantic.UI.Design.NativeNode.Y.init -> void
+eQuantic.UI.Design.NodeList
+eQuantic.UI.Design.NodeList.<Clone>$() -> eQuantic.UI.Design.NodeList!
+eQuantic.UI.Design.NodeList.Count.get -> int
+eQuantic.UI.Design.NodeList.Count.init -> void
+eQuantic.UI.Design.NodeList.Deconstruct(out string! Name, out string! ElementType, out int Count, out bool Visual, out bool Layered, out string![]? Entries) -> void
+eQuantic.UI.Design.NodeList.ElementType.get -> string!
+eQuantic.UI.Design.NodeList.ElementType.init -> void
+eQuantic.UI.Design.NodeList.Entries.get -> string![]?
+eQuantic.UI.Design.NodeList.Entries.init -> void
+eQuantic.UI.Design.NodeList.Equals(eQuantic.UI.Design.NodeList? other) -> bool
+eQuantic.UI.Design.NodeList.Layered.get -> bool
+eQuantic.UI.Design.NodeList.Layered.init -> void
+eQuantic.UI.Design.NodeList.Name.get -> string!
+eQuantic.UI.Design.NodeList.Name.init -> void
+eQuantic.UI.Design.NodeList.NodeList(string! Name, string! ElementType, int Count, bool Visual, bool Layered = false, string![]? Entries = null) -> void
+eQuantic.UI.Design.NodeList.Visual.get -> bool
+eQuantic.UI.Design.NodeList.Visual.init -> void
+eQuantic.UI.Design.NodeProperty
+eQuantic.UI.Design.NodeProperty.<Clone>$() -> eQuantic.UI.Design.NodeProperty!
+eQuantic.UI.Design.NodeProperty.Deconstruct(out string! Name, out string! Type, out string! Kind, out string? Value, out bool Editable, out string? Reason, out string![]? Options, out string? Summary, out eQuantic.UI.Design.NodeProperty![]? Members) -> void
+eQuantic.UI.Design.NodeProperty.Editable.get -> bool
+eQuantic.UI.Design.NodeProperty.Editable.init -> void
+eQuantic.UI.Design.NodeProperty.Equals(eQuantic.UI.Design.NodeProperty? other) -> bool
+eQuantic.UI.Design.NodeProperty.Kind.get -> string!
+eQuantic.UI.Design.NodeProperty.Kind.init -> void
+eQuantic.UI.Design.NodeProperty.Members.get -> eQuantic.UI.Design.NodeProperty![]?
+eQuantic.UI.Design.NodeProperty.Members.init -> void
+eQuantic.UI.Design.NodeProperty.Name.get -> string!
+eQuantic.UI.Design.NodeProperty.Name.init -> void
+eQuantic.UI.Design.NodeProperty.NodeProperty(string! Name, string! Type, string! Kind, string? Value, bool Editable, string? Reason, string![]? Options, string? Summary, eQuantic.UI.Design.NodeProperty![]? Members = null) -> void
+eQuantic.UI.Design.NodeProperty.Options.get -> string![]?
+eQuantic.UI.Design.NodeProperty.Options.init -> void
+eQuantic.UI.Design.NodeProperty.Reason.get -> string?
+eQuantic.UI.Design.NodeProperty.Reason.init -> void
+eQuantic.UI.Design.NodeProperty.Summary.get -> string?
+eQuantic.UI.Design.NodeProperty.Summary.init -> void
+eQuantic.UI.Design.NodeProperty.Type.get -> string!
+eQuantic.UI.Design.NodeProperty.Type.init -> void
+eQuantic.UI.Design.NodeProperty.Value.get -> string?
+eQuantic.UI.Design.NodeProperty.Value.init -> void
+eQuantic.UI.Design.OpenBuffer
+eQuantic.UI.Design.OpenBuffer.<Clone>$() -> eQuantic.UI.Design.OpenBuffer!
+eQuantic.UI.Design.OpenBuffer.Deconstruct(out string! Path, out string! Text) -> void
+eQuantic.UI.Design.OpenBuffer.Equals(eQuantic.UI.Design.OpenBuffer? other) -> bool
+eQuantic.UI.Design.OpenBuffer.OpenBuffer(string! Path, string! Text) -> void
+eQuantic.UI.Design.OpenBuffer.Path.get -> string!
+eQuantic.UI.Design.OpenBuffer.Path.init -> void
+eQuantic.UI.Design.OpenBuffer.Text.get -> string!
+eQuantic.UI.Design.OpenBuffer.Text.init -> void
+eQuantic.UI.Design.OriginTier
+eQuantic.UI.Design.OriginTier.<Clone>$() -> eQuantic.UI.Design.OriginTier!
+eQuantic.UI.Design.OriginTier.Deconstruct(out string! Tier, out string! Reason, out string? Member) -> void
+eQuantic.UI.Design.OriginTier.Equals(eQuantic.UI.Design.OriginTier? other) -> bool
+eQuantic.UI.Design.OriginTier.Member.get -> string?
+eQuantic.UI.Design.OriginTier.Member.init -> void
+eQuantic.UI.Design.OriginTier.OriginTier(string! Tier, string! Reason, string? Member) -> void
+eQuantic.UI.Design.OriginTier.Reason.get -> string!
+eQuantic.UI.Design.OriginTier.Reason.init -> void
+eQuantic.UI.Design.OriginTier.Tier.get -> string!
+eQuantic.UI.Design.OriginTier.Tier.init -> void
+eQuantic.UI.Design.PaletteEntry
+eQuantic.UI.Design.PaletteEntry.<Clone>$() -> eQuantic.UI.Design.PaletteEntry!
+eQuantic.UI.Design.PaletteEntry.Deconstruct(out string! Name, out string! Snippet, out string? Summary, out string! Source) -> void
+eQuantic.UI.Design.PaletteEntry.Equals(eQuantic.UI.Design.PaletteEntry? other) -> bool
+eQuantic.UI.Design.PaletteEntry.Name.get -> string!
+eQuantic.UI.Design.PaletteEntry.Name.init -> void
+eQuantic.UI.Design.PaletteEntry.PaletteEntry(string! Name, string! Snippet, string? Summary, string! Source = "framework") -> void
+eQuantic.UI.Design.PaletteEntry.Snippet.get -> string!
+eQuantic.UI.Design.PaletteEntry.Snippet.init -> void
+eQuantic.UI.Design.PaletteEntry.Source.get -> string!
+eQuantic.UI.Design.PaletteEntry.Source.init -> void
+eQuantic.UI.Design.PaletteEntry.Summary.get -> string?
+eQuantic.UI.Design.PaletteEntry.Summary.init -> void
+eQuantic.UI.Design.PropertyContext
+eQuantic.UI.Design.PropertyContext.<Clone>$() -> eQuantic.UI.Design.PropertyContext!
+eQuantic.UI.Design.PropertyContext.Construction.get -> Microsoft.CodeAnalysis.SyntaxNode!
+eQuantic.UI.Design.PropertyContext.Construction.init -> void
+eQuantic.UI.Design.PropertyContext.Deconstruct(out string! Name, out Microsoft.CodeAnalysis.ITypeSymbol! Type, out Microsoft.CodeAnalysis.SyntaxNode! Construction, out Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax? Written, out Microsoft.CodeAnalysis.SemanticModel! Model) -> void
+eQuantic.UI.Design.PropertyContext.Equals(eQuantic.UI.Design.PropertyContext? other) -> bool
+eQuantic.UI.Design.PropertyContext.Model.get -> Microsoft.CodeAnalysis.SemanticModel!
+eQuantic.UI.Design.PropertyContext.Model.init -> void
+eQuantic.UI.Design.PropertyContext.Name.get -> string!
+eQuantic.UI.Design.PropertyContext.Name.init -> void
+eQuantic.UI.Design.PropertyContext.PropertyContext(string! Name, Microsoft.CodeAnalysis.ITypeSymbol! Type, Microsoft.CodeAnalysis.SyntaxNode! Construction, Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax? Written, Microsoft.CodeAnalysis.SemanticModel! Model) -> void
+eQuantic.UI.Design.PropertyContext.Type.get -> Microsoft.CodeAnalysis.ITypeSymbol!
+eQuantic.UI.Design.PropertyContext.Type.init -> void
+eQuantic.UI.Design.PropertyContext.Written.get -> Microsoft.CodeAnalysis.CSharp.Syntax.ExpressionSyntax?
+eQuantic.UI.Design.PropertyContext.Written.init -> void
+override eQuantic.UI.Design.CompileResult.Equals(object? obj) -> bool
+override eQuantic.UI.Design.CompileResult.GetHashCode() -> int
+override eQuantic.UI.Design.CompileResult.ToString() -> string!
+override eQuantic.UI.Design.DesignDocument.Equals(object? obj) -> bool
+override eQuantic.UI.Design.DesignDocument.GetHashCode() -> int
+override eQuantic.UI.Design.DesignDocument.ToString() -> string!
+override eQuantic.UI.Design.DesignMark.Equals(object? obj) -> bool
+override eQuantic.UI.Design.DesignMark.GetHashCode() -> int
+override eQuantic.UI.Design.DesignMark.ToString() -> string!
+override eQuantic.UI.Design.DesignParams.Equals(object? obj) -> bool
+override eQuantic.UI.Design.DesignParams.GetHashCode() -> int
+override eQuantic.UI.Design.DesignParams.ToString() -> string!
+override eQuantic.UI.Design.DesignRequest.Equals(object? obj) -> bool
+override eQuantic.UI.Design.DesignRequest.GetHashCode() -> int
+override eQuantic.UI.Design.DesignRequest.ToString() -> string!
+override eQuantic.UI.Design.DesignResponse.Equals(object? obj) -> bool
+override eQuantic.UI.Design.DesignResponse.GetHashCode() -> int
+override eQuantic.UI.Design.DesignResponse.ToString() -> string!
+override eQuantic.UI.Design.EditResult.Equals(object? obj) -> bool
+override eQuantic.UI.Design.EditResult.GetHashCode() -> int
+override eQuantic.UI.Design.EditResult.ToString() -> string!
+override eQuantic.UI.Design.InitializeResult.Equals(object? obj) -> bool
+override eQuantic.UI.Design.InitializeResult.GetHashCode() -> int
+override eQuantic.UI.Design.InitializeResult.ToString() -> string!
+override eQuantic.UI.Design.InspectResult.Equals(object? obj) -> bool
+override eQuantic.UI.Design.InspectResult.GetHashCode() -> int
+override eQuantic.UI.Design.InspectResult.ToString() -> string!
+override eQuantic.UI.Design.NativeFrameResult.Equals(object? obj) -> bool
+override eQuantic.UI.Design.NativeFrameResult.GetHashCode() -> int
+override eQuantic.UI.Design.NativeFrameResult.ToString() -> string!
+override eQuantic.UI.Design.NativeNode.Equals(object? obj) -> bool
+override eQuantic.UI.Design.NativeNode.GetHashCode() -> int
+override eQuantic.UI.Design.NativeNode.ToString() -> string!
+override eQuantic.UI.Design.NodeList.Equals(object? obj) -> bool
+override eQuantic.UI.Design.NodeList.GetHashCode() -> int
+override eQuantic.UI.Design.NodeList.ToString() -> string!
+override eQuantic.UI.Design.NodeProperty.Equals(object? obj) -> bool
+override eQuantic.UI.Design.NodeProperty.GetHashCode() -> int
+override eQuantic.UI.Design.NodeProperty.ToString() -> string!
+override eQuantic.UI.Design.OpenBuffer.Equals(object? obj) -> bool
+override eQuantic.UI.Design.OpenBuffer.GetHashCode() -> int
+override eQuantic.UI.Design.OpenBuffer.ToString() -> string!
+override eQuantic.UI.Design.OriginTier.Equals(object? obj) -> bool
+override eQuantic.UI.Design.OriginTier.GetHashCode() -> int
+override eQuantic.UI.Design.OriginTier.ToString() -> string!
+override eQuantic.UI.Design.PaletteEntry.Equals(object? obj) -> bool
+override eQuantic.UI.Design.PaletteEntry.GetHashCode() -> int
+override eQuantic.UI.Design.PaletteEntry.ToString() -> string!
+override eQuantic.UI.Design.PropertyContext.Equals(object? obj) -> bool
+override eQuantic.UI.Design.PropertyContext.GetHashCode() -> int
+override eQuantic.UI.Design.PropertyContext.ToString() -> string!
+static eQuantic.UI.Design.CompileResult.operator !=(eQuantic.UI.Design.CompileResult? left, eQuantic.UI.Design.CompileResult? right) -> bool
+static eQuantic.UI.Design.CompileResult.operator ==(eQuantic.UI.Design.CompileResult? left, eQuantic.UI.Design.CompileResult? right) -> bool
+static eQuantic.UI.Design.DesignDocument.operator !=(eQuantic.UI.Design.DesignDocument? left, eQuantic.UI.Design.DesignDocument? right) -> bool
+static eQuantic.UI.Design.DesignDocument.operator ==(eQuantic.UI.Design.DesignDocument? left, eQuantic.UI.Design.DesignDocument? right) -> bool
+static eQuantic.UI.Design.DesignEngineExtensions.AddDesignEngine(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<eQuantic.UI.Design.DesignEngineOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static eQuantic.UI.Design.DesignMark.operator !=(eQuantic.UI.Design.DesignMark? left, eQuantic.UI.Design.DesignMark? right) -> bool
+static eQuantic.UI.Design.DesignMark.operator ==(eQuantic.UI.Design.DesignMark? left, eQuantic.UI.Design.DesignMark? right) -> bool
+static eQuantic.UI.Design.DesignParams.operator !=(eQuantic.UI.Design.DesignParams? left, eQuantic.UI.Design.DesignParams? right) -> bool
+static eQuantic.UI.Design.DesignParams.operator ==(eQuantic.UI.Design.DesignParams? left, eQuantic.UI.Design.DesignParams? right) -> bool
+static eQuantic.UI.Design.DesignRequest.operator !=(eQuantic.UI.Design.DesignRequest? left, eQuantic.UI.Design.DesignRequest? right) -> bool
+static eQuantic.UI.Design.DesignRequest.operator ==(eQuantic.UI.Design.DesignRequest? left, eQuantic.UI.Design.DesignRequest? right) -> bool
+static eQuantic.UI.Design.DesignResponse.operator !=(eQuantic.UI.Design.DesignResponse? left, eQuantic.UI.Design.DesignResponse? right) -> bool
+static eQuantic.UI.Design.DesignResponse.operator ==(eQuantic.UI.Design.DesignResponse? left, eQuantic.UI.Design.DesignResponse? right) -> bool
+static eQuantic.UI.Design.EditResult.Refused(string! reason) -> eQuantic.UI.Design.EditResult!
+static eQuantic.UI.Design.EditResult.operator !=(eQuantic.UI.Design.EditResult? left, eQuantic.UI.Design.EditResult? right) -> bool
+static eQuantic.UI.Design.EditResult.operator ==(eQuantic.UI.Design.EditResult? left, eQuantic.UI.Design.EditResult? right) -> bool
+static eQuantic.UI.Design.InitializeResult.operator !=(eQuantic.UI.Design.InitializeResult? left, eQuantic.UI.Design.InitializeResult? right) -> bool
+static eQuantic.UI.Design.InitializeResult.operator ==(eQuantic.UI.Design.InitializeResult? left, eQuantic.UI.Design.InitializeResult? right) -> bool
+static eQuantic.UI.Design.InspectResult.operator !=(eQuantic.UI.Design.InspectResult? left, eQuantic.UI.Design.InspectResult? right) -> bool
+static eQuantic.UI.Design.InspectResult.operator ==(eQuantic.UI.Design.InspectResult? left, eQuantic.UI.Design.InspectResult? right) -> bool
+static eQuantic.UI.Design.NativeFrameResult.Refused(string! reason) -> eQuantic.UI.Design.NativeFrameResult!
+static eQuantic.UI.Design.NativeFrameResult.operator !=(eQuantic.UI.Design.NativeFrameResult? left, eQuantic.UI.Design.NativeFrameResult? right) -> bool
+static eQuantic.UI.Design.NativeFrameResult.operator ==(eQuantic.UI.Design.NativeFrameResult? left, eQuantic.UI.Design.NativeFrameResult? right) -> bool
+static eQuantic.UI.Design.NativeNode.operator !=(eQuantic.UI.Design.NativeNode? left, eQuantic.UI.Design.NativeNode? right) -> bool
+static eQuantic.UI.Design.NativeNode.operator ==(eQuantic.UI.Design.NativeNode? left, eQuantic.UI.Design.NativeNode? right) -> bool
+static eQuantic.UI.Design.NodeList.operator !=(eQuantic.UI.Design.NodeList? left, eQuantic.UI.Design.NodeList? right) -> bool
+static eQuantic.UI.Design.NodeList.operator ==(eQuantic.UI.Design.NodeList? left, eQuantic.UI.Design.NodeList? right) -> bool
+static eQuantic.UI.Design.NodeProperty.operator !=(eQuantic.UI.Design.NodeProperty? left, eQuantic.UI.Design.NodeProperty? right) -> bool
+static eQuantic.UI.Design.NodeProperty.operator ==(eQuantic.UI.Design.NodeProperty? left, eQuantic.UI.Design.NodeProperty? right) -> bool
+static eQuantic.UI.Design.OpenBuffer.operator !=(eQuantic.UI.Design.OpenBuffer? left, eQuantic.UI.Design.OpenBuffer? right) -> bool
+static eQuantic.UI.Design.OpenBuffer.operator ==(eQuantic.UI.Design.OpenBuffer? left, eQuantic.UI.Design.OpenBuffer? right) -> bool
+static eQuantic.UI.Design.OriginTier.operator !=(eQuantic.UI.Design.OriginTier? left, eQuantic.UI.Design.OriginTier? right) -> bool
+static eQuantic.UI.Design.OriginTier.operator ==(eQuantic.UI.Design.OriginTier? left, eQuantic.UI.Design.OriginTier? right) -> bool
+static eQuantic.UI.Design.PaletteEntry.operator !=(eQuantic.UI.Design.PaletteEntry? left, eQuantic.UI.Design.PaletteEntry? right) -> bool
+static eQuantic.UI.Design.PaletteEntry.operator ==(eQuantic.UI.Design.PaletteEntry? left, eQuantic.UI.Design.PaletteEntry? right) -> bool
+static eQuantic.UI.Design.PropertyContext.operator !=(eQuantic.UI.Design.PropertyContext? left, eQuantic.UI.Design.PropertyContext? right) -> bool
+static eQuantic.UI.Design.PropertyContext.operator ==(eQuantic.UI.Design.PropertyContext? left, eQuantic.UI.Design.PropertyContext? right) -> bool

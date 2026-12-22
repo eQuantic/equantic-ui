@@ -1,4 +1,0 @@
-{
-  "deltaBytes": 97,
-  "bought": "A scroll view reports its viewport as a Size, watching both extents, and settles when a scrollbar that takes space comes and goes with it (#2066)"
-}

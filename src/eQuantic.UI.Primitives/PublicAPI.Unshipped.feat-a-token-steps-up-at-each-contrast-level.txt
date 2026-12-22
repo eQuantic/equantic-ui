@@ -1,6 +1,0 @@
-#nullable enable
-eQuantic.UI.Primitives.ColorToken.DiffersAtMedium.get -> bool
-eQuantic.UI.Primitives.ColorToken.MediumLight.get -> eQuantic.UI.Primitives.Color
-eQuantic.UI.Primitives.ColorToken.MediumDark.get -> eQuantic.UI.Primitives.Color
-eQuantic.UI.Primitives.ColorToken.WithMedium(eQuantic.UI.Primitives.Color light, eQuantic.UI.Primitives.Color dark) -> eQuantic.UI.Primitives.ColorToken
-eQuantic.UI.Primitives.ContrastLevel.Medium = 2 -> eQuantic.UI.Primitives.ContrastLevel

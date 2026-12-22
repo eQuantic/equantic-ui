@@ -47,8 +47,8 @@ public class NoNodeNeedsNewTests
         var made = LoopMotion(Child, LoopEffect.SlideX, -0.35f, 1.35f, 1400, hideAtRest: true);
 
         made.Effect.Should().Be(LoopEffect.SlideX);
-        made.FromX.Should().Be(-0.35f);
-        made.ToX.Should().Be(1.35f);
+        made.From.Should().Be(-0.35f);
+        made.To.Should().Be(1.35f);
         made.DurationMs.Should().Be(1400);
         made.HideAtRest.Should().BeTrue();
     }

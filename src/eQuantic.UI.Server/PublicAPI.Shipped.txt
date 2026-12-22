@@ -3,13 +3,13 @@ abstract eQuantic.UI.Server.Metadata.MetaTag.Key.get -> string!
 abstract eQuantic.UI.Server.Metadata.MetaTag.Render() -> string!
 const eQuantic.UI.Server.ConsentCookie.Name = "eq-consent" -> string!
 const eQuantic.UI.Server.ConsentCookie.SecureName = "__Host-eq-consent" -> string!
-const eQuantic.UI.Server.ContentSecurityPolicyOptions.SectionName = "EQuantic:ContentSecurityPolicy" -> string!
+const eQuantic.UI.Server.ContentSecurityPolicyOptions.SectionName = "Eq:ContentSecurityPolicy" -> string!
 const eQuantic.UI.Server.CultureRouteConstraint.Name = "culture" -> string!
-const eQuantic.UI.Server.FrameHostOptions.SectionName = "EQuantic:FrameHost" -> string!
-const eQuantic.UI.Server.ServerActionsOptions.SectionName = "EQuantic:ServerActions" -> string!
-const eQuantic.UI.Server.ServerEventsOptions.SectionName = "EQuantic:ServerEvents" -> string!
+const eQuantic.UI.Server.FrameHostOptions.SectionName = "Eq:FrameHost" -> string!
+const eQuantic.UI.Server.ServerActionsOptions.SectionName = "Eq:ServerActions" -> string!
+const eQuantic.UI.Server.ServerEventsOptions.SectionName = "Eq:ServerEvents" -> string!
 const eQuantic.UI.Server.ThemeCookie.Name = "eq-theme" -> string!
-const eQuantic.UI.Server.UploadsOptions.SectionName = "EQuantic:Uploads" -> string!
+const eQuantic.UI.Server.UploadsOptions.SectionName = "Eq:Uploads" -> string!
 eQuantic.UI.Server.AlternateRequest
 eQuantic.UI.Server.AlternateRequest.AlternateRequest() -> void
 eQuantic.UI.Server.AlternateRequest.AlternateRequest(string! Culture, Microsoft.AspNetCore.Http.HttpRequest! Request) -> void
@@ -92,6 +92,9 @@ eQuantic.UI.Server.Authorization.ServerActionAuthorizationResult.Succeeded.get -
 eQuantic.UI.Server.Authorization.ServerActionAuthorizationService
 eQuantic.UI.Server.Authorization.ServerActionAuthorizationService.AuthorizeAsync(Microsoft.AspNetCore.Http.HttpContext! context, eQuantic.UI.Server.ServerActionDescriptor! descriptor) -> System.Threading.Tasks.Task<eQuantic.UI.Server.Authorization.ServerActionAuthorizationResult!>!
 eQuantic.UI.Server.Authorization.ServerActionAuthorizationService.ServerActionAuthorizationService(Microsoft.Extensions.Logging.ILogger<eQuantic.UI.Server.Authorization.ServerActionAuthorizationService!>! logger) -> void
+eQuantic.UI.Server.CompressionBuilder
+eQuantic.UI.Server.CompressionBuilder.AllowCookies(params string![]! names) -> eQuantic.UI.Server.CompressionBuilder!
+eQuantic.UI.Server.CompressionBuilder.AssetsOnly() -> eQuantic.UI.Server.CompressionBuilder!
 eQuantic.UI.Server.ConsentCookie
 eQuantic.UI.Server.ContentSecurityPolicyAttribute
 eQuantic.UI.Server.ContentSecurityPolicyAttribute.ContentSecurityPolicyAttribute() -> void
@@ -254,7 +257,6 @@ eQuantic.UI.Server.Rendering.ServerRenderingService.PreparePageAsync(System.Type
 eQuantic.UI.Server.Rendering.ServerRenderingService.RenderComponent(eQuantic.UI.Web.IComponent! component) -> string!
 eQuantic.UI.Server.Rendering.ServerRenderingService.RenderPageAsync(System.Type! pageType, Microsoft.AspNetCore.Http.HttpContext! context) -> System.Threading.Tasks.Task<eQuantic.UI.Server.Rendering.ServerRenderResult!>!
 eQuantic.UI.Server.Rendering.ServerRenderingService.ServerRenderingService(System.IServiceProvider! serviceProvider, eQuantic.UI.Server.UIOptions! options, Microsoft.Extensions.Logging.ILogger<eQuantic.UI.Server.Rendering.ServerRenderingService!>! logger) -> void
-eQuantic.UI.Server.ScriptEndpointExtensions
 eQuantic.UI.Server.ServerActionDescriptor
 eQuantic.UI.Server.ServerActionDescriptor.ActionId.get -> string!
 eQuantic.UI.Server.ServerActionDescriptor.ActionId.set -> void
@@ -273,15 +275,6 @@ eQuantic.UI.Server.ServerActionRegistry.GetAllActions() -> System.Collections.Ge
 eQuantic.UI.Server.ServerActionRegistry.RegisterAction(string! actionId, eQuantic.UI.Server.ServerActionDescriptor! descriptor) -> void
 eQuantic.UI.Server.ServerActionRegistry.ScanAssembly(System.Reflection.Assembly! assembly) -> void
 eQuantic.UI.Server.ServerActionRegistry.ServerActionRegistry() -> void
-eQuantic.UI.Server.ServerActionRequest
-eQuantic.UI.Server.ServerActionRequest.ActionId.get -> string!
-eQuantic.UI.Server.ServerActionRequest.ActionId.set -> void
-eQuantic.UI.Server.ServerActionRequest.Arguments.get -> System.Text.Json.JsonElement[]?
-eQuantic.UI.Server.ServerActionRequest.Arguments.set -> void
-eQuantic.UI.Server.ServerActionRequest.ServerActionRequest() -> void
-eQuantic.UI.Server.ServerActionsMiddleware
-eQuantic.UI.Server.ServerActionsMiddleware.InvokeAsync(Microsoft.AspNetCore.Http.HttpContext! context) -> System.Threading.Tasks.Task!
-eQuantic.UI.Server.ServerActionsMiddleware.ServerActionsMiddleware(Microsoft.AspNetCore.Http.RequestDelegate! next, eQuantic.UI.Server.IServerActionRegistry! registry, System.IServiceProvider! serviceProvider, eQuantic.UI.Server.Authorization.IServerActionAuthorizationService! authorizationService, eQuantic.UI.Server.UIOptions! options, Microsoft.Extensions.Options.IOptionsMonitor<eQuantic.UI.Server.ServerActionsOptions!>! actions, Microsoft.Extensions.Logging.ILogger<eQuantic.UI.Server.ServerActionsMiddleware!>! logger) -> void
 eQuantic.UI.Server.ServerActionsOptions
 eQuantic.UI.Server.ServerActionsOptions.AllowedOrigins.get -> System.Collections.Generic.IList<string!>!
 eQuantic.UI.Server.ServerActionsOptions.MaxRequestBodySize.get -> long
@@ -418,6 +411,8 @@ eQuantic.UI.Server.UIOptions.AllowServerActionOrigins(params string![]! origins)
 eQuantic.UI.Server.UIOptions.AllowedDeserializationAssemblies.get -> System.Collections.Generic.HashSet<System.Reflection.Assembly!>!
 eQuantic.UI.Server.UIOptions.AlternateCultures.get -> System.Collections.Generic.IReadOnlyList<string!>?
 eQuantic.UI.Server.UIOptions.AlternateUrl.get -> System.Func<eQuantic.UI.Server.AlternateRequest, string?>?
+eQuantic.UI.Server.UIOptions.Compression.get -> eQuantic.UI.Server.CompressionBuilder!
+eQuantic.UI.Server.UIOptions.ConfigureCompression(System.Action<eQuantic.UI.Server.CompressionBuilder!>! configure) -> eQuantic.UI.Server.UIOptions!
 eQuantic.UI.Server.UIOptions.ConfigureHtmlShell(System.Action<eQuantic.UI.Server.HtmlShellOptions!>! configure) -> eQuantic.UI.Server.UIOptions!
 eQuantic.UI.Server.UIOptions.ContentSecurity.get -> eQuantic.UI.Server.ContentSecurityPolicyBuilder!
 eQuantic.UI.Server.UIOptions.CultureRoutes.get -> eQuantic.UI.Server.CultureRouteMap?
@@ -438,6 +433,7 @@ eQuantic.UI.Server.UIOptions.UseContentSecurityPolicy(System.Action<eQuantic.UI.
 eQuantic.UI.Server.UIOptions.UseCultureRoutes(params string![]! cultures) -> eQuantic.UI.Server.UIOptions!
 eQuantic.UI.Server.UIOptions.UseInitialThemeMode(eQuantic.UI.Primitives.ThemeMode mode) -> eQuantic.UI.Server.UIOptions!
 eQuantic.UI.Server.UIOptions.UseLayout<TLayout>() -> eQuantic.UI.Server.UIOptions!
+eQuantic.UI.Server.UIOptions.UseLinkedShellStylesheet() -> eQuantic.UI.Server.UIOptions!
 eQuantic.UI.Server.UIOptions.UseServerEvents(System.Action<eQuantic.UI.Server.ServerEventsBuilder!>! configure) -> eQuantic.UI.Server.UIOptions!
 eQuantic.UI.Server.UIOptions.UseTheme(eQuantic.UI.Primitives.IAppTheme! theme) -> eQuantic.UI.Server.UIOptions!
 eQuantic.UI.Server.UIOptions.UseThemeCookie(string! name = "eq-theme", int days = 365) -> eQuantic.UI.Server.UIOptions!
@@ -536,8 +532,6 @@ static eQuantic.UI.Server.Json.EqJson.Create(System.Text.Json.JsonNamingPolicy? 
 static eQuantic.UI.Server.Rendering.ServerRenderResult.Fail(string! error) -> eQuantic.UI.Server.Rendering.ServerRenderResult!
 static eQuantic.UI.Server.Rendering.ServerRenderResult.NotAvailable() -> eQuantic.UI.Server.Rendering.ServerRenderResult!
 static eQuantic.UI.Server.Rendering.ServerRenderResult.Ok(string! html, eQuantic.UI.Server.Metadata.MetadataCollection? metadata = null, string? serializedState = null, eQuantic.UI.Server.Assets.AssetCollection? assets = null, int statusCode = 200, string? vectorDefs = null) -> eQuantic.UI.Server.Rendering.ServerRenderResult!
-static eQuantic.UI.Server.ScriptEndpointExtensions.MapScriptJs(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! path, System.Func<Microsoft.AspNetCore.Http.HttpContext!, string!>! scriptGenerator) -> Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!
-static eQuantic.UI.Server.ScriptEndpointExtensions.MapScriptJs(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! path, System.Func<string!>! scriptGenerator) -> Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!
 static eQuantic.UI.Server.ServerEventConnectionContext.operator !=(eQuantic.UI.Server.ServerEventConnectionContext? left, eQuantic.UI.Server.ServerEventConnectionContext? right) -> bool
 static eQuantic.UI.Server.ServerEventConnectionContext.operator ==(eQuantic.UI.Server.ServerEventConnectionContext? left, eQuantic.UI.Server.ServerEventConnectionContext? right) -> bool
 static eQuantic.UI.Server.ServerEventEnvelope.operator !=(eQuantic.UI.Server.ServerEventEnvelope? left, eQuantic.UI.Server.ServerEventEnvelope? right) -> bool
@@ -554,9 +548,7 @@ static eQuantic.UI.Server.TemplateVariablesExtensions.SetOrEmpty(this System.Col
 static eQuantic.UI.Server.ThemeCookie.Resolve(Microsoft.AspNetCore.Http.HttpContext? context, eQuantic.UI.Primitives.ThemeMode? declared, string? cookieName = null) -> eQuantic.UI.Primitives.ThemeMode?
 static eQuantic.UI.Server.UIExtensions.AddUI(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<eQuantic.UI.Server.UIOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static eQuantic.UI.Server.UIExtensions.MapPage<TPage>(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! route, string? title = null) -> Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!
-static eQuantic.UI.Server.UIExtensions.MapPages(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!
 static eQuantic.UI.Server.UIExtensions.MapUI(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!
-static eQuantic.UI.Server.UIExtensions.UseServerActions(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
 static readonly eQuantic.UI.Server.Json.EqJson.Options -> System.Text.Json.JsonSerializerOptions!
 static readonly eQuantic.UI.Server.UIExtensions.BuildId -> string!
 virtual eQuantic.UI.Server.Assets.InlineScriptAsset.<Clone>$() -> eQuantic.UI.Server.Assets.InlineScriptAsset!

@@ -1,2 +1,0 @@
-#nullable enable
-*REMOVED*static eQuantic.UI.Primitives.Spacer.Fixed(float length) -> eQuantic.UI.Primitives.Spacer!

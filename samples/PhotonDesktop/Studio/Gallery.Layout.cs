@@ -28,6 +28,10 @@ public static partial class Gallery
             + "its way, frame by frame, from the same C# file the web dashboard draws."));
         column.Add(new eQuantic.Samples.SweepRing());
         column.Add(Caption(theme,
+            "A live dot pulses and a typing line's dots fade in turn: LoopMotion scales and fades on a curve, back and "
+            + "forth and a phase apart, from the same C# file the web dashboard draws."));
+        column.Add(new eQuantic.Samples.LiveIndicators());
+        column.Add(Caption(theme,
             "And colours of the app's own: the brand its theme carries, read with context.Theme.Value<BrandInks>(), "
             + "each colour following the mode and the system's contrast, from the same C# file the web's /colors draws."));
         column.Add(new eQuantic.Samples.BrandSpecimen());

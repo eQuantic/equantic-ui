@@ -1,7 +1,7 @@
 ## Comfortable
 ### web
 <div class="eq-box eq-12ve49g eq-17a2pwz eq-2l5nkt eq-94p0gr eq-bo3n4y eq-mbtjfn">
-<div style="--eq-loop-from: -100%; --eq-loop-to: 100%" class="eq-loop eq-loop-rest-hidden eq-lucgj8">
+<div style="--eq-loop-from: -100%; --eq-loop-to: 100%" class="eq-loop eq-loop-rest-hidden eq-akjizx eq-lucgj8">
 <div class="eq-box eq-1uhnwvg eq-5ew4ww eq-94p0gr eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-168ghzj eq-5ew4ww">
 <div class="eq-box eq-94p0gr eq-bo3n4y eq-lr4qmx">
@@ -46,7 +46,7 @@ Skeleton 0 0 0x12
 ## Compact
 ### web
 <div class="eq-box eq-12ve49g eq-17a2pwz eq-2l5nkt eq-94p0gr eq-bo3n4y eq-mbtjfn">
-<div style="--eq-loop-from: -100%; --eq-loop-to: 100%" class="eq-loop eq-loop-rest-hidden eq-lucgj8">
+<div style="--eq-loop-from: -100%; --eq-loop-to: 100%" class="eq-loop eq-loop-rest-hidden eq-akjizx eq-lucgj8">
 <div class="eq-box eq-1uhnwvg eq-5ew4ww eq-94p0gr eq-akjizx eq-bo3n4y eq-ewlixa eq-kngwsg eq-m92pvu eq-mc2xdp">
 <div class="eq-168ghzj eq-5ew4ww">
 <div class="eq-box eq-94p0gr eq-bo3n4y eq-lr4qmx">

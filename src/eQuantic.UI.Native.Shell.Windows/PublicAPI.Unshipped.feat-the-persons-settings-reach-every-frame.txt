@@ -1,5 +1,0 @@
-#nullable enable
-*REMOVED*[EQX0001]eQuantic.UI.Native.Shell.Windows.PhotonWindow.Run(eQuantic.UI.Primitives.VisualNode! root, eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Primitives.ThemeMode mode, int maxFrames = 0, eQuantic.UI.Native.Hosting.PhotonThemeController? themeController = null, eQuantic.UI.Native.Hosting.PhotonCultureController? cultureController = null, bool followSystemTheme = false, eQuantic.UI.Primitives.ComponentBoundary? boundary = null) -> void
-*REMOVED*[EQX0001]static eQuantic.UI.Native.Shell.Windows.WindowsTheme.IsColorSetChange(nint lParam) -> bool
-*REMOVED*[EQX0001]static eQuantic.UI.Native.Shell.Windows.WindowsTheme.SystemMode() -> eQuantic.UI.Primitives.ThemeMode
-[EQX0001]eQuantic.UI.Native.Shell.Windows.PhotonWindow.Run(eQuantic.UI.Primitives.VisualNode! root, eQuantic.UI.Primitives.IAppTheme! theme, eQuantic.UI.Primitives.ThemeMode? mode, int maxFrames = 0, eQuantic.UI.Native.Hosting.PhotonThemeController? themeController = null, eQuantic.UI.Native.Hosting.PhotonCultureController? cultureController = null, eQuantic.UI.Primitives.ComponentBoundary? boundary = null) -> void
