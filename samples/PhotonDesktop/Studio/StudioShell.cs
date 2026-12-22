@@ -678,13 +678,9 @@ public sealed class StudioShell : StatefulComponent
         var arguments = $"\"Continue\", Variant.{_variant}, SizeVariant.{_size}";
         // On a line of its own: the code card is as wide as the gallery's column, and one line of all four ran past it.
         if (_leadingIcon) arguments += ",\n    leading: new Icon(Icons.Play)";
-        var inits = "";
-        if (_loading) inits += "\n    Loading = true,";
-        if (_disabled) inits += "\n    Disabled = true,";
-        var body = inits.Length == 0
-            ? $"new Button({arguments});"
-            : $"new Button({arguments})\n{{{inits}\n}};";
-        return body
+        if (_loading) arguments += ",\n    loading: true";
+        if (_disabled) arguments += ",\n    disabled: true";
+        return $"new Button({arguments});"
             + "\n\n// resolved through Sizing \u2014 never inlined:"
             + $"\n// Sizing.Height({_size}) = {Sizing.Height(_size, _density):0.#}"
             + $"   Sizing.PaddingX = {Sizing.PaddingX(_size, _density):0.#}   ({_density})"

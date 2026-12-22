@@ -460,7 +460,7 @@ public sealed class DesignSession
                 true,
                 null,
                 OptionsFor(new PropertyContext(parameter.Name, parameter.Type, construction, written?.Expression, model)),
-                ParameterSummary(parameter),
+                ParameterSummary(parameter, component),
                 MembersOf(written?.Expression as ObjectCreationExpressionSyntax, model)));
         }
 
@@ -2097,9 +2097,19 @@ public sealed class DesignSession
     /// <c>&lt;param name="gap"&gt;</c> — asking the parameter symbol for its own XML returns nothing,
     /// so the first version of this showed a constructor's summary against every one of its
     /// parameters, or more often nothing at all.
+    /// <para>
+    /// A component writes a knob's prose once, on the PROPERTY the parameter sets, so a parameter its method says
+    /// nothing about is described by the property of its name on <paramref name="component"/>. Without it a knob lost
+    /// its description the day it moved from an initializer to an argument (#2143).
+    /// </para>
     /// </summary>
-    private static string? ParameterSummary(IParameterSymbol parameter) =>
-        Prose(parameter.ContainingSymbol?.GetDocumentationCommentXml(), $"param name=\"{parameter.Name}\"", "param");
+    private static string? ParameterSummary(IParameterSymbol parameter, ITypeSymbol component) =>
+        Prose(parameter.ContainingSymbol?.GetDocumentationCommentXml(), $"param name=\"{parameter.Name}\"", "param")
+        ?? (Inherited(component).OfType<IPropertySymbol>().FirstOrDefault(property =>
+                property.DeclaredAccessibility == Accessibility.Public
+                && string.Equals(property.Name, parameter.Name, StringComparison.OrdinalIgnoreCase)) is { } property
+            ? Summary(property)
+            : null);
 
     private static string? Prose(string? xml, string open, string? close = null)
     {
