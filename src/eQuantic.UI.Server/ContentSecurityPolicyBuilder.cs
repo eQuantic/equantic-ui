@@ -36,7 +36,7 @@ public sealed class ContentSecurityPolicyBuilder
     /// Lets the app's pages connect to <paramref name="sources"/> besides the app's own origin: a
     /// <c>fetch</c>, an <c>EventSource</c> or a <c>WebSocket</c> to another domain. Each is a
     /// <c>scheme://host[:port][/path]</c>, and a host may start with <c>*.</c>. They add to
-    /// <c>EQuantic:ContentSecurityPolicy:ConnectSources</c> in configuration.
+    /// <c>Eq:ContentSecurityPolicy:ConnectSources</c> in configuration.
     /// </summary>
     public ContentSecurityPolicyBuilder AllowConnectionsTo(params string[] sources)
     {
@@ -49,7 +49,7 @@ public sealed class ContentSecurityPolicyBuilder
     /// <summary>
     /// Lets pages of <paramref name="sources"/> frame the app's pages besides the app's own origin,
     /// written as in <see cref="AllowConnectionsTo"/>. They add to
-    /// <c>EQuantic:ContentSecurityPolicy:FrameAncestors</c> in configuration.
+    /// <c>Eq:ContentSecurityPolicy:FrameAncestors</c> in configuration.
     /// </summary>
     public ContentSecurityPolicyBuilder AllowFramingBy(params string[] sources)
     {
@@ -61,7 +61,7 @@ public sealed class ContentSecurityPolicyBuilder
 
     /// <summary>
     /// Writes the policy as <c>Content-Security-Policy-Report-Only</c>: the browser reports what it
-    /// would refuse and refuses nothing. <c>EQuantic:ContentSecurityPolicy:ReportOnly</c> says the
+    /// would refuse and refuses nothing. <c>Eq:ContentSecurityPolicy:ReportOnly</c> says the
     /// same per environment.
     /// </summary>
     public ContentSecurityPolicyBuilder ReportOnly()
@@ -72,7 +72,7 @@ public sealed class ContentSecurityPolicyBuilder
 
     /// <summary>
     /// Has the browser post a report of each violation to <paramref name="endpoint"/>, a path of the
-    /// app or an absolute URL. <c>EQuantic:ContentSecurityPolicy:ReportUri</c> says the same per
+    /// app or an absolute URL. <c>Eq:ContentSecurityPolicy:ReportUri</c> says the same per
     /// environment, and wins.
     /// </summary>
     public ContentSecurityPolicyBuilder ReportViolationsTo(Uri endpoint)

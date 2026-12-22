@@ -163,7 +163,7 @@ rejected.)
    pinned in CI and EXECUTED in vitest — mount to DOM, click the lowered button, `setState` → rAF →
    re-render (`Count: 0` → `3`), mirroring the native tap → SetState → rebuild golden. SDK wiring:
    `Components.Shared` ships sources at `tools/source`; the SDK adds them to the eqc scan behind the
-   OPT-IN `<EnableEQuanticSharedComponents>true</…>` — the shared library intentionally reuses names
+   OPT-IN gate (a property of its own then, removed with the unification: no property of the SDK carries the company's name now) — the shared library intentionally reuses names
    (Button, Card…), so a default-on scan would collide with the standard web components until the
    unification swaps them in. Default builds are byte-identical (sample-verified).
    Unification slice 1 ✅ (2026-07-04): the Core⇄Shared SSR bridge. `eQuantic.UI.Web.VisualNodeComponent`

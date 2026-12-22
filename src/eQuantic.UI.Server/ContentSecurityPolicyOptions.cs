@@ -2,13 +2,13 @@ namespace eQuantic.UI.Server;
 
 /// <summary>
 /// What varies per environment in the Content-Security-Policy the SDK writes, read from
-/// <c>EQuantic:ContentSecurityPolicy</c> in configuration and added to in <c>Program.cs</c> with
+/// <c>Eq:ContentSecurityPolicy</c> in configuration and added to in <c>Program.cs</c> with
 /// <see cref="UIOptions.UseContentSecurityPolicy"/> (#1267).
 /// </summary>
 public sealed class ContentSecurityPolicyOptions
 {
     /// <summary>The configuration section the options are read from.</summary>
-    public const string SectionName = "EQuantic:ContentSecurityPolicy";
+    public const string SectionName = "Eq:ContentSecurityPolicy";
 
     /// <summary>
     /// Whether the browser only reports what the policy would refuse, through

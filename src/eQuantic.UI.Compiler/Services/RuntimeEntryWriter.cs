@@ -15,6 +15,13 @@ internal sealed class RuntimeEntryWriter
     /// <summary>An entry written into <paramref name="folder"/>, which its imports are named from.</summary>
     public RuntimeEntryWriter(string folder) => _folder = Path.GetFullPath(folder);
 
+    /// <summary>Imports <paramref name="module"/> for what it reaches, and takes no name of it.</summary>
+    public RuntimeEntryWriter Reach(string module)
+    {
+        _writer.AppendLine($"import '{Specifier(module)}';");
+        return this;
+    }
+
     /// <summary>Re-exports every name of <paramref name="module"/> (a module whose whole surface the entry is).</summary>
     public RuntimeEntryWriter ReExportAll(string module)
     {
