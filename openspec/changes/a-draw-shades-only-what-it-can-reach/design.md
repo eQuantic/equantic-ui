@@ -101,3 +101,9 @@ surface. With the most plausible wrong bound, the shape without its shadow's blu
 to 0): exactly three fail, the two shadow cases of the theory (a pixel of the blur's tail lies outside the scissor) and
 the shadow case that reads the scissor; every other case passes, which is why the theory has a case for each kind of
 command and not only for the ones where bounding helps.
+
+The two backends and the stretched ramp were proved the same way, with `AGpuPassDrawsInsideItsScissorTests` beside it, 25
+cases together, on a Mac's own GPU through Metal and through Vulkan. The tree passes all 25. With each backend ignoring a
+draw's scissor, and with each keeping the first one of a pass for every draw after it, exactly the two GPU tests fail, one
+a backend. With the reach leaving out the edge's anti-aliasing, exactly the theory's case of a fill stretched along one
+axis fails: it paints (38, 20), one pixel left of a scissor that starts at 39.
