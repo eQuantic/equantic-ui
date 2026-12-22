@@ -270,7 +270,7 @@ test('a wall made wider at its end is never empty, not for a frame', async ({ pa
   await settle(page, narrow.offsets.at(-1)!.offset, { first: narrow.offsets.at(-1)!.firstBuilt, last: table.plateCount - 1 }, 'at the end');
 
   // What each painted frame held: read in the task after the frame, before anything else can run.
-  const inView = await page.locator('[data-eq-scroll]').evaluate(async (view, target) => {
+  const frames = await page.locator('[data-eq-scroll]').evaluate(async (view, target) => {
     const scroller = view as HTMLElement;
     const frame = () =>
       new Promise((done) =>
@@ -280,22 +280,24 @@ test('a wall made wider at its end is never empty, not for a frame', async ({ pa
           channel.port2.postMessage(0);
         }),
       );
-    const seen: number[] = [];
+    const seen: { inView: number; columns: number }[] = [];
     scroller.style.width = `${target}px`;
     for (let i = 0; i < 6; i++) {
       await frame();
       const box = scroller.getBoundingClientRect();
       const grid = [...scroller.querySelectorAll('div')].find((div) => getComputedStyle(div).display === 'grid');
-      seen.push(
-        [...(grid?.children ?? [])].filter((cell) => {
-          const at = cell.getBoundingClientRect();
-          return at.bottom > box.top && at.top < box.bottom;
-        }).length,
-      );
+      const cells = [...(grid?.children ?? [])].map((cell) => cell.getBoundingClientRect());
+      seen.push({
+        inView: cells.filter((at) => at.bottom > box.top && at.top < box.bottom).length,
+        columns: new Set(cells.map((at) => Math.round(at.left))).size,
+      });
     }
     return seen;
   }, wide.width);
+  const inView = frames.map((frame) => frame.inView);
   expect(Math.min(...inView), `the plates in view, frame by frame: ${inView.join(', ')}`).toBeGreaterThan(0);
+  // And the wall was laid out again in those frames: one that never changed its columns is never empty either.
+  expect(frames.at(-1)!.columns, 'the columns in the last of those frames').toBe(wide.columns);
   expect(problems).toEqual([]);
 });
 
