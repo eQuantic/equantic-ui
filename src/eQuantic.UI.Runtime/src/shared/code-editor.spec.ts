@@ -1391,8 +1391,8 @@ describe('the component draws the selection, under the text', () => {
     // 255 × 0.28 = 71.4 → 71: the band only has to be SEEN, the text is drawn over it.
     const bands: unknown[] = [];
     walk(tree, context, (n) => {
-      const style = n.style as { background?: { light?: { a?: number } } } | undefined;
-      if (style?.background?.light?.a === 71) bands.push(n);
+      const style = n.style as { background?: { color?: { light?: { a?: number } } } } | undefined;
+      if (style?.background?.color?.light?.a === 71) bands.push(n);
     });
     expect(bands).toHaveLength(3);
     setPhotonTheme(photonTheme);
