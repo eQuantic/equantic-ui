@@ -87,6 +87,23 @@ public class HydrationAssertTests(HydrationSiteFactory site) : IClassFixture<Hyd
     }
 
     /// <summary>
+    /// A page that matches patterns draws in the browser what .NET drew on the server (#1131), and it alone fetches the
+    /// regular expressions' twin.
+    /// </summary>
+    [Fact]
+    public async Task APageThatMatchesPatterns_HydratesAsTheServerDrewIt_AndAloneFetchesTheTwin()
+    {
+        var report = await HydrationAssert.PageAsync(site, "/patterns");
+
+        report.Differences.Should().BeEmpty();
+        using var client = site.CreateClient();
+        var served = await client.GetStringAsync("/patterns");
+        served.Should().Contain("Host: Equantic-UI").And.Contain("Swapped: Smith, John").And.Contain("Refused: Invalid pattern");
+        served.Should().Contain("/regex.js", "the page's document preloads the twin's module");
+        (await client.GetStringAsync("/")).Should().NotContain("/regex.js", "a page with no pattern downloads none of it");
+    }
+
+    /// <summary>
     /// A page whose module imports a shared chunk for its side effects alone hydrates (#1804). The bundler writes
     /// that import with no space after <c>import</c>, and the harness left it relative, which bun could not resolve
     /// among the modules it fetches from the server: the boot failed, and so did 15 of a real site's 18 pages.

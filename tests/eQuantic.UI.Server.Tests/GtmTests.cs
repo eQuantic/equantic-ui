@@ -111,6 +111,38 @@ public class GtmTests
         CountOf(all, "eq:navigate").Should().Be(1, "one listener, or every navigation counts twice");
     }
 
+    /// <summary>
+    /// A library's call and the app's name one container (#2366): said the same, it is installed once, or its page views
+    /// count twice.
+    /// </summary>
+    [Fact]
+    public void TheSameContainerNamedTwiceWithTheSameSettings_IsInstalledOnce()
+    {
+        var options = new UIOptions();
+        options.UseGtm("GTM-CLIENT1", gtm => gtm.RequireConsent = false).UseGtm("GTM-CLIENT1", gtm => gtm.RequireConsent = false);
+        var all = string.Join("\n", options.HtmlShell.HeadTags.Select(tag => tag.Render(nonce: null)));
+
+        CountOf(all, "\"GTM-CLIENT1\"").Should().Be(1, "one container snippet for one container");
+        CountOf(all, "__EQ_ANALYTICS__").Should().Be(1);
+        CountOf(all, "eq:navigate").Should().Be(1);
+    }
+
+    /// <summary>
+    /// The same container with another setting is refused, naming the container and the setting: the library's call
+    /// without a consent gate, and the app's with the default one, would otherwise load the container before the
+    /// visitor answered, the first call's setting winning without a word.
+    /// </summary>
+    [Fact]
+    public void TheSameContainerNamedTwiceWithAnotherSetting_IsRefusedNamingTheContainerAndTheSetting()
+    {
+        var options = new UIOptions();
+        options.UseGtm("GTM-CLIENT1", gtm => gtm.RequireConsent = false);
+
+        var act = () => options.UseGtm("GTM-CLIENT1");
+
+        act.Should().Throw<ArgumentException>().WithMessage("*GTM-CLIENT1*RequireConsent*");
+    }
+
     [Fact]
     public void TwoContainersOnDifferentDataLayersRefuse()
     {

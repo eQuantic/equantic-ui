@@ -271,7 +271,7 @@ open nothing, and the browser SHALL subscribe once the page runs there.
 
 The heartbeat interval, the number of topics one connection may hold, the size of a payload, the
 number of streams an instance holds and how long a stream lives SHALL be read from the
-`EQuantic:ServerEvents` configuration section. A subscription past the topic limit SHALL be refused,
+`Eq:ServerEvents` configuration section. A subscription past the topic limit SHALL be refused,
 publishing a payload past the size limit SHALL throw, a stream past the instance's limit SHALL be
 answered 503 before any of the app's handlers runs, and a stream SHALL end when its lifetime runs out. A
 limit the connections cannot run with SHALL stop the app from starting.
@@ -337,7 +337,7 @@ the runtime the server serves.
 ### Requirement: The streams take requests only from the app's origins
 
 The stream, a bind and a release SHALL be refused unless the request comes from the app's own host or
-from an origin the app allows in `EQuantic:ServerActions:AllowedOrigins`, by the rule the Server Actions
+from an origin the app allows in `Eq:ServerActions:AllowedOrigins`, by the rule the Server Actions
 apply.
 
 #### Scenario: A bind from another site
@@ -347,7 +347,7 @@ apply.
 
 #### Scenario: An origin the app allows
 
-- **WHEN** a bind names an origin listed in `EQuantic:ServerActions:AllowedOrigins`
+- **WHEN** a bind names an origin listed in `Eq:ServerActions:AllowedOrigins`
 - **THEN** the topic is bound
 
 ### Requirement: The app attaches its conventions to the streams' endpoints

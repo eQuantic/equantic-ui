@@ -327,7 +327,7 @@ export class TreeView extends StatefulComponent {
             }
         }
         if (this._viewport > 0) this._scrollToActive = false;
-        return new ScrollView(tree, 'vertical', { width: this.width, height: height, onScrolled: (offset: number) => this._offset = offset, onViewportChanged: (viewport: number) => this._viewport = viewport, request: this._scrollRequest });
+        return new ScrollView(tree, 'vertical', { width: this.width, height: height, onScrolled: (offset: number) => this._offset = offset, onViewportChanged: (viewport) => this._viewport = viewport.height, request: this._scrollRequest });
     }
 
     adoptConfig(next: UiComponent) {
