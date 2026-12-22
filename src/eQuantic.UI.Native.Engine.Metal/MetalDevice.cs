@@ -87,6 +87,7 @@ public sealed class MetalDevice : IRhiDevice
         if (library != IntPtr.Zero)
         {
             shaderBytes = metallib!;
+            RunsTheCompiledLibrary = true;
         }
         else
         {
@@ -125,6 +126,10 @@ public sealed class MetalDevice : IRhiDevice
                 CreatePipelineState(format, kind);
         SerializeBinaryArchive();
     }
+
+    /// <summary>Whether the committed <c>Sdf.metallib</c> is what draws, and not the Metal text compiled in its place. A
+    /// system that refuses the file draws the same pixels from the text, so nothing else tells the two apart.</summary>
+    internal bool RunsTheCompiledLibrary { get; }
 
     /// <summary>The MTLDevice handle — the shell hands it to the window's CAMetalLayer.</summary>
     public IntPtr Handle => _device;
