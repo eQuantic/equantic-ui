@@ -85,6 +85,9 @@ public sealed class ConsoleLayout(VisualNode body) : StatefulComponent
         // A list and then a wall of plates in one scroll view, the wall building only the rows in view and counting its
         // columns from the width it has: written once for this page and the Studio's gallery (#2066).
         new(Icons.Table, "Specimen wall", "/specimen-wall"),
+        // Two lists with a note between them that opens and closes, in one scroll view: nobody says how tall the note is,
+        // and the list after it is built from what it measured (#2067).
+        new(Icons.Menu, "Trail log", "/trail-log"),
     ];
 
     /// <summary>Whether the compact drawer is up. The layout's, so a navigation keeps it.</summary>

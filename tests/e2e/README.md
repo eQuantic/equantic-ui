@@ -218,6 +218,23 @@ window would, and each case waits for the plates the table names to be built:
 6. **A plate holding a child wider than its column keeps the layout's width, and so does every other**: a child of 300
    put in the first plate moves no column, at each width.
 
+### `sliver-to-box-adapter.spec.ts`
+
+The sample's `/trail-log` page, two lists with a note between them that opens and closes, and a wall of photographs after
+them, in one scroll view (#2067). Nothing states the note's height: the view measures it. It runs in chromium and in
+firefox, and reads `fixtures/sliver-to-box-adapter.json`, written once: Photon reads the same file over the same screen
+(`TheTrailLogTableTests`).
+
+1. **The sightings built and the content's extent are the table's**, with the note closed and open, at each offset.
+2. **A note opened and closed above what is read moves nothing, not for a frame**: every frame is read as the
+   browser is about to paint it, and one sighting stands where it stood in all of them.
+3. **An image that loads above what is read moves nothing**, read the same way.
+4. **A note opened in view stays under the pointer**: the offset does not move.
+5. **What is typed in the note is there after scrolling away and back.**
+6. **Beside a scrollbar that takes space** (chromium), with the note a paragraph that wraps: where the bar comes and goes
+   with the content the page settles and writes nothing in the second after, and past the note, made narrower and wide
+   again five times, the offset comes back to where it was.
+
 ## Estrutura
 
 ```
@@ -227,6 +244,7 @@ tests/e2e/
 │   ├── app-layout.spec.ts     # The app's layout stays mounted (#1129)
 │   ├── contrast.spec.ts       # Contrast levels in a real browser (#340)
 │   ├── sliver-grid.spec.ts    # A grid is a sliver of a scroll view (#2066)
+│   ├── sliver-to-box-adapter.spec.ts # A box is a sliver measured where it stands (#2067)
 │   ├── frame-messages.spec.ts # A page and the page it frames talk (#2078)
 │   ├── listener.spec.ts       # A listener in a real browser (#1562)
 │   ├── focus.spec.ts          # The focus moved from code, and one Tab walk (#1897)
