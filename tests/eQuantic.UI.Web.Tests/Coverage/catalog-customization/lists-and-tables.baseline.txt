@@ -4,8 +4,6 @@ CustomScrollView  style  kept: a scroll view of slivers draws what its slivers b
 DataColumn.Header  text  kept: a column's name, the name its sort press and its moved column are read by; the header builder draws the heading (#1614)
 DataRow.Key  text  kept: the row's identity for selection, never drawn
 DataTable.Selection  text  kept: the selected rows' keys, never drawn
-ListDetail.ListTitle  text  #2086: the list pane's title, a node, once #1611 makes the bar's title one
-ListDetail.Title  text  #2086: the detail pane's title, a node, once #1611 makes the bar's title one
 ListView  style  kept: a virtualised list draws what its builder returns and has no look of its own
 SliverGrid  style  kept: a grid of slivers draws what its item builder returns in tiles its delegate sizes, and has no look of its own (#2066)
 SliverList  style  kept: a list of slivers draws what its item builder returns and has no look of its own (#1558)

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { hydration, nextFrames } from '../support/pages';
 
 /**
  * Contrast levels on the web (#340): the system's setting is the input, read by the browser as
@@ -27,14 +28,8 @@ const MUTED = {
  * kept its mark and the colours read back were none at all (#2037).
  */
 async function hydrated(page: Page): Promise<void> {
-  await page.waitForFunction(() => '__EQ_HYDRATION__' in window);
+  await hydration(page);
   await nextFrames(page);
-}
-
-/** Two frames, so a render the runtime scheduled (it renders on the next animation frame) has landed. */
-async function nextFrames(page: Page): Promise<void> {
-  await page.evaluate(
-    () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
 }
 
 /** A selector for every element painted in `colour`, numbered in document order. */

@@ -680,6 +680,7 @@ export interface FocusScopeValueNode extends FocusWrapperNode {
   nodeKind: 'focusScope';
   node?: FocusScopeNode | null;
   traversalEdgeBehavior?: TraversalEdgeBehaviorValue | null;
+  directionalTraversalEdgeBehavior?: TraversalEdgeBehaviorValue | null;
 }
 
 /** The value a C# `SortDrop` crosses as (value-types.ts `SortDrop`). */
