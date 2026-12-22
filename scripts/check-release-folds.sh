@@ -15,6 +15,7 @@
 # RS0017 against the file that declares the entry, as the warnings `update` asks for. It answers for the
 # first round's build and is quiet after, which is a build whose surface settled, and it keeps the
 # solution filter and the property it was handed, which say what `update` read (#2615).
+# Where a case writes them in another language, it answers in that one unless it is asked for English.
 set -uo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -48,7 +49,9 @@ for a in "\$@"; do
   case "\$a" in *.slnf) cp "\$a" "$repo/stub/filter" ;; -p:EqReadApiOf=*) echo "\${a#*=}" > "$repo/stub/read" ;; esac
 done
 [ "\$calls" -lt 1 ] || exit 0
-sed "s|@API@|$api|g" "$repo/stub/diagnostics"
+said="$repo/stub/translated"
+[ -f "\$said" ] && [ "\${DOTNET_CLI_UI_LANGUAGE:-}" != en ] || said="$repo/stub/diagnostics"
+sed "s|@API@|$api|g" "\$said"
 exit \$(cat "$repo/stub/exit" 2>/dev/null || echo 0)
 EOF
   chmod +x "$repo/stub/dotnet"
@@ -152,10 +155,18 @@ echo '// changed' >> "$repo/src/Shared/Rule.cs"
 update env || fail "update on a linked file exited non-zero: $(tail -3 "$repo/out")"
 read_projects '|eQuantic.UI.Links|' "a file one project links from another folder"
 
-scope_fixture scope-imported
-echo '<!-- changed -->' >> "$repo/Directory.Build.props"
-update env || fail "update on a build file exited non-zero: $(tail -3 "$repo/out")"
-read_projects '|eQuantic.UI.Links|eQuantic.UI.Other|eQuantic.UI.Probe|' "a file every project imports"
+for imported in Directory.Build.props .editorconfig global.json nuget.config; do
+  scope_fixture scope-imported
+  echo '<!-- changed -->' >> "$repo/$imported"
+  update env || fail "update on $imported exited non-zero: $(tail -3 "$repo/out")"
+  read_projects '|eQuantic.UI.Links|eQuantic.UI.Other|eQuantic.UI.Probe|' "$imported, which every project reads"
+done
+
+scope_fixture scope-no-main
+echo '// new' > "$api/New.cs"
+git -C "$repo" branch -q -D main
+update env || fail "update with no main exited non-zero: $(tail -3 "$repo/out")"
+read_projects '|eQuantic.UI.Links|eQuantic.UI.Other|eQuantic.UI.Probe|' "a repository with no main to compare with"
 
 scope_fixture scope-none
 echo '// a tool' > "$repo/src/eQuantic.UI.Tool/New.cs"
@@ -185,6 +196,25 @@ echo '// new' > "$api/New.cs"; echo 1 > "$repo/stub/exit"
 echo "error : PublicAPI.Shipped.txt is missing [@API@/eQuantic.UI.Probe.csproj]" >> "$repo/stub/diagnostics"
 sed -i.bak 's/^\[ "\$calls" -lt 1 \] || exit 0$//' "$repo/stub/dotnet"
 update env && fail "update passed over an error with no code"
+
+# The analyzer's sentences are translated, and both parsers read the entry out of an English one. The stub speaks
+# Portuguese unless it is asked for English, as a contributor's dotnet does.
+scope_fixture translated
+echo '// new' > "$api/New.cs"
+added 'Probe.Added -> int'
+sed "s/warning RS0016: Symbol '\(.*\)' is not part of the declared public API/warning RS0016: O símbolo '\1' não faz parte da API pública declarada/" \
+  "$repo/stub/diagnostics" > "$repo/stub/translated"
+update env -u DOTNET_CLI_UI_LANGUAGE || fail "update on a machine that speaks Portuguese exited non-zero: $(tail -3 "$repo/out")"
+grep -qx 'Probe.Added -> int' "$api/PublicAPI.Unshipped.feat-scoped.txt" 2>/dev/null \
+  || fail "update on a machine that speaks Portuguese declared nothing: $(tail -3 "$repo/out")"
+
+# A sentence neither parser reads is a surface undeclared, and never a success.
+scope_fixture unread
+echo '// new' > "$api/New.cs"
+echo "@API@/Probe.cs(1,1): warning RS0016: something this script does not read (https://example.invalid)" >> "$repo/stub/diagnostics"
+sed -i.bak 's/^\[ "\$calls" -lt 1 \] || exit 0$//' "$repo/stub/dotnet"
+update env && fail "update reported success while the build still said RS0016"
+grep -q 'something this script does not read' "$repo/out" || fail "the refusal does not carry what the build said: $(tail -5 "$repo/out")"
 
 scope_fixture platform
 echo '// new' > "$api/New.cs"; echo 1 > "$repo/stub/exit"

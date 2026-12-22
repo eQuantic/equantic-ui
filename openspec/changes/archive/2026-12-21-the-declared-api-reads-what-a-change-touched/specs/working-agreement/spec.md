@@ -18,8 +18,9 @@ place in a project's declaration files.
 of included, and those that link one from another folder, each compiled once a round, and SHALL print which. It SHALL
 read every project when asked with `--all`, when a file every project imports changed, and when there is no main to
 compare with. A project it reads that does not build, for a reason other than a platform the host lacks, SHALL fail
-`update` with the build's own words, and a run that stops before the surface settles SHALL leave no project whose next
-build says nothing of what is undeclared.
+`update` with the build's own words, and a run that stops before the surface settles, by itself or interrupted, SHALL
+leave no project whose next build says nothing of what is undeclared. `update` SHALL read the analyzer's answer on a
+machine of any language, and SHALL fail while the build still reports an entry it declared nothing for.
 
 `scripts/public-api.sh ship` SHALL fold every Unshipped file into
 `Shipped` and remove the changes' files.
@@ -62,6 +63,11 @@ build says nothing of what is undeclared.
 
 - **WHEN** the change edits a file of `src/Shared` that a project links
 - **THEN** `update` reads that project, and a change to the root's `Directory.Build.props` reads every one
+
+#### Scenario: A machine that speaks another language
+
+- **WHEN** `update` runs where dotnet answers in Portuguese, on a change that adds a public member
+- **THEN** the member is declared, as on a machine that answers in English
 
 #### Scenario: A type moves from one project to another
 

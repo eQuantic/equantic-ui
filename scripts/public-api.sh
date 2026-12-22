@@ -70,7 +70,7 @@ changed_files() {
         base=""
     done
     [ -n "$base" ] || return 1
-    git -c core.quotePath=false diff --no-renames --name-only "$base"
+    git -c core.quotePath=false diff --no-renames --name-only "$base" || return 1
     git -c core.quotePath=false ls-files --others --exclude-standard
 }
 
@@ -285,6 +285,9 @@ trap leave_nothing_unsaid EXIT
 # to date, since no analyzer runs in one that is not compiled, and leaves RS0016 and RS0017 warnings there.
 # As errors, a project whose surface moved built no assembly, so nothing that references it was read until
 # the next round.
+#
+# In English, whatever the contributor's machine speaks: the analyzer's messages are translated, and both
+# parsers read the entry out of the sentence around it.
 build_the_projects_read() {
     local csproj names="|" list="" status line code project
     for csproj in $READ; do
@@ -292,7 +295,7 @@ build_the_projects_read() {
         list="$list${list:+,}\"$(printf '%s' "$csproj" | sed 's#/#\\\\#g')\""
     done
     printf '{"solution":{"path":"%s","projects":[%s]}}\n' "$(host_path "$ROOT/eQuantic.UI.sln" | sed 's#\\#\\\\#g')" "$list" > "$WORK/read.slnf"
-    dotnet build "$(host_path "$WORK/read.slnf")" --nologo -v quiet "-p:EqReadApiOf=$names" > "$BUILD" 2>&1 && status=0 || status=$?
+    DOTNET_CLI_UI_LANGUAGE=en dotnet build "$(host_path "$WORK/read.slnf")" --nologo -v quiet "-p:EqReadApiOf=$names" > "$BUILD" 2>&1 && status=0 || status=$?
     [ "$status" -eq 0 ] && return 0
 
     # Every error is read, and one this script does not expect is the build's own failure, under the project
@@ -315,7 +318,7 @@ host_path() {
     if command -v cygpath >/dev/null 2>&1; then cygpath -w "$1"; else printf '%s' "$1"; fi
 }
 
-# A run that stops before the surface settles leaves projects built with what is undeclared as a warning, and
+# A run that stops before the surface settles, by itself or interrupted, leaves projects built with what is undeclared as a warning, and
 # up to date: their next build would compile nothing and report nothing. Their declaration files are marked
 # as changed, so it compiles them again and fails as it should.
 leave_nothing_unsaid() {
@@ -345,11 +348,12 @@ report_unexplained_failures() {
 report_unplaced_diagnostics() {
     [ -s "$UNPLACED" ] || return 0
     echo >&2
-    echo "The build reported these, and no declaration file was found for them:" >&2
+    echo "The build reported these, and this script declared nothing for them:" >&2
     sort -u "$UNPLACED" >&2
     echo >&2
-    echo "Their public API is undeclared: the path the build printed names no project under src/ with" >&2
-    echo "a PublicAPI.Shipped.txt and a PublicAPI.Unshipped.txt beside it." >&2
+    echo "Their public API is undeclared. Either the path the build printed names no project under src/ with" >&2
+    echo "a PublicAPI.Shipped.txt and a PublicAPI.Unshipped.txt beside it, or the line says the entry in a way" >&2
+    echo "this script does not read. Declare it by hand in the change's file." >&2
     return 1
 }
 
@@ -409,6 +413,9 @@ update() {
         [ "$round" -lt 8 ] || { echo "Stopped at $round rounds — something is not settling." >&2; return 1; }
     done
     remove_empty_change_files
+    # Settled means the last build said nothing of the surface. One that still does, in a sentence neither
+    # parser read, is a surface undeclared.
+    grep -E '(error|warning) RS001[67]( |:)' "$BUILD" | sort -u >> "$UNPLACED" || true
     report_unexplained_failures || return 1
     report_unplaced_diagnostics || return 1
     SETTLED=1

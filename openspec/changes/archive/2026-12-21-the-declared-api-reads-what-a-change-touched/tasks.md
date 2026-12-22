@@ -19,6 +19,10 @@
       two projects it touched and 92 s for every project, in two rounds each, with the same 14 lines written. The old
       script took about 26 minutes that day for a change to one project's API
 
+- [x] 2.4 After the independent review: a machine that speaks Portuguese, a sentence the script does not read, each file every
+      project reads, and a repository with no main, each failing without its rule. `PublicApiUpdateReadsAgainTests` holds
+      what MSBuild answers when the script names a project, which the stub cannot
+
 ## 3. Documentation
 
 - [x] 3.1 `CONTRIBUTING.md`, and one ledger entry under `docs/ledger/` citing #2615
