@@ -32,7 +32,7 @@ public class APinnedHeaderIsAboveItsContentTests
         }
 
         var scroll = new ScrollView(content) { Width = SizeValue.Fill, Height = 200, Offset = offset };
-        return new PhotonHost(scroll, PhotonTheme.Instance, ThemeMode.Light, 200, 200) { SmoothScroll = false };
+        return new PhotonHost(scroll, PhotonTheme.Instance, TestSettings.Light, 200, 200) { SmoothScroll = false };
     }
 
     private static Box Fill(float height, ColorToken color) =>
@@ -110,7 +110,7 @@ public class APinnedHeaderIsAboveItsContentTests
         content.Add(new Pinned(new Shortcut(Fill(40, Header), KeyChord.Escape, () => pressed.Add("header"))));
         content.Add(new Shortcut(Fill(60, Row), KeyChord.Escape, () => pressed.Add("row")));
         var host = new PhotonHost(new ScrollView(content) { Width = SizeValue.Fill, Height = 200 },
-            PhotonTheme.Instance, ThemeMode.Light, 200, 200);
+            PhotonTheme.Instance, TestSettings.Light, 200, 200);
         host.RenderFrame(new DisplayListBuilder());
 
         host.KeyDown("Escape").Should().BeTrue();
@@ -128,7 +128,7 @@ public class APinnedHeaderIsAboveItsContentTests
         stack.Add(new Pinned(new Pressable(Fill(40, floating), () => pressed.Add("floating"))) { Float = true });
         stack.Add(new Pinned(new Pressable(Fill(40, Header), () => pressed.Add("pinned"))));
         var host = new PhotonHost(new Box(new BoxStyle { Width = 200, Height = 200 }, stack),
-            PhotonTheme.Instance, ThemeMode.Light, 200, 200);
+            PhotonTheme.Instance, TestSettings.Light, 200, 200);
 
         TopFillAt(host, 100, 20).Should().Be(floating.Light);
         host.Tap(100, 20).Should().BeTrue();
@@ -162,7 +162,7 @@ public class APinnedHeaderIsAboveItsContentTests
     public void TwoRegionsThatChangeTogether_AreSaidInTheDocumentsOrder()
     {
         var page = new Statuses();
-        var host = new PhotonHost(page, PhotonTheme.Instance, ThemeMode.Light, 400, 300);
+        var host = new PhotonHost(page, PhotonTheme.Instance, TestSettings.Light, 400, 300);
         host.RenderFrame(new DisplayListBuilder(), 0);
         host.TakeAnnouncements();
 

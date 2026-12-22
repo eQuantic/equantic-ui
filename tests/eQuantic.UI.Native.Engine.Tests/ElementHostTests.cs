@@ -18,7 +18,7 @@ public class ElementHostTests
 
     private static PhotonHost Open(VisualNode root, float width = 400, float height = 300)
     {
-        var host = new PhotonHost(root, Theme, ThemeMode.Light, width, height);
+        var host = new PhotonHost(root, Theme, TestSettings.Light, width, height);
         host.RenderFrame(new DisplayListBuilder());
         return host;
     }

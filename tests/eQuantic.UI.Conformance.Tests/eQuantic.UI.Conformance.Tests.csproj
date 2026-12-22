@@ -42,6 +42,9 @@
     <!-- The component library, which the solution fixture's projects compile against (#624): the
          shared library of a solution holds components, and the app that references it places them. -->
     <ProjectReference Include="..\..\src\eQuantic.UI.Components\eQuantic.UI.Components.csproj" />
+    <!-- Material, a package of write-once C# (#2464): the server renders a page under its theme, and the crossing
+         compiles its sources for the browser as an app's build does (ThemeValuesCrossingTests). -->
+    <ProjectReference Include="..\..\src\eQuantic.UI.Material\eQuantic.UI.Material.csproj" />
     <!-- As the SDK adds it to an app: the generator writes the hydration manifest of the crossing's
          fixture pages (Hydration/), which both halves read. -->
     <ProjectReference Include="..\..\src\eQuantic.UI.Generators\eQuantic.UI.Generators.csproj"

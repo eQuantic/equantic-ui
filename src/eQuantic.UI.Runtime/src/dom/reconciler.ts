@@ -119,6 +119,30 @@ function pathOf(element: Element | null): string {
 /**
  * Reconciler manages efficient DOM updates
  */
+/**
+ * Moves an element the reconciler keeps to its new place among its siblings, keeping what a move would take from it
+ * (#2500). `insertBefore` takes a node out and puts it back, and the browser drops the focus of what it takes out
+ * (measured in Chromium and in happy-dom), so a keyed item the person was in lost its focus when a rebuild reordered
+ * its list. `moveBefore` moves the node whole where the browser has it; elsewhere the focus is given back to the
+ * element that held it, without scrolling to it.
+ */
+function moveKept(parent: Node, node: Node, anchor: Node | null): void {
+  const movable = parent as Node & { moveBefore?: (node: Node, child: Node | null) => void };
+  if (typeof movable.moveBefore === 'function' && node.isConnected && parent.isConnected) {
+    try {
+      movable.moveBefore(node, anchor);
+      return;
+    } catch {
+      // A node `moveBefore` refuses (another document, a parent it cannot hold) moves the old way.
+    }
+  }
+  const document = node.ownerDocument;
+  const active = document?.activeElement as HTMLElement | null | undefined;
+  const held = active && active !== document?.body && node.contains(active) ? active : null;
+  parent.insertBefore(node, anchor);
+  if (held && document?.activeElement !== held) held.focus({ preventScroll: true });
+}
+
 export class Reconciler {
   private eventListeners: WeakMap<Element, Map<string, EventHandler>> = new WeakMap();
 
@@ -795,7 +819,7 @@ export class Reconciler {
             if (dom) {
               if (j < 0 || i !== seq[j]) {
                 // Move!
-                parentElement.insertBefore(dom, nextAnchor);
+                moveKept(parentElement, dom, nextAnchor);
               } else {
                 // Stay (in LIS)
                 j--;

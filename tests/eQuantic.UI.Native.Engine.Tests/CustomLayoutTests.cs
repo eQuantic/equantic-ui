@@ -17,7 +17,7 @@ public class CustomLayoutTests
 
     private static LayoutNode Laid(VisualNode root, float width = 400, float height = 600)
     {
-        var host = new PhotonHost(root, Theme, ThemeMode.Light, width, height);
+        var host = new PhotonHost(root, Theme, TestSettings.Light, width, height);
         return host.RenderFrame(new DisplayListBuilder()).Root;
     }
 
@@ -171,7 +171,7 @@ public class CustomLayoutTests
     {
         var layout = Layout(new Reversed(3),
             [.. new[] { "first", "second", "third" }.Select((word, i) => new LayoutId(i, new Text(word, TypeRole.BodyM)))]);
-        var host = new PhotonHost(new Box(new BoxStyle { Width = 300, Height = 300 }, layout), Theme, ThemeMode.Light, 400, 400);
+        var host = new PhotonHost(new Box(new BoxStyle { Width = 300, Height = 300 }, layout), Theme, TestSettings.Light, 400, 400);
         host.RenderFrame(new DisplayListBuilder());
 
         host.Semantics().Where(s => s.Role == SemanticRole.StaticText).Select(s => s.Label)

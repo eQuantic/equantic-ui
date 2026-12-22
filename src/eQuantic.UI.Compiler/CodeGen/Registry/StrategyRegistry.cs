@@ -52,4 +52,9 @@ public class StrategyRegistry
         }
         return null;
     }
+
+    /// <summary>Whether a registered strategy lowers a call of <paramref name="method"/> by its type argument
+    /// (<see cref="ILowersByTypeArgument"/>), which a group of the method has to be the arrow over.</summary>
+    internal bool LowersByTypeArgument(IMethodSymbol method, ConversionContext context) =>
+        _strategies.OfType<ILowersByTypeArgument>().Any(strategy => strategy.LowersByTypeArgument(method, context));
 }

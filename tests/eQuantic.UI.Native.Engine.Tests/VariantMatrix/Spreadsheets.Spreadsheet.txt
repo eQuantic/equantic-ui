@@ -2358,7 +2358,7 @@
 </div>
 <div role="none" class="eq-11kg7e8 eq-1efxekf eq-1ogof62 eq-1xlbso6 eq-mbtjfn eq-mfc69x">
 <div role="none" class="eq-1ogof62 eq-1xlbso6 eq-mfc69x">
-<div id="eq-tcell-sudlea-0-0" role="columnheader" aria-colindex="1" class="eq-11kg7e8 eq-1avhl7d eq-1efxekf eq-1ogof62 eq-1xlbso6 eq-mfc69x">
+<div id="eq-tcell-sudlea-0-0" role="gridcell" aria-colindex="1" aria-selected="false" class="eq-11kg7e8 eq-1avhl7d eq-1efxekf eq-1ogof62 eq-1xlbso6 eq-mfc69x">
 <div class="eq-box eq-12ve49g eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-lkokns">
 </div>
 </div>
@@ -2584,7 +2584,7 @@
 .eq-z83d71{top:588px}
 ### semantics
 Grid "Spreadsheet"
-ColumnHeader ""
+GridCell "" (not selected)
 ColumnHeader "A"
 ColumnHeader "B"
 ColumnHeader "C"
@@ -6621,7 +6621,7 @@ Spreadsheet 0 0 480x800
 </div>
 <div role="none" class="eq-11kg7e8 eq-1efxekf eq-1ogof62 eq-1xlbso6 eq-mbtjfn eq-mfc69x">
 <div role="none" class="eq-1ogof62 eq-1xlbso6 eq-mfc69x">
-<div id="eq-tcell-sudlea-0-0" role="columnheader" aria-colindex="1" class="eq-11kg7e8 eq-1avhl7d eq-1efxekf eq-1ogof62 eq-1xlbso6 eq-mfc69x">
+<div id="eq-tcell-sudlea-0-0" role="gridcell" aria-colindex="1" aria-selected="false" class="eq-11kg7e8 eq-1avhl7d eq-1efxekf eq-1ogof62 eq-1xlbso6 eq-mfc69x">
 <div class="eq-box eq-12ve49g eq-1gudvpj eq-1jjc6f6 eq-5ew4ww eq-akjizx eq-lkokns">
 </div>
 </div>
@@ -6847,7 +6847,7 @@ Spreadsheet 0 0 480x800
 .eq-z83d71{top:588px}
 ### semantics
 Grid "Spreadsheet"
-ColumnHeader ""
+GridCell "" (not selected)
 ColumnHeader "A"
 ColumnHeader "B"
 ColumnHeader "C"

@@ -144,6 +144,12 @@
   <data name="Back" xml:space="preserve">
     <value>Back</value>
   </data>
+  <data name="SelectAllRows" xml:space="preserve">
+    <value>Select all rows</value>
+  </data>
+  <data name="SelectRow" xml:space="preserve">
+    <value>Select row {0}</value>
+  </data>
   <data name="NothingSelected" xml:space="preserve">
     <value>Nothing selected</value>
   </data>

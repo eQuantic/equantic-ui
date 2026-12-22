@@ -222,8 +222,9 @@ internal sealed partial class WebLoweringVisitor(
     /// </summary>
     private HtmlElement? Decorate(VisualNode node, HtmlElement? lowered)
     {
-        // A node's Key is its identity among siblings — the same one property Photon reads into a
-        // keyed path segment — and here it becomes the reconciler's key, so a keyed row that moved
+        // A node's Key is its identity among siblings — the same one property the element engine both
+        // targets share matches a list's children by (NodeElement.UpdateKeyed) — and here it becomes
+        // the reconciler's key, so a keyed row that moved
         // from the third position to the first is a MOVED row, not a rewritten one. Written in the
         // funnel because it belongs to every node; SSR emits no attribute for it, so the DOM is
         // unchanged and the twin in lowering/walk.ts writes exactly the same field.
@@ -525,7 +526,7 @@ internal sealed partial class WebLoweringVisitor(
     {
         var outer = _context;
         _context = new ComponentContext(theme.Value, outer.TypeScale, outer.Density, _measurer.Measure, outer.Route,
-            outer.InFlow);
+            outer.InFlow, outer.ReducedMotion);
         try
         {
             return Lower(theme.Child, horizontalAxis, LoweringPath.Child);

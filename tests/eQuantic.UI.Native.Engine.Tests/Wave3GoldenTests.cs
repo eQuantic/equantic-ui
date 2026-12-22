@@ -112,7 +112,7 @@ public class Wave3GoldenTests
     {
         using var backend = new ReferenceBackend();
         using var surface = backend.CreateSurface(360, 400);
-        var host = new PhotonHost(root, PhotonTheme.Instance, mode, 360, 400);
+        var host = new PhotonHost(root, PhotonTheme.Instance, TestSettings.In(mode), 360, 400);
         var first = host.RenderFrame(new DisplayListBuilder());
         interact?.Invoke(host, first);
         // Settle past Motion.Base so entrances leave no residue in the pinned pixels.

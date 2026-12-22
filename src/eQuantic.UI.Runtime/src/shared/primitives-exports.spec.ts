@@ -91,6 +91,10 @@ const NO_TWIN_OWED = new Set([
   // deep link is the address bar and the router already owns it. Nothing in a page bundle can
   // construct one or be handed one — the capability is not registered on this target at all.
   'DeepLinkRelay',
+  // What a native HOST draws at (#499): a shell reads the person's settings from its platform and builds
+  // its host with the record. A page reads the one a component's behaviour needs, `context.reducedMotion`;
+  // the browser resolves the mode and the contrast from the stylesheet, and its frame keeps no record.
+  'SystemSettings',
 ]);
 
 /**

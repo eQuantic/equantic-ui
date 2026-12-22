@@ -18,11 +18,11 @@ public class ThemeControllerTests
     public void Apply_FlipsTheHostsPalette_OnTheNextFrame()
     {
         var host = new PhotonHost(new Primitives.Box(new BoxStyle { Width = SizeValue.Fill, Height = 10 }),
-            PhotonTheme.Instance, ThemeMode.Light, 100, 50);
+            PhotonTheme.Instance, TestSettings.Light, 100, 50);
         var controller = new PhotonThemeController();
         controller.Attach(ThemeMode.Light, mode =>
         {
-            host.Mode = mode;
+            host.Settings = host.Settings with { Mode = mode };
             host.Invalidate();
         });
 

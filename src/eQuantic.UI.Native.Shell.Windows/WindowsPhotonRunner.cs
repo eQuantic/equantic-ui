@@ -60,8 +60,6 @@ public sealed class WindowsPhotonRunner : IPhotonRunner
                 url => WindowsDeepLinks.ForwardToRunningInstance(className, url)))
             return;
 
-        // Null FOLLOWS the system's light/dark setting; a value pins it.
-        var mode = options.Mode ?? WindowsTheme.SystemMode();
         var window = new PhotonWindow(className, options.Title, options.Width, options.Height,
             options.Chrome, options.Resizable, options.MinWidth, options.MinHeight, options.SmoothScroll)
         {
@@ -75,8 +73,9 @@ public sealed class WindowsPhotonRunner : IPhotonRunner
         // The window's error boundary (#1452), armed with the app's report and read for the summary.
         var boundary = new eQuantic.UI.Primitives.ComponentBoundary();
         app.ArmBoundary(boundary);
-        window.Run(app.Root(), app.Theme, mode, options.MaxFrames, themeController, cultureController,
-            followSystemTheme: options.Mode is null, boundary: boundary);
+        // A null mode FOLLOWS the system's light/dark setting; a value pins it.
+        window.Run(app.Root(), app.Theme, options.Mode, options.MaxFrames, themeController, cultureController,
+            boundary: boundary);
         ReportFrames($"frames presented: {window.FramesPresented} through {window.PresenterName}, "
             + $"{window.AveragePresentMs:F0} ms per frame", app, boundary);
     }
@@ -116,7 +115,12 @@ public sealed class WindowsPhotonRunner : IPhotonRunner
         using var textService = new DirectWriteTextService();
         using var iconRasterizer = new Direct2DIconRasterizer();
         using var imageLoader = new WicImageLoader();
-        var mode = options.Mode ?? WindowsTheme.SystemMode();
+        // The picture is drawn at what the person told Windows, as the window is (#499), with the mode the app fixed
+        // laid over the system's.
+        using var system = new WindowsSettings();
+        var read = system.Read();
+        var settings = options.Mode is { } fixedMode ? read with { Mode = fixedMode } : read;
+        var mode = settings.Mode;
         // The theme controller learns the mode here too, exactly as PhotonWindow.Run does when
         // attaching it. Without this the app's OWN theme switch falls back to its default while the
         // frame renders in the resolved mode — a screenshot whose controls misreport the state it
@@ -127,7 +131,7 @@ public sealed class WindowsPhotonRunner : IPhotonRunner
         (app.Services.GetService(typeof(IThemeController)) as PhotonThemeController)?.Attach(mode, _ => { });
 
         var host = new PhotonHost(app.Root(), app.Theme,
-            mode, options.Width, options.Height, textService)
+            settings, options.Width, options.Height, textService)
         {
             TextRasterizer = textService,
             ImageLoader = imageLoader,

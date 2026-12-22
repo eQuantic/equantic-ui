@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Components;
@@ -6,9 +7,10 @@ namespace eQuantic.UI.Components;
 /// The design system's AppBar (spec B3): a 56dp bar — title 20/600 single-line ellipsis, optional
 /// leading (48×48 back IconButton by convention), trailing actions (Standard IconButtons by convention:
 /// spec B3 says THREE, then an overflow ActionSheet, Phase C). Horizontal padding 4dp; the title gets
-/// 12dp when there is no leading slot. v1 fences: the scrolled Surface+E2 elevation swap joins the
-/// scroll-linking system; safe-area top painting joins the host insets; titleAlign Platform (iOS
-/// center) joins the platform services — v1 renders leading-aligned.
+/// 12dp when there is no leading slot. The scrolled Surface+E2 elevation swap is declared in the bar's
+/// <see cref="BoxStyle.Scrolled"/>, so a bar inside a header follows that header's scroll. v1 fences:
+/// safe-area top painting joins the host insets; titleAlign Platform (iOS center) joins the platform
+/// services — v1 renders leading-aligned.
 /// <para>
 /// The title, the leading slot and the actions are NODES, as Flutter's <c>AppBar(leading:, title:,
 /// actions:)</c> takes its <c>Widget</c>s: a string is one, and so are a logo, a row of a glyph and a word, an
@@ -57,41 +59,13 @@ public sealed class AppBar : StatelessComponent
     /// caps nothing.</summary>
     public IReadOnlyList<VisualNode>? Actions { get; }
 
-    /// <summary>Scrolled state (owner-driven until scroll linking): Surface fill under the content.</summary>
-    public bool Scrolled { get; init; }
-
     public override VisualNode Build(ComponentContext context)
     {
         var theme = context.Theme;
         // The instance's style over the theme's Navigation slot, then the component's own (§3.10).
         var slot = NavigationTheme.Merge(theme.Navigation, Style);
-        var row = new Row(gap: 0)
-        {
-            Width = SizeValue.Fill,
-            Height = SizeValue.Fill,
-            Cross = CrossAlign.Center,
-        };
-        if (Leading is { } leading) row.Add(leading);
-
-        // The SCREEN's heading (spec B3 a11y), not a size: the bar names where you are, so it is the
-        // one level-1 on the page and the anchor a reader jumps to. The heading is a semantics node
-        // around the title, never a property of a text inside it (Flutter's Semantics(header: true)):
-        // it is named by whatever the title holds, and gives the web its `h1` where the title is text
-        // and the bridges their heading trait. The title's look is what its box states.
-        var titleType = new TypeStyle(slot?.TitleSize ?? 20, slot?.TitleLineHeight ?? 26,
-            slot?.TitleWeight ?? FontWeight.SemiBold, 0, 1.3f);
-        var titleGap = slot?.TitleGap ?? Space.S2;
-        var titlePad = new Box(new BoxStyle
-        {
-            Padding = new EdgeInsets(Leading is null ? slot?.TitleInset ?? Space.S3 : titleGap, 0, titleGap, 0),
-            Content = new ContentStyle { Role = TypeRole.Title, Type = titleType, MaxLines = 1 },
-        }, new MergeSemantics(Title, headingLevel: 1));
-        row.Add(new Flexible(titlePad));
-
-        if (Actions is { } actions)
-        {
-            foreach (var action in actions) row.Add(action);
-        }
+        var toolbar = new NavigationToolbar(theme, slot, Leading, Actions);
+        var row = toolbar.Build(Title);
 
         return new Box(new BoxStyle
         {
@@ -101,10 +75,15 @@ public sealed class AppBar : StatelessComponent
             // The bar's ink and its icon size, handed down to everything it draws (Flutter's IconTheme of
             // the foreground colour): the title inherits the colour, and a glyph beside it or in an action
             // that names neither takes these. An IconButton names its own tint, so it keeps it.
-            Foreground = slot?.TitleColor ?? theme.TextPrimary,
-            Content = new ContentStyle { IconSize = IconSize.Md },
-            Background = Scrolled ? slot?.Background ?? theme.Surface : null,
-            Elevation = Scrolled ? slot?.ScrolledElevation ?? 2 : 0,
+            Foreground = toolbar.Ink,
+            Content = toolbar.Contents,
+            // The scrolled look is the bar's to declare, not an owner's to flip: inside a header (a Pinned, or the bar
+            // of a SliverAppBar) it follows that header's scroll by itself (#1770).
+            Scrolled = new StyleDiff
+            {
+                Background = slot?.Background ?? theme.Surface,
+                Elevation = slot?.ScrolledElevation ?? 2,
+            },
         }, row);
     }
 }

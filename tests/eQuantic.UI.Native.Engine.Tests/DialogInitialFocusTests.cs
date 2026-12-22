@@ -15,7 +15,7 @@ namespace eQuantic.UI.Native.Engine.Tests;
 public class DialogInitialFocusTests
 {
     private static PhotonHost Host(VisualNode root) =>
-        new(root, PhotonTheme.Instance, ThemeMode.Light, 800, 600)
+        new(root, PhotonTheme.Instance, TestSettings.Light, 800, 600)
         {
             TextRasterizer = new FixedWidthRasterizer(),
             Density = Density.Compact,

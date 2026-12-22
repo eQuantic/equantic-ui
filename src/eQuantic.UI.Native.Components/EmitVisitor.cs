@@ -294,7 +294,7 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
     private static void DeferFixed(EmitState s) =>
         (s.Press.Fixed ??= []).Add(new FixedChrome(
             s with { Input = s.Input.AtTheWindow(), UnderTransform = false },
-            s.Press.SurfaceScrolled, s.Press.InScrolledHeader, s.Input.PlaceInDocument));
+            s.Press.SurfaceScrolled, s.Press.InScrolledHeader, s.Press.CollapseFraction, s.Input.PlaceInDocument));
 
     /// <summary>Paints the layer's fixed chrome, in the order it was written, each returning its stops, shortcuts and
     /// live regions to its place in the document.</summary>
@@ -303,13 +303,15 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         var press = layer.Press;
         var fixedChrome = press.Fixed!;
         press.Fixed = null;
-        var (surface, scrolled, inHeader) = (press.Surface, press.SurfaceScrolled, press.InScrolledHeader);
+        var (surface, scrolled, inHeader, collapse) =
+            (press.Surface, press.SurfaceScrolled, press.InScrolledHeader, press.CollapseFraction);
         press.Surface = press.Window;
         for (var i = 0; i < fixedChrome.Count; i++)
         {
             var chrome = fixedChrome[i];
             press.SurfaceScrolled = chrome.SurfaceScrolled;
             press.InScrolledHeader = chrome.InScrolledHeader;
+            press.CollapseFraction = chrome.CollapseFraction;
             var since = chrome.State.Input.PlaceInDocument;
             Emit(chrome.State);
             var moved = chrome.State.Input.ReturnToDocument(chrome.Place, since);
@@ -317,13 +319,16 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
             for (var o = i + 1; o < fixedChrome.Count; o++)
                 fixedChrome[o] = fixedChrome[o] with { Place = Plus(fixedChrome[o].Place, moved) };
         }
-        (press.Surface, press.SurfaceScrolled, press.InScrolledHeader) = (surface, scrolled, inHeader);
+        (press.Surface, press.SurfaceScrolled, press.InScrolledHeader, press.CollapseFraction) =
+            (surface, scrolled, inHeader, collapse);
     }
 
     /// <summary>Fixed chrome kept for the end of its layer: how it is painted, whether the surface it is written in had
-    /// scrolled and whether it stands in a scrolled header, and its place in the document.</summary>
+    /// scrolled and whether it stands in a scrolled header, how far the collapsing header it is written in has collapsed
+    /// (the fraction the web's <c>--eq-collapse</c> hands it through the document, #1558), and its place in the
+    /// document.</summary>
     internal readonly record struct FixedChrome(EmitState State, bool SurfaceScrolled, bool InScrolledHeader,
-        InputSink.DocumentPlace Place);
+        float? CollapseFraction, InputSink.DocumentPlace Place);
 
     /// <summary>
     /// Emits the raised children, each returning its stops and shortcuts to its place; a place after it (or at it, for
@@ -418,8 +423,14 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         // to a header nested in it, which sets its own.
         var outerScrolledHeader = s.Press.InScrolledHeader;
         s.Press.InScrolledHeader = s.Press.SurfaceScrolled;
+        // How far a header that COLLAPSES has gone reaches the boxes under it, which blend into their Collapsed look (#1558).
+        // One that collapses nothing publishes none and leaves the one around it in force: the toolbar of a bar is such a
+        // header, and its boxes follow the bar.
+        var outerCollapse = s.Press.CollapseFraction;
+        if (s.Node.CollapseFraction is { } collapse) s.Press.CollapseFraction = collapse;
         // The scrolled diff's foreground descends like a box's, as the web writes it as `color` (#614).
         Descend(chrome?.Foreground is { } foreground ? s with { Foreground = foreground } : s);
+        s.Press.CollapseFraction = outerCollapse;
         s.Press.InScrolledHeader = outerScrolledHeader;
         return Nothing.Value;
     }
@@ -450,7 +461,10 @@ internal sealed partial class EmitVisitor : IVisualNodeVisitor<EmitState, Nothin
         EmitCode(node, s);
         var registered = s.Input.CodeCount > code;
         var children = s.Node.Children;
-        if (children.Count > 0) Emit(s with { Node = children[0] });
+        // What the surface draws is consumed with the field (SemanticsVisitor.Visit(CodeSurface)), so a control drawn in
+        // it, a fold's placeholder or a line's number, is no Tab stop either (#2434), as on the web: a pointer still
+        // presses it, and the keyboard reaches what it reveals through the surface, as the caret opens a fold.
+        if (children.Count > 0) Emit(s with { Node = children[0], Input = s.Input.WithoutFocusStops() });
         EmitCodeCaret(node, s);
         var firstNote = node.Options is not null ? 2 : 1;
         for (var i = 1; i < Math.Min(firstNote, children.Count); i++) Emit(s with { Node = children[i] });

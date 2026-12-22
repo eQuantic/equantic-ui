@@ -58,7 +58,7 @@ public class DialogsAndNoticesTakeTheDevelopersContentTests
             tester.Pump(root);
             return [.. tester.Semantics.Select(stop => new Stop(stop.Role, stop.Name))];
         }
-        var host = new PhotonHost(root, Theme, ThemeMode.Light, 800, 600);
+        var host = new PhotonHost(root, Theme, TestSettings.Light, 800, 600);
         host.RenderFrame(new DisplayListBuilder());
         return [.. host.Semantics().Select(stop => new Stop(stop.Role, stop.Label ?? ""))];
     }
@@ -194,7 +194,7 @@ public class DialogsAndNoticesTakeTheDevelopersContentTests
     /// is drawn after the layers' entrance has run, so a toast is where it rests.</summary>
     private static (LayoutNode Root, IReadOnlyList<DrawCommand> Commands) Draw(VisualNode tree)
     {
-        var host = new PhotonHost(tree, Theme, ThemeMode.Light, 800, 600);
+        var host = new PhotonHost(tree, Theme, TestSettings.Light, 800, 600);
         host.RenderFrame(new DisplayListBuilder(), 0);
         host.RenderFrame(new DisplayListBuilder(), 1000);
         var builder = new DisplayListBuilder();
@@ -315,7 +315,7 @@ public class DialogsAndNoticesTakeTheDevelopersContentTests
             return tester.Semantics.Where(stop => stop.Role is SemanticRole.Button or SemanticRole.StaticText or SemanticRole.Link)
                 .Select(stop => stop.Name).ToArray();
         }
-        var host = new PhotonHost(card, Theme, ThemeMode.Light, 800, 600);
+        var host = new PhotonHost(card, Theme, TestSettings.Light, 800, 600);
         host.RenderFrame(new DisplayListBuilder());
         return Walk(host.LastFrame!.Root).Select(node => node.Source).OfType<Text>().Select(text => text.PlainContent).ToArray();
     });
@@ -487,7 +487,7 @@ public class DialogsAndNoticesTakeTheDevelopersContentTests
 
     private static (LayoutNode Root, DisplayList List) Hover(VisualNode tree, bool hovered)
     {
-        var host = new PhotonHost(tree, Theme, ThemeMode.Light, 500, 500);
+        var host = new PhotonHost(tree, Theme, TestSettings.Light, 500, 500);
         host.RenderFrame(new DisplayListBuilder(), 0);
         if (hovered) host.PointerMove(20, 20);
         host.RenderFrame(new DisplayListBuilder(), 16);

@@ -36,7 +36,7 @@ public class CodeEditorKeyBindingsTests : IDisposable
     private static readonly CodeKeyBinding SelectAllOnD = new(KeyChord.Command("d"), CodeCommand.SelectAll);
 
     private static PhotonHost Host(VisualNode root) =>
-        new(root, PhotonTheme.Instance, ThemeMode.Light, 600, 400)
+        new(root, PhotonTheme.Instance, TestSettings.Light, 600, 400)
         {
             TextRasterizer = new FixedWidthRasterizer(),
             Density = Density.Compact,

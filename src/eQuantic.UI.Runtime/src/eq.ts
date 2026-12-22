@@ -291,6 +291,7 @@ import {
   name as enumName,
   unbox,
   unboxEnum as enumUnbox,
+  unboxTo,
   values as enumValues,
 } from './utils/box';
 import { anonymousObject, asReference } from './utils/marks';
@@ -367,8 +368,10 @@ export const and = (left: boolean, right: boolean): boolean => left && right;
 export const $eq = {
   /** A boxing conversion of an enum member or a float into `object`, which carries its type (#552, #768, #954). */
   box,
-  /** An unboxing to a primitive value type, which refuses a box of another type. */
+  /** An unboxing to a primitive value type, which refuses a box of another type and a value that cannot be one. */
   unbox,
+  /** An unboxing to a struct or a record struct of the app's, which refuses anything but an instance of its twin (#2488). */
+  unboxTo,
   /** `o is Tone` and `o is float` over a value held as `object`. */
   isBox: isBoxOf,
   /** A list or an array converted to `object` or an interface, compared and hashed by its identity from then on (#954). */

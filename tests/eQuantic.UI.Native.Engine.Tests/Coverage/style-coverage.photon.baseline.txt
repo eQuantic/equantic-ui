@@ -1,0 +1,40 @@
+# What Photon does not draw of the style vocabulary (#2527), measured by StyleCoverageTests the day the suite arrived.
+# The list may ONLY SHRINK: a member that is not here fails EveryMember_IsDrawn_OrStandsInTheBaseline when Photon
+# draws the stage with it at a sample no differently from the stage without it, and a line whose member Photon draws
+# now fails until it is removed. A line is written by hand; the update (EQ_UPDATE_STYLE_COVERAGE=1) only drops the
+# lines that no longer occur.
+#
+# An entry is a member's path, or a path ending in .* for everything under it. Its reason opens with its kind:
+#   fence #N:   the SDK does not draw it yet, and issue N closes it
+#   ladder:     the target's platform cannot, and the evidence is in the line
+#   unprobed:   a node with no child the suite has no stage for yet
+#
+# path  reason
+BoxStyle.Blur  fence #2529: Photon draws no element blur (BoxStyle.Blur's own comment calls it a fence); slice 4 of #2451 draws it through the pyramid BackdropBlur uses
+BoxStyle.Focus.Gradient.Via  fence #2528: Photon paints a gradient's first and last stop (EmitVisitor.Chrome: "native paints From→To until the 3-stop paint lands"); slice 3's brushes take any number of stops
+BoxStyle.Focus.Gradient.ViaPosition  fence #2528: Photon paints a gradient's first and last stop (EmitVisitor.Chrome: "native paints From→To until the 3-stop paint lands"); slice 3's brushes take any number of stops
+BoxStyle.Gradient.Via  fence #2528: Photon paints a gradient's first and last stop (EmitVisitor.Chrome: "native paints From→To until the 3-stop paint lands"); slice 3's brushes take any number of stops
+BoxStyle.Gradient.ViaPosition  fence #2528: Photon paints a gradient's first and last stop (EmitVisitor.Chrome: "native paints From→To until the 3-stop paint lands"); slice 3's brushes take any number of stops
+BoxStyle.Hover.Gradient.Via  fence #2528: Photon paints a gradient's first and last stop (EmitVisitor.Chrome: "native paints From→To until the 3-stop paint lands"); slice 3's brushes take any number of stops
+BoxStyle.Hover.Gradient.ViaPosition  fence #2528: Photon paints a gradient's first and last stop (EmitVisitor.Chrome: "native paints From→To until the 3-stop paint lands"); slice 3's brushes take any number of stops
+BoxStyle.Pressed.Gradient.Via  fence #2528: Photon paints a gradient's first and last stop (EmitVisitor.Chrome: "native paints From→To until the 3-stop paint lands"); slice 3's brushes take any number of stops
+BoxStyle.Pressed.Gradient.ViaPosition  fence #2528: Photon paints a gradient's first and last stop (EmitVisitor.Chrome: "native paints From→To until the 3-stop paint lands"); slice 3's brushes take any number of stops
+BoxStyle.Scrolled.Gradient.Via  fence #2528: Photon paints a gradient's first and last stop (EmitVisitor.Chrome: "native paints From→To until the 3-stop paint lands"); slice 3's brushes take any number of stops
+BoxStyle.Scrolled.Gradient.ViaPosition  fence #2528: Photon paints a gradient's first and last stop (EmitVisitor.Chrome: "native paints From→To until the 3-stop paint lands"); slice 3's brushes take any number of stops
+Text.gradient.Via  fence #2528: Photon paints a gradient's first and last stop (EmitVisitor.Chrome: "native paints From→To until the 3-stop paint lands"); slice 3's brushes take any number of stops
+Text.gradient.ViaPosition  fence #2528: Photon paints a gradient's first and last stop (EmitVisitor.Chrome: "native paints From→To until the 3-stop paint lands"); slice 3's brushes take any number of stops
+Text.spans[].StyleOverride.Family  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
+Text.spans[].StyleOverride.Fluid.*  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
+Text.spans[].StyleOverride.Italic  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
+Text.spans[].StyleOverride.LineHeight  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
+Text.spans[].StyleOverride.MaxScale  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
+Text.spans[].StyleOverride.Mono  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
+Text.spans[].StyleOverride.Tracking  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
+Text.spans[].StyleOverride.Weight.*  fence #2555: a run's override hands on its size alone (EffectiveTypeStyle.Resolve, TextRun.StyleOverride), so the rest of the type style it takes reaches no realizer
+Text.tabular  fence #2557: Photon hands its text service no tabular figures: the type style it hands on has no member for them
+Text.transition.*  fence #2557: Photon reads no Text.Transition, so a paragraph's colour snaps where the web's glides
+CameraPreview.*  unprobed: not looked at yet
+Canvas.*  unprobed: not looked at yet
+Spacer.*  unprobed: not looked at yet
+TextEntry.*  unprobed: not looked at yet
+WebFrame.*  unprobed: not looked at yet

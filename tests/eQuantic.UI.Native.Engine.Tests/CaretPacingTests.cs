@@ -34,7 +34,7 @@ public class CaretPacingTests
 
     private static (PhotonHost Host, Rect Field) Open()
     {
-        var host = new PhotonHost(new Page(), PhotonTheme.Instance, ThemeMode.Light, 400, 200);
+        var host = new PhotonHost(new Page(), PhotonTheme.Instance, TestSettings.Light, 400, 200);
         var frame = host.RenderFrame(new DisplayListBuilder());
         return (host, frame.TextRegions.Single().Bounds);
     }
@@ -120,7 +120,7 @@ public class CaretPacingTests
     {
         var spinner = new Column(gap: 0) { Width = SizeValue.Fill };
         spinner.Add(new Spinner(IconSize.Md, PhotonTheme.Instance.Colors(Variant.Primary).Base));
-        var host = new PhotonHost(spinner, PhotonTheme.Instance, ThemeMode.Light, 200, 200);
+        var host = new PhotonHost(spinner, PhotonTheme.Instance, TestSettings.Light, 200, 200);
         host.RenderFrame(new DisplayListBuilder(), 0);
 
         host.NeedsRender.Should().BeTrue("a spinner is vsync motion and keeps the loop hot");

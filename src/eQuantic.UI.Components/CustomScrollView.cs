@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using eQuantic.UI.Primitives;
 
 namespace eQuantic.UI.Components;
@@ -21,10 +23,13 @@ public sealed class CustomScrollView : StatefulComponent
     private float _offset;
     private float _viewport;
     private IReadOnlyList<SliverGeometry> _built = [];
+    private SliverSequence _sequence;
+    private SliverContext? _sliverContext;
 
     public CustomScrollView(IReadOnlyList<Sliver> slivers)
     {
         Slivers = slivers;
+        _sequence = new SliverSequence(slivers);
     }
 
     public IReadOnlyList<Sliver> Slivers { get; private set; }
@@ -54,6 +59,7 @@ public sealed class CustomScrollView : StatefulComponent
     {
         if (next is not CustomScrollView fresh) return;
         Slivers = fresh.Slivers;
+        _sequence = new SliverSequence(fresh.Slivers);
         _cacheExtent = fresh.CacheExtent;
         _width = fresh.Width;
         _height = fresh.Height;
@@ -61,35 +67,19 @@ public sealed class CustomScrollView : StatefulComponent
     }
 
     /// <summary>Each sliver's constraints and geometry at <paramref name="offset"/> in a viewport of
-    /// <paramref name="viewport"/> points, in order, each placed after the extents of those before it.</summary>
-    private List<(SliverConstraints Constraints, SliverGeometry Geometry)> LayOut(float offset, float viewport)
-    {
-        var laid = new List<(SliverConstraints, SliverGeometry)>();
-        var start = 0f;
-        foreach (var sliver in Slivers)
-        {
-            // How far below the viewport's top the sliver starts: what it has left of the viewport, and of the cache
-            // beyond the viewport's far edge, is what remains past that gap.
-            var gap = Math.Max(0, start - offset);
-            var constraints = new SliverConstraints(
-                ScrollOffset: Math.Max(0, offset - start),
-                RemainingPaintExtent: Math.Max(0, viewport - gap),
-                RemainingCacheExtent: Math.Max(0, viewport + CacheExtent - gap),
-                ViewportExtent: viewport,
-                CacheExtent: CacheExtent);
-            var geometry = sliver.Layout(constraints);
-            laid.Add((constraints, geometry));
-            start += geometry.ScrollExtent;
-        }
-        return laid;
-    }
+    /// <paramref name="viewport"/> points: the viewport is what a sliver starting at its top is handed.</summary>
+    private List<(SliverConstraints Constraints, SliverGeometry Geometry)> LayOut(float offset, float viewport,
+        SliverContext context) =>
+        _sequence.LayOut(new SliverConstraints(offset, 0, viewport, viewport + CacheExtent, viewport, CacheExtent), context);
 
     private float Viewport() => _viewport > 0 ? _viewport : ViewportGuess;
 
     private void OnScrolled(float offset)
     {
         _offset = offset;
-        var laid = LayOut(offset, Viewport());
+        // The context of the last build: a scroll has no component context of its own, and the slivers lay out here with
+        // the theme they were built in.
+        var laid = LayOut(offset, Viewport(), _sliverContext!);
         // Pixels moved: a build only when some sliver's built range did too.
         if (SameRanges(laid)) return;
         SetState(() => { });
@@ -99,8 +89,7 @@ public sealed class CustomScrollView : StatefulComponent
     {
         if (laid.Count != _built.Count) return false;
         for (var i = 0; i < laid.Count; i++)
-            if (laid[i].Geometry.FirstBuilt != _built[i].FirstBuilt || laid[i].Geometry.LastBuilt != _built[i].LastBuilt)
-                return false;
+            if (!laid[i].Geometry.BuildsTheSameAs(_built[i])) return false;
         return true;
     }
 
@@ -112,20 +101,37 @@ public sealed class CustomScrollView : StatefulComponent
 
     public override VisualNode Build(ComponentContext context)
     {
-        var laid = LayOut(_offset, Viewport());
+        var sliverContext = new SliverContext(context.Theme);
+        _sliverContext = sliverContext;
+        var laid = LayOut(_offset, Viewport(), sliverContext);
         var built = new List<SliverGeometry>();
         foreach (var sliver in laid) built.Add(sliver.Geometry);
         _built = built;
 
-        // One sliver is the scroll view's content as it stands; several are stacked along the axis in order.
+        // Several slivers are stacked in the sequence's column. One is the view's content as it stands, so a list keeps
+        // the one node it always had, unless what it built is a header: a header is held by the node that holds it, and
+        // the view's own content is held by nothing. A lone header that was the content was never given the fraction it
+        // has collapsed by on Photon (its pin reads what the content holds, never the content), while the web publishes
+        // it from where the header is drawn. Measured in a browser: a pinned header that is the whole content has no room
+        // to move, with the column or without it, so what the column settles is that both targets agree.
         VisualNode content;
-        if (Slivers.Count == 1) content = Slivers[0].Build(laid[0].Constraints);
+        if (Slivers.Count == 1)
+        {
+            var lone = Slivers[0].Build(laid[0].Constraints, sliverContext);
+            if (lone is Pinned)
+            {
+                var holder = SliverSequence.Holder();
+                holder.Add(lone);
+                content = holder;
+            }
+            else
+            {
+                content = lone;
+            }
+        }
         else
         {
-            var stacked = new Column { Width = SizeValue.Fill };
-            for (var i = 0; i < Slivers.Count; i++)
-                stacked.Add(Slivers[i].Build(laid[i].Constraints));
-            content = stacked;
+            content = _sequence.Build(laid, sliverContext);
         }
 
         return new ScrollView(content)

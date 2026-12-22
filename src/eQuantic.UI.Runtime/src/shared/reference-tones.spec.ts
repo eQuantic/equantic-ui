@@ -26,7 +26,7 @@ const token = (written: string): ColorToken => {
 
 /** A token as the fixture writes it: its four legs. */
 const written = (t: ColorToken): string =>
-  [t.light, t.dark, t.moreLight ?? t.light, t.moreDark ?? t.dark]
+  [t.light, t.dark, t.moreLight, t.moreDark]
     .map((c) => '#' + [c.r, c.g, c.b, c.a].map((v) => v.toString(16).padStart(2, '0')).join(''))
     .join(' ');
 
