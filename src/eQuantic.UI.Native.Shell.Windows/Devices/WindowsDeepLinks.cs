@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Runtime.InteropServices;
 using eQuantic.UI.Native.Hosting;
 using eQuantic.UI.Primitives;
 using Microsoft.Win32;
@@ -19,11 +20,19 @@ namespace eQuantic.UI.Native.Shell.Windows;
 /// every platform feeds, which decides what a launch URL is and who hears the later ones.</item>
 /// <item>FORWARDING — an app already running has a window of a known class; the new process hands
 /// the URL to it with <c>WM_COPYDATA</c> and exits, so a link never opens a second window over the
-/// one the person is looking at.</item>
+/// one the person is looking at. A window that does not answer is waited for
+/// <see cref="HandOverLimit"/> and no longer.</item>
 /// </list>
 /// </summary>
 public static class WindowsDeepLinks
 {
+    /// <summary>
+    /// How long a starting process waits for the running window to take its link: the five seconds after which Windows
+    /// itself calls a window that takes no messages hung. A window that is only busy is waited for as long as Windows
+    /// waits for it, and a person who opened a link never waits longer than that for a window (#2734).
+    /// </summary>
+    internal static readonly TimeSpan HandOverLimit = TimeSpan.FromSeconds(5);
+
     private static readonly object Gate = new();
     private static DeepLinkRelay? _relay;
 
@@ -94,7 +103,12 @@ public static class WindowsDeepLinks
         return true;
     }
 
-    /// <summary>Hands the URL to an already-running instance. True when one took it.</summary>
+    /// <summary>
+    /// Hands the URL to an already-running instance. True when one took it. A window that Windows calls hung is given up
+    /// on at once, and one that does not answer after <see cref="HandOverLimit"/>: Windows then takes the message back
+    /// from a window that had not received it, so a link given up on is opened once, by the caller. The reason goes to the
+    /// log, without the URL, which may carry what a sign-in answered.
+    /// </summary>
     public static unsafe bool ForwardToRunningInstance(string className, Uri url)
     {
         var target = FindWindowW(className, null);
@@ -108,8 +122,16 @@ public static class WindowsDeepLinks
                 Size = (uint)((text.Length + 1) * sizeof(char)),
                 Bytes = (IntPtr)characters,
             };
-            return SendMessageW(target, WM_COPYDATA, 0, (nint)(&data)) != 0;
+            if (SendMessageTimeoutW(target, WM_COPYDATA, 0, (nint)(&data), SMTO_ABORTIFHUNG,
+                    (uint)HandOverLimit.TotalMilliseconds, out var took) != 0)
+                return took != 0;
         }
+        // Windows says 0 as well as ERROR_TIMEOUT for a window that did not answer.
+        var error = Marshal.GetLastPInvokeError();
+        Console.WriteLine(error is 0 or ERROR_TIMEOUT
+            ? "[photon] the window already open does not answer, so the link opens in a window of its own"
+            : $"[photon] Windows did not hand the link to the window already open (error {error}), so it opens in a window of its own");
+        return false;
     }
 
     /// <summary>

@@ -1130,6 +1130,9 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
                 if (data->Bytes != IntPtr.Zero && data->Size >= sizeof(char))
                 {
                     var text = new string((char*)data->Bytes, 0, (int)(data->Size / sizeof(char)));
+                    // Answered before the app hears it. The process that sent it waits for this answer, for a while: an app
+                    // that is slow with a link it took would be opened a second time, with the same link (#2734).
+                    ReplyMessage(1);
                     OnCopyData?.Invoke(text.TrimEnd('\0'));
                 }
                 return 1;
