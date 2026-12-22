@@ -86,12 +86,20 @@ public readonly record struct SizeValue(SizeKind Kind, float Value)
     public static implicit operator SizeValue(float dp) => Fixed(dp);
 }
 
-/// <summary>Main-axis distribution (spec A2 — Around/Evenly are cut from v1: use Spacers).</summary>
+/// <summary>
+/// Main-axis distribution (spec A2 — Around/Evenly are cut from v1: use Spacers). It places what is left over, so where
+/// the children overflow the line there is nothing to place: they start at its start and run past its end, whichever
+/// member it is, and a scroller around the line reaches all of them.
+/// </summary>
 public enum MainAlign : byte
 {
+    /// <summary>The children stand at the line's start.</summary>
     Start = 0,
+    /// <summary>The children stand in the middle of the line, or at its start where they overflow it.</summary>
     Center = 1,
+    /// <summary>The children stand at the line's end, or at its start where they overflow it.</summary>
     End = 2,
+    /// <summary>The first child stands at the line's start and the last at its end, the space left shared between them.</summary>
     SpaceBetween = 3,
 }
 

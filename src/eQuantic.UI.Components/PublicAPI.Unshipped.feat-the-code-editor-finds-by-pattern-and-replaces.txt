@@ -1,4 +1,5 @@
 #nullable enable
+*REMOVED*static eQuantic.UI.Components.UI.Shortcut(eQuantic.UI.Primitives.VisualNode! child, eQuantic.UI.Primitives.KeyChord chord, System.Action! onPressed, bool focusScoped = false, bool enabled = true, string? key = null) -> eQuantic.UI.Primitives.Shortcut!
 *REMOVED*eQuantic.UI.Components.CodeEditor.Search.get -> string?
 *REMOVED*eQuantic.UI.Components.CodeEditor.SearchMatchCase.get -> bool
 *REMOVED*eQuantic.UI.Components.CodeEditor.SearchMatchCase.set -> void
