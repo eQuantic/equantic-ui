@@ -91,6 +91,13 @@ style of its own fail unless their family's file under
 `tests/eQuantic.UI.Web.Tests/Coverage/catalog-customization/` lists them with a reason, and that list
 only shrinks. The design, and why each rule beat its alternative, is #1546's OpenSpec change.
 
+The component must also be DRAWN by its slot: `CatalogLookTests` draws the catalog under a theme and under the
+same theme with every slot member moved, and fails on a look that does not move (a type role, a colour of the
+foundation or a distance the component writes beside its slot), on a slot member that moves nothing and on a
+component that draws no look, unless their family's file under
+`tests/eQuantic.UI.Native.Engine.Tests/Coverage/catalog-look/` lists it with the slice that moves it or `kept:` and
+why. That list only shrinks too (#2567, the first slice of #2452).
+
 ### What the developer's csproj says
 
 `<Project Sdk="eQuantic.UI.Sdk">` and nothing else. No `PackageReference` — the SDK adds
