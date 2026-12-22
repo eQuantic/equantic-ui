@@ -167,6 +167,10 @@ describe('a replacement read by .NET’s rules', () => {
     expect(Regex.replace(input, pattern, replacement)).toBe(expected);
   });
 
+  it('reads the whole match as nothing while it is matched, under ECMAScript', () => {
+    expect(Regex.replace('a\0a', '\\k<0>a', '-', ECMASCRIPT)).toBe('-\0-');
+  });
+
   it('reads the longest group number under ECMAScript', () => {
     expect(Regex.replace('ab', '(a)', '[$10]', ECMASCRIPT)).toBe('[a0]b');
   });

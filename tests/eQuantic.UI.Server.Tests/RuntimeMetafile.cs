@@ -73,10 +73,14 @@ internal sealed class RuntimeMetafile
         var reached = _outputImports.Keys.Where(output => !output.StartsWith("./chunks/", StringComparison.Ordinal))
             .ToDictionary(entry => entry, entry => Closure(entry).ToHashSet(StringComparer.Ordinal), StringComparer.Ordinal);
         reached.Should().ContainKey(CoreOutput, "the metafile holds the core's output");
+        string Importers(string output, bool asked) => string.Join(' ', reached
+            .Where(entry => entries.Contains(entry.Key) == asked && entry.Value.Contains(output))
+            .Select(entry => entry.Key).Order(StringComparer.Ordinal));
+
+        // The same entries but for those asked about, which reach one of the outputs and not another.
         return reached[CoreOutput].Where(output => output != CoreOutput)
-            .GroupBy(output => string.Join(' ', reached.Where(entry => !entries.Contains(entry.Key) && entry.Value.Contains(output))
-                .Select(entry => entry.Key).Order(StringComparer.Ordinal)), StringComparer.Ordinal)
-            .Where(group => group.Count() > 1)
+            .GroupBy(output => Importers(output, asked: false), StringComparer.Ordinal)
+            .Where(group => group.Select(output => Importers(output, asked: true)).Distinct(StringComparer.Ordinal).Count() > 1)
             .Select(group => string.Join(" and ", group.Order(StringComparer.Ordinal)))
             .Order(StringComparer.Ordinal).ToList();
     }

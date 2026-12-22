@@ -93,13 +93,15 @@ public class RegexStrategy : ConversionStrategyBase
     {
         null => "this member",
         IPropertySymbol { Name: "Captures" } => "the captures of a repeated group, which the browser's engine does not keep",
-        IPropertySymbol { Name: "MatchTimeout" or "InfiniteMatchTimeout" } => "the match timeout, which the browser cannot enforce",
+        IPropertySymbol { Name: "MatchTimeout" } or IFieldSymbol { Name: "InfiniteMatchTimeout" } =>
+            "the match timeout, which the browser cannot enforce",
         IPropertySymbol { Name: "CacheSize" } => "the cache's size",
         IPropertySymbol { Name: "IsReadOnly" or "IsSynchronized" or "SyncRoot" } => "a collection's synchronization",
         IMethodSymbol { Name: "EnumerateMatches" or "EnumerateSplits" or "ValueMatch" } =>
             "a match over a span, which JavaScript does not have",
         IMethodSymbol { Name: "Synchronized" or "CopyTo" or "CompileToAssembly" or "TryGetValue" } =>
             $"{symbol.ContainingType.Name}.{symbol.Name}",
+        IPropertySymbol { Type.Name: "ReadOnlySpan" } => "a span, which JavaScript does not have",
         IMethodSymbol method when method.Parameters.Any(parameter => parameter.Type.Name is "ReadOnlySpan" or "Span") =>
             "a span, which JavaScript does not have",
         _ => null,

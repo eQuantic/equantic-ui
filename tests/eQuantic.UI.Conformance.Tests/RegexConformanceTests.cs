@@ -66,6 +66,19 @@ public class RegexConformanceTests
                 RegexOptions.ECMAScript | RegexOptions.IgnoreCase).Select(m => m.Index));
             """);
 
+    /// <summary>Under ECMAScript a backreference to the whole match, which is not closed while it is matched, reads as
+    /// nothing. The browser's <c>\0</c>, which it was written as, is the character NUL.</summary>
+    [SkippableTheory]
+    [InlineData(@"\k<0>")]
+    [InlineData(@"\<0>")]
+    [InlineData(@"\k'0'a")]
+    [InlineData(@"(a\k<0>)+")]
+    public void ABackreferenceToTheWholeMatch_ReadsAsNothing(string pattern) =>
+        Same($"""
+            return string.Join(" ", Regex.Matches("a\0aa", {Literal(pattern)}, RegexOptions.ECMAScript)
+                .Select(m => m.Index + ":" + m.Length));
+            """);
+
     [SkippableFact]
     public void TheGroups_AreNumberedAsDotNetNumbersThem() =>
         Same("""

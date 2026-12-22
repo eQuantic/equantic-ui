@@ -1237,8 +1237,11 @@ function write(root: Node): Written {
         else quantifier = `{${node.min},${max}}`;
         return body + quantifier + (node.lazy ? '?' : '');
       }
-      case 'backreference':
-        return `(?:\\${groups.get(node.number) ?? 0})`;
+      case 'backreference': {
+        // The whole match, which ECMAScript's `\k<0>` names, is not closed while it is matched and reads as nothing.
+        const index = groups.get(node.number);
+        return index === undefined ? '(?:)' : `(?:\\${index})`;
+      }
       case 'anchor':
         switch (node.which) {
           case 'start':
