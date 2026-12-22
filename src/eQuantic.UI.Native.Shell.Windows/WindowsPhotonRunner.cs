@@ -109,7 +109,7 @@ public sealed class WindowsPhotonRunner : IPhotonRunner
     /// reference backend to a PNG — what a CI screenshot step or a fidelity pass against a design
     /// handoff looks at. Motion is given time to settle so entrances don't smear the frame.
     /// </summary>
-    private static void RenderScreenshot(PhotonApplication app, string path)
+    internal static void RenderScreenshot(PhotonApplication app, string path)
     {
         var options = app.Options;
         using var textService = new DirectWriteTextService();
@@ -130,6 +130,10 @@ public sealed class WindowsPhotonRunner : IPhotonRunner
         // seeding is the whole of it.
         (app.Services.GetService(typeof(IThemeController)) as PhotonThemeController)?.Attach(mode, _ => { });
 
+        // What the window also tells its host and a picture does not: a clipboard and how the wheel eases, since nobody
+        // presses or turns anything here and a build's run reads nobody's clipboard; the scale of a screen, since the
+        // picture is one pixel to a dp; and that its frames are recycled, which saves a live app memory and draws nothing.
+        var insets = WindowInsets.Of(options.Chrome);
         var host = new PhotonHost(app.Root(), app.Theme,
             settings, options.Width, options.Height, textService)
         {
@@ -137,8 +141,12 @@ public sealed class WindowsPhotonRunner : IPhotonRunner
             ImageLoader = imageLoader,
             IconRasterizer = iconRasterizer,
             Density = Density.Compact,
+            SafeAreaInsets = insets.SafeArea,
+            WindowControlsInsets = insets.Controls,
         };
         app.ArmBoundary(host.Boundary);
+        // A culture the app applies while it starts is what the later frames draw, as in the window.
+        (app.Services.GetService(typeof(PhotonCultureController)) as PhotonCultureController)?.Attach(host.Invalidate);
 
         var width = (int)options.Width;
         var height = (int)options.Height;

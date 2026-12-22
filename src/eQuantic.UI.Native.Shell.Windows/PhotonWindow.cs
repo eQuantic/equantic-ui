@@ -31,14 +31,6 @@ namespace eQuantic.UI.Native.Shell.Windows;
 /// </summary>
 public sealed unsafe class PhotonWindow : PointerHold.ISystem
 {
-    /// <summary>How tall the strip the window controls sit in is, under <see cref="WindowChrome.Unified"/>
-    /// — Windows 11's own caption height. Reported as a top safe-area inset, so an app insets its own
-    /// toolbar the same way it insets under a phone's notch.</summary>
-    private const float TitleBarHeight = 32;
-
-    /// <summary>Windows 11 draws its caption buttons 46 wide; ours match, so muscle memory does.</summary>
-    private const float CaptionButtonWidth = 46;
-
     private const nuint LiveResizeTimer = 1;
 
     /// <summary>The person changed their text size: <see cref="WindowsSettings"/> hears it on a thread of the system's
@@ -252,6 +244,7 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
         var textService = new DirectWriteTextService();
         var iconRasterizer = new Direct2DIconRasterizer();
         var imageLoader = new WicImageLoader();
+        var insets = WindowInsets.Of(_chrome);
         _host = new PhotonHost(root, theme, settings, _clientWidth / _scale, _clientHeight / _scale, textService,
             boundary: _boundary)
         {
@@ -263,14 +256,8 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
             Density = Density.Compact,
             SmoothScroll = _smoothScroll,
             Clipboard = new WindowsClipboard(),
-            // Whatever the system kept for itself is a safe area, exactly as a phone's notch is.
-            SafeAreaInsets = _chrome == WindowChrome.Unified ? new EdgeInsets(0, TitleBarHeight, 0, 0) : default,
-            // And WHERE in that strip the controls sit — the three caption buttons at the END. A
-            // toolbar that is the title bar asks for SafeEdges.WindowControls and keeps clear of
-            // them; on a Mac the same node keeps clear of the traffic lights at the start.
-            WindowControlsInsets = _chrome == WindowChrome.Unified
-                ? new EdgeInsets(0, TitleBarHeight, 3 * CaptionButtonWidth, 0)
-                : default,
+            SafeAreaInsets = insets.SafeArea,
+            WindowControlsInsets = insets.Controls,
             TextRasterizer = textService,
             ImageLoader = imageLoader,
             IconRasterizer = iconRasterizer,
@@ -608,8 +595,8 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
         for (var index = 0; index < buttons.Length; index++)
         {
             var code = buttons[index];
-            var x = widthDp - (buttons.Length - index) * CaptionButtonWidth;
-            var bounds = new Rect(x, 0, CaptionButtonWidth, TitleBarHeight);
+            var x = widthDp - (buttons.Length - index) * WindowInsets.CaptionButtonWidth;
+            var bounds = new Rect(x, 0, WindowInsets.CaptionButtonWidth, WindowInsets.TitleBarHeight);
             var glyph = ink;
             if (_hoveredCaption == code)
             {
@@ -652,8 +639,8 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
     /// <summary>Which caption button a client-space point (device pixels) is over, or 0.</summary>
     private nint CaptionButtonAt(int x, int y)
     {
-        if (_chrome != WindowChrome.Unified || y < 0 || y >= TitleBarHeight * _scale) return 0;
-        var fromRight = (_clientWidth - x) / (CaptionButtonWidth * _scale);
+        if (_chrome != WindowChrome.Unified || y < 0 || y >= WindowInsets.TitleBarHeight * _scale) return 0;
+        var fromRight = (_clientWidth - x) / (WindowInsets.CaptionButtonWidth * _scale);
         if (fromRight < 0) return 0;
         return (int)fromRight switch
         {
@@ -784,7 +771,7 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
                 var frame = FrameThickness();
                 if (_resizable && !IsZoomed(hwnd) && point.Y < frame)
                     return point.X < frame ? HTTOPLEFT : point.X >= _clientWidth - frame ? HTTOPRIGHT : HTTOP;
-                if (point.Y < TitleBarHeight * _scale)
+                if (point.Y < WindowInsets.TitleBarHeight * _scale)
                 {
                     var button = CaptionButtonAt(point.X, point.Y);
                     if (button != 0) return button;
@@ -1130,6 +1117,9 @@ public sealed unsafe class PhotonWindow : PointerHold.ISystem
                 if (data->Bytes != IntPtr.Zero && data->Size >= sizeof(char))
                 {
                     var text = new string((char*)data->Bytes, 0, (int)(data->Size / sizeof(char)));
+                    // Answered before the app hears it. The process that sent it waits for this answer, for a while: an app
+                    // that is slow with a link it took would be opened a second time, with the same link (#2734).
+                    ReplyMessage(1);
                     OnCopyData?.Invoke(text.TrimEnd('\0'));
                 }
                 return 1;
