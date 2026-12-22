@@ -13,6 +13,7 @@
  * then, or to the percentage it states where the child fills, and neither is a size, so nothing is reported.
  */
 
+import { reportUncaught } from './after-write';
 import type { Element as Position } from './components/Element';
 import { DISPOSABLE, nodeStateFor, type NodeState } from './node-states';
 import { Size } from './value-types';
@@ -159,7 +160,8 @@ export function declareMeasured(position: Position, onChanged: ((size: Size) => 
   return id;
 }
 
-/** Attaches what the pass declared, once it is written, and reads the size of each element it newly watches. */
+/** Attaches what the pass declared, once it is written, and reads the size of each element it newly watches. A callback
+ * that throws costs its own report alone. */
 export function commitMeasured(): void {
   releaseDetachedMeasured();
   if (declared.size === 0) return;
@@ -168,7 +170,11 @@ export function commitMeasured(): void {
       const state = declared.get(element.getAttribute('data-eq-measured') ?? '');
       if (!state) continue;
       if (state.view !== element) state.watch(element);
-      state.report();
+      try {
+        state.report();
+      } catch (error) {
+        reportUncaught(error);
+      }
     }
   }
   declared.clear();

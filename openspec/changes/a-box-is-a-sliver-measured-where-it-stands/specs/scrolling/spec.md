@@ -199,7 +199,9 @@ states none, the default, SHALL take no correction. A
 scroll in flight SHALL go on, its destination moved by the same amount. The offset it goes to SHALL be reported through
 `OnScrolled` and clamped to what the content can scroll, and what the clamp refuses SHALL be let go: it moves nothing with
 a later change, nor under a finger that is scrolling the view. When content that shrank has pulled the view back to its end
-since the view was last heard, the change SHALL be counted from where the view stood before that.
+since the view was last heard, the change SHALL be counted from where the view stood before that. A finger that scrolls
+the view SHALL move it from where it stands, whether it pressed before the end came nearer, between that and the
+correction, or after both.
 
 #### Scenario: A correction once
 
@@ -227,6 +229,12 @@ since the view was last heard, the change SHALL be counted from where the view s
 - **WHEN** a finger rests on a view on Photon that stands at its end, 2800 points, a correction of 50 arrives that the end
   refuses, and the finger drags the content down by 30
 - **THEN** it stands at 2770
+
+#### Scenario: A finger that presses between the end coming nearer and the correction
+
+- **WHEN** a view on Photon stands at its end, 2800 points, its content shrinks by 200 so it is pulled back to 2600, a finger
+  presses it, a correction of -200 arrives with the next build, and the finger drags the content down by 30
+- **THEN** it stands at 2570
 
 #### Scenario: A correction after the end came nearer
 

@@ -241,6 +241,61 @@ public class ScrollOffsetCorrectionTests
         view.Reported.Should().Be(dragged, "the finger went down 30, and the content with it");
     }
 
+    /// <summary>
+    /// An end that came nearer pulls the view back in one frame, and the correction comes in the next. A finger may press
+    /// or move in between, and either way the view follows it from where it stands: it goes down 30, then 10 more.
+    /// </summary>
+    [Theory]
+    [InlineData(2800, -200, true, false)]
+    [InlineData(2800, -200, true, true)]
+    [InlineData(2800, -200, false, true)]
+    // 100 went below the view and 100 above it, so its end took more than the correction asks for.
+    [InlineData(2750, -100, false, true)]
+    [InlineData(2750, -100, false, false)]
+    // All 200 went below the view, and no correction comes.
+    [InlineData(2800, 0, false, true)]
+    public void AFingerInTheFrameOfTheCut_MovesTheViewFromWhereItStands(float from, float correction, bool pressesAfterTheCut,
+        bool movesBeforeTheCorrection)
+    {
+        var view = new Corrected();
+        var host = Open(view);
+        host.ScrollBy(Width / 2, Height / 2, 0, from - 1000).Should().BeTrue();
+        host.RenderFrame(new DisplayListBuilder(), 16);
+        if (!pressesAfterTheCut) host.PressDown(Width / 2, 50, kind: PointerKind.Touch);
+
+        view.Resize(2800);
+        host.RenderFrame(new DisplayListBuilder(), 32);
+        view.Reported.Should().Be(2600, "the content ends there now");
+        if (pressesAfterTheCut) host.PressDown(Width / 2, 50, kind: PointerKind.Touch);
+
+        if (movesBeforeTheCorrection) host.PointerMove(Width / 2, 80, PointerKind.Touch);
+        view.Correct(correction);
+        host.RenderFrame(new DisplayListBuilder(), 48);
+        if (!movesBeforeTheCorrection) host.PointerMove(Width / 2, 80, PointerKind.Touch);
+        host.RenderFrame(new DisplayListBuilder(), 64);
+        view.Reported.Should().Be(2570, "the finger went down 30, and the content with it");
+
+        host.PointerMove(Width / 2, 90, PointerKind.Touch);
+        host.RenderFrame(new DisplayListBuilder(), 80);
+        view.Reported.Should().Be(2560);
+    }
+
+    /// <summary>A view that left its end since is over content that has already moved: what the end took answers for the
+    /// shrink above the view alone, and never for more.</summary>
+    [Fact]
+    public void ACorrectionAfterTheViewLeftItsNewEnd_GivesBackNoMoreThanTheShrink()
+    {
+        var view = new Corrected();
+        var host = Open(view);
+        host.ScrollBy(Width / 2, Height / 2, 0, 1750).Should().BeTrue();
+        view.Resize(2800);
+        host.RenderFrame(new DisplayListBuilder());
+
+        host.ScrollBy(Width / 2, Height / 2, 0, -500).Should().BeTrue();
+
+        After(host, view, -100).Should().Be(2100);
+    }
+
     [Fact]
     public void AGlideGoesOn_ItsDestinationMovedByTheSameAmount()
     {

@@ -23,8 +23,8 @@ internal sealed class ScrollState : IDisposable
     /// view stated one.</summary>
     public float? CorrectionSeen;
 
-    /// <summary>What the changes of that total have moved the view by, without what an end of the content refused: a
-    /// finger's scroll, counted from its press, goes on from there.</summary>
+    /// <summary>What the content has moved the view by: the changes of that total, without what an end refused, and what
+    /// an end that came nearer took. A finger's scroll, counted from its press, goes on from there.</summary>
     public float Corrected;
 
     /// <summary>What was added to <see cref="Corrected"/> since the view was last painted, which the range of the
@@ -66,14 +66,14 @@ internal sealed class ScrollState : IDisposable
         var change = total - (CorrectionSeen ?? total);
         CorrectionSeen = total;
         if (change == 0) return;
-        var from = (Offset ?? standing) + Cut;
+        var was = Offset ?? standing;
         // Kept as asked past the far end and clamped where it is read, as a request is: the frame's measures may be
         // provisional. Before the start there is nothing to wait for.
-        var to = MathF.Max(0, from + change);
+        var to = MathF.Max(0, was + GivenBack(Cut, was, change) + change);
         Offset = to;
-        Corrected += to - from;
-        CorrectionPending += to - from;
-        if (Target is { } target) Target = MathF.Max(0, target + TargetCut + change);
+        Corrected += to - was;
+        CorrectionPending += to - was;
+        if (Target is { } target) Target = MathF.Max(0, target + GivenBack(TargetCut, target, change) + change);
         Cut = TargetCut = 0;
     }
 
@@ -89,6 +89,7 @@ internal sealed class ScrollState : IDisposable
         Corrected -= refused;
         CorrectionPending = 0;
         Cut = CutFrom(asked - refused, standing);
+        Corrected -= Cut;
         if (Offset is not null) Offset = standing;
 
         TargetCut = 0;
@@ -105,6 +106,14 @@ internal sealed class ScrollState : IDisposable
     /// <summary>How much of the way from <paramref name="asked"/> back to <paramref name="standing"/> is the content's
     /// doing: past the end it had before, the app asked for more than there was, and nothing was cut.</summary>
     private float CutFrom(float asked, float standing) => MathF.Max(0, MathF.Min(asked, Range) - standing);
+
+    /// <summary>
+    /// How much of a <paramref name="cut"/> the next correction starts from, for a view or a destination now at
+    /// <paramref name="at"/>. All of it while that is still the end, whose content may have grown again since. Once a
+    /// finger, a wheel or a key took it from there, it stands where they put it over content that has already moved, so
+    /// the cut only makes up for the shrink it came with.
+    /// </summary>
+    private float GivenBack(float cut, float at, float change) => at < Range ? Math.Clamp(-change, 0, cut) : cut;
 
     /// <summary>The position left the tree.</summary>
     public void Dispose() => Released = true;

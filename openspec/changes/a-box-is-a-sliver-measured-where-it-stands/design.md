@@ -238,7 +238,11 @@ under one pixel (measured below), without which an animated box of short steps w
 
 A finger's scroll on Photon is counted from its press, so a correction moves that start too, by what it moved the VIEW and
 not by what the total says: with the refused part in it, a finger at the end dragged through that many points before
-anything moved. `ScrollClock.CorrectedOf` is that count, kept beside the offset it belongs to.
+anything moved. `ScrollClock.CorrectedOf` is that count, kept beside the offset it belongs to. What an end that came nearer
+took is in it from the frame that took it, and the correction that follows adds only what it still moves. With the whole
+correction added there, a finger that pressed between the two frames was moved by the shrink again, 230 points for a drag
+of 30. A drag in that frame keeps what the end took, so the correction is not counted twice either, and once a view has left
+its end that part makes up for the shrink above it and for nothing more.
 
 **The total is a `float?`, and null is a view that takes none.** With a `float`, 0 said both "nothing has grown yet" and
 "never asked". A plain view in the browser then declared nothing until its first correction, so nobody had heard where it

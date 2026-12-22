@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Browser, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -407,6 +407,15 @@ test.describe('a note of wrapped text above a grid, beside a scrollbar that take
   /** Opens the page with a 15 px scrollbar and the note's first line a paragraph that wraps, in a scroller 680 wide. */
   async function wrapped(playwright: typeof import('@playwright/test'), baseURL: string | undefined) {
     const browser = await playwright.chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+    try {
+      return { browser, ...(await prepared(browser, baseURL)) };
+    } catch (error) {
+      await browser.close();
+      throw error;
+    }
+  }
+
+  async function prepared(browser: Browser, baseURL: string | undefined) {
     const page = await (await browser.newContext({ baseURL, bypassCSP: true })).newPage();
     const problems = watch(page);
     await visit(page);
@@ -426,7 +435,7 @@ test.describe('a note of wrapped text above a grid, beside a scrollbar that take
       // The line stands in a box of a fixed height, which the paragraph is let out of.
       line.parentElement!.style.height = 'auto';
     }, PARAGRAPH);
-    return { browser, page, problems };
+    return { page, problems };
   }
 
   test('where the bar comes and goes with the content, it settles and writes nothing after', async ({ playwright, baseURL }) => {

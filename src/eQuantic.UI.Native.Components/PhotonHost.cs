@@ -572,8 +572,8 @@ public sealed partial class PhotonHost
     /// the slop along the view's own axis — so a tap inside a list is still a tap, and a sideways
     /// swipe never scrolls a vertical list. It holds the view's position, which keeps the offset: a
     /// view that leaves under the finger takes the gesture with it, rather than handing it to the
-    /// next view drawn at its place. Its offset and its end are those of the press, and so is what the view's
-    /// <see cref="ScrollView.OffsetCorrection"/> had moved it by: what it moved it by since moves both
+    /// next view drawn at its place. Its offset and its end are those of the press, and so is what its content had
+    /// moved the view by (<see cref="ScrollClock.CorrectedOf"/>): what it moved it by since moves both
     /// (<see cref="CorrectedSince"/>).
     /// </summary>
     private (Element Element, ScrollAxis Axis, float MaxOffset, float Start, float FromOffset,
@@ -585,12 +585,12 @@ public sealed partial class PhotonHost
     private (Element Element, ScrollAxis Axis, float MaxOffset, float Start, float FromOffset,
         float LastAt, float LastTimeMs, float Velocity, bool Active, Matrix2D? Space, float Corrected)? _panBeside;
 
-    /// <summary>What the view's corrections moved it by since a finger took it, when they had moved it by
+    /// <summary>What its content moved the view by since a finger took it, when it had moved it by
     /// <paramref name="atPress"/>: a scroll counted from the press goes on from where that left the view.</summary>
     private static float CorrectedSince(Element view, float atPress) => ScrollClock.CorrectedOf(view) - atPress;
 
-    /// <summary>Where the content of a view a finger took ends now: the end at the press, moved by what its corrections
-    /// moved the view by since.</summary>
+    /// <summary>Where the content of a view a finger took ends now: the end at the press, moved by what the content moved
+    /// the view by since.</summary>
     private static float EndOf(Element view, float atPress, float correctedAtPress) =>
         atPress + CorrectedSince(view, correctedAtPress);
 

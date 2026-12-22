@@ -42,9 +42,9 @@ public sealed class ScrollClock
     /// never did, or there is no view there.</summary>
     public static float? OffsetOf(Element? at) => NodeStates.Find<ScrollState>(at)?.Offset;
 
-    /// <summary>What the corrections of the view at <paramref name="at"/> (<see cref="ScrollView.OffsetCorrection"/>) have
-    /// moved it by so far, without what an end of its content refused, or 0 while there were none. The host counts a
-    /// finger's scroll from its press, and moves that start by what this grew by since.</summary>
+    /// <summary>What its content has moved the view at <paramref name="at"/> by so far: its corrections
+    /// (<see cref="ScrollView.OffsetCorrection"/>), without what an end refused, and what an end that came nearer took. The
+    /// host counts a finger's scroll from its press, and moves that start by what this changed by since.</summary>
     public static float CorrectedOf(Element? at) => NodeStates.Find<ScrollState>(at)?.Corrected ?? 0;
 
     /// <summary>
@@ -76,8 +76,6 @@ public sealed class ScrollClock
         if (view.Offset is { } current && current == next) return false;
         view.Offset = next;
         view.Target = null;
-        // Where the caller says, whatever an end that came nearer had taken.
-        view.Cut = 0;
         return true;
     }
 

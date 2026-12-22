@@ -340,6 +340,29 @@ describe('Measured reports the size its child was laid out at', () => {
     expect(observers[1].target).toBe(next);
   });
 
+  it('a callback that throws costs its own report, and the next box still hears its size', () => {
+    const reported = vi.fn();
+    vi.stubGlobal('reportError', reported);
+    const seen: [number, number][] = [];
+    const refused = new Error('the app threw');
+    const column = {
+      nodeKind: 'column',
+      children: [measured(() => { throw refused; }), measured(sizes(seen))],
+    } as unknown as VisualNodeValue;
+    const lowered = rendersOfOnePage()(() => lowerVisualNode(column, context()));
+    for (const child of lowered.children) {
+      const element = document.createElement('div');
+      document.body.append(element);
+      computed.set(element, { width: '200px', height: '100px' });
+      mark(element, child);
+    }
+
+    commitMeasured();
+
+    expect(seen).toEqual([[200, 100]]);
+    expect(reported).toHaveBeenCalledExactlyOnceWith(refused);
+  });
+
   it('lets go of an element that left the document', () => {
     const { element, write } = page();
     computed.set(element, { width: '200px', height: '100px' });
