@@ -18,7 +18,7 @@ public sealed class StockList : StatefulComponent
                 Button("Reverse", onPressed: () => SetState(() => _items = [.. _items.AsEnumerable().Reverse()])),
                 Button("Remove the first", onPressed: () => SetState(() => _items = [.. _items.Skip(1)])),
                 Button("Add screws first", onPressed: () => SetState(() => _items = ["Screws", .. _items])),
-                Button("Pick the last", onPressed: () => SetState(() => _picked = _items[^1])),
+                Button("Pick the last", onPressed: () => SetState(() => _picked = _items.LastOrDefault() ?? _picked)),
             ]),
             Row(gap: Space.S6, children: [
                 Column(gap: Space.S1, children: [

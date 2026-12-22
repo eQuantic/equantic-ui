@@ -80,6 +80,25 @@ class Watch extends StatelessComponent {
   }
 }
 
+/** A row told from another by arguments the document never carries. */
+class Priced extends StatelessComponent {
+  static $typeId = 'App.Priced';
+  static $hydration = { price: 'declared', circular: 'declared' } as const;
+  static $handed = ['product', 'circular'];
+  price = 0;
+
+  constructor(
+    public product: { name: string } | null,
+    public circular: object | null = null,
+  ) {
+    super();
+  }
+
+  build(): VisualNodeValue {
+    return node(new Text(`${this.price};`));
+  }
+}
+
 /** A page of one button and what `body` builds from what the page holds now. */
 class Page<T> extends StatefulComponent {
   static $typeId = 'App.Page';
@@ -124,6 +143,7 @@ describe('what the server loaded stays with its component', () => {
   beforeEach(() => {
     document.body.innerHTML = '';
     resetComponentKeys();
+    drawn = () => node(new Text(''));
     win.__INITIAL_STATE__ = { ...rows('App.Quote'), ...rows('App.HeldQuote') };
   });
 
@@ -301,23 +321,6 @@ describe('what the server loaded stays with its component', () => {
   });
 
   it('tells two rows apart by an argument that never crosses, and by one no text can say', async () => {
-    class Priced extends StatelessComponent {
-      static $typeId = 'App.Priced';
-      static $hydration = { price: 'declared', circular: 'declared' } as const;
-      static $handed = ['product', 'circular'];
-      price = 0;
-
-      constructor(
-        public product: { name: string } | null,
-        public circular: object | null = null,
-      ) {
-        super();
-      }
-
-      build(): VisualNodeValue {
-        return node(new Text(`${this.price};`));
-      }
-    }
     const loop = () => {
       const made: Record<string, unknown> = {};
       made.self = made;
@@ -330,6 +333,9 @@ describe('what the server loaded stays with its component', () => {
     win.__INITIAL_STATE__ = { 'r0/App.Priced@1.0': { price: 10 } };
     expect(await shown([one], (list) => list.map((c) => new Priced(null, c)), () => [one, two])).toEqual(['10;', '10;0;']);
   });
+
+  /** What the page under the layout draws. */
+  let drawn: () => VisualNodeValue;
 
   /** A layout over a list it keeps, which each step changes or navigates under. */
   async function framed(make: (symbols: string[]) => UiComponent[], ...steps: (string[] | Record<string, Record<string, unknown>>)[]) {
@@ -351,7 +357,7 @@ describe('what the server loaded stays with its component', () => {
       static $typeId = 'App.Home';
 
       build(): VisualNodeValue {
-        return node(new Text(''));
+        return drawn();
       }
     }
     const container = document.createElement('div');
@@ -389,6 +395,86 @@ describe('what the server loaded stays with its component', () => {
       'beta=21;acme=11;',
       'acme=11;beta=21;',
       'acme=12;beta=22;',
+    ]);
+  });
+
+  /** A row as a step names it: `key:symbol`, or the symbol alone, which is its key then, and a star where it is chosen. */
+  const named = (symbols: string[]) =>
+    symbols.map((row) => {
+      const [key, symbol = key] = row.replace('*', '').split(':');
+      return keyed(new Quote(symbol, row.endsWith('*')), key);
+    });
+
+  it.each([
+    ['with a key', named],
+    ['without one', (rows: string[]) => named(rows).map((row) => keyed(row, null))],
+  ])('stays with its row where a navigation draws another one at its place, %s', async (_, make) => {
+    const others = { 'r0/App.Quote@0.0.0': { symbol: 'zeta', price: 5 } };
+
+    expect(await framed(make, ['acme'], others)).toEqual(['acme=10;beta=20;', 'acme=10;', 'acme=10;']);
+  });
+
+  it.each([
+    ['with a key', named],
+    ['without one', (rows: string[]) => named(rows).map((row) => keyed(row, null))],
+  ])('is replaced by a navigation beside an argument the layout had changed, %s', async (_, make) => {
+    const unmarked = {
+      'r0/App.Quote@0.0.0': { symbol: 'acme', price: 11, chosen: false },
+      'r0/App.Quote@0.0.1': { symbol: 'beta', price: 21, chosen: false },
+    };
+
+    expect(await framed(make, ['acme*', 'beta'], unmarked, ['acme', 'beta*'])).toEqual([
+      'acme=10;beta=20;',
+      'acme=10*;beta=20;',
+      'acme=11*;beta=21;',
+      'acme=11;beta=21*;',
+    ]);
+  });
+
+  it('is not handed by a navigation to a row of the same arguments under another key', async () => {
+    expect(await framed(named, ['twin:acme', 'acme', 'beta'], answer(11, 21))).toEqual([
+      'acme=10;beta=20;',
+      'acme=0;acme=10;beta=20;',
+      'acme=0;acme=11;beta=21;',
+    ]);
+  });
+
+  it.each([
+    ['with a key', true, ['10;20;', '0;10;20;', '0;11;21;']],
+    // The known limit of a new row with no key, which a navigation leaves as it was.
+    ['without one', false, ['10;20;', '10;10;20;', '11;11;21;']],
+  ])('is told by a navigation from a row whose argument never crosses, %s', async (_, byName, seen) => {
+    const products = new Map(['acme', 'beta', 'new'].map((name) => [name, { name }]));
+    const make = (names: string[]) => names.map((name) => keyed(new Priced(products.get(name)!), byName ? name : null));
+    const priced = (acme: number, beta: number) => ({
+      'r0/App.Priced@0.0.0': { price: acme },
+      'r0/App.Priced@0.0.1': { price: beta },
+    });
+
+    expect(await framed(make, priced(10, 20), ['new', 'acme', 'beta'], priced(11, 21))).toEqual(['0;0;', ...seen]);
+  });
+
+  it('is not taken from a row the server adds, where an argument is made anew on every build', async () => {
+    const make = (names: string[]) => names.map((name) => keyed(new Priced({ name }), name));
+    const priced = (...prices: number[]) =>
+      Object.fromEntries(prices.map((price, at) => [`r0/App.Priced@0.0.${at}`, { price }]));
+
+    expect(await framed(make, priced(10, 20), priced(11, 21, 31), ['acme', 'beta'])).toEqual(['0;0;', '10;20;', '11;21;', '11;21;']);
+  });
+
+  it('is what the page under the layout is handed at its place, though a row of the layout looks like its own', async () => {
+    drawn = () => node(keyed(new Quote('acme'), 'the page'));
+    const under = { 'r0/App.Quote@0.1.0.0': { symbol: 'acme', price: 99 } };
+
+    expect(await framed(named, under)).toEqual(['acme=10;beta=20;acme=0;', 'acme=99;beta=20;acme=99;']);
+  });
+
+  it('comes back with a row that was away while a navigation loaded it again', async () => {
+    expect(await framed(named, ['beta'], answer(11, 21), ['beta', 'acme'])).toEqual([
+      'acme=10;beta=20;',
+      'beta=20;',
+      'beta=21;',
+      'beta=21;acme=11;',
     ]);
   });
 

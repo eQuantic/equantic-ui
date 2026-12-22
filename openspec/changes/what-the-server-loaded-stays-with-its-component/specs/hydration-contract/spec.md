@@ -43,7 +43,10 @@ prefetch assigns. An argument that never crosses SHALL be told by its instance.
 A component with state that found no data on its first build SHALL keep its own state when its arguments change.
 
 A client navigation that keeps an element SHALL hand it the new payload's entry loaded for what it is handed, wherever
-the page had moved it, and an element the payload has no entry for SHALL keep its own.
+the page had moved it, or else the one loaded for what it was handed when its data landed, beside which an argument its
+parent changed since SHALL stay. An element the payload has neither for SHALL keep its own. An entry SHALL go to no
+other component while it still answers for the one its name was last loaded for, since it carries neither a key nor an
+argument that never crosses, and a component of the page SHALL take the entry of the place the server drew it at.
 
 #### Scenario: A keyed list reorders
 
@@ -112,3 +115,25 @@ the page had moved it, and an element the payload has no entry for SHALL keep it
 
 - **WHEN** a layout's list of loaders was reversed, and a link brings `acme=11` and `beta=21`
 - **THEN** the page shows `beta=21` and then `acme=11`, with a key on the rows or without one
+
+#### Scenario: A navigation draws another row at the place of one the layout keeps
+
+- **WHEN** a layout keeps `acme`, and a link brings `zeta=5` at the place `acme` was drawn at and nothing for `acme`
+- **THEN** the page shows `acme=10`, where it showed `zeta=5` in the row of `acme`
+
+#### Scenario: A navigation under a layout that had marked a row
+
+- **WHEN** a layout marked `acme` as chosen, and a link brings `acme=11`, loaded for a row that is not
+- **THEN** the page shows `acme=11` with the mark, where the navigation took the mark off
+
+#### Scenario: A navigation under a layout that added a row like another
+
+- **WHEN** a layout added, before `acme`, a row the entry of `acme` does not tell from it, by its key or by an argument
+  that never crosses, and a link brings `acme=11` and `beta=21`
+- **THEN** the new row shows nothing loaded, `acme` shows 11 and `beta` shows 21, where the place alone handed the new
+  row the 11 and `acme` the 21 of `beta`
+
+#### Scenario: A row is away while a navigation loads it again
+
+- **WHEN** a layout removed `acme`, a link brings `acme=11`, and the layout adds `acme` back after `beta`
+- **THEN** it shows 11
