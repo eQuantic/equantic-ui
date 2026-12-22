@@ -870,7 +870,7 @@ public class SheetFormulaEditingTests : IDisposable
     public void TheDateChord_LeavesPointMode()
     {
         var sheet = Sheet("B1");
-        sheet.Now = () => new DateTime(2026, 12, 13);
+        sheet.Document.Now = () => new DateTime(2026, 12, 13);
         Type(sheet, "=");
         Key(sheet, "ArrowDown");
 
@@ -878,7 +878,7 @@ public class SheetFormulaEditingTests : IDisposable
 
         sheet.EditMode.Should().Be(SheetEditMode.Enter);
         sheet.Pointed.Should().BeNull();
-        Text(sheet).Should().StartWith("=B2").And.HaveLength(3 + sheet.Now().ToString("d").Length);
+        Text(sheet).Should().StartWith("=B2").And.HaveLength(3 + sheet.Document.Now().ToString("d").Length);
     }
 
     // ---- a touch tap points -----------------------------------------------------------------------

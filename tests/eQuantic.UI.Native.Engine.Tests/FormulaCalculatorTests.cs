@@ -102,20 +102,42 @@ public class FormulaCalculatorTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void DependentsAreAnswered_AfterWhatTheyRead_AndNothingIsEvaluatedToAnswer()
+    public void WhatFollows_IsEvaluatedAfterWhatItReads_InWhateverOrderItWasWritten()
     {
         var sheet = new Sheet();
         sheet.Set("A1", "1");
-        sheet.Set("D1", "=C1+B1");
-        sheet.Set("C1", "=B1+1");
-        sheet.Set("B1", "=A1*2");
-        sheet.Set("E1", "=5");
+        sheet.Set("D1", "=PROBE(\"D1\",C1+B1)");
+        sheet.Set("C1", "=PROBE(\"C1\",B1+1)");
+        sheet.Set("B1", "=PROBE(\"B1\",A1*2)");
+        sheet.Set("E1", "=PROBE(\"E1\",5)");
         sheet.Probes.Clear();
 
-        var follows = sheet.Calculator.Dependents([At("A1")]);
+        sheet.Set("A1", "3");
 
-        follows.Should().Equal(At("B1"), At("C1"), At("D1"));
+        sheet.Probes.Should().Equal("B1", "C1", "D1");
+        sheet["D1"].Should().Be(Number(13));
         sheet.Calculator.Circular.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void CellsOneStepWrote_AreEachEvaluatedOnce_AfterWhatTheyRead()
+    {
+        var sheet = new Sheet();
+        sheet.Set("A1", "1");
+        sheet.Probes.Clear();
+
+        using (sheet.Document.BeginStep())
+        {
+            // The reader is written before what it reads, and one that reads nothing beside them.
+            sheet.Set("C1", "=PROBE(\"C1\",B1+1)");
+            sheet.Set("D1", "=PROBE(\"D1\",5)");
+            sheet.Set("B1", "=PROBE(\"B1\",A1*2)");
+        }
+
+        sheet.Probes.Should().BeEquivalentTo(new[] { "D1", "B1", "C1" });
+        sheet.Probes.IndexOf("B1").Should().BeLessThan(sheet.Probes.IndexOf("C1"));
+        sheet["C1"].Should().Be(Number(3));
+        sheet["D1"].Should().Be(Number(5));
     }
 
     [Fact]

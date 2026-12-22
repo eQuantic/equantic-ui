@@ -3,10 +3,9 @@ namespace eQuantic.UI.Sheet.Formulas;
 /// <summary>
 /// The engine that computes a sheet's formulas (#989): what an app gives <see cref="SheetController"/> to make
 /// <c>=1+1</c> show <c>2</c>. It claims an input that begins with <c>=</c>, reads it once, when the sheet binds it, by
-/// Excel's grammar, keeps what it reads in a graph, and after each step (<see cref="SheetDocument.BeginStep"/>) answers
-/// which cells follow what the step changed, each after the cells it reads and none a second time, so the sheet evaluates
-/// them in that order and no cell that does not follow is touched. The functions are the catalog's, an app's own among
-/// them. A calculator serves one sheet.
+/// Excel's grammar, keeps what it reads in a graph, and after each step (<see cref="SheetDocument.BeginStep"/>) computes
+/// the cells that follow what the step changed, each after the cells it reads and none a second time, so no cell that
+/// does not follow is touched. The functions are the catalog's, an app's own among them. A calculator serves one sheet.
 /// </summary>
 /// <remarks>
 /// A cell stores its formula in Excel's own form, <c>=SUM(1.5,2)</c>, whatever the culture; the person types and reads it in
@@ -17,12 +16,19 @@ public sealed class FormulaCalculator : ISheetCalculator
 {
     private readonly FormulaCatalog _catalog;
     private readonly FormulaGraph _graph = new();
+    private readonly Func<double> _random;
     private SheetDocument? _holder;
     private FormulaEvaluator? _evaluator;
     private FormulaEntryAssist? _assist;
 
-    /// <summary>A calculator over <paramref name="catalog"/>, <see cref="FormulaCatalog.Standard"/> when none is given.</summary>
-    public FormulaCalculator(FormulaCatalog? catalog = null) => _catalog = catalog ?? FormulaCatalog.Standard;
+    /// <summary>A calculator over <paramref name="catalog"/>, <see cref="FormulaCatalog.Standard"/> when none is given,
+    /// whose dice are <paramref name="random"/>, a number from 0 up to and without 1 each time it is asked,
+    /// <c>Random.Shared</c>'s when none is given.</summary>
+    public FormulaCalculator(FormulaCatalog? catalog = null, Func<double>? random = null)
+    {
+        _catalog = catalog ?? FormulaCatalog.Standard;
+        _random = random ?? Random.Shared.NextDouble;
+    }
 
     /// <inheritdoc />
     public SheetDocument? Holder
@@ -61,22 +67,10 @@ public sealed class FormulaCalculator : ISheetCalculator
     }
 
     /// <inheritdoc />
-    public SheetValue Evaluate(CellRef cell, SheetDocument document)
+    public void Recalculate(SheetRecalculation step)
     {
-        var vertex = _graph.Find(cell.Key);
-        if (vertex is null || !vertex.Claimed) return SheetValue.Empty;
-        if (vertex.Formula is not { } formula) return SheetValue.FromError(SheetError.Name);
-        _evaluator ??= new FormulaEvaluator(document, _catalog);
-        return _evaluator.Evaluate(formula, cell, new FormulaStep(() => DateTime.Now, () => 0));
-    }
-
-    /// <inheritdoc />
-    public IReadOnlyList<CellRef> Dependents(IReadOnlyList<CellRef> changed)
-    {
-        var order = _graph.Order(changed);
-        var cells = new List<CellRef>(order.Count);
-        foreach (var vertex in order) cells.Add(vertex.Cell);
-        return cells;
+        _evaluator ??= new FormulaEvaluator(step.Document, _catalog);
+        new FormulaWalk(_graph, _evaluator, step, _random).Run();
     }
 
     /// <inheritdoc />

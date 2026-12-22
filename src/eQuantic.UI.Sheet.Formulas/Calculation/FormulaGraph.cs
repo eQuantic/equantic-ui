@@ -3,9 +3,8 @@ namespace eQuantic.UI.Sheet.Formulas;
 /// <summary>
 /// What reads what, in a sheet (#989): a vertex for each cell that holds a formula or that a formula reads, found by the
 /// cell's key when a formula is bound and when a step names a changed cell, and held by object from there on, so a walk
-/// follows references and never asks for a key. The order a step recalculates in is Kahn's, from a queue and a counter
-/// of the cells each one still waits for, and no step of it is a recursion: a chain of a hundred thousand cells is a
-/// hundred thousand levels, and a browser's stack holds about ten thousand frames.
+/// follows references and never asks for a key. A step's walk (<see cref="FormulaWalk"/>) takes its cells from here,
+/// each told how many of the others it waits for.
 /// </summary>
 internal sealed class FormulaGraph
 {
@@ -128,21 +127,26 @@ internal sealed class FormulaGraph
     }
 
     /// <summary>
-    /// The formulas whose values follow a cell of <paramref name="changed"/>, through other formulas too, each once, after
-    /// the formulas it reads, and with every volatile formula and what follows it. A cell on a cycle is not in the answer:
-    /// it is found (<see cref="Cyclic"/>), and what follows it is calculated, from the 0 it holds.
+    /// The formulas a step is to settle, each once: every one whose value follows a cell the step changed, through other
+    /// formulas too, every one it wrote with no value, and every volatile formula with what follows it. Each is told how
+    /// many of the others it waits for (<see cref="FormulaVertex.Pending"/>), and none is on a cycle until the walk
+    /// finds it so.
     /// </summary>
-    public List<FormulaVertex> Order(IReadOnlyList<CellRef> changed)
+    public List<FormulaVertex> Cone(SheetRecalculation step)
     {
         _walk++;
         var cone = new List<FormulaVertex>();
         var followers = new List<FormulaVertex>();
         foreach (var vertex in _volatile) Reach(vertex, cone);
-        foreach (var cell in changed)
+        foreach (var cell in step.Written)
         {
             followers.Clear();
             var from = Find(cell.Key);
-            if (from is not null) foreach (var dependent in from.Dependents) followers.Add(dependent);
+            if (from is not null)
+            {
+                if (from.Claimed && step.Owed(cell)) Reach(from, cone);
+                foreach (var dependent in from.Dependents) followers.Add(dependent);
+            }
             _areas.Readers(cell, followers);
             foreach (var follower in followers) Reach(follower, cone);
         }
@@ -158,37 +162,22 @@ internal sealed class FormulaGraph
             }
         }
         foreach (var vertex in cone) vertex.Cyclic = false;
+        return cone;
+    }
 
-        var ordered = new List<FormulaVertex>(cone.Count);
-        foreach (var vertex in cone)
-            if (vertex.Pending == 0) ordered.Add(vertex);
-        var done = Drain(ordered, 0, followers);
-        var found = new List<FormulaVertex>();
-        if (ordered.Count < cone.Count)
-        {
-            found = _cycles.Find(cone);
-            foreach (var vertex in found) vertex.Cyclic = true;
-            foreach (var vertex in found)
-            {
-                followers.Clear();
-                Followers(vertex, followers);
-                foreach (var follower in followers)
-                {
-                    if (follower.Cyclic || follower.Pending <= 0) continue;
-                    follower.Pending--;
-                    if (follower.Pending == 0) ordered.Add(follower);
-                }
-            }
-            Drain(ordered, done, followers);
-        }
-        // The cells on a cycle this walk did not reach are still on it; those it reached are on one when it found them
-        // again, and are kept once, from what it found.
+    /// <summary>The cells of <paramref name="cone"/> that are on a cycle, among those no ordering reached.</summary>
+    public List<FormulaVertex> CyclesOf(List<FormulaVertex> cone) => _cycles.Find(cone);
+
+    /// <summary>Keeps which cells are on a cycle after a walk that found <paramref name="found"/>: those of earlier walks
+    /// that this one did not reach are still on theirs, and those it reached are on one only when it found them again,
+    /// each kept once.</summary>
+    public void Keep(List<FormulaVertex> found)
+    {
         var cyclic = new List<FormulaVertex>();
         foreach (var vertex in _cyclic)
             if (vertex.Cyclic && vertex.Mark != _walk) cyclic.Add(vertex);
         foreach (var vertex in found) cyclic.Add(vertex);
         _cyclic = cyclic;
-        return ordered;
     }
 
     /// <summary>Marks a cell as one of this walk's, once, and gives it nothing to wait for yet.</summary>
@@ -198,25 +187,5 @@ internal sealed class FormulaGraph
         vertex.Mark = _walk;
         vertex.Pending = 0;
         cone.Add(vertex);
-    }
-
-    /// <summary>Takes the cells that wait for nothing in turn, and lets what waited for each of them go on, from
-    /// <paramref name="from"/> in <paramref name="ordered"/>. Answers how far it got.</summary>
-    private int Drain(List<FormulaVertex> ordered, int from, List<FormulaVertex> followers)
-    {
-        var at = from;
-        while (at < ordered.Count)
-        {
-            followers.Clear();
-            Followers(ordered[at], followers);
-            at++;
-            foreach (var follower in followers)
-            {
-                if (follower.Cyclic) continue;
-                follower.Pending--;
-                if (follower.Pending == 0) ordered.Add(follower);
-            }
-        }
-        return at;
     }
 }
