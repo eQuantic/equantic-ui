@@ -27,9 +27,14 @@ internal sealed class PathAccess
     {
         if (string.IsNullOrEmpty(path) || _roots is null) return true;
         // Refused by its spelling alone: making a network path absolute can ask that network's server for it.
-        if (OperatingSystem.IsWindows() && IsNetworkOrDevice(path) && !_roots.Any(IsNetworkOrDevice)) return false;
+        if (!AllowsReference(path)) return false;
         return _roots.Any(root => Inside(root, Path.GetFullPath(path)));
     }
+
+    /// <summary>Whether an assembly a reference list names may be read. Any on this machine may, since a package's live in
+    /// NuGet's cache, outside every root, and one on the network only for a host whose roots are there.</summary>
+    public bool AllowsReference(string path) =>
+        _roots is null || !OperatingSystem.IsWindows() || !IsNetworkOrDevice(path) || _roots.Any(IsNetworkOrDevice);
 
     /// <summary>Whether Windows reads <paramref name="path"/> as a share's or a device's: two separators first, either way
     /// they are written.</summary>
@@ -47,6 +52,9 @@ internal sealed class PathAccess
                      ("path", parameters.Path), ("origin", FileOf(parameters.Origin)), ("target", FileOf(parameters.Target)),
                  })
             if (!Allows(path)) throw Refusal(name, path);
+
+        foreach (var buffer in parameters.Buffers ?? [])
+            if (!Allows(buffer.Path)) throw Refusal("buffers", buffer.Path);
     }
 
     /// <summary>The refusal of <paramref name="path"/>, naming the parameter it came in.</summary>

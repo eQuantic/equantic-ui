@@ -16,6 +16,18 @@ internal static class PhotonRendererProcess
     /// <summary>The largest file read back from a frame, in bytes: the page's own code can write there too.</summary>
     public const long LargestFile = 64 * 1024 * 1024;
 
+    /// <summary>What the renderer wrote at <paramref name="path"/>, or null when that is not a file of its own with something
+    /// in it, up to <see cref="LargestFile"/>. The length read is the one looked at, whatever is written there after.</summary>
+    public static byte[]? ReadWritten(string path)
+    {
+        var file = new FileInfo(path);
+        if (!file.Exists || file.LinkTarget is not null || file.Length is 0 or > LargestFile) return null;
+
+        var content = new byte[file.Length];
+        using var stream = file.OpenRead();
+        return stream.ReadAtLeast(content, content.Length, throwOnEndOfStream: false) == content.Length ? content : null;
+    }
+
     // Where the runtime and its files are, the system's own folders, temporary files, and the language of the
     // messages it writes. Compared without case, as Windows names them.
     private static readonly HashSet<string> Passed = new(StringComparer.OrdinalIgnoreCase)

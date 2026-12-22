@@ -86,6 +86,35 @@ public sealed class AServersEngineKeepsWhatItHoldsTests : IDisposable
     }
 
     [Fact]
+    public void ARequestNoOperationAnswers_LeavesTheBuffersOpen()
+    {
+        var session = Session();
+        var unsaved = Path.Combine(_probe.Directory, "Screens", "Unsaved.cs");
+        session.SyncBuffers([new OpenBuffer(unsaved, "public static class OnlyUnsaved { }")]);
+
+        new DesignEngine(session, []).Handle(new DesignRequest(1, "nothing", new DesignParams { Buffers = [] }))
+            .Error.Should().Contain("unknown method 'nothing'");
+
+        session.Compilation!.GetTypeByMetadataName("OnlyUnsaved").Should().NotBeNull();
+    }
+
+    /// <summary>A package's assemblies live outside every root, so the list's are read where they are. One on the network is
+    /// refused on Windows, where asking for it reaches the server it names; elsewhere the same text is a path of this machine.</summary>
+    [Fact]
+    public void AReferenceOnTheNetwork_IsRefusedWhereItReachesTheNetwork()
+    {
+        var list = Path.Combine(_probe.Directory, "obj", "network.refs.txt");
+        Directory.CreateDirectory(Path.GetDirectoryName(list)!);
+        File.WriteAllLines(list, [.. File.ReadAllLines(_probe.RefsFile), @"\\eq-no-such-host.invalid\share\Library.dll"]);
+        var session = Session();
+
+        var open = () => session.Initialize(_probe.Directory, list, generatedDir: null);
+
+        if (OperatingSystem.IsWindows()) open.Should().Throw<InvalidOperationException>().WithMessage("*'refsFile'*eq-no-such-host*");
+        else open.Should().NotThrow();
+    }
+
+    [Fact]
     public void AProjectOpenedAgain_ForgetsTheBuffersOfTheLast()
     {
         var session = Session();
@@ -111,6 +140,8 @@ public sealed class AServersEngineKeepsWhatItHoldsTests : IDisposable
             $$$"""{"id":4,"method":"allows","params":{"file":{{{System.Text.Json.JsonSerializer.Serialize(file)}}}}}""")!;
 
         engine.Handle(new DesignRequest(3, "allows", new DesignParams { Path = outside })).Error.Should().Contain("'path'");
+        engine.Handle(new DesignRequest(5, "allows", new DesignParams { Buffers = [new OpenBuffer(outside, "")] })).Error
+            .Should().Contain("'buffers'", "with no project open the session reads no buffer, and the operation still would");
         engine.Handle(Asking(outside)).Result.Should().Be(false);
         engine.Handle(Asking(_probe.Page)).Result.Should().Be(true);
     }

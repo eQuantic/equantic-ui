@@ -10,9 +10,11 @@ host can add to, which runs inside a server's process and never reaches an app.
 
 `eQuantic.UI.Design` SHALL be a library of surface class `tool`, packed as its own package. A host SHALL compose it with
 `services.AddDesignEngine()`, which registers the built-in operations, the built-in palette source, the session and
-`DesignEngine`. `DesignEngine.Handle(DesignRequest)` SHALL apply the request's buffers to its session, find the operation
-registered for the request's method, and answer a `DesignResponse` carrying the request's id and either the operation's
-result or the message of the exception it threw. A method no operation answers SHALL be answered with an error naming it.
+`DesignEngine`. `DesignEngine.Handle(DesignRequest)` SHALL find the operation registered for the request's method, apply
+the request's buffers to its session, and answer a `DesignResponse` carrying the request's id and either the operation's
+result or the message of the exception it threw. A method no operation answers SHALL be answered with an error naming
+it, and SHALL change nothing in the session. A request's buffers say what its author has open, so they SHALL stay
+applied when its operation fails.
 
 #### Scenario: A request reaches its operation through the engine
 
@@ -92,10 +94,12 @@ process per frame.
 `DesignEngineOptions.Roots` SHALL name the directories a request may reach, and `DesignEngineOptions.AllowAnyPath` SHALL
 let a request name any path. A session given neither SHALL NOT be built, so neither SHALL an engine: constructing or
 resolving one SHALL throw, naming both options. With roots, the session SHALL refuse a call, at the top of the method
-that takes the path and before it reads anything, whichever host calls it, when the project's directory, the
-reference list, the generated sources, the runtime manifest, the file being edited, an open buffer, or the file an
-origin or a target names lies outside every root once made absolute, and the error SHALL name the parameter. The stdio
-host SHALL allow any path, since its caller is the machine's own user.
+that takes the path and before it reads anything, whichever host calls it, when the project's directory, the reference
+list, the generated sources, the runtime manifest, the file being edited, an open buffer, or the file an origin or a
+target names lies outside every root once made absolute, and the error SHALL name the parameter. The assemblies a
+reference list names SHALL be read where they are, since a package's live outside any project, except one on the
+network, which SHALL be refused on Windows unless a root is there. The stdio host SHALL allow any path, since its caller
+is the machine's own user.
 
 #### Scenario: An engine with no roots
 
@@ -122,10 +126,12 @@ host SHALL allow any path, since its caller is the machine's own user.
 ### Requirement: A request takes nothing from the server, nor from what another one opened
 
 The process that draws a frame SHALL be started with the variables a .NET program needs and none of the others the
-engine's process holds. What it writes SHALL be kept up to a limit, and a frame SHALL be refused outside 1 to 8192
-pixels a side. A project that cannot be opened SHALL leave the session on the one it had, and one that opens SHALL
-forget the unsaved buffers of the last. An operation a host adds SHALL be handed no path outside the roots in a field
-the protocol declares, and SHALL be able to ask `DesignSession.Allows` about one in its own arguments.
+engine's process holds. What it prints SHALL be kept up to a limit, what it leaves as the frame SHALL be read only as a
+file of its own with a frame's size, and a frame SHALL be refused outside 1 to 8192 pixels a side. A project that cannot
+be opened SHALL leave the session on the one it had, and one that opens SHALL forget the unsaved buffers of the last. An
+operation a host adds SHALL be handed no path outside the roots in a field the protocol declares, its buffers included,
+and SHALL be able to ask `DesignSession.Allows` about one in its own arguments. How much a request carries SHALL be the
+host's to limit.
 
 #### Scenario: A page reads the environment
 

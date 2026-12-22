@@ -47,3 +47,5 @@ Closes #2587. One pull request, ending with the archive of this change.
       library, the stdio host, and that the child process isolates crashes and is not a sandbox
 - [x] 5.3 One ledger entry under `docs/ledger/`, citing #2587
 - [x] 5.4 The company site searched for what the change alters, the finding written in the pull request
+- [x] 5.5 After the second security review: the buffers checked with every other path, an unknown method changing nothing,
+      a frame read only as one, and what the spec says of references and of a request's size held to what the code does

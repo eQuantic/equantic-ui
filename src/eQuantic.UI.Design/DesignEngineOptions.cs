@@ -17,6 +17,10 @@ public sealed class DesignEngineOptions
     /// names) must lie inside one of them, or the engine refuses the request before it reads anything. A server that
     /// hosts the engine names its workspaces here: its callers are not the machine's own user.
     /// <para>
+    /// The assemblies a reference list names are read where they are, since a package's live in NuGet's cache, outside any
+    /// project: the list is what has to lie inside a root.
+    /// </para>
+    /// <para>
     /// They hold the paths a request names, and not the code it carries. A caller who may ask for a native frame sends the
     /// C# that draws it, which runs in a process of its own with the server's account and reads what that account reads.
     /// A server lets nobody it does not trust ask for one outside an environment isolated for them.

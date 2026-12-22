@@ -275,13 +275,14 @@ public sealed class DesignSession
         return File.Exists(above) ? above : null;
     }
 
-    private static List<string> ReadReferences(string? refsFile)
+    private List<string> ReadReferences(string? refsFile)
     {
         if (string.IsNullOrEmpty(refsFile) || !File.Exists(refsFile)) return [];
-        return File.ReadAllLines(refsFile)
-            .Select(line => line.Trim())
-            .Where(path => path.Length > 0 && File.Exists(path))
-            .ToList();
+        var paths = File.ReadAllLines(refsFile).Select(line => line.Trim()).Where(path => path.Length > 0).ToList();
+        // Before any is looked for: asking whether a network path is there already asks that network's server.
+        foreach (var path in paths)
+            if (!_access.AllowsReference(path)) throw PathAccess.Refusal(nameof(refsFile), path);
+        return paths.Where(File.Exists).ToList();
     }
 
     /// <summary>
@@ -909,16 +910,15 @@ public sealed class DesignSession
             // Written by the child beside the PNG, because the child dies right after — a click later
             // cannot ask it anything, so everything a click needs travels with the frame.
             var nodesPath = Path.Combine(work, "nodes.json");
-            if (new[] { pngPath, nodesPath }.Any(file =>
-                    new FileInfo(file) is { Exists: true, Length: > PhotonRendererProcess.LargestFile }))
-                return NativeFrameResult.Refused("The renderer wrote more than a frame holds.");
-            var nodes = File.Exists(nodesPath)
-                ? System.Text.Json.JsonSerializer.Deserialize<NativeNode[]>(File.ReadAllText(nodesPath))
-                : null;
+            var png = PhotonRendererProcess.ReadWritten(pngPath);
+            var written = PhotonRendererProcess.ReadWritten(nodesPath);
+            if (png is null || (written is null && File.Exists(nodesPath)))
+                return NativeFrameResult.Refused("What the renderer wrote is not a frame.");
+            var nodes = written is null ? null : System.Text.Json.JsonSerializer.Deserialize<NativeNode[]>(written);
 
             return new NativeFrameResult(
                 true,
-                Convert.ToBase64String(File.ReadAllBytes(pngPath)),
+                Convert.ToBase64String(png),
                 width, height,
                 status.Contains("\"text\":true", StringComparison.Ordinal),
                 null,

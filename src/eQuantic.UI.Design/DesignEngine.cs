@@ -33,8 +33,10 @@ public sealed class DesignEngine
     }
 
     /// <summary>
-    /// Answers <paramref name="request"/>. The request's buffers are applied first, since every method reads the
-    /// project and a stale neighbour is a wrong answer, and every failure answers the request it belongs to: an
+    /// Answers <paramref name="request"/>. The request's buffers are applied before its operation runs, and stay applied
+    /// when it fails, since they say what the author has open: every method reads the project, and a stale neighbour is a
+    /// wrong answer. A request no operation answers changes nothing. How much a request may carry is the host's to limit,
+    /// as a server's body limit does. Every failure answers the request it belongs to: an
     /// engine that simply stopped replying would leave an editor waiting on a promise forever.
     /// </summary>
     public DesignResponse Handle(DesignRequest request)
@@ -46,10 +48,10 @@ public sealed class DesignEngine
             try
             {
                 var parameters = request.Params ?? new DesignParams();
-                _session.Require(parameters);
-                _session.SyncBuffers(parameters.Buffers);
                 if (!_operations.TryGetValue(request.Method ?? "", out var operation))
                     throw new InvalidOperationException($"unknown method '{request.Method}'");
+                _session.Require(parameters);
+                _session.SyncBuffers(parameters.Buffers);
 
                 return new DesignResponse { Id = request.Id, Result = operation.Invoke(_session, parameters) };
             }

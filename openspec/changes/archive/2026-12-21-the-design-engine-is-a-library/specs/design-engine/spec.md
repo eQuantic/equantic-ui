@@ -4,9 +4,11 @@
 
 `eQuantic.UI.Design` SHALL be a library of surface class `tool`, packed as its own package. A host SHALL compose it with
 `services.AddDesignEngine()`, which registers the built-in operations, the built-in palette source, the session and
-`DesignEngine`. `DesignEngine.Handle(DesignRequest)` SHALL apply the request's buffers to its session, find the operation
-registered for the request's method, and answer a `DesignResponse` carrying the request's id and either the operation's
-result or the message of the exception it threw. A method no operation answers SHALL be answered with an error naming it.
+`DesignEngine`. `DesignEngine.Handle(DesignRequest)` SHALL find the operation registered for the request's method, apply
+the request's buffers to its session, and answer a `DesignResponse` carrying the request's id and either the operation's
+result or the message of the exception it threw. A method no operation answers SHALL be answered with an error naming
+it, and SHALL change nothing in the session. A request's buffers say what its author has open, so they SHALL stay
+applied when its operation fails.
 
 #### Scenario: A request reaches its operation through the engine
 
@@ -22,13 +24,20 @@ result or the message of the exception it threw. A method no operation answers S
 ### Requirement: A host adds operations of its own, and a duplicate method stops the engine
 
 A host SHALL add an operation by registering an `IDesignOperation`, and the engine SHALL reach it by its method exactly as
-it reaches a built-in one. When two registered operations answer the same method, building the engine SHALL throw an
+it reaches a built-in one. Every field of a request's params that the protocol does not declare SHALL reach the operation
+in `DesignParams.Arguments`, as the request wrote it. `DesignSession.Open` SHALL answer the buffer an operation works on: its
+tree, its text, the construction the origin names and the project's semantic model. When two registered operations answer the same method, building the engine SHALL throw an
 `InvalidOperationException` naming the method and both operations' types.
 
 #### Scenario: An operation defined outside the engine is reached
 
 - **WHEN** a test project registers an operation of its own for the method `count` and hands the engine a `count` request
 - **THEN** the response carries that operation's result
+
+#### Scenario: An operation reads an argument the protocol does not declare
+
+- **WHEN** a host's `extract` operation is handed params carrying `componentName` and `keepState`
+- **THEN** it reads both from `Arguments`, and `Arguments` holds no field the protocol declares
 
 #### Scenario: Two operations for one method
 
@@ -39,7 +48,8 @@ it reaches a built-in one. When two registered operations answer the same method
 
 The palette SHALL list the app's own components, then the framework's, then the entries of every registered
 `IPaletteSource`, distinct by name with the first one kept. The options offered for a property SHALL be an enum's members,
-else the first non-null answer of the registered `IPropertyOptions` in registration order, else the siblings of the static
+else the first non-null answer of the registered `IPropertyOptions` in registration order, each given the
+property's name, its type, the construction it belongs to, what the file writes for it and the semantic model, else the siblings of the static
 scale the written value names.
 
 #### Scenario: A registered palette source adds an entry
@@ -58,7 +68,8 @@ scale the written value names.
 `DesignEngine` SHALL serialize the calls to its session, so concurrent calls never interleave inside it. Each resolve of
 `DesignEngine` SHALL get a session of its own. The engine SHALL find the Photon renderer at
 `DesignEngineOptions.PhotonRenderer` when it is set, else at `eqphoton/eqphoton.dll` beside the library's assembly, else at
-`eqphoton.dll` beside it, and SHALL read the app's directory for it only when the assembly has no location, bundled into a single-file app. A page's `Build()` SHALL run in a child
+`eqphoton.dll` beside it. The app's directory SHALL stand for the assembly's only when the assembly has no location, bundled
+into a single-file app, where the package's targets SHALL keep `eqphoton/` on disk. A page's `Build()` SHALL run in a child
 process per frame.
 
 #### Scenario: A server renders a native frame through the engine
@@ -71,6 +82,71 @@ process per frame.
 
 - **WHEN** two engines resolved from one container are initialized for two different projects
 - **THEN** each compiles its own project's page
+
+### Requirement: A host names the directories a request may reach
+
+`DesignEngineOptions.Roots` SHALL name the directories a request may reach, and `DesignEngineOptions.AllowAnyPath` SHALL
+let a request name any path. A session given neither SHALL NOT be built, so neither SHALL an engine: constructing or
+resolving one SHALL throw, naming both options. With roots, the session SHALL refuse a call, at the top of the method
+that takes the path and before it reads anything, whichever host calls it, when the project's directory, the reference
+list, the generated sources, the runtime manifest, the file being edited, an open buffer, or the file an origin or a
+target names lies outside every root once made absolute, and the error SHALL name the parameter. The assemblies a
+reference list names SHALL be read where they are, since a package's live outside any project, except one on the
+network, which SHALL be refused on Windows unless a root is there. The stdio host SHALL allow any path, since its caller
+is the machine's own user.
+
+#### Scenario: An engine with no roots
+
+- **WHEN** a host calls `AddDesignEngine()` with neither option and resolves the engine
+- **THEN** the resolve throws, naming `Roots` and `AllowAnyPath`
+
+#### Scenario: A path outside the roots
+
+- **WHEN** an engine whose root is a project's directory is handed `compile` for a file in another directory, or a path
+  that climbs out of the root with `..`
+- **THEN** the response's error names the parameter, and the session has read nothing
+
+#### Scenario: A session built without a host
+
+- **WHEN** a session is constructed directly with a project's directory as its root, and initialized for another
+  directory
+- **THEN** the call throws, naming `projectDir`, and the project inside the root is initialized
+
+#### Scenario: A server's caller names a directory outside its workspace
+
+- **WHEN** an ASP.NET Core server whose engine's root is its workspace receives `initialize` for `/`
+- **THEN** the answer is an error, and a project inside the workspace is still initialized and rendered
+
+### Requirement: A request takes nothing from the server, nor from what another one opened
+
+The process that draws a frame SHALL be started with the variables a .NET program needs and none of the others the
+engine's process holds. What it prints SHALL be kept up to a limit, what it leaves as the frame SHALL be read only as a
+file of its own with a frame's size, and a frame SHALL be refused outside 1 to 8192 pixels a side. A project that cannot
+be opened SHALL leave the session on the one it had, and one that opens SHALL forget the unsaved buffers of the last. An
+operation a host adds SHALL be handed no path outside the roots in a field the protocol declares, its buffers included,
+and SHALL be able to ask `DesignSession.Allows` about one in its own arguments. How much a request carries SHALL be the
+host's to limit.
+
+#### Scenario: A page reads the environment
+
+- **WHEN** the engine's process holds a variable with a secret and a page asked for as a native frame reads it
+- **THEN** the page finds no such variable
+
+#### Scenario: A project that cannot be opened
+
+- **WHEN** a session with a project open is initialized for a directory with no reference list
+- **THEN** the call fails, and the session still compiles and draws the project it had
+
+### Requirement: A page of an app is drawn whatever its entry point
+
+A project whose `Program.cs` is top-level statements, as the web template writes it, SHALL be compiled into a program for
+its native frame, and one with none into a library. The renderer SHALL run no entry point, and what the entry point's file
+declares SHALL be in the compilation.
+
+#### Scenario: A page of the web template's app
+
+- **WHEN** a project holds the `Program.cs` of `dotnet new equantic-app` and a native frame of one of its pages is asked for
+- **THEN** the frame is drawn, with its hit map
 
 ### Requirement: The stdio host speaks the same protocol through the library
 
