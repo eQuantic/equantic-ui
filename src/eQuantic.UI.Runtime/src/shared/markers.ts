@@ -34,6 +34,12 @@ export const SCROLLED_MARKER = 'data-eq-scrolled';
 export const COLLAPSE_MARKER = 'data-eq-collapse';
 
 /**
+ * Set by the runtime on a pinned header that stands under others, with how many (C# `StyleSink.UnderMarker`, #2337).
+ * The theme's sheet puts the header that much lower, and back over the others while a layer written inside it is open.
+ */
+export const UNDER_MARKER = 'data-eq-under';
+
+/**
  * The SESSION cookie the runtime leaves for the server with the density the browser's pointer asks
  * for, so a later request renders at it from its first byte (C# `DensityCookie.Name`, #623).
  */

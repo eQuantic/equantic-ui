@@ -98,6 +98,13 @@ public class MarkerParityTests
             "the realizer's scrolled rules select on what scrolled-pinned.ts sets");
     }
 
+    /// <summary>The count of the headers a pinned one stands under (#2337): the attribute the runtime sets, and the one
+    /// the theme's sheet lowers a header by.</summary>
+    [Fact]
+    public void TheUnderMarker_IsTheOneTheRuntimeSets() =>
+        ThemeStylesheet.Generate(PhotonTheme.Instance).Should().Contain(
+            $"[{MarkerFromTypeScript("PINNED_MARKER")}][{MarkerFromTypeScript("UNDER_MARKER")}] {{");
+
     /// <summary>A box's scrolled rule reads BOTH markers (#1769): the attribute the runtime sets, and
     /// the one every header carries, where the rule stops at a nested header that is not scrolled.</summary>
     [Fact]

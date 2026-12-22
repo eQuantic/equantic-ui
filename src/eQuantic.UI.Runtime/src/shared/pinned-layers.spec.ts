@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { StatefulComponent, StatelessComponent } from '../core/component';
-import { PINNED_MARKER } from './markers';
+import { PINNED_MARKER, UNDER_MARKER } from './markers';
 import type { VisualNodeValue } from './nodes';
-import { LOWEST_PINNED_LAYER, PINNED_LAYER, syncPinnedLayers } from './pinned-layers';
+import { UNDER_VARIABLE, syncPinnedLayers } from './pinned-layers';
 import { Box, BoxStyle, Column, InView, Pinned, Text } from './vocabulary';
 
 /**
  * Which pinned header is over which (#2337): Photon's order (`EmitVisitor.EmitChildren`, a node's other children first
- * and its pinned ones after them), said as `z-index` once the page is written. The pages here are MOUNTED, so what is
+ * and its pinned ones after them), said as how many headers each stands under once the page is written. The pages here are MOUNTED, so what is
  * read is what the lowering wrote and the pass set, and no header is told apart by a fixture's own attribute.
- * What the eye sees at the push-off is read in a browser: `tests/e2e/tests/field-guide-collapse.spec.ts`.
+ * What the theme's sheet makes of the count is `PinnedLayersStylesheetTests`, and what the eye sees is read in a browser: `tests/e2e/tests/field-guide-collapse.spec.ts`.
  */
 describe('a pinned header is over the headers its siblings pin', () => {
   const nextFrame = () =>
@@ -48,13 +48,15 @@ describe('a pinned header is over the headers its siblings pin', () => {
     await nextFrame();
   }
 
-  /** The layer of the header that says `name`: what is written on it, or the one every header is lowered at. */
-  const layer = (name: string): number => {
+  /** How many headers the header that says `name` stands under: the attribute and the property, which say one thing. */
+  const under = (name: string): number => {
     const header = Array.from(document.querySelectorAll<HTMLElement>(`[${PINNED_MARKER}]`)).find(
       (h) => h.textContent === name,
     );
     if (!header) throw new Error(`no header says ${name}`);
-    return header.style.zIndex === '' ? PINNED_LAYER : Number(header.style.zIndex);
+    const count = header.getAttribute(UNDER_MARKER) ?? '';
+    expect(header.style.getPropertyValue(UNDER_VARIABLE)).toBe(count);
+    return Number(count);
   };
 
   beforeEach(() => {
@@ -68,9 +70,9 @@ describe('a pinned header is over the headers its siblings pin', () => {
   it('puts the bar over the header of every section, before it or after it', async () => {
     await mount(() => column(section('before'), pinned('bar'), section('after')));
 
-    expect(layer('bar')).toBe(PINNED_LAYER);
-    expect(layer('before')).toBe(PINNED_LAYER - 1);
-    expect(layer('after')).toBe(PINNED_LAYER - 1);
+    expect(under('bar')).toBe(0);
+    expect(under('before')).toBe(1);
+    expect(under('after')).toBe(1);
   });
 
   it('goes one lower for each section a header is in', async () => {
@@ -78,13 +80,13 @@ describe('a pinned header is over the headers its siblings pin', () => {
       column(pinned('bar'), section('outer', column(label('between'), section('inner')))),
     );
 
-    expect([layer('bar'), layer('outer'), layer('inner')]).toEqual([100, 99, 98]);
+    expect([under('bar'), under('outer'), under('inner')]).toEqual([0, 1, 2]);
   });
 
   it('leaves two headers of one parent on one layer, where the later is over the earlier', async () => {
     await mount(() => column(pinned('first'), pinned('second'), label('rows')));
 
-    expect([layer('first'), layer('second')]).toEqual([100, 100]);
+    expect([under('first'), under('second')]).toEqual([0, 0]);
   });
 
   it('counts a bar a component builds, and one in a wrapper that draws no box', async () => {
@@ -100,31 +102,23 @@ describe('a pinned header is over the headers its siblings pin', () => {
       ),
     );
 
-    expect(layer('under the built')).toBe(99);
-    expect(layer('wrapped')).toBe(100);
-    expect(layer('under the wrapped')).toBe(99);
+    expect(under('under the built')).toBe(1);
+    expect(under('wrapped')).toBe(0);
+    expect(under('under the wrapped')).toBe(1);
   });
 
   it('starts again inside a header, which is a stacking context', async () => {
     const inside = () => column(pinned('toolbar'), section('in the bar'));
     await mount(() => column(new Pinned(inside() as never, 0), label('rows')));
 
-    expect(layer('toolbar')).toBe(100);
-    expect(layer('in the bar')).toBe(99);
+    expect(under('toolbar')).toBe(0);
+    expect(under('in the bar')).toBe(1);
   });
 
   it('puts nothing under a floating header, which has a band of its own', async () => {
     await mount(() => column(pinned('floating', { float: true }), section('after')));
 
-    expect(layer('after')).toBe(100);
-  });
-
-  it('never goes under what elevation lifts', async () => {
-    const deep = (level: number): unknown =>
-      level === 0 ? section('deepest') : section(`level ${level}`, deep(level - 1));
-    await mount(() => deep(120));
-
-    expect(layer('deepest')).toBe(LOWEST_PINNED_LAYER);
+    expect(under('after')).toBe(0);
   });
 
   it('follows the page: the bar goes, and the section header is over everything again', async () => {
@@ -132,16 +126,16 @@ describe('a pinned header is over the headers its siblings pin', () => {
     await mount(() =>
       bar ? column(pinned('bar'), section('after')) : column(label('no bar'), section('after')),
     );
-    expect(layer('after')).toBe(99);
+    expect(under('after')).toBe(1);
 
     bar = false;
     page.redraw();
     await nextFrame();
 
-    expect(layer('after')).toBe(100);
+    expect(under('after')).toBe(0);
   });
 
-  it('takes its layer off an element that is no header any more', async () => {
+  it('takes the count off an element that is no header any more, and nothing the app wrote on it', async () => {
     let header = true;
     await mount(() =>
       column(
@@ -154,12 +148,16 @@ describe('a pinned header is over the headers its siblings pin', () => {
     const element = Array.from(document.querySelectorAll<HTMLElement>(`[${PINNED_MARKER}]`)).find(
       (h) => h.textContent === 'after',
     )!;
-    expect(element.style.zIndex).toBe('99');
+    expect(element.getAttribute(UNDER_MARKER)).toBe('1');
+    element.style.zIndex = '5';
 
     header = false;
     page.redraw();
     await nextFrame();
 
-    expect(element.style.zIndex).toBe('');
+    expect(element.isConnected).toBe(true);
+    expect(element.hasAttribute(UNDER_MARKER)).toBe(false);
+    expect(element.style.getPropertyValue(UNDER_VARIABLE)).toBe('');
+    expect(element.style.zIndex).toBe('5');
   });
 });

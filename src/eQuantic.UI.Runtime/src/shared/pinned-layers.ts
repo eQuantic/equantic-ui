@@ -13,24 +13,19 @@
  * the box that holds it (a component between them may build either), so it is read once the pass is
  * written, as the anchor offset and the scrolled state are, and not counted by the lowering.
  *
- * A section made a stacking context of its own would say it in one declaration, and would trap every
+ * What is written is the COUNT, an attribute and the property the theme's sheet subtracts it by, and never a
+ * `z-index`: an element the reconciler reuses may carry one of the app's own. The sheet also puts a header
+ * back over the others while a layer written inside it is open (a dialog, a menu, a tooltip). A header is a
+ * stacking context, so its layer goes no higher than the header does, and a tooltip opens with no pass at all.
+ *
+ * A section made a stacking context of its own would say the order in one declaration, and would trap every
  * overlay written inside the section under the bar: an overlay is lowered where it stands.
  */
 
-import { PINNED_MARKER } from './markers';
+import { PINNED_MARKER, UNDER_MARKER } from './markers';
 
-/** The layer a pinned header is lowered at (C# `PinnedLayer`): the top one, of a header nothing holds under another. */
-export const PINNED_LAYER = 100;
-
-/** The lowest layer a header is given, however deep it stands: still above what elevation lifts (1 to 5). */
-export const LOWEST_PINNED_LAYER = 10;
-
-/**
- * The headers this module wrote a layer on. An element the reconciler reuses for something else keeps
- * what is written on it by hand, so a header that needs no layer any more, or is no header any more, has
- * it taken away here.
- */
-let layered = new Set<HTMLElement>();
+/** The property the theme's sheet reads the count from (C# `StyleSink.UnderVariable`). */
+export const UNDER_VARIABLE = '--eq-under';
 
 /** After the pass's DOM is written: a header is in the document only then. */
 export function schedulePinnedLayers(): void {
@@ -41,7 +36,7 @@ export function schedulePinnedLayers(): void {
   queueMicrotask(syncPinnedLayers);
 }
 
-/** Sets the layer of every pinned header. Writes only when an answer changed, and reads all before it writes. */
+/** Sets how many headers every pinned header stands under. Writes only when an answer changed, and reads all before it writes. */
 export function syncPinnedLayers(): void {
   if (typeof document === 'undefined') return;
   const marked = Array.from(document.querySelectorAll<HTMLElement>(`[${PINNED_MARKER}]`));
@@ -54,14 +49,22 @@ export function syncPinnedLayers(): void {
     const holders = new Set(holderOf.values());
     for (const header of headers) {
       const under = headersOver(holderOf.get(header) ?? null, holders);
-      if (under > 0) next.set(header, String(Math.max(LOWEST_PINNED_LAYER, PINNED_LAYER - under)));
+      if (under > 0) next.set(header, String(under));
     }
   }
 
-  for (const element of layered) if (!next.has(element)) element.style.removeProperty('z-index');
-  for (const [header, layer] of next)
-    if (header.style.zIndex !== layer) header.style.zIndex = layer;
-  layered = new Set(next.keys());
+  // An element the reconciler reuses for something else keeps what is written on it by hand, so a header that is
+  // under nothing any more, or is no header any more, has it taken away here.
+  for (const element of Array.from(document.querySelectorAll<HTMLElement>(`[${UNDER_MARKER}]`))) {
+    if (next.has(element)) continue;
+    element.removeAttribute(UNDER_MARKER);
+    element.style.removeProperty(UNDER_VARIABLE);
+  }
+  for (const [header, under] of next) {
+    if (header.getAttribute(UNDER_MARKER) !== under) header.setAttribute(UNDER_MARKER, under);
+    const style = header.style;
+    if (style.getPropertyValue(UNDER_VARIABLE) !== under) style.setProperty(UNDER_VARIABLE, under);
+  }
 }
 
 /** The box a header stands in: its parent, past the wrappers that draw none (`display: contents`, an adaptive gate). */

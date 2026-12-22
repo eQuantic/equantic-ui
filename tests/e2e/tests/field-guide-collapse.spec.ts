@@ -238,6 +238,44 @@ test.describe('the field guide, measured in the browser', () => {
     expect(problems).toEqual([]);
   });
 
+  test('a layer open inside a pushed section header is over the toolbar, and the toolbar is back once it closes', async ({ page }) => {
+    const problems = watch(page);
+    await open(page);
+    const pushed = table.pushedOff;
+    await measure(page, { offset: pushed.offset, fraction: 1 }, [pushed.header.family, pushed.next.family]);
+
+    // The layers are written by hand, with the classes the lowering gives a dialog's layer and a menu that opens upward:
+    // what is read is the sheet's rule, which a tooltip opens by with no pass of the runtime. A header is a stacking
+    // context, so a layer inside one that is under the bar was under it too.
+    const topmost = await page.locator('[data-eq-scroll]').evaluate((view, family) => {
+      const box = view.getBoundingClientRect();
+      const bar = view.querySelector('[data-eq-collapse]')!;
+      const header = Array.from(view.querySelectorAll('h2')).find((h) => h.textContent === family)!.closest('[data-eq-pinned]')!;
+      const at = (x: number, y: number) => document.elementFromPoint(box.left + x, box.top + y);
+      const read = (markup: string, x: number, y: number) => {
+        const host = document.createElement('div');
+        host.innerHTML = markup;
+        header.appendChild(host);
+        const layer = host.querySelector('[data-layer]')!;
+        const over = layer.contains(at(x, y));
+        host.remove();
+        return { over, barAfter: bar.contains(at(x, y)) };
+      };
+      return {
+        dialog: read('<div class="eq-overlay" data-layer></div>', view.clientWidth / 2, 28),
+        menu: read(
+          '<div class="eq-anchorhost"><div class="eq-anchor-panel eq-anchor-t-start" data-layer style="width:80px;height:60px"></div></div>',
+          40,
+          44,
+        ),
+      };
+    }, pushed.header.family);
+
+    expect(topmost.dialog).toEqual({ over: true, barAfter: true });
+    expect(topmost.menu).toEqual({ over: true, barAfter: true });
+    expect(problems).toEqual([]);
+  });
+
   test('the title scales from 1.5 to 1 and the background fades from 1 to 0 with the collapse', async ({ page }) => {
     const problems = watch(page);
     await open(page);
